@@ -3,9 +3,10 @@
 # This file describes the implemented contract; it does not define it.
 # Behaviour was re-read from src/Pegasus.Web/PrincipalApi and
 # src/Pegasus.Core/PrincipalApi, and exercised against the hosted test
-# instance, on 2026-11-30, with the response surface, file name and strict
-# JSON rules of R1342 to R1344 (#2248, #2249, #2250). Contract intent is owned
-# by docs/frd/frd-09-principal-and-intermediary-routes.md.
+# instance, on 2026-11-30, with the rules of R1342 to R1344 (#2248, #2249,
+# #2250) and R1360 to R1365 (accepted or rejected, the key's Principal, 429
+# body, file names). Contract intent is owned by
+# docs/frd/frd-09-principal-and-intermediary-routes.md.
 #
 # Any OpenAPI 3.1 viewer (Swagger UI, Redoc) renders it.
 openapi: 3.1.0
@@ -217,9 +218,9 @@ info:
 
     | `decision` | Meaning |
     | --- | --- |
-    | `CaseCreated` | Accepted: a Case/PO, or for `triage` a Triage Case, is allocated, and `caseReference` carries it. A `CaseCreated` decision with no `caseReference` and an `allocationFailure` means allocation was attempted and failed; Collision Engineers retries it under your Principal. |
+    | `CaseCreated` | Accepted: a Case/PO, or for `triage` a Triage Case, is allocated, and `caseReference` carries it. A `CaseCreated` decision with no `caseReference` and an `allocationFailure` means allocation was attempted and failed; staff can retry it, and the retry keeps your Principal. |
     | `TechnicalFailure` | Processing could not read the submission; `failureCode` says why. |
-    | Any other value | Part of the shared intake vocabulary; this API does not produce it for a submission received since 30 November 2026. |
+    | Any other value | Part of the shared intake vocabulary. Normal processing of a submission received since 30 November 2026 does not produce it; tolerate it if it appears. |
 
     `decision`, `allocationFailure` and `failureCode` are `null` until intake has
     something to report. `failureCode` is an open vocabulary: tolerate values you
@@ -584,8 +585,8 @@ components:
           description: |
             A free-text note from the Principal. It is added to the Case's
             timeline in the Principal's name once the Case exists, whether
-            Pegasus creates it automatically or a member of staff creates it
-            from a submission kept for sorting. A submission that creates no
+            Pegasus creates it automatically or a member of staff retries a
+            failed allocation. A submission that creates no
             Case adds no note, and a `triage` request's note is not added to
             the Triage.
             Line breaks are kept. Spaces within a line collapse to one, a run
@@ -829,7 +830,7 @@ components:
             | Code | Meaning |
             | --- | --- |
             | `principal_existing_case_match` | The declared facts match existing Case work, which this API never changes. Final. |
-            | `principal_submission_unreadable` | The retained submission could not be read back. |
+            | `principal_submission_unreadable` | The retained submission could not be read back, or its record was not found. |
             | `invalid_intake_data` | The retained input was invalid. Final. |
             | `staged_artifact_integrity_failure` | The retained bytes failed their integrity check. Final. |
             | `source_identity_conflict` | The submission's identity conflicted with an existing one. Final. |
