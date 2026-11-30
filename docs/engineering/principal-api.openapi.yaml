@@ -97,13 +97,18 @@ info:
     | Field group | Requirement |
     | --- | --- |
     | `caseType`, `vehicle.registration` | **Required.** Omitting either returns `400` and nothing is stored. |
-    | `claimNumber`, `claimant.name`, `vehicle.make`, `vehicle.model`, `vehicle.mileage`, `incident.dateOfIncident`, `incident.circumstances`, `inspection.location` | **Recommended.** If omitted, the Case is still created and given a `caseReference`, but work waits until the missing details are supplied. |
+    | `claimNumber`, `claimant.name`, `vehicle.make`, `vehicle.model`, `vehicle.mileage`, `incident.dateOfIncident`, `incident.circumstances`, `inspection.location` | **Recommended.** If omitted, the Case is still created and given a `caseReference`, but work waits until the missing details are supplied. Where Collision Engineers inspects your vehicles from images, `inspection.location` is not needed for work to start. |
     | All other fields and `files` | **Optional.** Recorded when supplied; an instruction with zero files is accepted for every `caseType`. |
 
     Fields are recorded from your JSON payload rather than extracted from
     attached documents. The sole exception is an `audit`'s `originalReport`,
     which is read to populate original-report details and, when `vehicle.mileage`
     is omitted, the vehicle's mileage (never overwriting a value you declared).
+    Two declared values are kept only conditionally: `claimSource` is recorded
+    only when it names one of Collision Engineers' claim-source contacts, and
+    where Collision Engineers inspects your vehicles from images, the inspection
+    follows that arrangement and `inspection.location` is kept only as a
+    suggestion.
 
     ## Duplicate instruction protection
 
@@ -194,8 +199,13 @@ info:
     | --- | --- | --- |
     | `Received` | Stored and queued for processing. | Poll again in 5–15 s. |
     | `Processing` | Processing is in progress (or awaiting an automatic transient retry). | Poll again in 5–15 s. |
-    | `Complete` | Processing finished. When `decision` is `CaseCreated` and `caseReference` is populated, store `caseReference`. | Stop polling. If `caseReference` is `null`, contact Collision Engineers. |
-    | `Failed` | Processing ended without creating a Case; inspect `failureCode`. | Stop polling. If `failureCode` is `principal_existing_case_match`, a Case already exists for those details; for any other code, contact Collision Engineers. |
+    | `Complete` | Processing finished. When `decision` is `CaseCreated` and `caseReference` is populated, store `caseReference`. | Stop polling, unless Collision Engineers tells you it has re-evaluated the submission or retried its allocation. If `caseReference` is `null`, contact Collision Engineers. |
+    | `Failed` | Processing ended without creating a Case; inspect `failureCode`. | Stop polling, unless Collision Engineers tells you it has re-evaluated the submission. If `failureCode` is `principal_existing_case_match`, a Case already exists for those details; for any other code, contact Collision Engineers. |
+
+    A `Complete` or `Failed` submission normally stays as it is. If Collision
+    Engineers re-evaluates it, `status` returns to `Received` and processing runs
+    again; if it retries a failed allocation, `caseReference` appears while
+    `status` stays `Complete`. Polling again then shows the new outcome.
 
     Always treat `caseReference` as an opaque string (do not parse or validate
     its format).
@@ -531,7 +541,9 @@ components:
           type: [string, 'null']
           maxLength: 300
           description: |
-            Optional introducer or claim source name. Single-line whitespace is
+            Optional introducer or claim source name. Recorded only when it
+            matches, ignoring capitals, one of Collision Engineers' claim-source
+            contacts; otherwise it is not kept. Single-line whitespace is
             normalised.
           examples: [Example Introducer]
         vatStatus:
@@ -543,8 +555,9 @@ components:
           type: [string, 'null']
           maxLength: 2000
           description: |
-            Optional free-text note for Collision Engineers. Multi-line
-            whitespace is normalised.
+            Optional free-text note for Collision Engineers, added to the Case
+            once it exists. A `triage` request's note is not recorded.
+            Multi-line whitespace is normalised.
         files:
           type: [array, 'null']
           maxItems: 20
@@ -616,8 +629,8 @@ components:
           minimum: 0
           description: |
             Odometer reading as a non-negative JSON integer (strings are refused).
-            Supply `mileageUnit` alongside `mileage`; if `mileageUnit` is omitted,
-            no unit is assumed.
+            Supply `mileageUnit` alongside `mileage`; if `mileageUnit` is
+            omitted, the reading is recorded as miles.
           examples: [48210]
         mileageUnit:
           type: [string, 'null']
@@ -669,8 +682,10 @@ components:
           type: [string, 'null']
           maxLength: 1000
           description: |
-            Physical inspection address, where applicable. Line breaks and runs
-            of whitespace collapse to single spaces.
+            Physical inspection address, where applicable. Where Collision
+            Engineers inspects your vehicles from images, it is kept only as a
+            suggestion. Line breaks and runs of whitespace collapse to single
+            spaces.
 
     SubmissionFile:
       type: object

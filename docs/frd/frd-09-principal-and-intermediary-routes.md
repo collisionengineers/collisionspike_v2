@@ -119,8 +119,12 @@ already holds the fields, so it states them.
   with a required `Idempotency-Key` header (at most 200 characters, unique
   per Principal). The key is what makes a retry safe: a request sent again
   under it returns the first receipt rather than a second submission (13
-  November 2026, R1052). The body declares the instruction and carries any
-  files inline as base64. An instruction with no files is accepted.
+  November 2026, R1052). The contract advises a fresh key per instruction,
+  such as the Principal's own instruction id or a UUID, and never a bare
+  claim number, which a later instruction on the same claim would reuse (30
+  November 2026, [R1366](../rulings.md)). The body declares the instruction
+  and carries any files inline as base64. An instruction with no files is
+  accepted.
 - **Principal.** The credential establishes it. Nothing in the body names
   or selects a Principal.
 - **Case type.** One of `inspection`, `audit`, `auditreport` or `triage`,
