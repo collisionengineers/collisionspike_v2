@@ -12,6 +12,10 @@ namespace Pegasus.Core.PrincipalApi;
 /// the same bytes: the endpoint parses the incoming request, and intake parses
 /// the retained body again to recover the files as attachments. A second copy
 /// of this shape would let those two disagree about what a submission said.
+///
+/// The request is read strictly (R1344): a number sent as a string and a
+/// member sent twice are refused as a bad body. A retained body is read as it
+/// was accepted, so a submission kept before the rule stays readable.
 /// </summary>
 public static class PrincipalInstructionJson
 {
@@ -23,6 +27,16 @@ public static class PrincipalInstructionJson
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
+    };
+
+    /// <summary>
+    /// <see cref="Options"/> for reading the request only (R1344): numbers must
+    /// be JSON numbers and a member may appear once.
+    /// </summary>
+    private static readonly JsonSerializerOptions StrictOptions = new(Options)
+    {
+        NumberHandling = JsonNumberHandling.Strict,
+        AllowDuplicateProperties = false
     };
 
     public static string Serialize(PrincipalInstruction instruction) =>
@@ -41,7 +55,7 @@ public static class PrincipalInstructionJson
     public static (PrincipalInstruction Instruction, IReadOnlyList<PrincipalSubmissionFile> Files) Parse(
         ReadOnlyMemory<byte> body)
     {
-        var parsed = Read(body);
+        var parsed = Read(body, StrictOptions);
         return (Instruction(parsed), Files(parsed));
     }
 
@@ -51,13 +65,13 @@ public static class PrincipalInstructionJson
     /// the stored declaration, not from here.
     /// </summary>
     public static IReadOnlyList<PrincipalSubmissionFile> ParseFiles(ReadOnlyMemory<byte> body) =>
-        Files(Read(body));
+        Files(Read(body, Options));
 
-    private static PrincipalSubmissionBody Read(ReadOnlyMemory<byte> body)
+    private static PrincipalSubmissionBody Read(ReadOnlyMemory<byte> body, JsonSerializerOptions options)
     {
         try
         {
-            return JsonSerializer.Deserialize<PrincipalSubmissionBody>(body.Span, Options)
+            return JsonSerializer.Deserialize<PrincipalSubmissionBody>(body.Span, options)
                 ?? throw new PrincipalInstructionValidationException("body", "The submission body is empty.");
         }
         catch (JsonException exception)
@@ -186,17 +200,21 @@ public static class PrincipalInstructionJson
 
     /// <summary>
     /// One file, typed by its extension as every other intake route types a
-    /// file it is given by name.
+    /// file it is given by name. A name with a backslash or a control character
+    /// is refused on every host (R1343); on Linux a backslash is an ordinary
+    /// character to <see cref="Path.GetFileName(string?)"/>.
     /// </summary>
     private static PrincipalSubmissionFile File(PrincipalSubmissionFileBody file, string field, string sourceLabel)
     {
         if (string.IsNullOrWhiteSpace(file.FileName)
             || file.FileName.Length > PrincipalSubmissionPolicy.MaximumFileNameLength
+            || file.FileName.Contains('\\', StringComparison.Ordinal)
+            || file.FileName.Any(char.IsControl)
             || !string.Equals(Path.GetFileName(file.FileName), file.FileName, StringComparison.Ordinal))
         {
             throw new PrincipalInstructionValidationException(
                 $"{field}.fileName",
-                $"A file name of at most {PrincipalSubmissionPolicy.MaximumFileNameLength} characters, with no directory part, is required.");
+                $"A file name of at most {PrincipalSubmissionPolicy.MaximumFileNameLength} characters, with no directory part and no control character, is required.");
         }
 
         var mediaType = IntakeUploadFilePolicy.MediaTypeFor(file.FileName)

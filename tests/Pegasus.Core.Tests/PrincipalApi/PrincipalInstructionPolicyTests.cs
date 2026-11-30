@@ -166,6 +166,83 @@ public sealed class PrincipalInstructionPolicyTests
         Assert.Equal("files[0].fileName", error.Field);
     }
 
+    private static string FileNameFor(string key) => key switch
+    {
+        "backslash" => "a\\b.pdf",
+        "parent" => "..\\x.pdf",
+        "control" => "a\u0001.pdf",
+        "tab" => "a\tb.pdf",
+        _ => throw new ArgumentOutOfRangeException(nameof(key))
+    };
+
+    private static string Quoted(string value) => System.Text.Json.JsonSerializer.Serialize(value);
+
+    /// <summary>R1343: refused the same on every host.</summary>
+    [Theory]
+    [InlineData("backslash")]
+    [InlineData("parent")]
+    [InlineData("control")]
+    [InlineData("tab")]
+    public void AFileNameWithABackslashOrControlCharacterIsRefused(string key)
+    {
+        var name = Quoted(FileNameFor(key));
+
+        var error = Assert.Throws<PrincipalInstructionValidationException>(
+            () => Parse($$"""{"caseType":"inspection","files":[{"fileName":{{name}},"contentBase64":"JVBERi0="}]}"""));
+
+        Assert.Equal("files[0].fileName", error.Field);
+        Assert.Contains("control character", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnOriginalReportNameWithABackslashIsRefused()
+    {
+        var error = Assert.Throws<PrincipalInstructionValidationException>(
+            () => Parse("""{"caseType":"audit","originalReportVerdict":"repairable","originalReport":{"fileName":"a\\b.pdf","contentBase64":"JVBERi0="}}"""));
+
+        Assert.Equal("originalReport.fileName", error.Field);
+    }
+
+    [Theory]
+    [InlineData("report.pdf")]
+    [InlineData("front left.jpg")]
+    public void AnOrdinaryFileNameIsKept(string fileName)
+    {
+        var (_, files) = Parse($$"""{"caseType":"inspection","files":[{"fileName":"{{fileName}}","contentBase64":"JVBERi0="}]}""");
+
+        Assert.Equal(fileName, Assert.Single(files).FileName);
+    }
+
+    /// <summary>R1344: the request is read strictly.</summary>
+    [Fact]
+    public void ANumberSentAsAStringIsRefusedAsABadBody()
+    {
+        var error = Assert.Throws<PrincipalInstructionValidationException>(
+            () => Parse("""{"caseType":"inspection","vehicle":{"mileage":"48210"}}"""));
+
+        Assert.Equal("body", error.Field);
+        Assert.Equal(48210, Parse("""{"caseType":"inspection","vehicle":{"mileage":48210}}""").Instruction.Draft.VehicleMileage);
+    }
+
+    [Fact]
+    public void AMemberSentTwiceIsRefusedAsABadBody()
+    {
+        var error = Assert.Throws<PrincipalInstructionValidationException>(
+            () => Parse("""{"caseType":"inspection","caseType":"audit"}"""));
+
+        Assert.Equal("body", error.Field);
+    }
+
+    /// <summary>A body retained before R1344 must stay readable by intake.</summary>
+    [Fact]
+    public void ARetainedBodyIsStillReadLeniently()
+    {
+        var files = PrincipalInstructionJson.ParseFiles(Encoding.UTF8.GetBytes(
+            """{"caseType":"inspection","vehicle":{"mileage":"48210"},"files":[{"fileName":"report.pdf","contentBase64":"JVBERi0="}]}"""));
+
+        Assert.Equal("report.pdf", Assert.Single(files).FileName);
+    }
+
     [Fact]
     public void TheWireVocabularyMapsOntoTheDomainsOwnCaseTypes()
     {
