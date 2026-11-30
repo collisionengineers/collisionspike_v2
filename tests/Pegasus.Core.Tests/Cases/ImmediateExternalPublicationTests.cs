@@ -335,7 +335,7 @@ public sealed class ImmediateExternalPublicationTests
     }
 
     [Fact]
-    public async Task CorrectPrincipalIsRefusedOnAPrincipalApiCase_R1363()
+    public async Task CorrectPrincipalIsRefusedOnAPrincipalApiCase()
     {
         var publisher = new RecordingPublisher();
         var store = new ReplacementStore(Guid.NewGuid(), IntakeSourceChannel.PrincipalApi);
@@ -354,7 +354,7 @@ public sealed class ImmediateExternalPublicationTests
     [InlineData(null)]
     [InlineData(IntakeSourceChannel.Mailbox)]
     [InlineData(IntakeSourceChannel.ManualUpload)]
-    public async Task CorrectPrincipalStillWorksOnANonApiCase_R1363(IntakeSourceChannel? channel)
+    public async Task CorrectPrincipalStillWorksOnANonApiCase(IntakeSourceChannel? channel)
     {
         var store = new ReplacementStore(Guid.NewGuid(), channel);
         var replacement = new CreateLinkedReplacement(store, new RecordingPublisher());
@@ -371,7 +371,7 @@ public sealed class ImmediateExternalPublicationTests
     [InlineData(IntakeSourceChannel.Mailbox, true)]
     [InlineData(IntakeSourceChannel.ManualUpload, true)]
     [InlineData(null, true)]
-    public void CorrectPrincipalIsOfferedExceptOnAPrincipalApiCase_R1363(
+    public void CorrectPrincipalIsOfferedExceptOnAPrincipalApiCase(
         IntakeSourceChannel? channel,
         bool offered) =>
         Assert.Equal(offered, CorrectPrincipalPolicy.IsOffered(channel));
