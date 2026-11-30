@@ -16,6 +16,9 @@ public sealed class RegisterImageIntake(
         CancellationToken cancellationToken)
     {
         ImageIntakeLifecycleRules.ValidateRegister(request);
+        // Register images by hand is refused for a Principal API submission
+        // (R1361); the system worker's automatic registration is not.
+        IntakeChannelPolicy.RequireSortableBy(request.Actor, request.Origin.SourceIdentity);
         var replay = await _store.ProbeRegisterReplayAsync(request, cancellationToken);
         if (replay is not null)
         {

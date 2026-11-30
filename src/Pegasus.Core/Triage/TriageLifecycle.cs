@@ -20,6 +20,9 @@ public sealed class CreateTriageFromIntake(
         CancellationToken cancellationToken)
     {
         TriageLifecycleRules.ValidateCreate(request);
+        // Open the Triage by hand is refused for a Principal API submission;
+        // the system worker opens a declared Triage request's Case (R1361).
+        IntakeChannelPolicy.RequireSortableBy(request.Actor, request.Origin.SourceIdentity);
         var created = await _store.CreateAsync(request, cancellationToken);
         var result = await pairing.PairTriageAsync(created.CaseId, cancellationToken);
         Activity.Current?.SetTag("triage.pairing_failures", result.Failures);

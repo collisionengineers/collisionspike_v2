@@ -304,40 +304,47 @@ public sealed class PrincipalSubmissionTests
 
     /// <summary>
     /// A Triage request becomes a Triage Case, not an accepted instruction, so
-    /// its receipt names no current Case; the result returns the Triage
-    /// Case's t. reference (decision U).
+    /// its receipt names no current Case; the result returns the Triage Case's
+    /// t. reference (decision U) and reads accepted (R1362), while the receipt
+    /// itself keeps the decision it was given.
     /// </summary>
     [Fact]
-    public async Task ResultReturnsTheTriageCaseReferenceWhenTheRequestOpenedATriageCase()
+    public async Task ResultReturnsTheTriageCaseReferenceAsAcceptedWhenTheTriageIsThisPrincipals()
+    {
+        var (store, status, triage, submissionId) = await TriageSetup(PrincipalId);
+
+        var result = await new GetPrincipalSubmissionResult(store, status, status, triage)
+            .ExecuteAsync(Active, submissionId, CancellationToken.None);
+
+        Assert.Equal("t.QDOS26001", result?.CaseReference);
+        Assert.Equal(IntakeDecision.CaseCreated, result?.Decision);
+        Assert.Equal(IntakeDecision.NeedsSorting, Assert.Single(status.Receipts.Values).Decision);
+    }
+
+    /// <summary>A Triage Case of another Principal is never named (FRD-09; R1361).</summary>
+    [Fact]
+    public async Task ResultWithholdsATriageCaseOfAnotherPrincipal()
+    {
+        var (store, status, triage, submissionId) = await TriageSetup(OtherPrincipalId);
+
+        var result = await new GetPrincipalSubmissionResult(store, status, status, triage)
+            .ExecuteAsync(Active, submissionId, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Null(result.CaseReference);
+        Assert.Equal(IntakeDecision.NeedsSorting, result.Decision);
+    }
+
+    private static async Task<(FakeStore Store, FakeStatus Status, FakeTriageQueries Triage, Guid SubmissionId)> TriageSetup(
+        Guid triagePrincipalId)
     {
         var store = new FakeStore();
-        var intake = new FakeIntakeSubmission();
-        var receipt = await Submit(store, intake).ExecuteAsync(Request(Active), CancellationToken.None);
+        var submission = await Submit(store, new FakeIntakeSubmission())
+            .ExecuteAsync(Request(Active), CancellationToken.None);
         var status = new FakeStatus();
         var processedId = Guid.NewGuid();
-        status.Add(receipt.SubmissionId, QueuedIntakeStatusKind.Complete, processedId);
-        status.Receipts[processedId] = new IntakeReceipt(
-            processedId,
-            PrincipalInstructionPolicy.SourceFileName,
-            "application/json",
-            1,
-            new string('a', 64),
-            new IntakeSourceIdentity(IntakeSourceChannel.PrincipalApi, "principal-token"),
-            Now,
-            Now,
-            IntakeDecision.NeedsSorting,
-            "A Triage request.",
-            [],
-            [],
-            null,
-            [],
-            null,
-            null,
-            false,
-            "reader",
-            "1",
-            null,
-            null);
+        status.Add(submission.SubmissionId, QueuedIntakeStatusKind.Complete, processedId);
+        status.Receipts[processedId] = ApiReceipt(processedId, IntakeDecision.NeedsSorting, "A Triage request.");
         var triage = new FakeTriageQueries();
         triage.ByOriginReceipt[processedId] = new TriageSummary(
             Guid.NewGuid(),
@@ -348,12 +355,43 @@ public sealed class PrincipalSubmissionTests
             Now,
             Version: 0,
             Reference: "t.QDOS26001",
-            PrincipalCode: "QDOS");
+            PrincipalCode: "QDOS",
+            PrincipalId: triagePrincipalId);
+        return (store, status, triage, submission.SubmissionId);
+    }
+
+    /// <summary>
+    /// The Case a receipt is on is named only when it is this Principal's own,
+    /// whatever put the receipt there: one read of the current Case's
+    /// Principal (FRD-09; R1361).
+    /// </summary>
+    [Fact]
+    public async Task ResultReturnsTheAcceptedCaseReferenceOfTheSamePrincipal()
+    {
+        var (store, status, submissionId) = await ReceiptSetup(PrincipalId);
+
+        var result = await new GetPrincipalSubmissionResult(store, status, status, new FakeTriageQueries())
+            .ExecuteAsync(Active, submissionId, CancellationToken.None);
+
+        Assert.Equal("QDOS26002", result?.CaseReference);
+        Assert.Equal(IntakeDecision.CaseCreated, result?.Decision);
+        Assert.Equal(1, store.CasePrincipalReads);
+    }
+
+    [Fact]
+    public async Task ResultWithholdsTheReferenceOfACurrentCaseOfAnotherPrincipal()
+    {
+        var (store, status, submissionId) = await ReceiptSetup(OtherPrincipalId);
+        var triage = new FakeTriageQueries();
 
         var result = await new GetPrincipalSubmissionResult(store, status, status, triage)
-            .ExecuteAsync(Active, receipt.SubmissionId, CancellationToken.None);
+            .ExecuteAsync(Active, submissionId, CancellationToken.None);
 
-        Assert.Equal("t.QDOS26001", result?.CaseReference);
+        Assert.NotNull(result);
+        Assert.Null(result.CaseReference);
+        Assert.Equal(IntakeDecision.CaseCreated, result.Decision);
+        Assert.Equal(1, store.CasePrincipalReads);
+        Assert.Equal(0, triage.OriginReads);
     }
 
     /// <summary>
@@ -363,7 +401,7 @@ public sealed class PrincipalSubmissionTests
     [Fact]
     public async Task ResultWithholdsTheReferenceOfAManuallyLinkedCaseOfAnotherPrincipal()
     {
-        var (store, status, submissionId) = await ReceiptSetup(OtherPrincipalId);
+        var (store, status, submissionId) = await ReceiptSetup(PrincipalId, linkedCasePrincipalId: OtherPrincipalId);
 
         var result = await new GetPrincipalSubmissionResult(store, status, status, new FakeTriageQueries())
             .ExecuteAsync(Active, submissionId, CancellationToken.None);
@@ -378,34 +416,46 @@ public sealed class PrincipalSubmissionTests
     [Fact]
     public async Task ResultReturnsTheReferenceOfAManuallyLinkedCaseOfTheSamePrincipal()
     {
-        var (store, status, submissionId) = await ReceiptSetup(PrincipalId);
+        var (store, status, submissionId) = await ReceiptSetup(PrincipalId, linkedCasePrincipalId: PrincipalId);
 
         var result = await new GetPrincipalSubmissionResult(store, status, status, new FakeTriageQueries())
             .ExecuteAsync(Active, submissionId, CancellationToken.None);
 
         Assert.Equal(LinkedReference, result?.CaseReference);
+        Assert.Equal(1, store.CasePrincipalReads);
     }
 
+    /// <summary>
+    /// A receipt taken off its Case names no Case, the one its acceptance
+    /// created included, and nothing is read to say so.
+    /// </summary>
     [Fact]
-    public async Task ResultReturnsTheAcceptedCaseReferenceWithoutReadingItsPrincipal()
+    public async Task ResultOfAnUnlinkedReceiptNamesNoCaseWithoutARead()
     {
-        var (store, status, submissionId) = await ReceiptSetup(null);
+        var (store, status, submissionId) = await ReceiptSetup(PrincipalId, unlinked: true);
+        var triage = new FakeTriageQueries();
 
-        var result = await new GetPrincipalSubmissionResult(store, status, status, new FakeTriageQueries())
+        var result = await new GetPrincipalSubmissionResult(store, status, status, triage)
             .ExecuteAsync(Active, submissionId, CancellationToken.None);
 
-        Assert.Equal("QDOS26002", result?.CaseReference);
+        Assert.NotNull(result);
+        Assert.Null(result.CaseReference);
+        Assert.Equal(IntakeDecision.CaseCreated, result.Decision);
         Assert.Equal(0, store.CasePrincipalReads);
+        Assert.Equal(0, triage.OriginReads);
     }
 
     private const string LinkedReference = "QDOS26099";
 
     /// <summary>
-    /// A submission whose receipt accepted a Case, optionally relinked by staff
-    /// to a Case that belongs to <paramref name="linkedCasePrincipalId"/>.
+    /// A submission whose receipt accepted a Case of
+    /// <paramref name="acceptedCasePrincipalId"/>, optionally relinked by staff
+    /// to a Case of <paramref name="linkedCasePrincipalId"/>, or unlinked.
     /// </summary>
     private static async Task<(FakeStore Store, FakeStatus Status, Guid SubmissionId)> ReceiptSetup(
-        Guid? linkedCasePrincipalId)
+        Guid acceptedCasePrincipalId,
+        Guid? linkedCasePrincipalId = null,
+        bool unlinked = false)
     {
         var store = new FakeStore();
         var submission = await Submit(store, new FakeIntakeSubmission())
@@ -413,14 +463,28 @@ public sealed class PrincipalSubmissionTests
         var status = new FakeStatus();
         var processedId = Guid.NewGuid();
         status.Add(submission.SubmissionId, QueuedIntakeStatusKind.Complete, processedId);
+        var acceptedCaseId = Guid.NewGuid();
+        store.CasePrincipals[acceptedCaseId] = acceptedCasePrincipalId;
         var linkedCaseId = linkedCasePrincipalId is null ? (Guid?)null : Guid.NewGuid();
         if (linkedCaseId is { } caseId)
         {
             store.CasePrincipals[caseId] = linkedCasePrincipalId!.Value;
         }
 
-        status.Receipts[processedId] = new IntakeReceipt(
-            processedId,
+        status.Receipts[processedId] = ApiReceipt(processedId, IntakeDecision.CaseCreated, "An accepted instruction.") with
+        {
+            AcceptedCaseId = acceptedCaseId,
+            ManualLinkedCaseId = linkedCaseId,
+            ManualAssociationVersion = linkedCaseId is null && !unlinked ? null : 1,
+            AcceptedCaseReference = "QDOS26002",
+            ManualLinkedCaseReference = linkedCaseId is null ? null : LinkedReference
+        };
+        return (store, status, submission.SubmissionId);
+    }
+
+    private static IntakeReceipt ApiReceipt(Guid id, IntakeDecision decision, string reason) =>
+        new(
+            id,
             PrincipalInstructionPolicy.SourceFileName,
             "application/json",
             1,
@@ -428,8 +492,8 @@ public sealed class PrincipalSubmissionTests
             new IntakeSourceIdentity(IntakeSourceChannel.PrincipalApi, "principal-token"),
             Now,
             Now,
-            IntakeDecision.CaseCreated,
-            "An accepted instruction.",
+            decision,
+            reason,
             [],
             [],
             null,
@@ -440,14 +504,7 @@ public sealed class PrincipalSubmissionTests
             "reader",
             "1",
             null,
-            null,
-            AcceptedCaseId: Guid.NewGuid(),
-            ManualLinkedCaseId: linkedCaseId,
-            ManualAssociationVersion: linkedCaseId is null ? null : 1,
-            AcceptedCaseReference: "QDOS26002",
-            ManualLinkedCaseReference: linkedCaseId is null ? null : LinkedReference);
-        return (store, status, submission.SubmissionId);
-    }
+            null);
 
     [Fact]
     public async Task AcceptRecoveryWritesTheAcceptedHistoryAfterIntakeRetention()
@@ -841,6 +898,8 @@ public sealed class PrincipalSubmissionTests
     {
         public Dictionary<Guid, TriageSummary> ByOriginReceipt { get; } = [];
 
+        public int OriginReads { get; private set; }
+
         public Task<IReadOnlyList<TriageSummary>> ListAsync(IReadOnlyCollection<TriageState>? state, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
@@ -853,8 +912,11 @@ public sealed class PrincipalSubmissionTests
         public Task<TriageDetail?> GetAsync(Guid caseId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<TriageSummary?> GetByOriginReceiptAsync(Guid originReceiptId, CancellationToken cancellationToken) =>
-            Task.FromResult(ByOriginReceipt.GetValueOrDefault(originReceiptId));
+        public Task<TriageSummary?> GetByOriginReceiptAsync(Guid originReceiptId, CancellationToken cancellationToken)
+        {
+            OriginReads++;
+            return Task.FromResult(ByOriginReceipt.GetValueOrDefault(originReceiptId));
+        }
     }
 
     private sealed class FakeStatus : IQueuedIntakeStatusQueries, IIntakeReceiptQueries

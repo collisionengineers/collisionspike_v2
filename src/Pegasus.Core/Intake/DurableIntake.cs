@@ -1792,9 +1792,10 @@ public sealed class ReconcileStagedArtifacts(
 
 public sealed class ResolveIntake(
     IIntakeMutationStore store,
+    IIntakeReceiptQueries receiptQueries,
     TimeProvider timeProvider)
 {
-    public Task<IntakeReceipt> ExecuteAsync(
+    public async Task<IntakeReceipt> ExecuteAsync(
         ResolveIntakeRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -1816,7 +1817,9 @@ public sealed class ResolveIntake(
                 nameof(request));
         }
 
-        return store.ResolveAsync(request, timeProvider.GetUtcNow(), cancellationToken);
+        await IntakeCommandValidation.RequireSortableAsync(
+            receiptQueries, request.ReceiptId, request.Actor, cancellationToken);
+        return await store.ResolveAsync(request, timeProvider.GetUtcNow(), cancellationToken);
     }
 }
 
@@ -1854,12 +1857,12 @@ public sealed class ReevaluateIntake(
 /// </summary>
 public sealed class LinkIntake(
     IIntakeMutationStore store,
+    IIntakeReceiptQueries receiptQueries,
     IImageIntakeCasePairing casePairing,
     TimeProvider timeProvider,
     ICaseStaffNotifier? caseNotifier = null,
     IIntakeWorkStore? workStore = null,
     IIntakeWorkEnqueuer? workEnqueuer = null,
-    IIntakeReceiptQueries? receiptQueries = null,
     ReconcileUnidentifiedDestinations? unidentifiedDestinations = null) : ILinkIntake
 {
     public async Task ExecuteAsync(
@@ -1877,6 +1880,8 @@ public sealed class LinkIntake(
             request.CaseId,
             request.ExpectedCaseVersion,
             request.EditLeaseToken);
+        await IntakeCommandValidation.RequireSortableAsync(
+            receiptQueries, request.ReceiptId, request.Actor, cancellationToken);
         await store.LinkAsync(request, timeProvider.GetUtcNow(), cancellationToken);
         if (caseNotifier is not null)
         {
@@ -1911,7 +1916,7 @@ public sealed class LinkIntake(
     /// </summary>
     private async Task ResolveUnidentifiedAsync(Guid receiptId, CancellationToken cancellationToken)
     {
-        if (receiptQueries is null || unidentifiedDestinations is null)
+        if (unidentifiedDestinations is null)
         {
             return;
         }
@@ -1960,9 +1965,10 @@ public sealed class LinkIntake(
 
 public sealed class ReverseIntakeLink(
     IIntakeMutationStore store,
+    IIntakeReceiptQueries receiptQueries,
     TimeProvider timeProvider) : IReverseIntakeLink
 {
-    public Task ExecuteAsync(
+    public async Task ExecuteAsync(
         ReverseIntakeLinkRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -1977,12 +1983,32 @@ public sealed class ReverseIntakeLink(
             request.CaseId,
             request.ExpectedCaseVersion,
             request.EditLeaseToken);
-        return store.ReverseLinkAsync(request, timeProvider.GetUtcNow(), cancellationToken);
+        await IntakeCommandValidation.RequireSortableAsync(
+            receiptQueries, request.ReceiptId, request.Actor, cancellationToken);
+        await store.ReverseLinkAsync(request, timeProvider.GetUtcNow(), cancellationToken);
     }
 }
 
 internal static class IntakeCommandValidation
 {
+    /// <summary>
+    /// Reads the receipt a staff act names and refuses the act when the
+    /// receipt may not be sorted by hand (<see cref="IntakeChannelPolicy"/>,
+    /// R1361). A receipt that does not exist is left to the store, which
+    /// refuses it as it always has.
+    /// </summary>
+    public static async Task RequireSortableAsync(
+        IIntakeReceiptQueries receiptQueries,
+        Guid receiptId,
+        ActionActor actor,
+        CancellationToken cancellationToken)
+    {
+        if (await receiptQueries.GetAsync(receiptId, cancellationToken) is { } receipt)
+        {
+            IntakeChannelPolicy.RequireSortableBy(actor, receipt.SourceIdentity);
+        }
+    }
+
     public static void RequireStaffMutation(
         Guid receiptId,
         long expectedVersion,

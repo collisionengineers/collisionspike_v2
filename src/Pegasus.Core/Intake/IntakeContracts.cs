@@ -1508,6 +1508,48 @@ public sealed class IntakeNeverEvaluatedException()
     : InvalidOperationException("This file was never evaluated, so there is nothing to re-evaluate.");
 
 /// <summary>
+/// A staff or Automation act that would sort a Principal API submission, or
+/// place it under another Principal, refused by <see cref="IntakeChannelPolicy"/>
+/// (R1361).
+/// </summary>
+public sealed class PrincipalSubmissionNotSortableException()
+    : InvalidOperationException("A Principal API submission is accepted or rejected when it arrives.");
+
+/// <summary>
+/// A Principal API submission is accepted or rejected when it arrives, and the
+/// key that sent it names its Principal (operator, 30 November 2026; R1361).
+/// So no staff or Automation act sorts one: creating its Case, correcting its
+/// draft, linking or unlinking it, opening its Triage and registering its
+/// images are refused, and nothing offers them. Automatic processing (the
+/// system worker), re-evaluation and the reasoned allocation retry keep the
+/// key's Principal and stay open to it. The one owner of the rule: each of
+/// those acts asks here.
+/// </summary>
+public static class IntakeChannelPolicy
+{
+    /// <summary>Whether staff or Automation may sort material from this source.</summary>
+    public static bool IsStaffSortable(IntakeSourceIdentity sourceIdentity)
+    {
+        ArgumentNullException.ThrowIfNull(sourceIdentity);
+        return sourceIdentity.Channel != IntakeSourceChannel.PrincipalApi;
+    }
+
+    /// <summary>
+    /// Refuses <paramref name="actor"/>'s act on material from this source
+    /// unless it may be sorted by hand. The system worker's automatic
+    /// processing is not sorting by hand and is never refused here.
+    /// </summary>
+    public static void RequireSortableBy(ActionActor actor, IntakeSourceIdentity sourceIdentity)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        if (actor.Kind != ActorKind.SystemWorker && !IsStaffSortable(sourceIdentity))
+        {
+            throw new PrincipalSubmissionNotSortableException();
+        }
+    }
+}
+
+/// <summary>
 /// API-01 is create-only: a declared Principal instruction whose identity facts
 /// match existing Case work is refused rather than allocated or associated. The
 /// envelope is still durably received — the refusal happens in processing, so

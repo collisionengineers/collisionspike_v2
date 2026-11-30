@@ -481,6 +481,10 @@ public sealed partial class CreateModel(
         {
             return Forbid();
         }
+        catch (PrincipalSubmissionNotSortableException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+        }
         catch (InspectionAddressResolutionConcurrencyException)
         {
             ModelState.AddModelError(

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Pegasus.Core.Cases;
@@ -13,16 +14,21 @@ namespace Pegasus.Core.PrincipalApi;
 /// the retained body again to recover the files as attachments. A second copy
 /// of this shape would let those two disagree about what a submission said.
 ///
-/// The request is read strictly (R1344): a number sent as a string and a
-/// member sent twice are refused as a bad body. A retained body is read as it
-/// was accepted, so a submission kept before the rule stays readable.
+/// The request is read with <see cref="StrictOptions"/> (R1344): a number
+/// sent as a string and a member sent twice are refused as a bad body.
+/// <see cref="Options"/> serves everything else: the stored declaration, the
+/// retained body intake reads again (<see cref="ParseFiles"/>) and the
+/// responses. A retained body keeps the reading it was accepted under, so a
+/// submission kept before R1344 stays readable.
 /// </summary>
 public static class PrincipalInstructionJson
 {
     /// <summary>
-    /// The request, the stored declaration and the responses. Enums are
-    /// written by name, so a retained declaration still says what it said
-    /// after an enum gains or reorders a member.
+    /// The stored declaration, the retained body (<see cref="ParseFiles"/>) and
+    /// the responses; the request itself is read with
+    /// <see cref="StrictOptions"/>. Enums are written by name, so a retained
+    /// declaration still says what it said after an enum gains or reorders a
+    /// member.
     /// </summary>
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
@@ -38,6 +44,10 @@ public static class PrincipalInstructionJson
         NumberHandling = JsonNumberHandling.Strict,
         AllowDuplicateProperties = false
     };
+
+    /// <summary>The characters a file name may not hold: a directory part on any host, or a drive.</summary>
+    private static readonly SearchValues<char> FileNameSeparators =
+        SearchValues.Create("/\\:");
 
     public static string Serialize(PrincipalInstruction instruction) =>
         JsonSerializer.Serialize(instruction, Options);
@@ -62,7 +72,9 @@ public static class PrincipalInstructionJson
     /// <summary>
     /// Only the files, for intake recovering them from a retained body. The
     /// instruction was checked when the body was received and is read from
-    /// the stored declaration, not from here.
+    /// the stored declaration, not from here. The body keeps the JSON reading
+    /// it was accepted under (<see cref="Options"/>, R1344); the file-name
+    /// rules still apply to it (R1365).
     /// </summary>
     public static IReadOnlyList<PrincipalSubmissionFile> ParseFiles(ReadOnlyMemory<byte> body) =>
         Files(Read(body, Options));
@@ -151,6 +163,7 @@ public static class PrincipalInstructionJson
 
         // The case store's own normalisation and bounds, reporting the field by
         // its path in the request body.
+        PrincipalInstruction instruction;
         try
         {
             var draft = new InstructionDraft(
@@ -171,7 +184,7 @@ public static class PrincipalInstructionJson
                 ClaimantAddress: CaseDataPolicy.Paragraphs(claimant.Address, CaseDataLimits.Address, "claimant.address"),
                 ClaimantContactNumber: CaseDataPolicy.Text(claimant.ContactNumber, CaseDataLimits.Telephone, "claimant.contactNumber"),
                 Notes: CaseDataPolicy.Paragraphs(body.Notes, AddCaseNote.MaximumLength, "notes"));
-            return new(
+            instruction = new(
                 caseType,
                 verdict,
                 draft,
@@ -183,6 +196,18 @@ public static class PrincipalInstructionJson
         {
             throw new PrincipalInstructionValidationException(field, exception.Message);
         }
+
+        // A submission is accepted or rejected at the door, never left for
+        // staff to sort (R1360): one that names no vehicle is refused here, for
+        // every case type, once every other field has given its own answer.
+        if (instruction.Draft.VehicleRegistration is null)
+        {
+            throw new PrincipalInstructionValidationException(
+                "vehicle.registration",
+                "The vehicle registration is required.");
+        }
+
+        return instruction;
     }
 
     /// <summary>
@@ -200,21 +225,22 @@ public static class PrincipalInstructionJson
 
     /// <summary>
     /// One file, typed by its extension as every other intake route types a
-    /// file it is given by name. A name with a backslash or a control character
-    /// is refused on every host (R1343); on Linux a backslash is an ordinary
-    /// character to <see cref="Path.GetFileName(string?)"/>.
+    /// file it is given by name. The name is judged by explicit rules that do
+    /// not depend on the host (R1365): not blank, within the length bound, no
+    /// <c>/</c>, <c>\</c> or <c>:</c>, no control character, and not
+    /// <c>.</c> or <c>..</c>.
     /// </summary>
     private static PrincipalSubmissionFile File(PrincipalSubmissionFileBody file, string field, string sourceLabel)
     {
         if (string.IsNullOrWhiteSpace(file.FileName)
             || file.FileName.Length > PrincipalSubmissionPolicy.MaximumFileNameLength
-            || file.FileName.Contains('\\', StringComparison.Ordinal)
+            || file.FileName.AsSpan().ContainsAny(FileNameSeparators)
             || file.FileName.Any(char.IsControl)
-            || !string.Equals(Path.GetFileName(file.FileName), file.FileName, StringComparison.Ordinal))
+            || file.FileName is "." or "..")
         {
             throw new PrincipalInstructionValidationException(
                 $"{field}.fileName",
-                $"A file name of at most {PrincipalSubmissionPolicy.MaximumFileNameLength} characters, with no directory part and no control character, is required.");
+                $"A file name of at most {PrincipalSubmissionPolicy.MaximumFileNameLength} characters, with no directory part, colon or control character, is required.");
         }
 
         var mediaType = IntakeUploadFilePolicy.MediaTypeFor(file.FileName)

@@ -248,6 +248,48 @@ public sealed class ImageIntakeLifecycleTests
         Assert.Equal([workItemId], publisher.ExternalWorkIds);
     }
 
+    private static ActionActor RegistrationActor(string key) => key switch
+    {
+        "staff" => StaffActor(),
+        "automation" => ActionActor.Automation("grant-1"),
+        "worker" => ActionActor.SystemWorker("image-intake-automation"),
+        _ => throw new ArgumentOutOfRangeException(nameof(key))
+    };
+
+    /// <summary>
+    /// R1361: Register images by hand is refused for a Principal API
+    /// submission; automatic registration and material from any other channel
+    /// still register.
+    /// </summary>
+    [Theory]
+    [InlineData(IntakeSourceChannel.PrincipalApi, "staff", true)]
+    [InlineData(IntakeSourceChannel.PrincipalApi, "automation", true)]
+    [InlineData(IntakeSourceChannel.PrincipalApi, "worker", false)]
+    [InlineData(IntakeSourceChannel.Mailbox, "staff", false)]
+    [InlineData(IntakeSourceChannel.ManualUpload, "automation", false)]
+    public async Task RegisteringImagesByHandIsRefusedOnlyForAPrincipalApiSubmission(
+        IntakeSourceChannel channel, string actorKey, bool refused)
+    {
+        var store = new FakeStore();
+        var register = new RegisterImageIntake(store, new CommittedWorkPublisherDouble());
+        var request = Request(
+            origin: Origin() with { SourceIdentity = new IntakeSourceIdentity(channel, "receipt-token") },
+            actor: RegistrationActor(actorKey));
+
+        if (refused)
+        {
+            await Assert.ThrowsAsync<PrincipalSubmissionNotSortableException>(
+                () => register.ExecuteAsync(request, CancellationToken.None));
+            Assert.Equal(0, store.ProbeCount);
+            Assert.Equal(0, store.RegisterCount);
+        }
+        else
+        {
+            await register.ExecuteAsync(request, CancellationToken.None);
+            Assert.Equal(1, store.RegisterCount);
+        }
+    }
+
     private sealed class FakeStore : IImageIntakeStore
     {
         public Task<IReadOnlyDictionary<Guid, IReadOnlyList<ImageIntakeImage>>> ListImagesAsync(

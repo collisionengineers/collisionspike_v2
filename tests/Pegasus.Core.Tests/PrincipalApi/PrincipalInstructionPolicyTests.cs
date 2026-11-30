@@ -23,8 +23,60 @@ public sealed class PrincipalInstructionPolicyTests
         }
         """;
 
+    /// <summary>A vehicle member, for a body whose own concern is elsewhere (R1360 requires one).</summary>
+    private const string Vehicle = "\"vehicle\":{\"registration\":\"AB12CDE\"}";
+
     private static (PrincipalInstruction Instruction, IReadOnlyList<PrincipalSubmissionFile> Files) Parse(string body) =>
         PrincipalInstructionJson.Parse(Encoding.UTF8.GetBytes(body));
+
+    private static string MissingRegistrationBody(string caseType) => caseType switch
+    {
+        "inspection" => """{"caseType":"inspection","claimNumber":"12345/1"}""",
+        "audit" => """{"caseType":"audit","originalReportVerdict":"repairable","claimNumber":"12345/1"}""",
+        "auditreport" => """{"caseType":"auditreport","claimNumber":"12345/1","vehicle":{"make":"Ford"}}""",
+        "triage" => """{"caseType":"triage","vehicle":{"registration":"   "}}""",
+        _ => throw new ArgumentOutOfRangeException(nameof(caseType))
+    };
+
+    /// <summary>R1360: a declaration that names no vehicle is refused at the door, whatever its type.</summary>
+    [Theory]
+    [InlineData("inspection")]
+    [InlineData("audit")]
+    [InlineData("auditreport")]
+    [InlineData("triage")]
+    public void AMissingRegistrationIsRefusedForEveryCaseType(string caseType)
+    {
+        var error = Assert.Throws<PrincipalInstructionValidationException>(
+            () => Parse(MissingRegistrationBody(caseType)));
+
+        Assert.Equal("vehicle.registration", error.Field);
+        Assert.Equal("The vehicle registration is required.", error.Message);
+    }
+
+    private static string FieldErrorBody(string key) => key switch
+    {
+        "verdict" => """{"caseType":"audit"}""",
+        "mileage" => """{"caseType":"inspection","vehicle":{"mileage":-1}}""",
+        "unit" => """{"caseType":"inspection","vehicle":{"mileageUnit":"furlongs"}}""",
+        "claim" => $$"""{"caseType":"inspection","claimNumber":"{{new string('9', CaseDataLimits.ClaimNumber + 1)}}"}""",
+        "repairer" => "{\"caseType\":\"inspection\",\"repairer\":{\"name\":\""
+            + new string('x', ContactDirectoryPolicy.MaximumNameLength + 1) + "\"}}",
+        _ => throw new ArgumentOutOfRangeException(nameof(key))
+    };
+
+    /// <summary>Every other field gives its own answer before the missing registration does.</summary>
+    [Theory]
+    [InlineData("verdict", "originalReportVerdict")]
+    [InlineData("mileage", "vehicle.mileage")]
+    [InlineData("unit", "vehicle.mileageUnit")]
+    [InlineData("claim", "claimNumber")]
+    [InlineData("repairer", "repairer.name")]
+    public void AnotherFieldsRefusalAnswersBeforeTheMissingRegistration(string key, string field)
+    {
+        var error = Assert.Throws<PrincipalInstructionValidationException>(() => Parse(FieldErrorBody(key)));
+
+        Assert.Equal(field, error.Field);
+    }
 
     [Fact]
     public void NormalisationIsTheCaseStoresOwn()
@@ -107,8 +159,8 @@ public sealed class PrincipalInstructionPolicyTests
     }
 
     [Theory]
-    [InlineData("""{"caseType":"inspection","claimNumber":"12345/1","files":[]}""")]
-    [InlineData("""{"caseType":"audit","originalReportVerdict":"repairable","claimNumber":"12345/1"}""")]
+    [InlineData("""{"caseType":"inspection","vehicle":{"registration":"AB12CDE"},"claimNumber":"12345/1","files":[]}""")]
+    [InlineData("""{"caseType":"audit","vehicle":{"registration":"AB12CDE"},"originalReportVerdict":"repairable","claimNumber":"12345/1"}""")]
     public void AnInstructionParsesWithNoFiles(string body)
     {
         // Files are optional (operator, 2026-09-28): an empty or absent list is
@@ -124,7 +176,7 @@ public sealed class PrincipalInstructionPolicyTests
         // The retired instructionDate and principal, and the retired per-file
         // ordinal, mediaType and role, are ignored rather than refused.
         var (instruction, files) = Parse(
-            """{"caseType":"inspection","principal":"OTHER","claimNumber":"12345/1","instructionDate":"2031-05-01","files":[{"ordinal":7,"fileName":"instruction.pdf","mediaType":"image/png","role":"originalreport","contentBase64":"JVBERi0="}]}""");
+            """{"caseType":"inspection","vehicle":{"registration":"AB12CDE"},"principal":"OTHER","claimNumber":"12345/1","instructionDate":"2031-05-01","files":[{"ordinal":7,"fileName":"instruction.pdf","mediaType":"image/png","role":"originalreport","contentBase64":"JVBERi0="}]}""");
 
         var file = Assert.Single(files);
         Assert.Equal("application/pdf", file.MediaType);
@@ -138,7 +190,7 @@ public sealed class PrincipalInstructionPolicyTests
     public void FilesAreTypedByExtensionAndTheOriginalReportComesLast()
     {
         var (_, files) = Parse(
-            """{"caseType":"audit","originalReportVerdict":"total-loss","originalReport":{"fileName":"report.pdf","contentBase64":"JVBERi0="},"files":[{"fileName":"front.JPG","contentBase64":"/9j/"}]}""");
+            """{"caseType":"audit","vehicle":{"registration":"AB12CDE"},"originalReportVerdict":"total-loss","originalReport":{"fileName":"report.pdf","contentBase64":"JVBERi0="},"files":[{"fileName":"front.JPG","contentBase64":"/9j/"}]}""");
 
         Assert.Collection(
             files,
@@ -161,7 +213,7 @@ public sealed class PrincipalInstructionPolicyTests
     public void AFileNameMustBeASupportedLeafName(string fileName)
     {
         var error = Assert.Throws<PrincipalInstructionValidationException>(
-            () => Parse($$"""{"caseType":"inspection","files":[{"fileName":"{{fileName}}","contentBase64":"JVBERi0="}]}"""));
+            () => Parse($$"""{"caseType":"inspection",{{Vehicle}},"files":[{"fileName":"{{fileName}}","contentBase64":"JVBERi0="}]}"""));
 
         Assert.Equal("files[0].fileName", error.Field);
     }
@@ -170,6 +222,13 @@ public sealed class PrincipalInstructionPolicyTests
     {
         "backslash" => "a\\b.pdf",
         "parent" => "..\\x.pdf",
+        "slash" => "folder/report.pdf",
+        "colon" => "a:b.pdf",
+        "drive" => "C:report.pdf",
+        "dot" => ".",
+        "dotdot" => "..",
+        "blank" => "   ",
+        "long" => new string('a', PrincipalSubmissionPolicy.MaximumFileNameLength - 3) + ".pdf",
         "control" => "a\u0001.pdf",
         "tab" => "a\tb.pdf",
         _ => throw new ArgumentOutOfRangeException(nameof(key))
@@ -177,28 +236,48 @@ public sealed class PrincipalInstructionPolicyTests
 
     private static string Quoted(string value) => System.Text.Json.JsonSerializer.Serialize(value);
 
-    /// <summary>R1343: refused the same on every host.</summary>
+    /// <summary>R1365: explicit rules, refused the same on every host.</summary>
     [Theory]
     [InlineData("backslash")]
     [InlineData("parent")]
+    [InlineData("slash")]
+    [InlineData("colon")]
+    [InlineData("drive")]
+    [InlineData("dot")]
+    [InlineData("dotdot")]
+    [InlineData("blank")]
+    [InlineData("long")]
     [InlineData("control")]
     [InlineData("tab")]
-    public void AFileNameWithABackslashOrControlCharacterIsRefused(string key)
+    public void AFileNameBreakingTheExplicitRulesIsRefused(string key)
     {
         var name = Quoted(FileNameFor(key));
 
         var error = Assert.Throws<PrincipalInstructionValidationException>(
-            () => Parse($$"""{"caseType":"inspection","files":[{"fileName":{{name}},"contentBase64":"JVBERi0="}]}"""));
+            () => Parse($$"""{"caseType":"inspection",{{Vehicle}},"files":[{"fileName":{{name}},"contentBase64":"JVBERi0="}]}"""));
 
         Assert.Equal("files[0].fileName", error.Field);
-        Assert.Contains("control character", error.Message, StringComparison.Ordinal);
+        Assert.Equal(
+            $"A file name of at most {PrincipalSubmissionPolicy.MaximumFileNameLength} characters, with no directory part, colon or control character, is required.",
+            error.Message);
+    }
+
+    /// <summary>The rules apply to a retained body too; only its JSON reading is the one it was accepted under.</summary>
+    [Fact]
+    public void ARetainedBodyKeepsTheFileNameRules()
+    {
+        var error = Assert.Throws<PrincipalInstructionValidationException>(
+            () => PrincipalInstructionJson.ParseFiles(Encoding.UTF8.GetBytes(
+                """{"caseType":"inspection","files":[{"fileName":"C:report.pdf","contentBase64":"JVBERi0="}]}""")));
+
+        Assert.Equal("files[0].fileName", error.Field);
     }
 
     [Fact]
     public void AnOriginalReportNameWithABackslashIsRefused()
     {
         var error = Assert.Throws<PrincipalInstructionValidationException>(
-            () => Parse("""{"caseType":"audit","originalReportVerdict":"repairable","originalReport":{"fileName":"a\\b.pdf","contentBase64":"JVBERi0="}}"""));
+            () => Parse("""{"caseType":"audit","vehicle":{"registration":"AB12CDE"},"originalReportVerdict":"repairable","originalReport":{"fileName":"a\\b.pdf","contentBase64":"JVBERi0="}}"""));
 
         Assert.Equal("originalReport.fileName", error.Field);
     }
@@ -208,7 +287,7 @@ public sealed class PrincipalInstructionPolicyTests
     [InlineData("front left.jpg")]
     public void AnOrdinaryFileNameIsKept(string fileName)
     {
-        var (_, files) = Parse($$"""{"caseType":"inspection","files":[{"fileName":"{{fileName}}","contentBase64":"JVBERi0="}]}""");
+        var (_, files) = Parse($$"""{"caseType":"inspection",{{Vehicle}},"files":[{"fileName":"{{fileName}}","contentBase64":"JVBERi0="}]}""");
 
         Assert.Equal(fileName, Assert.Single(files).FileName);
     }
@@ -221,14 +300,28 @@ public sealed class PrincipalInstructionPolicyTests
             () => Parse("""{"caseType":"inspection","vehicle":{"mileage":"48210"}}"""));
 
         Assert.Equal("body", error.Field);
-        Assert.Equal(48210, Parse("""{"caseType":"inspection","vehicle":{"mileage":48210}}""").Instruction.Draft.VehicleMileage);
+        Assert.Equal(48210, Parse("""{"caseType":"inspection","vehicle":{"registration":"AB12CDE","mileage":48210}}""").Instruction.Draft.VehicleMileage);
     }
 
-    [Fact]
-    public void AMemberSentTwiceIsRefusedAsABadBody()
+    private static string DuplicateBody(string key) => key switch
     {
-        var error = Assert.Throws<PrincipalInstructionValidationException>(
-            () => Parse("""{"caseType":"inspection","caseType":"audit"}"""));
+        "same" => """{"caseType":"inspection","caseType":"audit","vehicle":{"registration":"AB12CDE"}}""",
+        "case" => """{"caseType":"inspection","CaseType":"audit","vehicle":{"registration":"AB12CDE"}}""",
+        "nested" => """{"caseType":"inspection","vehicle":{"registration":"AB12CDE","mileage":1,"mileage":2}}""",
+        _ => throw new ArgumentOutOfRangeException(nameof(key))
+    };
+
+    /// <summary>
+    /// R1344: a member sent twice is refused, including one that differs only
+    /// in case (members bind case-insensitively) and one inside a nested object.
+    /// </summary>
+    [Theory]
+    [InlineData("same")]
+    [InlineData("case")]
+    [InlineData("nested")]
+    public void AMemberSentTwiceIsRefusedAsABadBody(string key)
+    {
+        var error = Assert.Throws<PrincipalInstructionValidationException>(() => Parse(DuplicateBody(key)));
 
         Assert.Equal("body", error.Field);
     }
@@ -247,8 +340,8 @@ public sealed class PrincipalInstructionPolicyTests
     public void TheWireVocabularyMapsOntoTheDomainsOwnCaseTypes()
     {
         // The operator's own word for Inspection + Audit, matched in any case.
-        Assert.Equal(CaseType.InspectionAndAudit, Parse("""{"caseType":"AuditReport"}""").Instruction.CaseType);
-        Assert.Equal(CaseType.Triage, Parse("""{"caseType":"triage"}""").Instruction.CaseType);
+        Assert.Equal(CaseType.InspectionAndAudit, Parse("""{"caseType":"AuditReport","vehicle":{"registration":"AB12CDE"}}""").Instruction.CaseType);
+        Assert.Equal(CaseType.Triage, Parse("""{"caseType":"triage","vehicle":{"registration":"AB12CDE"}}""").Instruction.CaseType);
         Assert.Equal(
             "caseType",
             Assert.Throws<PrincipalInstructionValidationException>(() => Parse("""{"caseType":"diminution"}""")).Field);
@@ -294,10 +387,13 @@ public sealed class PrincipalInstructionPolicyTests
     }
 
     [Theory]
-    [InlineData("""{"caseType":"inspection","repairer":{"name":"   "},"claimSource":""}""")]
-    [InlineData("""{"caseType":"inspection"}""")]
-    public void AnUnnamedRepairerOrClaimSourceAddsNoReviewField(string body)
+    [InlineData("blank")]
+    [InlineData("absent")]
+    public void AnUnnamedRepairerOrClaimSourceAddsNoReviewField(string key)
     {
+        var body = key == "blank"
+            ? """{"caseType":"inspection","vehicle":{"registration":"AB12CDE"},"repairer":{"name":"   "},"claimSource":""}"""
+            : """{"caseType":"inspection","vehicle":{"registration":"AB12CDE"}}""";
         var instruction = Parse(body).Instruction;
         var fields = PrincipalInstructionPolicy.ReviewFields(instruction.Draft, instruction);
 
@@ -331,7 +427,7 @@ public sealed class PrincipalInstructionPolicyTests
     [InlineData("Kilometres", "kilometres")]
     public void AMileageUnitIsStoredInItsCanonicalSpelling(string sent, string stored)
     {
-        var draft = Parse($$$"""{"caseType":"inspection","vehicle":{"mileage":1000,"mileageUnit":"{{{sent}}}"}}""")
+        var draft = Parse($$$"""{"caseType":"inspection","vehicle":{"registration":"AB12CDE","mileage":1000,"mileageUnit":"{{{sent}}}"}}""")
             .Instruction.Draft;
 
         Assert.Equal(stored, draft.VehicleMileageUnit);
