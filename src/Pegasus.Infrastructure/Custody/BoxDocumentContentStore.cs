@@ -467,7 +467,7 @@ internal sealed class BoxDocumentContentStore(BoxContentClient client) : IDocume
     /// Whether Box said "later" rather than "no": the rate limit, or one of
     /// its own failures.
     /// </summary>
-    private static bool IsTransientFailure(HttpRequestException exception) =>
+    internal static bool IsTransientFailure(HttpRequestException exception) =>
         exception.StatusCode == HttpStatusCode.TooManyRequests
         || (int?)exception.StatusCode >= 500;
 

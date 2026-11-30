@@ -2055,9 +2055,10 @@ internal sealed partial class BoxContentClient(
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
             // Box's rate limit, with how long it asked us to wait.
-            var retryAfter = RetryAfterOf(response);
+            var throttled = new BoxThrottledException(RetryAfterOf(response));
+            RecordBoxRequestId(throttled, response);
             response.Dispose();
-            throw new BoxThrottledException(retryAfter);
+            throw throttled;
         }
         return response;
     }
@@ -2077,6 +2078,24 @@ internal sealed partial class BoxContentClient(
         return null;
     }
 
+    private const string BoxRequestIdKey = "BoxRequestId";
+
+    /// <summary>
+    /// Box's <c>box-request-id</c> for a failed answer, which Box support can
+    /// trace. A load balancer's own 504 carries none.
+    /// </summary>
+    private static void RecordBoxRequestId(HttpRequestException failure, HttpResponseMessage response)
+    {
+        if (response.Headers.TryGetValues("box-request-id", out var values)
+            && values.FirstOrDefault() is { Length: > 0 } requestId)
+        {
+            failure.Data[BoxRequestIdKey] = requestId;
+        }
+    }
+
+    /// <summary>The <c>box-request-id</c> Box's failed answer carried, or null.</summary>
+    internal static string? BoxRequestIdOf(Exception failure) => failure.Data[BoxRequestIdKey] as string;
+
     private static async Task<JsonDocument> ReadSuccessJsonAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken)
@@ -2084,10 +2103,12 @@ internal sealed partial class BoxContentClient(
         if (!response.IsSuccessStatusCode)
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new HttpRequestException(
+            var failure = new HttpRequestException(
                 $"Box returned {(int)response.StatusCode}; response length {body.Length}.",
                 null,
                 response.StatusCode);
+            RecordBoxRequestId(failure, response);
+            throw failure;
         }
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
@@ -2275,10 +2296,13 @@ internal sealed partial class BoxContentClient(
             : null;
 }
 
-internal sealed class BoxCaseCustody(
+internal sealed partial class BoxCaseCustody(
     IIntakeArtifactStore artifactStore,
-    BoxContentClient client) : ICaseCustody
+    BoxContentClient client,
+    ILogger<BoxCaseCustody>? logger = null) : ICaseCustody
 {
+    private readonly ILogger logger = logger ?? NullLogger<BoxCaseCustody>.Instance;
+
     private const string CaseBindingFileName = "pegasus-case-binding.json";
     private const string CreationAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
@@ -2673,7 +2697,8 @@ internal sealed class BoxCaseCustody(
     /// stalled request Box ends with a 504 therefore no longer leaves the Case
     /// Not ready. When Box kept the file but lost its answer, the resend is the
     /// 409 above, so the file is never filed twice. The lease is checked again
-    /// before each attempt.
+    /// before each attempt, and each failed attempt is logged with its Case,
+    /// file, status, time taken and Box's request id.
     /// </remarks>
     private async Task<CustodyDocumentVersion> RetainFileAsync(
         CaseCustodyRoot root,
@@ -2684,11 +2709,33 @@ internal sealed class BoxCaseCustody(
     {
         var folder = await ProveRootAsync(root, cancellationToken);
         var (content, actualHash) = await ReadVerifiedSourceAsync(source, cancellationToken);
+        var attempt = 0;
         var file = (await BoxDocumentContentStore.RetryTransientAsync(
             async token =>
             {
+                attempt++;
                 await RequireLeaseAsync(leaseGuard, token);
-                return await client.UploadAsync(folder, fileName, content, source.MediaType, token);
+                var started = Environment.TickCount64;
+                try
+                {
+                    return await client.UploadAsync(folder, fileName, content, source.MediaType, token);
+                }
+                catch (HttpRequestException failure)
+                {
+                    LogUploadAttemptFailed(
+                        logger,
+                        root.Reference,
+                        fileName,
+                        folder.Id,
+                        attempt,
+                        BoxDocumentContentStore.MaximumAttempts,
+                        (int?)failure.StatusCode,
+                        Environment.TickCount64 - started,
+                        BoxContentClient.BoxRequestIdOf(failure) ?? "none",
+                        attempt < BoxDocumentContentStore.MaximumAttempts
+                            && BoxDocumentContentStore.IsTransientFailure(failure));
+                    throw;
+                }
             },
             cancellationToken)).File;
         return new(
@@ -2782,6 +2829,25 @@ internal sealed class BoxCaseCustody(
         CustodyEffectLeaseGuard? leaseGuard,
         CancellationToken cancellationToken) =>
         leaseGuard?.RequireCurrentAsync(cancellationToken) ?? Task.CompletedTask;
+
+    /// <summary>
+    /// One failed Case upload attempt, sent again or not (R1341), with what
+    /// Box support needs to trace it. The Case reference names the principal.
+    /// </summary>
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Box upload attempt {Attempt} of {MaximumAttempts} for {CaseReference} failed after {ElapsedMilliseconds} ms: {FileName} in folder {FolderId}, status {Status}, Box request id {BoxRequestId}; sent again: {SentAgain}.")]
+    private static partial void LogUploadAttemptFailed(
+        ILogger logger,
+        string caseReference,
+        string fileName,
+        string folderId,
+        int attempt,
+        int maximumAttempts,
+        int? status,
+        long elapsedMilliseconds,
+        string boxRequestId,
+        bool sentAgain);
 
 
     /// <summary>

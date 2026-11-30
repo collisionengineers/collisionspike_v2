@@ -583,8 +583,9 @@ public sealed class ProductionBoxCustodyTests
         int failedAnswers)
     {
         var box = new StatefulBox();
+        var log = new CustodyLog();
         var bytes = Encoding.UTF8.GetBytes($"photo sheet image, {failure}");
-        var custody = new BoxCaseCustody(new MemoryArtifactStore(bytes), CreateClient(box));
+        var custody = new BoxCaseCustody(new MemoryArtifactStore(bytes), CreateClient(box), log);
         var root = await custody.CreateCaseRootAsync(
             Guid.NewGuid(), "QDOS31001", "0123456789ABCDEFGHJKMNPQRS", "case-create", default);
         box.FailUploads = (failedAnswers, status);
@@ -596,6 +597,17 @@ public sealed class ProductionBoxCustodyTests
         Assert.NotEmpty(retained.RemoteId);
         Assert.Equal(bytes, box.ContentAt("QDOS31001/021 page-11-image-4.jpg"));
         Assert.Equal(failedAnswers + 1, box.Requests.Skip(before).Count(IsDirectUpload));
+        // Each failed attempt is logged with what Box support needs to trace it.
+        var warnings = log.Warnings();
+        Assert.Equal(failedAnswers, warnings.Length);
+        Assert.All(warnings, message =>
+        {
+            Assert.Contains("for QDOS31001", message, StringComparison.Ordinal);
+            Assert.Contains("021 page-11-image-4.jpg", message, StringComparison.Ordinal);
+            Assert.Contains($"status {(int)status},", message, StringComparison.Ordinal);
+            Assert.Contains("Box request id upload-not-taken;", message, StringComparison.Ordinal);
+            Assert.EndsWith("sent again: True.", message, StringComparison.Ordinal);
+        });
     }
 
     /// <summary>
@@ -613,8 +625,9 @@ public sealed class ProductionBoxCustodyTests
         int uploads)
     {
         var box = new StatefulBox();
+        var log = new CustodyLog();
         var bytes = Encoding.UTF8.GetBytes($"photo sheet image, {failure}");
-        var custody = new BoxCaseCustody(new MemoryArtifactStore(bytes), CreateClient(box));
+        var custody = new BoxCaseCustody(new MemoryArtifactStore(bytes), CreateClient(box), log);
         var root = await custody.CreateCaseRootAsync(
             Guid.NewGuid(), "QDOS31001", "0123456789ABCDEFGHJKMNPQRS", "case-create", default);
         box.FailUploads = (BoxDocumentContentStore.MaximumAttempts + 1, status);
@@ -627,6 +640,11 @@ public sealed class ProductionBoxCustodyTests
         Assert.Equal(status, raised.StatusCode);
         Assert.Equal(uploads, box.Requests.Skip(before).Count(IsDirectUpload));
         Assert.False(box.PathExists("QDOS31001/021 page-11-image-4.jpg"));
+        var warnings = log.Warnings();
+        Assert.Equal(uploads, warnings.Length);
+        Assert.All(warnings[..^1], message => Assert.EndsWith("sent again: True.", message, StringComparison.Ordinal));
+        Assert.EndsWith("sent again: False.", warnings[^1], StringComparison.Ordinal);
+        Assert.Contains($"attempt {uploads} of {BoxDocumentContentStore.MaximumAttempts}", warnings[^1], StringComparison.Ordinal);
     }
 
     private static IntakeSourceCustodyReference StalledPhoto(byte[] bytes) => new(
@@ -2085,6 +2103,27 @@ public sealed class ProductionBoxCustodyTests
     }
 
     /// <summary>The level of every entry the client logs.</summary>
+    private sealed class CustodyLog : ILogger<BoxCaseCustody>
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> entries = new();
+
+        public string[] Warnings() =>
+            [.. entries.Where(entry => entry.Level == LogLevel.Warning).Select(entry => entry.Message)];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            entries.Enqueue((logLevel, formatter(state, exception)));
+    }
+
     private sealed class RecordingLogger : ILogger<BoxContentClient>
     {
         public System.Collections.Concurrent.ConcurrentQueue<LogLevel> Levels { get; } = new();
@@ -2134,7 +2173,7 @@ public sealed class ProductionBoxCustodyTests
         /// <summary>When set, the next upload is refused with a 409 carrying this Box error code.</summary>
         public string? NextUploadConflictCode { get; set; }
 
-        /// <summary>When set, the next <c>Count</c> direct uploads are answered with <c>Status</c> and nothing is taken.</summary>
+        /// <summary>When set, the next <c>Count</c> direct uploads are answered with <c>Status</c>, and Box request id <c>upload-not-taken</c>, and nothing is taken.</summary>
         public (int Count, HttpStatusCode Status)? FailUploads { get; set; }
 
         /// <summary>The part size Box names when it opens an upload session (8 MiB, as Box does for these sizes).</summary>
@@ -2351,7 +2390,9 @@ public sealed class ProductionBoxCustodyTests
                 if (FailUploads is { } failing)
                 {
                     FailUploads = failing.Count > 1 ? (failing.Count - 1, failing.Status) : null;
-                    return new(failing.Status) { Content = new StringContent("upload not taken") };
+                    var refused = new HttpResponseMessage(failing.Status) { Content = new StringContent("upload not taken") };
+                    refused.Headers.TryAddWithoutValidation("box-request-id", "upload-not-taken");
+                    return refused;
                 }
                 if (NextUploadConflictCode is { } conflictCode)
                 {
