@@ -569,6 +569,70 @@ public sealed class ProductionBoxCustodyTests
     }
 
     /// <summary>
+    /// R1341: an upload Box answers 429 or 5xx is sent again within the same
+    /// filing, as holding custody's is. One stalled request that Box ends with
+    /// a 504 now files the document instead of failing the Case.
+    /// </summary>
+    [Theory]
+    [InlineData("gateway-timeout", HttpStatusCode.GatewayTimeout, 1)]
+    [InlineData("unavailable-twice", HttpStatusCode.ServiceUnavailable, 2)]
+    [InlineData("throttled", HttpStatusCode.TooManyRequests, 1)]
+    public async Task AnUploadBoxFailsForNowIsSentAgainAndFiled(
+        string failure,
+        HttpStatusCode status,
+        int failedAnswers)
+    {
+        var box = new StatefulBox();
+        var bytes = Encoding.UTF8.GetBytes($"photo sheet image, {failure}");
+        var custody = new BoxCaseCustody(new MemoryArtifactStore(bytes), CreateClient(box));
+        var root = await custody.CreateCaseRootAsync(
+            Guid.NewGuid(), "QDOS31001", "0123456789ABCDEFGHJKMNPQRS", "case-create", default);
+        box.FailUploads = (failedAnswers, status);
+        var before = box.Requests.Count;
+
+        var retained = await custody.RetainAcceptedIntakeAttachmentAsync(
+            root, StalledPhoto(bytes), 21, "attachment-retain", default);
+
+        Assert.NotEmpty(retained.RemoteId);
+        Assert.Equal(bytes, box.ContentAt("QDOS31001/021 page-11-image-4.jpg"));
+        Assert.Equal(failedAnswers + 1, box.Requests.Skip(before).Count(IsDirectUpload));
+    }
+
+    /// <summary>
+    /// R1341: the resend is bounded. When Box fails every attempt, the filing
+    /// fails after <see cref="BoxDocumentContentStore.MaximumAttempts"/>
+    /// uploads, as before. An answer that is not "later", such as a 403, is
+    /// the failure at once. Nothing is filed either way.
+    /// </summary>
+    [Theory]
+    [InlineData("gateway-timeout-every-time", HttpStatusCode.GatewayTimeout, BoxDocumentContentStore.MaximumAttempts)]
+    [InlineData("forbidden", HttpStatusCode.Forbidden, 1)]
+    public async Task AnUploadBoxKeepsFailingIsRaisedAfterTheAttemptsItsAnswerAllows(
+        string failure,
+        HttpStatusCode status,
+        int uploads)
+    {
+        var box = new StatefulBox();
+        var bytes = Encoding.UTF8.GetBytes($"photo sheet image, {failure}");
+        var custody = new BoxCaseCustody(new MemoryArtifactStore(bytes), CreateClient(box));
+        var root = await custody.CreateCaseRootAsync(
+            Guid.NewGuid(), "QDOS31001", "0123456789ABCDEFGHJKMNPQRS", "case-create", default);
+        box.FailUploads = (BoxDocumentContentStore.MaximumAttempts + 1, status);
+        var before = box.Requests.Count;
+
+        var raised = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            custody.RetainAcceptedIntakeAttachmentAsync(
+                root, StalledPhoto(bytes), 21, "attachment-retain", default));
+
+        Assert.Equal(status, raised.StatusCode);
+        Assert.Equal(uploads, box.Requests.Skip(before).Count(IsDirectUpload));
+        Assert.False(box.PathExists("QDOS31001/021 page-11-image-4.jpg"));
+    }
+
+    private static IntakeSourceCustodyReference StalledPhoto(byte[] bytes) => new(
+        Guid.NewGuid(), "page-11-image-4.jpg", "image/jpeg", Sha256(bytes), "source", bytes.Length);
+
+    /// <summary>
     /// A folder the database records is proved to be the Case's own by one
     /// read: named for the Case, directly under the approved root, not in the
     /// trash. Anything else is refused, and the read memory forgets the folder.
@@ -1338,12 +1402,14 @@ public sealed class ProductionBoxCustodyTests
         var lostResponseRoot = await lostResponseCustody.CreateCaseRootAsync(
             caseId, "QDOS31001", "23456789ABCDEFGHJKMNPQRS01", "lost-source-root", default);
         lostSourceResponse.LoseNextFileUploadResponseForName = "001 instruction.eml";
-        await Assert.ThrowsAsync<HttpRequestException>(() =>
-            lostResponseCustody.RetainAcceptedIntakeSourceAsync(
-                lostResponseRoot, source, "lost-source", default));
+        // Box kept the source but lost its answer. The resend (R1341) meets the
+        // name holding the same bytes, so the one call files it, and only once.
+        var uploadsBefore = lostSourceResponse.Requests.Count(IsDirectUpload);
         var reconciledSource = await lostResponseCustody.RetainAcceptedIntakeSourceAsync(
             lostResponseRoot, source, "lost-source", default);
         Assert.NotEmpty(reconciledSource.RemoteId);
+        Assert.Equal(2, lostSourceResponse.Requests.Count(IsDirectUpload) - uploadsBefore);
+        Assert.Equal(sourceBytes, lostSourceResponse.ContentAt("QDOS31001/001 instruction.eml"));
     }
 
     /// <summary>
@@ -1913,6 +1979,9 @@ public sealed class ProductionBoxCustodyTests
         Justification = "Box's upload Digest header and file sha1 are SHA-1; the test computes what Box does.")]
     private static byte[] Sha1(ReadOnlySpan<byte> content) => SHA1.HashData(content);
 
+    private static bool IsDirectUpload(string request) =>
+        request.StartsWith("POST /api/2.0/files/content", StringComparison.Ordinal);
+
     private static bool IsPartUpload(string request) =>
         request.StartsWith("PUT /api/2.0/files/upload_sessions/", StringComparison.Ordinal);
 
@@ -2064,6 +2133,9 @@ public sealed class ProductionBoxCustodyTests
 
         /// <summary>When set, the next upload is refused with a 409 carrying this Box error code.</summary>
         public string? NextUploadConflictCode { get; set; }
+
+        /// <summary>When set, the next <c>Count</c> direct uploads are answered with <c>Status</c> and nothing is taken.</summary>
+        public (int Count, HttpStatusCode Status)? FailUploads { get; set; }
 
         /// <summary>The part size Box names when it opens an upload session (8 MiB, as Box does for these sizes).</summary>
         public long PartSize { get; } = 8 * 1024 * 1024;
@@ -2276,6 +2348,11 @@ public sealed class ProductionBoxCustodyTests
                     .ReadAsByteArrayAsync().GetAwaiter().GetResult();
                 var mediaType = multipart.First(part => part.Headers.ContentDisposition?.Name?.Trim('"') == "file")
                     .Headers.ContentType?.MediaType;
+                if (FailUploads is { } failing)
+                {
+                    FailUploads = failing.Count > 1 ? (failing.Count - 1, failing.Status) : null;
+                    return new(failing.Status) { Content = new StringContent("upload not taken") };
+                }
                 if (NextUploadConflictCode is { } conflictCode)
                 {
                     NextUploadConflictCode = null;

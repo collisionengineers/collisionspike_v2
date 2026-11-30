@@ -2666,6 +2666,15 @@ internal sealed class BoxCaseCustody(
     /// client accepts it only when its content is this content, so a replay
     /// verifies rather than uploads again.
     /// </summary>
+    /// <remarks>
+    /// An upload Box answers 429 or 5xx is sent again within this filing, as
+    /// holding custody's is (<see cref="BoxDocumentContentStore.RetryTransientAsync"/>),
+    /// and fails the filing only when the last attempt fails too (R1341). One
+    /// stalled request Box ends with a 504 therefore no longer leaves the Case
+    /// Not ready. When Box kept the file but lost its answer, the resend is the
+    /// 409 above, so the file is never filed twice. The lease is checked again
+    /// before each attempt.
+    /// </remarks>
     private async Task<CustodyDocumentVersion> RetainFileAsync(
         CaseCustodyRoot root,
         IntakeSourceCustodyReference source,
@@ -2675,9 +2684,13 @@ internal sealed class BoxCaseCustody(
     {
         var folder = await ProveRootAsync(root, cancellationToken);
         var (content, actualHash) = await ReadVerifiedSourceAsync(source, cancellationToken);
-        await RequireLeaseAsync(leaseGuard, cancellationToken);
-        var file = (await client.UploadAsync(
-            folder, fileName, content, source.MediaType, cancellationToken)).File;
+        var file = (await BoxDocumentContentStore.RetryTransientAsync(
+            async token =>
+            {
+                await RequireLeaseAsync(leaseGuard, token);
+                return await client.UploadAsync(folder, fileName, content, source.MediaType, token);
+            },
+            cancellationToken)).File;
         return new(
             root.CaseId,
             file.Id,

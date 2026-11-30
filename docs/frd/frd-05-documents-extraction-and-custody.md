@@ -140,7 +140,12 @@ repeat every minute.
   (a Triage Case keeps its Triage state) with the failure shown and a
   retry or recovery started by staff or the Automation Actor recorded. The
   reference is not rolled back, reused or reallocated. No background or
-  automatic business retry is allowed.
+  automatic business retry is allowed. A Box failure here is one that
+  survives the upload's own resends: an upload of a Case file that Box
+  answers 429 or 5xx is sent again within the same filing, at most three
+  attempts in all, as holding custody's are, and a file Box kept but did
+  not confirm is recognised by its name and bytes rather than filed twice
+  (operator, 30 November 2026; R1341).
 - Initial custody numbers the instruction's files from 2, and the numbers
   are part of their Box names. A document filed on the Case before initial
   custody completes cannot reach Box, because the Case has no folder yet. If
@@ -638,8 +643,9 @@ Original source, its attachments Correspondence.
 
 - Corrupt, encrypted or non-renderable input is never sent to OCR.
 - A scan-like or ambiguous estimate is refused with no OCR fallback.
-- A Box failure after allocation leaves the Case Not ready; staff or the
-  Automation Actor retry it.
+- A Box failure after allocation, once an upload's three attempts are
+  spent (R1341), leaves the Case Not ready; staff or the Automation Actor
+  retry it.
 - Missing or corrupt retained bytes fail closed during re-evaluation.
 - Unexpected content in a Vehicle images folder makes the fold fail closed.
 - Unconfirmed custody returns an availability response, never staging bytes.
