@@ -1,12 +1,14 @@
+using Microsoft.AspNetCore.Diagnostics;
+
 namespace Pegasus.Web.PrincipalApi;
 
 /// <summary>
 /// The answers the Principal API gives outside its own handlers. Every answer
 /// under <see cref="PrincipalApi.SurfacePath"/> is the contract's JSON or a
 /// problem document, with the gate on or off: a route that matches nothing is
-/// 404, a method a route does not take is 405 and a fault is 500. None of them
-/// meets the staff fallback policy and its sign-in redirect, or the HTML error
-/// page (FRD-09, R1342).
+/// 404, a method a route does not take is 405, a refused rate is 429 and a
+/// fault is 500. None of them meets the staff fallback policy and its sign-in
+/// redirect, or the HTML error page (FRD-09, R1342, R1364).
 /// </summary>
 public static class PrincipalApiSurface
 {
@@ -24,8 +26,12 @@ public static class PrincipalApiSurface
     /// A fault under the surface is a 500 problem document. Wired inside the
     /// application's own exception handler, and the developer exception page,
     /// so it catches first in every environment; the registered
-    /// <see cref="Microsoft.AspNetCore.Diagnostics.IExceptionHandler"/>
-    /// services, the client-abort 499 among them, still run before it.
+    /// <see cref="IExceptionHandler"/> services, the client-abort 499 among
+    /// them, still run before it. A request the server could not read
+    /// (<see cref="BadHttpRequestException"/>: a truncated or malformed body,
+    /// a body sent too slowly, one over the size limit) is the caller's
+    /// fault, and its problem carries the status the server gave it (400,
+    /// 408, 413), not a 500 that tells the caller to try again.
     /// </summary>
     public static void UsePrincipalApiFaults(this WebApplication app)
     {
@@ -35,9 +41,25 @@ public static class PrincipalApiSurface
             branch => branch.UseExceptionHandler(new ExceptionHandlerOptions
             {
                 ExceptionHandler = context =>
-                    Results.Problem(statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context)
+                    Results.Problem(statusCode: FaultStatusCode(context)).ExecuteAsync(context)
             }));
     }
+
+    /// <summary>
+    /// A refused rate under the surface is a 429 problem document; the
+    /// limiter has already set the status and <c>Retry-After</c> (FRD-09,
+    /// R1342, R1364).
+    /// </summary>
+    public static Task WriteRateLimitedAsync(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests).ExecuteAsync(context);
+    }
+
+    private static int FaultStatusCode(HttpContext context) =>
+        context.Features.Get<IExceptionHandlerFeature>()?.Error is BadHttpRequestException refused
+            ? refused.StatusCode
+            : StatusCodes.Status500InternalServerError;
 
     /// <summary>
     /// A request under the surface that no Principal API endpoint took is a

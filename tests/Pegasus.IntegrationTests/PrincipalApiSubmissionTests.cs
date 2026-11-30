@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -126,28 +127,86 @@ public sealed class PrincipalApiSubmissionTests
 
     /// <summary>
     /// A fault inside the API is a 500 problem document that says nothing of
-    /// the fault, not an HTML error page (R1342). The test host runs as
-    /// Development, so the developer exception page is the outer handler the
-    /// surface's own catches before; elsewhere it is /Error.
+    /// the fault, not an HTML error page, on a read and on a submission alike
+    /// (R1342). A request the server could not read is the caller's fault and
+    /// keeps the status the server gave it, here a 408, rather than a 500
+    /// that tells the caller to try again. The test host runs as Development,
+    /// so the developer exception page is the outer handler the surface's own
+    /// catches before; elsewhere it is /Error. One host for all three.
     /// </summary>
     [Fact]
     public async Task AFaultIsA500ProblemAndNotAnHtmlErrorPage()
     {
         const string fault = "The submission store failed for this test.";
+        const string unreadable = "X-Test-Unreadable";
         using var factory = new IntakeWebApplicationFactory();
         using var api = WithPrincipalApi(factory);
         using var faulting = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IPrincipalSubmissionStore>();
-            services.AddScoped<IPrincipalSubmissionStore>(_ => throw new InvalidOperationException(fault));
+            services.AddScoped<IPrincipalSubmissionStore>(provider => throw Fault(provider));
         }));
         using var client = IntakeWebDriver.CreateClient(faulting);
         var secret = await IssueQdosCredentialAsync(faulting);
 
-        using var response = await SendAsync(client, HttpMethod.Get, $"{Submissions}/{Guid.NewGuid():D}", secret);
+        using (var read = await SendAsync(client, HttpMethod.Get, $"{Submissions}/{Guid.NewGuid():D}", secret))
+        {
+            await AssertProblemAsync(read, HttpStatusCode.InternalServerError);
+            Assert.DoesNotContain(fault, await read.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+        using (var submit = await SubmitAsync(
+                   client, secret, "fault-1", [("note.pdf", IntakeTestEvidence.CreatePdf("Provider test"))]))
+        {
+            await AssertProblemAsync(submit, HttpStatusCode.InternalServerError);
+            Assert.DoesNotContain(fault, await submit.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+        using (var request = new HttpRequestMessage(HttpMethod.Get, $"{Submissions}/{Guid.NewGuid():D}"))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret);
+            request.Headers.Add(unreadable, "true");
+            using var refused = await client.SendAsync(request);
+            await AssertProblemAsync(refused, HttpStatusCode.RequestTimeout);
+            Assert.DoesNotContain(fault, await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+        Assert.Equal(0, await (await factory.DatabaseAsync).ScalarAsync<int>("SELECT COUNT(*) FROM PrincipalSubmissions"));
 
-        await AssertProblemAsync(response, HttpStatusCode.InternalServerError);
-        Assert.DoesNotContain(fault, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        static Exception Fault(IServiceProvider provider) =>
+            provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.Request.Headers.ContainsKey(unreadable) == true
+                ? new BadHttpRequestException(fault, StatusCodes.Status408RequestTimeout)
+                : new InvalidOperationException(fault);
+    }
+
+    /// <summary>
+    /// The limiter's refusal under the surface is a problem document too,
+    /// with its Retry-After and the rate-limit security event (R1342, R1364).
+    /// A read of an id no submission has spends the caller's budget as any
+    /// request does. Its own host, so no other test spends this window.
+    /// </summary>
+    [Fact]
+    public async Task ARefusedRateIsA429ProblemWithRetryAfter()
+    {
+        const int permitted = Pegasus.Web.PrincipalApi.PrincipalApi.RequestsPerCallerPerMinute;
+        using var factory = new IntakeWebApplicationFactory();
+        using var api = WithPrincipalApi(factory);
+        using var client = IntakeWebDriver.CreateClient(api);
+        var secret = await IssueQdosCredentialAsync(api);
+        var unknown = $"{Submissions}/{Guid.NewGuid():D}";
+
+        for (var attempt = 0; attempt < permitted; attempt++)
+        {
+            using var admitted = await SendAsync(client, HttpMethod.Get, unknown, secret);
+            Assert.Equal(HttpStatusCode.NotFound, admitted.StatusCode);
+        }
+
+        using var limited = await SendAsync(client, HttpMethod.Get, unknown, secret);
+
+        await AssertProblemAsync(limited, HttpStatusCode.TooManyRequests);
+        Assert.Equal(TimeSpan.FromSeconds(60), limited.Headers.RetryAfter?.Delta);
+        Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
+            """
+            SELECT COUNT(*) FROM SecurityEvents
+            WHERE ReasonCode = N'principal_api_rate_limited' AND Outcome = N'Denied'
+            """));
     }
 
     [Fact]
@@ -676,6 +735,10 @@ public sealed class PrincipalApiSubmissionTests
         var result = await ReadJsonAsync(complete);
         // A Triage is a Case type: it opens a Triage Case, whose t. Case/PO is
         // the result's reference, and links no instruction receipt (FRD-03, FRD-09).
+        // Its decision reads CaseCreated as any other Case's does, never
+        // NeedsSorting (R1362).
+        Assert.Equal("Complete", result.GetProperty("status").GetString());
+        Assert.Equal("CaseCreated", result.GetProperty("decision").GetString());
         Assert.StartsWith("t.", result.GetProperty("caseReference").GetString(), StringComparison.Ordinal);
         Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>("SELECT COUNT(*) FROM Triage"));
         Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>("SELECT COUNT(*) FROM Cases WHERE Type = N'triage'"));
@@ -702,6 +765,39 @@ public sealed class PrincipalApiSubmissionTests
         Assert.Equal(HttpStatusCode.BadRequest, badType.StatusCode);
         Assert.Equal("caseType", (await ReadJsonAsync(badType)).GetProperty("field").GetString());
         Assert.Equal(0, await (await factory.DatabaseAsync).ScalarAsync<int>("SELECT COUNT(*) FROM PrincipalSubmissions"));
+    }
+
+    /// <summary>
+    /// R1360: a submission with no <c>vehicle.registration</c> is refused at
+    /// the door for every case type, a Triage included: a 400 naming the
+    /// field, and nothing retained, so nothing waits for staff to sort it.
+    /// One host for both case types.
+    /// </summary>
+    [Fact]
+    public async Task AnInstructionWithNoRegistrationIs400NamingTheFieldAndRetainsNothing()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var api = WithPrincipalApi(factory);
+        using var client = IntakeWebDriver.CreateClient(api);
+        var secret = await IssueQdosCredentialAsync(api);
+
+        foreach (var caseType in new[] { "inspection", "triage" })
+        {
+            using var refused = await SubmitAsync(
+                client,
+                secret,
+                $"no-registration-{caseType}",
+                [("note.pdf", IntakeTestEvidence.CreatePdf("Provider test"))],
+                caseType: caseType,
+                registration: null);
+
+            await AssertProblemAsync(refused, HttpStatusCode.BadRequest);
+            Assert.Equal("vehicle.registration", (await ReadJsonAsync(refused)).GetProperty("field").GetString());
+        }
+
+        var database = await factory.DatabaseAsync;
+        Assert.Equal(0, await database.ScalarAsync<int>("SELECT COUNT(*) FROM PrincipalSubmissions"));
+        Assert.Equal(0, await database.ScalarAsync<int>("SELECT COUNT(*) FROM IntakeStagedReceipts"));
     }
 
     [Fact]
@@ -777,6 +873,61 @@ public sealed class PrincipalApiSubmissionTests
         Assert.Equal(
             new OperatorLabels.SourceTagWord(OperatorLabels.PrincipalSubmissionApi.Source, string.Empty),
             OperatorLabels.SourceTag(claimantName.Source));
+    }
+
+    /// <summary>
+    /// The SQL read behind a result's Principal check (FRD-09, R1361): the
+    /// Case each Principal's submission created reads back that Principal,
+    /// and an id no Case has reads null.
+    /// </summary>
+    [Fact]
+    public async Task TheSubmissionStoreReadsEachCasePrincipalAndNullForNoCase()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var api = WithPrincipalApi(factory);
+        using var client = IntakeWebDriver.CreateClient(api);
+        var qdosSecret = await IssueQdosCredentialAsync(api);
+        var otherSecret = await IssueOtherPrincipalCredentialAsync(api);
+        // The shapes the existing-case tests above allocate for each Principal.
+        var qdosCase = await AllocatedCaseReferenceAsync(
+            qdosSecret, "case-principal-qdos", "12345/1", [("instruction.pdf", IntakeTestEvidence.CreatePdf("Provider test"))]);
+        var otherCase = await AllocatedCaseReferenceAsync(otherSecret, "case-principal-other", "OTH-0001", []);
+
+        await using var scope = api.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var store = services.GetRequiredService<IPrincipalSubmissionStore>();
+        var contextFactory = services.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
+        await using var context = await contextFactory.CreateDbContextAsync();
+        foreach (var (reference, code) in new[] { (qdosCase, QdosPrincipal.Code), (otherCase, "OTHER") })
+        {
+            var caseId = await context.Cases.AsNoTracking()
+                .Where(item => item.Reference == reference)
+                .Select(item => item.Id)
+                .SingleAsync();
+            var principalId = await context.Principals.AsNoTracking()
+                .Where(item => item.Code == code && item.IsActive)
+                .Select(item => item.Id)
+                .SingleAsync();
+
+            Assert.Equal(principalId, await store.GetCasePrincipalIdAsync(caseId, CancellationToken.None));
+        }
+
+        Assert.Null(await store.GetCasePrincipalIdAsync(Guid.NewGuid(), CancellationToken.None));
+
+        async Task<string> AllocatedCaseReferenceAsync(
+            string secret,
+            string idempotencyKey,
+            string claimNumber,
+            IReadOnlyList<(string Name, byte[] Bytes)> files)
+        {
+            using var created = await SubmitAsync(client, secret, idempotencyKey, files, claimNumber: claimNumber);
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            var submissionId = (await ReadJsonAsync(created)).GetProperty("submissionId").GetGuid();
+            await DrainAsync(api, submissionId);
+            using var complete = await SendAsync(client, HttpMethod.Get, $"{Submissions}/{submissionId:D}", secret);
+            return (await ReadJsonAsync(complete)).GetProperty("caseReference").GetString()
+                ?? throw new InvalidOperationException("The submission allocated no Case.");
+        }
     }
 
     /// <summary>
@@ -1065,7 +1216,8 @@ public sealed class PrincipalApiSubmissionTests
         string claimNumber = "12345/1",
         string caseType = "inspection",
         string? originalReportVerdict = null,
-        (string Name, byte[] Bytes)? originalReport = null)
+        (string Name, byte[] Bytes)? originalReport = null,
+        string? registration = "AB12CDE")
     {
         var body = new Dictionary<string, object?>
         {
@@ -1073,7 +1225,10 @@ public sealed class PrincipalApiSubmissionTests
             ["caseType"] = caseType,
             ["originalReportVerdict"] = originalReportVerdict,
             ["claimant"] = new Dictionary<string, object?> { ["name"] = "Alex Mercer" },
-            ["vehicle"] = new Dictionary<string, object?> { ["registration"] = "AB12CDE" },
+            // Null leaves the member out, as a caller that never sent it would.
+            ["vehicle"] = registration is null
+                ? new Dictionary<string, object?>()
+                : new Dictionary<string, object?> { ["registration"] = registration },
             ["files"] = files.Select(File).ToArray(),
             ["originalReport"] = originalReport is { } report ? File(report) : null
         };
