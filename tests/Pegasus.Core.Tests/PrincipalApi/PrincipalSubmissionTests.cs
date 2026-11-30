@@ -356,6 +356,99 @@ public sealed class PrincipalSubmissionTests
         Assert.Equal("t.QDOS26001", result?.CaseReference);
     }
 
+    /// <summary>
+    /// Staff can link a receipt to any Case, so a manual link to another
+    /// Principal's Case must not be named in this Principal's result (FRD-09).
+    /// </summary>
+    [Fact]
+    public async Task ResultWithholdsTheReferenceOfAManuallyLinkedCaseOfAnotherPrincipal()
+    {
+        var (store, status, submissionId) = await ReceiptSetup(OtherPrincipalId);
+
+        var result = await new GetPrincipalSubmissionResult(store, status, status, new FakeTriageQueries())
+            .ExecuteAsync(Active, submissionId, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Null(result.CaseReference);
+        Assert.Equal(QueuedIntakeStatusKind.Complete, result.Status);
+        Assert.Equal(IntakeDecision.CaseCreated, result.Decision);
+        Assert.Equal(1, store.CasePrincipalReads);
+    }
+
+    [Fact]
+    public async Task ResultReturnsTheReferenceOfAManuallyLinkedCaseOfTheSamePrincipal()
+    {
+        var (store, status, submissionId) = await ReceiptSetup(PrincipalId);
+
+        var result = await new GetPrincipalSubmissionResult(store, status, status, new FakeTriageQueries())
+            .ExecuteAsync(Active, submissionId, CancellationToken.None);
+
+        Assert.Equal(LinkedReference, result?.CaseReference);
+    }
+
+    [Fact]
+    public async Task ResultReturnsTheAcceptedCaseReferenceWithoutReadingItsPrincipal()
+    {
+        var (store, status, submissionId) = await ReceiptSetup(null);
+
+        var result = await new GetPrincipalSubmissionResult(store, status, status, new FakeTriageQueries())
+            .ExecuteAsync(Active, submissionId, CancellationToken.None);
+
+        Assert.Equal("QDOS26002", result?.CaseReference);
+        Assert.Equal(0, store.CasePrincipalReads);
+    }
+
+    private const string LinkedReference = "QDOS26099";
+
+    /// <summary>
+    /// A submission whose receipt accepted a Case, optionally relinked by staff
+    /// to a Case that belongs to <paramref name="linkedCasePrincipalId"/>.
+    /// </summary>
+    private static async Task<(FakeStore Store, FakeStatus Status, Guid SubmissionId)> ReceiptSetup(
+        Guid? linkedCasePrincipalId)
+    {
+        var store = new FakeStore();
+        var submission = await Submit(store, new FakeIntakeSubmission())
+            .ExecuteAsync(Request(Active), CancellationToken.None);
+        var status = new FakeStatus();
+        var processedId = Guid.NewGuid();
+        status.Add(submission.SubmissionId, QueuedIntakeStatusKind.Complete, processedId);
+        var linkedCaseId = linkedCasePrincipalId is null ? (Guid?)null : Guid.NewGuid();
+        if (linkedCaseId is { } caseId)
+        {
+            store.CasePrincipals[caseId] = linkedCasePrincipalId!.Value;
+        }
+
+        status.Receipts[processedId] = new IntakeReceipt(
+            processedId,
+            PrincipalInstructionPolicy.SourceFileName,
+            "application/json",
+            1,
+            new string('a', 64),
+            new IntakeSourceIdentity(IntakeSourceChannel.PrincipalApi, "principal-token"),
+            Now,
+            Now,
+            IntakeDecision.CaseCreated,
+            "An accepted instruction.",
+            [],
+            [],
+            null,
+            [],
+            null,
+            null,
+            false,
+            "reader",
+            "1",
+            null,
+            null,
+            AcceptedCaseId: Guid.NewGuid(),
+            ManualLinkedCaseId: linkedCaseId,
+            ManualAssociationVersion: linkedCaseId is null ? null : 1,
+            AcceptedCaseReference: "QDOS26002",
+            ManualLinkedCaseReference: linkedCaseId is null ? null : LinkedReference);
+        return (store, status, submission.SubmissionId);
+    }
+
     [Fact]
     public async Task AcceptRecoveryWritesTheAcceptedHistoryAfterIntakeRetention()
     {
@@ -589,6 +682,15 @@ public sealed class PrincipalSubmissionTests
 
         public Task<PrincipalSubmissionRecord?> GetAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(Records.GetValueOrDefault(id));
+
+        public Dictionary<Guid, Guid> CasePrincipals { get; } = [];
+        public int CasePrincipalReads { get; private set; }
+
+        public Task<Guid?> GetCasePrincipalIdAsync(Guid caseId, CancellationToken cancellationToken)
+        {
+            CasePrincipalReads++;
+            return Task.FromResult(CasePrincipals.TryGetValue(caseId, out var principalId) ? principalId : (Guid?)null);
+        }
 
         public Task<IReadOnlyList<PrincipalSubmissionAcceptCandidate>> ListAcceptRecoveryCandidatesAsync(
             int maximumItems,

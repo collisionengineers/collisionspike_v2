@@ -788,6 +788,11 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             CancellationToken cancellationToken) =>
             throw UnexpectedCall();
 
+        public Task<Guid?> GetCasePrincipalIdAsync(
+            Guid caseId,
+            CancellationToken cancellationToken) =>
+            throw UnexpectedCall();
+
         public int AcceptRecoveryLists { get; private set; }
 
         public Task<IReadOnlyList<PrincipalSubmissionAcceptCandidate>> ListAcceptRecoveryCandidatesAsync(

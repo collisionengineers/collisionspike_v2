@@ -124,6 +124,13 @@ public interface IPrincipalSubmissionStore
     Task<PrincipalSubmissionRecord?> GetAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The Principal a Case belongs to, read so a result never names another
+    /// Principal's Case (FRD-09: cross-principal disclosure fails closed).
+    /// Null when the Case does not exist.
+    /// </summary>
+    Task<Guid?> GetCasePrincipalIdAsync(Guid caseId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The oldest retained submissions with no <c>Accepted</c> history row.
     /// A bare reservation is excluded by the query itself rather than skipped
     /// by the sweep: nothing ever removes one, so a bounded oldest-first window
@@ -408,6 +415,16 @@ public sealed class GetPrincipalSubmissionResult(
             ?? (receipt is null
                 ? null
                 : (await triageQueries.GetByOriginReceiptAsync(receipt.Id, cancellationToken))?.Reference);
+        // Staff may link a receipt to any Case, so a manual link can point at
+        // another Principal's Case: the reference is returned only when that
+        // Case is this credential's own, and is withheld otherwise (FRD-09).
+        // A Case this submission's own acceptance created needs no extra read.
+        if (receipt is { ManualAssociationVersion: not null, ManualLinkedCaseId: { } linkedCaseId }
+            && await store.GetCasePrincipalIdAsync(linkedCaseId, cancellationToken) != credential.PrincipalId)
+        {
+            caseReference = null;
+        }
+
         return new(
             record.Id,
             record.ReceivedAtUtc,
