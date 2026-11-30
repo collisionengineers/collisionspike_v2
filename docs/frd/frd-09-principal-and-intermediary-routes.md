@@ -85,12 +85,24 @@ The surface is a versioned machine surface. It exists only where the
 no cookie and no staff identity. A Principal credential is accepted nowhere
 else. Every answer under `/api/principal/` is the contract's JSON or a
 problem document, with the gate on or off: a route that matches nothing is
-404 (405 for a method the route does not take), and a fault is 500. Nothing
-there answers with a sign-in redirect or an HTML page (30 November 2026,
-[R1342](../rulings.md)).
+404 (405 for a method the route does not take), a rate-limited request is
+429 with `Retry-After`, and a fault is 500. Nothing there answers with a
+sign-in redirect or an HTML page (30 November 2026, [R1342](../rulings.md),
+[R1364](../rulings.md)).
+
+**Accepted or rejected.** A Principal API submission is either accepted,
+becoming a Case or a Triage Case under the credential's Principal, or
+rejected: refused at the door, or failed in processing with a `failureCode`.
+It is never kept for staff to sort. Staff do not create a Case from it,
+correct its draft or Principal, link or unlink it, open a Triage for it by
+hand or register images from it; evaluating it again and the reasoned
+allocation retry keep the credential's Principal. A source with no retained
+submission binding fails rather than waiting for sorting (30 November 2026,
+[R1360](../rulings.md), [R1361](../rulings.md)).
 
 **The Principal states its instruction.** Pegasus does not read it back out
-of a document. An earlier draft took files only and relied on the
+of a document; the one exception is an Audit's original report, below. An
+earlier draft took files only and relied on the
 Principal's extraction policy, which recognises QDOS email and so could not
 serve the Principals this route is for. A Principal integrating over HTTP
 already holds the fields, so it states them.
@@ -133,9 +145,10 @@ already holds the fields, so it states them.
   declared about a file: Pegasus sorts its role as it sorts an email
   attachment's. Limits, counting the original report: at most 20 files, each
   at most 10 MiB, at most 30 MiB decoded in total, and at most 42 MiB of
-  request body. A larger envelope is 413. A `fileName` holding `\` or a
-  control character is refused (400), the same on every host (30 November
-  2026, [R1343](../rulings.md)).
+  request body. A larger envelope is 413. A `fileName` containing `/`, `\`,
+  `:` or a control character, or one that is `.` or `..`, is refused (400),
+  by explicit rules that are the same on every host (30 November 2026,
+  [R1343](../rulings.md), [R1365](../rulings.md)).
 - **Retention.** One submission is one intake receipt. The retained source
   is the request exactly as it arrived, and the files are that receipt's
   attachments, the same shape an email instruction has. That is what lets an
@@ -164,10 +177,11 @@ already holds the fields, so it states them.
   authenticated submission binding with Principal API provenance.
 - **Notes.** `notes` becomes a note on the Case timeline in the Principal's
   name, once the Case exists, on every route that creates it: automatic
-  allocation, a member of staff creating it from a submission kept for
-  sorting, and a reasoned retry. One note is written whichever route
-  succeeds (13 November 2026, R1054). A Triage request's note is not
-  written to the Triage.
+  allocation and a reasoned retry. One note is written whichever route
+  succeeds (13 November 2026, R1054). Staff creation from a submission
+  kept for sorting no longer exists for this route (30 November 2026,
+  [R1361](../rulings.md)). A Triage request's note is not written to the
+  Triage.
 - **Receipt.** 201 with `submissionId`, `receivedAtUtc`,
   `principalReference` and `replayed: false`, the moment the submission is
   durably received and before any processing. A replay of the same key with
@@ -176,8 +190,10 @@ already holds the fields, so it states them.
   submission's body is retained, a retry is compared on its declaration, so
   one whose earlier attempt was not retained may resend its files.
 - **Validation.** A malformed or out-of-bounds field is 400, naming the
-  field. Only the identity-critical field, the vehicle registration,
-  withholds a reference. A missing claimant name or claim number, and
+  field. The identity-critical field, the vehicle registration, is required
+  for every case type, `triage` included: without it the submission is 400
+  on `vehicle.registration` and nothing is retained (30 November 2026,
+  [R1360](../rulings.md)). A missing claimant name or claim number, and
   ordinary detail missing from a declaration, leave the Case `Not ready`,
   exactly as for an email (operator, 27 November 2026,
   [R1331](../rulings.md)). The body is read strictly: a number sent as a
@@ -206,9 +222,12 @@ already holds the fields, so it states them.
   intake work vocabulary), the intake `decision`, `allocationFailure` and
   `failureCode`, and the `caseReference` once processing allocated a
   Case/PO. A submission that does not exist, or belongs to another
-  Principal, is 404; the two are indistinguishable.
-- **Fail closed.** A source with no retained submission binding is kept for
-  sorting rather than allocated. A custody failure is 503 and the caller
+  Principal, is 404; the two are indistinguishable. The result names a Case
+  or Triage only when it is the credential's Principal's, and names none
+  once its Case was unlinked (30 November 2026, [R1361](../rulings.md)).
+- **Fail closed.** A source with no retained submission binding fails with
+  `principal_submission_unreadable` rather than being allocated or kept for
+  sorting ([R1361](../rulings.md)). A custody failure is 503 and the caller
   retries with the same key.
 
 ### Accepted principal email routes and automatic association
@@ -419,8 +438,10 @@ A Principal API Triage submission returns the same result shape, with the same
 Principal-scoped access, as a regular Case submission. Its Case/PO is the
 Triage Case's `t.` Case/PO, read from the Triage the submission's receipt
 opened. The receipt is not linked to the Triage Case as a Case instruction
-source, and no other Case is allocated to fill that result. Receipt and
-processing state keep their ordinary meaning. A result is not proof that a
+source, and no other Case is allocated to fill that result. The result's
+`decision` reads `CaseCreated` once the Triage Case exists; the receipt and
+the Intake log keep their own words (30 November 2026,
+[R1362](../rulings.md)). A result is not proof that a
 response was emailed
 ([FRD-03](frd-03-triage.md#normal-workflow-and-completion-evidence)).
 
@@ -452,7 +473,10 @@ permission to guess.
 - Two matching classification categories: Unclassified with the candidates
   named, no Triage, no Case.
 - Overlapping route predicates: fail closed with evidence.
-- No retained submission binding: kept for sorting, not allocated.
+- No retained submission binding: fails with `principal_submission_unreadable`,
+  not allocated and not kept for sorting (R1361).
+- No vehicle registration: 400 on `vehicle.registration`, nothing retained
+  (R1360).
 
 ## Acceptance evidence
 

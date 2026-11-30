@@ -171,7 +171,10 @@ Unidentified item or U-reference:
   become a case on its upload, and is refused by its upload
   ([FRD-18](frd-18-manual-upload.md#upload-confirmation-surface));
 - non-image material from other channels (the Principal API, Automation)
-  that cannot be placed gets no item.
+  that cannot be placed gets no item. A Principal API submission never
+  reaches this: it is accepted or rejected when it arrives
+  ([FRD-09](frd-09-principal-and-intermediary-routes.md#accepted-api-01-submission-contract),
+  R1360, R1361).
 
 A PDF the third-party report profiles recognise as an engineer's report is
 correspondence or evidence, never photographs; its embedded images are not

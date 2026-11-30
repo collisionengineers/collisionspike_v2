@@ -209,7 +209,10 @@ After Create audit, the replacement starts from the Inspection's values only
 and has no Audit. Created in error is a recorded disposition, and a Case
 marked Created in error is never returned to work. A Triage Case's Principal
 is fixed with its `t.` Case/PO: Triage has no Set principal, and Correct
-principal is not offered on a Triage Case.
+principal is not offered on a Triage Case. A Case that came in through the Principal
+API keeps the Principal its credential named: Correct principal is not
+offered on it and Core refuses it; a mistaken instruction is closed or
+rejected instead (30 November 2026, [R1363](../rulings.md)).
 
 **Never deleted.** A Case is never deleted and, except `Created in error`,
 never permanently closed. Returning a Case other than `Created in error` to

@@ -116,14 +116,16 @@ info:
 
     ## What a submission must contain
 
-    Only `caseType` is required by the request format. Whether Pegasus can
-    allocate a reference depends on what you declare:
+    `caseType` and `vehicle.registration` are required, for every case type.
+    A submission is either accepted, becoming a Case (or, for `triage`, a
+    Triage Case) under the Principal your credential names, or rejected:
+    refused at the door, or ended `Failed` with a `failureCode`. It is never
+    left for Collision Engineers to sort, and its Principal is never changed.
 
     | Declared | Effect |
     | --- | --- |
-    | `vehicle.registration` | Identifies the vehicle. If it is missing the submission is still accepted (`201`), but processing ends with `decision: NeedsSorting` and no reference, and staff sort it by hand. |
+    | `vehicle.registration` | Identifies the vehicle. Required: without it the request is refused with `400` on `vehicle.registration` and nothing is kept. |
     | `claimNumber`, `claimant.name` | Identify the claim. If either is missing the Case is still created, and stays **Not ready** until it is supplied. |
-    | `vehicle.registration` (for `triage`) | A Triage is opened from the registration. Without it the material is kept for staff rather than opening a Triage. |
     | Vehicle make and model, mileage, incident date and circumstances, inspection location | Required detail. Anything missing leaves the Case **Not ready** until it is supplied. |
     | Every other field | Optional detail, recorded when given. |
 
@@ -194,9 +196,12 @@ info:
     every field failure, and absent when the refusal is about the request
     rather than one field, such as a missing `Idempotency-Key`.
 
-    `413` (raised by the web server) and `429` may carry no body. Treat the
-    status code as the answer. A `500` is an unexpected fault, answered with a
-    problem document; retry with the same key.
+    A `413` raised by the web server may carry no body; treat the status code
+    as the answer. A request the server could not read to the end (a body
+    shorter than its `Content-Length`, broken chunking, or one sent too
+    slowly) is answered `400` or `408` with a problem document. A `500` is an
+    unexpected fault, answered with a problem document; retry a submission
+    with the same key.
 
     ## Reading a result
 
@@ -212,13 +217,9 @@ info:
 
     | `decision` | Meaning |
     | --- | --- |
-    | `CaseCreated` | The instruction was definitive and a Case/PO is allocated. `caseReference` carries it. A `CaseCreated` decision with no `caseReference` and an `allocationFailure` means allocation was attempted and failed. |
-    | `NeedsSorting` | Kept for staff to sort by hand, for example because the claim is not identified. |
-    | `Unsupported`, `OcrRequired`, `TechnicalFailure`, `ImageIntakeRegistered` | Other intake outcomes, part of the shared intake vocabulary. |
-
-    A `triage` submission opens a Triage rather than a Case instruction, so a
-    completed one reads `decision: NeedsSorting` with `caseReference` carrying
-    the Triage's `t.` reference.
+    | `CaseCreated` | Accepted: a Case/PO, or for `triage` a Triage Case, is allocated, and `caseReference` carries it. A `CaseCreated` decision with no `caseReference` and an `allocationFailure` means allocation was attempted and failed; Collision Engineers retries it under your Principal. |
+    | `TechnicalFailure` | Processing could not read the submission; `failureCode` says why. |
+    | Any other value | Part of the shared intake vocabulary; this API does not produce it for a submission received since 30 November 2026. |
 
     `decision`, `allocationFailure` and `failureCode` are `null` until intake has
     something to report. `failureCode` is an open vocabulary: tolerate values you
@@ -444,17 +445,6 @@ paths:
                     allocationFailure: null
                     failureCode: null
                     caseReference: QDOS26024-p
-                needsSorting:
-                  summary: Complete, kept for staff (claim not identified)
-                  value:
-                    submissionId: 8d3a5c0e-1b7f-4e62-8c19-0a4b6e9d2f31
-                    receivedAtUtc: '2026-09-29T11:02:11.0000000+00:00'
-                    principalReference: null
-                    status: Complete
-                    decision: NeedsSorting
-                    allocationFailure: null
-                    failureCode: null
-                    caseReference: null
                 triage:
                   summary: Complete, Triage opened
                   value:
@@ -462,7 +452,7 @@ paths:
                     receivedAtUtc: '2026-09-29T11:20:45.0000000+00:00'
                     principalReference: CLM-2026-000125
                     status: Complete
-                    decision: NeedsSorting
+                    decision: CaseCreated
                     allocationFailure: null
                     failureCode: null
                     caseReference: t.QDOS26025-p
@@ -493,6 +483,8 @@ paths:
                 status: 404
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
 components:
   securitySchemes:
@@ -536,9 +528,11 @@ components:
       type: object
       description: |
         The instruction a Principal declares. Every value is stated by the
-        Principal; none is read out of a file. Members not listed here are
-        ignored. Text is trimmed, and an empty or blank value counts as absent.
-      required: [caseType]
+        Principal; none is read out of a file, except that an `audit`'s
+        original report fills its original-report details. Members not listed
+        here are ignored, and a member may appear only once. Text is trimmed,
+        and an empty or blank value counts as absent.
+      required: [caseType, vehicle]
       properties:
         claimNumber:
           type: string
@@ -635,7 +629,8 @@ components:
 
     Vehicle:
       type: object
-      description: The vehicle. `registration` identifies the claim.
+      description: The vehicle. `registration` identifies it and is required.
+      required: [registration]
       properties:
         registration:
           type: string
@@ -849,9 +844,8 @@ components:
           type: [string, 'null']
           description: |
             The Case/PO reference once processing allocated one, otherwise
-            `null`. For `triage`, the Triage's `t.` reference. A submission
-            that staff linked to another Principal's Case shows `null`: a
-            result never names another Principal's work. Audit references
+            `null`. For `triage`, the Triage's `t.` reference. A result never
+            names another Principal's work. Audit references
             carry an `a.` prefix. Every reference ends in `-p` while Collision
             Engineers' reference setting is on.
           examples: [QDOS26024-p]
@@ -902,7 +896,9 @@ components:
         | Cause | `field` |
         | --- | --- |
         | The body is not JSON, is empty, or a date or number is malformed | `body` |
-        | A string is longer than its limit, or `vehicle.registration` holds other than letters, digits and spaces | the field, for example `claimNumber` |
+        | A number is sent as a string, or a member is sent twice | `body` |
+        | `vehicle.registration` is missing, longer than its limit, or holds other than letters, digits and spaces | `vehicle.registration` |
+        | A string is longer than its limit | the field, for example `claimNumber` |
         | `vehicle.mileage` is negative | `vehicle.mileage` |
         | `vehicle.mileageUnit` is not miles or kilometres | `vehicle.mileageUnit` |
         | `originalReport` supplied on any type but `audit` | `originalReport` |
@@ -910,7 +906,7 @@ components:
         | `caseType` missing or not one of the four values | `caseType` |
         | `originalReportVerdict` not `repairable` or `total-loss` | `originalReportVerdict` |
         | `Idempotency-Key` missing, blank or over 200 characters | absent |
-        | A file name is missing, has a directory part, is over 260 characters or has an extension not in the list | `files[n].fileName`, `originalReport.fileName` |
+        | A file name is missing, is over 260 characters, contains `/`, `\`, `:` or a control character, is `.` or `..`, or has an extension not in the list | `files[n].fileName`, `originalReport.fileName` |
         | A file's content is missing or not valid base64 | `files[n].contentBase64`, `originalReport.contentBase64` |
         | A file's content does not match its extension, or cannot be read | `files[n]`, `originalReport` |
       content:
@@ -1029,16 +1025,22 @@ components:
     TooManyRequests:
       description: |
         More than 60 requests in a minute from this calling address, counted
-        across both endpoints. The window is fixed and nothing is queued. The
-        response has no body.
+        across both endpoints. The window is fixed and nothing is queued.
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Too Many Requests
+            status: 429
     InternalError:
       description: |
-        An unexpected fault. Whether the submission was retained is unknown:
-        retry with the same `Idempotency-Key`, which returns the original
-        receipt if it was.
+        An unexpected fault. For a submission, whether it was retained is
+        unknown: retry with the same `Idempotency-Key`, which returns the
+        original receipt if it was. A read can simply be repeated.
       content:
         application/problem+json:
           schema:
