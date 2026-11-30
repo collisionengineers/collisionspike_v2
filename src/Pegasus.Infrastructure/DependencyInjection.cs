@@ -1070,7 +1070,8 @@ public static class DependencyInjection
             provider.GetService<ILogger<BoxContentClient>>()));
         services.AddSingleton<ICaseCustody>(provider => new BoxCaseCustody(
             provider.GetRequiredService<IIntakeArtifactStore>(),
-            provider.GetRequiredService<BoxContentClient>()));
+            provider.GetRequiredService<BoxContentClient>(),
+            provider.GetService<ILogger<BoxCaseCustody>>()));
         services.AddSingleton<IDocumentContentStore>(provider => new BoxDocumentContentStore(
             provider.GetRequiredService<BoxContentClient>()));
         // The old-system folder search behind pegasus_old_system_folder_search
