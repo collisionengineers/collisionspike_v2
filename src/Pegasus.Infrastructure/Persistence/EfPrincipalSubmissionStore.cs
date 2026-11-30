@@ -55,6 +55,16 @@ internal sealed class EfPrincipalSubmissionStore(
         return await ReadAsync(context, id, cancellationToken);
     }
 
+    public async Task<Guid?> GetCasePrincipalIdAsync(Guid caseId, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Cases
+            .AsNoTracking()
+            .Where(item => item.Id == caseId)
+            .Select(item => (Guid?)item.PrincipalId)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     private static async Task<PrincipalSubmissionRecord?> ReadAsync(
         PegasusDbContext context,
         Guid id,

@@ -124,6 +124,13 @@ public interface IPrincipalSubmissionStore
     Task<PrincipalSubmissionRecord?> GetAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The Principal a Case belongs to, read so a result never names another
+    /// Principal's Case (FRD-09: cross-principal disclosure fails closed).
+    /// Null when the Case does not exist.
+    /// </summary>
+    Task<Guid?> GetCasePrincipalIdAsync(Guid caseId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The oldest retained submissions with no <c>Accepted</c> history row.
     /// A bare reservation is excluded by the query itself rather than skipped
     /// by the sweep: nothing ever removes one, so a bounded oldest-first window
@@ -401,21 +408,61 @@ public sealed class GetPrincipalSubmissionResult(
         var receipt = status?.ProcessedReceiptId is { } processedId
             ? await receiptQueries.GetAsync(processedId, cancellationToken)
             : null;
-        // A Triage request becomes a Triage Case rather than an accepted
-        // instruction, so its receipt names no current Case: the result
-        // returns the Triage Case's t. reference instead.
-        var caseReference = receipt?.CurrentCaseReference
-            ?? (receipt is null
-                ? null
-                : (await triageQueries.GetByOriginReceiptAsync(receipt.Id, cancellationToken))?.Reference);
+        var (decision, caseReference) = await OutcomeAsync(receipt, credential.PrincipalId, cancellationToken);
+
         return new(
             record.Id,
             record.ReceivedAtUtc,
             record.Instruction.Draft.ClaimNumber,
             status?.Status ?? QueuedIntakeStatusKind.Received,
-            receipt?.Decision,
+            decision,
             receipt?.AllocationState?.FailureKind,
             receipt?.FailureCode ?? status?.FailureCode,
             caseReference);
+    }
+
+    /// <summary>
+    /// The decision and Case/PO the result states. A Case is named only when it
+    /// is this Principal's own, whatever put the receipt on it (FRD-09:
+    /// cross-Principal disclosure fails closed; R1361): one primary-key read of
+    /// the current Case's Principal. A receipt taken off its Case names none. A
+    /// Triage request opens a Triage Case rather than an accepted instruction,
+    /// so its receipt names no current Case; the Triage Case's t. reference is
+    /// named when it is this Principal's, and the result then reads accepted
+    /// (R1362) while the receipt itself stays as it was decided.
+    /// </summary>
+    private async Task<(IntakeDecision? Decision, string? CaseReference)> OutcomeAsync(
+        IntakeReceipt? receipt,
+        Guid principalId,
+        CancellationToken cancellationToken)
+    {
+        if (receipt is null)
+        {
+            return (null, null);
+        }
+
+        if (receipt.ManualAssociationVersion is not null && receipt.ManualLinkedCaseId is null)
+        {
+            return (receipt.Decision, null);
+        }
+
+        if (receipt.CurrentCaseId is { } caseId)
+        {
+            var owned = await store.GetCasePrincipalIdAsync(caseId, cancellationToken) == principalId;
+            // The reference of exactly the current Case: a staff link's own,
+            // never the accepted Case's in its place.
+            var reference = receipt.ManualAssociationVersion is null
+                ? receipt.AcceptedCaseReference
+                : receipt.ManualLinkedCaseReference;
+            return (receipt.Decision, owned ? reference : null);
+        }
+
+        var triage = await triageQueries.GetByOriginReceiptAsync(receipt.Id, cancellationToken);
+        if (triage is not null && triage.PrincipalId == principalId)
+        {
+            return (IntakeDecision.CaseCreated, triage.Reference);
+        }
+
+        return (receipt.Decision, null);
     }
 }

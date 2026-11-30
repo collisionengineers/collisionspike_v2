@@ -434,7 +434,7 @@ builder.Services.AddRateLimiter(options =>
             ? "sign_in_rate_limited"
             : AutomationMcp.IsIngressPath(rejectedPath)
                 ? "automation_rate_limited"
-                : rejectedPath.StartsWithSegments(PrincipalApi.BasePath)
+                : PrincipalApiSurface.IsSurfacePath(rejectedPath)
                     ? "principal_api_rate_limited"
                     : rejectedPath.StartsWithSegments("/Integrations/Glass/Callback")
                         ? "glass_callback_rate_limited"
@@ -451,10 +451,16 @@ builder.Services.AddRateLimiter(options =>
             reasonCode,
             cancellationToken);
         // The capture app reads the API's refusals as problems; its pages get
-        // the status page's capture card.
+        // the status page's capture card. Every answer under /api/principal
+        // is JSON or a problem document, a refused rate included (FRD-09,
+        // R1342, R1364).
         if (rejectedPath.StartsWithSegments(PhotoCaptureSurface.ApiBasePath))
         {
             await CaptureEndpoints.WriteRateLimitedAsync(context.HttpContext);
+        }
+        else if (PrincipalApiSurface.IsSurfacePath(rejectedPath))
+        {
+            await PrincipalApiSurface.WriteRateLimitedAsync(context.HttpContext);
         }
     };
     options.AddPolicy(
@@ -1217,6 +1223,11 @@ if (!app.Environment.IsDevelopment())
     });
 }
 
+// A fault under /api/principal is a 500 problem document, never the HTML error
+// page: this handler sits inside /Error and the developer exception page, so it
+// catches first in every environment (FRD-09, R1342).
+app.UsePrincipalApiFaults();
+
 // The whole received-item surface — the list, an item, and its retained source
 // — is present only where intake is composed, and returns 404 everywhere else.
 // The mail workspace at /Inbox joins it: retained mail exists only where polling
@@ -1235,24 +1246,6 @@ if (!intakeSurfaceEnabled)
     {
         if (context.Request.Path.StartsWithSegments("/Received")
             || context.Request.Path.StartsWithSegments("/Inbox"))
-        {
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
-            return;
-        }
-
-        await next(context);
-    });
-}
-
-// The Principal API joins the same absence gates. Answering 404 before routing
-// matters: the static-assets fallback owns a GET/HEAD-only catch-all over
-// every file-shaped path, so an uncomposed POST here would otherwise surface
-// as a 405 that discloses the route's shape instead of its absence.
-if (!principalApiEnabled)
-{
-    app.Use(async (context, next) =>
-    {
-        if (context.Request.Path.StartsWithSegments(PrincipalApi.BasePath))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
@@ -1308,6 +1301,11 @@ app.Use(async (context, next) =>
 });
 
 app.UseRateLimiter();
+// A request under /api/principal that no Principal API endpoint took is a 404
+// problem document, with the gate on or off, answered here before the staff
+// fallback policy can send it to sign-in. This is also the surface's absence
+// gate: off, it maps no endpoint, so every path under it is 404 (FRD-09, R1342).
+app.UsePrincipalApiUnmatchedRoutes();
 if (automationMcpOptions is not null)
 {
     app.Use(async (context, next) =>
@@ -1389,8 +1387,11 @@ app.Use(async (context, next) =>
 });
 app.Use(async (context, next) =>
 {
+    // A machine surface never answers with a redirect to the password page:
+    // a staff cookie sent to /api/principal is not its credential (R1342).
     if (context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is null
-        && context.User.Identity?.IsAuthenticated == true)
+        && context.User.Identity?.IsAuthenticated == true
+        && !IsMachineSurface(context.Request.Path))
     {
         var path = context.Request.Path;
         var allowedWhilePasswordChangeRequired =
@@ -1495,7 +1496,7 @@ static bool IsMachineSurface(PathString path) =>
     path.StartsWithSegments("/health")
     || path.StartsWithSegments("/diagnostics")
     || AutomationMcp.IsIngressPath(path)
-    || path.StartsWithSegments(PrincipalApi.BasePath)
+    || PrincipalApiSurface.IsSurfacePath(path)
     || path.StartsWithSegments("/capture/api");
 
 static async Task BootstrapProductionAdministratorAsync(IServiceProvider services)

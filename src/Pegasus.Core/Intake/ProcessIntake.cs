@@ -801,6 +801,8 @@ public sealed class ProcessIntake(
     private const string IncompleteReadReason =
         "The source was retained, but processing could not be completed safely and requires manual sorting.";
 
+    private const string PrincipalSubmissionNotFoundReason = "The submission this source belongs to was not found.";
+
     /// <summary>
     /// The signal that keeps an incomplete read out of image automation
     /// (ADR-0005 item 11), whichever assessment carries the read.
@@ -887,22 +889,18 @@ public sealed class ProcessIntake(
             // A Principal states its instruction; nothing about it is read out of
             // the submitted files, and no mail route or extraction policy
             // applies. A source with no retained submission binding is refused
-            // rather than guessed at.
+            // rather than guessed at: a submission is accepted or rejected, never
+            // left for sorting (R1361), so it fails as an unreadable retained
+            // submission does.
             var binding = await FindPrincipalBindingAsync(sourceIdentity, cancellationToken);
             if (binding is null)
             {
-                return new(
-                    IntakeDecision.NeedsSorting,
-                    "The submission this source belongs to was not found.",
-                    readerEvidence,
-                    [],
-                    null,
-                    [],
-                    null,
-                    null,
-                    null,
-                    null,
-                    null);
+                return IntakeAssessment.Failure(
+                    IntakeDecision.TechnicalFailure,
+                    PrincipalSubmissionNotFoundReason,
+                    PrincipalInstructionPolicy.UnreadableSubmissionFailureCode,
+                    PrincipalSubmissionNotFoundReason,
+                    readerEvidence);
             }
 
             // Existing-Case rejection, before any draft, review field,

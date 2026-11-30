@@ -1,8 +1,11 @@
 # Pegasus Principal API (API-01), OpenAPI 3.1.
 #
 # This file describes the implemented contract; it does not define it.
-# Behaviour was read from src/Pegasus.Web/PrincipalApi and
-# src/Pegasus.Core/PrincipalApi on 2026-11-13. Contract intent is owned by
+# Behaviour was re-read from src/Pegasus.Web/PrincipalApi and
+# src/Pegasus.Core/PrincipalApi, and exercised against the hosted test
+# instance, on 2026-11-30, with the rules of R1342 to R1344 (#2248, #2249,
+# #2250) and R1360 to R1365 (accepted or rejected, the key's Principal, 429
+# body, file names). Contract intent is owned by
 # docs/frd/frd-09-principal-and-intermediary-routes.md.
 #
 # Any OpenAPI 3.1 viewer (Swagger UI, Redoc) renders it.
@@ -46,8 +49,13 @@ info:
     ## Availability
 
     The API exists only on a host where the `Features:PrincipalApi` setting is
-    on. Where it is off, every path under `/api/principal/v1` answers `404`
-    with no body, exactly as if the API did not exist.
+    on. Where it is off, every path under `/api/principal/` answers `404` with
+    a problem document, exactly as if the API did not exist.
+
+    Every answer under `/api/principal/` is JSON or a problem document, never a
+    redirect or an HTML page. A path that is not one of the operations below
+    answers `404`. A path that is one of them, called with another method,
+    answers `405` with an `Allow` header naming the method it takes.
 
     ## Authentication
 
@@ -109,20 +117,30 @@ info:
 
     ## What a submission must contain
 
-    Only `caseType` is required by the request format. Whether Pegasus can
-    allocate a reference depends on what you declare:
+    `caseType` and `vehicle.registration` are required, for every case type.
+    A submission is either accepted, becoming a Case (or, for `triage`, a
+    Triage Case) under the Principal your credential names, or rejected:
+    refused at the door, or ended `Failed` with a `failureCode`. It is never
+    left for Collision Engineers to sort, and its Principal is never changed.
 
     | Declared | Effect |
     | --- | --- |
-    | `vehicle.registration` | Identifies the vehicle. If it is missing the submission is still accepted (`201`), but processing ends with `decision: NeedsSorting` and no reference, and staff sort it by hand. |
+    | `vehicle.registration` | Identifies the vehicle. Required: without it the request is refused with `400` on `vehicle.registration` and nothing is kept. |
     | `claimNumber`, `claimant.name` | Identify the claim. If either is missing the Case is still created, and stays **Not ready** until it is supplied. |
-    | `vehicle.registration` (for `triage`) | A Triage is opened from the registration. Without it the material is kept for staff rather than opening a Triage. |
     | Vehicle make and model, mileage, incident date and circumstances, inspection location | Required detail. Anything missing leaves the Case **Not ready** until it is supplied. |
     | Every other field | Optional detail, recorded when given. |
 
-    Pegasus does not read values back out of your files. Every value you state
-    is recorded on the Case as declared by the Principal over this API, except
-    `notes`, which becomes a note on the Case's timeline. A `repairer` or
+    Pegasus does not read your instruction back out of your files, with one
+    exception: an `audit`'s original report is read to fill the Audit's
+    original-report details and, where you declared no mileage, the vehicle's
+    mileage. It never replaces a value you declared.
+
+    Every value you state is recorded on the Case as declared by the Principal
+    over this API, with two exceptions. `notes` becomes a note on the Case's
+    timeline. And where Collision Engineers inspects a Principal's vehicles
+    from images, the Case's inspection is Image Based Assessment;
+    `inspection.location` is then kept as a suggestion staff can apply. A
+    `repairer` or
     `claimSource` whose name is one of Collision Engineers' own Repairer or
     Claim Source contacts, ignoring capitals, is linked to that contact; a
     repairer name and address that match no contact are still recorded, and a
@@ -147,14 +165,15 @@ info:
     | Idempotency key | 200 characters | `400` |
     | Requests | 60 per minute, per calling IP address, across both endpoints | `429` |
 
-    Field lengths are given on each field below.
+    Field lengths are given on each field below. A limit is counted on the
+    value after its whitespace has been collapsed.
 
     ## Requests and responses
 
     * Requests must be JSON (`application/json`; a `charset` parameter is fine).
       Property names are matched case-insensitively. Members the contract does
-      not name are ignored, not refused. Comments and trailing commas are not
-      allowed.
+      not name are ignored, not refused. A member may appear only once.
+      Comments and trailing commas are not allowed.
     * Dates are `YYYY-MM-DD`.
     * Responses use camelCase names. Enumerations are strings. A field with no
       value is present as `null`, never omitted.
@@ -178,9 +197,12 @@ info:
     every field failure, and absent when the refusal is about the request
     rather than one field, such as a missing `Idempotency-Key`.
 
-    `404` (API off), `413` (raised by the web server) and `429` may carry no
-    body. Treat the status code as the answer. A `500` is an unexpected fault;
-    retry with the same key.
+    A `413` raised by the web server may carry no body; treat the status code
+    as the answer. A request the server could not read to the end (a body
+    shorter than its `Content-Length`, broken chunking, or one sent too
+    slowly) is answered `400` or `408` with a problem document. A `500` is an
+    unexpected fault, answered with a problem document; retry a submission
+    with the same key.
 
     ## Reading a result
 
@@ -196,9 +218,9 @@ info:
 
     | `decision` | Meaning |
     | --- | --- |
-    | `CaseCreated` | The instruction was definitive and a Case/PO is allocated. `caseReference` carries it. A `CaseCreated` decision with no `caseReference` and an `allocationFailure` means allocation was attempted and failed. |
-    | `NeedsSorting` | Kept for staff to sort by hand, for example because the claim is not identified. |
-    | `Unsupported`, `OcrRequired`, `TechnicalFailure`, `ImageIntakeRegistered` | Other intake outcomes, part of the shared intake vocabulary. |
+    | `CaseCreated` | Accepted: a Case/PO, or for `triage` a Triage Case, is allocated, and `caseReference` carries it. A `CaseCreated` decision with no `caseReference` and an `allocationFailure` means allocation was attempted and failed; staff can retry it, and the retry keeps your Principal. |
+    | `TechnicalFailure` | Processing could not read the submission; `failureCode` says why. |
+    | Any other value | Part of the shared intake vocabulary. Normal processing of a submission received since 30 November 2026 does not produce it; tolerate it if it appears. |
 
     `decision`, `allocationFailure` and `failureCode` are `null` until intake has
     something to report. `failureCode` is an open vocabulary: tolerate values you
@@ -424,17 +446,17 @@ paths:
                     allocationFailure: null
                     failureCode: null
                     caseReference: QDOS26024-p
-                needsSorting:
-                  summary: Complete, kept for staff (claim not identified)
+                triage:
+                  summary: Complete, Triage opened
                   value:
-                    submissionId: 8d3a5c0e-1b7f-4e62-8c19-0a4b6e9d2f31
-                    receivedAtUtc: '2026-09-29T11:02:11.0000000+00:00'
-                    principalReference: null
+                    submissionId: 5c2e9a1d-7b44-4f0e-a3d6-1e8b2c7f9a40
+                    receivedAtUtc: '2026-09-29T11:20:45.0000000+00:00'
+                    principalReference: CLM-2026-000125
                     status: Complete
-                    decision: NeedsSorting
+                    decision: CaseCreated
                     allocationFailure: null
                     failureCode: null
-                    caseReference: null
+                    caseReference: t.QDOS26025-p
                 existingCase:
                   summary: Failed, matches an existing Case
                   value:
@@ -450,9 +472,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: |
-            No such submission for this Principal, or the API is not enabled on
-            this host. The two can be told apart by the body: a missing
-            submission has a problem document, a disabled API has none.
+            No such submission for this Principal, an `id` that is not a UUID,
+            or the API is not enabled on this host. Each is a problem document.
           content:
             application/problem+json:
               schema:
@@ -463,6 +484,8 @@ paths:
                 status: 404
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
 components:
   securitySchemes:
@@ -506,9 +529,11 @@ components:
       type: object
       description: |
         The instruction a Principal declares. Every value is stated by the
-        Principal; none is read out of a file. Members not listed here are
-        ignored. Text is trimmed, and an empty or blank value counts as absent.
-      required: [caseType]
+        Principal; none is read out of a file, except that an `audit`'s
+        original report fills its original-report details. Members not listed
+        here are ignored, and a member may appear only once. Text is trimmed,
+        and an empty or blank value counts as absent.
+      required: [caseType, vehicle]
       properties:
         claimNumber:
           type: string
@@ -560,11 +585,13 @@ components:
           description: |
             A free-text note from the Principal. It is added to the Case's
             timeline in the Principal's name once the Case exists, whether
-            Pegasus creates it automatically or a member of staff creates it
-            from a submission kept for sorting. A submission that creates no
+            Pegasus creates it automatically or a member of staff retries a
+            failed allocation. A submission that creates no
             Case adds no note, and a `triage` request's note is not added to
             the Triage.
-            Line breaks are kept; blank lines and runs of spaces collapse.
+            Line breaks are kept. Spaces within a line collapse to one, a run
+            of blank lines collapses to one blank line, and leading and trailing
+            blank lines are dropped.
         files:
           type: array
           maxItems: 20
@@ -599,11 +626,12 @@ components:
         address:
           type: string
           maxLength: 1000
-          description: Postal address. Line breaks are kept; blank lines and runs of spaces collapse.
+          description: Postal address. Line breaks are kept. Spaces within a line collapse to one, a run of blank lines collapses to one blank line, and leading and trailing blank lines are dropped.
 
     Vehicle:
       type: object
-      description: The vehicle. `registration` identifies the claim.
+      description: The vehicle. `registration` identifies it and is required.
+      required: [registration]
       properties:
         registration:
           type: string
@@ -627,7 +655,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: Odometer reading. Not negative.
+          description: Odometer reading, as a JSON integer. Not negative.
           examples: [48210]
         mileageUnit:
           type: string
@@ -653,7 +681,7 @@ components:
         address:
           type: string
           maxLength: 1000
-          description: Repairer address. Line breaks are kept; blank lines and runs of spaces collapse.
+          description: Repairer address. Line breaks are kept. Spaces within a line collapse to one, a run of blank lines collapses to one blank line, and leading and trailing blank lines are dropped.
 
     Incident:
       type: object
@@ -667,7 +695,7 @@ components:
         circumstances:
           type: string
           maxLength: 2000
-          description: How the accident happened. Line breaks are kept; blank lines and runs of spaces collapse.
+          description: How the accident happened. Line breaks are kept. Spaces within a line collapse to one, a run of blank lines collapses to one blank line, and leading and trailing blank lines are dropped.
 
     Inspection:
       type: object
@@ -697,7 +725,8 @@ components:
           minLength: 1
           maxLength: 260
           description: |
-            A leaf name with no directory part, for example `report.pdf`. Its
+            A leaf name with no directory part and no `\` or control
+            character, for example `report.pdf`. Its
             extension, compared case-insensitively, decides the file type:
 
             | Extension | Read as | Checked |
@@ -801,13 +830,14 @@ components:
             | Code | Meaning |
             | --- | --- |
             | `principal_existing_case_match` | The declared facts match existing Case work, which this API never changes. Final. |
-            | `principal_submission_unreadable` | The retained submission could not be read back. |
+            | `principal_submission_unreadable` | The retained submission could not be read back, or its record was not found. |
             | `invalid_intake_data` | The retained input was invalid. Final. |
             | `staged_artifact_integrity_failure` | The retained bytes failed their integrity check. Final. |
             | `source_identity_conflict` | The submission's identity conflicted with an existing one. Final. |
             | `artifact_retention_failure` | A transient storage fault. Retried up to five times, then final. |
             | `intake_processing_failure` | A transient processing fault. Retried up to five times, then final. |
             | `unexpected_intake_processing_failure` | An unexpected processing fault. Final. |
+            | `source_reader_failure` | A technical fault reading the retained submission. |
             | `queue_poisoned` | Processing was attempted repeatedly without completing. Final. |
             | `reevaluation_pending` | Staff asked Pegasus to evaluate the submission again; it is waiting to be processed. |
           examples: [principal_existing_case_match]
@@ -815,7 +845,8 @@ components:
           type: [string, 'null']
           description: |
             The Case/PO reference once processing allocated one, otherwise
-            `null`. For `triage`, the Triage's `t.` reference. Audit references
+            `null`. For `triage`, the Triage's `t.` reference. A result never
+            names another Principal's work. Audit references
             carry an `a.` prefix. Every reference ends in `-p` while Collision
             Engineers' reference setting is on.
           examples: [QDOS26024-p]
@@ -866,7 +897,9 @@ components:
         | Cause | `field` |
         | --- | --- |
         | The body is not JSON, is empty, or a date or number is malformed | `body` |
-        | A string is longer than its limit, or `vehicle.registration` holds other than letters, digits and spaces | the field, for example `claimNumber` |
+        | A number is sent as a string, or a member is sent twice | `body` |
+        | `vehicle.registration` is missing, longer than its limit, or holds other than letters, digits and spaces | `vehicle.registration` |
+        | A string is longer than its limit | the field, for example `claimNumber` |
         | `vehicle.mileage` is negative | `vehicle.mileage` |
         | `vehicle.mileageUnit` is not miles or kilometres | `vehicle.mileageUnit` |
         | `originalReport` supplied on any type but `audit` | `originalReport` |
@@ -874,7 +907,7 @@ components:
         | `caseType` missing or not one of the four values | `caseType` |
         | `originalReportVerdict` not `repairable` or `total-loss` | `originalReportVerdict` |
         | `Idempotency-Key` missing, blank or over 200 characters | absent |
-        | A file name is missing, has a directory part, is over 260 characters or has an extension not in the list | `files[n].fileName`, `originalReport.fileName` |
+        | A file name is missing, is over 260 characters, contains `/`, `\`, `:` or a control character, is `.` or `..`, or has an extension not in the list | `files[n].fileName`, `originalReport.fileName` |
         | A file's content is missing or not valid base64 | `files[n].contentBase64`, `originalReport.contentBase64` |
         | A file's content does not match its extension, or cannot be read | `files[n]`, `originalReport` |
       content:
@@ -942,7 +975,15 @@ components:
             status: 403
     ApiOff:
       description: |
-        The Principal API is not enabled on this host. The response has no body.
+        The Principal API is not enabled on this host.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.5
+            title: Not Found
+            status: 404
     Conflict:
       description: |
         The `Idempotency-Key` was already used with a different body. Nothing
@@ -959,7 +1000,11 @@ components:
       description: |
         A limit was exceeded: the request body over 42 MiB, more than 20 files,
         a file over 10 MiB decoded, or the files together over 30 MiB decoded.
-        The body may be empty when the web server raises it.
+        The body may be empty when the web server raises it. A request that
+        declares more than 42 MiB is answered before its body is read, and the
+        connection is then closed: a client that keeps sending may see the
+        connection reset instead of this answer. Check the size before
+        sending.
       content:
         application/problem+json:
           schema:
@@ -981,16 +1026,30 @@ components:
     TooManyRequests:
       description: |
         More than 60 requests in a minute from this calling address, counted
-        across both endpoints. The window is fixed and nothing is queued. The
-        response has no body.
+        across both endpoints. The window is fixed and nothing is queued.
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Too Many Requests
+            status: 429
     InternalError:
       description: |
-        An unexpected fault. Whether the submission was retained is unknown:
-        retry with the same `Idempotency-Key`, which returns the original
-        receipt if it was.
+        An unexpected fault. For a submission, whether it was retained is
+        unknown: retry with the same `Idempotency-Key`, which returns the
+        original receipt if it was. A read can simply be repeated.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.6.1
+            title: An error occurred while processing your request.
+            status: 500
     RetentionFailed:
       description: |
         The submission could not be retained. Nothing is lost by retrying: send

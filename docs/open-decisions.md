@@ -35,3 +35,20 @@ durable owner.
   Worker's one-minute sweep, which a run purge would join, with a Worker
   delete grant on the two tables. Until this is decided, runs are kept; at
   one run every 15 minutes the database gains about 96 runs a day.
+
+## Returning completed Cases to a Principal by API: what PCH needs
+
+- **Owner**: the operator, with PCH.
+- **Affected contract**: the return of completed Cases and rejections to a
+  Principal by API, decided ahead of its build in
+  [R1345 to R1353](rulings.md) (sent when staff send the report; delivery by
+  e-mail, API or both as a Principal setting, on for PCH only; API delivery is
+  the Report sent evidence for an API-only Principal). Not built; it will
+  extend the Principal API ([FRD-09](frd/frd-09-principal-and-intermediary-routes.md#principal-api-and-contract-boundary)).
+- **Decision needed**, each "to clarify with PCH" in the operator's words:
+  whether the return also covers PCH Cases instructed by e-mail, correlated
+  on the claim number (R1349); how Pegasus holds PCH's own reference to quote
+  back, an optional `returnReference` member or the `Idempotency-Key` kept
+  (R1351); and whether a supplementary or revised report is sent again as a
+  new result (R1352). Push or pull, and PCH's schemas for a completed result
+  and a rejection, are also still to come from PCH.

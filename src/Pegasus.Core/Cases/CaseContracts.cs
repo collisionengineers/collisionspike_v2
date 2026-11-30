@@ -1,5 +1,6 @@
 ﻿using Pegasus.Core.Assessment;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Intake;
 using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Reports;
 using Pegasus.Core.Workflow;
@@ -326,6 +327,14 @@ public interface ILinkedCaseReplacementStore
     /// </summary>
     Task<CaseAcceptanceOutcome> CreateAsync(
         CreateLinkedReplacementRequest request,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="IntakeSourceChannel.PrincipalApi"/> when the Case's origin intake receipt came
+    /// through the Principal API, else null. Correct principal reads it to refuse such a Case (R1363).
+    /// </summary>
+    Task<IntakeSourceChannel?> GetOriginChannelAsync(
+        Guid caseId,
         CancellationToken cancellationToken);
 }
 

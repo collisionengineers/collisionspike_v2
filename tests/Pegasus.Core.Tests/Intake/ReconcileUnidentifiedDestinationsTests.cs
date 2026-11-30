@@ -913,6 +913,56 @@ public sealed class ReconcileUnidentifiedDestinationsTests
     }
 
     /// <summary>
+    /// R1361: a Principal API submission is accepted or rejected when it
+    /// arrives, so it offers none of Create case, Open the Triage and Register
+    /// images, alone or in a group, though the same material from an upload
+    /// offers all three.
+    /// </summary>
+    [Fact]
+    public async Task APrincipalApiSubmissionIsOfferedNothing()
+    {
+        var harness = new Harness();
+        var vrm = new UnusedVrmSuggestions();
+        var offers = new GetIntakeOfferedActions(
+            harness.ImageIntakes, harness.Triages, new FixedPrincipalGate(Guid.NewGuid()), vrm);
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]);
+        var upload = Receipt(Guid.NewGuid(), IntakeDecision.NeedsSorting) with
+        {
+            Evidence =
+            [
+                new IntakeEvidence(
+                    IntakeEvidenceSource.SystemDefault,
+                    IntakeEvidenceStrength.Strong,
+                    IntakeEvidenceFinding.AcceptedTriageMatch,
+                    "AB12CDE",
+                    "Accepted Triage fixture.",
+                    "fixture-match",
+                    1)
+            ]
+        };
+        var submission = upload with
+        {
+            SourceIdentity = new IntakeSourceIdentity(IntakeSourceChannel.PrincipalApi, upload.Id.ToString("N"))
+        };
+        vrm.Readings[upload.Id] = [Reading(upload.Id, "AB12CDE")];
+
+        var uploadOffer = await offers.ExecuteAsync(actor, upload, CancellationToken.None);
+        var submissionOffer = await offers.ExecuteAsync(actor, submission, CancellationToken.None);
+        var group = await offers.ExecuteForGroupAsync(actor, [submission], CancellationToken.None);
+
+        Assert.True(uploadOffer.CanCreateCase);
+        Assert.True(uploadOffer.CanOpenTriage);
+        Assert.True(uploadOffer.CanRegisterImages);
+        Assert.False(submissionOffer.CanCreateCase);
+        Assert.False(submissionOffer.CanOpenTriage);
+        Assert.False(submissionOffer.CanRegisterImages);
+        Assert.Empty(submissionOffer.RegistrationReadings);
+        var member = Assert.Single(group.Members);
+        Assert.False(member.CanRegisterImages);
+        Assert.Empty(member.RegistrationReadings);
+    }
+
+    /// <summary>
     /// The sweep examines the oldest open items up to its bound and no more. The
     /// fake store keeps the interface's default for the bounded read, so this also
     /// covers that default.

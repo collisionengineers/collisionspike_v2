@@ -426,10 +426,15 @@
                                 <span>@Frame.PlaceOnHold</span>
                             </button>
                         }
-                        <button type="button" class="btn" data-dialog-open="case-correct-principal-dialog">
-                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
-                            <span>@Frame.CorrectPrincipal</span>
-                        </button>
+                        @* Not offered on a Case that came in through the Principal API
+                           (operator, 30 November 2026; R1363). *@
+                        @if (Pegasus.Core.Cases.CorrectPrincipalPolicy.IsOffered(details.Data?.Origin.Channel))
+                        {
+                            <button type="button" class="btn" data-dialog-open="case-correct-principal-dialog">
+                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
+                                <span>@Frame.CorrectPrincipal</span>
+                            </button>
+                        }
                     }
                     @if (offersCreateAudit)
                     {

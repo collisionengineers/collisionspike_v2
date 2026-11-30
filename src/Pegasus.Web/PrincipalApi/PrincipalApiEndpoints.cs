@@ -51,19 +51,23 @@ public static class PrincipalApiEndpoints
     /// Maps the bearer-only principal surface. The endpoint policy
     /// authenticates exclusively with the principal scheme, so a staff cookie
     /// never reaches a handler; antiforgery is disabled because there is no
-    /// cookie to forge.
+    /// cookie to forge. Every endpoint carries the surface's marker, and each
+    /// route answers the methods it does not take with 405 (R1342).
     /// </summary>
     public static void MapPegasusPrincipalApi(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
         var group = app.MapGroup(PrincipalApi.SubmissionsPath)
+            .WithMetadata(PrincipalApiSurface.EndpointMarker)
             .RequireAuthorization(PrincipalApi.EndpointPolicy)
             .RequireRateLimiting(PrincipalApi.RateLimitPolicy)
             .DisableAntiforgery();
         group.MapPost(string.Empty, SubmitAsync)
             .WithMetadata(new RequestSizeLimitAttribute(
                 IntakeEnvelopeLimits.MaximumPrincipalApiRequestLength));
+        group.MapMethodNotAllowed(string.Empty, HttpMethods.Post);
         group.MapGet("/{id:guid}", GetAsync);
+        group.MapMethodNotAllowed("/{id:guid}", HttpMethods.Get);
     }
 
     private static async Task<IResult> SubmitAsync(

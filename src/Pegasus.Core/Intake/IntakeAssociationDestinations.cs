@@ -103,10 +103,12 @@ public static class IntakeAssociationDestinationPolicy
     public static bool CanOfferToChange(IntakeReceipt receipt) =>
         receipt.CurrentCaseId is not null && CanBeLinked(receipt);
 
+    // A Principal API submission is never linked or relinked by hand (R1361).
     private static bool CanBeLinked(IntakeReceipt receipt) =>
-        receipt.Decision == IntakeDecision.OcrRequired
-        || IntakeDecisionPolicy.CanBecomeCase(receipt.Decision)
-        || receipt.Decision == IntakeDecision.ImageIntakeRegistered;
+        IntakeChannelPolicy.IsStaffSortable(receipt.SourceIdentity)
+        && (receipt.Decision == IntakeDecision.OcrRequired
+            || IntakeDecisionPolicy.CanBecomeCase(receipt.Decision)
+            || receipt.Decision == IntakeDecision.ImageIntakeRegistered);
 
     /// <summary>
     /// Staff "Link to case" offers every Case and every Triage Case in any

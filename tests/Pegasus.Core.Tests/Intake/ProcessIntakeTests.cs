@@ -1665,6 +1665,43 @@ public sealed class ProcessIntakeTests
         }
     }
 
+    /// <summary>
+    /// R1361: a submission is accepted or rejected, never left for sorting. A
+    /// Principal API source no retained submission is bound to fails as an
+    /// unreadable retained submission does, with the reason it was refused.
+    /// </summary>
+    [Fact]
+    public async Task APrincipalApiSourceWithNoRetainedSubmissionIsATechnicalFailure()
+    {
+        var store = new RecordingStore();
+        var sut = CreateSut(
+            new StubReader(Readable()),
+            store,
+            principalSubmissionBindings: new SinglePrincipalBinding(
+                new IntakeSourceIdentity(IntakeSourceChannel.PrincipalApi, "another-submission"),
+                new(Guid.NewGuid(), Guid.NewGuid(), "QDOS", new PrincipalInstruction(
+                    CaseType.Inspection,
+                    null,
+                    new InstructionDraft(null, null, null, "AB12CDE", null, null, null, null, null, null)))));
+        var source = CreateSource() with
+        {
+            FileName = PrincipalInstructionPolicy.SourceFileName,
+            MediaType = PrincipalInstructionPolicy.SourceMediaType,
+            SourceIdentity = new IntakeSourceIdentity(IntakeSourceChannel.PrincipalApi, "unbound-submission")
+        };
+
+        var result = await sut.ExecuteAsync(source);
+
+        var draft = Assert.Single(store.Drafts);
+        Assert.Equal(IntakeDecision.TechnicalFailure, draft.Decision);
+        Assert.Equal("The submission this source belongs to was not found.", draft.DecisionReason);
+        Assert.Equal("principal_submission_unreadable", draft.FailureCode);
+        Assert.Equal("The submission this source belongs to was not found.", draft.FailureReason);
+        Assert.Null(draft.InstructionDraft);
+        Assert.Equal(IntakeDecision.TechnicalFailure, result.Decision);
+        Assert.Equal("principal_submission_unreadable", result.FailureCode);
+    }
+
     private sealed class SinglePrincipalBinding(
         IntakeSourceIdentity identity,
         PrincipalSubmissionBinding binding) : IPrincipalSubmissionBindings

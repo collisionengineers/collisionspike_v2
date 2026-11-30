@@ -71,6 +71,55 @@ public sealed class TriageReplayTests
         Assert.Equal([created.CaseId, created.CaseId], images.CaseIds);
     }
 
+    private static ActionActor CreationActor(string key) => key switch
+    {
+        "staff" => ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]),
+        "automation" => ActionActor.Automation("grant-1"),
+        "worker" => ActionActor.SystemWorker("intake-processing"),
+        _ => throw new ArgumentOutOfRangeException(nameof(key))
+    };
+
+    /// <summary>
+    /// R1361: Open the Triage by hand is refused for a Principal API
+    /// submission; the system worker still opens a declared Triage request's
+    /// Case, and staff still open one from any other channel.
+    /// </summary>
+    [Theory]
+    [InlineData(IntakeSourceChannel.PrincipalApi, "staff", true)]
+    [InlineData(IntakeSourceChannel.PrincipalApi, "automation", true)]
+    [InlineData(IntakeSourceChannel.PrincipalApi, "worker", false)]
+    [InlineData(IntakeSourceChannel.Mailbox, "staff", false)]
+    [InlineData(IntakeSourceChannel.ManualUpload, "automation", false)]
+    public async Task OpeningATriageByHandIsRefusedOnlyForAPrincipalApiSubmission(
+        IntakeSourceChannel channel, string actorKey, bool refused)
+    {
+        var created = CreateRecord(TriageState.Open, 0);
+        var store = new ReplayStore { CreationResult = created };
+        var images = new RecordingImagePairing();
+        var command = new CreateTriageFromIntake(store, new TriageCasePairing(store), images);
+        var evidence = new IntakeEvidence(IntakeEvidenceSource.SystemDefault, IntakeEvidenceStrength.Strong,
+            IntakeEvidenceFinding.AcceptedTriageMatch, created.NormalizedVehicleRegistration,
+            "Accepted Triage fixture.", "fixture-match", 1);
+        var request = new CreateTriageFromIntakeRequest(
+            created.Origin! with { SourceIdentity = new(channel, "triage-origin-receipt") },
+            created.NormalizedVehicleRegistration,
+            evidence,
+            CreationActor(actorKey),
+            "open-triage");
+
+        if (refused)
+        {
+            await Assert.ThrowsAsync<PrincipalSubmissionNotSortableException>(
+                () => command.ExecuteAsync(request, CancellationToken.None));
+            Assert.Empty(images.CaseIds);
+        }
+        else
+        {
+            Assert.Equal(created, await command.ExecuteAsync(request, CancellationToken.None));
+            Assert.Equal([created.CaseId], images.CaseIds);
+        }
+    }
+
     private sealed class RecordingImagePairing : IImageIntakeCasePairing
     {
         public List<Guid> CaseIds { get; } = [];

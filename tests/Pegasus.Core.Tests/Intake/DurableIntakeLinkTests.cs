@@ -133,6 +133,106 @@ public sealed class DurableIntakeLinkTests
         Assert.Empty(harness.Enqueuer.StagedReceiptIds);
     }
 
+    /// <summary>
+    /// R1361: a Principal API submission is never linked, unlinked or
+    /// corrected by hand; material from any other channel still is.
+    /// </summary>
+    [Theory]
+    [InlineData(IntakeSourceChannel.ManualUpload, false)]
+    [InlineData(IntakeSourceChannel.Mailbox, false)]
+    [InlineData(IntakeSourceChannel.PrincipalApi, true)]
+    public async Task AStaffLinkIsRefusedOnlyForAPrincipalApiSubmission(IntakeSourceChannel channel, bool refused)
+    {
+        var caseId = Guid.NewGuid();
+        var receipt = OnChannel(LinkedReceipt(Guid.NewGuid(), caseId), channel);
+        var harness = new Harness(receipt.Id, receipts: Receipts(receipt));
+
+        if (refused)
+        {
+            await Assert.ThrowsAsync<PrincipalSubmissionNotSortableException>(
+                () => harness.Link.ExecuteAsync(Request(receipt, caseId)));
+            Assert.Empty(harness.MutationStore.Links);
+            Assert.Empty(harness.Enqueuer.StagedReceiptIds);
+        }
+        else
+        {
+            await harness.Link.ExecuteAsync(Request(receipt, caseId));
+            Assert.Single(harness.MutationStore.Links);
+        }
+    }
+
+    [Theory]
+    [InlineData(IntakeSourceChannel.ManualUpload, false)]
+    [InlineData(IntakeSourceChannel.Mailbox, false)]
+    [InlineData(IntakeSourceChannel.PrincipalApi, true)]
+    public async Task AStaffUnlinkIsRefusedOnlyForAPrincipalApiSubmission(IntakeSourceChannel channel, bool refused)
+    {
+        var caseId = Guid.NewGuid();
+        var receipt = OnChannel(LinkedReceipt(Guid.NewGuid(), caseId), channel);
+        var store = new RecordingMutationStore();
+        var unlink = new ReverseIntakeLink(store, Receipts(receipt), TimeProvider.System);
+        var request = new ReverseIntakeLinkRequest(
+            receipt.Id,
+            caseId,
+            receipt.Version,
+            7,
+            new string('l', 32),
+            ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]),
+            $"unlink:{receipt.Id:N}",
+            "Linked to the wrong Case.");
+
+        if (refused)
+        {
+            await Assert.ThrowsAsync<PrincipalSubmissionNotSortableException>(() => unlink.ExecuteAsync(request));
+            Assert.Empty(store.Reversals);
+        }
+        else
+        {
+            await unlink.ExecuteAsync(request);
+            Assert.Single(store.Reversals);
+        }
+    }
+
+    [Theory]
+    [InlineData(IntakeSourceChannel.ManualUpload, false)]
+    [InlineData(IntakeSourceChannel.Mailbox, false)]
+    [InlineData(IntakeSourceChannel.PrincipalApi, true)]
+    public async Task ADraftCorrectionIsRefusedOnlyForAPrincipalApiSubmission(IntakeSourceChannel channel, bool refused)
+    {
+        var receipt = OnChannel(LinkedReceipt(Guid.NewGuid(), Guid.NewGuid()), channel);
+        var store = new RecordingMutationStore { Resolved = receipt };
+        var resolve = new ResolveIntake(store, Receipts(receipt), TimeProvider.System);
+        var request = new ResolveIntakeRequest(
+            receipt.Id,
+            receipt.Version,
+            ActionActor.Automation("grant-1"),
+            $"case-create-draft:{receipt.Id:N}",
+            "Case created from reviewed intake.",
+            IntakeResolutionKind.CorrectDraft,
+            new InstructionDraft(null, null, null, "AB12CDE", null, null, null, null, null, null));
+
+        if (refused)
+        {
+            await Assert.ThrowsAsync<PrincipalSubmissionNotSortableException>(() => resolve.ExecuteAsync(request));
+            Assert.Empty(store.Resolutions);
+        }
+        else
+        {
+            Assert.Same(receipt, await resolve.ExecuteAsync(request));
+            Assert.Single(store.Resolutions);
+        }
+    }
+
+    private static IntakeReceipt OnChannel(IntakeReceipt receipt, IntakeSourceChannel channel) =>
+        receipt with { SourceIdentity = new IntakeSourceIdentity(channel, receipt.Id.ToString("N")) };
+
+    private static ReconcileUnidentifiedDestinationsTests.FakeReceiptQueries Receipts(IntakeReceipt receipt)
+    {
+        var receipts = new ReconcileUnidentifiedDestinationsTests.FakeReceiptQueries();
+        receipts.Receipts[receipt.Id] = receipt;
+        return receipts;
+    }
+
     private static LinkIntakeRequest Request(IntakeReceipt receipt, Guid caseId) =>
         new(
             receipt.Id,
@@ -196,18 +296,19 @@ public sealed class DurableIntakeLinkTests
         public Harness(
             Guid workReceiptId,
             Exception? enqueueFailure = null,
-            ReconcileUnidentifiedDestinationsTests.Harness? unidentified = null)
+            ReconcileUnidentifiedDestinationsTests.Harness? unidentified = null,
+            ReconcileUnidentifiedDestinationsTests.FakeReceiptQueries? receipts = null)
         {
             StagedReceiptId = Guid.NewGuid();
             MutationStore = new RecordingMutationStore();
             Enqueuer = new RecordingEnqueuer(enqueueFailure);
             Link = new LinkIntake(
                 MutationStore,
+                receipts ?? unidentified?.Receipts ?? new ReconcileUnidentifiedDestinationsTests.FakeReceiptQueries(),
                 new NoPairing(),
                 TimeProvider.System,
                 workStore: new WorkStore(workReceiptId, StagedReceiptId),
                 workEnqueuer: Enqueuer,
-                receiptQueries: unidentified?.Receipts,
                 unidentifiedDestinations: unidentified?.Reconciler);
         }
 
@@ -224,9 +325,18 @@ public sealed class DurableIntakeLinkTests
     {
         public List<LinkIntakeRequest> Links { get; } = [];
 
+        public List<ReverseIntakeLinkRequest> Reversals { get; } = [];
+
+        public List<ResolveIntakeRequest> Resolutions { get; } = [];
+
+        public IntakeReceipt? Resolved { get; init; }
+
         public Task<IntakeReceipt> ResolveAsync(
-            ResolveIntakeRequest request, DateTimeOffset occurredAtUtc, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            ResolveIntakeRequest request, DateTimeOffset occurredAtUtc, CancellationToken cancellationToken)
+        {
+            Resolutions.Add(request);
+            return Task.FromResult(Resolved ?? throw new NotSupportedException());
+        }
 
         public Task<IntakeReceipt> ScheduleReevaluationAsync(
             ReevaluateIntakeRequest request, DateTimeOffset occurredAtUtc, CancellationToken cancellationToken) =>
@@ -243,8 +353,11 @@ public sealed class DurableIntakeLinkTests
         }
 
         public Task ReverseLinkAsync(
-            ReverseIntakeLinkRequest request, DateTimeOffset occurredAtUtc, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            ReverseIntakeLinkRequest request, DateTimeOffset occurredAtUtc, CancellationToken cancellationToken)
+        {
+            Reversals.Add(request);
+            return Task.CompletedTask;
+        }
 
         public Task<long> AutoLinkAsync(
             AutomaticIntakeLinkRequest request, DateTimeOffset occurredAtUtc, CancellationToken cancellationToken) =>

@@ -406,7 +406,7 @@ internal sealed class IntakeMcpTools(
             "pegasus_intake_action",
             AutomationMcpAuditor.Resource(receiptId),
             operationKey,
-            (context, key) => AutomationMcpErrors.IntakeRefusalsAsync("pegasus_intake_get", async () =>
+            (context, key) => AutomationMcpErrors.IntakeRefusalsAsync("pegasus_intake_get", () => SortingRefusalAsync(async () =>
             {
                 var parsed = action?.Trim() switch
                 {
@@ -575,8 +575,21 @@ internal sealed class IntakeMcpTools(
                     InspectionAddressState: null,
                     InspectionAddressResolvedValue: null,
                     key);
-            }),
+            })),
             cancellationToken);
+    }
+
+    /// <summary>Core's refusal to sort a Principal API submission (R1361), returned in its own words.</summary>
+    private static async Task<TResult> SortingRefusalAsync<TResult>(Func<Task<TResult>> action)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (PrincipalSubmissionNotSortableException exception)
+        {
+            throw new McpException(exception.Message);
+        }
     }
 
     [McpServerTool(
@@ -813,6 +826,10 @@ internal sealed class IntakeMcpTools(
             throw new McpException("This item already has a case.");
         }
 
+        // Settling the address writes the item's draft, which no act may do to
+        // a Principal API submission (R1361); the store has no Core use case
+        // of its own, so the rule is asked here.
+        IntakeChannelPolicy.RequireSortableBy(actor, receipt.SourceIdentity);
         var resolution = await caseCreation.AddressResolutionAsync(receipt, cancellationToken);
         var address = string.IsNullOrWhiteSpace(inspectionAddress) ? null : inspectionAddress.Trim();
         var suggested = resolution.Evaluation.Suggestion is not null;
