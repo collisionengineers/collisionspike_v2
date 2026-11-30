@@ -334,6 +334,48 @@ public sealed class ImmediateExternalPublicationTests
         Assert.Equal([workItemId], publisher.WorkItemIds);
     }
 
+    [Fact]
+    public async Task CorrectPrincipalIsRefusedOnAPrincipalApiCase_R1363()
+    {
+        var publisher = new RecordingPublisher();
+        var store = new ReplacementStore(Guid.NewGuid(), IntakeSourceChannel.PrincipalApi);
+        var replacement = new CreateLinkedReplacement(store, publisher);
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => replacement.ExecuteAsync(
+            new(Guid.NewGuid(), 0, Staff(), "replacement-api", "Wrong Principal.", "lease-token", "QDOS"),
+            CancellationToken.None));
+
+        Assert.Equal(CorrectPrincipalPolicy.RefusalMessage, refusal.Message);
+        Assert.False(store.Created);
+        Assert.Empty(publisher.WorkItemIds);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(IntakeSourceChannel.Mailbox)]
+    [InlineData(IntakeSourceChannel.ManualUpload)]
+    public async Task CorrectPrincipalStillWorksOnANonApiCase_R1363(IntakeSourceChannel? channel)
+    {
+        var store = new ReplacementStore(Guid.NewGuid(), channel);
+        var replacement = new CreateLinkedReplacement(store, new RecordingPublisher());
+
+        await replacement.ExecuteAsync(
+            new(Guid.NewGuid(), 0, Staff(), "replacement-other", "Wrong Principal.", "lease-token", "QDOS"),
+            CancellationToken.None);
+
+        Assert.True(store.Created);
+    }
+
+    [Theory]
+    [InlineData(IntakeSourceChannel.PrincipalApi, false)]
+    [InlineData(IntakeSourceChannel.Mailbox, true)]
+    [InlineData(IntakeSourceChannel.ManualUpload, true)]
+    [InlineData(null, true)]
+    public void CorrectPrincipalIsOfferedExceptOnAPrincipalApiCase_R1363(
+        IntakeSourceChannel? channel,
+        bool offered) =>
+        Assert.Equal(offered, CorrectPrincipalPolicy.IsOffered(channel));
+
     private static AcceptIntakeRequest AcceptanceRequest() =>
         new(
             Guid.NewGuid(),
@@ -530,12 +572,24 @@ public sealed class ImmediateExternalPublicationTests
             throw new NotSupportedException();
     }
 
-    private sealed class ReplacementStore(Guid workItemId) : ILinkedCaseReplacementStore
+    private sealed class ReplacementStore(
+        Guid workItemId,
+        IntakeSourceChannel? originChannel = null) : ILinkedCaseReplacementStore
     {
+        public bool Created { get; private set; }
+
+        public Task<IntakeSourceChannel?> GetOriginChannelAsync(
+            Guid caseId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(originChannel);
+
         public Task<CaseAcceptanceOutcome> CreateAsync(
             CreateLinkedReplacementRequest request,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(Outcome(workItemId));
+            CancellationToken cancellationToken)
+        {
+            Created = true;
+            return Task.FromResult(Outcome(workItemId));
+        }
     }
 
     private sealed class ConfigurationStore : ICaseWorkflowConfiguration

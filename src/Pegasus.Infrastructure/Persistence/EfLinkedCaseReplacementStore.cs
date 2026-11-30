@@ -29,6 +29,22 @@ public sealed class EfLinkedCaseReplacementStore(
             findCommitted: token => FindReplayAsync(request, requestHash, token));
     }
 
+    public async Task<Pegasus.Core.Intake.IntakeSourceChannel?> GetOriginChannelAsync(
+        Guid caseId,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var principalApiCode = EfIntakeReceiptStore.ToCode(Pegasus.Core.Intake.IntakeSourceChannel.PrincipalApi);
+        var fromPrincipalApi = await (
+            from @case in context.Cases.AsNoTracking()
+            where @case.Id == caseId
+            join receipt in context.Set<IntakeReceiptEntity>().AsNoTracking()
+                on @case.OriginIntakeReceiptId equals receipt.Id
+            select receipt.SourceChannel == principalApiCode)
+            .SingleOrDefaultAsync(cancellationToken);
+        return fromPrincipalApi ? Pegasus.Core.Intake.IntakeSourceChannel.PrincipalApi : null;
+    }
+
     private async Task<CaseAcceptanceOutcome> CreateOnceAsync(
         CreateLinkedReplacementRequest request,
         string requestHash,
