@@ -3,10 +3,9 @@
 # This file describes the implemented contract; it does not define it.
 # Behaviour was re-read from src/Pegasus.Web/PrincipalApi and
 # src/Pegasus.Core/PrincipalApi, and exercised against the hosted test
-# instance, on 2026-11-30. Contract intent is owned by
-# docs/frd/frd-09-principal-and-intermediary-routes.md. Where the code does
-# not yet do what this file says, "Known differences" in the description
-# says so; each is an open issue (#2248 R1342, #2249 R1343, #2250 R1344).
+# instance, on 2026-11-30, with the response surface, file name and strict
+# JSON rules of R1342 to R1344 (#2248, #2249, #2250). Contract intent is owned
+# by docs/frd/frd-09-principal-and-intermediary-routes.md.
 #
 # Any OpenAPI 3.1 viewer (Swagger UI, Redoc) renders it.
 openapi: 3.1.0
@@ -49,8 +48,13 @@ info:
     ## Availability
 
     The API exists only on a host where the `Features:PrincipalApi` setting is
-    on. Where it is off, every path under `/api/principal/v1` answers `404`
-    with no body, exactly as if the API did not exist.
+    on. Where it is off, every path under `/api/principal/` answers `404` with
+    a problem document, exactly as if the API did not exist.
+
+    Every answer under `/api/principal/` is JSON or a problem document, never a
+    redirect or an HTML page. A path that is not one of the operations below
+    answers `404`. A path that is one of them, called with another method,
+    answers `405` with an `Allow` header naming the method it takes.
 
     ## Authentication
 
@@ -172,20 +176,6 @@ info:
       value is present as `null`, never omitted.
     * Times are UTC, in ISO 8601.
 
-    ## Known differences
-
-    Until these are fixed, the API differs from this description:
-
-    * A request under `/api/principal/` that matches no endpoint is redirected
-      (`302`) to the staff sign-in page, rather than answered `404` or `405`.
-      This covers a wrong path or method, an `id` that is not a UUID, and any
-      path while the API is off. An unexpected fault (`500`) returns an HTML
-      page rather than a problem document. Do not follow redirects from this
-      API.
-    * A file name containing `\` is accepted and kept under that name.
-    * A number sent as a string (`"mileage": "48210"`) is read as the number,
-      and a member sent twice takes its last value.
-
     ## Errors
 
     Refusals from the API itself are RFC 9457 problem documents
@@ -204,9 +194,9 @@ info:
     every field failure, and absent when the refusal is about the request
     rather than one field, such as a missing `Idempotency-Key`.
 
-    `404` (API off), `413` (raised by the web server) and `429` may carry no
-    body. Treat the status code as the answer. A `500` is an unexpected fault;
-    retry with the same key.
+    `413` (raised by the web server) and `429` may carry no body. Treat the
+    status code as the answer. A `500` is an unexpected fault, answered with a
+    problem document; retry with the same key.
 
     ## Reading a result
 
@@ -491,9 +481,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: |
-            No such submission for this Principal, or the API is not enabled on
-            this host. The two can be told apart by the body: a missing
-            submission has a problem document, a disabled API has none.
+            No such submission for this Principal, an `id` that is not a UUID,
+            or the API is not enabled on this host. Each is a problem document.
           content:
             application/problem+json:
               schema:
@@ -860,7 +849,9 @@ components:
           type: [string, 'null']
           description: |
             The Case/PO reference once processing allocated one, otherwise
-            `null`. For `triage`, the Triage's `t.` reference. Audit references
+            `null`. For `triage`, the Triage's `t.` reference. A submission
+            that staff linked to another Principal's Case shows `null`: a
+            result never names another Principal's work. Audit references
             carry an `a.` prefix. Every reference ends in `-p` while Collision
             Engineers' reference setting is on.
           examples: [QDOS26024-p]
@@ -987,7 +978,15 @@ components:
             status: 403
     ApiOff:
       description: |
-        The Principal API is not enabled on this host. The response has no body.
+        The Principal API is not enabled on this host.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.5
+            title: Not Found
+            status: 404
     Conflict:
       description: |
         The `Idempotency-Key` was already used with a different body. Nothing
@@ -1039,8 +1038,7 @@ components:
       description: |
         An unexpected fault. Whether the submission was retained is unknown:
         retry with the same `Idempotency-Key`, which returns the original
-        receipt if it was. (See "Known differences": this is an HTML page
-        until it is fixed.)
+        receipt if it was.
       content:
         application/problem+json:
           schema:
