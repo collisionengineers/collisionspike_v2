@@ -83,7 +83,11 @@ needs exact-target approval before any credential is issued.
 The surface is a versioned machine surface. It exists only where the
 `Features:PrincipalApi` gate is on; otherwise it is absent (404). It accepts
 no cookie and no staff identity. A Principal credential is accepted nowhere
-else.
+else. Every answer under `/api/principal/` is the contract's JSON or a
+problem document, with the gate on or off: a route that matches nothing is
+404 (405 for a method the route does not take), and a fault is 500. Nothing
+there answers with a sign-in redirect or an HTML page (30 November 2026,
+[R1342](../rulings.md)).
 
 **The Principal states its instruction.** Pegasus does not read it back out
 of a document. An earlier draft took files only and relied on the
@@ -129,7 +133,9 @@ already holds the fields, so it states them.
   declared about a file: Pegasus sorts its role as it sorts an email
   attachment's. Limits, counting the original report: at most 20 files, each
   at most 10 MiB, at most 30 MiB decoded in total, and at most 42 MiB of
-  request body. A larger envelope is 413.
+  request body. A larger envelope is 413. A `fileName` holding `\` or a
+  control character is refused (400), the same on every host (30 November
+  2026, [R1343](../rulings.md)).
 - **Retention.** One submission is one intake receipt. The retained source
   is the request exactly as it arrived, and the files are that receipt's
   attachments, the same shape an email instruction has. That is what lets an
@@ -174,7 +180,9 @@ already holds the fields, so it states them.
   withholds a reference. A missing claimant name or claim number, and
   ordinary detail missing from a declaration, leave the Case `Not ready`,
   exactly as for an email (operator, 27 November 2026,
-  [R1331](../rulings.md)).
+  [R1331](../rulings.md)). The body is read strictly: a number sent as a
+  string, or a member sent twice, is refused with 400 on `body` (30
+  November 2026, [R1344](../rulings.md)).
 - **No instruction date.** The Case's Received date, which is its
   instruction date, is the day Pegasus received the submission
   ([FRD-23](frd-23-case-draft-fields-provenance-and-global-checks.md#instruction-field-meanings)).
