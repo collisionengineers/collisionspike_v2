@@ -527,6 +527,100 @@ names the run, so the checklist file is deleted (R525).
   resumed and read back `Running` at 09:26:12Z after verification. The
   Web App read back `Running` at 09:26:15Z.
 
+## Page p95 reading - 30 November 2026 (read-only observation)
+
+The after reading for the slowness PRs #1989 to #1992 (#2000), against the
+[budgets](engineering.md#page-budgets). The operator chose two windows
+([R1354](rulings.md)):
+
+- **2.4.1**: from 2.4.1's smoke at 16:03:22Z on 9 November to 3.0.0's Web
+  stop at 14:43:18Z on 11 November. This is the only span that ran those PRs'
+  bytes. Staff used Pegasus in it only on 11 November: every Case open, Save
+  and report falls between 08:07Z and 12:41Z.
+- **Week**: the seven days to 13:00Z on 30 November, on 5.3.0, 5.3.1 and
+  5.4.0, with two releases' restarts inside. Ten releases after 2.4.1 changed
+  these pages, so this column shows budget status, not the PRs' effect.
+
+Pages use the 28 October query (`AppRequests`, server ms, sampled rows). It
+reproduces the 9 November table exactly. Search was not in the earlier
+readings, so its 9 and 5 November figures were read now with the same query
+over those windows. Each cell gives rows / p50 / p95.
+
+| Page | 2.4.1 | Week | 9 Nov p95 | 5 Nov p95 | Budget |
+| --- | --- | --- | --- | --- | --- |
+| `GET /Index` | 55 / 143 / 812 | 38 / 307 / 2,057 | 1,422 | 3,035 | 500 |
+| `GET /Mail/Index` | 49 / 49 / 595 | 31 / 113 / 946 | 459 | 990 | 500 |
+| `GET /Cases/Index` | 46 / 32 / 563 | 51 / 71 / 811 | 334 | 2,290 | 500 |
+| `GET /Cases/Details` | 124 / 131 / 543 | 428 / 156 / 735 | 448 | 1,157 | 500 |
+| `POST /Cases/Details` (all handlers) | 102 / 184 / 1,540 | 223 / 307 / 5,541 | 8,901 | 14,211 | 300 |
+| `GET /Mail/Message` | 5 / 114 / 1,684 | 2 / 694 / 2,202 | 2,998 | 3,158 | 300 |
+| `GET /Search/Index` | 10 / 52 / 737 | 18 / 101 / 1,663 | 822 | 2,139 | 1,000 |
+
+The handler figures for 2.4.1 come from the unsampled `AppServiceHTTPLogs`
+(`TimeTaken`), as on 5 and 9 November. That log has been off since 3.0.0
+(R923), so the week's figures are sampled `AppRequests` rows. Over 2.4.1's
+span the two sources give Save a p95 of 578 ms unsampled and 714 ms sampled.
+Each cell gives requests / p50 / p95.
+
+| Handler | 2.4.1 (unsampled) | Week (sampled rows) | 9 Nov p95 | 5 Nov p95 | Budget |
+| --- | --- | --- | --- | --- | --- |
+| `Save` | 110 / 0.21 s / 0.58 s | 119 / 0.28 s / 0.78 s | 1.0 s | 3.4 s | 0.3 s |
+| `GenerateReport` | 6 / 9.1 s / 12.1 s | 11 / 6.7 s / 15.8 s | 11.4 s | 42 s | 3 s |
+| `SendReport` | 3 / 2.0 s / 5.5 s | 8 / 1.7 s / 3.7 s | 7.3 s | 22 s | 3 s |
+
+The per-request figures come from `AppDependencies` and the timing phases
+of the sampled requests. Sampling keeps or drops a request together with its
+dependencies and phases. The same count over the 5 November window gives 25
+statements per Case open, not the 49 that reading recorded; that reading's
+other figures reproduce.
+
+| Per request | 5 Nov | 9 Nov | 2.4.1 | Week |
+| --- | --- | --- | --- | --- |
+| Case open, SQL statements | 25 | 27 | 31 | 27 |
+| Save, SQL statements | 73 | 70 | 58 | 57 |
+| GenerateReport, SQL statements | 98 | 98 | 96 | 98 |
+| GenerateReport, Box calls and their time | 4.6, 3.5 s | 6.0, 3.7 s | 3.5, 5.9 s | 3.4, 2.9 s |
+| GenerateReport, `report.photos.prepare` average (p95) | 4.0 s (15.8 s) | 3.8 s (5.7 s) | 0.9 s (1.0 s) | 3.6 s (10.4 s) |
+| Sampled Case opens, Saves, reports | 1,771, 208, 16 | 453, 81, 5 | 123, 50, 2 | 417, 119, 11 |
+
+Each report runs `report.photos.prepare` twice. For each run, the average
+and p95 were 1.8 s and 6.1 s on 9 November, 1.8 s and 6.3 s on 2.4.1, and
+1.75 s and 6.7 s in the week.
+
+Query Store, read-only ([R1355](rulings.md)), covered the 45 hourly
+intervals from 17:00Z on 9 November to 14:00Z on 11 November. The 24 hours
+from 16:03Z first chosen held no Case open, Save or report. The comparison
+is the 24 h before file, whose 23 intervals end at 15:00Z on 9 November; a
+re-read now matches it. The unsampled log counts 102 Case opens, 35 Saves and
+4 reports before, and 154, 110 and 6 after. Executions per Case open of the
+reference reads #1989 cached:
+
+| Read | Before | After |
+| --- | --- | --- |
+| Sign-off list | 1.65 | 0.16 |
+| Signature | 1.46 | 0.14 |
+| Labour-rate list | 1.00 | 0.11 |
+| Unroadworthy reasons | 1.00 | 0.10 |
+
+Query Store cannot give a per-Save figure. It does not attribute statements
+to requests, and the statements #1990 took out of a Save also run on other
+paths. The per-request table above gives the Save's count instead: 70
+statements before, 58 after.
+
+In total, the before window ran 370 statements, 112,054 executions and
+87.5 s. The after window ran 373 statements, 214,608 executions and 136.0 s,
+over about twice the hours. The files are
+`artifacts/performance/query-store-2.4.1-before-20261109T1554Z.tsv` and
+`query-store-2.4.1-after-20261111T1443Z.tsv`, both on `cemattypc-1`.
+
+On 2.4.1, Save fell from 1.0 s to 0.58 s at p95 with 58 statements, but it
+is still over 300 ms. GenerateReport's Box calls fell to 3.5, and its SQL did not
+change. Photo preparation time per run did not change. Case open's
+statement count did not fall, although the cached reads stopped. These
+2.4.1 figures cover one working morning. In the week, every page and handler
+in these tables is over its budget. The reading is recorded only, and no
+issue is raised ([R1356](rulings.md)).
+
 ## Page p95 reading - 9 November 2026 (read-only observation, partial)
 
 The third reading against the [budgets](engineering.md#page-budgets), and the
@@ -851,7 +945,7 @@ Release 2.4.1 deployed `dev` at the merge of PR 2004, which combined #1999 (a Re
 | Smoke | passed at 16:03:22Z; intake liveness last poll 16:00:00Z, subscription expires 2026-11-12 08:30Z. No focused live check beyond the smoke |
 | Test instance | serving `d852bff49` (#2005, with its PhotoCapture migration), not the candidate; the preflight's R684 check was skipped in a local copy of `Invoke-Release.ps1` for this release only (R827) |
 | Evidence | `artifacts/releases/release-2.4.1-d1218313`, `artifacts/releases/logs/2.4.1-*.log` and Query Store before `artifacts/performance/query-store-2.4.1-before-20261109T1554Z.tsv` (24 h) on `cemattypc-1` |
-| Owed | #2000 (the slowness stack's live after figures and the Query Store after window) |
+| Owed | none: #2000's after figures and Query Store after window are the [30 November page p95 reading](#page-p95-reading---30-november-2026-read-only-observation) (R1354, R1355) |
 
 ## Release 2.4.0 - 9 November 2026 (deployment live)
 

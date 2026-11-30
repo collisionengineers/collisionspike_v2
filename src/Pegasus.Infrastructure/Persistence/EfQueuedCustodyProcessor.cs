@@ -1324,10 +1324,11 @@ internal sealed class EfQueuedCustodyProcessor(
     ///
     /// The first failure stops the batch: uploads not yet started never start,
     /// running ones are cancelled, and that first failure, not a sibling's
-    /// cancellation, is what surfaces. A throttled Box (429) is therefore the
-    /// work item's failure, as it was. An image-case custody item then re-arms
-    /// itself with backoff. A Case's custody item stays failed until staff
-    /// retry it.
+    /// cancellation, is what surfaces. Each upload has already sent a 429 or
+    /// 5xx answer again before it fails (R1341), so a failure here is Box
+    /// failing every attempt, and it is the work item's failure. An image-case
+    /// custody item then re-arms itself with backoff. A Case's custody item
+    /// stays failed until the Automation Actor retries it (R1082).
     ///
     /// The lease is checked once after the batch, and the caller checked it
     /// before. The adapter checks it once more before each upload, as it always

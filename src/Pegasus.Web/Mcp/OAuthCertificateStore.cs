@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using OpenIddict.Server;
+using Pegasus.Web.PrincipalApi;
 
 namespace Pegasus.Web.Mcp;
 
@@ -62,7 +63,8 @@ internal sealed class OAuthCertificateStore
     /// certificates are loaded. Any other request builds the token server's
     /// options, and building them without certificates would fail for good. The
     /// probes pass only because their endpoints short-circuit after routing and
-    /// never reach authentication.
+    /// never reach authentication. The Principal API's refusal is a problem
+    /// document, as every answer under its surface is (FRD-09, R1342).
     /// </summary>
     public Task Gate(HttpContext context, RequestDelegate next)
     {
@@ -75,7 +77,9 @@ internal sealed class OAuthCertificateStore
 
         context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         context.Response.Headers.RetryAfter = "5";
-        return Task.CompletedTask;
+        return PrincipalApiSurface.IsSurfacePath(context.Request.Path)
+            ? Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable).ExecuteAsync(context)
+            : Task.CompletedTask;
     }
 }
 
