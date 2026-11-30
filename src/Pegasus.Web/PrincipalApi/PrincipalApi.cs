@@ -13,7 +13,10 @@ public static class PrincipalApi
     public const string AuthenticationScheme = "PegasusPrincipalApi";
     public const string EndpointPolicy = "PrincipalApiEndpoint";
     public const string RateLimitPolicy = "PrincipalApi";
-    public const string BasePath = "/api/principal/v1";
+
+    /// <summary>Every path the surface answers, each version included (FRD-09, R1342).</summary>
+    public const string SurfacePath = "/api/principal";
+    public const string BasePath = SurfacePath + "/v1";
     public const string SubmissionsPath = BasePath + "/submissions";
     public const string IdempotencyKeyHeader = "Idempotency-Key";
     public const string Realm = "pegasus-principal-api";

@@ -1217,6 +1217,11 @@ if (!app.Environment.IsDevelopment())
     });
 }
 
+// A fault under /api/principal is a 500 problem document, never the HTML error
+// page: this handler sits inside /Error and the developer exception page, so it
+// catches first in every environment (FRD-09, R1342).
+app.UsePrincipalApiFaults();
+
 // The whole received-item surface — the list, an item, and its retained source
 // — is present only where intake is composed, and returns 404 everywhere else.
 // The mail workspace at /Inbox joins it: retained mail exists only where polling
@@ -1235,24 +1240,6 @@ if (!intakeSurfaceEnabled)
     {
         if (context.Request.Path.StartsWithSegments("/Received")
             || context.Request.Path.StartsWithSegments("/Inbox"))
-        {
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
-            return;
-        }
-
-        await next(context);
-    });
-}
-
-// The Principal API joins the same absence gates. Answering 404 before routing
-// matters: the static-assets fallback owns a GET/HEAD-only catch-all over
-// every file-shaped path, so an uncomposed POST here would otherwise surface
-// as a 405 that discloses the route's shape instead of its absence.
-if (!principalApiEnabled)
-{
-    app.Use(async (context, next) =>
-    {
-        if (context.Request.Path.StartsWithSegments(PrincipalApi.BasePath))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
@@ -1308,6 +1295,11 @@ app.Use(async (context, next) =>
 });
 
 app.UseRateLimiter();
+// A request under /api/principal that no Principal API endpoint took is a 404
+// problem document, with the gate on or off, answered here before the staff
+// fallback policy can send it to sign-in. This is also the surface's absence
+// gate: off, it maps no endpoint, so every path under it is 404 (FRD-09, R1342).
+app.UsePrincipalApiUnmatchedRoutes();
 if (automationMcpOptions is not null)
 {
     app.Use(async (context, next) =>

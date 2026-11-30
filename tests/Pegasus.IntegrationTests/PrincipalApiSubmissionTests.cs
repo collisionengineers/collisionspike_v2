@@ -4,8 +4,10 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
@@ -45,6 +47,107 @@ public sealed class PrincipalApiSubmissionTests
             new StringContent("{}", Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    /// <summary>
+    /// Off, the surface is absent for an anonymous caller too: a 404 problem
+    /// document, not the sign-in redirect the staff fallback policy gives a
+    /// path nothing took (R1342). The caller is genuinely anonymous, as a
+    /// staff page still being sent to sign in shows.
+    /// </summary>
+    [Fact]
+    public async Task AnAbsentSurfaceIsA404ProblemForAnAnonymousCaller()
+    {
+        using var factory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
+        using var client = AnonymousClient(factory);
+
+        using (var staffPage = await client.GetAsync("/Cases"))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, staffPage.StatusCode);
+        }
+        using (var read = await client.GetAsync(Submissions))
+        {
+            await AssertProblemAsync(read, HttpStatusCode.NotFound);
+        }
+        using (var submit = await client.PostAsync(
+                   Submissions,
+                   new StringContent("{}", Encoding.UTF8, "application/json")))
+        {
+            await AssertProblemAsync(submit, HttpStatusCode.NotFound);
+        }
+    }
+
+    /// <summary>
+    /// On, a route the surface does not have is a 404 problem document and a
+    /// method a route does not take is a 405 problem document naming the one
+    /// it does, for an anonymous or a credentialed caller alike; none is a
+    /// sign-in redirect (R1342).
+    /// </summary>
+    [Fact]
+    public async Task AnUnmatchedRouteOrMethodIsA404Or405ProblemNeverASignInRedirect()
+    {
+        using var factory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
+        using var api = WithPrincipalApi(factory);
+        using var client = AnonymousClient(api);
+        var secret = await IssueQdosCredentialAsync(api);
+
+        using (var notAnId = await client.GetAsync($"{Submissions}/not-a-guid"))
+        {
+            await AssertProblemAsync(notAnId, HttpStatusCode.NotFound);
+        }
+        using (var otherVersion = await client.GetAsync("/api/principal/v2/submissions"))
+        {
+            await AssertProblemAsync(otherVersion, HttpStatusCode.NotFound);
+        }
+        using (var otherVersionSubmit = await client.PostAsync(
+                   "/api/principal/v2/submissions",
+                   new StringContent("{}", Encoding.UTF8, "application/json")))
+        {
+            await AssertProblemAsync(otherVersionSubmit, HttpStatusCode.NotFound);
+        }
+        using (var readCollection = await client.GetAsync(Submissions))
+        {
+            await AssertProblemAsync(readCollection, HttpStatusCode.MethodNotAllowed);
+            Assert.Contains("POST", readCollection.Content.Headers.Allow);
+        }
+        using (var credentialedReadCollection = await SendAsync(client, HttpMethod.Get, Submissions, secret))
+        {
+            await AssertProblemAsync(credentialedReadCollection, HttpStatusCode.MethodNotAllowed);
+            Assert.Contains("POST", credentialedReadCollection.Content.Headers.Allow);
+        }
+        using (var replace = await client.PutAsync(
+                   $"{Submissions}/{Guid.NewGuid():D}",
+                   new StringContent("{}", Encoding.UTF8, "application/json")))
+        {
+            await AssertProblemAsync(replace, HttpStatusCode.MethodNotAllowed);
+            Assert.Contains("GET", replace.Content.Headers.Allow);
+        }
+    }
+
+    /// <summary>
+    /// A fault inside the API is a 500 problem document that says nothing of
+    /// the fault, not an HTML error page (R1342). The test host runs as
+    /// Development, so the developer exception page is the outer handler the
+    /// surface's own catches before; elsewhere it is /Error.
+    /// </summary>
+    [Fact]
+    public async Task AFaultIsA500ProblemAndNotAnHtmlErrorPage()
+    {
+        const string fault = "The submission store failed for this test.";
+        using var factory = new IntakeWebApplicationFactory();
+        using var api = WithPrincipalApi(factory);
+        using var faulting = api.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IPrincipalSubmissionStore>();
+            services.AddScoped<IPrincipalSubmissionStore>(_ => throw new InvalidOperationException(fault));
+        }));
+        using var client = IntakeWebDriver.CreateClient(faulting);
+        var secret = await IssueQdosCredentialAsync(faulting);
+
+        using var response = await SendAsync(client, HttpMethod.Get, $"{Submissions}/{Guid.NewGuid():D}", secret);
+
+        await AssertProblemAsync(response, HttpStatusCode.InternalServerError);
+        Assert.DoesNotContain(fault, await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1012,6 +1115,27 @@ public sealed class PrincipalApiSubmissionTests
     {
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return document.RootElement.Clone();
+    }
+
+    /// <summary>
+    /// A client the integration-test scheme leaves anonymous, so a path the
+    /// staff fallback policy meets is challenged to sign in as it is in
+    /// production.
+    /// </summary>
+    private static HttpClient AnonymousClient(WebApplicationFactory<Program> factory)
+    {
+        var client = IntakeWebDriver.CreateClient(factory);
+        client.DefaultRequestHeaders.Add("X-Test-Anonymous", "true");
+        return client;
+    }
+
+    /// <summary>The contract's problem document, and never a redirect (R1342).</summary>
+    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status)
+    {
+        Assert.Equal(status, response.StatusCode);
+        Assert.Null(response.Headers.Location);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal((int)status, (await ReadJsonAsync(response)).GetProperty("status").GetInt32());
     }
 
     private static async Task<Guid> QdosPrincipalIdAsync(IServiceProvider services)
