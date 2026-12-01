@@ -6823,7 +6823,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)")
-                        .HasDefaultValue(180.00m);
+                        .HasDefaultValue(150.00m);
 
                     b.Property<string>("DefaultInspectionAddress")
                         .HasMaxLength(1000)
