@@ -23,13 +23,16 @@ public sealed class ProductionBoxCustodyTests
         """;
 
     /// <summary>
-    /// The old-system folder search (R561) is Box's search fenced to the
-    /// configured old-system folder: a hit from any other ancestry or of any
-    /// other type is dropped, names only come back, and without the folder
-    /// configured the answer is Unavailable with no request made.
+    /// The old-system folder search (R561, R1413) is Box's exact-phrase search
+    /// fenced to the configured old-system folder, over folders and files: each
+    /// hit is answered as the folder directly below that folder it is filed
+    /// in, once, in Box's order; a hit from any other ancestry, or a file
+    /// filed directly in the old-system folder, is dropped; names only come
+    /// back, and without the folder configured the answer is Unavailable with
+    /// no request made.
     /// </summary>
     [Fact]
-    public async Task OldSystemFolderSearchReadsNamesBelowTheOldSystemFolderOnlyAndIsUnavailableWithoutOne()
+    public async Task OldSystemFolderSearchAnswersWithTheFolderEachHitIsFiledInAndIsUnavailableWithoutOne()
     {
         var requests = new List<HttpRequestMessage>();
         var handler = new DelegateHandler(request =>
@@ -37,10 +40,13 @@ public sealed class ProductionBoxCustodyTests
             requests.Add(request);
             const string body = """
                 {"entries":[
-                  {"type":"folder","id":"1","name":"QDOS26070","modified_at":"2031-05-06T10:30:00Z","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"}]}},
-                  {"type":"folder","id":"2","name":"QDOS26070 elsewhere","path_collection":{"entries":[{"id":"0"},{"id":"405543781910"}]}},
-                  {"type":"file","id":"3","name":"QDOS26070.pdf","path_collection":{"entries":[{"id":"3220448509"}]}}
-                ],"total_count":3,"limit":10,"offset":0}
+                  {"type":"file","id":"10","name":"PX07YTP.pdf","path_collection":{"entries":[{"id":"0","name":"All Files"},{"id":"3220448509","name":"Reports"},{"id":"1","name":"OAK24183"}]}},
+                  {"type":"file","id":"11","name":"FW_ Our Ref_ S405449_001.msg","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"},{"id":"1","name":"OAK24183"}]}},
+                  {"type":"folder","id":"1","name":"OAK24183","modified_at":"2031-05-06T10:30:00Z","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"}]}},
+                  {"type":"file","id":"12","name":"S405449 notes.pdf","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"},{"id":"2","name":"A.PCH261651"},{"id":"3","name":"s444bkr"}]}},
+                  {"type":"folder","id":"4","name":"OAK24183 elsewhere","path_collection":{"entries":[{"id":"0"},{"id":"405543781910"}]}},
+                  {"type":"file","id":"13","name":"S405449.pdf","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"}]}}
+                ],"total_count":6,"limit":100,"offset":0}
                 """;
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -63,28 +69,40 @@ public sealed class ProductionBoxCustodyTests
             new MemoryCache(new MemoryCacheOptions()));
 
         var result = await new BoxOldSystemCaseFolderSearch(client, options)
-            .SearchAsync("QDOS26070", 10, CancellationToken.None);
+            .SearchAsync("S405449.001", 10, CancellationToken.None);
 
         var request = Assert.Single(requests);
         Assert.Equal(HttpMethod.Get, request.Method);
         Assert.Equal("/2.0/search", request.RequestUri!.AbsolutePath);
         var query = HttpUtility.ParseQueryString(request.RequestUri.Query);
-        Assert.Equal("QDOS26070", query["query"]);
-        Assert.Equal("folder", query["type"]);
+        Assert.Equal("\"S405449.001\"", query["query"]);
+        Assert.Null(query["type"]);
         Assert.Equal("3220448509", query["ancestor_folder_ids"]);
-        Assert.Equal("10", query["limit"]);
-        var hit = Assert.Single(result.Items);
-        Assert.Equal("1", hit.FolderId);
-        Assert.Equal("QDOS26070", hit.Name);
-        Assert.Equal(new DateTimeOffset(2031, 5, 6, 10, 30, 0, TimeSpan.Zero), hit.ModifiedAtUtc);
+        Assert.Equal("100", query["limit"]);
+        Assert.Equal(["1", "2"], result.Items.Select(folder => folder.FolderId));
+        var job = result.Items[0];
+        Assert.Equal("OAK24183", job.Name);
+        Assert.Equal(new DateTimeOffset(2031, 5, 6, 10, 30, 0, TimeSpan.Zero), job.ModifiedAtUtc);
+        Assert.True(job.FoundThroughContents);
+        var nested = result.Items[1];
+        Assert.Equal("A.PCH261651", nested.Name);
+        Assert.Null(nested.ModifiedAtUtc);
+        Assert.True(nested.FoundThroughContents);
         Assert.Equal(OldSystemLookupState.Available, result.State);
         Assert.False(result.IsTruncated);
 
+        var capped = await new BoxOldSystemCaseFolderSearch(client, options)
+            .SearchAsync("S405449.001", 1, CancellationToken.None);
+
+        Assert.Equal("1", Assert.Single(capped.Items).FolderId);
+        Assert.True(capped.IsTruncated);
+
         var unconfigured = await new BoxOldSystemCaseFolderSearch(client, options with { OldSystemRootFolderId = null })
-            .SearchAsync("QDOS26070", 10, CancellationToken.None);
+            .SearchAsync("S405449.001", 10, CancellationToken.None);
 
         Assert.Equal(OldSystemLookupState.Unavailable, unconfigured.State);
-        Assert.Single(requests);
+        Assert.Equal(2, requests.Count);
+        Assert.Equal("\"a  quoted  term\"", BoxContentClient.ExactPhrase(" a \"quoted\" term "));
     }
 
     [Fact]

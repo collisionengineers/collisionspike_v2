@@ -329,15 +329,17 @@ retained request source and staff uploads
 ([FRD-03](frd-03-triage.md#normal-workflow-and-completion-evidence)).
 
 The old system's case folders sit under Box folder `3220448509`, outside
-the custody root. Pegasus reads them in one way only: a folder-name search
+the custody root. Pegasus reads them in one way only: Box's search, for the
+term as an exact phrase in the folders' names and in the names and text of
+what is filed in them, answered as the folders directly below `3220448509`,
 behind `pegasus_old_system_folder_search`, for the Pre-Pegasus case lookup
 ([FRD-08](frd-08-email-mailbox-and-background-processing.md#mail-categories-and-correction),
 [FRD-10](frd-10-mcp-automation-and-actor-boundary.md#tool-inventory)). It
-returns names and identities; nothing below that folder is read as content,
-written, moved or filed (operator, 30 October 2026, R561). Those folders are
-named by the firm's own Case reference, and a reference-shaped search term
-matches a folder name only as a whole token (operator, 2 November 2026,
-R592).
+returns names and identities; Pegasus reads nothing below that folder as
+content, and writes, moves or files nothing there (operator, 30 October 2026,
+R561; 1 December 2026, R1413). Those folders are named by the firm's own Case
+reference, and a reference-shaped search term matches a folder by its own
+name only as a whole token (operator, 2 November 2026, R592).
 
 An inline image preview is served through this same cached content path,
 never as an audited download. Every read re-verifies the source content hash

@@ -638,26 +638,121 @@ internal sealed class GraphMailClient(
         return item;
     }
 
+    // Folder searches one lookup runs at once in one mailbox: beside the Worker's two
+    // page-loop reads this stays within Outlook's four concurrent requests per mailbox.
+    internal const int MaximumConcurrentFolderSearches = 2;
+
+    // The folder walk refuses a tree larger than this rather than run unbounded.
+    internal const int MaximumSearchedFolders = 1000;
+
+    /// <summary>One page of a mailbox's folders, or of one folder's child folders, hidden ones included.</summary>
+    public Uri MailFoldersUri(string mailboxId, string? parentFolderId) => new(
+        baseUri,
+        $"users/{Uri.EscapeDataString(mailboxId)}/mailFolders" +
+        (parentFolderId is null ? string.Empty : $"/{Uri.EscapeDataString(parentFolderId)}/childFolders") +
+        "?includeHiddenFolders=true&$select=id,totalItemCount,childFolderCount&$top=100");
+
     /// <summary>
-    /// Graph's message search over one mailbox (R561): <c>$search</c> cannot be
+    /// Graph's message search over one folder (R561): <c>$search</c> cannot be
     /// combined with <c>$filter</c> or <c>$orderby</c>, so the URI carries the
     /// quoted term, the header fields and the cap only.
     /// </summary>
-    public Uri SearchMessagesUri(string mailboxId, string term, int maximumItems) => new(
+    public Uri SearchMessagesUri(string mailboxId, string folderId, string term, int maximumItems) => new(
         baseUri,
-        $"users/{Uri.EscapeDataString(mailboxId)}/messages" +
+        $"users/{Uri.EscapeDataString(mailboxId)}/mailFolders/{Uri.EscapeDataString(folderId)}/messages" +
         $"?$search={Uri.EscapeDataString(QuoteSearchTerm(term))}" +
         $"&$select=id,subject,from,receivedDateTime,bodyPreview&$top={maximumItems}");
 
+    /// <summary>
+    /// Searches every folder of one mailbox that holds mail, child and hidden
+    /// folders included, and returns the newest hits up to the cap. Graph's
+    /// search over <c>users/{id}/messages</c> answered from Sent Items alone,
+    /// so the handled inbound mail in Deleted Items was never found (operator,
+    /// 1 December 2026, R1416). Any folder that fails fails the mailbox.
+    /// </summary>
     public async Task<IReadOnlyList<GraphSearchHit>> SearchMessagesAsync(
         string mailboxId,
         string term,
         int maximumItems,
         CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(
-            HttpMethod.Get,
-            SearchMessagesUri(mailboxId, term, maximumItems));
+        var folders = await ListFoldersHoldingMailAsync(mailboxId, cancellationToken);
+        var pages = new GraphSearchHit[folders.Length][];
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, folders.Length),
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = MaximumConcurrentFolderSearches,
+                CancellationToken = cancellationToken,
+            },
+            async (index, token) => pages[index] = await SearchFolderAsync(
+                SearchMessagesUri(mailboxId, folders[index], term, maximumItems),
+                token));
+        return pages
+            .SelectMany(page => page)
+            .OrderByDescending(hit => hit.ReceivedAtUtc)
+            .ThenBy(hit => hit.Id, StringComparer.Ordinal)
+            .Take(maximumItems)
+            .ToArray();
+    }
+
+    private async Task<string[]> ListFoldersHoldingMailAsync(
+        string mailboxId,
+        CancellationToken cancellationToken)
+    {
+        var holdingMail = new List<string>();
+        var pending = new Queue<Uri>([MailFoldersUri(mailboxId, null)]);
+        var walked = 0;
+        while (pending.TryDequeue(out var uri))
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+            request.Headers.TryAddWithoutValidation("Prefer", "IdType=\"ImmutableId\"");
+            using var response = await SendAsync(request, cancellationToken);
+            await ThrowForFailureAsync(response, cancellationToken);
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("value", out var value)
+                || value.ValueKind != JsonValueKind.Array)
+            {
+                throw new InvalidDataException("Microsoft Graph returned an invalid mail folder page.");
+            }
+            foreach (var folder in value.EnumerateArray())
+            {
+                if (++walked > MaximumSearchedFolders)
+                {
+                    throw new InvalidDataException(
+                        $"The mailbox has more than {MaximumSearchedFolders} folders to search.");
+                }
+                var id = RequiredString(folder, "id");
+                if (OptionalCount(folder, "totalItemCount") > 0)
+                {
+                    holdingMail.Add(id);
+                }
+                if (OptionalCount(folder, "childFolderCount") > 0)
+                {
+                    pending.Enqueue(MailFoldersUri(mailboxId, id));
+                }
+            }
+            if (root.TryGetProperty("@odata.nextLink", out var next))
+            {
+                if (next.ValueKind != JsonValueKind.String
+                    || !Uri.TryCreate(next.GetString(), UriKind.Absolute, out var nextUri))
+                {
+                    throw new InvalidDataException("Microsoft Graph returned an invalid mail folder next link.");
+                }
+                pending.Enqueue(nextUri);
+            }
+        }
+        return [.. holdingMail];
+    }
+
+    private async Task<GraphSearchHit[]> SearchFolderAsync(
+        Uri uri,
+        CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.TryAddWithoutValidation("Prefer", "IdType=\"ImmutableId\"");
         using var response = await SendAsync(request, cancellationToken);
         await ThrowForFailureAsync(response, cancellationToken);
@@ -672,6 +767,13 @@ internal sealed class GraphMailClient(
         }
         return value.EnumerateArray().Select(ParseSearchHit).ToArray();
     }
+
+    private static int OptionalCount(JsonElement value, string property) =>
+        value.TryGetProperty(property, out var result)
+        && result.ValueKind == JsonValueKind.Number
+        && result.TryGetInt32(out var count)
+            ? count
+            : 0;
 
     /// <summary>A KQL phrase: the term in double quotes, its own quotes and backslashes escaped.</summary>
     internal static string QuoteSearchTerm(string term) =>

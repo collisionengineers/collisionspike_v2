@@ -238,7 +238,7 @@ internal sealed class MailMcpTools(
         Idempotent = true,
         OpenWorld = true,
         UseStructuredContent = true)]
-    [Description("Read-only. Searches one approved mailbox, or every approved mailbox, in Outlook for a term (a case reference, registration, claimant or claim number) and returns message headers only: subject, sender, received time and a short preview. Nothing in any mailbox is marked read, moved or changed. A mailbox the tenant has not admitted reports unavailable; state is unavailable when no mailbox answered. Use it to see whether a case an e-mail refers to has earlier correspondence, for example one still run in the old system.")]
+    [Description("Read-only. Searches one approved mailbox, or every approved mailbox, in Outlook for a term (a case reference, registration, claimant or claim number), in every folder that holds mail (Inbox, Deleted Items, Sent Items and the rest; not the In-Place Archive), and returns message headers only: subject, sender, received time and a short preview. Nothing in any mailbox is marked read, moved or changed. A mailbox the tenant has not admitted reports unavailable; state is unavailable when no mailbox answered. Use it to see whether a case an e-mail refers to has earlier correspondence, for example one still run in the old system.")]
     public async Task<MailToolMailboxSearch> MailboxSearchAsync(
         [Description("The search text, 1 to 200 characters.")] string query,
         [Description("Optional approved mailbox identifier from pegasus_mail_list; omit it to search every approved mailbox.")] Guid? mailbox = null,
@@ -281,7 +281,7 @@ internal sealed class MailMcpTools(
         Idempotent = true,
         OpenWorld = true,
         UseStructuredContent = true)]
-    [Description("Read-only. Searches the folder names below the old system's Box folder for the firm's own Case reference, which names those folders, and returns folder names and identities only; a reference-shaped term matches a folder name only as a whole token, any other term is a plain name search; no content is read and nothing is written. state is unavailable when that folder is not configured or Box could not be read. Use it to see whether a case an e-mail refers to is one still run in the old system.")]
+    [Description("Read-only. Searches below the old system's Box folder for the term as an exact phrase, in the job folders' names and in the names and text of everything filed in them, and returns the job folders that matched, by name and identity only. The job folders are named by the firm's own Case reference; a saved instruction, letter or report filed in one finds it by the Principal's reference, claim number or the registration. A reference-shaped term keeps a folder matched by its own name only when that name is the reference as a whole token. No content is returned and nothing is written. state is unavailable when that folder is not configured or Box could not be read. Use it to see whether a case an e-mail refers to is one run in the old system.")]
     public async Task<MailToolOldSystemFolderSearch> OldSystemFolderSearchAsync(
         [Description("The search text, 1 to 200 characters.")] string query,
         [Description("Folders to return, 1 to 100.")] int pageSize = OldSystemLookupBounds.MaximumItems,

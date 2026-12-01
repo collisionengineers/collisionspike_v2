@@ -4,8 +4,10 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Infrastructure.Custody;
 
 /// <summary>
-/// The old-system folder search port over Box (R561): a name search below
-/// the configured old-system folder, returning names and identities only.
+/// The old-system folder search port over Box (R561): an exact-phrase search
+/// of everything below the configured old-system folder, answered as the
+/// folders directly below it that the hits are filed in (R1413), names and
+/// identities only.
 /// Without that folder configured, or when Box refuses, throttles or fails,
 /// the answer is Unavailable rather than empty. Nothing is written.
 /// </summary>
@@ -26,7 +28,8 @@ internal sealed class BoxOldSystemCaseFolderSearch(
         {
             var (hits, truncated) = await client.SearchFoldersUnderAsync(root, term, maximumItems, cancellationToken);
             return new(
-                hits.Select(hit => new OldSystemCaseFolder(hit.Id, hit.Name, hit.ModifiedAtUtc)).ToArray(),
+                hits.Select(hit => new OldSystemCaseFolder(
+                    hit.Id, hit.Name, hit.ModifiedAtUtc, hit.FoundThroughContents)).ToArray(),
                 truncated);
         }
         catch (Exception exception) when (

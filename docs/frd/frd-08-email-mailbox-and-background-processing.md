@@ -115,8 +115,8 @@ later corrections.
 | --- | --- | --- | --- |
 | New instruction | Accepted Principal Audit, diminution or Inspection instruction evidence; initial work from a client with no accepted route; website-origin evidence meeting the accepted independent fingerprints. A body keyword or quoted old instruction is not enough | route predicate or staff | Carries a work type: Inspection, Audit, or Inspection and Audit. Offers **Create case**; automatic case allocation goes by the work type |
 | Triage request | Accepted Triage request; with a missing VRM it waits in No Case Found under FRD-03. A request for a report is not one, nor is a website enquiry (R967, R972) | route predicate or staff | No automatic case: opens the Triage workflow on its accepted Triage match evidence ([FRD-03](frd-03-triage.md)); it gets no Unidentified item |
-| Cancellation | Explicit cancellation; it wins over quoted old instructions. The classifier agent gives it only with the Case it cancels linked; a cancellation of a job Pegasus holds no Case for, with other mail about the job in the approved mailboxes, is a Pre-Pegasus case (operator, 27 November 2026, [R1333](../rulings.md)) | route predicate or staff | The Case aside's Cancellation received row and the Cancellation received staff notice |
-| Pre-Pegasus case | Mail about a case still run in the old system, which has no Case in Pegasus: the e-mail chases or refers to a case Pegasus does not hold, and other mail about it in the approved mailboxes, in its own conversation or another, is evidence enough (operator, 30 October, 2 and 11 November 2026, [R561](../rulings.md), R583, R968) | staff, the Automation actor or the classifier agent; no predicate assigns it | Leaves No Case Found and is listed in All with its Type chip; the message record's outcome chip reads Pre-Pegasus case; Link to case, Create case and the other acts are unchanged ([FRD-20](frd-20-mailbox-workspace.md#inbox-scopes-and-filters)) |
+| Cancellation | Explicit cancellation; it wins over quoted old instructions. The classifier agent gives it only with the Case it cancels linked; a cancellation of a job Pegasus holds no Case for, with other mail about the job in the approved mailboxes or an old-system folder for it, is a Pre-Pegasus case (operator, 27 November 2026, [R1333](../rulings.md); 1 December 2026, R1414) | route predicate or staff | The Case aside's Cancellation received row and the Cancellation received staff notice |
+| Pre-Pegasus case | Mail about a case still run in the old system, which has no Case in Pegasus: the e-mail chases or refers to a case Pegasus does not hold, and other mail about it in the approved mailboxes, in its own conversation or another, or an old-system Box folder for the job, is evidence enough (operator, 30 October, 2 and 11 November and 1 December 2026, [R561](../rulings.md), R583, R968, R1414) | staff, the Automation actor or the classifier agent; no predicate assigns it | Leaves No Case Found and is listed in All with its Type chip; the message record's outcome chip reads Pre-Pegasus case; Link to case, Create case and the other acts are unchanged ([FRD-20](frd-20-mailbox-workspace.md#inbox-scopes-and-filters)) |
 | Correspondence | Everything else. Not a category. Garage allocation, repairs authorised, report chase and automatic replies are correspondence | route predicate or staff | Linked, it is Case correspondence. Unlinked, it is No Case Found, and its Type reads No Case Found until it is linked (operator, 30 October 2026, [R571](../rulings.md)). Register images is offered only while the message is unlinked, image-only and has no category ([FRD-19](frd-19-image-led-intake-and-pairing.md)) |
 
 Unclassified is the explicit abstention when no accepted predicate matches
@@ -204,20 +204,32 @@ when the e-mail chases or refers to a case Pegasus does not hold, and it has
 two read-only lookups for that: `pegasus_mail_mailbox_search` over the
 approved mailboxes and `pegasus_old_system_folder_search` under the
 old-system Box folder (operator, 30 October 2026, R561;
-[FRD-10](frd-10-mcp-automation-and-actor-boundary.md#tool-inventory)). An
-e-mail that chases or refers to a case by reference, registration, claimant
-or claim number, matches no Case, and has other mail about it in the
-approved mailboxes is a Pre-Pegasus case; the lookups are supporting
-evidence, not a precondition (operator, 2 November 2026, R583). Other mail
+[FRD-10](frd-10-mcp-automation-and-actor-boundary.md#tool-inventory)). The
+mailbox search reads every folder of each approved mailbox that holds mail,
+Deleted Items and Sent Items included, because Graph's mailbox-wide search
+answered from Sent Items alone; the mailboxes' In-Place Archives are out of
+its reach, as Graph v1.0 cannot read them (operator, 1 December 2026, R1416,
+R1415). An e-mail that chases or refers to a case by reference,
+registration, claimant or claim number, matches no Case, and has other mail
+about it in the approved mailboxes is a Pre-Pegasus case; the lookups are
+supporting evidence, not a precondition (operator, 2 November 2026, R583).
+An old-system folder for the job is evidence on its own: when the mailbox
+search finds no other mail about the job, the agent searches the
+old-system folders with the reference, claim number or registration the
+e-mail names, and a folder found is a Pre-Pegasus case named in its reason
+(operator, 1 December 2026, R1414). Other mail
 about the job counts wherever it sits, the e-mail's own conversation
 included; the e-mail itself and text quoted inside it are not evidence
 (operator, 11 November 2026, [R968](../rulings.md), which supersedes R737's
 exclusion of the conversation). The
-old-system folders are named by the firm's own Case reference, so the folder
-search is made with that reference, which for a PRIVATE one-off is the
-registration, and a reference-shaped term matches a folder name only as a
-whole token (operator, 2 November 2026, R592; 6 November 2026, R736); the
-search filters by that token before it caps its hits. Every
+old-system folders are named by the firm's own Case reference, which for a
+PRIVATE one-off is the registration, and a reference-shaped term matches a
+folder by its own name only as a whole token (operator, 2 November 2026,
+R592; 6 November 2026, R736); the search filters by that token before it
+caps its hits. The folder search also matches the term, as an exact phrase,
+in the names and text of what is filed in a folder, and answers with that
+folder, so the saved instruction or the report finds the job's folder by the
+Principal's reference or claim number (operator, 1 December 2026, R1413). Every
 Unclassified e-mail the agent reviews and leaves is recorded as
 correspondence with its one-sentence reason (operator, 2 November 2026,
 R584); the agent's never-guess rule, correspondence when evidence is missing

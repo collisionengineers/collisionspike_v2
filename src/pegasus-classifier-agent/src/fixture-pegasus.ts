@@ -12,10 +12,12 @@
 //                  preview; a term matches a header whose subject or preview
 //                  contains it, case-insensitively. Absent: the search is
 //                  unavailable.
-//   folders        what search_old_system_folders may find: folder names; a
+//   folders        what search_old_system_folders may find: folder names and,
+//                  in contents, the names or text of what is filed in them; a
 //                  term matches a folder whose name contains it as a whole
-//                  token, as Pegasus matches a reference-shaped term (R592).
-//                  Absent: the search is unavailable.
+//                  token, as Pegasus matches a reference-shaped term (R592),
+//                  or whose contents contain it as a phrase (R1413),
+//                  case-insensitively. Absent: the search is unavailable.
 //   cases          what search_cases may find: link destinations; a term
 //                  matches a reference, registration, claimant or claim
 //                  number containing it, case-insensitively. Absent: none.
@@ -56,7 +58,7 @@ export type FixtureCandidate = Candidate & {
 export interface Fixture {
   candidates: FixtureCandidate[];
   mailboxCorpus?: CorpusItem[];
-  folders?: { name: string; modifiedAtUtc: string | null }[];
+  folders?: { name: string; modifiedAtUtc: string | null; contents?: string[] }[];
   cases?: (LinkDestination & { claimNumber?: string | null })[];
   intake?: Record<string, Partial<IntakeDetail>>;
 }
@@ -188,7 +190,8 @@ export class FixturePegasus implements ClassifierPegasus {
     }
     const wanted = query.trim().toLowerCase();
     const hits = folders
-      .filter((folder) => folder.name.toLowerCase().split(/[\s_\-,()[\]/;]+/).includes(wanted))
+      .filter((folder) => folder.name.toLowerCase().split(/[\s_\-,()[\]/;]+/).includes(wanted)
+        || (folder.contents ?? []).some((item) => item.toLowerCase().includes(wanted)))
       .map((folder) => ({ folderId: randomUUID(), name: folder.name, modifiedAtUtc: folder.modifiedAtUtc }));
     return { query, items: hits.slice(0, pageSize), isTruncated: hits.length > pageSize, state: "available" };
   }

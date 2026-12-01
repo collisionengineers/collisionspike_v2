@@ -147,6 +147,36 @@ describe("leave_email (#1915)", () => {
   });
 });
 
+describe("search_old_system_folders (R1413)", () => {
+  it("finds a job folder through what is filed in it, by the Principal's reference", async () => {
+    const detail = mail();
+    const pegasus = new FixturePegasus({
+      candidates: [candidate(detail)],
+      mailboxCorpus: [],
+      folders: [
+        { name: "OAK24183", modifiedAtUtc: "2024-12-11T11:50:04Z", contents: ["FW_ Our Ref_ NAD_AURANGZEB_S405449_001.msg", "Our Reference: S405449.001"] },
+        { name: "s444bkr", modifiedAtUtc: null },
+      ],
+    });
+    const run = harness([candidate(detail)], { pegasus });
+
+    const mailboxes = await run.call("search_mailboxes", { messageId: detail.summary.id, query: "S405449.001" });
+    assert.match(mailboxes.text, /"messages": \[\]/);
+    const folders = await run.call("search_old_system_folders", { messageId: detail.summary.id, query: "S405449.001" });
+    assert.equal(folders.isError, false);
+    assert.match(folders.text, /"name": "OAK24183"/);
+    assert.doesNotMatch(folders.text, /s444bkr/);
+
+    const classified = await run.call("classify_email", {
+      messageId: detail.summary.id,
+      category: "pre-pegasus-case",
+      reason: "Oakwood chases S405449.001, which Pegasus holds no Case for; the old system holds it as OAK24183.",
+    });
+    assert.equal(classified.isError, false);
+    assert.ok(run.outcomes.verdicts.has(detail.summary.id));
+  });
+});
+
 describe("open_triage (#1890)", () => {
   const triageRequest = (subject: string) => mail({ outcome: "Classified", category: "triage-request", subject });
 

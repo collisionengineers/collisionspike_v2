@@ -692,15 +692,18 @@ history and replays by its operation key.
 - `pegasus_mail_mailbox_search` and `pegasus_old_system_folder_search` are
   the Actor's two read-only lookups outside Pegasus's retained records
   (R561): the first searches one or every approved mailbox in Outlook for a
-  term and returns message headers only (subject, sender, received time,
+  term, in every folder that holds mail but not the In-Place Archive (R1416,
+  R1415), and returns message headers only (subject, sender, received time,
   preview), marking nothing read and moving nothing; the second searches
-  folder names below the old system's Box folder and returns names and
-  identities only
+  below the old system's Box folder for the term as an exact phrase, in the
+  folders' names and in what is filed in them, and returns the folders
+  directly below it that matched, by name and identity only (R1413)
   ([FRD-05](frd-05-documents-extraction-and-custody.md#custody-and-derived-reads)).
   The old-system folders are named by the firm's own Case reference, so a
-  reference-shaped term keeps only the folders that name it as a whole token
-  (R592), filtered before the hits are capped, so near-miss names cannot
-  crowd out the folder itself. Each takes a term of 1 to 200 characters and
+  reference-shaped term keeps a folder matched by its own name only when it
+  names the term as a whole token (R592); a folder found through what is
+  filed in it is kept. The filter runs before the hits are capped, so
+  near-miss names cannot crowd out the folder itself. Each takes a term of 1 to 200 characters and
   at most 100 items, and reports a source that refused, throttled, failed or
   is not composed as `unavailable`, never as nothing found.
 - `pegasus_work_centre_dismiss` dismisses a record from the Work Centre for
@@ -852,10 +855,10 @@ its one command when none is given.
 | `automation.mail` | `pegasus_mail_link_case` | Link the message to a Case or Triage Case, unlink it, or change its linked Case, through the staff commands | one-command lease on each record |
 | `automation.mail` | `pegasus_mail_open_query` | Open a query on a linked message whose report is sent | key only |
 | `automation.mail` | `pegasus_mail_action` | `dismiss` or `restore` in Pegasus | key |
-| `automation.mail` | `pegasus_mail_mailbox_search` | Read-only: message headers (subject, sender, received time, preview) matching a term in one or every approved mailbox; a mailbox the tenant has not admitted reports unavailable (R561) | none |
+| `automation.mail` | `pegasus_mail_mailbox_search` | Read-only: message headers (subject, sender, received time, preview) matching a term in every folder that holds mail of one or every approved mailbox, not the In-Place Archive (R1416, R1415); a mailbox the tenant has not admitted reports unavailable (R561) | none |
 | `automation.mail` | `pegasus_mail_attachment_text` | Read-only: the text the intake reader extracted from one attachment of a retained message, by the attachment's position, cut at the caller's cap (at most 20,000 characters); null when the reader produced none; never the bytes (#1891) | none |
 | `automation.mail` | `pegasus_mail_photo_registrations` | Read-only: the plate reads recorded for a retained message's photographs and the registration they agree on at the accepted bar; no image (R732 to R734) | none |
-| `automation.mail` | `pegasus_old_system_folder_search` | Read-only: folder names and identities matching a term below the old system's Box folder; a reference-shaped term matches a folder name only as a whole token (R592); unavailable until that folder is configured (R561) | none |
+| `automation.mail` | `pegasus_old_system_folder_search` | Read-only: names and identities of the folders below the old system's Box folder whose name, or what is filed in them, matches a term as an exact phrase (R1413); a reference-shaped term keeps a folder matched by its own name only as a whole token (R592); unavailable until that folder is configured (R561) | none |
 | `automation.mail` | `pegasus_classifier_run_record` | The mail classifier's record of one run ([FRD-08](frd-08-email-mailbox-and-background-processing.md); R1318): `open` with the settings it runs with, `close` with how it ended and one row per e-mail of its batch; a close whose open never arrived opens the run too, and a repeated stage changes nothing. The Automation Actor's only: a member of staff signed in from Pegasus Desktop is refused it. Changes no mail, Case or classification | key only |
 | `automation.jobs` | `pegasus_ai_job_list`, `pegasus_ai_job_create`, `pegasus_ai_job_transition`, `pegasus_ai_job_complete_market_research` | The AI job ledger above | job version and key |
 | `automation.send` | `pegasus_report_send` | Send a generated report to the Principal, as **Send report** does, with `deleteCaseCorrespondence` | one-command lease |

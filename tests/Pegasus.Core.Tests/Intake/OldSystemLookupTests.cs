@@ -176,6 +176,38 @@ public sealed class OldSystemLookupTests
         Assert.True(result.IsTruncated);
     }
 
+    // R1413: the search also matches what is filed in a folder, so a
+    // registration or the Principal's reference finds a job folder whose own
+    // name is the firm's reference; the R592 filter judges names only.
+    [Fact]
+    public async Task AFolderFoundThroughWhatIsFiledInItIsKeptForAReferenceShapedTerm()
+    {
+        var folders = new RecordingFolderSearch
+        {
+            Hits = ["OAK24183", "PX07YTP Smith", "PX07YTPX"],
+            FoundThroughContents = ["OAK24183"],
+        };
+
+        var result = await new SearchOldSystemCaseFolders(folders).ExecuteAsync(Automation, "PX07YTP");
+
+        Assert.Equal(["OAK24183", "PX07YTP Smith"], result.Items.Select(folder => folder.Name));
+        Assert.True(result.Items[0].FoundThroughContents);
+        Assert.False(result.Items[1].FoundThroughContents);
+    }
+
+    [Fact]
+    public async Task APrefixedReferenceIsSearchedWithoutItsPrefix()
+    {
+        var folders = new RecordingFolderSearch();
+
+        await new SearchOldSystemCaseFolders(folders).ExecuteAsync(Automation, "a.QDOS26112");
+        await new SearchOldSystemCaseFolders(folders).ExecuteAsync(Automation, "S405449.001");
+
+        Assert.Equal(2, folders.Terms.Count);
+        Assert.Equal(("QDOS26112", OldSystemLookupBounds.MaximumItems), folders.Terms[0]);
+        Assert.Equal(("S405449.001", OldSystemLookupBounds.MaximumItems), folders.Terms[1]);
+    }
+
     [Fact]
     public void AMailboxSearchIsAvailableWhenAnyMailboxAnswered()
     {
@@ -195,6 +227,8 @@ public sealed class OldSystemLookupTests
 
         public bool IsTruncated { get; init; }
 
+        public HashSet<string> FoundThroughContents { get; init; } = [];
+
         public Task<OldSystemCaseFolderSearchResult> SearchAsync(
             string term,
             int maximumItems,
@@ -204,7 +238,10 @@ public sealed class OldSystemLookupTests
             // Honours the count asked for, as Box's limit does.
             return Task.FromResult(new OldSystemCaseFolderSearchResult(
                 Hits.Take(maximumItems).Select((name, index) => new OldSystemCaseFolder(
-                    index.ToString(System.Globalization.CultureInfo.InvariantCulture), name, null)).ToArray(),
+                    index.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    name,
+                    null,
+                    FoundThroughContents.Contains(name))).ToArray(),
                 IsTruncated || Hits.Length > maximumItems));
         }
     }
