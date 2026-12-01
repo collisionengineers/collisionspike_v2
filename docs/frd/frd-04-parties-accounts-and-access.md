@@ -87,13 +87,18 @@ The link copies the Contact's identity, version and name, and the address
 stays the instruction's. It is recorded as a choice on the Case is, so staff
 change or clear it; Cases made before the change are not linked (operator, 12
 November 2026; [R1027](../rulings.md), as [R1017](../rulings.md) and
-[R1018](../rulings.md) for a Claim Source). When the instruction's name links
-none, the Case is linked to the one active Repairer-role Contact linked to the
-Case's Principal that the instruction's text (its subject, body and the text
-of its attachments) names, capitals and spaces ignored ("Car Claims" names
-"CarClaims"); two or more such Contacts named, or none, link nothing, on new
-Cases only (operator, 25 November 2026; [R1264](../rulings.md)). Staff
-otherwise either confirm that text or link the Case to an active Repairer-role Contact, chosen
+[R1018](../rulings.md) for a Claim Source). When the instruction's repairer
+name links none, an introducer it names (SBL's and OAK's Introducer) that is
+a garage held as a Repairer fills the Repairer as well: the Case is linked to
+the one active Repairer-role Contact whose name is the introducer's, compared
+as the Claim Source fill compares names (below), with the Introducer line as
+its provenance (operator, 1 December 2026; [R1370](../rulings.md)). When
+neither links one, the Case is linked to the one active Repairer-role Contact
+linked to the Case's Principal that the instruction's text (its subject, body
+and the text of its attachments) names, capitals and spaces ignored ("Car
+Claims" names "CarClaims"); two or more such Contacts named, or none, link
+nothing, on new Cases only (operator, 25 November 2026;
+[R1264](../rulings.md)). Staff otherwise either confirm that text or link the Case to an active Repairer-role Contact, chosen
 from a list that draws the Principal's linked Repairers first (R1015). Linking
 copies that Contact's identity, version, name and address onto the Case, so
 a later directory edit never changes the Case. A save keeps the link the Case
@@ -238,9 +243,12 @@ The Principal section of a Contact carries:
 - the default fee (operator, 5 October 2026), saved with the contact by
   Save contact (operator, 25 November 2026; [R1266](../rulings.md)). Every
   Principal has one: more than £0 with two decimal places at
-  most, the agreed fee's own rule. Every Principal was seeded at £180.00, a
-  new Principal starts at £180.00, and a successor code inherits its
-  predecessor's. A new Case starts with its Principal's default fee as its
+  most, the agreed fee's own rule. Every Principal was seeded at £180.00.
+  From 1 December 2026 each Principal's default fee is the agreed fee its own
+  fee notes show, before VAT, and £150.00 where they show none; a new
+  Principal starts at £150.00; and a successor code inherits its
+  predecessor's (operator, 1 December 2026; [R1379](../rulings.md),
+  [R1383](../rulings.md)). A new Case starts with its Principal's default fee as its
   agreed fee
   ([FRD-11](frd-11-reports-correspondence-and-reviewed-proposals.md#report-readiness));
 - the fee note VAT number (operator, 12 November 2026; R1006, R1007), saved
@@ -382,11 +390,14 @@ Principal notes read-only in the Principal panel, each beside that Case's own
 editable notes, and show nothing when the record has none (R618, R619). A Triage Case shows the Principal's notes too, read-only and absent when
 the Principal has none (operator ruling, 22 October 2026). The Claim source is chosen on the Case from the active Claim Source
 contacts, or none. A Case made from a received item is created with one where the item establishes it: the claim source its
-instruction names (DFD's Claim source, SBL's and OAK's Introducer), when that name is an active Claim Source's, ignoring
-capitals; otherwise, for mail accepted through an intermediary, the one active Claim Source linked to the route's Principal
+instruction names (DFD's Claim source, SBL's and OAK's Introducer), when that name is an active Claim Source's;
+otherwise, for mail accepted through an intermediary, the one active Claim Source linked to the route's Principal
 that the sender matches, by the rule that made it an intermediary; otherwise the one active Claim Source linked to the
-Case's Principal that the instruction's text (its subject, body and the text of its attachments) names, capitals and spaces
-ignored ("Car Claims" names "CarClaims") (operator, 25 November 2026; [R1264](../rulings.md)). Two or more matches, or none,
+Case's Principal that the instruction's text (its subject, body and the text of its attachments) names (operator, 25
+November 2026; [R1264](../rulings.md)). The instruction's name and its text are compared with a Claim Source's name
+ignoring capitals, spaces, punctuation, "&"/"and" and the words Ltd and Limited, so "Car Claims" names "CarClaims",
+"M.a Bodyshop Ltd" names "M A Bodyshop" and "Smith & Sons" names "Smith and Sons" (operator, 1 December 2026;
+[R1370](../rulings.md)). Two or more matches, or none,
 fill nothing, and a name that is not a Contact never creates one. It is recorded as a choice on the Case is, so staff change or clear it; Cases made
 before the change are not filled (operator, 12 November 2026; [R1014](../rulings.md), [R1017](../rulings.md),
 [R1018](../rulings.md)). RJS's instructions never name the claim source, so staff set an RJS Case's Claim Source once

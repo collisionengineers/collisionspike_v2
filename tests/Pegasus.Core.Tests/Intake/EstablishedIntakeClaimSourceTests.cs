@@ -7,7 +7,8 @@ namespace Pegasus.Core.Tests.Intake;
 /// R1014, R1017: a new Case takes the Claim Source its instruction names, when
 /// that name is an active Claim Source's; otherwise the one linked Claim
 /// Source its intermediary sender matches; otherwise (R1264) the one linked
-/// Claim Source its text names; otherwise none. Synthetic names and
+/// Claim Source its text names; otherwise none. Names are compared ignoring
+/// punctuation, "&amp;"/"and" and Ltd/Limited (R1370). Synthetic names and
 /// addresses only.
 /// </summary>
 public sealed class EstablishedIntakeClaimSourceTests
@@ -18,6 +19,9 @@ public sealed class EstablishedIntakeClaimSourceTests
     private static readonly ContactChoice CarClaims = Source("CarClaims", null, "AX", "PCH");
     private static readonly ContactChoice HireRoute = Source("Hire Route Partners", null, "AX");
     private static readonly ContactChoice BridgeClaims = Source("Bridge Claims", null, "QDOS");
+    private static readonly ContactChoice Bodyshop = Source("M A Bodyshop", null, "OAK");
+    private static readonly ContactChoice Recovery = Source("RTA Recovery & Storage", null, "OAK");
+    private static readonly ContactChoice Sons = Source("Smith and Sons Limited", null, "OAK");
 
     [Theory]
     [InlineData(EstablishedIntakeClaimSource.IntroducerField, "Fleet Route Solutions")]
@@ -219,6 +223,81 @@ public sealed class EstablishedIntakeClaimSourceTests
         Assert.Null(EstablishedIntakeClaimSource.For([], null, null, [CarClaims], "AX", null));
         Assert.Null(EstablishedIntakeClaimSource.For([], null, null, [CarClaims], "AX", "  "));
         Assert.Null(EstablishedIntakeClaimSource.For([], null, null, [CarClaims], null, "Introduced by CarClaims."));
+    }
+
+    /// <summary>
+    /// R1370: the Claim Source fill compares names ignoring capitals, spaces,
+    /// punctuation, "&amp;"/"and" and the words Ltd and Limited.
+    /// </summary>
+    [Theory]
+    [InlineData("initials-with-stops", "M.a Bodyshop Ltd", "M A Bodyshop")]
+    [InlineData("initials-run-together", "MA BODYSHOP LIMITED", "M A Bodyshop")]
+    [InlineData("and-for-ampersand", "R.t.a Recovery And Storage Ltd", "RTA Recovery & Storage")]
+    [InlineData("ampersand-for-and", "Smith & Sons", "Smith and Sons Limited")]
+    public void TheInstructionsNamedClaimSourceIsTakenIgnoringPunctuationAndAndLimited(
+        string row, string printed, string expected)
+    {
+        Assert.NotEmpty(row);
+        var field = Field(EstablishedIntakeClaimSource.IntroducerField, printed);
+
+        var established = EstablishedIntakeClaimSource.For([field], null, null, [Named, Bodyshop, Recovery, Sons]);
+
+        Assert.NotNull(established);
+        Assert.Equal(expected, established.ClaimSource.Name);
+        Assert.Equal(IntakeClaimSourceOrigin.Instruction, established.Origin);
+        Assert.Same(field, established.Field);
+    }
+
+    [Theory]
+    [InlineData("other-words", "M A Bodyshops", "M A Bodyshop")]
+    [InlineData("and-is-a-word", "Smith Sons", "Smith and Sons")]
+    [InlineData("limited-inside-a-word", "Unlimited Motors", "Un Motors")]
+    public void OnlyPunctuationAndAndLimitedAreIgnored(string row, string printed, string name)
+    {
+        Assert.NotEmpty(row);
+
+        Assert.NotEqual(NamedInText.NameKey(name), NamedInText.NameKey(printed));
+        Assert.Null(EstablishedIntakeClaimSource.For(
+            [Field(EstablishedIntakeClaimSource.IntroducerField, printed)], null, null, [Source(name, null)]));
+    }
+
+    [Fact]
+    public void TwoClaimSourcesOfTheSameNameIgnoringPunctuationGiveNone()
+    {
+        var twin = Source("M.A. Bodyshop Ltd", null, "OAK");
+
+        Assert.Null(EstablishedIntakeClaimSource.For(
+            [Field(EstablishedIntakeClaimSource.IntroducerField, "MA Bodyshop")], null, null, [Bodyshop, twin]));
+        Assert.Null(EstablishedIntakeClaimSource.For([], null, null, [Bodyshop, twin], "OAK", "Introduced by MA Bodyshop."));
+    }
+
+    [Fact]
+    public void TwoFieldsNamingOneClaimSourceIgnoringPunctuationNameIt()
+    {
+        var fields = new[]
+        {
+            Field(EstablishedIntakeClaimSource.ClaimSourceField, "M A Bodyshop"),
+            Field(EstablishedIntakeClaimSource.IntroducerField, "M.a Bodyshop Ltd")
+        };
+
+        Assert.Same(Bodyshop, EstablishedIntakeClaimSource.For(fields, null, null, [Bodyshop])?.ClaimSource);
+    }
+
+    [Theory]
+    [InlineData("initials-with-stops", "The introducer is called M.a Bodyshop Ltd. Please inspect.", "M A Bodyshop")]
+    [InlineData("and-for-ampersand", "Introduced by RTA Recovery and Storage Limited", "RTA Recovery & Storage")]
+    [InlineData("ampersand-for-and", "Introduced by SMITH & SONS LTD.", "Smith and Sons Limited")]
+    public void TheOneLinkedClaimSourceTheTextNamesIsTakenIgnoringPunctuationAndAndLimited(
+        string row, string text, string expected)
+    {
+        Assert.NotEmpty(row);
+
+        var established = EstablishedIntakeClaimSource.For(
+            [], null, null, [Named, Bodyshop, Recovery, Sons], "OAK", text);
+
+        Assert.NotNull(established);
+        Assert.Equal(expected, established.ClaimSource.Name);
+        Assert.Equal(IntakeClaimSourceOrigin.InstructionText, established.Origin);
     }
 
     private static InstructionReviewField Field(string name, string value) =>

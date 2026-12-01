@@ -164,10 +164,12 @@ already holds the fields, so it states them.
 - **Repairer and Claim Source.** The body may name the `repairer` (`name`,
   `address`) and the `claimSource`. They are stated as the review fields
   e-mail intake prints for them, so the same rule decides the link: a name
-  that is an active Repairer's or Claim Source's, ignoring capitals, links
-  the Case to it. A repairer name and address that match none are still the
-  Case's facts; a claim source that matches none is not recorded (13
-  November 2026, R1053; R1014, R1017, R1027).
+  that is an active Repairer's, ignoring capitals, or an active Claim
+  Source's, ignoring capitals, spaces, punctuation, "&"/"and" and Ltd/Limited
+  (operator, 1 December 2026; [R1370](../rulings.md)), links the Case to it.
+  A repairer name and address that match none are still the Case's facts; a
+  claim source that matches none is not recorded (13 November 2026, R1053;
+  R1014, R1017, R1027).
 - **Mileage unit.** `vehicle.mileageUnit` is miles or kilometres, in the
   spellings the Case odometer reads, stored as `miles` or `kilometres`;
   anything else is 400 (13 November 2026, R1056).

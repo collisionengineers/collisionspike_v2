@@ -586,8 +586,9 @@ public sealed class ContactDirectoryPersistenceTests
 
     /// <summary>
     /// R1027: a received item's Repairer is read from the directory in one
-    /// statement, and only for an item whose instruction names a repairer. An
-    /// inactive Repairer of the name, and a Claim Source of it, are not taken.
+    /// statement, and only for an item whose instruction names a repairer or
+    /// (R1370) an introducer. An inactive Repairer of the name, and a Claim
+    /// Source of it, are not taken.
     /// </summary>
     [Fact]
     public async Task AReceivedItemEstablishesItsRepairerFromTheDirectory()
@@ -620,6 +621,9 @@ public sealed class ContactDirectoryPersistenceTests
         };
         InstructionReviewField RepairerName(string printed) => new(
             "Repairer name", printed, [new(printed, IntakeEvidenceSource.PdfContent, "bodyshop-name-line")], false, false);
+        InstructionReviewField Introducer(string printed) => new(
+            EstablishedIntakeClaimSource.IntroducerField, printed,
+            [new(printed, IntakeEvidenceSource.PdfContent, "introducer-line")], false, false);
 
         await using var scope = database.CreateAsyncScope();
         await using var context = await scope.ServiceProvider
@@ -638,7 +642,16 @@ public sealed class ContactDirectoryPersistenceTests
         Assert.Null(await CaseDataSnapshotFactory.EstablishRepairerAsync(
             context, Receipt(RepairerName("Fill fixture source only")), "AX", null, CancellationToken.None));
 
-        // An instruction that names no repairer reads nothing.
+        // An introducer that is a Repairer's name, punctuation and Ltd aside,
+        // is read the same way and fills the Repairer (R1370).
+        statements.Reset();
+        var introduced = await CaseDataSnapshotFactory.EstablishRepairerAsync(
+            context, Receipt(Introducer("Fill fixture body-shop Ltd.")), "AX", null, CancellationToken.None);
+        Assert.InRange(statements.Count, 0, 1);
+        Assert.NotNull(introduced);
+        Assert.Equal(named.OrganizationId, introduced.Repairer.OrganizationId);
+
+        // An instruction that names no repairer and no introducer reads nothing.
         statements.Reset();
         Assert.Null(await CaseDataSnapshotFactory.EstablishRepairerAsync(
             context, Receipt(), "AX", null, CancellationToken.None));

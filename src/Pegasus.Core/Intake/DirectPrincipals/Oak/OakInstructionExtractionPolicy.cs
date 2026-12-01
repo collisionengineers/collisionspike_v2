@@ -10,7 +10,8 @@ public sealed partial class OakInstructionExtractionPolicy
     : IInstructionExtractionPolicy, IInstructionDocumentProfile, IInstructionFieldRoles
 {
     public const string Key = "oak_instruction";
-    public const int Version = 1;
+    // 2: the Introducer keeps a full stop inside its name (R1370).
+    public const int Version = 2;
     public const string SupportedPrincipalCode = "OAK";
     public const string DocumentProfileKeyValue = "oak_instruction_document";
     public const int DocumentProfileVersionValue = 1;
@@ -327,7 +328,11 @@ public sealed partial class OakInstructionExtractionPolicy
     [GeneratedRegex(@"(?im)^\s*Source\s*:\s*(?<value>[^\r\n]+)", RegexOptions.CultureInvariant, 100)]
     private static partial Regex SourceRegex();
 
-    [GeneratedRegex(@"(?im)^\s*The\s+introducer\s+is\s+called\s+(?<value>[^.\r\n]+)", RegexOptions.CultureInvariant, 100)]
+    // The name runs to the full stop that ends the sentence: one followed by
+    // whitespace or the end of the text. A full stop inside the name, as in
+    // "R.t.a Recovery And Storage Ltd." or "M.a Bodyshop Ltd.", is kept
+    // (R1370).
+    [GeneratedRegex(@"(?im)^\s*The\s+introducer\s+is\s+called\s+(?<value>(?:[^.\r\n]|\.(?=\S))+)", RegexOptions.CultureInvariant, 100)]
     private static partial Regex IntroducerRegex();
 
     [GeneratedRegex(@"(?ims)The\s+circumstances\s+of\s+the\s+accident\s+are\s+(?<value>.+?)(?=^\s*Please\s+arrange\b)", RegexOptions.CultureInvariant, 100)]

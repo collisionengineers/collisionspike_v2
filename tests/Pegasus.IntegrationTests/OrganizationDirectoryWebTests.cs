@@ -34,8 +34,8 @@ public sealed partial class OrganizationDirectoryWebTests
         Assert.True(organisation > 0 && cases > organisation && mail > cases, "The Contact tab's sections are Organisation, Cases and E-mail.");
         var fee = editor.IndexOf("name=\"DefaultFee\"", StringComparison.Ordinal);
         Assert.True(fee > cases && fee < mail, "Default fee is in Cases.");
-        // A new Principal starts at the standard default fee.
-        Assert.Equal("180.00", InputValue(editor, "DefaultFee"));
+        // A new Principal starts at the standard default fee, £150.00 (R1379).
+        Assert.Equal("150.00", InputValue(editor, "DefaultFee"));
         Assert.Equal(nameof(Pegasus.Core.Cases.CaseInspectionMode.PhysicalAddress), SelectedValue(editor, "PrincipalInspectionMode"));
         Assert.Matches("""<fieldset class="field-wide contact-subsection" data-location-physical>\s*<legend>Default inspection location</legend>""", editor);
         Assert.DoesNotContain("LocationIsImageBasedAssessment", editor, StringComparison.Ordinal);
@@ -336,7 +336,7 @@ public sealed partial class OrganizationDirectoryWebTests
             "The refusal must show at the Address field of the default inspection location.");
         Assert.Equal("Blank address yard", InputValue(body, "LocationLabel"));
         Assert.Equal("195.00", InputValue(body, "DefaultFee"));
-        Assert.Equal(180.00m, await (await factory.DatabaseAsync).ScalarAsync<decimal>(
+        Assert.Equal(150.00m, await (await factory.DatabaseAsync).ScalarAsync<decimal>(
             $"SELECT DefaultFee FROM Principals WHERE Id = '{principalId:D}';"));
     }
 
