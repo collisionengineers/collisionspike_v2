@@ -25,11 +25,12 @@ public sealed class ProductionBoxCustodyTests
     /// <summary>
     /// The old-system folder search (R561, R1413) is Box's exact-phrase search
     /// fenced to the configured old-system folder, over folders and files: each
-    /// hit is answered as the folder directly below that folder it is filed
-    /// in, once, in Box's order; a hit from any other ancestry, or a file
-    /// filed directly in the old-system folder, is dropped; names only come
-    /// back, and without the folder configured the answer is Unavailable with
-    /// no request made.
+    /// hit is answered as the job folder it is filed in, two levels below the
+    /// old-system folder (its Reports folder, then the job), once, in Box's
+    /// order; a hit from any other ancestry, the Reports folder itself, or a
+    /// file loose above the job folders is dropped; names only come back, and
+    /// without the folder configured the answer is Unavailable with no request
+    /// made.
     /// </summary>
     [Fact]
     public async Task OldSystemFolderSearchAnswersWithTheFolderEachHitIsFiledInAndIsUnavailableWithoutOne()
@@ -40,13 +41,15 @@ public sealed class ProductionBoxCustodyTests
             requests.Add(request);
             const string body = """
                 {"entries":[
-                  {"type":"file","id":"10","name":"PX07YTP.pdf","path_collection":{"entries":[{"id":"0","name":"All Files"},{"id":"3220448509","name":"Reports"},{"id":"1","name":"OAK24183"}]}},
-                  {"type":"file","id":"11","name":"FW_ Our Ref_ S405449_001.msg","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"},{"id":"1","name":"OAK24183"}]}},
-                  {"type":"folder","id":"1","name":"OAK24183","modified_at":"2031-05-06T10:30:00Z","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"}]}},
-                  {"type":"file","id":"12","name":"S405449 notes.pdf","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"},{"id":"2","name":"A.PCH261651"},{"id":"3","name":"s444bkr"}]}},
+                  {"type":"file","id":"10","name":"PX07YTP.pdf","path_collection":{"entries":[{"id":"0","name":"All Files"},{"id":"3220448509","name":"Reports"},{"id":"9","name":"Reports"},{"id":"1","name":"OAK24183"}]}},
+                  {"type":"file","id":"11","name":"FW_ Our Ref_ S405449_001.msg","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"},{"id":"9"},{"id":"1","name":"OAK24183"}]}},
+                  {"type":"folder","id":"1","name":"OAK24183","modified_at":"2031-05-06T10:30:00Z","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"},{"id":"9","name":"Reports"}]}},
+                  {"type":"file","id":"12","name":"S405449 notes.pdf","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"},{"id":"9"},{"id":"2","name":"A.PCH261651"},{"id":"3","name":"s444bkr"}]}},
+                  {"type":"folder","id":"9","name":"Reports","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"}]}},
+                  {"type":"file","id":"14","name":"S405449 loose.pdf","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"},{"id":"9"}]}},
                   {"type":"folder","id":"4","name":"OAK24183 elsewhere","path_collection":{"entries":[{"id":"0"},{"id":"405543781910"}]}},
                   {"type":"file","id":"13","name":"S405449.pdf","path_collection":{"entries":[{"id":"0"},{"id":"3220448509"}]}}
-                ],"total_count":6,"limit":100,"offset":0}
+                ],"total_count":8,"limit":100,"offset":0}
                 """;
             return new HttpResponseMessage(HttpStatusCode.OK)
             {

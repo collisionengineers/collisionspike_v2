@@ -620,7 +620,7 @@ internal sealed partial class BoxContentClient(
     }
 
     /// <summary>
-    /// A folder directly below the searched root, by name and identity.
+    /// A job folder below the searched root, by name and identity.
     /// FoundThroughContents is true when the search matched
     /// something filed in it, a file or a folder below it, rather than the
     /// folder itself; its modified time is then known only from a hit on the
@@ -638,8 +638,9 @@ internal sealed partial class BoxContentClient(
 
     /// <summary>
     /// Box's search for the term as an exact phrase over everything below
-    /// <paramref name="ancestorFolderId"/>, each hit answered as the folder
-    /// directly below it that the hit is filed in (R561, R1413): the saved
+    /// <paramref name="ancestorFolderId"/>, each hit answered as the job folder
+    /// it is filed in, the folder <paramref name="jobFolderDepth"/> levels
+    /// below the ancestor (R561, R1413): the saved
     /// instruction or the report in a job's folder finds the job's folder by
     /// the Principal's reference, which the folder's own name never carries.
     /// The ancestor is sent as the search's own fence and checked again on
@@ -649,11 +650,13 @@ internal sealed partial class BoxContentClient(
     /// </summary>
     public async Task<(IReadOnlyList<BoxFolderHit> Hits, bool IsTruncated)> SearchFoldersUnderAsync(
         string ancestorFolderId,
+        int jobFolderDepth,
         string term,
         int limit,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ancestorFolderId);
+        ArgumentOutOfRangeException.ThrowIfLessThan(jobFolderDepth, 1);
         var uri = new Uri(options.BaseUri,
             $"search?query={Uri.EscapeDataString(ExactPhrase(term))}" +
             $"&ancestor_folder_ids={Uri.EscapeDataString(ancestorFolderId)}" +
@@ -668,7 +671,7 @@ internal sealed partial class BoxContentClient(
         var folders = new List<BoxFolderHit>();
         foreach (var entry in entries.EnumerateArray())
         {
-            if (FolderFiledIn(entry, ancestorFolderId) is not { } folder)
+            if (JobFolderOf(entry, ancestorFolderId, jobFolderDepth) is not { } folder)
             {
                 continue;
             }
@@ -696,11 +699,12 @@ internal sealed partial class BoxContentClient(
         "\"" + term.Replace('"', ' ').Trim() + "\"";
 
     /// <summary>
-    /// The folder directly below <paramref name="ancestorFolderId"/> that the
-    /// hit is, or is filed in; null for a hit outside it, or a file filed in
-    /// it directly, which belongs to no job's folder.
+    /// The job folder, <paramref name="jobFolderDepth"/> levels below
+    /// <paramref name="ancestorFolderId"/>, that the hit is or is filed in;
+    /// null for a hit outside the ancestor, or one above the job folders (a
+    /// container folder, or a file loose in one), which belongs to no job.
     /// </summary>
-    private static BoxFolderHit? FolderFiledIn(JsonElement entry, string ancestorFolderId)
+    private static BoxFolderHit? JobFolderOf(JsonElement entry, string ancestorFolderId, int jobFolderDepth)
     {
         if (!entry.TryGetProperty("path_collection", out var path)
             || path.ValueKind != JsonValueKind.Object
@@ -710,21 +714,23 @@ internal sealed partial class BoxContentClient(
             return null;
         }
         var chain = ancestors.EnumerateArray().ToArray();
-        var below = Array.FindIndex(chain, ancestor =>
-            string.Equals(ReadString(ancestor, "id"), ancestorFolderId, StringComparison.Ordinal)) + 1;
-        if (below == 0)
+        var ancestorAt = Array.FindIndex(chain, ancestor =>
+            string.Equals(ReadString(ancestor, "id"), ancestorFolderId, StringComparison.Ordinal));
+        if (ancestorAt < 0)
         {
             return null;
         }
-        if (below < chain.Length)
+        var jobAt = ancestorAt + jobFolderDepth;
+        if (jobAt < chain.Length)
         {
             return new BoxFolderHit(
-                ReadString(chain[below], "id") ?? throw new InvalidDataException("Box omitted a folder identity."),
-                ReadString(chain[below], "name") ?? string.Empty,
+                ReadString(chain[jobAt], "id") ?? throw new InvalidDataException("Box omitted a folder identity."),
+                ReadString(chain[jobAt], "name") ?? string.Empty,
                 null,
                 FoundThroughContents: true);
         }
-        if (!string.Equals(ReadString(entry, "type"), "folder", StringComparison.Ordinal))
+        if (jobAt > chain.Length
+            || !string.Equals(ReadString(entry, "type"), "folder", StringComparison.Ordinal))
         {
             return null;
         }

@@ -696,8 +696,8 @@ history and replays by its operation key.
   R1415), and returns message headers only (subject, sender, received time,
   preview), marking nothing read and moving nothing; the second searches
   below the old system's Box folder for the term as an exact phrase, in the
-  folders' names and in what is filed in them, and returns the folders
-  directly below it that matched, by name and identity only (R1413)
+  folders' names and in what is filed in them, and returns the job folders
+  that matched, by name and identity only (R1413)
   ([FRD-05](frd-05-documents-extraction-and-custody.md#custody-and-derived-reads)).
   The old-system folders are named by the firm's own Case reference, so a
   reference-shaped term keeps a folder matched by its own name only when it

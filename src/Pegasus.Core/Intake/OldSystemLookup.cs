@@ -18,7 +18,7 @@ public enum OldSystemLookupState
 }
 
 /// <summary>
-/// A folder directly below the old system's Box root, by name and identity
+/// A job folder under the old system's Box folder, by name and identity
 /// only. FoundThroughContents is true when the search matched something filed
 /// in it, a file's name or text or a folder below it, rather than the folder's
 /// own name (operator, 1 December 2026, R1413).
@@ -37,7 +37,7 @@ public sealed record OldSystemCaseFolderSearchResult(
 /// <summary>
 /// The read-only search under the old system's Box folder: the term as an
 /// exact phrase over the folders and everything filed in them, answered as
-/// the folders directly below the root (R1413). It returns names and
+/// the job folders the hits are filed in (R1413). It returns names and
 /// identities, never content, and writes nothing.
 /// </summary>
 public interface IOldSystemCaseFolderSearch

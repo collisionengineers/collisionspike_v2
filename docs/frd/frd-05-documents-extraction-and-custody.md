@@ -331,7 +331,8 @@ retained request source and staff uploads
 The old system's case folders sit under Box folder `3220448509`, outside
 the custody root. Pegasus reads them in one way only: Box's search, for the
 term as an exact phrase in the folders' names and in the names and text of
-what is filed in them, answered as the folders directly below `3220448509`,
+what is filed in them, answered as the job folders, which sit one level
+below `3220448509` in its own folders (Reports, Website Audatex Requests),
 behind `pegasus_old_system_folder_search`, for the Pre-Pegasus case lookup
 ([FRD-08](frd-08-email-mailbox-and-background-processing.md#mail-categories-and-correction),
 [FRD-10](frd-10-mcp-automation-and-actor-boundary.md#tool-inventory)). It
