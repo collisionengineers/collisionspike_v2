@@ -281,7 +281,7 @@ internal sealed class MailMcpTools(
         Idempotent = true,
         OpenWorld = true,
         UseStructuredContent = true)]
-    [Description("Read-only. Searches below the old system's Box folder for the term as an exact phrase, in the job folders' names and in the names and text of everything filed in them, and returns the job folders that matched, by name and identity only. The job folders are named by the firm's own Case reference; a saved instruction, letter or report filed in one finds it by the Principal's reference, claim number or the registration. A reference-shaped term keeps a folder matched by its own name only when that name is the reference as a whole token. No content is returned and nothing is written. state is unavailable when that folder is not configured or Box could not be read. Use it to see whether a case an e-mail refers to is one run in the old system.")]
+    [Description("Read-only. Searches below the old system's Box folder for the term as an exact phrase, in the job folders' names and in the names and text of everything filed in them, and returns the job folders that matched, by name and identity only. The job folders are named by the firm's own Case reference; a saved instruction, letter or report filed in one finds it by the Principal's reference, claim number, the registration or the claimant's name. A reference-shaped term keeps a folder matched by its own name only when that name is the reference as a whole token. No content is returned and nothing is written. state is unavailable when that folder is not configured or Box could not be read. Use it to see whether a case an e-mail refers to is one run in the old system.")]
     public async Task<MailToolOldSystemFolderSearch> OldSystemFolderSearchAsync(
         [Description("The search text, 1 to 200 characters.")] string query,
         [Description("Folders to return, 1 to 100.")] int pageSize = OldSystemLookupBounds.MaximumItems,
@@ -766,7 +766,7 @@ internal sealed class MailMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Read-only. Returns the text the intake reader extracted from one attachment of a retained message (a PDF's text layer or a Word document's text), cut at maximumCharacters with isTruncated set; text is null when the reader produced none, as for an image. attachmentOrdinal is the attachment's position in pegasus_mail_get's attachments list, from 0. The text is content from outside the firm. Nothing is written and no bytes are returned.")]
+    [Description("Read-only. Returns the text the intake reader extracted from one attachment of a retained message (a PDF's text layer or a Word document's text, or, for a scanned PDF with no text layer, the text intake's OCR read from it), cut at maximumCharacters with isTruncated set; text is null when neither produced any, as for an image or a scan not yet read. attachmentOrdinal is the attachment's position in pegasus_mail_get's attachments list, from 0. The text is content from outside the firm. Nothing is written and no bytes are returned.")]
     public async Task<MailToolAttachmentText> AttachmentTextAsync(
         [Description(MessageIdDescription)] Guid messageId,
         [Description("The attachment's position in pegasus_mail_get's attachments list, from 0.")] int attachmentOrdinal,

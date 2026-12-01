@@ -217,7 +217,11 @@ An old-system folder for the job is evidence on its own: when the mailbox
 search finds no other mail about the job, the agent searches the
 old-system folders with the reference, claim number or registration the
 e-mail names, and a folder found is a Pre-Pegasus case named in its reason
-(operator, 1 December 2026, R1414). Other mail
+(operator, 1 December 2026, R1414). When none of those finds a folder, it
+searches once more with the claimant's full name as the e-mail writes it; a
+name can be on more than one job, so where several folders come back it uses
+one only when the e-mail plainly points to it (operator, 1 December 2026,
+R1424). Other mail
 about the job counts wherever it sits, the e-mail's own conversation
 included; the e-mail itself and text quoted inside it are not evidence
 (operator, 11 November 2026, [R968](../rulings.md), which supersedes R737's
@@ -254,7 +258,8 @@ refuses a registration that appears only in the history quoted beneath it,
 read from the fresh body `pegasus_mail_get` returns (operator, 16 November
 2026, [R1076](../rulings.md)). The agent reads each listed e-mail in full
 before deciding it, may read the text the intake reader extracted from an
-attachment (`pegasus_mail_attachment_text`,
+attachment, or for a scanned PDF the text intake's OCR read from it
+(operator, 1 December 2026, R1423) (`pegasus_mail_attachment_text`,
 [FRD-10](frd-10-mcp-automation-and-actor-boundary.md#tool-inventory)), and
 counts an e-mail reviewed only once it has given it a verdict, which may be
 to leave an e-mail that already has a type; a run that decides nothing is

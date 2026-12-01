@@ -681,7 +681,9 @@ history and replays by its operation key.
   ([FRD-20](frd-20-mailbox-workspace.md#dismiss)).
 - `pegasus_mail_attachment_text` returns the text the intake reader already
   extracted from one attachment of a retained message (a PDF's text layer or
-  a Word document's text), named by its position in `pegasus_mail_get`'s
+  a Word document's text), or, for a scanned PDF with no text layer, the text
+  intake's OCR already read from those bytes, found by their hash (R1423),
+  named by its position in `pegasus_mail_get`'s
   attachment list and cut at the caller's cap; it returns no bytes and
   writes nothing (R732; #1891). It reads that one attachment's row, not the
   whole message.
@@ -856,7 +858,7 @@ its one command when none is given.
 | `automation.mail` | `pegasus_mail_open_query` | Open a query on a linked message whose report is sent | key only |
 | `automation.mail` | `pegasus_mail_action` | `dismiss` or `restore` in Pegasus | key |
 | `automation.mail` | `pegasus_mail_mailbox_search` | Read-only: message headers (subject, sender, received time, preview) matching a term in every folder that holds mail of one or every approved mailbox, not the In-Place Archive (R1416, R1415); a mailbox the tenant has not admitted reports unavailable (R561) | none |
-| `automation.mail` | `pegasus_mail_attachment_text` | Read-only: the text the intake reader extracted from one attachment of a retained message, by the attachment's position, cut at the caller's cap (at most 20,000 characters); null when the reader produced none; never the bytes (#1891) | none |
+| `automation.mail` | `pegasus_mail_attachment_text` | Read-only: the text the intake reader extracted from one attachment of a retained message, by the attachment's position, cut at the caller's cap (at most 20,000 characters); a scanned PDF's OCR text when it has no text layer (R1423); null when neither produced any; never the bytes (#1891) | none |
 | `automation.mail` | `pegasus_mail_photo_registrations` | Read-only: the plate reads recorded for a retained message's photographs and the registration they agree on at the accepted bar; no image (R732 to R734) | none |
 | `automation.mail` | `pegasus_old_system_folder_search` | Read-only: names and identities of the folders below the old system's Box folder whose name, or what is filed in them, matches a term as an exact phrase (R1413); a reference-shaped term keeps a folder matched by its own name only as a whole token (R592); unavailable until that folder is configured (R561) | none |
 | `automation.mail` | `pegasus_classifier_run_record` | The mail classifier's record of one run ([FRD-08](frd-08-email-mailbox-and-background-processing.md); R1318): `open` with the settings it runs with, `close` with how it ended and one row per e-mail of its batch; a close whose open never arrived opens the run too, and a repeated stage changes nothing. The Automation Actor's only: a member of staff signed in from Pegasus Desktop is refused it. Changes no mail, Case or classification | key only |

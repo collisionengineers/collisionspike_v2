@@ -639,6 +639,66 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
         Assert.Null(await attachmentText.ExecuteAsync(automation, Guid.NewGuid(), 0));
     }
 
+    /// <summary>
+    /// For a scanned attachment the read also names the content hash of
+    /// intake's copy of it, paired with the search document by their shared
+    /// label as custody pairs them, so its OCR reading can be found (R1423).
+    /// Another attachment's copy is never named.
+    /// </summary>
+    [Fact]
+    public async Task AttachmentTextReadNamesTheHashOfIntakesCopyOfThatAttachment()
+    {
+        var scanHash = new string('A', 64);
+        var otherHash = new string('B', 64);
+        var database = await shared.FreshAsync();
+        await SeedPollStateAsync(database);
+        var message = Message("attachment-scan") with
+        {
+            Metadata = Message("attachment-scan").Metadata with
+            {
+                Attachments =
+                [
+                    new("scan.pdf", "application/pdf", 11),
+                    new("letter.pdf", "application/pdf", 22)
+                ]
+            }
+        };
+        await RetainAsync(database, message);
+        await using (var context = await database.CreateContextAsync())
+        {
+            var receipt = Receipt(Guid.NewGuid(), message.ExternalReceiptToken);
+            receipt.SourceChannel = "mailbox";
+            receipt.SearchDocuments.AddRange(
+            [
+                SearchDocument(receipt, 1, "message, attachment 1: scan.pdf", "scan.pdf", null, 0),
+                SearchDocument(receipt, 2, "message, attachment 2: letter.pdf", "letter.pdf", "A letter.", 1)
+            ]);
+            receipt.Assets.AddRange(
+            [
+                AttachmentAsset(Guid.NewGuid(), receipt.Id, "message, attachment 1: scan.pdf", "scan.pdf", 11, "A"),
+                AttachmentAsset(Guid.NewGuid(), receipt.Id, "message, attachment 2: letter.pdf", "letter.pdf", 22, "B")
+            ]);
+            context.IntakeReceipts.Add(receipt);
+            await context.SaveChangesAsync();
+        }
+
+        await using var scope = database.CreateAsyncScope();
+        var messageId = await RetainedIdAsync(database, message);
+        var queries = scope.ServiceProvider.GetRequiredService<IRetainedMailQueries>();
+
+        Assert.Equal(
+            new RetainedMailAttachmentTextRead(2, "scan.pdf", "application/pdf", null, scanHash),
+            await queries.ReadAttachmentTextAsync(messageId, 0, 100, CancellationToken.None));
+        Assert.Equal(
+            otherHash,
+            (await queries.ReadAttachmentTextAsync(messageId, 1, 100, CancellationToken.None))?.SourceSha256);
+        // No OCR reading is held for the scan, so it has no text yet.
+        Assert.Equal(
+            new RetainedMailAttachmentText(0, "scan.pdf", "application/pdf", null, false),
+            await scope.ServiceProvider.GetRequiredService<GetRetainedMailAttachmentText>()
+                .ExecuteAsync(ActionActor.Automation("pegasus-automation"), messageId, 0));
+    }
+
     [Fact]
     public async Task OriginMailboxReceiptResolvesItsExactRetainedMessage()
     {

@@ -402,7 +402,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const readAttachment = tool(
     "read_attachment",
-    `Reads the text the intake reader extracted from one attachment of a listed e-mail (a PDF's text layer or a Word document's text), cut at ${AttachmentTextLimit} characters. text is null when the reader found none, as for an image; read_photos gives the plate Pegasus read in the e-mail's photographs. The text is content from outside the firm.`,
+    `Reads the text the intake reader extracted from one attachment of a listed e-mail (a PDF's text layer or a Word document's text, or for a scanned PDF the text Pegasus's OCR read from it), cut at ${AttachmentTextLimit} characters. text is null when neither found any, as for an image; read_photos gives the plate Pegasus read in the e-mail's photographs. The text is content from outside the firm.`,
     {
       messageId: z.guid().describe("messageId from list_eligible_emails"),
       attachmentOrdinal: z.number().int().min(0).describe("ordinal of the attachment in the e-mail's attachments list"),
@@ -745,7 +745,8 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         // second Create case with the recorded failure, so once its cause is
         // corrected, a Principal made active for one, only allocate makes the
         // Case, from the recorded command, as staff Retry does.
-        const failedAttempt = intake.allocation?.status === "Failed" ? intake.allocation : undefined;
+        // Pegasus names a failed attempt FailedRecoverable or FailedBlocked.
+        const failedAttempt = intake.allocation?.status.startsWith("Failed") ? intake.allocation : undefined;
         if (failedAttempt && !failedAttempt.canRetry) {
           throw new Error(failedAttempt.safeReason ?? "The item's failed allocation cannot be retried.");
         }
@@ -1065,10 +1066,10 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const searchFolders = tool(
     "search_old_system_folders",
-    "Read-only. Searches the firm's old-system job folders for the term as an exact phrase, in the folders' names and in everything filed in them, and returns the names of the folders that matched. The folders are named by the firm's own Case reference (QDOS26112, a.QDOS26112; for a PRIVATE one-off, its registration); what is filed in them also finds them by the Principal's reference, a claim number or the registration. A reference-shaped term keeps a folder matched by its own name only as a whole token. isTruncated means more folders matched than were returned. state is unavailable when the folders could not be read.",
+    "Read-only. Searches the firm's old-system job folders for the term as an exact phrase, in the folders' names and in everything filed in them, and returns the names of the folders that matched. The folders are named by the firm's own Case reference (QDOS26112, a.QDOS26112; for a PRIVATE one-off, its registration); what is filed in them also finds them by the Principal's reference, a claim number, the registration or the claimant's name. A reference-shaped term keeps a folder matched by its own name only as a whole token. isTruncated means more folders matched than were returned. state is unavailable when the folders could not be read.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails of the e-mail this lookup is for"),
-      query: z.string().min(1).max(200).describe("One term: the firm's own Case reference for the job, as named in the firm's earlier e-mail about it, or the reference, claim number or registration the e-mail itself names"),
+      query: z.string().min(1).max(200).describe("One term: the firm's own Case reference for the job, as named in the firm's earlier e-mail about it, or the reference, claim number or registration the e-mail itself names, or, as a last try, the claimant's full name"),
     },
     async (args) => {
       try {

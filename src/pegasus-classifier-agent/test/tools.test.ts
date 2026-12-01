@@ -358,13 +358,35 @@ describe("create_case", () => {
     const candidates = [candidate(detail)];
     const pegasus = new Recording({
       candidates,
-      intake: { [receiptId]: { allocation: { attemptId, status: "Failed", safeReason: "The selected Principal is not available.", canRetry: true } } },
+      intake: { [receiptId]: { allocation: { attemptId, status: "FailedRecoverable", safeReason: "The selected Principal is not available.", canRetry: true } } },
     });
     const run = harness(candidates, { pegasus });
     const result = await run.call("create_case", { messageId: detail.summary.id, reason: "Park House instructs an inspection." });
     assert.equal(result.isError, false, result.text);
     assert.deepEqual(actions.map((item) => item.action), ["allocate"]);
     assert.equal(actions[0]?.expectedAttemptId, attemptId);
+  });
+
+  it("refuses a failed allocation Pegasus will not retry, without accepting again", async () => {
+    const receiptId = randomUUID();
+    const detail = mail({ outcome: "Classified", category: "new-instruction", caseType: "Inspection", receiptId });
+    const actions: Record<string, unknown>[] = [];
+    class Recording extends FixturePegasus {
+      override async intakeAction(args: Parameters<FixturePegasus["intakeAction"]>[0]) {
+        actions.push(args);
+        return super.intakeAction(args);
+      }
+    }
+    const candidates = [candidate(detail)];
+    const pegasus = new Recording({
+      candidates,
+      intake: { [receiptId]: { allocation: { attemptId: randomUUID(), status: "FailedBlocked", safeReason: "Review this item before creating a case.", canRetry: false } } },
+    });
+    const run = harness(candidates, { pegasus });
+    const result = await run.call("create_case", { messageId: detail.summary.id, reason: "Park House instructs an inspection." });
+    assert.equal(result.isError, true);
+    assert.match(result.text, /Review this item before creating a case/);
+    assert.deepEqual(actions, []);
   });
 
   it("does not hold back a Case for a missing claimant name or claim number (R1331)", async () => {

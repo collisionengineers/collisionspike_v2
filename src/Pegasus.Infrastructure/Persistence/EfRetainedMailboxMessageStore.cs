@@ -963,6 +963,17 @@ internal sealed class EfRetainedMailboxMessageStore(
                     .Select(document => document.Text == null
                         ? null
                         : document.Text.Trim().Substring(0, length))
+                    .FirstOrDefault(),
+                // Intake's copy of the attachment shares its search document's
+                // label, as custody pairs them; its hash finds the OCR reading.
+                context.IntakeReceipts
+                    .Where(receipt => receipt.SourceChannel == "mailbox"
+                        && receipt.ExternalReceiptToken == item.ExternalReceiptToken)
+                    .SelectMany(receipt => receipt.SearchDocuments
+                        .Where(document => document.AttachmentOrdinal == attachmentOrdinal)
+                        .SelectMany(document => receipt.Assets
+                            .Where(asset => asset.Kind == "attachment" && asset.SourceLabel == document.SourceLabel)
+                            .Select(asset => asset.ContentHash)))
                     .FirstOrDefault()))
             .SingleOrDefaultAsync(cancellationToken);
     }
