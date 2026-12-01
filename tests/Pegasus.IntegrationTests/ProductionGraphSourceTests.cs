@@ -73,7 +73,7 @@ public sealed class ProductionGraphSourceTests
     {
         var requests = new System.Collections.Concurrent.ConcurrentQueue<HttpRequestMessage>();
         static string Hit(string id, string received) =>
-            $$"""{"value":[{"id":"{{id}}","subject":"RE: QDOS26070","from":{"emailAddress":{"address":"claims@example.invalid"}},"receivedDateTime":"{{received}}","bodyPreview":"Chasing the report"}]}""";
+            $$$"""{"value":[{"id":"{{{id}}}","subject":"RE: QDOS26070","from":{"emailAddress":{"address":"claims@example.invalid"}},"receivedDateTime":"{{{received}}}","bodyPreview":"Chasing the report"}]}""";
         var handler = new DelegateHandler(request =>
         {
             requests.Enqueue(request);
