@@ -193,8 +193,9 @@ retries with the same key.
   e-mail.
 - **Existing Case.** The Case-match check runs on the declared claim
   number, registration, claimant and incident date, for every Principal (a
-  Principal with no e-mail instruction profile is matched by the default
-  full-reference normalisation). A unique or ambiguous match fails the
+  Principal with no e-mail instruction profile is matched, and its Cases
+  indexed, by the default full-reference normalisation). A unique or
+  ambiguous match fails the
   submission with `principal_existing_case_match`: no Case or PO is
   allocated and no existing Case is linked to or changed. Updating a Case
   through the API is not offered.

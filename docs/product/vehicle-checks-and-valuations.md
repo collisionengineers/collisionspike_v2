@@ -388,24 +388,15 @@ host log names each failure by its code and stage.
 - A 404 at lookup or valuation is the "holds no data" notice.
 - **Sign-in.** A host reuses its Brego session while it is valid and renews
   it from the stored refresh token. With a password saved for the account,
-  Pegasus signs in with it whenever it holds no usable sign-in; without one,
-  the account is signed in by Brego's e-mailed link, and a six-digit code is
-  entered when Brego asks to approve the device. An Administrator does this
-  on Integrations ([administration](administration.md)).
-- **Reading Brego's e-mail.** Where the host can read the Brego account's
-  own mailbox, Refresh login on Integrations signs in with the saved
-  password, or else asks Brego for a sign-in link and reads it from the
-  mailbox, and reads the device code the same way when Brego asks for one.
-  It fails with "Brego's e-mail did not arrive. Try again." or "Brego's
-  e-mail could not be read. Try again."; the link and code boxes stay as the
-  fallback. Only Brego's own authenticated sign-in messages are
-  read, and nothing in that mailbox is marked, moved or taken into intake:
-  it is not an approved mailbox ([mailbox](mailbox.md)). Where the host
-  cannot read it, nothing is asked of Brego.
-- **Self-repair.** A Get valuation that finds the sign-in gone, or meets
-  Brego asking to approve the browser, signs in again from Brego's e-mail at
-  most once per press (concurrent presses wait for one repair), then values.
-  A failed repair keeps nothing and is the unavailable notice.
+  Pegasus signs in with it whenever it holds no usable sign-in. An
+  Administrator signs the account in on Integrations
+  ([administration](administration.md)).
+- **Self-repair.** Where the host can read the Brego account's own mailbox,
+  a Get valuation that finds the sign-in gone, or meets Brego asking to
+  approve the device, signs in again from Brego's e-mail at most once per
+  press (concurrent presses wait for one repair), then values. A failed
+  repair keeps nothing and is the unavailable notice. Where the mailbox
+  cannot be read, nothing is asked of Brego.
 
 ### CAP through Experian
 

@@ -88,20 +88,20 @@ their effects are in [principals](principals.md).
 ### The list and Add contact
 
 - One panel per type (Principals, Claim Sources, Repairers), each by name,
-  50 at a time with Previous and Next; a type with nothing to show is
-  absent. Rows show the contact's details, linked Principals' codes, last
-  Case (the latest Case naming it) and state.
-- **Name** matches the start of a contact's name and, for a Principal, the
-  start of any code it holds, past codes included, in any case. **Type**
-  narrows the list to one panel. Filters apply 300 ms after the last
-  keystroke; Apply does the same without script.
+  50 at a time with Previous, Page n and Next and no total; paging opens
+  that type's own list. A type with nothing to show is absent, and a list
+  with nothing at all says "No contacts found." Rows show the contact's
+  details, the codes of its linked active Principals, last Case (the latest
+  Case naming it) and state.
+- **Name** searches the list (what it matches is in
+  [contacts-and-access](contacts-and-access.md)) and **Type** narrows it to
+  one panel. A search applies 300 ms after the last keystroke and a Type
+  choice at once; Apply does the same without script.
 - **Add contact** asks for the type first (Principal, Claim Source or
   Repairer), then the details: a Principal also takes its code and
   Inspection mode, the other types their linked Principals. **Check
-  existing contacts** checks any name of one character or more; matches
-  are suggestions that open the existing Contact, and with none the dialog
-  says "No contacts found." Pegasus never merges contacts, and a type never
-  changes.
+  existing contacts** lists the matches with their types, each with Open to
+  the existing Contact; with none the dialog says "No contacts found."
 
 ### A Contact's page
 
@@ -341,21 +341,28 @@ belongs to Collision Engineers, not to a member of staff.
 ### Brego sign-in
 
 Brego's dialog has a **Sign-in** section once the account's e-mail is saved
-and where the host carries the Brego sign-in.
+and where the host carries the Brego sign-in. The stored sign-in is what
+Get valuation uses
+([vehicle-checks-and-valuations](vehicle-checks-and-valuations.md)).
 
-- Saving with a password signs in at once (a refusal is stated; the login
-  stays saved). Where the host can read the account's mailbox, saving
-  without one, or **Refresh login**, signs in from Brego's e-mail in one
-  press, failing with "Brego's e-mail did not arrive. Try again." or
-  "Brego's e-mail could not be read. Try again."
+- Saving with a password signs in with it at once (a refusal is stated; the
+  login stays saved).
+- Where the host can read the account's own mailbox, saving without a
+  password, or **Refresh login**, signs in from Brego's e-mail in one press:
+  the saved password signs in, or else Brego is asked for a sign-in link
+  that is read from the mailbox, and a six-digit code Brego e-mails to
+  approve the device is read the same way. It fails with "Brego's e-mail
+  did not arrive. Try again." or "Brego's e-mail could not be read. Try
+  again." Where the host cannot read the mailbox, Refresh login is not
+  offered and nothing is asked of Brego.
 - The fallback: **Send sign-in link** has Brego e-mail a link; the pasted
   **Sign-in link** with **Link account** signs in. When Brego asks for a
-  six-digit code, a **Code** box and **Confirm code** show while a sign-in
-  waits. Each step is its own form; the link, code and password are never
-  shown back.
+  code that was not read from the mailbox, a **Code** box and **Confirm
+  code** show while the sign-in waits. Each step is its own form; the link,
+  code and password are never shown back.
 - Pegasus reads only Brego's sign-in messages that pass DMARC, from the
-  account's own mailbox, and changes nothing there. It is not an approved
-  mailbox.
+  account's own mailbox, and nothing there is marked, moved or taken into
+  intake. It is not an approved mailbox ([mailbox](mailbox.md)).
 
 ## Service health
 

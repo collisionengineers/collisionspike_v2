@@ -94,20 +94,14 @@ on the parties copied onto their Cases.
 
 ### Finding contacts
 
-- The Contacts list shows one panel per type, Principals, Claim Sources,
-  Repairers, each in name order; a type with no match is absent.
-- The search box is labelled "Name". It matches the start of a contact's
-  name and, for a Principal only, the start of any code it holds, an earlier
-  code included (the list shows the current code), in any case. Claim
-  Sources and Repairers are found by name only. A Type filter narrows the
-  list to one panel.
-- Each panel shows 50 contacts with Previous / Page n / Next and no total;
-  Next opens that type's own list.
-- Check existing contacts, when adding a contact, looks up any name of one
-  character or more and offers up to 10 contacts whose names start with it,
-  each opening the existing contact. With none it answers "No contacts
-  found." Matches are suggestions only.
-- The list's columns and layout are [administration](administration.md)'s.
+- A Contacts search matches the start of a contact's name and, for a
+  Principal only, the start of any code it holds, an earlier code included,
+  ignoring capitals. Claim Sources and Repairers are found by name only.
+- Check existing contacts matches any name of one character or more against
+  the start of every contact's name, of any type and state, and offers at
+  most 10 in name order. Matches are suggestions only.
+- The Contacts list, its search and the Add contact dialog are
+  [administration](administration.md)'s.
 
 ### Where contacts come from
 
