@@ -185,10 +185,11 @@ still has no Case is decided on four signals:
   items, in any approved mailbox, its In-Reply-To and References point at;
 - **claim reference**: a bounded token in its subject or current body against
   each Case's indexed claim token, across every Principal;
-- **registration**: the Cases carrying its registration, or when it names
-  none the plate its photographs read. Among several, those with a different
-  incident date drop and an equal date wins if one remains; a date leaving
-  none removes this signal.
+- **registration**: the Cases carrying its registration: the
+  instruction's, else the one its subject names, else the plate its
+  photographs read. Among several, those with a different incident date drop
+  and an equal date wins if one remains; a date leaving none removes this
+  signal.
 
 Every signal with candidates contributes its whole set, and the message is
 linked only when the intersection is exactly one current, unarchived Case.
@@ -196,6 +197,17 @@ Pegasus abstains when nothing has a candidate, the signals disagree or leave
 several, the evidence changes before the write, the case match was
 Ambiguous, or the target is a Case the case match eliminated.
 
+- The subject's registration is read for every sender, so a follow-up with
+  no instruction (an insurer's report forwarded under "Your Reg: …") files on
+  the one Case that carries it. It is a current, prefix or suffix plate,
+  written whole or with one hyphen between its two parts, and a current plate
+  may also use one space ("AB12 CDE"); a space inside a prefix or suffix plate
+  is not read, because it matches vehicle models and ordinary words ("BMW
+  320D"). A dateless shape, a token inside a longer reference, and a token
+  that is the claim reference of a Case still open to the message are not
+  read. A subject naming two or more registrations names none. A
+  registration two Cases share files nothing, and a thread or reply header
+  that names one of them decides between them.
 - The thread is the exact mailbox conversation id, with no
   Principal-and-registration refusal.
 - Thread and reply headers can name a Triage: a reply into a thread that
