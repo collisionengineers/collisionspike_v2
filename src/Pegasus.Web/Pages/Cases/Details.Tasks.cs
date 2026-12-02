@@ -33,7 +33,7 @@ public sealed partial class DetailsModel
             async (actor, lease) =>
             {
                 var (stage, takesOver) = CaseTaskWhen.Parse(taskWhen, taskStage, takeOverNextAction);
-                await createCaseTask.ExecuteAsync(
+                var created = await createCaseTask.ExecuteAsync(
                     new(
                         id,
                         taskId,
@@ -46,7 +46,7 @@ public sealed partial class DetailsModel
                         ScheduledStage: stage,
                         TakesOverNextAction: takesOver),
                     cancellationToken);
-                return stage is null ? TaskLabels.AddedNotice : TaskLabels.ScheduledNotice;
+                return created.State == CaseTaskState.Scheduled ? TaskLabels.ScheduledNotice : TaskLabels.AddedNotice;
             },
             _ => CaseCommandRefused,
             RedirectToTasks);

@@ -56,6 +56,12 @@ internal static class ScheduledCaseTaskOpener
                 .ToArrayAsync(cancellationToken);
             foreach (var task in waiting)
             {
+                // A task a correction already cancelled in this save is tracked as Cancelled.
+                if (task.State != nameof(CaseTaskState.Scheduled))
+                {
+                    continue;
+                }
+
                 if (!closing
                     && !(Enum.TryParse<CaseLifecycleState>(task.ScheduledStage, out var scheduled)
                         && CaseTaskSchedule.IsReached(scheduled, state)))
