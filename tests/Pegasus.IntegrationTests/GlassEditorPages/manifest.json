@@ -1,0 +1,4163 @@
+{
+  "note": "Cut from browser captures of September to November 2026 by scripts/make-fixtures.mjs in the operator's workspace. Keys, tokens and file names are made up.",
+  "key": "Q0TESTKEY000000000000000000001",
+  "origin": "https://pegasus.test",
+  "dialogs": [
+    {
+      "name": "bumper_part",
+      "dialog": "comp.php",
+      "mode": "C",
+      "rows": "0|5",
+      "button": "BSL",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=0|5",
+      "fields": 36,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1010800_701910520101_2G_0_5_|64",
+        "partCode": "1010800",
+        "description": "Front Bumper Lining",
+        "operation": "ER",
+        "offered": "ER|AE|-|ET|I|IT|P|AN|E|Z|KM|KS",
+        "price": "379.00",
+        "hours": "1.80",
+        "partNumber": "6F0807221DGRU",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "R",
+        "paintPrice": "354.00",
+        "paintHours": "1.10",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "0|5"
+      },
+      "page": "bumper_part.dialog.html",
+      "post": "bumper_part.post.txt",
+      "answer": "bumper_part.answer.html",
+      "answerKind": "confirm",
+      "listed": [
+        {
+          "code": "1017810.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Front Bumper Repair kit"
+        },
+        {
+          "code": "1019810.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Front Bumper Lining Screw"
+        },
+        {
+          "code": "1019041.ER.",
+          "ticked": true,
+          "optional": false,
+          "text": "RP Front Bumper Inner Distance-Sensor Brkt_____(L)"
+        },
+        {
+          "code": "1019042.ER.",
+          "ticked": true,
+          "optional": false,
+          "text": "RP Front Bumper Inner Distance-Sensor Brkt_____(R)"
+        },
+        {
+          "code": "1019051.ER.",
+          "ticked": true,
+          "optional": false,
+          "text": "RP Front Bumper Outer Distance-Sensor Brkt_____(L)"
+        },
+        {
+          "code": "1019052.ER.",
+          "ticked": true,
+          "optional": false,
+          "text": "RP Front Bumper Outer Distance-Sensor Brkt_____(R)"
+        },
+        {
+          "code": "1019290.ER.",
+          "ticked": true,
+          "optional": false,
+          "text": "RP Front Bumper Distance-Sensor Glue Kit"
+        }
+      ],
+      "ticks": [
+        "1017810.ER."
+      ],
+      "confirmAction": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&BX=1&mcode=0|5",
+      "confirm": "bumper_part.confirm.txt",
+      "confirmAnswer": "bumper_part.confirm_answer.html"
+    },
+    {
+      "name": "bonnet_part_and_paint",
+      "dialog": "comp.php",
+      "mode": "C",
+      "rows": "649|650",
+      "button": "BSL",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=649|650",
+      "fields": 36,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701300250101_2G_649_650_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "412.12",
+        "hours": "0.80",
+        "partNumber": "41007290942",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "697.10",
+        "paintHours": "2.60",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "649|650"
+      },
+      "page": "bonnet_part_and_paint.dialog.html",
+      "post": "bonnet_part_and_paint.post.txt",
+      "answer": "bonnet_part_and_paint.answer.html",
+      "answerKind": "confirm",
+      "listed": [
+        {
+          "code": "1061210.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Insulation Repair/Fastening Kit"
+        },
+        {
+          "code": "1069800.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Clip"
+        }
+      ],
+      "ticks": [
+        "1061210.ER.",
+        "1069800.ER."
+      ],
+      "confirmAction": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&BX=1&mcode=649|650",
+      "confirm": "bonnet_part_and_paint.confirm.txt",
+      "confirmAnswer": "bonnet_part_and_paint.confirm_answer.html"
+    },
+    {
+      "name": "tailgate_paint",
+      "dialog": "comp.php",
+      "mode": "C",
+      "rows": "1378|1379",
+      "button": "BLL",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1378|1379",
+      "fields": 36,
+      "problems": [],
+      "notes": [
+        "The part record has 140 lines; both captured ones have 90."
+      ],
+      "summary": {
+        "position": "C3070500_701300250101_2G_1378_1379_|64",
+        "partCode": "3070500",
+        "description": "Tailgate",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|I|AD|P|AN|Z|DD",
+        "price": "481.01",
+        "hours": "3.20",
+        "partNumber": "41007420695",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "342.40",
+        "paintHours": "1.50",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "1378|1379"
+      },
+      "page": "tailgate_paint.dialog.html",
+      "post": "tailgate_paint.post.txt",
+      "answer": "tailgate_paint.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "door_left_part",
+      "dialog": "comp.php",
+      "mode": "C",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "545.24",
+        "hours": "2.90",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_part.dialog.html",
+      "post": "door_left_part.post.txt",
+      "answer": "door_left_part.answer.html",
+      "answerKind": "confirm",
+      "listed": [
+        {
+          "code": "2029301.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Front Door Insulation_____(L)"
+        },
+        {
+          "code": "8099801.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Front Door Trim Support Kit_____(L)"
+        },
+        {
+          "code": "8099811.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Front Door Trim Clip_____(L)"
+        }
+      ],
+      "ticks": [
+        "8099801.ER."
+      ],
+      "confirmAction": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&BX=1&mcode=771|772",
+      "confirm": "door_left_part.confirm.txt",
+      "confirmAnswer": "door_left_part.confirm_answer.html"
+    },
+    {
+      "name": "special_fixed_price",
+      "dialog": "part.php",
+      "mode": "A",
+      "rows": "AC0000073",
+      "button": "BS",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AC0000073",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "AC0000073|64",
+        "partCode": "73",
+        "description": ".Assessment Damage Appraisal Charge",
+        "special": true,
+        "operation": "ZK",
+        "offered": "ER|ET|I|IT|AD|AE|P|ZK|AN|E|V|W|Z|H",
+        "price": "176.96",
+        "hours": "0",
+        "partNumber": "",
+        "trade": "N",
+        "side": "",
+        "sidesOffered": " |L|R|V|H|VL|VR|HL|HR"
+      },
+      "page": "special_fixed_price.dialog.html",
+      "post": "special_fixed_price.post.txt",
+      "answer": "special_fixed_price.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "special_hours",
+      "dialog": "part.php",
+      "mode": "A",
+      "rows": "AC0000075",
+      "button": "BS",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AC0000075",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "AC0000075|64",
+        "partCode": "75",
+        "description": ".Pre repair cleaning charge",
+        "special": true,
+        "operation": "ZK",
+        "offered": "ER|ET|I|IT|AD|AE|P|ZK|AN|E|V|W|Z|H",
+        "price": "0",
+        "hours": "0.50",
+        "partNumber": "",
+        "trade": "N",
+        "side": "",
+        "sidesOffered": " |L|R|V|H|VL|VR|HL|HR"
+      },
+      "page": "special_hours.dialog.html",
+      "post": "special_hours.post.txt",
+      "answer": "special_hours.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "mirror_left",
+      "dialog": "part.php",
+      "mode": "C",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "383.48",
+        "hours": "0.80",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left.dialog.html",
+      "post": "mirror_left.post.txt",
+      "answer": "mirror_left.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "intercooler",
+      "dialog": "part.php",
+      "mode": "C",
+      "rows": "1421|1422",
+      "button": "BS",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1421|1422",
+      "fields": 22,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C6066400_701300250101_2G_1421_1422_|64",
+        "partCode": "6066400",
+        "description": "Intercooler",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|I|AD|P|AN|E|Z",
+        "price": "354.68",
+        "hours": "0.80",
+        "partNumber": "17517600530",
+        "trade": "M",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "intercooler.dialog.html",
+      "post": "intercooler.post.txt",
+      "answer": "intercooler.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "reinforcement_left_both",
+      "dialog": "part.php",
+      "mode": "C",
+      "rows": "193|196",
+      "button": "BS",
+      "change": {
+        "both": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=193|196",
+      "fields": 24,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1012401_701300250101_2G_193_196_|64",
+        "partCode": "1012401",
+        "description": "Front Bumper Side Reinforcement",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|Z|UN|HO",
+        "price": "38.68",
+        "hours": "2.20",
+        "partNumber": "51117266193",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "reinforcement_left_both.dialog.html",
+      "post": "reinforcement_left_both.post.txt",
+      "answer": "reinforcement_left_both.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "reinforcement_right",
+      "dialog": "part.php",
+      "mode": "C",
+      "rows": "1783|ER|1786|AE|1792",
+      "button": "BS",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1783|ER|1786|AE|1792",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "Price and time by operation do not match the served gross figures (38.68|38.68|2.20|0.00)."
+      ],
+      "summary": {
+        "position": "C1012402_701300250203_2G_1783_0_|64",
+        "partCode": "1012401",
+        "description": "Front Bumper Side Reinforcement",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|Z|UN|HO",
+        "price": "38.68",
+        "hours": "2.20",
+        "partNumber": "51117266194",
+        "trade": "C",
+        "side": "R",
+        "sidesOffered": "L|R"
+      },
+      "page": "reinforcement_right.dialog.html",
+      "post": "reinforcement_right.post.txt",
+      "answer": "reinforcement_right.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "cleaner_renew",
+      "dialog": "part.php",
+      "mode": "C",
+      "rows": "2981|2982",
+      "button": "BS",
+      "change": {
+        "operation": "AN"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=2981|2982",
+      "fields": 22,
+      "problems": [],
+      "notes": [
+        "Renew goes through the old-for-new dialog, taken as served with no deduction.",
+        "The operation was changed from ER to AN; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C2010040_701300250405_2G_2981_2982_|64",
+        "partCode": "2010040",
+        "description": "Roof Panel Cleaner",
+        "special": false,
+        "operation": "AN",
+        "offered": "ER|P|AN",
+        "price": "11.44",
+        "hours": "0.00",
+        "partNumber": "83192211217",
+        "trade": "C",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "cleaner_renew.dialog.html",
+      "post": "cleaner_renew.post.txt",
+      "answer": "cleaner_renew.answer.html",
+      "answerKind": "done"
+    }
+  ],
+  "pages": {
+    "selected": {
+      "file": "selected.html",
+      "found": true,
+      "positions": [
+        "C350955.31.C1010800.1580",
+        "C350945.30.C1014720.1842",
+        "C350971.32.C1047701.2408",
+        "C350898.20.C1060000.2464",
+        "C350896.18.C1061210.2499",
+        "C350897.19.C1069800.8627",
+        "C350987.35.C2020001.4467",
+        "C350926.27.C2027021.4646",
+        "C350919.26.C3030081.3995",
+        "C350907.23.C3030591.4003",
+        "C350911.24.C3030601.4009",
+        "C350915.25.C3030611.4015",
+        "C350935.28.C6066400.5121",
+        "C350986.34.C8099801.4835",
+        "A350880.1.A73.A73",
+        "A350881.2.A74.A74",
+        "A350882.3.A75.A75",
+        "A350883.4.A76.A76",
+        "A350884.5.A77.A77",
+        "A350885.6.A78.A78",
+        "A350886.7.A79.A79",
+        "A350887.8.A80.A80",
+        "A350888.9.A81.A81",
+        "A350889.10.A82.A82",
+        "A350890.11.A83.A83",
+        "A350891.12.A84.A84",
+        "A350892.13.A102.A102",
+        "A350894.15.A157.A157",
+        "A350895.16.A172.A172",
+        "A350893.14.A198.A198",
+        "L350956.31.Lxx1010.Lxx1010",
+        "L350899.20.Lxx1640.Lxx1640",
+        "L350903.21.Lxx3520.Lxx3520"
+      ],
+      "codes": [
+        "C1010800",
+        "C1014720",
+        "C1047701",
+        "C1060000",
+        "C1061210",
+        "C1069800",
+        "C2020001",
+        "C2027021",
+        "C3030081",
+        "C3030591",
+        "C3030601",
+        "C3030611",
+        "C6066400",
+        "C8099801",
+        "A73",
+        "A74",
+        "A75",
+        "A76",
+        "A77",
+        "A78",
+        "A79",
+        "A80",
+        "A81",
+        "A82",
+        "A83",
+        "A84",
+        "A102",
+        "A157",
+        "A172",
+        "A198",
+        "Lxx1010",
+        "Lxx1640",
+        "Lxx3520"
+      ],
+      "totals": [
+        {
+          "label": "Parts",
+          "amount": "3821.01"
+        },
+        {
+          "label": "Paint material",
+          "amount": "1630.11"
+        },
+        {
+          "label": "Body",
+          "amount": "1320.00"
+        },
+        {
+          "label": "Mechanical",
+          "amount": "48.00"
+        },
+        {
+          "label": "Auxiliary work",
+          "amount": "528.00"
+        },
+        {
+          "label": "Paint",
+          "amount": "648.00"
+        },
+        {
+          "label": "Total (£)",
+          "amount": "7995.12"
+        },
+        {
+          "label": "VAT (20.00 %)",
+          "amount": "1599.02"
+        },
+        {
+          "label": "Amount due (£)",
+          "amount": "9594.14"
+        }
+      ]
+    },
+    "position": {
+      "file": "position.json",
+      "id": "C350898.20.C1060000.2464"
+    },
+    "equipment821": {
+      "file": "equipment_821.html",
+      "asked": "822|829",
+      "answers": "21115|1|1|21117|0|1|85142|0|1"
+    },
+    "equipment193": {
+      "file": "equipment_193.html",
+      "asked": "193|196"
+    },
+    "criteria": {
+      "file": "criteria.html"
+    },
+    "specialList": {
+      "file": "special_list.html"
+    },
+    "removed": {
+      "file": "removed.answer.html",
+      "id": "C240813.25.C3030611.4015"
+    },
+    "opening": {
+      "launchAddress": "https://repairestimate.autovistagroup.com/ere/acolib/aco_call_xml.php?WorkTime=1791198340&inURI=D%3A%2Fvar%2Fdb%2Feremware%2Frequest%2F0000000000_000000_0000000000.xml&outURI=D%3A%2Fvar%2Fdb%2Feremware%2Fresponse%2F0000000000_000000_0000000000.xml&ucode=TEST&scode=TEST&EuComp=647_647_powered_by_eucomp&caller=https%3A%2F%2Fpegasus.test%2FIntegrations%2FGlass%2FCallback%2FTESTTOKEN0000000000000000000000000000000000",
+      "launch": "launch.html",
+      "aco2": "aco2.html",
+      "wt": 1794979937000,
+      "url0": "../acolib/aco_call_xml.php?caller=https://pegasus.test/Integrations/Glass/Callback/TESTTOKEN0000000000000000000000000000000000",
+      "caller": "https://pegasus.test/Integrations/Glass/Callback/TESTTOKEN0000000000000000000000000000000000",
+      "addresses": {
+        "aco": "https://repairestimate.autovistagroup.com/ere/aco/aco.php?url0=../acolib/aco_call_xml.php?caller=https://pegasus.test/Integrations/Glass/Callback/TESTTOKEN0000000000000000000000000000000000&XmlPar=%3C%3Fxml%20version%3D%221.0%22%20inURI%3D%22D%3A%2Fvar%2Fdb%2Feremware%2Frequest%2F0000000000_000000_0000000000.xml%22%20outURI%3D%22D%3A%2Fvar%2Fdb%2Feremware%2Fresponse%2F0000000000_000000_0000000000.xml%22%20UserId%3D%22glassnet%22%20Signature%3D%22Test%22%3F%3E&WT=1794979937000",
+        "aco2": "https://repairestimate.autovistagroup.com/ere/aco/aco2.php?url0=..%2Facolib%2Faco_call_xml.php%3Fcaller%3Dhttps%3A%2F%2Fpegasus.test%2FIntegrations%2FGlass%2FCallback%2FTESTTOKEN0000000000000000000000000000000000&XmlPar=%3C%3Fxml%20version%3D%221.0%22%20inURI%3D%22D%3A%2Fvar%2Fdb%2Feremware%2Frequest%2F0000000000_000000_0000000000.xml%22%20outURI%3D%22D%3A%2Fvar%2Fdb%2Feremware%2Fresponse%2F0000000000_000000_0000000000.xml%22%20UserId%3D%22glassnet%22%20Signature%3D%22Test%22%3F%3E&WT=1794979937000",
+        "frame": "https://repairestimate.autovistagroup.com/ere/aco/acofr.php?ksid=Q0TESTKEY000000000000000000001&url0=../acolib/aco_call_xml.php%3Fcaller%3Dhttps%3A//pegasus.test/Integrations/Glass/Callback/TESTTOKEN0000000000000000000000000000000000&noacd=1&thsep=%2C&html5svg=1&ieversion=6",
+        "close": "https://repairestimate.autovistagroup.com/ere/aco/close.php?ksid=Q0TESTKEY000000000000000000001&url0=..%2Facolib%2Faco_call_xml.php%3Fcaller%3Dhttps%3A%2F%2Fpegasus.test%2FIntegrations%2FGlass%2FCallback%2FTESTTOKEN0000000000000000000000000000000000&dosave=1"
+      }
+    },
+    "closing": {
+      "save": "save.answer.html",
+      "close": "close.html",
+      "back": "return.html",
+      "backAddress": "https://repairestimate.autovistagroup.com/ere/acolib/aco_call_xml.php?caller=https://pegasus.test/Integrations/Glass/Callback/TESTTOKEN0000000000000000000000000000000000&ksid=Q0TESTKEY000000000000000000001&DoSave=1&dummy=1788358899",
+      "home": {
+        "address": "https://pegasus.test/Integrations/Glass/Callback/TESTTOKEN0000000000000000000000000000000000?Total=0&DoSave=1&ErrMsg=D%3A%2Fvar%2Fdb%2Feremware%2Fresponse%2F0000000000_000000_0000000000.xml",
+        "origin": "https://pegasus.test",
+        "path": "/Integrations/Glass/Callback/TESTTOKEN0000000000000000000000000000000000",
+        "total": "0",
+        "doSave": "1",
+        "hasFile": true
+      }
+    },
+    "partList": {
+      "file": "part_list.html",
+      "note": "Whole blocks cut from the list.php of 7 September 2026 (glasses7.har), each partlist.addPart line kept byte for byte, by a cut script in the operator's workspace; the address is the one the browser asked for, with the made-up key. The page's ttReferenced line and its 170 partlist.addCrit lines were added on 19 November 2026 by cut-fixtures.mjs (design 10 section 5); they carry no key.",
+      "address": "https://repairestimate.autovistagroup.com/ere/aco/list.php?ksid=Q0TESTKEY000000000000000000001&cml=C&html5svg=1&ds=DS2000019|DS2000008|DS2000005|DS2000018|DS2000003|DS2000002|DS2000001|DS2000007|DS2000004|DS2000006|DS2000013|DS2000014|DS2000011|DS2000009|DS2000010|DS2000012|DS2000015|DS2000017|DS2000016|DS2000021|DS2000022&win7=1",
+      "groups": "DS2000019|DS2000008|DS2000005|DS2000018|DS2000003|DS2000002|DS2000001|DS2000007|DS2000004|DS2000006|DS2000013|DS2000014|DS2000011|DS2000009|DS2000010|DS2000012|DS2000015|DS2000017|DS2000016|DS2000021|DS2000022",
+      "rows": 100
+    },
+    "equipment274": {
+      "file": "equipment_274.html",
+      "note": "The map of part-list row 274 (Front Door Outer Handle, left) on 7 September 2026, the vehicle of part_list.html"
+    },
+    "partListAfterAnswers": {
+      "file": "part_list_after_answers.html",
+      "note": "The 170 partlist.addCrit lines of the list.php served after the 08:06 answers of 7 September 2026 (glasses7.har #648): 12000, 24119, 90109 and 85161 are set."
+    },
+    "equipment0": {
+      "file": "equipment_0.html",
+      "asked": "0|5",
+      "answers": "12000|1|1|24119|1|1|90109|1|1"
+    },
+    "equipment682": {
+      "file": "equipment_682.html",
+      "note": "Row 682's map (glasses7.har #575): its part rows by a fixed build date, 740."
+    },
+    "globcrit": {
+      "file": "globcrit.answer.html",
+      "address": "https://repairestimate.autovistagroup.com/ere/aco/service.php?ksid=Q0TESTKEY000000000000000000001&html5svg=1&nationscodepage=iso-8859-1&globcrit=12000%7C1%7C1%7C24119%7C1%7C1%7C90109%7C1%7C1&updatecrit2g=1&dummy=1794979937123",
+      "answers": "12000|1|1|24119|1|1|90109|1|1",
+      "note": "The answer to the stored equipment answer of glasses7.har #519; its address with the made-up key and time."
+    },
+    "equipmentAnswers": {
+      "file": "equipment_answers.json"
+    },
+    "selectedEmpty": {
+      "file": "selected_empty.html",
+      "totals": [
+        {
+          "label": "Amount due (£)",
+          "amount": "0.00"
+        }
+      ]
+    },
+    "selectedAtReport": {
+      "file": "selected_at_report.html",
+      "totals": [
+        {
+          "label": "Parts",
+          "amount": "4921.43"
+        },
+        {
+          "label": "Paint material",
+          "amount": "2414.81"
+        },
+        {
+          "label": "Body",
+          "amount": "1952.00"
+        },
+        {
+          "label": "Mechanical",
+          "amount": "48.00"
+        },
+        {
+          "label": "Auxiliary work",
+          "amount": "528.00"
+        },
+        {
+          "label": "Paint",
+          "amount": "1144.00"
+        },
+        {
+          "label": "Total (£)",
+          "amount": "11008.24"
+        },
+        {
+          "label": "VAT (20.00 %)",
+          "amount": "2201.65"
+        },
+        {
+          "label": "Amount due (£)",
+          "amount": "13209.89"
+        }
+      ]
+    },
+    "positionLeft": {
+      "file": "position_left.json",
+      "id": "C241632.45.C1012401.1768"
+    },
+    "positionPaint": {
+      "file": "position_paint.json",
+      "id": "L350903.21.Lxx3520.Lxx3520"
+    },
+    "positionSpecial": {
+      "file": "position_special.json",
+      "id": "A350880.1.A73.A73",
+      "made": "No capture holds mcode.php for a special operation: this is the record its own dialog (special_fixed_price.dialog.html) carries, in mcode.php's shape."
+    },
+    "report": {
+      "file": "report.html",
+      "address": "report.php?ksid=Q0TESTKEY000000000000000000001&cml=C&calcid=0&dummy=",
+      "totalsAtReport": "selectedAtReport"
+    },
+    "selectedBeforeChange": {
+      "file": "selected_before_change.html",
+      "capture": "#776",
+      "windscreen": "C421260.10.C1100400.2205",
+      "bonnet": "C421280.12.C1060000.2102",
+      "bonnetPaint": "L421281.12.Lxx1640.Lxx1640"
+    },
+    "positionBonnetChanged": {
+      "file": "position_bonnet_changed.json",
+      "id": "C421280.12.C1060000.2102",
+      "capture": "#890, the bonnet read after its change (#867, #873)"
+    }
+  },
+  "operationsNote": "Repair (I) and Uninstall and install (AE) chosen in four captured dialogs (repairestimate.autovistagroup.com.har of 18 November 2026: the left front door and the bonnet, comp.php; the left mirror and the intercooler, part.php), each served offline into a headless browser and driven by its own script, the button a person presses then pressed (Part, or OK), and its question before a part with no figures answered OK. Each post file is what that script sent; each page is the dialog cut as make-fixtures.mjs cuts it, with SubClassMap, Lackartids, LackStufeValues, forceNonZero and messageString kept as well. Keys are made up. On 19 November 2026 every other operation each captured dialog offers was driven the same way (scratch-2026-11-19/unlock/drive-unlock.mjs: 13 dialogs, each operation with Part and with Part and Paint on comp.php, 200 posts equal to the reference builder's), and Renew (AN) on each part.php dialog with its old-for-new window run as well (drive-renew.mjs); the left door's and the left mirror's posts, two of the rear quarter's (V and UN) and the right-hand reinforcement's Renew are kept here, cut by make-fixtures-unlock.mjs.",
+  "operations": [
+    {
+      "name": "door_left_repair",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "I",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to I; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "I",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "192.40",
+        "paintHours": "1.60",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_repair.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_refit",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "AE"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to AE; the record and the gross figures are posted as served."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "AE",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0.40",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "192.40",
+        "paintHours": "1.60",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_refit.post.txt"
+    },
+    {
+      "name": "bonnet_repair",
+      "dialog": "comp.php",
+      "rows": "649|650",
+      "button": "BSS",
+      "change": {
+        "operation": "I",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=649|650",
+      "fields": 36,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to I; the record and the gross figures are posted as served.",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C1060000_701300250101_2G_649_650_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "I",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41007290942",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "401.40",
+        "paintHours": "2.60",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "649|650"
+      },
+      "page": "bonnet_operations.dialog.html",
+      "post": "bonnet_repair.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "bonnet_refit",
+      "dialog": "comp.php",
+      "rows": "649|650",
+      "button": "BSS",
+      "change": {
+        "operation": "AE"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=649|650",
+      "fields": 36,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to AE; the record and the gross figures are posted as served."
+      ],
+      "summary": {
+        "position": "C1060000_701300250101_2G_649_650_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "AE",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "0",
+        "hours": "0.40",
+        "partNumber": "41007290942",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "401.40",
+        "paintHours": "2.60",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "649|650"
+      },
+      "page": "bonnet_operations.dialog.html",
+      "post": "bonnet_refit.post.txt"
+    },
+    {
+      "name": "mirror_left_repair",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "I",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to I; the gross figures and the record are posted as served.",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "I",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_repair.post.txt",
+      "asked": "You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "mirror_left_refit",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "AE"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to AE; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "AE",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "0",
+        "hours": "0.60",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_refit.post.txt"
+    },
+    {
+      "name": "intercooler_repair",
+      "dialog": "part.php",
+      "rows": "1421|1422",
+      "button": "BS",
+      "change": {
+        "operation": "I",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1421|1422",
+      "fields": 22,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to I; the gross figures and the record are posted as served.",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C6066400_701300250101_2G_1421_1422_|64",
+        "partCode": "6066400",
+        "description": "Intercooler",
+        "special": false,
+        "operation": "I",
+        "offered": "ER|AE|I|AD|P|AN|E|Z",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "17517600530",
+        "trade": "M",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "intercooler_operations.dialog.html",
+      "post": "intercooler_repair.post.txt",
+      "asked": "You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "intercooler_refit",
+      "dialog": "part.php",
+      "rows": "1421|1422",
+      "button": "BS",
+      "change": {
+        "operation": "AE"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1421|1422",
+      "fields": 22,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to AE; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C6066400_701300250101_2G_1421_1422_|64",
+        "partCode": "6066400",
+        "description": "Intercooler",
+        "special": false,
+        "operation": "AE",
+        "offered": "ER|AE|I|AD|P|AN|E|Z",
+        "price": "0",
+        "hours": "0.80",
+        "partNumber": "17517600530",
+        "trade": "M",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "intercooler_operations.dialog.html",
+      "post": "intercooler_refit.post.txt"
+    },
+    {
+      "name": "door_left_refit_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "AE"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to AE; the record and the gross figures are posted as served."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "AE",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0.40",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "192.40",
+        "paintHours": "1.60",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_refit_part_and_paint.post.txt"
+    },
+    {
+      "name": "door_left_e",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "E"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to E; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\"."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "E",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0.30",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_e.post.txt"
+    },
+    {
+      "name": "door_left_e_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "E"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to E; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\"."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "E",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0.30",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_e_part_and_paint.post.txt"
+    },
+    {
+      "name": "door_left_ho",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "HO"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to HO; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\"."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "HO",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0.50",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_ho.post.txt"
+    },
+    {
+      "name": "door_left_ho_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "HO"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to HO; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\"."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "HO",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0.50",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_ho_part_and_paint.post.txt"
+    },
+    {
+      "name": "door_left_et",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "ET"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to ET; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\"."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "ET",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "545.24",
+        "hours": "2.90",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_et.post.txt"
+    },
+    {
+      "name": "door_left_et_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "ET"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to ET; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\"."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "ET",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "545.24",
+        "hours": "2.90",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_et_part_and_paint.post.txt"
+    },
+    {
+      "name": "door_left_repair_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "I",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to I; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "I",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "192.40",
+        "paintHours": "1.60",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_repair_part_and_paint.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_it",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "IT",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to IT; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "IT",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "192.40",
+        "paintHours": "1.60",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_it.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_it_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "IT",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to IT; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "IT",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "192.40",
+        "paintHours": "1.60",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_it_part_and_paint.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_ad",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "AD",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to AD; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "AD",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_ad.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_ad_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "AD",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to AD; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "AD",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_ad_part_and_paint.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_p",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "P",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to P; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "P",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_p.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_p_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "P",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to P; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "P",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_p_part_and_paint.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_z",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSS",
+      "change": {
+        "operation": "Z",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to Z; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "Z",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_z.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "door_left_z_part_and_paint",
+      "dialog": "comp.php",
+      "rows": "771|772",
+      "button": "BSL",
+      "change": {
+        "operation": "Z",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=771|772",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "The operation was changed from ER to Z; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2020001_701300250101_2G_771_772_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "Z",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41009628759",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "334.10",
+        "paintHours": "1.50",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "771|772"
+      },
+      "page": "door_left_operations.dialog.html",
+      "post": "door_left_z_part_and_paint.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "mirror_left_et",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "ET"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to ET; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "ET",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "383.48",
+        "hours": "0.80",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_et.post.txt"
+    },
+    {
+      "name": "mirror_left_it",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "IT",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to IT; the gross figures and the record are posted as served.",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "IT",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_it.post.txt",
+      "asked": "You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "mirror_left_ad",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "AD",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to AD; the gross figures and the record are posted as served.",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "AD",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_ad.post.txt",
+      "asked": "You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "mirror_left_p",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "P",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to P; the gross figures and the record are posted as served.",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "P",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_p.post.txt",
+      "asked": "You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "mirror_left_e",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "E",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to E; the gross figures and the record are posted as served.",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "E",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_e.post.txt",
+      "asked": "You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "mirror_left_z",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "Z",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to Z; the gross figures and the record are posted as served.",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "Z",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_z.post.txt",
+      "asked": "You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price nor a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "mirror_left_km",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "KM"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to KM; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "KM",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "35.92",
+        "hours": "0.60",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_km.post.txt"
+    },
+    {
+      "name": "mirror_left_ks",
+      "dialog": "part.php",
+      "rows": "822|829",
+      "button": "BS",
+      "change": {
+        "operation": "KS"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=822|829",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to KS; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C2027021_701300250101_2G_822_829_|64",
+        "partCode": "2027021",
+        "description": "Front Door Ext Mirror (Elec/Htd)",
+        "special": false,
+        "operation": "KS",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|E|Z|KM|KS",
+        "price": "71.84",
+        "hours": "1.10",
+        "partNumber": "51167459047",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "mirror_left_operations.dialog.html",
+      "post": "mirror_left_ks.post.txt"
+    },
+    {
+      "name": "quarter_v",
+      "dialog": "comp.php",
+      "rows": "1357|1358",
+      "button": "BSS",
+      "change": {
+        "operation": "V",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1357|1358",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to V; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C3030081_701300250101_2G_1357_1358_|64",
+        "partCode": "3030081",
+        "description": "Rear Side Panel",
+        "operation": "V",
+        "offered": "ER|AE|HO|-|ET|I|IT|AD|P|AN|E|V|Z|DD|UN",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41007284387",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "235.80",
+        "paintHours": "2.40",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "1357|1358"
+      },
+      "page": "quarter_operations.dialog.html",
+      "post": "quarter_v.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "quarter_un",
+      "dialog": "comp.php",
+      "rows": "1357|1358",
+      "button": "BSS",
+      "change": {
+        "operation": "UN",
+        "confirm": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1357|1358",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to UN; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Price and hours are both zero; the dialog asked \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\" and was answered OK."
+      ],
+      "summary": {
+        "position": "C3030081_701300250101_2G_1357_1358_|64",
+        "partCode": "3030081",
+        "description": "Rear Side Panel",
+        "operation": "UN",
+        "offered": "ER|AE|HO|-|ET|I|IT|AD|P|AN|E|V|Z|DD|UN",
+        "price": "0",
+        "hours": "0",
+        "partNumber": "41007284387",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "235.80",
+        "paintHours": "2.40",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "1357|1358"
+      },
+      "page": "quarter_operations.dialog.html",
+      "post": "quarter_un.post.txt",
+      "asked": "You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.",
+      "unanswered": [
+        "Price and hours are both zero; the dialog asks: \"You have not entered a price or a Labour time. If you want to continue anyway press OK. If you want to enter either a price or a time select Cancel.\""
+      ]
+    },
+    {
+      "name": "reinforcement_right_renew",
+      "dialog": "part.php",
+      "rows": "1783|ER|1786|AE|1792",
+      "button": "BS",
+      "change": {
+        "operation": "AN"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1783|ER|1786|AE|1792",
+      "fields": 23,
+      "problems": [],
+      "notes": [
+        "Renew goes through the old-for-new dialog, taken as served with no deduction.",
+        "The operation was changed from ER to AN; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C1012402_701300250203_2G_1783_0_|64",
+        "partCode": "1012401",
+        "description": "Front Bumper Side Reinforcement",
+        "special": false,
+        "operation": "AN",
+        "offered": "ER|AE|ET|I|IT|AD|P|AN|Z|UN|HO",
+        "price": "38.68",
+        "hours": "0.00",
+        "partNumber": "51117266194",
+        "trade": "C",
+        "side": "R",
+        "sidesOffered": "L|R"
+      },
+      "page": "reinforcement_right_operations.dialog.html",
+      "post": "reinforcement_right_renew.post.txt"
+    }
+  ],
+  "readNote": "Cut on 19 November 2026 by scratch-2026-11-19/read-figures/make-fixtures-read.mjs: the estimate's totals (selected.php CalcToolTipTexts and CalcToolTipNums), one position's record (mcode.php) and the calculation report (report.php?calcid=0, its tables from the first trade's to \"Repair costs incl. VAT\"). The key is made up; no cookie, address, token or vehicle detail is copied. position_special.json is made, not captured.",
+  "typedNote": "Typed inputs from the operator's walk on a BMW of 19 November 2026 (operatorwalkglass.har, entry numbers its own). Each page is the dialog cut as make-fixtures.mjs cuts it, with Defstates, Verftexts, Methtexts and KrKlarlack kept as well; each post is the browser's own post of that dialog with the person's input, rebuilt byte for byte offline by the dialog's own script (13-typed-inputs-design.md section 1) and by the reference builder. Every session key is the made-up one. The windscreen's Mandatory parts page lists one optional part twice; the browser ticked the second only (#723), named 1102450.ER.#2.",
+  "typed": [
+    {
+      "name": "door_glass_left_hours",
+      "dialog": "part.php",
+      "capture": "#643, post #662",
+      "change": {
+        "hours": "0.5"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=590|592",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C2023241_701311050101_2G_590_592_|64",
+        "partCode": "2023241",
+        "description": "Front Door Glass (Tinted)",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|I|AD|P|AN|E|Z",
+        "price": "147.35",
+        "hours": "0.5",
+        "partNumber": "51337397129",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "door_glass_left_hours.dialog.html",
+      "post": "door_glass_left_hours.post.txt",
+      "answer": "door_glass_left_hours.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "windscreen_overlap",
+      "dialog": "part.php",
+      "capture": "#698, post #717",
+      "change": {
+        "overlapHours": "0.50"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=491|495",
+      "fields": 22,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1100400_701311050101_2G_491_495_|64",
+        "partCode": "1100400",
+        "description": "Windscreen (Tinted)",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|I|IT|AD|P|AN|E",
+        "price": "461.25",
+        "hours": "1.80",
+        "partNumber": "51317399023",
+        "trade": "C",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "windscreen_overlap.dialog.html",
+      "post": "windscreen_overlap.post.txt",
+      "answer": "windscreen_overlap.answer.html",
+      "answerKind": "confirm",
+      "listed": [
+        {
+          "code": "1102400.ER.",
+          "ticked": true,
+          "optional": false,
+          "text": "RP Windscreen Repair/Bonding Kit"
+        },
+        {
+          "code": "1102410.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Primer"
+        },
+        {
+          "code": "1102430.ER.",
+          "ticked": true,
+          "optional": false,
+          "text": "RP Windscreen Activator"
+        },
+        {
+          "code": "1102440.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Cleaner"
+        },
+        {
+          "code": "1102450.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Additional Cartridge"
+        },
+        {
+          "code": "1102550.ER.",
+          "ticked": true,
+          "optional": false,
+          "text": "RP Windscreen Spacing Block"
+        },
+        {
+          "code": "1104200.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Upper Moulding"
+        },
+        {
+          "code": "1102400.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Repair/Bonding Kit"
+        },
+        {
+          "code": "1102410.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Primer"
+        },
+        {
+          "code": "1102430.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Activator"
+        },
+        {
+          "code": "1102440.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Cleaner"
+        },
+        {
+          "code": "1102450.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Additional Cartridge"
+        },
+        {
+          "code": "1102550.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Spacing Block"
+        }
+      ],
+      "confirmAction": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&BX=1&mcode=491|495",
+      "ticks": [
+        "1102450.ER.#2"
+      ],
+      "confirm": "windscreen_overlap.confirm.txt",
+      "confirmAnswer": "windscreen_overlap.confirm_answer.html"
+    },
+    {
+      "name": "bulb_price",
+      "dialog": "part.php",
+      "capture": "#1257, post #1275",
+      "change": {
+        "price": "1234"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AB0000000",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "AB0000000|64",
+        "partCode": "0",
+        "description": "Bulbs 6V 55W",
+        "special": true,
+        "operation": "ER",
+        "offered": "ER|ET|I|IT|AD|AE|P|ZK|AN|E|V|W|Z|H",
+        "price": "1234",
+        "hours": "0",
+        "partNumber": "",
+        "trade": "N",
+        "side": "",
+        "sidesOffered": " |L|R|V|H|VL|VR|HL|HR"
+      },
+      "page": "bulb_price.dialog.html",
+      "post": "bulb_price.post.txt",
+      "answer": "bulb_price.answer.html",
+      "answerKind": "done"
+    },
+    {
+      "name": "windscreen_change_hours",
+      "dialog": "part.php",
+      "capture": "#795 (the windscreen on the estimate), reason window #814, post #822, confirm #828",
+      "positionId": "C421260.10.C1100400.2205",
+      "change": {
+        "hours": "2.80",
+        "reason": "test"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&partid=C421260.10.C1100400.2205",
+      "fields": 22,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C421260.10.C1100400.2205|64",
+        "partCode": "1100400",
+        "description": "Windscreen (Tinted)",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|I|IT|AD|P|AN|E",
+        "price": "461.25",
+        "hours": "2.80",
+        "partNumber": "51317399023",
+        "trade": "C",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "windscreen_change_hours.dialog.html",
+      "post": "windscreen_change_hours.post.txt",
+      "answer": "windscreen_change_hours.answer.html",
+      "answerKind": "confirm",
+      "listed": [
+        {
+          "code": "1102410.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Primer"
+        },
+        {
+          "code": "1102440.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Cleaner"
+        },
+        {
+          "code": "1104200.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Upper Moulding"
+        },
+        {
+          "code": "1102410.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Primer"
+        },
+        {
+          "code": "1102440.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Windscreen Cleaner"
+        }
+      ],
+      "ticks": [],
+      "confirmAction": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&BX=1&partid=C421260.10.C1100400.2205",
+      "confirm": "windscreen_change_hours.confirm.txt",
+      "confirmAnswer": "windscreen_change_hours.confirm_answer.html"
+    },
+    {
+      "name": "bonnet_paint_choices",
+      "dialog": "comp.php",
+      "capture": "#745, post #766, confirm #772",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "coats": "3",
+          "level": "3",
+          "surcharge": true,
+          "hours": "4.1"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 40,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.00",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "3",
+        "paintLevel": "3",
+        "paintPrice": "691.15",
+        "paintHours": "4.1",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "bonnet_paint_choices.post.txt",
+      "answer": "bonnet_paint_choices.answer.html",
+      "answerKind": "confirm",
+      "listed": [
+        {
+          "code": "1061200.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Insulation"
+        },
+        {
+          "code": "1061210.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Insulation Repair/Fastening Kit"
+        },
+        {
+          "code": "1069800.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Clip"
+        },
+        {
+          "code": "1061210.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Insulation Repair/Fastening Kit"
+        },
+        {
+          "code": "1066600.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Badge"
+        }
+      ],
+      "ticks": [],
+      "confirmAction": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&BX=1&mcode=477|478",
+      "confirm": "bonnet_paint_choices.confirm.txt",
+      "confirmAnswer": "bonnet_paint_choices.confirm_answer.html"
+    },
+    {
+      "name": "bonnet_change_paint",
+      "dialog": "comp.php",
+      "capture": "#848 (the bonnet on the estimate), post #867, confirm #873",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "coats": "2",
+          "level": "2"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&partid=C421280.12.C1060000.2102",
+      "fields": 36,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C421280.12.C1060000.2102|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.00",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "393.90",
+        "paintHours": "1.40",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_change_paint.dialog.html",
+      "post": "bonnet_change_paint.post.txt",
+      "answer": "bonnet_change_paint.answer.html",
+      "answerKind": "confirm",
+      "listed": [
+        {
+          "code": "1061200.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Insulation"
+        },
+        {
+          "code": "1061210.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Insulation Repair/Fastening Kit"
+        },
+        {
+          "code": "1069800.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Clip"
+        },
+        {
+          "code": "1061210.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Insulation Repair/Fastening Kit"
+        },
+        {
+          "code": "1066600.ER.",
+          "ticked": false,
+          "optional": true,
+          "text": "RP Bonnet Badge"
+        }
+      ],
+      "ticks": [],
+      "confirmAction": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&BX=1&partid=C421280.12.C1060000.2102",
+      "confirm": "bonnet_change_paint.confirm.txt",
+      "confirmAnswer": "bonnet_change_paint.confirm_answer.html",
+      "positionId": "C421280.12.C1060000.2102"
+    }
+  ],
+  "inputsNote": "Every input a person gives a position's dialog, each judged on 19 November 2026 by the dialog's own script run offline in headless Chromium on its captured page (scratch-2026-11-19/full/drive.mjs and cases-*.json): the input typed, chosen or ticked as a person does, the button pressed, and the post the script sent recorded here. Pages are cut as make-fixtures.mjs cuts them, with every table the paint and side handlers read kept as well; every session key is the made-up one. Captures: operatorwalkglass.har (#), repairestimate.autovistagroup.com.har (r #) and NEWHAR.har (n #).",
+  "inputs": [
+    {
+      "name": "c1_bonnet_part_typed_bss",
+      "dialog": "comp.php",
+      "capture": "#745",
+      "button": "BSS",
+      "change": {
+        "price": "600.00",
+        "hours": "1.50",
+        "overlapHours": "0.20",
+        "reason": "Seized bolts"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 36,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "600.00",
+        "hours": "1.50",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "841.50",
+        "paintHours": "3.00",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "c1_bonnet_part_typed_bss.post.txt"
+    },
+    {
+      "name": "c1_bonnet_part_typed_bsl",
+      "dialog": "comp.php",
+      "capture": "#745",
+      "button": "BSL",
+      "change": {
+        "hours": "1.50",
+        "reason": "Seized bolts"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 36,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.50",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "841.50",
+        "paintHours": "3.00",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "c1_bonnet_part_typed_bsl.post.txt"
+    },
+    {
+      "name": "c1_bonnet_paint_typed",
+      "dialog": "comp.php",
+      "capture": "#745",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "price": "900.00",
+          "hours": "3.50",
+          "reason": "Extra masking\nfor trim"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 36,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.00",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "900.00",
+        "paintHours": "3.50",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "c1_bonnet_paint_typed.post.txt"
+    },
+    {
+      "name": "c1_bonnet_paint_only_typed",
+      "dialog": "comp.php",
+      "capture": "#745",
+      "button": "BLL",
+      "change": {
+        "paint": {
+          "hours": "3.50",
+          "reason": "Extra masking"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 36,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.00",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "841.50",
+        "paintHours": "3.50",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "c1_bonnet_paint_only_typed.post.txt"
+    },
+    {
+      "name": "c1_bonnet_verf",
+      "dialog": "comp.php",
+      "capture": "#745",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "coats": "3",
+          "procedure": "31"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 39,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.00",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "3",
+        "paintLevel": "1",
+        "paintPrice": "1048.15",
+        "paintHours": "3.60",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "c1_bonnet_verf.post.txt"
+    },
+    {
+      "name": "c1_bonnet_meth_klarlack",
+      "dialog": "comp.php",
+      "capture": "#745",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "coats": "3",
+          "procedure": "31",
+          "method": "61",
+          "colouredClear": true
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 39,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.00",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "3",
+        "paintLevel": "1",
+        "paintPrice": "1254.80",
+        "paintHours": "4.20",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "c1_bonnet_meth_klarlack.post.txt"
+    },
+    {
+      "name": "c1_bonnet_meth_only",
+      "dialog": "comp.php",
+      "capture": "#745",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "coats": "3",
+          "method": "51"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 39,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.00",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "3",
+        "paintLevel": "1",
+        "paintPrice": "1254.80",
+        "paintHours": "4.20",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "c1_bonnet_meth_only.post.txt"
+    },
+    {
+      "name": "c1_bonnet_scratch",
+      "dialog": "comp.php",
+      "capture": "#745",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "scratchResistant": true
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=477|478",
+      "fields": 37,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1060000_701311050101_2G_477_478_|64",
+        "partCode": "1060000",
+        "description": "Bonnet",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD|NL",
+        "price": "637.70",
+        "hours": "1.00",
+        "partNumber": "41002459937",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "841.50",
+        "paintHours": "3.00",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "477|478"
+      },
+      "page": "bonnet_paint_choices.dialog.html",
+      "post": "c1_bonnet_scratch.post.txt"
+    },
+    {
+      "name": "c1_door_area",
+      "dialog": "comp.php",
+      "capture": "#894",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "area": "89"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=568|569",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 140 lines; both captured ones have 90."
+      ],
+      "summary": {
+        "position": "C2020001_701311050101_2G_568_569_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "568.86",
+        "hours": "3.50",
+        "partNumber": "41007465527",
+        "trade": "C",
+        "area": "89",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "168.00",
+        "paintHours": "0.80",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "568|569"
+      },
+      "page": "door_shell.dialog.html",
+      "post": "c1_door_area.post.txt"
+    },
+    {
+      "name": "c1_bumper_area_level",
+      "dialog": "comp.php",
+      "capture": "#552",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "area": "114",
+          "level": "2"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1|7",
+      "fields": 36,
+      "problems": [],
+      "notes": [
+        "The part record has 165 lines; both captured ones have 90."
+      ],
+      "summary": {
+        "position": "C1010800_701311050101_2G_1_7_|64",
+        "partCode": "1010800",
+        "description": "Front Bumper Lining",
+        "operation": "ER",
+        "offered": "ER|AE|-|ET|I|IT|P|AN|E|Z|KM|KS",
+        "price": "692.52",
+        "hours": "2.30",
+        "partNumber": "51117484780",
+        "trade": "C",
+        "area": "114",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "243.10",
+        "paintHours": "1.00",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "1|7"
+      },
+      "page": "front_bumper.dialog.html",
+      "post": "c1_bumper_area_level.post.txt"
+    },
+    {
+      "name": "c1_bumper_level",
+      "dialog": "comp.php",
+      "capture": "#552",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "level": "N"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1|7",
+      "fields": 36,
+      "problems": [],
+      "notes": [
+        "The part record has 165 lines; both captured ones have 90."
+      ],
+      "summary": {
+        "position": "C1010800_701311050101_2G_1_7_|64",
+        "partCode": "1010800",
+        "description": "Front Bumper Lining",
+        "operation": "ER",
+        "offered": "ER|AE|-|ET|I|IT|P|AN|E|Z|KM|KS",
+        "price": "692.52",
+        "hours": "2.30",
+        "partNumber": "51117484780",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "N",
+        "paintPrice": "393.20",
+        "paintHours": "1.30",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "1|7"
+      },
+      "page": "front_bumper.dialog.html",
+      "post": "c1_bumper_level.post.txt"
+    },
+    {
+      "name": "c1_bumper_coats_level",
+      "dialog": "comp.php",
+      "capture": "#552",
+      "button": "BSL",
+      "change": {
+        "paint": {
+          "coats": "3",
+          "level": "G"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=1|7",
+      "fields": 39,
+      "problems": [],
+      "notes": [
+        "The part record has 165 lines; both captured ones have 90."
+      ],
+      "summary": {
+        "position": "C1010800_701311050101_2G_1_7_|64",
+        "partCode": "1010800",
+        "description": "Front Bumper Lining",
+        "operation": "ER",
+        "offered": "ER|AE|-|ET|I|IT|P|AN|E|Z|KM|KS",
+        "price": "692.52",
+        "hours": "2.30",
+        "partNumber": "51117484780",
+        "trade": "C",
+        "area": "64",
+        "paintType": "3",
+        "paintLevel": "G",
+        "paintPrice": "497.90",
+        "paintHours": "2.30",
+        "side": " ",
+        "sidesOffered": " ",
+        "rowPair": "1|7"
+      },
+      "page": "front_bumper.dialog.html",
+      "post": "c1_bumper_coats_level.post.txt"
+    },
+    {
+      "name": "c2_glass_craft_etnr_wdesc",
+      "dialog": "part.php",
+      "capture": "#643",
+      "button": "BS",
+      "change": {
+        "trade": "M",
+        "partNumber": "51337397199",
+        "labourDescription": "Refit seal"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=590|592",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C2023241_701311050101_2G_590_592_|64",
+        "partCode": "2023241",
+        "description": "Front Door Glass (Tinted)",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|I|AD|P|AN|E|Z",
+        "price": "147.35",
+        "hours": "0.90",
+        "partNumber": "51337397129",
+        "trade": "M",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "door_glass_left_hours.dialog.html",
+      "post": "c2_glass_craft_etnr_wdesc.post.txt"
+    },
+    {
+      "name": "c2_glass_full",
+      "dialog": "part.php",
+      "capture": "#643",
+      "button": "BS",
+      "change": {
+        "hours": "0.70",
+        "overlapFull": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=590|592",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C2023241_701311050101_2G_590_592_|64",
+        "partCode": "2023241",
+        "description": "Front Door Glass (Tinted)",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|I|AD|P|AN|E|Z",
+        "price": "147.35",
+        "hours": "0.70",
+        "partNumber": "51337397129",
+        "trade": "C",
+        "side": "L",
+        "sidesOffered": "L|R"
+      },
+      "page": "door_glass_left_hours.dialog.html",
+      "post": "c2_glass_full.post.txt"
+    },
+    {
+      "name": "c2_glass_right",
+      "dialog": "part.php",
+      "capture": "#643",
+      "button": "BS",
+      "change": {
+        "place": "R"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=590|592",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C2023241_701311050101_2G_590_592_|64",
+        "partCode": "2023241",
+        "description": "Front Door Glass (Tinted)",
+        "special": false,
+        "operation": "ER",
+        "offered": "ER|AE|I|AD|P|AN|E|Z",
+        "price": "147.35",
+        "hours": "0.90",
+        "partNumber": "51337397130",
+        "trade": "C",
+        "side": "R",
+        "sidesOffered": "L|R"
+      },
+      "page": "door_glass_left_hours.dialog.html",
+      "post": "c2_glass_right.post.txt"
+    },
+    {
+      "name": "c2_door_right_comp",
+      "dialog": "comp.php",
+      "capture": "#894",
+      "button": "BSS",
+      "change": {
+        "place": "R"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=568|569",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 140 lines; both captured ones have 90."
+      ],
+      "summary": {
+        "position": "C2020001_701311050101_2G_568_569_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "ER",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "568.86",
+        "hours": "3.50",
+        "partNumber": "41007465528",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "437.30",
+        "paintHours": "1.80",
+        "side": "R",
+        "sidesOffered": "L|R",
+        "rowPair": "568|569"
+      },
+      "page": "door_shell.dialog.html",
+      "post": "c2_door_right_comp.post.txt"
+    },
+    {
+      "name": "c2_yard_descr",
+      "dialog": "part.php",
+      "capture": "#1109",
+      "button": "BS",
+      "change": {
+        "description": "Storage charge",
+        "price": "45.00"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AC0000083",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "AC0000083|64",
+        "partCode": "83",
+        "description": "Storage charge",
+        "special": true,
+        "operation": "ZK",
+        "offered": "ER|ET|I|IT|AD|AE|P|ZK|AN|E|V|W|Z|H",
+        "price": "45.00",
+        "hours": "1.00",
+        "partNumber": "",
+        "trade": "N",
+        "side": "",
+        "sidesOffered": " |L|R|V|H|VL|VR|HL|HR"
+      },
+      "page": "yard_charge.dialog.html",
+      "post": "c2_yard_descr.post.txt"
+    },
+    {
+      "name": "c2_bulb_fremd",
+      "dialog": "part.php",
+      "capture": "#1257",
+      "button": "BS",
+      "change": {
+        "outsideWork": true,
+        "price": "20.00"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AB0000000",
+      "fields": 24,
+      "problems": [],
+      "notes": [
+        "The operation was changed from ER to ZK; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "AB0000000|64",
+        "partCode": "0",
+        "description": "Bulbs 6V 55W",
+        "special": true,
+        "operation": "ZK",
+        "offered": "ER|ET|I|IT|AD|AE|P|ZK|AN|E|V|W|Z|H",
+        "price": "20.00",
+        "hours": "0",
+        "partNumber": "",
+        "trade": "N",
+        "side": "",
+        "sidesOffered": " |L|R|V|H|VL|VR|HL|HR"
+      },
+      "page": "bulb_price.dialog.html",
+      "post": "c2_bulb_fremd.post.txt"
+    },
+    {
+      "name": "c2_bulb_side_v",
+      "dialog": "part.php",
+      "capture": "#1257",
+      "button": "BS",
+      "change": {
+        "place": "VL",
+        "price": "20.00"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AB0000000",
+      "fields": 25,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "AB0000000|64",
+        "partCode": "0",
+        "description": "Bulbs 6V 55W",
+        "special": true,
+        "operation": "ER",
+        "offered": "ER|ET|I|IT|AD|AE|P|ZK|AN|E|V|W|Z|H",
+        "price": "20.00",
+        "hours": "0",
+        "partNumber": "",
+        "trade": "N",
+        "side": "VL",
+        "sidesOffered": " |L|R|V|H|VL|VR|HL|HR"
+      },
+      "page": "bulb_price.dialog.html",
+      "post": "c2_bulb_side_v.post.txt"
+    },
+    {
+      "name": "c4_cleaner_renew_served",
+      "dialog": "part.php",
+      "capture": "n #689, window n #731",
+      "button": "BS",
+      "change": {
+        "operation": "AN",
+        "oldForNew": {
+          "window": "cleaner_renew_oldfrnew.html"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=2981|2982",
+      "fields": 22,
+      "problems": [],
+      "notes": [
+        "Renew goes through the old-for-new window, answered with the deductions given.",
+        "The operation was changed from ER to AN; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C2010040_701300250405_2G_2981_2982_|64",
+        "partCode": "2010040",
+        "description": "Roof Panel Cleaner",
+        "special": false,
+        "operation": "AN",
+        "offered": "ER|P|AN",
+        "price": "11.44",
+        "hours": "0.00",
+        "partNumber": "83192211217",
+        "trade": "C",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "cleaner_renew.dialog.html",
+      "post": "c4_cleaner_renew_served.post.txt"
+    },
+    {
+      "name": "c4_cleaner_renew_percent",
+      "dialog": "part.php",
+      "capture": "n #689, window n #731",
+      "button": "BS",
+      "change": {
+        "operation": "AN",
+        "oldForNew": {
+          "window": "cleaner_renew_oldfrnew.html",
+          "priceDeduction": "10.00",
+          "priceKind": "%",
+          "hoursDeduction": "20.00",
+          "hoursKind": "%"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=2981|2982",
+      "fields": 22,
+      "problems": [],
+      "notes": [
+        "Renew goes through the old-for-new window, answered with the deductions given.",
+        "The operation was changed from ER to AN; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C2010040_701300250405_2G_2981_2982_|64",
+        "partCode": "2010040",
+        "description": "Roof Panel Cleaner",
+        "special": false,
+        "operation": "AN",
+        "offered": "ER|P|AN",
+        "price": "10.30",
+        "hours": "0.00",
+        "partNumber": "83192211217",
+        "trade": "C",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "cleaner_renew.dialog.html",
+      "post": "c4_cleaner_renew_percent.post.txt"
+    },
+    {
+      "name": "c4_cleaner_renew_amount",
+      "dialog": "part.php",
+      "capture": "n #689, window n #731",
+      "button": "BS",
+      "change": {
+        "operation": "AN",
+        "oldForNew": {
+          "window": "cleaner_renew_oldfrnew.html",
+          "priceDeduction": "5.00",
+          "priceKind": "*",
+          "hoursDeduction": "0.20",
+          "hoursKind": "*"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=2981|2982",
+      "fields": 22,
+      "problems": [
+        "The deductions leave a negative price or hours."
+      ],
+      "notes": [
+        "Renew goes through the old-for-new window, answered with the deductions given.",
+        "The operation was changed from ER to AN; the gross figures and the record are posted as served."
+      ],
+      "summary": {
+        "position": "C2010040_701300250405_2G_2981_2982_|64",
+        "partCode": "2010040",
+        "description": "Roof Panel Cleaner",
+        "special": false,
+        "operation": "AN",
+        "offered": "ER|P|AN",
+        "price": "6.44",
+        "hours": "-0.20",
+        "partNumber": "83192211217",
+        "trade": "C",
+        "side": " ",
+        "sidesOffered": " "
+      },
+      "page": "cleaner_renew.dialog.html",
+      "post": "c4_cleaner_renew_amount.post.txt"
+    },
+    {
+      "name": "c4_door_renew_served",
+      "dialog": "comp.php",
+      "capture": "#894, window #916",
+      "button": "BSS",
+      "change": {
+        "operation": "AN",
+        "oldForNew": {
+          "window": "door_shell_oldfrnew.html"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=568|569",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 140 lines; both captured ones have 90.",
+        "The operation was changed from ER to AN; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Renew goes through the old-for-new window, answered with the deductions given."
+      ],
+      "summary": {
+        "position": "C2020001_701311050101_2G_568_569_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "AN",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "568.86",
+        "hours": "3.50",
+        "partNumber": "41007465527",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "437.30",
+        "paintHours": "1.80",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "568|569"
+      },
+      "page": "door_shell.dialog.html",
+      "post": "c4_door_renew_served.post.txt"
+    },
+    {
+      "name": "c4_door_renew_percent",
+      "dialog": "comp.php",
+      "capture": "#894, window #916, post #929",
+      "button": "BSS",
+      "change": {
+        "operation": "AN",
+        "oldForNew": {
+          "window": "door_shell_oldfrnew.html",
+          "priceDeduction": "10.00",
+          "priceKind": "%",
+          "hoursDeduction": "10.00",
+          "hoursKind": "%"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=568|569",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 140 lines; both captured ones have 90.",
+        "The operation was changed from ER to AN; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Renew goes through the old-for-new window, answered with the deductions given."
+      ],
+      "summary": {
+        "position": "C2020001_701311050101_2G_568_569_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "AN",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "511.97",
+        "hours": "3.15",
+        "partNumber": "41007465527",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "437.30",
+        "paintHours": "1.80",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "568|569"
+      },
+      "page": "door_shell.dialog.html",
+      "post": "c4_door_renew_percent.post.txt"
+    },
+    {
+      "name": "c4_door_renew_amount_paint",
+      "dialog": "comp.php",
+      "capture": "#894, window #916",
+      "button": "BSL",
+      "change": {
+        "operation": "AN",
+        "oldForNew": {
+          "window": "door_shell_oldfrnew.html",
+          "priceDeduction": "50.00",
+          "priceKind": "*",
+          "hoursDeduction": "0.50",
+          "hoursKind": "*",
+          "paintDeduction": "20.00"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=568|569",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 140 lines; both captured ones have 90.",
+        "The operation was changed from ER to AN; the record and the gross figures are posted as served.",
+        "RemarkTxtTime is served as \"Time includes adjustment\" and set by the script to \"\".",
+        "Renew goes through the old-for-new window, answered with the deductions given."
+      ],
+      "summary": {
+        "position": "C2020001_701311050101_2G_568_569_|64",
+        "partCode": "2020001",
+        "description": "Front Door Shell",
+        "operation": "AN",
+        "offered": "ER|AE|E|HO|-|ET|I|IT|AD|P|AN|Z|DD",
+        "price": "518.86",
+        "hours": "3.00",
+        "partNumber": "41007465527",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "349.84",
+        "paintHours": "1.44",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "568|569"
+      },
+      "page": "door_shell.dialog.html",
+      "post": "c4_door_renew_amount_paint.post.txt"
+    },
+    {
+      "name": "c5_skin_both_first",
+      "dialog": "comp.php",
+      "capture": "b #36, post b #55",
+      "button": "BSL",
+      "change": {
+        "both": true
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=254|255",
+      "fields": 38,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90."
+      ],
+      "summary": {
+        "position": "C2020811_702800060101_2G_254_255_|64",
+        "partCode": "2020811",
+        "description": "Front Door Skin",
+        "operation": "ER",
+        "offered": "ER|AE|-|ET|I|IT|AD|P|AN|E|Z|DD|HO",
+        "price": "427.59",
+        "hours": "4.90",
+        "partNumber": "67151TV0305ZZ",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "354.80",
+        "paintHours": "1.60",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "254|255"
+      },
+      "page": "skin_left.dialog.html",
+      "post": "c5_skin_both_first.post.txt"
+    },
+    {
+      "name": "c5_skin_both_second",
+      "dialog": "comp.php",
+      "capture": "b #60, post b #96",
+      "button": "BSL",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=2222|ER|2223|AE|2224",
+      "fields": 37,
+      "problems": [],
+      "notes": [
+        "The part record has 115 lines; both captured ones have 90.",
+        "Price and time by operation do not match the record's gross figures (427.59|427.59|4.90|0.00)."
+      ],
+      "summary": {
+        "position": "C2020812_702800060814_2G_2222_0_|64",
+        "partCode": "2020811",
+        "description": "Front Door Skin",
+        "operation": "ER",
+        "offered": "ER|AE|-|ET|I|IT|AD|P|AN|E|Z|DD|HO",
+        "price": "427.59",
+        "hours": "4.90",
+        "partNumber": "67111TV0305ZZ",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "354.80",
+        "paintHours": "1.60",
+        "side": "R",
+        "sidesOffered": "L|R",
+        "rowPair": "2222|0"
+      },
+      "page": "skin_right_next.dialog.html",
+      "post": "c5_skin_both_second.post.txt"
+    },
+    {
+      "name": "c6_wing_zero_as_typed",
+      "dialog": "comp.php",
+      "capture": "m #686, post m #707",
+      "button": "BSL",
+      "change": {
+        "hours": "0",
+        "paint": {
+          "hours": "0"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=827|828",
+      "fields": 37,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1040001_702810400202_2G_827_828_|64",
+        "partCode": "1040001",
+        "description": "Front Wing",
+        "operation": "ER",
+        "offered": "ER|AE|-|ET|I|IT|AD|P|AN|E|Z|DD|HO",
+        "price": "277.31",
+        "hours": "0",
+        "partNumber": "60260TV0E00ZZ",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "136.10",
+        "paintHours": "0",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "827|828"
+      },
+      "page": "wing_zero.dialog.html",
+      "post": "c6_wing_zero_as_typed.post.txt"
+    },
+    {
+      "name": "c6_wing_zero_automation",
+      "dialog": "comp.php",
+      "capture": "m #686",
+      "button": "BSL",
+      "change": {
+        "hours": "0.00",
+        "paint": {
+          "hours": "0.00"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=C&mcode=827|828",
+      "fields": 37,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "C1040001_702810400202_2G_827_828_|64",
+        "partCode": "1040001",
+        "description": "Front Wing",
+        "operation": "ER",
+        "offered": "ER|AE|-|ET|I|IT|AD|P|AN|E|Z|DD|HO",
+        "price": "277.31",
+        "hours": "0.00",
+        "partNumber": "60260TV0E00ZZ",
+        "trade": "C",
+        "area": "64",
+        "paintType": "2",
+        "paintLevel": "1",
+        "paintPrice": "136.10",
+        "paintHours": "0.00",
+        "side": "L",
+        "sidesOffered": "L|R",
+        "rowPair": "827|828"
+      },
+      "page": "wing_zero.dialog.html",
+      "post": "c6_wing_zero_automation.post.txt"
+    },
+    {
+      "name": "c7_lack_a_served",
+      "dialog": "lack.php",
+      "capture": "#1310",
+      "button": "BL",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AL0B8005",
+      "fields": 12,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Front Bumper Reinforcement",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "77.20",
+        "paintHours": "0.40",
+        "side": ""
+      },
+      "page": "lack_a.dialog.html",
+      "post": "c7_lack_a_served.post.txt"
+    },
+    {
+      "name": "c7_lack_a_coats3",
+      "dialog": "lack.php",
+      "capture": "#1310",
+      "button": "BL",
+      "change": {
+        "paint": {
+          "coats": "3"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AL0B8005",
+      "fields": 15,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Front Bumper Reinforcement",
+        "paintType": "3",
+        "paintLevel": "2",
+        "paintPrice": "117.70",
+        "paintHours": "0.60",
+        "side": ""
+      },
+      "page": "lack_a.dialog.html",
+      "post": "c7_lack_a_coats3.post.txt"
+    },
+    {
+      "name": "c7_lack_a_surcharge",
+      "dialog": "lack.php",
+      "capture": "#1310",
+      "button": "BL",
+      "change": {
+        "paint": {
+          "surcharge": true
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AL0B8005",
+      "fields": 13,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Front Bumper Reinforcement",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "77.20",
+        "paintHours": "0.40",
+        "side": ""
+      },
+      "page": "lack_a.dialog.html",
+      "post": "c7_lack_a_surcharge.post.txt"
+    },
+    {
+      "name": "c7_lack_a_typed",
+      "dialog": "lack.php",
+      "capture": "#1310",
+      "button": "BL",
+      "change": {
+        "paint": {
+          "price": "90.00",
+          "hours": "0.50",
+          "reason": "Blend into door"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AL0B8005",
+      "fields": 12,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Front Bumper Reinforcement",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "90.00",
+        "paintHours": "0.50",
+        "side": ""
+      },
+      "page": "lack_a.dialog.html",
+      "post": "c7_lack_a_typed.post.txt"
+    },
+    {
+      "name": "c7_lack_a_left",
+      "dialog": "lack.php",
+      "capture": "#1310",
+      "button": "BL",
+      "change": {
+        "place": "L"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AL0B8005",
+      "fields": 13,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Front Bumper Reinforcement",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "77.20",
+        "paintHours": "0.40",
+        "side": "L"
+      },
+      "page": "lack_a.dialog.html",
+      "post": "c7_lack_a_left.post.txt"
+    },
+    {
+      "name": "c7_lack_l_served",
+      "dialog": "lack.php",
+      "capture": "#1488",
+      "button": "BL",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=L&mcode=Lxx4200.480",
+      "fields": 12,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Side of Vehicle",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "685.40",
+        "paintHours": "3.90",
+        "side": ""
+      },
+      "page": "lack_l.dialog.html",
+      "post": "c7_lack_l_served.post.txt"
+    },
+    {
+      "name": "c7_lack_l_level3",
+      "dialog": "lack.php",
+      "capture": "#1488",
+      "button": "BL",
+      "change": {
+        "paint": {
+          "level": "3"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=L&mcode=Lxx4200.480",
+      "fields": 12,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Side of Vehicle",
+        "paintType": "2",
+        "paintLevel": "3",
+        "paintPrice": "843.20",
+        "paintHours": "7.90",
+        "side": ""
+      },
+      "page": "lack_l.dialog.html",
+      "post": "c7_lack_l_level3.post.txt"
+    },
+    {
+      "name": "c7_lack_l_coats3",
+      "dialog": "lack.php",
+      "capture": "#1488",
+      "button": "BL",
+      "change": {
+        "paint": {
+          "coats": "3"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=L&mcode=Lxx4200.480",
+      "fields": 15,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Side of Vehicle",
+        "paintType": "3",
+        "paintLevel": "2",
+        "paintPrice": "1045.05",
+        "paintHours": "5.75",
+        "side": ""
+      },
+      "page": "lack_l.dialog.html",
+      "post": "c7_lack_l_coats3.post.txt"
+    },
+    {
+      "name": "c7_lack_l_surcharge",
+      "dialog": "lack.php",
+      "capture": "#1488",
+      "button": "BL",
+      "change": {
+        "paint": {
+          "surcharge": true
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=L&mcode=Lxx4200.480",
+      "fields": 13,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Side of Vehicle",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "685.40",
+        "paintHours": "3.90",
+        "side": ""
+      },
+      "page": "lack_l.dialog.html",
+      "post": "c7_lack_l_surcharge.post.txt"
+    },
+    {
+      "name": "c7_lack_l_typed",
+      "dialog": "lack.php",
+      "capture": "#1488",
+      "button": "BL",
+      "change": {
+        "paint": {
+          "price": "90.00",
+          "hours": "0.50",
+          "reason": "Blend into door"
+        }
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=L&mcode=Lxx4200.480",
+      "fields": 12,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Side of Vehicle",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "90.00",
+        "paintHours": "0.50",
+        "side": ""
+      },
+      "page": "lack_l.dialog.html",
+      "post": "c7_lack_l_typed.post.txt"
+    },
+    {
+      "name": "c7_lack_l_left",
+      "dialog": "lack.php",
+      "capture": "#1488",
+      "button": "BL",
+      "change": {
+        "place": "L"
+      },
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=L&mcode=Lxx4200.480",
+      "fields": 13,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "Lxx|25|1",
+        "description": "Side of Vehicle",
+        "paintType": "2",
+        "paintLevel": "2",
+        "paintPrice": "685.40",
+        "paintHours": "3.90",
+        "side": "L"
+      },
+      "page": "lack_l.dialog.html",
+      "post": "c7_lack_l_left.post.txt"
+    },
+    {
+      "name": "c8_yard_served",
+      "dialog": "part.php",
+      "capture": "#1109, post #1127",
+      "button": "BS",
+      "change": {},
+      "action": "compproc.php?ksid=Q0TESTKEY000000000000000000001&cml=A&mcode=AC0000083",
+      "fields": 23,
+      "problems": [],
+      "notes": [],
+      "summary": {
+        "position": "AC0000083|64",
+        "partCode": "83",
+        "description": ".Yard Charge",
+        "special": true,
+        "operation": "ZK",
+        "offered": "ER|ET|I|IT|AD|AE|P|ZK|AN|E|V|W|Z|H",
+        "price": "0",
+        "hours": "1.00",
+        "partNumber": "",
+        "trade": "N",
+        "side": "",
+        "sidesOffered": " |L|R|V|H|VL|VR|HL|HR"
+      },
+      "page": "yard_charge.dialog.html",
+      "post": "c8_yard_served.post.txt"
+    }
+  ],
+  "panelNote": "The quick repair panel, judged on 19 November 2026: rpvwpart.php and rpvwpaint.php from glasss2missing.har (#295, #296) run offline in headless Chromium (scratch-2026-11-19/miss/panel.mjs), each given the item list.php's createRepairViewItem builds from the captured list (#373) and paint list (#412), a button pressed, and the commands its AcoCommand gave recorded. p_door_skin_both_ae is #536 and #537 byte for byte.",
+  "panel": [
+    {
+      "name": "p_door_skin_both_ae",
+      "heads": [
+        "171",
+        "174"
+      ],
+      "operation": "AE",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=171|173|AE||III|80||&nofresh3=1&addpart2g",
+        "partadd=174|176|AE||III|80||&actFrame3=1&addpart2g"
+      ]
+    },
+    {
+      "name": "p_door_skin_left_ae",
+      "heads": [
+        "171"
+      ],
+      "operation": "AE",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=171|173|AE||III|80||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_door_skin_left_er",
+      "heads": [
+        "171"
+      ],
+      "operation": "ER",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=171|172|ER||I|80||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_door_skin_both_er",
+      "heads": [
+        "171",
+        "174"
+      ],
+      "operation": "ER",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=171|172|ER||I|80||&nofresh3=1&addpart2g",
+        "partadd=174|175|ER||I|80||&actFrame3=1&addpart2g"
+      ]
+    },
+    {
+      "name": "p_door_skin_left_repair",
+      "heads": [
+        "171"
+      ],
+      "operation": "I ",
+      "hours": "1.5",
+      "zone": null,
+      "commands": [
+        "partadd=171|172|I |1.5|III|80||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_door_skin_left_ae_zone88",
+      "heads": [
+        "171"
+      ],
+      "operation": "AE",
+      "hours": null,
+      "zone": "88",
+      "commands": [
+        "partadd=171|173|AE||III|88||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_door_skin_left_er_zone88",
+      "heads": [
+        "171"
+      ],
+      "operation": "ER",
+      "hours": null,
+      "zone": "88",
+      "commands": [
+        "partadd=171|172|ER||II|88||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_bumper_cover_er",
+      "heads": [
+        "13"
+      ],
+      "operation": "ER",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=13|14|ER||K1R|22||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_bumper_cover_ae",
+      "heads": [
+        "13"
+      ],
+      "operation": "AE",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=13|15|AE||K2|22||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_bumper_cover_repair",
+      "heads": [
+        "13"
+      ],
+      "operation": "I ",
+      "hours": "2.0",
+      "zone": null,
+      "commands": [
+        "partadd=13|14|I |2.0|K2|22||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_reinforcement_er",
+      "heads": [
+        "19"
+      ],
+      "operation": "ER",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=19|20|ER||II|||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_reinforcement_ae",
+      "heads": [
+        "19"
+      ],
+      "operation": "AE",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=19|21|AE|||||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_reinforcement_repair",
+      "heads": [
+        "19"
+      ],
+      "operation": "I ",
+      "hours": "0.5",
+      "zone": null,
+      "commands": [
+        "partadd=19|20|I |0.5|II|||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_jet_flap_both_er",
+      "heads": [
+        "22",
+        "26"
+      ],
+      "operation": "ER",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=22|24|ER|||||&nofresh3=1&addpart2g",
+        "partadd=26|28|ER|||||&actFrame3=1&addpart2g"
+      ]
+    },
+    {
+      "name": "p_bracket_both_repair",
+      "heads": [
+        "30",
+        "33"
+      ],
+      "operation": "I ",
+      "hours": "1.0",
+      "zone": null,
+      "commands": [
+        "partadd=30|31|I |1.0||||&nofresh3=1&addpart2g",
+        "partadd=33|34|I |1.0||||&actFrame3=1&addpart2g"
+      ]
+    },
+    {
+      "name": "p_plate_carrier_ae",
+      "heads": [
+        "16"
+      ],
+      "operation": "AE",
+      "hours": null,
+      "zone": null,
+      "commands": [
+        "partadd=16|18|AE|||||&addpart2g"
+      ]
+    },
+    {
+      "name": "p_skin_ae_over_er",
+      "heads": [
+        "171"
+      ],
+      "operation": "AE",
+      "hours": null,
+      "zone": null,
+      "estimate": [
+        {
+          "id": "C1.1.C2020811.1869",
+          "code": "2020811",
+          "operation": "ER"
+        }
+      ],
+      "commands": [
+        "partadd=171|173|AE||III|80||&deletepartid=C1.1.C2020811.1869&addpart2g"
+      ]
+    },
+    {
+      "name": "p_skin_er_over_ae_and_paint",
+      "heads": [
+        "171"
+      ],
+      "operation": "ER",
+      "hours": null,
+      "zone": null,
+      "estimate": [
+        {
+          "id": "C1.1.C2020811.1869",
+          "code": "2020811",
+          "operation": "AE"
+        },
+        {
+          "id": "L1.2.Lxx2010.Lxx2010",
+          "code": "2020811",
+          "operation": "ER"
+        }
+      ],
+      "commands": [
+        "partadd=171|172|ER||I|80||&deletepartid=C1.1.C2020811.1869&addpart2g"
+      ]
+    },
+    {
+      "name": "p_skin_repair_over_er_and_ae",
+      "heads": [
+        "171"
+      ],
+      "operation": "I ",
+      "hours": "2.0",
+      "zone": null,
+      "estimate": [
+        {
+          "id": "C1.1.C2020811.1869",
+          "code": "2020811",
+          "operation": "AE"
+        },
+        {
+          "id": "C1.1.C2020811.1871",
+          "code": "2020811",
+          "operation": "ER"
+        }
+      ],
+      "commands": [
+        "partadd=171|172|I |2.0|III|80||&deletepartid=C1.1.C2020811.1871&addpart2g"
+      ]
+    },
+    {
+      "name": "p_skin_both_ae_over_left_er",
+      "heads": [
+        "171",
+        "174"
+      ],
+      "operation": "AE",
+      "hours": null,
+      "zone": null,
+      "estimate": [
+        {
+          "id": "C1.1.C2020811.1869",
+          "code": "2020811",
+          "operation": "ER"
+        }
+      ],
+      "commands": [
+        "partadd=171|173|AE||III|80||&nofresh3=1&deletepartid=C1.1.C2020811.1869&addpart2g",
+        "partadd=174|176|AE||III|80||&actFrame3=1&addpart2g"
+      ]
+    }
+  ]
+}

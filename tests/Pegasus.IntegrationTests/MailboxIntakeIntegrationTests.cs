@@ -875,6 +875,7 @@ public sealed class MailboxIntakeIntegrationTests
                         provider.GetRequiredService<IIntakeQuarantineArtifactStore>(),
                         provider.GetRequiredService<ReceiveIntake>(),
                         provider.GetRequiredService<IRetainedMailboxMessageStore>(),
+                        provider.GetRequiredService<IOwnReplyDropLog>(),
                         provider.GetRequiredService<TimeProvider>(),
                         TestMailboxContentLength));
                 });

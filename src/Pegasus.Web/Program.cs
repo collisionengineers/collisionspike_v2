@@ -28,6 +28,7 @@ using Pegasus.Core.Operations;
 using Pegasus.Web.Mcp;
 using Pegasus.Web.PrincipalApi;
 using Pegasus.Web.PhotoCapture;
+using Pegasus.Web.WhatsApp;
 using Pegasus.Web;
 using Azure.Core;
 using Azure.Identity;
@@ -48,6 +49,10 @@ const string AuthenticationRoutingScheme = "Pegasus";
 const string StaffSignInRateLimitPolicy = "StaffSignIn";
 const string GlassCallbackRateLimitPolicy = "GlassCallback";
 const int GlassCallbackRequestsPerClientPerMinute = 30;
+// The Glass's helper polls each open editor window every 2 seconds, and
+// an office's Engineers share one public address.
+const string GlassHelpRateLimitPolicy = "GlassHelp";
+const int GlassHelpRequestsPerClientPerMinute = 600;
 const string InitializeDevelopmentArgument = "--initialize-development";
 const string BootstrapProductionAdministratorArgument = "--bootstrap-production-administrator";
 const string BuildDiagnosticsArgument = "--diagnostics-version";
@@ -170,6 +175,23 @@ if (liveGuideValuation && !liveGlass)
 {
     throw new InvalidOperationException("Features:LiveGuideValuation requires Features:LiveGlass.");
 }
+// The Automation's own Glass's login is required wherever Glass's is
+// composed, so a host without it stops at start naming the key rather than
+// at the Automation's first start.
+if (liveGlass)
+{
+    foreach (var key in new[]
+    {
+        "Glass:AutomationAccount:Username",
+        "Glass:AutomationAccount:Password"
+    })
+    {
+        if (string.IsNullOrWhiteSpace(builder.Configuration[key]))
+        {
+            throw new InvalidOperationException($"{key} is required for Features:LiveGlass.");
+        }
+    }
+}
 if (!developmentOfflineProfile && !productionProfile)
 {
     throw new InvalidOperationException(
@@ -204,7 +226,10 @@ if (productionProfile)
         "Glass:EstimatorBaseUri",
         "Glass:CallbackBaseUri",
         "Glass:RepairProfileId",
-        // Experian's endpoints, read on each call. The Glass's,
+        // The Automation's own Glass's login, read on each of its acts.
+        "Glass:AutomationAccount:Username",
+        "Glass:AutomationAccount:Password",
+        // Experian's endpoints, read on each call. The Glass's valuation,
         // Cazana, Brego and Experian logins are the database's.
         "Experian:BaseUri",
         "Experian:TokenUri",
@@ -356,6 +381,10 @@ builder.Services.AddRazorPages()
             "/Integrations/Glass/Callback",
             model => model.EndpointMetadata.Add(
                 new EnableRateLimitingAttribute(GlassCallbackRateLimitPolicy)));
+        options.Conventions.AddPageApplicationModelConvention(
+            "/Integrations/Glass/Help",
+            model => model.EndpointMetadata.Add(
+                new EnableRateLimitingAttribute(GlassHelpRateLimitPolicy)));
         // The Case record's section fragment answers on its own
         // path, `/Cases/{id}/Section`, rather than on the record's own URL, so
         // a fragment response is never mistaken for the page itself. The
@@ -420,8 +449,12 @@ builder.Services.AddRateLimiter(options =>
                 ? "automation_rate_limited"
                 : PrincipalApiSurface.IsSurfacePath(rejectedPath)
                     ? "principal_api_rate_limited"
+                    : Pegasus.Web.WhatsApp.WhatsAppSurface.IsSurfacePath(rejectedPath)
+                    ? "whatsapp_bridge_rate_limited"
                     : rejectedPath.StartsWithSegments("/Integrations/Glass/Callback")
                         ? "glass_callback_rate_limited"
+                    : rejectedPath.StartsWithSegments(Pegasus.Web.Pages.Integrations.Glass.HelpModel.BasePath)
+                        ? "glass_help_rate_limited"
                     : PhotoCaptureSurface.IsPublicPath(rejectedPath)
                         ? "capture_rate_limited"
                     : "authentication_rate_limited";
@@ -441,7 +474,8 @@ builder.Services.AddRateLimiter(options =>
         {
             await CaptureEndpoints.WriteRateLimitedAsync(context.HttpContext);
         }
-        else if (PrincipalApiSurface.IsSurfacePath(rejectedPath))
+        else if (PrincipalApiSurface.IsSurfacePath(rejectedPath)
+            || Pegasus.Web.WhatsApp.WhatsAppSurface.IsSurfacePath(rejectedPath))
         {
             await PrincipalApiSurface.WriteRateLimitedAsync(context.HttpContext);
         }
@@ -479,6 +513,18 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1)
             }));
+    // Its own budget, not the callback's: one window's polls would spend that.
+    options.AddPolicy(
+        GlassHelpRateLimitPolicy,
+        context => RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = GlassHelpRequestsPerClientPerMinute,
+                QueueLimit = 0,
+                Window = TimeSpan.FromMinutes(1)
+            }));
     // The limiter runs before authentication, so a presented key id is a claim
     // and not an identity, and it cannot be the partition: naming another
     // principal's key id would spend that principal's budget with forged
@@ -494,6 +540,19 @@ builder.Services.AddRateLimiter(options =>
             {
                 AutoReplenishment = true,
                 PermitLimit = PrincipalApi.RequestsPerCallerPerMinute,
+                QueueLimit = 0,
+                Window = TimeSpan.FromMinutes(1)
+            }));
+    // The WhatsApp reader's surface: one office PC, 120 calls a minute, partitioned by
+    // calling address for the same reason as the Principal API's.
+    options.AddPolicy(
+        Pegasus.Web.WhatsApp.WhatsAppApi.RateLimitPolicy,
+        context => RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = Pegasus.Web.WhatsApp.WhatsAppApi.RequestsPerCallerPerMinute,
                 QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1)
             }));
@@ -862,7 +921,8 @@ builder.Services.AddPegasusReportRendering();
 if (productionProfile || liveGlass)
 {
     builder.Services.AddGlassRepairEstimates(
-        GlassRepairEstimateOptions.Create(key => builder.Configuration[key]));
+        GlassRepairEstimateOptions.Create(key => builder.Configuration[key]),
+        _ => Pegasus.Infrastructure.Glass.GlassAutomationAccount.Create(key => builder.Configuration[key]));
 }
 else
 {
@@ -986,12 +1046,12 @@ builder.Services.AddScoped<Pegasus.Core.Operations.IAutomationIngressStatusQueri
 // WhatsApp is composed only where the reader's bearer token is configured: the
 // Service health table then carries its row and Administration shows its
 // retention setting.
-var whatsAppBridge = new Pegasus.Web.WhatsApp.WhatsAppBridgeSettings(
-    builder.Configuration[Pegasus.Web.WhatsApp.WhatsAppBridgeSettings.BridgeTokenKey]);
+var whatsAppBridge = Pegasus.Web.WhatsApp.WhatsAppBridgeSettings.From(builder.Configuration);
 builder.Services.AddSingleton(whatsAppBridge);
 if (whatsAppBridge.IsConfigured)
 {
     builder.Services.AddWhatsAppBridgeState();
+    builder.Services.AddPegasusWhatsAppBridge();
 }
 
 builder.Services.AddScoped<Pegasus.Core.Operations.GetServiceHealth>();
@@ -1211,6 +1271,8 @@ if (!app.Environment.IsDevelopment())
 // page: this handler sits inside /Error and the developer exception page, so it
 // catches first in every environment.
 app.UsePrincipalApiFaults();
+// The same for /api/whatsapp, the office PC reader's surface.
+app.UseWhatsAppFaults();
 
 // The whole received-item surface — the list, an item, and its retained source
 // — is present only where intake is composed, and returns 404 everywhere else.
@@ -1290,6 +1352,9 @@ app.UseRateLimiter();
 // fallback policy can send it to sign-in. This is also the surface's absence
 // gate: off, it maps no endpoint, so every path under it is 404.
 app.UsePrincipalApiUnmatchedRoutes();
+// /api/whatsapp answers 404 the same way, and with no token configured that is
+// all it answers: no endpoint is mapped.
+app.UseWhatsAppUnmatchedRoutes();
 if (automationMcpOptions is not null)
 {
     app.Use(async (context, next) =>
@@ -1454,6 +1519,10 @@ if (principalApiEnabled)
 {
     app.MapPegasusPrincipalApi();
 }
+if (whatsAppBridge.IsConfigured)
+{
+    app.MapPegasusWhatsAppBridge();
+}
 if (photoCaptureEnabled)
 {
     app.MapPegasusPhotoCapture();
@@ -1481,7 +1550,9 @@ static bool IsMachineSurface(PathString path) =>
     || path.StartsWithSegments("/diagnostics")
     || AutomationMcp.IsIngressPath(path)
     || PrincipalApiSurface.IsSurfacePath(path)
-    || path.StartsWithSegments("/capture/api");
+    || Pegasus.Web.WhatsApp.WhatsAppSurface.IsSurfacePath(path)
+    || path.StartsWithSegments("/capture/api")
+    || path.StartsWithSegments(Pegasus.Web.Pages.Integrations.Glass.HelpModel.BasePath);
 
 static async Task BootstrapProductionAdministratorAsync(IServiceProvider services)
 {

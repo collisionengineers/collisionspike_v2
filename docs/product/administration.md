@@ -444,9 +444,9 @@ The one view over permanent history and the security log.
 One row per received file: received, source, item (opening the original),
 outcome and reason, what it became, attempts; the head counts Failed files
 and Oldest file waiting. Filters: search, outcome, source, Principal, From
-and To; 50 a page. A row opens the retained original, Open message where it
-came by e-mail, the processing evidence and the actions that apply
-([intake](intake.md)).
+and To (To before From shows "Choose a valid date range."); 50 a page. A
+row opens the retained original, Open message where it came by e-mail, the
+processing evidence and the actions that apply ([intake](intake.md)).
 
 - The actions are **Re-evaluate with current policy**, **Retry OCR** and
   **Retry allocation**, each needing a reason ("Give a reason for this
@@ -601,7 +601,7 @@ One page in every deployment; the behaviour is in
 - Where the Automation client is composed, the **Automation** panel shows
   its state (Enabled or Stopped), the registered client, its client
   identifier and its granted scopes in words (Cases, Received files,
-  Documents, Assessment, Mail, AI jobs, "Sending"), each key as a hover
+  Documents, Assessment, Mail, AI jobs, "Sending", "Glass's"), each key as a hover
   title. Elsewhere the page says "This deployment does not have Automation
   or AI configuration available."
 - **Stop automation** and **Start automation** act on the click; Stop also

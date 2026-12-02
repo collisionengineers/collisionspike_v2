@@ -63,7 +63,12 @@ there every section edits under the lease, the Engineer sections (Damage,
 Valuation, Repair Spec, Decisions, Report) by every enabled staff role. Core
 refuses a save in Held, in a closed state and on an archived Case ("The Case
 cannot be saved in its current state."), and no lease can be claimed on an
-archived Case. An open query is a mark, not a state.
+archived Case. On a closed or archived Case, **Edit Case** and section-head
+**Edit** are absent. On a Held Case, an edit session is for Files (documents,
+tags and **In report**) and scheduled chases only: Case fields, Engineer
+sections, section-head **Edit**, image preparation (Crop, Rotate, order, drag
+and Full page) and the DVLA/MOT lookup are absent or read-only. An open query
+is a mark, not a state.
 
 ## Ribbon and aside
 

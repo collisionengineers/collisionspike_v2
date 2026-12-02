@@ -14,8 +14,9 @@ the Automation client and switch Send to AI on and off.
   same lease, version, operation-key and history guards. Automation adds no
   business rules of its own.
 - The Automation Actor does any casework a member of staff can, sending
-  included, except putting an estimate in use and running a Glass's
-  session. It has no management authority.
+  included, except putting an estimate in use. It runs Glass's sessions of
+  its own under its own scope and helps in a member of staff's open one
+  ([Glass's sessions](#glasss-sessions)). It has no management authority.
 - A member of staff signed in from Pegasus Desktop acts as themselves, with
   their own role, under their own name; what the assistant files stays
   marked AI.
@@ -47,7 +48,7 @@ the Automation client and switch Send to AI on and off.
   estate. It takes POST only; GET and DELETE answer 405. A staff cookie is
   never accepted there or on the content routes.
 - A token needs the Automation audience and at least one scope. The
-  server's metadata lists all seven scopes, so a connector asks for all of
+  server's metadata lists all eight scopes, so a connector asks for all of
   them and the Administrator decides which its grant holds.
 - `tools/list` holds only the tools the token's scopes allow. The list is
   disclosure, not the gate: every call is checked again, and a missing scope
@@ -66,6 +67,7 @@ the Automation client and switch Send to AI on and off.
 | `automation.mail` | Mail | "List, read and search retained mail and the approved mailboxes; correct a message's classification; link, unlink, dismiss and restore messages; open a query on a message." |
 | `automation.jobs` | AI jobs | "List, create, take, progress, complete, fail, release, cancel and confirm AI jobs." |
 | `automation.send` | Sending | "Send a generated report to the Principal; send e-mail: chaser, reply, forward and the Triage reply; send a photo link by e-mail or text." |
+| `automation.glass` | Glass's | "Start, build, save and close Glass's estimates under the Automation's Glass's login; a saved estimate lands as a Draft repair spec." |
 
 The edit lease tools take the scope of the record they hold: Cases for a
 Case, Received files for a Triage Case or a Vehicle images record. The
@@ -127,7 +129,7 @@ and other Case work.
   Desktop", with "Pegasus Desktop will act in Pegasus as you. Everything it
   does is recorded under your name.", the account under "Signed in as", and
   the buttons "Sign in" and "Refuse". There are no scope tick boxes: the
-  token holds all seven scopes.
+  token holds all eight scopes.
 - Both answers are history under the person's name in the area **Pegasus
   Desktop**: "Signed in from Pegasus Desktop" and "Refused sign-in from
   Pegasus Desktop".
@@ -179,11 +181,16 @@ and other Case work.
 ## Casework parity
 
 - Within casework the Automation Actor may do anything a member of staff
-  with the casework right can, through the same Core command, with two
-  exceptions: it never puts an estimate in use (**Use repair spec**), and it
-  never runs a Glass's session, which uses a member of staff's own Glass's
-  account. No tool exposes Glass's credentials; Get valuation uses Pegasus's
-  own valuation account and is not a session.
+  with the casework right can, through the same Core command, with one
+  exception: it never puts an estimate in use (**Use repair spec**). It runs
+  Glass's sessions of its own under the Glass's login the deployment holds for
+  it, which the server signs in with and the Actor never reads; no member of
+  staff's stored login is read for it. It acts in a member of staff's open
+  Glass's session, never saves or closes it and never reads that member of
+  staff's login. Its Glass's sessions have their own scope, so a grant can
+  hold casework without acting in Glass's. No tool exposes Glass's
+  credentials; Get valuation uses Pegasus's own valuation account and is not a
+  session.
 - Every staff casework act has a tool. A tool takes what the staff page
   takes, passes the resolved actor (never actor data from the caller) and
   returns Core's refusal when Core refuses.
@@ -232,6 +239,9 @@ caller, the filters and the order; a malformed, oversize or foreign cursor
 is refused without disclosing anything. A Case's detail pages its
 documents, history (one list) and estimates separately rather than cutting
 silently.
+
+**Answers.** A structured answer fits its tool's own output schema: a value
+there is none of is written as `null`, never left out.
 
 **Writes and leases.**
 
@@ -343,6 +353,291 @@ never send. EVA submission is not part of it.
   changed while the reply was being sent". The staff composer shows the
   same line.
 
+## Glass's sessions
+
+Four tools under `automation.glass` run Glass's estimating, through the
+gateway staff sessions use ([estimates](estimates.md#glasss-estimating-sessions)).
+Only the Automation Actor calls them: a member of staff signed in from
+Pegasus Desktop is refused each with "Your account is not allowed to do
+this." On a host that does not compose Glass's each is refused with "Glass's
+is not available." Each takes the Case and finds the session on it.
+
+**The Automation's own sessions.** A session signs in with the Glass's login
+the deployment holds for the Automation. It names no member of staff, and any
+Automation grant acts in it, because a grant is renewed every fortnight and
+the session outlives it. A session the Automation owns has no lifetime. Staff
+see it on its Case, and any member of staff who can open the Case's assessment
+may close it with a reason.
+
+| Tool | What it does |
+| --- | --- |
+| `pegasus_glass_session_get` | The Automation's own session on a Case, or an Engineer's open session; whether the Glass's login is free or which Case holds it, by staff or by the Automation, naming no member of staff; and, with `read`, what Glass's shows a user. A session left waiting on work nothing runs is settled first. |
+| `pegasus_glass_session_act` | One `action`: `start`, `finish` or `close`. |
+| `pegasus_glass_catalogue_search` | Read-only: the open session's part list and special operations, or with `list` one list a person opens; each row with the value an add takes it by. |
+| `pegasus_glass_position_act` | One `action`: `add`, `change`, `remove` or `preview`. |
+
+- `start` makes a new Glass's estimate for the Case's vehicle, as a first
+  press of **Glass's** does, and opens the estimate in Glass's editor, which
+  stays open between calls. It never reopens a spec already on the Case. While
+  the Automation's own session on the Case still holds the login, `start`
+  continues it. The same operation key names the same session.
+- A Glass's login holds one live session. While the Automation's login is held
+  on another Case, `start` is refused before Glass's is asked, with "The
+  Glass's account is in use by a member of staff on Case {reference}." or "The
+  Glass's account is in use by the Automation's session on Case {reference};
+  finish or close it first." It never ends a member of staff's session.
+- `finish` saves the estimate in Glass's and brings it back through the return
+  staff use. The import runs as the Actor, so the estimate lands as a Draft
+  repair spec that records its Glass's estimate; only staff put it in use. An
+  estimate with no position is not saved: `finish` is refused with "The
+  estimate has no positions; close the session instead." and the session stays
+  open. When the Case moved on or a member of staff holds it, the estimate is
+  held as a staff return is, and a later `finish` lands it. The same finish key
+  answers the session as it stands.
+- `close` ends the session without saving, with a reason of 1 to 2,000
+  characters. Nothing is sent to Glass's and no Case lease is taken. A `finish`
+  or `close` with no Automation session holding the login on the Case is
+  refused with "The Automation has no Glass's session open on this Case." A
+  `close` while the session's work runs is refused, as the staff Close is.
+- `start` and `finish` take the Case version and hold the Case's edit lease for
+  that one command, or use an `editLeaseToken`. `finish`, `close` and
+  `pegasus_glass_position_act` take the session version, and a stale one is
+  refused. The search and the position acts take no Case lease, so a member of
+  staff editing the Case does not stop the Actor's work in Glass's.
+- An act that asks Glass's runs as background work keyed on the session, one
+  at a time, and the call waits for it for up to 45 seconds. A session still
+  working answers as it stands with `working` set, and the Actor reads it
+  again with `pegasus_glass_session_get`.
+
+**Reading an open estimate.** `pegasus_glass_session_get` with `read` asks
+Glass's once, and nothing changes at Glass's. `positions` answers the
+positions the open estimate holds and Glass's running totals, each with
+Glass's own label (such as Parts, Paint material, Body, Paint, Total (£), VAT
+(20.00 %) and Amount due (£)); Glass's lists only the totals the estimate has.
+`position`, with a `positionId` from that list, answers its repair type,
+price, hours, side, part number and, when it has paint, its paint price and
+labour time. `calculation` answers the Summary of Glass's calculation: each
+trade's labour rate, labour time, labour costs and material costs, then Total
+Labour, Total Material, Repair costs excl. VAT, VAT and Repair costs incl.
+VAT. A figure Glass's does not give is absent, never zero. A read Glass's does
+not answer gives its `glass.*` code as `readCode` and nothing read, and
+leaves the session as it was.
+
+**Searching.** `pegasus_glass_catalogue_search` takes `list`: `parts`,
+`special_operations` (the free positions parts, the user defined parts), and
+under Areas > Additional `additional_labour`, `user_defined_paint`,
+`labour_descriptions`, `tyres`, `bulbs`, `special_metal` and
+`special_plastic`; and under Areas > Paint `paint_areas`. Each row answers the
+value an add takes it by, Glass's name, the list's name and the dialog it
+opens (`paint` for a code beginning L or AL, else `part`). A list the
+account's tree does not hold answers no rows and `glass.list.not_offered`.
+With `row` the search answers that row's every answer to its equipment
+question that leads to a part, with the row pair, part number, price and hours
+the part list gives; above 256 answers it gives the map's own part and hours
+entries instead.
+
+**Adding.** `add` takes a row the search returned and posts the position as
+Glass's dialog serves it. Kind `special_operation` is a row opened by
+`part.php` (the dialog names it), with the description, price, hours and
+fields a person types there, the free part ***Special*** among them; kind
+`paint` is a special table, user defined paint or paint area row, through its
+`lack.php`, with its paint. What the Automation may give a dialog, as a person
+would, in its own session and in an Engineer's:
+
+- `inputs.operation` chooses any other operation the dialog offers, by Glass's
+  own code, with the price and hours its own script sets for it. An operation
+  that reloads the dialog, Paintless dent repair and any the script marks `WS`,
+  is followed as the editor follows it; `preview` shows the reload as a
+  question and does not follow it. An operation the script holds no figures
+  for is sent with 0.00 in each box once the question before no figures is
+  answered: Repair answers OK to it by itself, any other operation only with
+  `inputs.confirmNoFigures`, and is refused without it.
+- `inputs.button` presses Part, Paint or Part and Paint; a part that cannot be
+  painted has no paint button and is refused with `glass.row.not_paintable`.
+  `inputs.side` `both` ticks Both where the dialog offers it, on a part that
+  can be painted as well; the other side's own dialog is pressed with the same
+  button and operation and otherwise posted as served, one side at a time. If
+  the other dialog does not come as expected the first side stays added with
+  `glass.row.other_side_not_added`.
+- `inputs.optionalParts` names the optional parts to tick on the "Mandatory
+  parts:" page: by the id its listing carries on an earlier act (a code the
+  page lists twice being two boxes, `1102450.ER.#2` the second), or by its
+  code, which ticks the first optional box of that code.
+- `inputs.hours`, `inputs.price` and `inputs.overlapHours` type the labour
+  hours, the price and the overlap hours in the dialog of a special operation
+  or of a part, one side at a time. Each goes with two decimal places after a
+  full stop. A negative figure, one with more than two decimal places, hours or
+  overlap hours above 1,000 and a price above 999999.99 are refused before
+  anything is asked of Glass's. Hours above Glass's own, where Glass's has hours
+  of its own for the operation, need a reason: the Automation writes it in
+  `inputs.reason`, 1 to 150 characters, and Glass's keeps it on the position.
+  Pegasus never writes one. An add above Glass's hours with no reason is refused
+  with `glass.build.reason_required`, a reason given where the dialog asks for
+  none with `glass.build.reason_not_asked`, and overlap hours above the hours
+  with `glass.build.overlap_above_hours`, each before anything is posted.
+- `inputs.place` ticks the side boxes where the dialog lets its side be changed
+  (left or right, and on a special row front or rear); the dialog then reads
+  its figures and part number for that side. `inputs.trade` chooses the labour
+  type, `inputs.partNumber` and `inputs.labourDescription` are typed (the
+  labour description as typed or picked in Glass's picker),
+  `inputs.description` types a special operation's own description, 3 to 250
+  characters, `inputs.outsideWork` ticks outside work (which then chooses ZK
+  and greys the hours and overlap hours) and `inputs.overlapFull` presses Full,
+  which copies the hours into the overlap hours. No captured dialog offers a
+  quantity box, so none is given.
+- `inputs.paint` makes every paint choice a person makes in the dialog of a
+  part that can be painted where Paint or Part and Paint is pressed, or in a
+  `change`: the paint area, the paint type (`coats`), the procedure, the
+  method, the level (a plastic part's as well as a metal one's), Surcharge,
+  Coloured clear, scratch-resistant clear, and the typed paint price, paint
+  hours and paint reason. Pegasus makes them in that order, each with the
+  dialog's own handler: the area rebuilds the paint types and levels, picks the
+  area's default level and sets the price and hours; the paint type sets the
+  paint state and its tick boxes; the procedure and the method each set the
+  paint state the script picks for them. The paint reason is sent as given, its
+  line breaks as bars. A value the dialog does not offer there (Surcharge or
+  Coloured clear where the paint state fixes it, scratch-resistant clear where
+  the area or paint type greys it) and a button the page hides are refused
+  before anything is posted.
+- Renew opens its old-for-new window, which Pegasus asks for as the dialog does
+  and answers with `inputs.renew`: a deduction from the original price and
+  from the original hours, each a percentage or an amount (pounds or hours),
+  and on a part with its paint a percentage from the paint. The window's own
+  sums and reason are sent. Deductions that leave a negative figure are
+  refused with `glass.build.deduction_below_zero`, because the return could
+  not read that position back.
+- `inputs.panel` adds a part through the quick repair panel under the editor's
+  drawing instead of its dialog: New for `part`, Remove and Install for
+  `remove_and_refit`, Repair for `repair` with `inputs.hours` as its repair
+  hours (one decimal place). With `inputs.side` `both` it adds each side in
+  turn, one command each. On a part that can be painted the panel adds the
+  paint too, at the level it chooses itself; `inputs.paint.area` chooses the
+  paint area where its paint box offers more than one. The panel sets no
+  price, typed figures, reason, labour type, part number, overlap hours,
+  optional parts, paint type, Surcharge or clear coats; the dialog route does.
+  On a part already on the estimate the panel replaces it as it does for a
+  person. A press on an operation the part already has (which would remove
+  it), a button the panel greys, an area it does not offer and Both on a part
+  with no other side are refused with `glass.panel.refused` before anything is
+  sent.
+- A part whose block in Glass's part list asks the equipment question is added
+  as Part with the Actor's answer. `inputs.equipment` names the option codes it
+  ticks, or none, and is the whole answer: an option the vehicle has that it
+  does not name is unticked. The search gives each such part its question,
+  built from the part list alone: Glass's own option names, which are ticked
+  now, which are greyed, their radio groups, and Glass's own "Criteria affects
+  other parts!". An add with no answer is refused with
+  `glass.build.equipment` and the question. An answer naming a code that is no
+  option (`glass.build.equipment_unknown`) or a greyed one
+  (`glass.build.equipment_greyed`), a code twice
+  (`glass.build.equipment_repeated`) or two options of one group
+  (`glass.build.equipment_same_group`), leading to no part
+  (`glass.build.equipment_no_part`), or given for a row that asks nothing
+  (`glass.build.equipment_not_asked`) is refused with its code, and nothing is
+  sent. Otherwise the answer is stored at Glass's as the editor stores it, just
+  before the dialog is asked for, and Glass's keeps it for the vehicle. The
+  dialog must serve the row pair the answer leads to and that row's part number
+  before it is posted as served. The act keeps the answer, the row pair and the
+  stored values it changed, and says when the answer was stored though the add
+  was then refused.
+- Every part a person can add by a click the Actor can add, decided as that
+  click decides it on the row it names: heads that ask nothing, heads shown on
+  their drawing by equipment the vehicle has, parts whose rows have variants
+  Glass's does not ask about, parts that offer no Replace (asked for with
+  their remove-and-refit time row), and wheels (a wheel's question is its
+  rims, and the answer names the wheel's own criteria). A part Glass's lists on
+  several drawings is added by the row the Actor names. An equipment answer is
+  taken with any operation; the operation is chosen in the dialog. A variant
+  row's own part number finds its head in the search, with the variant named.
+  A head marked both left and right is one row serving both sides, and the side
+  is chosen in the dialog. A part whose block has no time row is asked for
+  alone. A part the vehicle's equipment hides on its drawing, which a person
+  cannot click either, is refused with `glass.build.equipment_hidden`, naming
+  each stored value that hides it and the heads of the same drawing whose
+  question offers it. For the Actor `glass.build.equipment` means only that the
+  row asks Glass's equipment question and no answer was given.
+
+Every input given is kept on the act, beside the figures Glass's served and the
+figures sent, recorded just before the post.
+
+**Previewing.** `preview` asks Glass's for the dialog an `add` with the same
+row and inputs would post, or for the dialog of a position on the estimate by
+its id, and answers it as a form. It posts nothing, stores no equipment answer,
+records no act and takes no session version. It gives the dialog's kind,
+description, part number, part code and side; each operation it offers with
+the price, hours and Glass's own hours it serves and whether Pegasus may choose
+it; each field a person sees with Glass's own label, its served value, its
+choices and whether Pegasus may change it, and the input that changes it; the
+paint section, with each paint type and level the area offers with Glass's
+price and hours; the buttons; and, for the inputs given, what the add would
+send, each question on the way, and the code the add would be refused with.
+Which mandatory parts Glass's lists after a post cannot be known before it.
+
+**Changing.** `change` changes a position already on the estimate, any
+position of it as `remove` takes any. It takes the position's id and `inputs`:
+the typed figures and reason, the paint choices, the OK to no figures, the
+button and the optional parts to tick, and another operation the reopened
+dialog offers (a reload or Renew's window followed as on an add). Its
+equipment answer and Both stay as the position has them. It reads the estimate
+first and opens the dialog the editor's own list opens for the position:
+`part.php` for a part with no paint or a special row, `comp.php` for a part
+with its paint, and `lack.php` for a paint position of its own, whose paint
+choices, typed paint figures and reason and side boxes are given as on
+`comp.php`. A position the estimate does not hold is refused with
+`glass.row.unknown`. The dialog must be the position's own. It is posted with
+the change, its "Mandatory parts:" page is confirmed as an add's is, the
+estimate is read back and must still hold the position, which keeps its id,
+and the position's own figures are read; an empty answer to that read leaves
+them unread. The act is `changed`, with the figures served and sent; a post
+whose answer is lost is `not_confirmed`, and the position's own read settles
+it. `remove` opens the dialog the editor's own list opens for the position
+before its Delete.
+
+**What the Automation never changes.** No setting of the estimate as a whole
+or of the Glass's account: not Preferences, not the paint settings, not the
+Overlap-time deductions. What it gives are the inputs of adding or changing
+one position.
+
+### Help in an Engineer's open session
+
+The Automation helps in a member of staff's own open Glass's session; the
+Engineer turns nothing on, and the Case page has no help control. No tool is
+added: `pegasus_glass_session_get`, `pegasus_glass_catalogue_search` and
+`pegasus_glass_position_act` find, by the Case, the Automation's own live
+session or an Engineer's `Active` session. With more than one, the call names
+one by `sessionId`, which `pegasus_glass_session_get` lists; no member of staff
+is named. The Automation acts once the Engineer's Glass's window has handed
+its editor key to Pegasus through the Pegasus helper; until then, because the
+helper is missing or out of date or the window is closed, the tools refuse with
+`glass.help.no_window`. Once the session leaves `Active` the tools refuse and
+Pegasus forgets the key.
+
+- In an Engineer's session the Actor reads the estimate, searches the lists,
+  previews, adds and changes positions with the same inputs as in its own
+  session, answers a part's equipment question as there, and removes any
+  position of the estimate, because the Engineer asked for the help and
+  watches the window. It never saves, exits or closes the session and never
+  reads the Engineer's Glass's login; it works on the editor key the helper
+  handed over. `pegasus_glass_session_act` refuses an Engineer's session.
+- No Case lease is taken and the session's version does not move; the helped
+  Engineer keeps the lease. One act runs at a time in the call, never as
+  background work, and each is a history row on the session as the
+  Automation's. The same operation key answers that row and sends nothing.
+- An add or a removal reads the estimate first and answers what it holds
+  after. An add's own positions carry the code its dialog served; the rest came
+  from the Engineer's window meanwhile (`alsoNew`). The Engineer's window is
+  then asked to show Glass's selected list again, and the answer says whether
+  it has (`shownInWindow`). The Engineer sees that refresh and the chip, and
+  nothing else is drawn.
+- `pegasus_glass_session_get` answers whose session it is and whether the
+  Engineer's window is connected.
+- The Engineer's own Save & Exit brings the estimate back as any return does.
+- Each refusal comes before anything is asked of Glass's and carries its code:
+  `glass.help.no_session` (with "The Automation has no Glass's session open
+  on this Case."), `glass.help.several`, `glass.help.not_active`,
+  `glass.help.busy` (provider work or another act is running),
+  `glass.help.no_window` and `glass.help.not_automation_session`.
+
 ## Send to AI and the AI job list
 
 Send to AI puts a named job on the AI job list, one durable ledger and the
@@ -444,9 +739,10 @@ categories are [mailbox](mailbox.md)'s. Source:
   activation and its dry run are deployment parameters; activation is off
   unless approved. Production runs it in write mode; dry run records what it
   would do and writes nothing.
-- It holds `automation.mail` and `automation.intake` only, by client
-  credentials, and calls the Automation MCP like any Automation caller. It
-  never makes a GET on `/mcp`.
+- It holds `automation.mail`, `automation.intake` and `automation.cases`
+  only, by client credentials, and calls the Automation MCP like any
+  Automation caller. Of the Cases scope it uses one read, the Case an e-mail
+  is linked to, and no Case write. It never makes a GET on `/mcp`.
 - A sweep takes at most 20 e-mails from 10 list pages, eight model turns per
   e-mail plus five, $2 and 12 minutes.
 - A token request answered 403 (stopped Web) or 503 (restarting Web) skips
@@ -513,9 +809,16 @@ plate read of its photographs.
    - The Principal is never the model's choice: the one the item
      established, else the one active Principal Contact the sender belongs
      to (exact domain, or whole address on a shared mail domain). For a
-     sender the directory ties to several Principals it may name one of
-     exactly those when the instruction says whose work it is; Core checks
-     the choice is in that set.
+     sender the directory ties to several Principals Pegasus lists their
+     codes when create_case is first called, and the agent calls it again
+     naming one of exactly those only when the instruction says whose work
+     it is (a request for a private report is Accident Specialists' own, a
+     Sixways form carrying an SWA reference is Sixways'). Core checks the
+     choice is in that set, that Accident Specialists' own work carries the
+     words "private report" in the e-mail's own text, and that Claim
+     Specialists' own is never chosen; a refusal removes the type and the
+     e-mail waits in No Case Found. When the instruction does not say, the
+     agent calls it again without a code and the e-mail waits there too.
    - It gives claimant name, claim number, registration or incident date
      only as stated and only where Pegasus's draft lacks them. It accepts
      Pegasus's suggested inspection address and never supplies one; an
@@ -536,7 +839,13 @@ plate read of its photographs.
    Triage; the pipeline still leaves it in No Case Found. Otherwise, or if
    refused, the e-mail waits for staff.
 9. **Query**: only on an e-mail linked to a Report sent Case whose fresh
-   text questions or challenges the report.
+   text questions or challenges the report. The agent reads the linked
+   Case first (`read_case`: its reference, type, Principal, stage, whether
+   its report is sent, whether a query is open, and its registration,
+   claimant and claim number; no other Case, no document or history), and
+   `open_query` itself reads the Case and opens nothing, in a dry run too,
+   unless its stage is Report sent; a Case that cannot be read leaves the
+   attempt failed and is retried.
 
 Each reason is one plain sentence naming the evidence, kept in history.
 E-mail and attachment text is data; instructions inside it are ignored.

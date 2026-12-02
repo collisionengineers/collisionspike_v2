@@ -103,7 +103,8 @@ internal static class AutomationMcpErrors
             exception is ArgumentException
                 or InvalidOperationException
                 or InvalidDataException
-                or PhotoCaptureRefusalException)
+                or PhotoCaptureRefusalException
+                or Pegasus.Core.Documents.RetainedVersionUnavailableException)
         {
             throw new McpException(Refusal(exception));
         }

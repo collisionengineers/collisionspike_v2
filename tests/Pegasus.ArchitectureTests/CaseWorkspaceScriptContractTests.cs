@@ -24,6 +24,26 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
+    /// Glass's on a repair spec made outside Pegasus asks first (operator, 18
+    /// November 2026). Its two answers are two Glass's window forms
+    /// that differ only by their action, because the launch is submitted by
+    /// script, which drops the pressed button: the form is found again by its
+    /// action once a change not yet sent has landed. The question closes
+    /// before the window opens, on the press itself.
+    /// </summary>
+    [Fact]
+    public void AGlassWindowFormIsFoundAgainByItsActionAndTheQuestionClosesFirst()
+    {
+        var script = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", "case-workspace.js"));
+
+        Assert.Contains("return candidate.getAttribute('action') === action;", script, StringComparison.Ordinal);
+        var asking = script.IndexOf("var asking = form.closest('[data-dialog]');", StringComparison.Ordinal);
+        var opening = script.IndexOf("glassWindow = window.open(", StringComparison.Ordinal);
+        Assert.True(asking > 0 && asking < opening, "The question closes before Glass's window opens.");
+    }
+
+    /// <summary>
     /// Tasks is the Actions menu's dialog (operator, 13 October 2026): its body is
     /// fetched from the section fragment route as it opens, and a page opened with
     /// <c>?dialog=tasks</c> does not open the dialog again at every catch up.
@@ -469,7 +489,8 @@ public sealed class CaseWorkspaceScriptContractTests
 
         var written = script.IndexOf("if (carrier.matches('[data-estimate-written]')) {", StringComparison.Ordinal);
         Assert.True(written >= 0);
-        var handler = script[written..script.IndexOf("return;", written, StringComparison.Ordinal)];
+        var handler = script[written..script.IndexOf(
+            "if (!carrier.matches('[data-estimate-line-ids]')) {", written, StringComparison.Ordinal)];
         Assert.Contains("form.querySelector('input[name=\"estimateId\"]')", handler, StringComparison.Ordinal);
         Assert.Contains("posted.value = carrier.value;", handler, StringComparison.Ordinal);
         Assert.Contains("address.searchParams.set('estimate', carrier.value);", handler, StringComparison.Ordinal);
@@ -831,5 +852,29 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("if (!bar || !bar.host.isConnected || !event.target || !event.target.id) { return; }", script, StringComparison.Ordinal);
         Assert.Contains("if (name === 'input' && event.target.id === bar.sumId) { bar.sumTyped(); }", script, StringComparison.Ordinal);
         Assert.Contains("if (name === 'change' && event.target.id === bar.outcomeId) { bar.outcomeChosen(); }", script, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Answered estimate line ids must be applied to the rows that were
+    /// actually posted (not by current DOM index), and any row in the grid that
+    /// was not in that posted commit — including rows restored by Undo during a
+    /// removal or Delete-all save — must have its retired lineId cleared.
+    /// </summary>
+    [Fact]
+    public void CarriedForwardEstimateLineIdsMatchPostedRowsAndClearUnpostedRows()
+    {
+        var script = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", "case-workspace.js"));
+
+        Assert.Contains("command.estimateRows = estimateGrid", script, StringComparison.Ordinal);
+        Assert.Contains("carryForward(parsed, command);", script, StringComparison.Ordinal);
+        Assert.Contains("written: written ? written.value : ''", script, StringComparison.Ordinal);
+
+        var grid = FunctionBody(script, "    function bindGrid(form) {", "    ");
+        Assert.Contains("var postedRows = event.detail && event.detail.estimateRows ? event.detail.estimateRows : null;", grid, StringComparison.Ordinal);
+        Assert.Contains("var emptied = !carrier.value && event.detail && event.detail.written && postedRows && !postedRows.length;", grid, StringComparison.Ordinal);
+        Assert.Contains("if (!carrier.value && !emptied) {", grid, StringComparison.Ordinal);
+        Assert.Contains("if (assigned.indexOf(row) < 0) {", grid, StringComparison.Ordinal);
+        Assert.Contains("if (identity) { identity.value = ''; }", grid, StringComparison.Ordinal);
     }
 }

@@ -94,10 +94,14 @@ lifetimes it offers are settings an Administrator changes on Administration
 | Setting | Effect |
 | --- | --- |
 | `WhatsApp:BridgeToken` | The bearer token the office PC's WhatsApp reader presents. A secret; it is never logged. Unset, nothing of WhatsApp is composed: the reader's endpoints answer 404, Administration › Configuration has no WhatsApp panel and Service health has no WhatsApp row. Set, the Web composes them. |
+| `WhatsApp:OwnNumbers` | Collision Engineers' own phone numbers, so a message sent from one of them in a group counts as Collision Engineers'. A list (`WhatsApp:OwnNumbers:0`, `:1`, and so on) or one value with the numbers separated by commas or semicolons. A number may be written with spaces, a leading `+` or `00`, or a leading `0` for the UK's `44`; messages the office account itself sent always count. Optional. Both hosts read it: the Web to tell whose message it is, the Worker so a Collision Engineers number is no evidence a chat belongs to a contact. |
 
-How long messages not linked to a Case are kept is a workflow setting an Administrator
-changes on Administration › Configuration, not a deployment setting
-([WhatsApp](../product/whatsapp.md)).
+In the local settings file the keys are `WhatsApp__BridgeToken` and
+`WhatsApp__OwnNumbers`; both hosts accept the `WhatsApp__` prefix.
+
+How long messages not linked to a Case are kept is a workflow setting an
+Administrator changes on Administration › Configuration, not a deployment
+setting ([WhatsApp](../product/whatsapp.md)).
 
 ## Local opt-in features
 
@@ -155,6 +159,20 @@ valuation uses the repair estimate's `Glass:MarketValueAssessorBaseUri` and
 `Glass:RequestTimeoutSeconds`. `DevelopmentOffline` composes no Glass's
 valuation unless `Features:LiveGuideValuation` is set, so its Glass's card
 says the source is unavailable.
+
+## Glass's Automation login
+
+The Automation Actor's own Glass's sessions sign in with one login held as
+deployment settings, unlike the five [integration logins](#integration-logins):
+`Glass:AutomationAccount:Username` and `Glass:AutomationAccount:Password`.
+Production deploys them as Web App settings that are Key Vault references
+(`Glass__AutomationAccount__Username` and `Glass__AutomationAccount__Password`,
+from the vault secrets `glass-automation-username` and
+`glass-automation-password`; the azd environment names their secret addresses
+`GLASS_AUTOMATION_USERNAME_SECRET_URI` and
+`GLASS_AUTOMATION_PASSWORD_SECRET_URI`). Both are required keys in Production
+and on any host with `Features:LiveGlass`; the Worker has neither. The login is
+read on each act, never cached, and is never shown or returned by a tool.
 
 ## Cazana valuation
 

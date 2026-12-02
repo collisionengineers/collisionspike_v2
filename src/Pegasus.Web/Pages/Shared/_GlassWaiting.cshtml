@@ -17,6 +17,9 @@
 @if (Model.StateUrl is not null)
 {
     <p class="glass-wait" data-glass-wait data-glass-opening-state="@Model.StateUrl" data-glass-opening-go="@Model.GoUrl">@Model.Words</p>
+    @* Outside the status element: site.js's busy step takes the status's
+       children over, and the progress must stay in the page. *@
+    <p data-glass-opening-progress hidden="@(Model.Progress is null)">@Model.Progress</p>
 }
 else if (Model.ReturnUrl is not null)
 {

@@ -71,6 +71,13 @@ public static class AutomationMcp
     /// scope, so a grant can hold casework without sending.
     /// </summary>
     public const string SendScope = "automation.send";
+
+    /// <summary>
+    /// The Automation's own Glass's sessions: start, build, finish and close them under the login
+    /// the deployment holds for it. Its own scope with its own consent tick,
+    /// so a grant can hold casework without acting in Glass's.
+    /// </summary>
+    public const string GlassScope = "automation.glass";
     public const string GrantIdentityClaim = "pegasus_automation_grant";
 
     /// <summary>
@@ -113,7 +120,7 @@ public static class AutomationMcp
     public static readonly TimeSpan DesktopSignInLifetime = TimeSpan.FromHours(8);
 
     public static IReadOnlyList<string> Scopes { get; } =
-        [CasesScope, IntakeScope, DocumentsScope, AssessmentScope, MailScope, JobsScope, SendScope];
+        [CasesScope, IntakeScope, DocumentsScope, AssessmentScope, MailScope, JobsScope, SendScope, GlassScope];
 
     /// <summary>
     /// The bearer-only automation surface a program calls: the token and

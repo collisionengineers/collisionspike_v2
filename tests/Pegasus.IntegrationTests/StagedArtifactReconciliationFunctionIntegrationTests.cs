@@ -86,10 +86,16 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             new SweepAbandonedDocumentUploads(
                 new RecordingUploadStaging(), new DocumentUploadSweepCursor(), TimeProvider.System),
             new DocumentUploadSweepSchedule(TimeProvider.System),
+            NoWhatsAppPurge(),
+            new WhatsAppRetentionPurgeSchedule(TimeProvider.System),
+            NoWhatsAppSuggestions(),
+            new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
+            NoWhatsAppAssociation(),
             new PrepareDocumentThumbnails(thumbnailCandidates, new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(estimateCandidates, new UnreachableDocumentReads(), []),
             NoDeferredOriginalReports(),
             NoGarageWaits(),
+            new Pegasus.Core.Workflow.ReconcileRelaxedRequirements(new EmptyRelaxedRequirementStore()),
             logger);
 
         await function.RunAsync(null!, CancellationToken.None);
@@ -417,12 +423,18 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             new SweepAbandonedDocumentUploads(
                 uploads ?? new RecordingUploadStaging(), new DocumentUploadSweepCursor(), TimeProvider.System),
             uploadSchedule ?? new DocumentUploadSweepSchedule(TimeProvider.System),
+            NoWhatsAppPurge(),
+            new WhatsAppRetentionPurgeSchedule(TimeProvider.System),
+            NoWhatsAppSuggestions(),
+            new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
+            NoWhatsAppAssociation(),
             new PrepareDocumentThumbnails(
                 thumbnailCandidates ?? new NoDocumentThumbnailCandidates(), new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(
                 estimateCandidates ?? new RecordingEstimateCandidates(), new UnreachableDocumentReads(), []),
             NoDeferredOriginalReports(),
             NoGarageWaits(),
+            new Pegasus.Core.Workflow.ReconcileRelaxedRequirements(new EmptyRelaxedRequirementStore()),
             logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<StagedArtifactReconciliationFunction>.Instance);
         return function.RunAsync(null!, cancellationToken);
     }
@@ -452,6 +464,104 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
     /// <summary>A garage wait reconciliation with no Case waiting.</summary>
     private static Pegasus.Core.Lifecycle.ReconcileGarageWaits NoGarageWaits() =>
         new(new EmptyGarageWaitStore());
+
+    private sealed class EmptyRelaxedRequirementStore : Pegasus.Core.Workflow.IRelaxedRequirementStore
+    {
+        public Task<int> MoveOnAsync(int limit, CancellationToken cancellationToken) => Task.FromResult(0);
+    }
+
+    /// <summary>A WhatsApp purge with nothing to delete, so the sweep's other tests do not read it.</summary>
+    private static Pegasus.Core.WhatsApp.PurgeExpiredWhatsAppData NoWhatsAppPurge() =>
+        new(new EmptyWhatsAppStore(), new UnreachableWhatsAppMediaStaging(), TimeProvider.System);
+
+    /// <summary>A contact matching pass with nothing to read, so the sweep's other tests do not match chats.</summary>
+    private static Pegasus.Core.WhatsApp.SuggestWhatsAppContactLinks NoWhatsAppSuggestions() =>
+        new(new EmptyWhatsAppContactLinks(), Pegasus.Core.WhatsApp.WhatsAppOwnNumbers.None, TimeProvider.System);
+
+    /// <summary>A Case association pass with nothing to read, so the sweep's other tests do not link messages.</summary>
+    private static Pegasus.Core.WhatsApp.AssociateRetainedWhatsAppWithCase NoWhatsAppAssociation() =>
+        new(new EmptyWhatsAppCaseAssociations(), new Pegasus.Core.WhatsApp.WhatsAppAssociationSweepCursor(), TimeProvider.System);
+
+    private sealed class EmptyWhatsAppCaseAssociations : Pegasus.Core.WhatsApp.IWhatsAppCaseAssociationStore
+    {
+        public Task<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>> ListUnlinkedAsync(
+            Pegasus.Core.WhatsApp.WhatsAppAssociationPosition? after, int maximum, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>>([]);
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppAssociationEvidence?> ReadEvidenceAsync(
+            Guid messageId, CancellationToken cancellationToken) => throw new InvalidOperationException();
+
+        public Task<bool> LinkAutomaticallyAsync(
+            Guid messageId, Pegasus.Core.WhatsApp.WhatsAppAssociationTarget target, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppLinkMessagesResult> LinkAsync(
+            Pegasus.Core.WhatsApp.WhatsAppManualCaseLink request, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppUnlinkResult> UnlinkAsync(
+            Pegasus.Core.WhatsApp.WhatsAppManualCaseUnlink request, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+    }
+
+    private sealed class EmptyWhatsAppContactLinks : Pegasus.Core.WhatsApp.IWhatsAppContactLinks
+    {
+        public Task<Pegasus.Core.WhatsApp.WhatsAppLinkingInput> ReadLinkingInputAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new Pegasus.Core.WhatsApp.WhatsAppLinkingInput(
+                [],
+                [],
+                new HashSet<(Guid, Guid)>(),
+                new Dictionary<Guid, IReadOnlySet<Pegasus.Core.Cases.ContactRole>>(),
+                new Dictionary<Guid, IReadOnlySet<string>>()));
+
+        public Task<int> AddSuggestionsAsync(
+            IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppSuggestion> suggestions,
+            DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppLinkDecisionResult> DecideAsync(
+            Pegasus.Core.WhatsApp.WhatsAppLinkDecision decision,
+            DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+    }
+
+    private sealed class EmptyWhatsAppStore : Pegasus.Core.WhatsApp.IWhatsAppStore
+    {
+        public Task<Pegasus.Core.WhatsApp.WhatsAppApplyResult> ApplyBatchAsync(
+            Pegasus.Core.WhatsApp.WhatsAppIngestBatch batch,
+            Pegasus.Core.WhatsApp.WhatsAppOwnNumbers ownNumbers,
+            DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppBridgeInstructions> GetInstructionsAsync(
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppMediaTarget?> FindMediaTargetAsync(
+            string providerMessageId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<bool> RecordStagedMediaAsync(
+            string providerMessageId, string storageKey, string sha256, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken) => Task.FromResult(14);
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppPurgeResult> PurgeExpiredAsync(
+            DateTimeOffset cutoffUtc, int maximumMessages, CancellationToken cancellationToken) =>
+            Task.FromResult(new Pegasus.Core.WhatsApp.WhatsAppPurgeResult(0, []));
+    }
+
+    private sealed class UnreachableWhatsAppMediaStaging : Pegasus.Core.WhatsApp.IWhatsAppMediaStaging
+    {
+        public Task<string> StoreAsync(
+            string sha256, ReadOnlyMemory<byte> content, string contentType,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task DeleteAsync(string storageKey, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
 
     private sealed class EmptyGarageWaitStore : Pegasus.Core.Lifecycle.IGarageWaitStore
     {

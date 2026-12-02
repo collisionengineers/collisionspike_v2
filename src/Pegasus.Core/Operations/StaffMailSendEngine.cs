@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -210,6 +211,30 @@ public sealed class StaffReportSend(
 }
 
 /// <summary>
+/// The failure code of a send whose attachment's version Box no longer holds:
+/// it carries the version, for the sentence staff read.
+/// </summary>
+public static class StaffMailFailureCodes
+{
+    private const string RetainedVersionPrefix = "retained_version_unavailable_";
+
+    public static string ForRetainedVersion(int version) =>
+        RetainedVersionPrefix + version.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The version the code names, or null for any other code.</summary>
+    public static int? RetainedVersion(string? failureCode) =>
+        failureCode is not null
+        && failureCode.StartsWith(RetainedVersionPrefix, StringComparison.Ordinal)
+        && int.TryParse(
+            failureCode.AsSpan(RetainedVersionPrefix.Length),
+            NumberStyles.None,
+            CultureInfo.InvariantCulture,
+            out var version)
+            ? version
+            : null;
+}
+
+/// <summary>
 /// The one staff mail send: a member of staff or the Automation Actor
 /// sends from the approved mailbox under one
 /// operation key. The sender must still be current at every step that
@@ -380,6 +405,17 @@ public sealed class StaffMailSend(
         {
             return await MarkFailedAsync(command.Actor.SubjectId, operation,
                 "staff_send_content_invalid", cancellationToken);
+        }
+        catch (ReportSendNotReadyException)
+        {
+            return await MarkFailedAsync(command.Actor.SubjectId, operation,
+                "report_not_ready", cancellationToken);
+        }
+        // Attachments are opened before anything reaches the provider.
+        catch (RetainedVersionUnavailableException exception)
+        {
+            return await MarkFailedAsync(command.Actor.SubjectId, operation,
+                StaffMailFailureCodes.ForRetainedVersion(exception.Version), cancellationToken);
         }
         catch (Exception exception)
         {
