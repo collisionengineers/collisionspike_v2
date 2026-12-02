@@ -2266,8 +2266,9 @@ public sealed class ProductionGraphSourceTests
         using var http = new HttpClient(handler);
         var mover = new GraphRetainedMessageMover(new GraphMailClient(new FixedCredential(), Options().BaseUri, http));
 
-        var error = await Assert.ThrowsAsync<HttpRequestException>(
+        var fault = await Assert.ThrowsAsync<ApprovedMailboxServerFaultException>(
             () => mover.GetParentFolderIdAsync("mailbox-id", "immutable-1", CancellationToken.None));
+        var error = Assert.IsType<HttpRequestException>(fault.InnerException);
 
         Assert.Equal(HttpStatusCode.BadGateway, error.StatusCode);
         Assert.StartsWith(
@@ -2288,10 +2289,10 @@ public sealed class ProductionGraphSourceTests
         using var http = new HttpClient(handler);
         var mover = new GraphRetainedMessageMover(new GraphMailClient(new FixedCredential(), Options().BaseUri, http));
 
-        var error = await Assert.ThrowsAsync<HttpRequestException>(
+        var fault = await Assert.ThrowsAsync<ApprovedMailboxServerFaultException>(
             () => mover.GetParentFolderIdAsync("mailbox-id", "immutable-1", CancellationToken.None));
 
-        Assert.Equal($"Microsoft Graph returned 500; response length {body.Length}.", error.Message);
+        Assert.Equal($"Microsoft Graph returned 500; response length {body.Length}.", fault.Message);
     }
 
     /// <summary>
@@ -2344,7 +2345,7 @@ public sealed class ProductionGraphSourceTests
     }
 
     [Fact]
-    public async Task AFailedStaffMailRequestNamesGraphsErrorCodeAndRequestIdsToo()
+    public async Task AFailedStaffMailCallNamesGraphsErrorCodeAndRequestIdsToo()
     {
         var options = Options();
         var sender = new GraphStaffMailSender(
@@ -2368,9 +2369,11 @@ public sealed class ProductionGraphSourceTests
                 CancellationToken.None));
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, error.StatusCode);
-        Assert.Equal(
-            "Microsoft Graph staff-mail request failed with status 503 (error code MailboxNotEnabledForRESTAPI, request-id 11111111-aaaa-bbbb-cccc-222222222222).",
-            error.Message);
+        Assert.StartsWith(
+            "Microsoft Graph returned 503 (error code MailboxNotEnabledForRESTAPI, request-id 11111111-aaaa-bbbb-cccc-222222222222); response length ",
+            error.Message,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("patient@", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
