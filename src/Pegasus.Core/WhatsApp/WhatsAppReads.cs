@@ -43,8 +43,8 @@ public sealed record WhatsAppEndedLink(
 /// One retained message as a page shows it. <see cref="FileKept"/> says the
 /// file is held by Pegasus and can be opened; a file the office PC has not
 /// cached, or Pegasus has not been sent, is a file with nothing to open.
-/// <see cref="MediaFetchRequested"/> says the file was asked for: by staff, or
-/// by the message's standing link to a Case. <see cref="ChatCollectsFiles"/>
+/// <see cref="LinkAsksForFile"/> says the message's standing link to a Case asks
+/// the office PC for the file. <see cref="ChatCollectsFiles"/>
 /// is the chat's own file setting, null when it follows the standing one.
 /// </summary>
 public sealed record WhatsAppMessageRow(
@@ -67,7 +67,7 @@ public sealed record WhatsAppMessageRow(
     bool HasFile,
     bool FileKept,
     bool CachedOnOfficePc,
-    bool MediaFetchRequested,
+    bool LinkAsksForFile,
     bool Revoked,
     DateTimeOffset? EditedAtUtc,
     int? AckStatus,

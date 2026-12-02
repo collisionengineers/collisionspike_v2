@@ -127,7 +127,6 @@ internal sealed class RetainedWhatsAppMessageEntity
     public bool IsMediaLocallyCachedOnHost { get; set; }
     public string? StagedBlobKey { get; set; }
     public string? StagedBlobSha256 { get; set; }
-    public bool MediaFetchRequested { get; set; }
     public string? ParentAlbumMessageKey { get; set; }
     public string? QuotedStanzaId { get; set; }
     public string? QuotedParticipantJid { get; set; }

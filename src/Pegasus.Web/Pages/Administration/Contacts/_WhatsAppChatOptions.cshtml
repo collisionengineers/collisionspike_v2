@@ -11,7 +11,7 @@
             <button type="submit" role="option" id="contact-link-chat-@index" class="command-result" aria-selected="false" data-busy-label="@OperatorLabels.Busy.Linking"
                     formaction="@Url.Page("Edit", "ConfirmWhatsAppChat", new { id = Model.ContactId, linkVersion = chat.LinkVersion })"
                     name="chatId" value="@chat.ChatId">
-                @chat.Name · @(chat.IsGroup ? chat.MemberCount is { } members ? Wa.MembersCount(members) : Wa.GroupChat : Wa.DirectChat)
+                @chat.Name · @(chat.IsGroup ? chat.MemberCount is int members and > 0 ? Wa.MembersCount(members) : Wa.GroupChat : Wa.DirectChat)
             </button>
         </li>
     }

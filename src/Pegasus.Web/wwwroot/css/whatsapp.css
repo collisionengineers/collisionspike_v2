@@ -805,12 +805,6 @@ a.wa-media-row-name {
   font-size: 11.5px;
   color: var(--muted);
 }
-.wa-request-btn {
-  min-height: 24px;
-  padding: 2px 8px;
-  font-size: 11px;
-  flex: 0 0 auto;
-}
 
 .wa-msg-meta-foot {
   display: flex;

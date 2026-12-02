@@ -537,7 +537,6 @@ public static class DependencyInjection
         services.AddScoped<MarkWhatsAppMessagesNoCase>();
         services.AddScoped<IWhatsAppCaseActionLinks, EfWhatsAppCaseActionLinks>();
         services.AddScoped<EfWhatsAppChatCommands>();
-        services.AddScoped<IWhatsAppMediaRequests>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
         services.AddScoped<IWhatsAppChatFileIntake>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
         services.AddScoped<RaiseStaffNotification>();
         services.AddScoped<ICaseStaffNotifier, CaseStaffNotifier>();

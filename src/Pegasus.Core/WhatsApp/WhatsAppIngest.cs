@@ -146,13 +146,13 @@ public sealed record WhatsAppIngestBatch(
 /// <summary>What a batch changed, counted by message.</summary>
 public sealed record WhatsAppApplyResult(int AcceptedMessages, int UpdatedMessages);
 
-/// <summary>One message whose file Pegasus has asked the reader to send.</summary>
+/// <summary>One message whose link to a Case asks the reader to send its file.</summary>
 public sealed record WhatsAppRequestedMedia(string ProviderMessageId, string FileHash);
 
 /// <summary>
 /// What Pegasus tells the reader with every answer: how long messages are
-/// kept, which chats' files it should send, and the single files asked for (by
-/// staff, or by a message's standing link to a Case).
+/// kept, which chats' files it should send, and the single files asked for by
+/// a message's standing link to a Case.
 /// </summary>
 public sealed record WhatsAppBridgeInstructions(
     int RetentionDays,

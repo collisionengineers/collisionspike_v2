@@ -59,16 +59,13 @@
                     var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
                     var sender = Wa.SenderDisplayName(msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, msg.ChatName);
                     var caseChip = msg.Cases.FirstOrDefault(c => c.CaseId == Model.CaseId);
-                    var requestAction = !Model.IsArchived
-                        ? new WhatsAppRequestFileAction("/Cases/Details", "RequestWhatsAppMedia", RouteId: Model.CaseId)
-                        : null;
                     <article class="wa-msg wa-msg--no-tick @(isOutbound ? "wa-msg--outbound" : null) @(msg.Revoked ? "wa-msg--revoked" : null)" data-case-wa-msg="@msg.MessageId">
                         <div class="wa-case-card">
                             <div class="wa-msg-head">
                                 <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
                                 <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
                             </div>
-                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, msg.ChatHasConfirmedContact, msg.ChatCollectsFiles, Model.CaseId, requestAction))" />
+                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, msg.ChatHasConfirmedContact, msg.ChatCollectsFiles, Model.CaseId))" />
                             <div class="wa-msg-foot">
                                 <div class="wa-chips">
                                     @if (caseChip?.CaseManualChaseId is not null)
@@ -254,7 +251,7 @@
                                     <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
                                     <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
                                 </div>
-                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, msg.ChatHasConfirmedContact, msg.ChatCollectsFiles, Model.CaseId, RequestFile: !Model.IsArchived ? new WhatsAppRequestFileAction("/Cases/Details", "RequestWhatsAppMedia", RouteId: Model.CaseId) : null))" />
+                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, msg.ChatHasConfirmedContact, msg.ChatCollectsFiles, Model.CaseId))" />
                                 <div class="wa-msg-foot">
                                     <div class="wa-chips">
                                         @if (onThisCase)

@@ -67,6 +67,9 @@ public sealed class ContactWhatsAppWebTests
         var suggested = Panel(await IntakeWebDriver.GetHtmlAsync(client, path));
         Assert.Contains("Oakwood group", suggested, StringComparison.Ordinal);
         Assert.Contains($"chatId={chatId:D}", suggested, StringComparison.Ordinal);
+        // A group whose roster is not known is sent with no members.
+        Assert.Contains("Group chat", suggested, StringComparison.Ordinal);
+        Assert.DoesNotContain("0 members", suggested, StringComparison.Ordinal);
         Assert.Contains("Matched by phone (447700900501)", suggested, StringComparison.Ordinal);
         Assert.Contains("handler=ConfirmWhatsAppChat", suggested, StringComparison.Ordinal);
         Assert.Contains("handler=DismissWhatsAppChat", suggested, StringComparison.Ordinal);
@@ -269,7 +272,7 @@ public sealed class ContactWhatsAppWebTests
                 Guid.NewGuid(), false, At,
                 new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 1, 0, 0, 0, null, false, At, 1),
                 null,
-                [new WhatsAppChatInput(jid, name, isGroup, null, null, null, null, null, false, At, 0, 0, null, false, false)],
+                [new WhatsAppChatInput(jid, name, isGroup, null, null, null, null, isGroup ? 0 : null, false, At, 0, 0, null, false, false)],
                 null, null, null, null, null),
             WhatsAppOwnNumbers.None,
             At,

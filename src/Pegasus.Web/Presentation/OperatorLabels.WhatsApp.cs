@@ -64,7 +64,6 @@ public static partial class OperatorLabels
         public const string FileCollectionOn = "On";
         public const string FileCollectionOff = "Off";
         public const string Save = "Save";
-        public const string RequestFile = "Request file";
         public const string FileToCase = "File to Case";
         public const string RecordChase = "Record chase";
         public const string OpenQuery = "Open query";
@@ -390,15 +389,6 @@ public static partial class OperatorLabels
             WhatsAppLinkError.InvalidTransition => "That contact link cannot be changed in its current state.",
             WhatsAppLinkError.RoleAlreadyLinked => UnlinkExistingRoleFirst(role),
             WhatsAppLinkError.OperationConflict => "That change has already been submitted with different details.",
-            _ => ActionNotApplied
-        };
-
-        public static string MediaRequestOutcomeText(WhatsAppMediaRequestOutcome outcome) => outcome switch
-        {
-            WhatsAppMediaRequestOutcome.Requested => "File requested from office PC.",
-            WhatsAppMediaRequestOutcome.AlreadyRequested => "File has already been requested.",
-            WhatsAppMediaRequestOutcome.NotRequestable => "This file cannot be requested.",
-            WhatsAppMediaRequestOutcome.MessageNotFound => "The message could not be found.",
             _ => ActionNotApplied
         };
 
