@@ -436,6 +436,10 @@ facts are fixed for particular Principals:
   whether the vehicle is in hire and where it is; 74% in hire, 79% not, noted
   as a contract repair). A rule holds a job whose Claim Source is Hackney
   Solutions until staff have confirmed whether the vehicle is in hire.
+- **QDOS.** Right Choice Insurance Brokers and Hastings Insurance, Claim
+  Sources linked to QDOS, limit Create audit: Right Choice produces no
+  Audit report on a Total loss and Hastings Insurance none at all
+  ([cases](cases.md#create-audit)).
 - **RJS.** Two Cc rules: "Claim Source is Claim Specialists", which copies
   accounts@claimsspecialists.co.uk, and "Claim Source is Accident
   Specialists", where that Claim Source exists; "Luton" is not a condition. Staff set

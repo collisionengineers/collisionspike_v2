@@ -1214,6 +1214,8 @@ internal sealed class OrganizationEntity
     public string? Postcode { get; set; }
     // "Notes on every Case": read live onto every Case of this Principal or from this Claim source.
     public string? NotesOnEveryCase { get; set; }
+    // A Claim Source's Audit reports setting (see ClaimSourceAuditReportsPolicy); every other type keeps the default.
+    public string AuditReports { get; set; } = Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode;
     public bool Active { get; set; } = true;
     public long Version { get; set; }
     // The one contact type: principal, claim_source or repairer.

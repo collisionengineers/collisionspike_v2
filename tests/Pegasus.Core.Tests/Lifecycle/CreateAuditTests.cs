@@ -237,6 +237,69 @@ public sealed class CreateAuditTests
     }
 
     /// <summary>
+    /// A Claim Source's Audit reports setting withholds the Audit after every
+    /// other refusal: Never on any outcome, "Do not produce an audit on Total
+    /// loss" only on a total loss, and Allow never.
+    /// </summary>
+    [Theory]
+    [InlineData(ClaimSourceAuditReports.Never, false, true)]
+    [InlineData(ClaimSourceAuditReports.Never, true, true)]
+    [InlineData(ClaimSourceAuditReports.NotOnTotalLoss, true, true)]
+    [InlineData(ClaimSourceAuditReports.NotOnTotalLoss, false, false)]
+    [InlineData(ClaimSourceAuditReports.Allow, true, false)]
+    public void AClaimSourceRuleWithholdsTheAuditOnlyWhereItsSettingSaysSo(
+        ClaimSourceAuditReports setting, bool totalLoss, bool withheld)
+    {
+        var limit = new CaseAuditLimit("Alder Direct", setting, totalLoss);
+
+        AuditRefusal? expected = withheld ? AuditRefusal.ClaimSourceLimit : null;
+
+        Assert.Equal(withheld, limit.Withholds);
+        Assert.Equal(
+            expected,
+            AuditPolicy.Refusal(
+                CaseType.InspectionAndAudit, CaseLifecycleState.ReportPreparation, false, false, true, limit));
+        Assert.Equal(
+            expected,
+            AuditPolicy.Refusal(CaseType.InspectionAndAudit, Workflow(CaseLifecycleState.ReportPreparation), PrimaryOnly(), limit));
+    }
+
+    /// <summary>The rule never replaces a refusal the Case's own state gives, and names the rule it applies.</summary>
+    [Fact]
+    public void AClaimSourceRuleIsAskedAfterEveryOtherRefusalAndNamesItself()
+    {
+        var never = new CaseAuditLimit("Alder Direct", ClaimSourceAuditReports.Never, false);
+        var totalLoss = new CaseAuditLimit("Bracken Brokers", ClaimSourceAuditReports.NotOnTotalLoss, true);
+
+        Assert.Equal(
+            AuditRefusal.Held,
+            AuditPolicy.Refusal(CaseType.InspectionAndAudit, CaseLifecycleState.Held, false, false, true, never));
+        Assert.Equal(
+            AuditRefusal.NoAssignedEngineer,
+            AuditPolicy.Refusal(CaseType.InspectionAndAudit, CaseLifecycleState.ReportPreparation, false, false, false, never));
+        Assert.Equal(
+            AuditRefusal.NotInspectionAndAudit,
+            AuditPolicy.Refusal(CaseType.Audit, CaseLifecycleState.ReportPreparation, false, false, true, never));
+        Assert.Equal("Audit not produced — Alder Direct rule (no audit on any Case).", never.Notice);
+        Assert.Equal("Audit not produced — Bracken Brokers rule (no audit on Total loss).", totalLoss.Notice);
+        Assert.Equal(totalLoss.Notice, new AuditCreationException(CaseId, AuditRefusal.ClaimSourceLimit, totalLoss).Message);
+        Assert.Throws<ArgumentNullException>(() => AuditPolicy.Message(AuditRefusal.ClaimSourceLimit));
+    }
+
+    [Theory]
+    [InlineData("allow", ClaimSourceAuditReports.Allow)]
+    [InlineData("total_loss", ClaimSourceAuditReports.NotOnTotalLoss)]
+    [InlineData("never", ClaimSourceAuditReports.Never)]
+    public void TheAuditReportsSettingKeepsItsStoredCodes(string code, ClaimSourceAuditReports setting)
+    {
+        Assert.Equal(setting, ClaimSourceAuditReportsPolicy.Parse(code));
+        Assert.Equal(code, ClaimSourceAuditReportsPolicy.ToCode(setting));
+        Assert.True(ClaimSourceAuditReportsPolicy.IsKnown(code));
+        Assert.False(ClaimSourceAuditReportsPolicy.IsKnown("sometimes"));
+        Assert.Throws<InvalidDataException>(() => ClaimSourceAuditReportsPolicy.Parse("sometimes"));
+    }
+
+    /// <summary>
     /// The one eligibility refusal Create audit, Start, Assign and Return to Engineer
     /// ask of the Engineer account the store read: both branches, in their exact words.
     /// </summary>

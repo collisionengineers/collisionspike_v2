@@ -312,6 +312,129 @@ public sealed class CreateAuditPersistenceTests
         await harness.AssertNoAuditAsync();
     }
 
+    /// <summary>
+    /// The Claim Source's Audit reports setting is asked inside the store after
+    /// every other refusal, for staff and the Automation alike: Never refuses on
+    /// any outcome, "Do not produce an audit on Total loss" only on a total
+    /// loss, and Allow never; a refusal names the Claim Source and its rule and
+    /// leaves the Case untouched.
+    /// </summary>
+    [Theory]
+    [InlineData("never-open", ClaimSourceAuditReportsPolicy.NeverCode, null, true)]
+    [InlineData("never-repairable", ClaimSourceAuditReportsPolicy.NeverCode, "repairable", true)]
+    [InlineData("tl-total-loss", ClaimSourceAuditReportsPolicy.NotOnTotalLossCode, "total_loss", true)]
+    [InlineData("tl-repairable", ClaimSourceAuditReportsPolicy.NotOnTotalLossCode, "repairable", false)]
+    [InlineData("tl-open", ClaimSourceAuditReportsPolicy.NotOnTotalLossCode, null, false)]
+    [InlineData("allow-total-loss", ClaimSourceAuditReportsPolicy.AllowCode, "total_loss", false)]
+    public async Task AClaimSourceRuleWithholdsTheAuditInTheStore(
+        string name, string setting, string? outcome, bool refused)
+    {
+        Assert.NotEmpty(name);
+        await using var harness = await Harness.CreateAsync();
+        await harness.NameClaimSourceAsync("Alder Direct", setting);
+        if (outcome is not null)
+        {
+            await harness.AddAssessmentFieldsAsync((AssessmentVocabulary.Outcome, outcome));
+        }
+
+        var request = await harness.RequestAsync("create-audit-claim-source-" + name);
+        if (!refused)
+        {
+            Assert.False((await harness.CreateAudit.ExecuteAsync(request, default)).IsReplay);
+            return;
+        }
+
+        var refusal = await Assert.ThrowsAsync<AuditCreationException>(
+            () => harness.CreateAudit.ExecuteAsync(request, default));
+        Assert.Equal(AuditRefusal.ClaimSourceLimit, refusal.Refusal);
+        Assert.Equal(
+            setting == ClaimSourceAuditReportsPolicy.NeverCode
+                ? "Audit not produced — Alder Direct rule (no audit on any Case)."
+                : "Audit not produced — Alder Direct rule (no audit on Total loss).",
+            refusal.Message);
+        await harness.AssertNoAuditAsync();
+    }
+
+    /// <summary>
+    /// The page's rule is read live from the Claim Source the Case names:
+    /// none while it allows Audit reports, and the Inspection's outcome only
+    /// where the setting turns on it. A Case's own state is refused first.
+    /// </summary>
+    [Fact]
+    public async Task TheCaseReadsItsClaimSourceRuleLive()
+    {
+        await using var harness = await Harness.CreateAsync();
+        Assert.Null(await ReadLimitAsync(harness));
+
+        await harness.NameClaimSourceAsync("Bracken Brokers", ClaimSourceAuditReportsPolicy.NotOnTotalLossCode);
+        var repairable = await ReadLimitAsync(harness);
+        Assert.Equal(
+            new CaseAuditLimit("Bracken Brokers", ClaimSourceAuditReports.NotOnTotalLoss, TotalLoss: false), repairable);
+        Assert.False(repairable!.Withholds);
+
+        await harness.AddAssessmentFieldsAsync((AssessmentVocabulary.Outcome, "total_loss"));
+        Assert.True((await ReadLimitAsync(harness))!.Withholds);
+
+        var request = await harness.RequestAsync("create-audit-held-claim-source");
+        await harness.ExecuteSqlAsync(
+            $"UPDATE CaseWorkflows SET State = 'Held' WHERE CaseId = '{harness.CaseId:D}'");
+        var held = await Assert.ThrowsAsync<AuditCreationException>(
+            () => harness.CreateAudit.ExecuteAsync(request, default));
+        Assert.Equal(AuditRefusal.Held, held.Refusal);
+    }
+
+    private static async Task<CaseAuditLimit?> ReadLimitAsync(Harness harness)
+    {
+        await using var context = await harness.ContextAsync();
+        return await EfCaseAuditLimit.ReadAsync(context, harness.CaseId, default);
+    }
+
+    /// <summary>
+    /// The migration sets Right Choice to "no audit on Total loss" and Hastings
+    /// Insurance to "no audit at all" where each is a Claim Source still on
+    /// Allow, leaves a changed setting, another type and an absent Claim Source
+    /// alone, and a second run changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task TheMigrationSetsTheTwoClaimSourcesOnceAndOnlyWhereTheyAreOnAllow()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.ExecuteSqlAsync(
+            """
+            INSERT INTO Organizations (Role, Id, Name, Version, AuditReports) VALUES
+              (N'claim_source', '00000000-0000-4000-8000-0000000a0001', N'Right Choice Insurance Brokers', 0, N'allow'),
+              (N'claim_source', '00000000-0000-4000-8000-0000000a0002', N'Hastings Insurance', 0, N'allow'),
+              (N'repairer', '00000000-0000-4000-8000-0000000a0003', N'Hastings Insurance', 0, N'allow'),
+              (N'claim_source', '00000000-0000-4000-8000-0000000a0004', N'Alder Direct', 0, N'allow')
+            """);
+
+        Guid[] seeded =
+        [
+            Guid.Parse("00000000-0000-4000-8000-0000000a0001"), Guid.Parse("00000000-0000-4000-8000-0000000a0002"),
+            Guid.Parse("00000000-0000-4000-8000-0000000a0003"), Guid.Parse("00000000-0000-4000-8000-0000000a0004")
+        ];
+        for (var run = 1; run <= 2; run++)
+        {
+            await harness.ExecuteSqlAsync(Pegasus.Infrastructure.Persistence.Migrations.ClaimSourceAuditLimit.SetSql);
+            await using var context = await harness.ContextAsync();
+            var settings = await context.Organizations.AsNoTracking()
+                .Where(item => seeded.Contains(item.Id))
+                .ToDictionaryAsync(item => item.Role + ":" + item.Name, item => item.AuditReports);
+            Assert.Equal("total_loss", settings["claim_source:Right Choice Insurance Brokers"]);
+            Assert.Equal("never", settings["claim_source:Hastings Insurance"]);
+            Assert.Equal("allow", settings["repairer:Hastings Insurance"]);
+            Assert.Equal("allow", settings["claim_source:Alder Direct"]);
+        }
+
+        await harness.ExecuteSqlAsync(
+            "UPDATE Organizations SET AuditReports = N'allow' WHERE Id = '00000000-0000-4000-8000-0000000a0002'");
+        await harness.ExecuteSqlAsync(Pegasus.Infrastructure.Persistence.Migrations.ClaimSourceAuditLimit.SetSql);
+        await using var after = await harness.ContextAsync();
+        Assert.Equal("never", await after.Organizations.AsNoTracking()
+            .Where(item => item.Id == Guid.Parse("00000000-0000-4000-8000-0000000a0002"))
+            .Select(item => item.AuditReports).SingleAsync());
+    }
+
     [Fact]
     public async Task ACaseWithNoAssignedEngineerIsRefusedAndLeavesTheCaseUntouched()
     {
@@ -959,6 +1082,21 @@ public sealed class CreateAuditPersistenceTests
         public Task<PegasusDbContext> ContextAsync() => database.CreateContextAsync();
 
         public Task ExecuteSqlAsync(string sql) => database.ExecuteAsync(sql);
+
+        /// <summary>The Case names a Claim Source holding this Audit reports setting.</summary>
+        public async Task NameClaimSourceAsync(string name, string setting)
+        {
+            var organizationId = Guid.NewGuid();
+            await ExecuteSqlAsync(
+                $"INSERT INTO Organizations (Role, Id, Name, Version, AuditReports) VALUES (N'claim_source', '{organizationId:D}', N'{name}', 0, N'{setting}')");
+            await using var context = await ContextAsync();
+            var snapshot = await context.CaseDataSnapshots.Include(item => item.Fields)
+                .SingleAsync(item => item.WorkId == CaseId);
+            snapshot.Fields.Add(Field(
+                snapshot, CaseId, CaseDataFieldNames.ClaimSourceId, "confirmed", organizationId.ToString("D"),
+                EngineerId.ToString("D"), DateTimeOffset.UtcNow));
+            await context.SaveChangesAsync();
+        }
 
         /// <summary>Adds assessment fields to the Inspection's work, as its Engineer recorded them.</summary>
         public async Task AddAssessmentFieldsAsync(params (string Path, string Value)[] fields)

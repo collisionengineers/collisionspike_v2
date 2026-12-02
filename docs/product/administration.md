@@ -119,7 +119,8 @@ the Contacts list.
   Based Assessment); for Physical address, an optional Default inspection
   location (label, address, postcode); Notes on every Case. Cases, for a
   Claim Source or Repairer: its linked Principals and, for a Claim Source,
-  Notes on every Case. E-mail, for a Principal: its accepted e-mail
+  Audit reports (Allow audit reports, Do not produce an audit on Total loss
+  or Do not produce an audit report) and Notes on every Case. E-mail, for a Principal: its accepted e-mail
   identities, read-only (with none, "No accepted e-mail route. Instructions
   arrive by upload, Triage or the Principal API."), and **Send from**, one
   of the Outgoing mailboxes that can send, or Not set.

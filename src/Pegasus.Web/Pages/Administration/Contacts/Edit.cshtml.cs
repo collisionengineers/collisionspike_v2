@@ -126,6 +126,8 @@ public sealed class EditModel(
     [BindProperty, Display(Name = OperatorLabels.Contacts.AddressField), StringLength(ContactDirectoryPolicy.MaximumAddressLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? Address { get; set; }
     [BindProperty, Display(Name = OperatorLabels.Contacts.PostcodeField), StringLength(ContactDirectoryPolicy.MaximumPostcodeLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? Postcode { get; set; }
     [BindProperty, Display(Name = OperatorLabels.Contacts.NotesOnEveryCaseField), StringLength(ContactDirectoryPolicy.MaximumNotesOnEveryCaseLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? NotesOnEveryCase { get; set; }
+    // A Claim Source's Audit reports setting, by its stored code; the other types do not carry it.
+    [BindProperty] public string AuditReports { get; set; } = Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode;
     [BindProperty] public bool Active { get; set; } = true;
     [BindProperty, Display(Name = OperatorLabels.PrincipalAdministration.CodeField), StringLength(OrganizationAdministrationPolicy.MaximumPrincipalCodeLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? PrincipalCode { get; set; }
     [BindProperty] public CaseInspectionMode PrincipalInspectionMode { get; set; } = CaseInspectionMode.PhysicalAddress;
@@ -378,7 +380,10 @@ public sealed class EditModel(
                     isPrincipal ? Posted(nameof(LocationLabel)) ? LocationLabel : Contact.DefaultInspectionLocationLabel : null,
                     isPrincipal ? Posted(nameof(LocationAddress)) ? LocationAddress : Contact.DefaultInspectionAddress : null,
                     isPrincipal ? Posted(nameof(LocationPostcode)) ? LocationPostcode : Contact.DefaultInspectionPostcode : null,
-                    isPrincipal ? Posted(nameof(SendFromMailbox)) ? SendFromMailbox : Contact.SendFromMailbox : null), cancellationToken);
+                    isPrincipal ? Posted(nameof(SendFromMailbox)) ? SendFromMailbox : Contact.SendFromMailbox : null,
+                    Contact.Role == ContactRole.ClaimSource
+                        ? Posted(nameof(AuditReports)) ? AuditReports : Contact.AuditReports
+                        : Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode), cancellationToken);
                 TempData["AdministrationStatus"] = OperatorLabels.Contacts.Saved;
                 return RedirectToPage("Index");
             }
@@ -393,6 +398,7 @@ public sealed class EditModel(
                     nameof(SaveContactRequest.DefaultFee) => (nameof(DefaultFee), OperatorLabels.PrincipalAdministration.SubmittedValueInvalid),
                     nameof(SaveContactRequest.DefaultInspectionAddress) => (nameof(LocationAddress), OperatorLabels.PrincipalAdministration.AddressRequired),
                     nameof(SaveContactRequest.SendFromMailbox) => (nameof(SendFromMailbox), OperatorLabels.PrincipalAdministration.SubmittedValueInvalid),
+                    nameof(SaveContactRequest.AuditReports) => (nameof(AuditReports), OperatorLabels.PrincipalAdministration.SubmittedValueInvalid),
                     nameof(SaveContactRequest.PrincipalInspectionMode) => (nameof(PrincipalInspectionMode), OperatorLabels.Contacts.SelectInspectionMode),
                     _ => (string.Empty, OperatorLabels.Contacts.DetailsNotAccepted)
                 };
@@ -796,6 +802,7 @@ public sealed class EditModel(
         LocationAddress = contact.DefaultInspectionAddress;
         LocationPostcode = contact.DefaultInspectionPostcode;
         SendFromMailbox = contact.SendFromMailbox;
+        AuditReports = contact.AuditReports;
     }
 
     private bool TargetsContact(Guid id) => id != Guid.Empty && ContactId == id;

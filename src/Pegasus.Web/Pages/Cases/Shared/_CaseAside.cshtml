@@ -401,6 +401,11 @@
                             {
                                 <a class="@StepButton" asp-page="/Cases/Details" asp-route-id="@workflow.CaseId" asp-route-section="@nextRow.SectionKey" asp-route-view="@Model.ViewRoute" asp-fragment="section-@nextRow.SectionKey" data-section-jump="@nextRow.SectionKey">@SectionLabel(nextRow.SectionKey)</a>
                             }
+                            @if (nextRow.Notice is { } stepNotice)
+                            {
+                                @* The Claim Source's Audit reports rule withheld Create audit: the step is Send report, and this one line says why. *@
+                                <small data-next-audit-limit>@stepNotice</small>
+                            }
                         </div>
                     }
                 }

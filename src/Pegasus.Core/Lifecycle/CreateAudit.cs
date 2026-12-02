@@ -61,11 +61,76 @@ public enum AuditRefusal
     AuditAlreadyExists,
     Held,
     Closed,
-    NoAssignedEngineer
+    NoAssignedEngineer,
+    ClaimSourceLimit
 }
 
-public sealed class AuditCreationException(Guid caseId, AuditRefusal refusal)
-    : Exception(AuditPolicy.Message(refusal))
+/// <summary>
+/// What a Claim Source's record says about Audit reports on the Cases that name
+/// it. An Administrator sets it on the Claim Source; <see cref="Allow"/> is the
+/// setting of every Claim Source until one is changed.
+/// </summary>
+public enum ClaimSourceAuditReports
+{
+    Allow,
+    NotOnTotalLoss,
+    Never
+}
+
+/// <summary>The stored codes of <see cref="ClaimSourceAuditReports"/>.</summary>
+public static class ClaimSourceAuditReportsPolicy
+{
+    public const string AllowCode = "allow";
+    public const string NotOnTotalLossCode = "total_loss";
+    public const string NeverCode = "never";
+
+    public static string ToCode(ClaimSourceAuditReports setting) => setting switch
+    {
+        ClaimSourceAuditReports.Allow => AllowCode,
+        ClaimSourceAuditReports.NotOnTotalLoss => NotOnTotalLossCode,
+        ClaimSourceAuditReports.Never => NeverCode,
+        _ => throw new ArgumentOutOfRangeException(nameof(setting), "The Audit reports setting is invalid.")
+    };
+
+    public static ClaimSourceAuditReports Parse(string code) => code switch
+    {
+        AllowCode => ClaimSourceAuditReports.Allow,
+        NotOnTotalLossCode => ClaimSourceAuditReports.NotOnTotalLoss,
+        NeverCode => ClaimSourceAuditReports.Never,
+        _ => throw new InvalidDataException($"Unknown Audit reports setting '{code}'.")
+    };
+
+    public static bool IsKnown(string? code) =>
+        code is AllowCode or NotOnTotalLossCode or NeverCode;
+}
+
+/// <summary>
+/// The Claim Source rule that applies to one Inspection + Audit Case: the
+/// Claim Source it names, that Claim Source's setting and whether the
+/// Inspection's outcome is a total loss. Only a Claim Source whose setting is
+/// not <see cref="ClaimSourceAuditReports.Allow"/> yields one.
+/// </summary>
+public sealed record CaseAuditLimit(string ClaimSourceName, ClaimSourceAuditReports Setting, bool TotalLoss)
+{
+    /// <summary>Whether the rule withholds the Audit from this Case.</summary>
+    public bool Withholds => Setting switch
+    {
+        ClaimSourceAuditReports.Never => true,
+        ClaimSourceAuditReports.NotOnTotalLoss => TotalLoss,
+        _ => false
+    };
+
+    /// <summary>
+    /// The sentence the Case page and a refused Create audit give when the rule
+    /// withholds the Audit; the rule that applies is named in its brackets.
+    /// </summary>
+    public string Notice => Setting == ClaimSourceAuditReports.Never
+        ? $"Audit not produced — {ClaimSourceName} rule (no audit on any Case)."
+        : $"Audit not produced — {ClaimSourceName} rule (no audit on Total loss).";
+}
+
+public sealed class AuditCreationException(Guid caseId, AuditRefusal refusal, CaseAuditLimit? limit = null)
+    : Exception(AuditPolicy.Message(refusal, limit))
 {
     public Guid CaseId { get; } = caseId;
 
@@ -79,10 +144,13 @@ public static class AuditPolicy
     /// Why the Case cannot have its Audit created, or null when it can: an
     /// Inspection + Audit Case, not Created in error or archived, with no Audit
     /// work yet, in work (never Held, never under a closed disposition) and
-    /// with an assigned Engineer. Whether the Inspection report has been sent
-    /// does not matter (operator, 1 October 2026).
+    /// with an assigned Engineer, and not withheld by the rule of the Claim
+    /// Source it names (<paramref name="limit"/>, asked after every other
+    /// refusal). Whether the Inspection report has been sent does not matter
+    /// (operator, 1 October 2026).
     /// </summary>
-    public static AuditRefusal? Refusal(CaseType caseType, CaseWorkflowRecord workflow, CaseWorkSet? works)
+    public static AuditRefusal? Refusal(
+        CaseType caseType, CaseWorkflowRecord workflow, CaseWorkSet? works, CaseAuditLimit? limit = null)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         return Refusal(
@@ -90,7 +158,8 @@ public static class AuditPolicy
             workflow.State,
             workflow.Archive is not null,
             works?.HasAudit == true,
-            workflow.AssignedEngineerId is not null);
+            workflow.AssignedEngineerId is not null,
+            limit);
     }
 
     /// <summary>
@@ -102,7 +171,8 @@ public static class AuditPolicy
         CaseLifecycleState state,
         bool archived,
         bool hasAudit,
-        bool hasAssignedEngineer)
+        bool hasAssignedEngineer,
+        CaseAuditLimit? limit = null)
     {
         if (caseType != CaseType.InspectionAndAudit)
         {
@@ -139,10 +209,17 @@ public static class AuditPolicy
             return AuditRefusal.NoAssignedEngineer;
         }
 
+        // The Claim Source's rule is asked last: every refusal above is about the
+        // Case's own state and holds whatever the Claim Source says.
+        if (limit?.Withholds == true)
+        {
+            return AuditRefusal.ClaimSourceLimit;
+        }
+
         return null;
     }
 
-    public static string Message(AuditRefusal refusal) => refusal switch
+    public static string Message(AuditRefusal refusal, CaseAuditLimit? limit = null) => refusal switch
     {
         AuditRefusal.NotInspectionAndAudit => "Only an Inspection + Audit case can have an audit created from it.",
         AuditRefusal.CreatedInError => "A case recorded as created in error cannot have an audit created from it.",
@@ -151,6 +228,7 @@ public static class AuditPolicy
         AuditRefusal.Held => "A held case cannot have an audit created from it.",
         AuditRefusal.Closed => "A closed case cannot have an audit created from it.",
         AuditRefusal.NoAssignedEngineer => CaseLifecycleRules.AssignedEngineerRequired,
+        AuditRefusal.ClaimSourceLimit => (limit ?? throw new ArgumentNullException(nameof(limit))).Notice,
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, null)
     };
 

@@ -13,12 +13,19 @@ internal static class ContactDirectoryModelConfiguration
             entity.Property(item => item.Address).HasMaxLength(1000);
             entity.Property(item => item.Postcode).HasMaxLength(20);
             entity.Property(item => item.NotesOnEveryCase).HasMaxLength(2000);
+            entity.Property(item => item.AuditReports).HasMaxLength(20).IsRequired().HasDefaultValue("allow");
             entity.Property(item => item.Active).HasDefaultValue(true);
             // One type per contact, fixed when it is added.
             entity.Property(item => item.Role).HasMaxLength(40).IsRequired();
-            entity.ToTable(table => table.HasCheckConstraint(
-                "CK_Organizations_Role",
-                "[Role] IN ('principal', 'claim_source', 'repairer')"));
+            entity.ToTable(table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Organizations_Role",
+                    "[Role] IN ('principal', 'claim_source', 'repairer')");
+                table.HasCheckConstraint(
+                    "CK_Organizations_AuditReports",
+                    "[AuditReports] IN ('allow', 'total_loss', 'never')");
+            });
         });
 
         builder.Entity<ContactPrincipalLinkEntity>(entity =>
