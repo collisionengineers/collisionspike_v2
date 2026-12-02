@@ -1024,7 +1024,7 @@ public sealed class ImageIntakeWebTests
     {
         var start = html.IndexOf("data-dialog=\"image-intake-edit-request-dialog\"", StringComparison.Ordinal);
         Assert.True(start >= 0, "The edit-request popup is not drawn.");
-        var end = html.IndexOf(">", start, StringComparison.Ordinal);
+        var end = html.IndexOf('>', start);
         Assert.True(end > start, "The edit-request popup's tag does not close.");
         return html[start..end];
     }
