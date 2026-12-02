@@ -127,8 +127,8 @@ stands, by the system or by staff. A link records who made it, why and when,
 and who ended it and why; ending one keeps the row, so the message is kept
 past retention with it and the system never links it again.
 
-- **The system** links a message that has no Case link in any state and is
-  not revoked, every minute, a few messages at a time, each pass resuming
+- **The system** links a message that has no Case link in any state, is
+  not revoked and is undecided (not marked, below), every minute, a few messages at a time, each pass resuming
   where the last stopped, so a Case made after a message is still found. It
   asks each of four signals for the Cases it points at, counting only Cases
   that are not archived (a Triage Case counts): the message quotes a message
@@ -146,9 +146,25 @@ past retention with it and the system never links it again.
   already on the Case is left as it is, and so is one a request linked
   before and staff have since unlinked. Each request leaves one entry in the
   Case's history.
+- **Marking** a message that is undecided and stands linked to no Case as
+  `NoCaseNeeded` (chatter that belongs to no Case) or `PrePegasusCase` (a job
+  dealt with before Pegasus held Cases) records who decided and when, with
+  one history entry for each message marked, and takes it out of the count of
+  messages that need a Case. Up to 100 are marked at once. A message that
+  already carries a decision, or stands linked to a Case, is never changed,
+  and marking changes how long a message is kept not at all.
 - The reasons a link records are the signals that agreed, such as
   `quoted_reply` or `vehicle_registration`, or the staff member's reason, or
   `staff`.
+
+## Files into Image Intake
+
+Where the office PC has sent the files of a chat with a confirmed link, its
+received JPEG and PNG images go to Image Intake as bursts, described in
+[image-intake](image-intake.md#whatsapp-bursts), with channel *WhatsApp*.
+A burst's file waits at most an hour for the office PC; a message sent by
+Collision Engineers is never filed. Documents and video from a chat are kept,
+and filed only by a member of staff.
 
 ## Reading
 
@@ -190,6 +206,10 @@ and the Automation actor.
   by the last message's time and id. A search reads at most 100 characters.
 - A message's **file** can be opened when Pegasus keeps it and the message is
   not revoked; any other message has nothing to open.
+
+The Automation reads and works these messages through ten tools under its
+own `automation.whatsapp` scope ([automation](automation.md#whatsapp)); none
+sends a message.
 
 Staff, and the Automation actor, can **ask for a file** the office PC has
 cached but not sent; the reader hears of it in its next state answer. Asking

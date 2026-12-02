@@ -102,16 +102,21 @@ public sealed class EfCreateAuditStore(
             .Where(item => item.CaseId == request.CaseId)
             .ToListAsync(cancellationToken);
         // The one Create audit rule, asked of what this transaction read: never
-        // from Held or a closed disposition, and whether the Inspection report
-        // was sent does not matter.
+        // from Held or a closed disposition, whether the Inspection report
+        // was sent does not matter, and the Claim Source's own rule last.
+        var primaryWorkId = works.SingleOrDefault(item => item.Kind == CaseWorkKinds.Primary)?.Id;
+        var limit = primaryWorkId is { } inspectionWorkId
+            ? await EfCaseAuditLimit.ReadAsync(context, inspectionWorkId, cancellationToken)
+            : null;
         if (AuditPolicy.Refusal(
                 CaseTypeCodes.Parse(caseEntity.Type),
                 Enum.Parse<CaseLifecycleState>(workflow.State),
                 workflow.ArchivedAtUtc is not null,
                 works.Any(item => item.Kind == CaseWorkKinds.Audit),
-                workflow.AssignedEngineerId is not null) is { } refusal)
+                workflow.AssignedEngineerId is not null,
+                limit) is { } refusal)
         {
-            throw new AuditCreationException(request.CaseId, refusal);
+            throw new AuditCreationException(request.CaseId, refusal, limit);
         }
 
         // Return to Engineer's eligibility check: the Case goes back to its Engineer.

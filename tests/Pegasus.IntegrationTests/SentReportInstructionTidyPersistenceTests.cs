@@ -51,6 +51,9 @@ public sealed class SentReportInstructionTidyPersistenceTests
         Assert.Equal(estate.RetainedMessageId, first.RetainedMessageId);
         Assert.Equal("engineers-mailbox", first.MailboxIdentity);
         Assert.Equal("immutable-instruction", first.ImmutableMessageId);
+        // What finds the instruction again when its stored identity no longer resolves.
+        Assert.Equal("<instruction@example.invalid>", first.InternetMessageId);
+        Assert.Equal("sent", first.SentFolderIdentity);
         Assert.Equal(older.Version, first.OperationVersion);
         Assert.Equal(0, first.Attempts);
         Assert.Equal(2, due[1].Attempts);

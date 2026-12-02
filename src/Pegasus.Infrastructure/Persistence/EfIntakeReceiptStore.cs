@@ -1278,6 +1278,7 @@ internal sealed class EfIntakeReceiptStore(IDbContextFactory<PegasusDbContext> c
         IntakeSourceChannel.Automation => "automation",
         IntakeSourceChannel.PrincipalApi => "principal_api",
         IntakeSourceChannel.PhotoCapture => "photo_capture",
+        IntakeSourceChannel.WhatsApp => "whatsapp",
         _ => throw UnknownEnum(value)
     };
 
@@ -1293,6 +1294,7 @@ internal sealed class EfIntakeReceiptStore(IDbContextFactory<PegasusDbContext> c
         "automation" => IntakeSourceChannel.Automation,
         "principal_api" => IntakeSourceChannel.PrincipalApi,
         "photo_capture" => IntakeSourceChannel.PhotoCapture,
+        "whatsapp" => IntakeSourceChannel.WhatsApp,
         _ => throw UnknownCode("source channel", value)
     };
 

@@ -170,7 +170,7 @@ public sealed class EfContactDirectoryAdministration(
             request.Email, request.Telephone, request.Address, request.Postcode, request.Active, request.Role, request.PrincipalCode,
             request.PrincipalInspectionMode, request.LinkedPrincipalIds, request.NotesOnEveryCase,
             request.DefaultFee, request.DefaultInspectionLocationLabel, request.DefaultInspectionAddress,
-            request.DefaultInspectionPostcode, request.SendFromMailbox
+            request.DefaultInspectionPostcode, request.SendFromMailbox, request.AuditReports
         });
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
@@ -210,10 +210,11 @@ public sealed class EfContactDirectoryAdministration(
         var before = creating ? null : ToRecord(entity!);
         var changed = entity!.Name != request.Name || entity.Email != request.Email
             || entity.Telephone != request.Telephone || entity.Address != request.Address || entity.Postcode != request.Postcode || entity.Active != request.Active
-            || entity.NotesOnEveryCase != request.NotesOnEveryCase;
+            || entity.NotesOnEveryCase != request.NotesOnEveryCase || entity.AuditReports != request.AuditReports;
         entity.Name = request.Name; entity.Email = request.Email;
         entity.Telephone = request.Telephone; entity.Address = request.Address; entity.Postcode = request.Postcode; entity.Active = request.Active;
         entity.NotesOnEveryCase = request.NotesOnEveryCase;
+        entity.AuditReports = request.AuditReports;
 
         var isPrincipal = request.Role == ContactRole.Principal;
         var creatingPrincipal = isPrincipal && entity.Principals.Count == 0;
@@ -486,7 +487,8 @@ public sealed class EfContactDirectoryAdministration(
             current?.DefaultInspectionLocationLabel,
             current?.DefaultInspectionAddress,
             current?.DefaultInspectionPostcode,
-            current?.SendFromMailbox);
+            current?.SendFromMailbox,
+            entity.AuditReports);
     }
 
     private sealed class LatestCaseRow

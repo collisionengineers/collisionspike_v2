@@ -529,7 +529,8 @@ it is refused (Automation: `deleteCaseCorrespondence`).
 - If the query was resolved before Send, the Inbox reply still goes without
   either tick; the Automation tool refuses.
 - One failed move leaves the rest moved; later runs retry, stopping after
-  three failed runs. Throttling is not a failure.
+  three failed runs. Throttling and a Graph server error are not failures
+  ([mailbox](mailbox.md) says what each leaves).
 - Outcomes show on the Case's Notes (the Triage Case's for Reply with
   finding) with their counts, as "Case e-mails moved to Deleted Items" or
   "Case e-mails not moved". The answered-instruction move is

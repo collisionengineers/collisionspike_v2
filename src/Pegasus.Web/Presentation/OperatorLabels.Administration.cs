@@ -261,6 +261,20 @@ public static partial class OperatorLabels
         public const string PostcodeField = "postcode";
         public const string NotesOnEveryCaseField = "notes on every Case";
 
+        /// <summary>A Claim Source's Audit reports setting: its field and its three choices.</summary>
+        public const string AuditReportsField = "Audit reports";
+        public const string AuditReportsAllow = "Allow audit reports";
+        public const string AuditReportsNotOnTotalLoss = "Do not produce an audit on Total loss";
+        public const string AuditReportsNever = "Do not produce an audit report";
+
+        public static string AuditReports(string code) => code switch
+        {
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode => AuditReportsAllow,
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NotOnTotalLossCode => AuditReportsNotOnTotalLoss,
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NeverCode => AuditReportsNever,
+            _ => throw new ArgumentOutOfRangeException(nameof(code), code, null)
+        };
+
         public const string Saved = "The contact was saved.";
         public const string ChooseType = "Choose a contact type.";
         public const string PhoneMustBeDigits = "Phone must be digits.";
@@ -764,6 +778,7 @@ public static partial class OperatorLabels
             "automation.jobs" => "AI jobs",
             "automation.send" => "Sending",
             "automation.glass" => "Glass's",
+            "automation.whatsapp" => "WhatsApp",
             _ => key
         };
     }

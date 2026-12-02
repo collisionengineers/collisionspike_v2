@@ -176,15 +176,19 @@ public sealed class IndexModel(
 
         try
         {
-            // The mailboxes, the list, the scope counts and the freshness share
-            // nothing and each reads on its own database context, so they start
+            // The mailboxes, the list, the scope counts and the freshness each
+            // need nothing of the others and each reads on its own database context, so they start
             // together. Each starts inside its own async method, so a reader that
             // throws before its first await still fails through the same catches.
             var mailboxesRead = ReadAsync(() => listRetainedMail.ListMailboxesAsync(actor, cancellationToken));
             var principalsRead = ReadAsync(() => listRetainedMail.ListPrincipalsAsync(actor, cancellationToken));
-            var listRead = ReadListAsync(actor, mailbox, page, cancellationToken);
+            // The list and the scope counts share the one match of a search.
+            var matchesRead = ReadAsync<RetainedMailSearchMatches?>(async () => SearchTerm is { } term && SearchValidationMessage is null
+                ? await listRetainedMail.FindSearchMatchesAsync(actor, term, cancellationToken)
+                : null);
+            var listRead = ReadListAsync(actor, mailbox, page, matchesRead, cancellationToken);
             var scopesRead = ReadAsync(() => SearchValidationMessage is null
-                ? LoadScopeCountsAsync(actor, mailbox, cancellationToken)
+                ? LoadScopeCountsAsync(actor, mailbox, matchesRead, cancellationToken)
                 : Task.FromResult<IReadOnlyList<MailScopeOption>>([]));
             var freshnessRead = ReadAsync(() => getFreshness.ExecuteAsync(actor, cancellationToken));
             var replyRead = ReadAsync(() => StaffMailAvailable
@@ -228,12 +232,15 @@ public sealed class IndexModel(
         ActionActor actor,
         Guid? mailbox,
         int page,
+        Task<RetainedMailSearchMatches?> matchesRead,
         CancellationToken cancellationToken)
     {
         if (SearchValidationMessage is not null)
         {
             return;
         }
+
+        var matches = await matchesRead;
 
         Results = await listRetainedMail.ExecuteAsync(
             actor,
@@ -245,7 +252,7 @@ public sealed class IndexModel(
                 NoCaseFoundFilter,
                 UnreadOnly: false,
                 OldestFirst,
-                DismissedOnly: Dismissed),
+                DismissedOnly: Dismissed) { SearchMatches = matches },
             page,
             PageSize,
             cancellationToken);
@@ -463,8 +470,10 @@ public sealed class IndexModel(
     private async Task<IReadOnlyList<MailScopeOption>> LoadScopeCountsAsync(
         ActionActor actor,
         Guid? mailbox,
+        Task<RetainedMailSearchMatches?> matchesRead,
         CancellationToken cancellationToken)
     {
+        var matches = await matchesRead;
         var scopes = ScopeDefinitions.Select(definition => new MailWorkspaceScope(
             mailbox,
             definition.Folder,
@@ -472,7 +481,7 @@ public sealed class IndexModel(
             PrincipalFilter,
             NoCaseFound: definition.NoCaseFound,
             UnreadOnly: false,
-            DismissedOnly: definition.Dismissed)).ToArray();
+            DismissedOnly: definition.Dismissed) { SearchMatches = matches }).ToArray();
         var counts = await listRetainedMail.CountManyAsync(actor, scopes, cancellationToken);
         var options = new List<MailScopeOption>(ScopeDefinitions.Count);
         for (var index = 0; index < ScopeDefinitions.Count; index++)

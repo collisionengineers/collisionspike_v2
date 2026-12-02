@@ -967,6 +967,53 @@ public sealed class PrincipalReportSendingSeedTests
     }
 
     /// <summary>
+    /// Parkers Solicitors and Rees Clayton Solicitors: each one active
+    /// Principal on a physical inspection address, the standard default fee
+    /// and the default sending rules, with a contact that holds no address,
+    /// telephone or e-mail. The seed met again changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task ParkersAndReesClaytonAreSeeded()
+    {
+        using var factory = new IntakeWebApplicationFactory(initializeDevelopmentOffline: false);
+        var (principals, organizations) = await LoadAsync(factory);
+
+        foreach (var (code, id, name) in new[]
+        {
+            ("PARKERS", ParkersAndReesClaytonPrincipals.ParkersPrincipalId, "Parkers Solicitors"),
+            ("RC", ParkersAndReesClaytonPrincipals.ReesClaytonPrincipalId, "Rees Clayton Solicitors")
+        })
+        {
+            var principal = principals[code].Principal;
+            Assert.Equal(Guid.Parse(id), principal.Id);
+            Assert.True(principal.IsActive, code);
+            Assert.Equal("principal_sequence", principal.ReferenceScheme);
+            Assert.Equal("physical_address", principal.InspectionMode);
+            Assert.Equal("original_engineer_report", principal.AuditWorkflow);
+            Assert.Equal("none", principal.PrincipalInvoice);
+            Assert.Equal(150.00m, principal.DefaultFee);
+            Assert.Equal(PrincipalReportSendingRules.Default, principals[code].Rules);
+            var organization = organizations[principal.OrganizationId];
+            Assert.Equal(name, organization.Name);
+            Assert.Equal("principal", organization.Role);
+            Assert.True(organization.Active, code);
+            Assert.Null(organization.Address);
+            Assert.Null(organization.Postcode);
+            Assert.Null(organization.Telephone);
+            Assert.Null(organization.Email);
+            Assert.Null(organization.NotesOnEveryCase);
+        }
+
+        var contextFactory = factory.Services.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
+        await using var context = await contextFactory.CreateDbContextAsync();
+        await context.Database.ExecuteSqlRawAsync(ParkersAndReesClaytonPrincipals.SeedSql
+            .Replace("{", "{{", StringComparison.Ordinal)
+            .Replace("}", "}}", StringComparison.Ordinal));
+        Assert.Equal(principals.Count, await context.Principals.CountAsync());
+        Assert.Equal(organizations.Count, await context.Organizations.CountAsync());
+    }
+
+    /// <summary>
     /// Easy Claim: one active Claim
     /// Source with its name and its e-mail, linked to RJS and no other
     /// Principal, and RJS's sending rules do not copy it. The seed met again

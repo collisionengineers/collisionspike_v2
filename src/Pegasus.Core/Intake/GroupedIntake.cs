@@ -239,11 +239,11 @@ public sealed class SubmitGroupedIntake(
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.SubmissionToken);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Actor);
-        if (request.Channel != IntakeSourceChannel.ManualUpload)
+        if (request.Channel is not (IntakeSourceChannel.ManualUpload or IntakeSourceChannel.WhatsApp))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(request),
-                "Streamed grouped intake is only supported for manual upload.");
+                "Streamed grouped intake is only supported for manual upload and WhatsApp.");
         }
 
         if (request.Files is null || request.Files.Count == 0)
@@ -349,6 +349,7 @@ public sealed class SubmitGroupedIntake(
     private static string OperationPrefix(IntakeSourceChannel channel) => channel switch
     {
         IntakeSourceChannel.ManualUpload => "manual-upload",
+        IntakeSourceChannel.WhatsApp => "whatsapp",
         _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, "Unsupported source channel.")
     };
 }

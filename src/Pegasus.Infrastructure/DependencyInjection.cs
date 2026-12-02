@@ -317,26 +317,38 @@ public static class DependencyInjection
             provider.GetRequiredService<QdosInstructionExtractionPolicy>());
         services.AddSingleton<IInstructionExtractionPolicy, AbrahamsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, AlisonInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, AllInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, AlsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, AmsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, AxInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, BcInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, BlackInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, CwInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, DfdInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, FwInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, KbsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, KerrInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, KmrInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, MattInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, MpInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, NorthoneInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, OakInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, ParkersInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, PchInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, PhouseInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, PwInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, QclInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, RcInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, RjsInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, RlInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, SblInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, SsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, SwanInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, TenInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, TpInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, UlaInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, WilInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, WlsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, YmlInstructionExtractionPolicy>();
         services.AddScoped<InstructionExtractionPolicySelector>();
         services.AddScoped<EfRetainedInstructionAnalysisStore>();
@@ -472,6 +484,7 @@ public static class DependencyInjection
         services.AddScoped<LabourRateCardAdministration>();
         services.AddScoped<EfEditScopeStore>();
         services.AddScoped<IEditScopeLeases>(provider => provider.GetRequiredService<EfEditScopeStore>());
+        services.AddScoped<IEditScopeRequests>(provider => provider.GetRequiredService<EfEditScopeStore>());
         services.AddScoped<EfContactDirectoryAdministration>();
         services.AddScoped<IContactDirectoryAdministration>(provider => provider.GetRequiredService<EfContactDirectoryAdministration>());
         services.AddScoped<IContactDirectoryQueries>(provider => provider.GetRequiredService<EfContactDirectoryAdministration>());
@@ -511,7 +524,16 @@ public static class DependencyInjection
         services.AddScoped<IWhatsAppStore, EfWhatsAppStore>();
         services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
         services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
+        services.AddScoped<IWhatsAppBurstStore, EfWhatsAppBurstStore>();
         services.AddScoped<IWhatsAppReads, EfWhatsAppReads>();
+        services.AddScoped<IWhatsAppTriageStore, EfWhatsAppTriageStore>();
+        services.AddScoped<ReadWhatsAppChats>();
+        services.AddScoped<ReadCaseWhatsApp>();
+        services.AddScoped<LinkWhatsAppMessagesToCase>();
+        services.AddScoped<UnlinkWhatsAppMessageFromCase>();
+        services.AddScoped<RecordWhatsAppCaseChase>();
+        services.AddScoped<OpenWhatsAppCaseQuery>();
+        services.AddScoped<MarkWhatsAppMessagesNoCase>();
         services.AddScoped<IWhatsAppCaseActionLinks, EfWhatsAppCaseActionLinks>();
         services.AddScoped<EfWhatsAppChatCommands>();
         services.AddScoped<IWhatsAppMediaRequests>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
@@ -536,6 +558,7 @@ public static class DependencyInjection
         services.AddSingleton<ICaseEditSignal, InProcessCaseEditSignal>();
         services.AddScoped<CaseEditLeases>();
         services.AddScoped<CaseEditRequestWatch>();
+        services.AddScoped<EditScopeRequestWatch>();
         services.AddScoped<OneCommandEditAuthority>();
         services.AddScoped<ICaseDueWorkStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<ICaseDueWorkQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
@@ -792,6 +815,8 @@ public static class DependencyInjection
             services.AddScoped<EfDocumentCustodyStore>();
             services.AddScoped<IAddCaseDocument>(provider =>
                 provider.GetRequiredService<EfDocumentCustodyStore>());
+            services.AddScoped<ReadWhatsAppMedia>();
+            services.AddScoped<FileWhatsAppMediaToCase>();
             services.AddScoped<ISnapshotCaseVideo>(provider =>
                 provider.GetRequiredService<EfDocumentCustodyStore>());
             services.AddScoped<IDownloadCaseDocument>(provider =>

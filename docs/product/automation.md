@@ -48,7 +48,7 @@ the Automation client and switch Send to AI on and off.
   estate. It takes POST only; GET and DELETE answer 405. A staff cookie is
   never accepted there or on the content routes.
 - A token needs the Automation audience and at least one scope. The
-  server's metadata lists all eight scopes, so a connector asks for all of
+  server's metadata lists all nine scopes, so a connector asks for all of
   them and the Administrator decides which its grant holds.
 - `tools/list` holds only the tools the token's scopes allow. The list is
   disclosure, not the gate: every call is checked again, and a missing scope
@@ -68,6 +68,7 @@ the Automation client and switch Send to AI on and off.
 | `automation.jobs` | AI jobs | "List, create, take, progress, complete, fail, release, cancel and confirm AI jobs." |
 | `automation.send` | Sending | "Send a generated report to the Principal; send e-mail: chaser, reply, forward and the Triage reply; send a photo link by e-mail or text." |
 | `automation.glass` | Glass's | "Start, build, save and close Glass's estimates under the Automation's Glass's login; a saved estimate lands as a Draft repair spec." |
+| `automation.whatsapp` | WhatsApp | "Read the WhatsApp chats and messages Pegasus keeps and download their files; link messages to Cases, file their files on a Case, record a chase and open a query from a message; mark chatter that needs no Case. It cannot send a WhatsApp message." (a draft; see [Waiting for the operator] in the pull request) |
 
 The edit lease tools take the scope of the record they hold: Cases for a
 Case, Received files for a Triage Case or a Vehicle images record. The
@@ -129,7 +130,7 @@ and other Case work.
   Desktop", with "Pegasus Desktop will act in Pegasus as you. Everything it
   does is recorded under your name.", the account under "Signed in as", and
   the buttons "Sign in" and "Refuse". There are no scope tick boxes: the
-  token holds all eight scopes.
+  token holds all nine scopes.
 - Both answers are history under the person's name in the area **Pegasus
   Desktop**: "Signed in from Pegasus Desktop" and "Refused sign-in from
   Pegasus Desktop".
@@ -263,8 +264,9 @@ there is none of is written as `null`, never left out.
 - On a Case a member of staff holds, `pegasus_edit_begin` with `takeOver`
   asks them to hand it over and waits inside the call for the lease or a
   refusal (declined, no answer, already asked). The Automation Actor cannot
-  force a take-over. On a Triage Case or Vehicle images record, `takeOver`
-  takes a staff scope at once, recorded in its history. Staff take over an
+  force a take-over. A Vehicle images record a member of staff holds is asked
+  for the same way ([case-workspace](case-workspace.md)). On a Triage Case,
+  `takeOver` takes a staff scope at once, recorded in its history. Staff take over an
   Automation lease at once; the Automation Actor never takes over another
   Automation session's lease.
 - Permanent history records casework, lease claims and releases,
@@ -351,6 +353,28 @@ never send. EVA submission is not part of it.
   the reason being "it was cancelled", "it was already completed" or "it
   changed while the reply was being sent". The staff composer shows the
   same line.
+
+## WhatsApp
+
+Ten tools under `automation.whatsapp` read and work the WhatsApp messages
+Pegasus keeps ([whatsapp](whatsapp.md)). Each is the Core use case the
+WhatsApp page and the Case page use, so the same rules, refusals and history
+apply; the Automation Actor and a member of staff signed in from Pegasus
+Desktop may call them. No tool sends a WhatsApp message, and a grant that
+holds casework holds no WhatsApp tool until its Administrator ticks WhatsApp.
+
+| Tool | What it does |
+| --- | --- |
+| `pegasus_whatsapp_status` | Read-only: whether the office PC's reader is current, when it last reported and last sent messages, any fault it reports, the days an unlinked message is kept, and how many chats are unread or hold a message that needs a Case. |
+| `pegasus_whatsapp_chat_list` | Read-only: chats by `scope` (All, Groups, Direct, SuggestedLinks, NeedsCase, Unread), `query`, `contact` and `category`, newest activity first, with `skip` and `take` and the total. Chats the audit marked Private or CE internal are left out unless `category` asks for them. |
+| `pegasus_whatsapp_chat_get` | Read-only: one chat's header (description, members, audit category, linked contacts) and a page of its messages, newest first, with receipts for those the office PC sent. |
+| `pegasus_whatsapp_message_list` | Read-only: messages of exactly one of a chat, a Case's linked messages, or a contact's confirmed chats (narrowed by `sinceUtc`, `text`, `registration`, `notOnCaseId`). A page ends at `next`, which the following call gives back as `beforeUtc` and `beforeId`. |
+| `pegasus_whatsapp_message_window` | Read-only: one message and up to 20 messages before and after it in its chat, oldest first (5 each by default). |
+| `pegasus_whatsapp_search` | Read-only: messages whose text, caption or file name holds the text, newest first, paged as the list. |
+| `pegasus_whatsapp_media_download` | Read-only: the kept file as native content, as the other download tools deliver one (an image as a JPEG block within `maxInlineBytes`, a PDF as page text, a small text file as text; any other file as metadata only), with its name, type, size and SHA-256. There is no URL for the original bytes. |
+| `pegasus_whatsapp_link_case` | Links 1 to 100 messages to a Case with an operation key of at most 50 characters, as staff do; a message already on the Case is left alone, so replaying the key changes nothing. For a single message it may also, with the Case's expected version and edit lease, file its file (`fileAs` image or document) or record a chase (`recordChase`, with `chaseRecipient` and `chaseOutcome`), or open a query (`openQuery`); at most one of the three, each recorded once on the message's link. |
+| `pegasus_whatsapp_unlink_case` | Ends one message's link to a Case with a reason; replaying the key reports `replayed`. |
+| `pegasus_whatsapp_mark_no_case` | Marks 1 to 100 undecided messages `NoCaseNeeded` or `PrePegasusCase`. A message already decided, or linked to a Case, is reported (`already_marked`, `already_decided`, `stands_linked`) and left as it is. |
 
 ## Glass's sessions
 

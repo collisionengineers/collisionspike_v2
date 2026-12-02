@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
+using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
 using Pegasus.Infrastructure.Persistence.Migrations;
@@ -73,6 +74,47 @@ public sealed class ContactDirectoryPersistenceTests
             Role = ContactRole.ClaimSource,
             OperationKey = Guid.NewGuid().ToString("N")
         }));
+    }
+
+    /// <summary>
+    /// A Claim Source's Audit reports setting is saved and read back with the contact, a
+    /// change moves its version, and no other type may carry one.
+    /// </summary>
+    [Fact]
+    public async Task AClaimSourceKeepsItsAuditReportsSettingAndNoOtherTypeCarriesOne()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var request = new SaveContactRequest(
+            Administrator, Guid.NewGuid(), 0, "Bracken Brokers", null, null, null, null, true,
+            ContactRole.ClaimSource, null, CaseInspectionMode.PhysicalAddress, [], Guid.NewGuid().ToString("N"));
+        var created = await SaveAsync(database, request);
+        Assert.Equal(ClaimSourceAuditReportsPolicy.AllowCode, created.AuditReports);
+
+        var changed = await SaveAsync(database, request with
+        {
+            ExpectedVersion = created.Version,
+            AuditReports = ClaimSourceAuditReportsPolicy.NotOnTotalLossCode,
+            OperationKey = Guid.NewGuid().ToString("N")
+        });
+        Assert.Equal(ClaimSourceAuditReportsPolicy.NotOnTotalLossCode, changed.AuditReports);
+        Assert.Equal(created.Version + 1, changed.Version);
+        await using (var scope = database.CreateAsyncScope())
+        {
+            var reread = await scope.ServiceProvider.GetRequiredService<IContactDirectoryQueries>()
+                .GetAsync(Administrator, request.OrganizationId, CancellationToken.None);
+            Assert.Equal(ClaimSourceAuditReportsPolicy.NotOnTotalLossCode, reread!.AuditReports);
+        }
+
+        await Assert.ThrowsAsync<ArgumentException>(() => SaveAsync(database, request with
+        {
+            ExpectedVersion = changed.Version,
+            AuditReports = "sometimes",
+            OperationKey = Guid.NewGuid().ToString("N")
+        }));
+        await Assert.ThrowsAsync<ArgumentException>(() => SaveAsync(database, new SaveContactRequest(
+            Administrator, Guid.NewGuid(), 0, "A repairer", null, null, null, null, true,
+            ContactRole.Repairer, null, CaseInspectionMode.PhysicalAddress, [], Guid.NewGuid().ToString("N"),
+            AuditReports: ClaimSourceAuditReportsPolicy.NeverCode)));
     }
 
     [Fact]

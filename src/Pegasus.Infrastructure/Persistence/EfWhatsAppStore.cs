@@ -14,7 +14,7 @@ internal sealed class EfWhatsAppStore(
     IDbContextFactory<PegasusDbContext> contextFactory) : IWhatsAppStore
 {
     private const string ConfirmedLinkState = "Confirmed";
-    private const string UndecidedDisposition = "Undecided";
+    internal const string UndecidedDisposition = "Undecided";
     private const int RequestedMediaPerAnswer = 100;
     private static readonly JsonSerializerOptions ReactionJson = new(JsonSerializerDefaults.Web);
 
@@ -420,7 +420,7 @@ internal sealed class EfWhatsAppStore(
     /// and, with no override and the setting on, where a contact link is
     /// confirmed.
     /// </summary>
-    private static IQueryable<WhatsAppChatEntity> EligibleChats(PegasusDbContext context, bool autoIngestLinkedChats) =>
+    internal static IQueryable<WhatsAppChatEntity> EligibleChats(PegasusDbContext context, bool autoIngestLinkedChats) =>
         context.Set<WhatsAppChatEntity>()
             .AsNoTracking()
             .Where(chat => chat.AutoIngestImagesOverride == true

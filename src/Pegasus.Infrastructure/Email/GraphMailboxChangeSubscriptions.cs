@@ -31,6 +31,14 @@ public sealed class GraphMailboxChangeSubscriptions(
                 HttpMethod.Patch,
                 new Uri(options.BaseUri, $"subscriptions/{Uri.EscapeDataString(current!.SubscriptionId)}"))
             : new HttpRequestMessage(HttpMethod.Post, new Uri(options.BaseUri, "subscriptions"));
+        if (!canRenew)
+        {
+            // A new subscription notifies with immutable ids, as every Graph read
+            // here asks for. A renewal cannot change that: a subscription keeps the
+            // id form it was created with.
+            request.Headers.TryAddWithoutValidation("Prefer", "IdType=\"ImmutableId\"");
+        }
+
         request.Content = JsonContent.Create(!canRenew
             ? new
             {

@@ -20,7 +20,8 @@ Lifecycle is in [cases](cases.md), findings in
   next step.
 - A second editor asks the holder to hand over; after 45 seconds unanswered
   the member of staff who asked may Take over anyway. Staff take over an
-  Automation lease at once.
+  Automation lease at once. A Vehicle images record is asked for the same
+  way.
 - Every change carries the lease token and the version loaded; a superseded
   lease, or a save over a value the system filled after the page loaded, is
   refused and nothing is overwritten.
@@ -114,7 +115,11 @@ the first that applies:
    be stored" while it files to Box.
 7. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
    audit with Send report beside it; otherwise Send report. While editing
-   Send report opens its dialog; reading, it jumps to Report.
+   Send report opens its dialog; reading, it jumps to Report. Where the
+   Case's Claim Source withholds the Audit ([cases](cases.md#create-audit)),
+   Create audit is not the step: Send report is, with one line beneath it,
+   "Audit not produced — {Claim Source} rule (no audit on Total loss)." or
+   "(no audit on any Case).".
 8. Once a send is accepted (Pegasus's own send record, not the Sent poll):
    none.
 
@@ -150,7 +155,8 @@ the first that applies:
 
 - Offers only what Core permits for the state and viewer, in and out of a
   session. Create audit alone is always listed on an Inspection + Audit
-  Case, greyed with Core's refusal on hover when refused.
+  Case, greyed with Core's refusal on hover when refused (the Claim Source's
+  rule reads as that same line).
 - Inside a session an item keeps it: the page holds the next lease and stays
   editing, unless the action closed or archived the Case. Outside one it runs
   under a lease claimed for that action and consumed by it; a refused or
@@ -588,9 +594,23 @@ Case ignores a `view` value.
   resumes with the same token; a claim replayed with the same operation key
   and details returns the same token while live and expired after (Case
   claims replay the same way).
-- Take over is immediate: staff or the Automation Actor take a staff-held
-  scope; only staff take an Automation-held one; Automation never takes
-  Automation's. It is history.
+- A Triage Case's scope is taken over at once: staff or the Automation Actor
+  take a staff-held scope; only staff take an Automation-held one;
+  Automation never takes Automation's. It is history.
+- A Vehicle images record's scope is asked for as a Case lease is (above):
+  the second editor's bar offers Ask to edit, then "Waiting for {name} to
+  answer…" or "{name} declined." with Ask to edit again; the holder's page
+  shows "{name} has asked to edit this Vehicle images record." with Accept and
+  Deny, and its long poll, title flash, notification and 45-second window are
+  the Case's. The scope row holds the one request standing against it; it
+  ends when the holder changes, the scope lapses or is released, or the
+  holder's own save ends the scope, and the holder's heartbeat leaves it
+  standing. Accept hands the scope over in one transaction (a new token, the
+  hand-over in the record's history) and the requester's page resumes it. After
+  45 seconds unanswered the requester's bar offers Take over anyway. Staff
+  take an Automation-held scope at once; the Automation Actor asks and waits
+  and never forces; Pegasus Desktop staff ask and wait with no Take over
+  anyway.
 - A vehicle-images record's Principal change, closure or staff merge checks
   holder, token and lifecycle version in its own transaction.
 - Disabling an account or revoking its sessions clears its scopes.

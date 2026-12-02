@@ -31,6 +31,7 @@ internal sealed class EfWhatsAppCaseAssociationStore(
         var rows = await context.Set<RetainedWhatsAppMessageEntity>()
             .AsNoTracking()
             .Where(message => message.RevokedAtUtc == null
+                && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                 && (!hasAfter
                     || message.TimestampUtc > afterAt
                     || (message.TimestampUtc == afterAt && message.Id.CompareTo(afterId) > 0))
@@ -52,6 +53,7 @@ internal sealed class EfWhatsAppCaseAssociationStore(
             .AsNoTracking()
             .Where(item => item.Id == messageId
                 && item.RevokedAtUtc == null
+                && item.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                 && !context.Set<WhatsAppMessageCaseLinkEntity>().Any(link => link.MessageId == item.Id))
             .Select(item => new
             {

@@ -176,6 +176,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             WhatsAppChatScope.NeedsCase => chats.Where(chat => messages.Any(
                 message => message.ChatId == chat.Id
                     && message.RevokedAtUtc == null
+                    && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                     && !links.Any(link => link.MessageId == message.Id))),
             WhatsAppChatScope.Unread => chats.Where(chat => chat.UnreadCount > 0),
             _ => chats
@@ -239,6 +240,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 MessageCount = messages.Count(message => message.ChatId == chat.Id),
                 NeedsCaseCount = messages.Count(message => message.ChatId == chat.Id
                     && message.RevokedAtUtc == null
+                    && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                     && !links.Any(link => link.MessageId == message.Id)),
                 Last = messages
                     .Where(message => message.ChatId == chat.Id)
@@ -301,6 +303,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 MessageCount = messages.Count(message => message.ChatId == item.Id),
                 NeedsCaseCount = messages.Count(message => message.ChatId == item.Id
                     && message.RevokedAtUtc == null
+                    && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                     && !links.Any(link => link.MessageId == message.Id))
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -350,6 +353,74 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             context.Set<RetainedWhatsAppMessageEntity>().Where(message => message.ChatId == chatId),
             page,
             cancellationToken);
+        return await WithReceiptsAsync(context, rows, cancellationToken);
+    }
+
+    public async Task<WhatsAppMessageWindow?> ReadWindowAsync(
+        Guid messageId,
+        int before,
+        int after,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var target = await context.Set<RetainedWhatsAppMessageEntity>()
+            .AsNoTracking()
+            .Where(message => message.Id == messageId)
+            .Select(message => new { message.Id, message.ChatId, message.TimestampUtc })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (target is null)
+        {
+            return null;
+        }
+
+        var chatId = target.ChatId;
+        var at = target.TimestampUtc;
+        var targetId = target.Id;
+        // The database orders and compares the ids, as a page does.
+        var earlier = before <= 0
+            ? new List<Guid>()
+            : await context.Set<RetainedWhatsAppMessageEntity>()
+                .AsNoTracking()
+                .Where(message => message.ChatId == chatId
+                    && (message.TimestampUtc < at
+                        || (message.TimestampUtc == at && message.Id.CompareTo(targetId) < 0)))
+                .OrderByDescending(message => message.TimestampUtc)
+                .ThenByDescending(message => message.Id)
+                .Select(message => message.Id)
+                .Take(before)
+                .ToListAsync(cancellationToken);
+        var later = after <= 0
+            ? new List<Guid>()
+            : await context.Set<RetainedWhatsAppMessageEntity>()
+                .AsNoTracking()
+                .Where(message => message.ChatId == chatId
+                    && (message.TimestampUtc > at
+                        || (message.TimestampUtc == at && message.Id.CompareTo(targetId) > 0)))
+                .OrderBy(message => message.TimestampUtc)
+                .ThenBy(message => message.Id)
+                .Select(message => message.Id)
+                .Take(after)
+                .ToListAsync(cancellationToken);
+        var ids = new List<Guid>(earlier.Count + later.Count + 1);
+        ids.AddRange(earlier);
+        ids.Add(targetId);
+        ids.AddRange(later);
+        var rows = await PageAsync(
+            context,
+            context.Set<RetainedWhatsAppMessageEntity>().Where(message => ids.Contains(message.Id)),
+            new WhatsAppPage(null, null, ids.Count),
+            cancellationToken);
+        var threaded = await WithReceiptsAsync(context, rows, cancellationToken);
+        return rows.Count == 0
+            ? null
+            : new WhatsAppMessageWindow(chatId, rows[0].ChatName, targetId, [.. Enumerable.Reverse(threaded)]);
+    }
+
+    private static async Task<IReadOnlyList<WhatsAppThreadMessage>> WithReceiptsAsync(
+        PegasusDbContext context,
+        IReadOnlyList<WhatsAppMessageRow> rows,
+        CancellationToken cancellationToken)
+    {
         if (rows.Count == 0)
         {
             return [];

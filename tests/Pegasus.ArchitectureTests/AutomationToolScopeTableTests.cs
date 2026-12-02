@@ -24,6 +24,20 @@ public sealed partial class AutomationToolScopeTableTests
         "pegasus_glass_session_get",
     ];
 
+    private static readonly string[] WhatsAppTools =
+    [
+        "pegasus_whatsapp_chat_get",
+        "pegasus_whatsapp_chat_list",
+        "pegasus_whatsapp_link_case",
+        "pegasus_whatsapp_mark_no_case",
+        "pegasus_whatsapp_media_download",
+        "pegasus_whatsapp_message_list",
+        "pegasus_whatsapp_message_window",
+        "pegasus_whatsapp_search",
+        "pegasus_whatsapp_status",
+        "pegasus_whatsapp_unlink_case",
+    ];
+
     [Fact]
     public void EveryRegisteredToolHasOneRowAndEveryRowIsATool()
     {
@@ -103,6 +117,11 @@ public sealed partial class AutomationToolScopeTableTests
         Assert.Equal(GlassTools, Listed(AutomationMcp.GlassScope));
         Assert.DoesNotContain("pegasus_glass_session_act", assessmentTools);
         Assert.DoesNotContain("pegasus_glass_position_act", assessmentTools);
+        // The WhatsApp messages are their own scope, so a grant can hold casework
+        // without reading them; nothing in it sends one.
+        Assert.Equal(WhatsAppTools, Listed(AutomationMcp.WhatsAppScope));
+        Assert.DoesNotContain(WhatsAppTools, tool => casesAndDocuments.Contains(tool, StringComparer.Ordinal));
+        Assert.DoesNotContain(WhatsAppTools, tool => tool.Contains("send", StringComparison.Ordinal));
         Assert.Equal(AutomationToolScopes.Tools.Order(StringComparer.Ordinal).ToArray(), Listed([.. AutomationMcp.Scopes]));
         Assert.Empty(Listed());
     }
@@ -127,6 +146,9 @@ public sealed partial class AutomationToolScopeTableTests
         Assert.Equal(AutomationMcp.GlassScope, AutomationToolScopes.RequiredScope("pegasus_glass_session_get"));
         Assert.Equal(AutomationMcp.GlassScope, AutomationToolScopes.RequiredScope("pegasus_glass_catalogue_search"));
         Assert.Equal(AutomationMcp.GlassScope, AutomationToolScopes.RequiredScope("pegasus_glass_position_act"));
+        Assert.All(
+            WhatsAppTools,
+            tool => Assert.Equal(AutomationMcp.WhatsAppScope, AutomationToolScopes.RequiredScope(tool)));
         Assert.Throws<InvalidOperationException>(
             () => AutomationToolScopes.RequiredScope("pegasus_no_such_tool"));
     }

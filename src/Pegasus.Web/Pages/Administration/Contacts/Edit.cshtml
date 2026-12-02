@@ -160,6 +160,17 @@
                     <div class="stack">
                         @if (contactRole == ContactRole.ClaimSource)
                         {
+                            @* The Audit reports setting is the Claim Source's own; Create audit reads it on every Case that names it. *@
+                            <div class="field field--narrow" data-audit-reports>
+                                <label for="contact-audit-reports">@OperatorLabels.Contacts.AuditReportsField</label>
+                                <select id="contact-audit-reports" name="AuditReports">
+                                    @foreach (var code in new[] { Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode, Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NotOnTotalLossCode, Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NeverCode })
+                                    {
+                                        <option value="@code" selected="@(Model.AuditReports == code)">@OperatorLabels.Contacts.AuditReports(code)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="AuditReports"></span>
+                            </div>
                             <div class="field" data-notes-on-every-case><label asp-for="NotesOnEveryCase">Notes on every Case</label><textarea asp-for="NotesOnEveryCase" rows="4" maxlength="@ContactDirectoryPolicy.MaximumNotesOnEveryCaseLength"></textarea><span asp-validation-for="NotesOnEveryCase"></span></div>
                         }
                         <fieldset class="field fieldset-plain fieldset-plain--label"><legend>Linked principals</legend><div class="contact-links">@foreach (var principal in Model.PrincipalChoices) { <label class="choice"><input type="checkbox" name="LinkedPrincipalIds" value="@principal.Principal.Id" @(Model.LinkedPrincipalIds.Contains(principal.Principal.Id) ? "checked" : null) /> <span>@principal.Name (@principal.Principal.Code)</span></label> }</div></fieldset>
