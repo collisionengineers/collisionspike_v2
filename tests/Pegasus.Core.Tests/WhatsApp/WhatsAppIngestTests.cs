@@ -90,6 +90,18 @@ public sealed class WhatsAppIngestTests
         Assert.Null(WhatsAppIngestPolicy.Thumbnail(null));
     }
 
+    [Theory]
+    [InlineData(51.5, -0.12, true)]
+    [InlineData(-90d, 180d, true)]
+    [InlineData(90.1, 0d, false)]
+    [InlineData(0d, -180.1, false)]
+    [InlineData(51.5, null, false)]
+    [InlineData(null, -0.12, false)]
+    [InlineData(double.NaN, 0d, false)]
+    [InlineData(0d, double.PositiveInfinity, false)]
+    public void CoordinatesAreBothOnTheGlobe(double? latitude, double? longitude, bool kept) =>
+        Assert.Equal(kept, WhatsAppIngestPolicy.Coordinates(latitude, longitude) == (latitude ?? 0, longitude ?? 0));
+
     [Fact]
     public async Task AFileIsKeptOnlyWhenItsContentMatchesItsHashAndItsChatOrItselfIsWanted()
     {

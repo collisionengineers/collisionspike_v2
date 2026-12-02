@@ -299,6 +299,12 @@ public static class WhatsAppIngestPolicy
                 : null;
     }
 
+    /// <summary>Both coordinates of a place on the globe, or null when either is missing or out of range.</summary>
+    public static (double Latitude, double Longitude)? Coordinates(double? latitude, double? longitude) =>
+        latitude is { } north and >= -90 and <= 90 && longitude is { } east and >= -180 and <= 180
+            ? (north, east)
+            : null;
+
     /// <summary>
     /// A JSON list of the strings that fits <paramref name="length"/>
     /// characters, dropping the last ones until it does; null when empty.

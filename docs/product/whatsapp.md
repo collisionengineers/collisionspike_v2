@@ -64,9 +64,10 @@ minute from one address.
   delivery state or a revocation changes the stored message, and a revocation
   or an edit time is never cleared by a later batch; reactions and
   registrations a batch leaves out stay as stored, and a list sent empty
-  clears them; a small JPEG or a recipient's name a batch leaves out stays as
-  stored, and a small JPEG over 16 KiB, or not a JPEG, is left out and the
-  message taken. A member Pegasus does not know is ignored, so the reader can
+  clears them; a small JPEG, a place, a poll's or an event's name or a
+  recipient's name a batch leaves out stays as stored. A small JPEG over 16 KiB,
+  or not a JPEG, and coordinates that are not both on the globe are left out and
+  the message taken. A member Pegasus does not know is ignored, so the reader can
   be updated first. A batch with a missing
   key, a key too long for its column or too many items is refused whole.
 - `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
@@ -231,8 +232,9 @@ and the Automation actor.
   confirmed contact and a file setting of its own.
 - A page is at most 100 messages, 50 unless asked; the next page is asked for
   by the last message's time and id. A search reads at most 100 characters.
-- A message's **file** can be opened when Pegasus keeps it and the message is
-  not revoked; any other message has nothing to open.
+- A message's **file**, or the small JPEG it carries, can be opened when Pegasus
+  keeps it and the message is not revoked; any other message has nothing to
+  open.
 
 The Automation reads and works these messages through ten tools under its
 own `automation.whatsapp` scope ([automation](automation.md#whatsapp)); none

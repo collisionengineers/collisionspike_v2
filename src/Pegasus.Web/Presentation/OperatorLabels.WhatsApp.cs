@@ -202,8 +202,11 @@ public static partial class OperatorLabels
         public static string MembersCount(int count) =>
             count == 1 ? "1 member" : string.Create(CultureInfo.InvariantCulture, $"{count} members");
 
+        /// <summary>A chat marked unread on the office PC without an unread message reads -1.</summary>
         public static string UnreadOnWhatsApp(int count) =>
-            string.Create(CultureInfo.InvariantCulture, $"{count} unread on WhatsApp");
+            count < 0
+                ? "Marked unread on WhatsApp"
+                : string.Create(CultureInfo.InvariantCulture, $"{count} unread on WhatsApp");
 
         public static string UnlinkedFrom(string caseReference) => $"Unlinked from {caseReference}";
         public static string UnlinkFrom(string caseReference) => $"Unlink from {caseReference}";

@@ -265,8 +265,8 @@ internal sealed class EfWhatsAppStore(
     /// <summary>
     /// Everything the reader says about a message. A revocation and an edit
     /// time are never cleared by a later batch, a file once cached on the
-    /// office PC stays marked, and reactions, registrations and an inline
-    /// picture it leaves out stay.
+    /// office PC stays marked, and reactions, registrations, an inline picture,
+    /// a place, a poll's and an event's name it leaves out stay.
     /// </summary>
     private static void ApplyMessage(
         RetainedWhatsAppMessageEntity message,
@@ -298,11 +298,15 @@ internal sealed class EfWhatsAppStore(
             message.Thumbnail = thumbnail;
         }
 
-        message.LocationText = WhatsAppIngestPolicy.Clip(input.LocationText, WhatsAppIngestPolicy.LocationTextLength);
-        message.Latitude = input.Latitude;
-        message.Longitude = input.Longitude;
-        message.PollName = WhatsAppIngestPolicy.Clip(input.PollName, WhatsAppIngestPolicy.DisplayNameLength);
-        message.EventName = WhatsAppIngestPolicy.Clip(input.EventName, WhatsAppIngestPolicy.DisplayNameLength);
+        message.LocationText = WhatsAppIngestPolicy.Clip(input.LocationText, WhatsAppIngestPolicy.LocationTextLength)
+            ?? message.LocationText;
+        if (WhatsAppIngestPolicy.Coordinates(input.Latitude, input.Longitude) is { } place)
+        {
+            (message.Latitude, message.Longitude) = (place.Latitude, place.Longitude);
+        }
+
+        message.PollName = WhatsAppIngestPolicy.Clip(input.PollName, WhatsAppIngestPolicy.DisplayNameLength) ?? message.PollName;
+        message.EventName = WhatsAppIngestPolicy.Clip(input.EventName, WhatsAppIngestPolicy.DisplayNameLength) ?? message.EventName;
         message.ParentAlbumMessageKey = WhatsAppIngestPolicy.Clip(input.ParentAlbumMessageKey, WhatsAppIngestPolicy.AlbumKeyLength);
         message.QuotedStanzaId = WhatsAppIngestPolicy.Clip(input.QuotedStanzaId, WhatsAppIngestPolicy.ProviderMessageIdLength);
         message.QuotedParticipantJid = WhatsAppIngestPolicy.Clip(input.QuotedParticipantJid, WhatsAppIngestPolicy.JidLength);

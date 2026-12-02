@@ -23,7 +23,7 @@ internal sealed record WhatsAppStatusToolResult(
     bool? WhatsAppRunning,
     int? LoadedKeyCount,
     [property: Description("How many days a message linked to no Case is kept.")] int RetentionDays,
-    [property: Description("Chats the office PC reports unread messages in.")] int UnreadChats,
+    [property: Description("Chats the office PC reports unread messages in, or marked unread.")] int UnreadChats,
     [property: Description("Chats with a message that is not revoked and has no Case link in any state.")] int ChatsNeedingCase);
 
 internal sealed record WhatsAppChatListToolResult(

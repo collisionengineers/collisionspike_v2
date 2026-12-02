@@ -60,7 +60,7 @@ public sealed class WhatsAppIngestPersistenceTests
     }
 
     [Fact]
-    public async Task APictureAPlaceAPollAnEventAndAReceiversNameAreKeptAndAReplayOrALaterBatchWithoutThemClearsNoPictureOrName()
+    public async Task APictureAPlaceAPollAnEventAndAReceiversNameAreKeptAndAReplayOrALaterBatchWithoutThemClearsNone()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
         var store = StoreOf(database);
@@ -83,10 +83,17 @@ public sealed class WhatsAppIngestPersistenceTests
             await store.ApplyBatchAsync(batch, OwnNumbers, At.AddMinutes(1), CancellationToken.None));
         await store.ApplyBatchAsync(
             Batch(
-                messages: [picture with { InlineThumbnailBase64 = null }],
+                messages:
+                [
+                    picture with { InlineThumbnailBase64 = null },
+                    Message("m-place", GroupJid, type: "location") with { Latitude = 91, Longitude = 0 },
+                    Message("m-poll", GroupJid, type: "poll_creation"),
+                    Message("m-event", GroupJid, type: "event_creation")
+                ],
                 receipts: [new("m-picture", MemberOne, null, At, At.AddMinutes(1), null)]),
             OwnNumbers, At.AddMinutes(2), CancellationToken.None);
 
+        Assert.Equal(0, await database.ScalarAsync<int>("SELECT COUNT(*) FROM RetainedWhatsAppMessages WHERE Version <> 1"));
         Assert.Equal(jpeg, await database.ScalarAsync<byte[]>(
             "SELECT Thumbnail FROM RetainedWhatsAppMessages WHERE ProviderMessageId = N'm-picture'"));
         Assert.Equal(1, await database.ScalarAsync<int>(

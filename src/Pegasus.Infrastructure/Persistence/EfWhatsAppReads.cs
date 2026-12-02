@@ -658,7 +658,42 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 orderby message.TimestampUtc descending, message.Id descending
                 select new
                 {
-                    Message = message,
+                    // What a row shows, without the picture's bytes: they are read one at a time when opened.
+                    Message = new RetainedWhatsAppMessageEntity
+                    {
+                        Id = message.Id,
+                        ChatId = message.ChatId,
+                        ProviderMessageId = message.ProviderMessageId,
+                        FromMe = message.FromMe,
+                        IsCollisionEngineersSender = message.IsCollisionEngineersSender,
+                        SenderDisplayName = message.SenderDisplayName,
+                        SenderPhoneNormalized = message.SenderPhoneNormalized,
+                        TimestampUtc = message.TimestampUtc,
+                        MessageType = message.MessageType,
+                        Body = message.Body,
+                        Caption = message.Caption,
+                        FileName = message.FileName,
+                        MimeType = message.MimeType,
+                        FileSize = message.FileSize,
+                        FileHash = message.FileHash,
+                        IsMediaLocallyCachedOnHost = message.IsMediaLocallyCachedOnHost,
+                        StagedBlobKey = message.StagedBlobKey,
+                        LocationText = message.LocationText,
+                        Latitude = message.Latitude,
+                        Longitude = message.Longitude,
+                        PollName = message.PollName,
+                        EventName = message.EventName,
+                        QuotedStanzaId = message.QuotedStanzaId,
+                        QuotedBody = message.QuotedBody,
+                        ReactionsJson = message.ReactionsJson,
+                        FreshRegistrationsJson = message.FreshRegistrationsJson,
+                        QuotedRegistrationsJson = message.QuotedRegistrationsJson,
+                        RevokedAtUtc = message.RevokedAtUtc,
+                        LatestEditTimestampUtc = message.LatestEditTimestampUtc,
+                        AckStatus = message.AckStatus,
+                        TriageDisposition = message.TriageDisposition
+                    },
+                    HasThumbnail = message.Thumbnail != null,
                     chat.DisplayName,
                     chat.IsGroup,
                     chat.AutoIngestImagesOverride,
@@ -723,6 +758,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             .. rows
                 .Select(row => RowOf(
                     row.Message,
+                    row.HasThumbnail,
                     row.DisplayName,
                     row.IsGroup,
                     chips[row.Message.Id].ToList(),
@@ -734,6 +770,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
 
     private static WhatsAppMessageRow RowOf(
         RetainedWhatsAppMessageEntity message,
+        bool hasThumbnail,
         string chatName,
         bool chatIsGroup,
         List<WhatsAppCaseChip> cases,
@@ -776,7 +813,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             chatHasConfirmedContact,
             chatCollectsFiles)
         {
-            HasThumbnail = !revoked && message.Thumbnail is not null,
+            HasThumbnail = !revoked && hasThumbnail,
             LocationText = revoked ? null : message.LocationText,
             Latitude = revoked ? null : message.Latitude,
             Longitude = revoked ? null : message.Longitude,
