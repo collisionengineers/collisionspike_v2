@@ -142,6 +142,21 @@ public sealed class WhatsAppPagesWebTests
 
         var (inspectionId, triageId, keptMessageId, revokedMessageId, jpegBytes) =
             await SeedCaseAndMessagesAsync(factory.Services);
+        Guid chatId;
+        string triageReference;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        await using (var context = await scope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync())
+        {
+            chatId = await context.Set<WhatsAppChatEntity>()
+                .Where(chat => chat.ChatJid == BusinessChatJid)
+                .Select(chat => chat.Id)
+                .SingleAsync();
+            triageReference = await context.Cases
+                .Where(item => item.Id == triageId)
+                .Select(item => item.Reference)
+                .SingleAsync();
+        }
 
         // Standard Case page renders Files -> WhatsApp · 0 tab.
         using var casePage = await client.GetAsync($"/Cases/{inspectionId:D}?section=files");
@@ -196,6 +211,8 @@ public sealed class WhatsAppPagesWebTests
         var linkedHtml = await linkedTab.Content.ReadAsStringAsync();
         Assert.Contains("Linked to Case (1)", linkedHtml, StringComparison.Ordinal);
         Assert.Contains("Front bumper damage on XY12 ZZZ", linkedHtml, StringComparison.Ordinal);
+        // Open in WhatsApp opens the chat of the newest message shown.
+        Assert.Contains($"href=\"/WhatsApp?chatId={chatId:D}\"", linkedHtml, StringComparison.Ordinal);
 
         // Refused Link (unknown message id) redirects and surfaces Core's refusal notice on the Case page.
         var refuseToken = await IntakeWebDriver.GetAntiforgeryTokenAsync(client);
@@ -230,6 +247,16 @@ public sealed class WhatsAppPagesWebTests
         afterUnlinkTab.EnsureSuccessStatusCode();
         var afterUnlinkHtml = await afterUnlinkTab.Content.ReadAsStringAsync();
         Assert.Contains("Linked to Case (0)", afterUnlinkHtml, StringComparison.Ordinal);
+
+        // With no confirmed chat, the feed says so and names no contact.
+        await SetContactLinkStateAsync(factory.Services, chatId, WhatsAppLinkStates.Suggested);
+        using var noChatsTab = await client.GetAsync(
+            $"/Cases/{inspectionId:D}?handler=WhatsAppTab&mode=contact&filter=all");
+        noChatsTab.EnsureSuccessStatusCode();
+        var noChatsHtml = WebUtility.HtmlDecode(await noChatsTab.Content.ReadAsStringAsync());
+        Assert.Contains(OperatorLabels.WhatsApp.NoContactChats, noChatsHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-case-wa-contact-form", noChatsHtml, StringComparison.Ordinal);
+        await SetContactLinkStateAsync(factory.Services, chatId, WhatsAppLinkStates.Confirmed);
 
         // Triage Case WhatsAppTab GET answers on a Triage Case and resolves its Principal contact.
         using var triageTab = await client.GetAsync(
@@ -268,6 +295,25 @@ public sealed class WhatsAppPagesWebTests
             ]));
         Assert.Equal(HttpStatusCode.Redirect, triageUnlinkResponse.StatusCode);
         Assert.Contains("#triage-files-whatsapp", triageUnlinkResponse.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
+
+        // The WhatsApp page finds a Triage Case and links a message to it.
+        using var triageOptions = await client.GetAsync($"/WhatsApp?handler=CaseOptions&q={triageReference}");
+        triageOptions.EnsureSuccessStatusCode();
+        Assert.Contains($"value=\"{triageReference}\"", await triageOptions.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var pageLinkToken = await IntakeWebDriver.GetAntiforgeryTokenAsync(client);
+        using var pageLinkResponse = await client.PostAsync(
+            "/WhatsApp?handler=LinkMessages",
+            new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("__RequestVerificationToken", pageLinkToken),
+                new KeyValuePair<string, string>("messageIds", keptMessageId.ToString("D")),
+                new KeyValuePair<string, string>("caseReference", triageReference),
+                new KeyValuePair<string, string>("operationKey", "test-page-link-wa-triage-1")
+            ]));
+        Assert.Equal(HttpStatusCode.Redirect, pageLinkResponse.StatusCode);
+        using var triageLinkedTab = await client.GetAsync($"/Cases/{triageId:D}?handler=WhatsAppTab&mode=linked");
+        triageLinkedTab.EnsureSuccessStatusCode();
+        Assert.Contains("Linked to Case (1)", await triageLinkedTab.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
         // Kept JPEG serves inline with NoStore (revoked files must not stay cached); revoked media returns 404.
         using var mediaOk = await client.GetAsync($"/WhatsApp/Media/{keptMessageId:D}");
@@ -748,6 +794,16 @@ public sealed class WhatsAppPagesWebTests
         triageAfterReq.EnsureSuccessStatusCode();
         var triageAfterReqHtml = await triageAfterReq.Content.ReadAsStringAsync();
         Assert.Contains("File requested from office PC.", triageAfterReqHtml, StringComparison.Ordinal);
+    }
+
+    private static async Task SetContactLinkStateAsync(IServiceProvider services, Guid chatId, string state)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await using var context = await scope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+        await context.Set<WhatsAppChatContactLinkEntity>()
+            .Where(link => link.ChatId == chatId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(link => link.State, state));
     }
 
     private static string ExtractAntiforgery(string html)

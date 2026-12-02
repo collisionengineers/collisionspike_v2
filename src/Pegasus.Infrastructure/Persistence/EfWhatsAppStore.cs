@@ -398,13 +398,22 @@ internal sealed class EfWhatsAppStore(
             .OrderBy(item => item.ChatJid)
             .Select(item => item.ChatJid)
             .ToListAsync(cancellationToken);
+        var links = context.Set<WhatsAppMessageCaseLinkEntity>();
+        var types = StageWhatsAppMedia.AllowedTypes;
+        // The files staff asked for, then those of messages that stand linked to a Case.
         var requested = await context.Set<RetainedWhatsAppMessageEntity>()
             .AsNoTracking()
-            .Where(item => item.MediaFetchRequested
-                && item.StagedBlobKey == null
+            .Where(item => item.StagedBlobKey == null
                 && item.FileHash != null
-                && item.IsMediaLocallyCachedOnHost)
-            .OrderBy(item => item.TimestampUtc)
+                && item.IsMediaLocallyCachedOnHost
+                && (item.MediaFetchRequested
+                    || (item.RevokedAtUtc == null
+                        && item.MimeType != null
+                        && types.Contains(item.MimeType)
+                        && (item.FileSize == null || item.FileSize <= StageWhatsAppMedia.MaximumBytes)
+                        && links.Any(link => link.MessageId == item.Id && link.UnlinkedAtUtc == null))))
+            .OrderByDescending(item => item.MediaFetchRequested)
+            .ThenBy(item => item.TimestampUtc)
             .ThenBy(item => item.Id)
             .Take(RequestedMediaPerAnswer)
             .Select(item => new { item.ProviderMessageId, item.FileHash })
@@ -414,6 +423,19 @@ internal sealed class EfWhatsAppStore(
             eligible,
             [.. requested.Select(item => new WhatsAppRequestedMedia(item.ProviderMessageId, item.FileHash!))]);
     }
+
+    /// <summary>
+    /// Whether a message that stands linked to a Case asks for its file by
+    /// that: the office PC has it, Pegasus does not, and Pegasus takes it.
+    /// </summary>
+    internal static bool LinkAsksForFile(RetainedWhatsAppMessageEntity message) =>
+        message.StagedBlobKey is null
+        && message.FileHash is not null
+        && message.IsMediaLocallyCachedOnHost
+        && message.RevokedAtUtc is null
+        && message.MimeType is { } type
+        && StageWhatsAppMedia.AllowedTypes.Contains(type, StringComparer.OrdinalIgnoreCase)
+        && message.FileSize is not > StageWhatsAppMedia.MaximumBytes;
 
     /// <summary>
     /// The chats whose files Pegasus wants: where staff set the override on,
@@ -437,7 +459,15 @@ internal sealed class EfWhatsAppStore(
         var message = await context.Set<RetainedWhatsAppMessageEntity>()
             .AsNoTracking()
             .Where(item => item.ProviderMessageId == providerMessageId)
-            .Select(item => new { item.ChatId, item.MediaFetchRequested, item.FileHash })
+            .Select(item => new
+            {
+                item.ChatId,
+                Requested = item.MediaFetchRequested
+                    || (item.RevokedAtUtc == null
+                        && context.Set<WhatsAppMessageCaseLinkEntity>()
+                            .Any(link => link.MessageId == item.Id && link.UnlinkedAtUtc == null)),
+                item.FileHash
+            })
             .SingleOrDefaultAsync(cancellationToken);
         if (message is null)
         {
@@ -447,7 +477,7 @@ internal sealed class EfWhatsAppStore(
         var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
         var wanted = await EligibleChats(context, configuration.WhatsAppAutoIngestLinkedChatImages)
             .AnyAsync(item => item.Id == message.ChatId, cancellationToken);
-        return new(wanted, message.MediaFetchRequested, message.FileHash);
+        return new(wanted, message.Requested, message.FileHash);
     }
 
     public async Task<bool> RecordStagedMediaAsync(

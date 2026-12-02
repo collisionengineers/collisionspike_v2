@@ -181,7 +181,7 @@ public sealed class IndexModel(
         var items = string.IsNullOrWhiteSpace(trimmed) || trimmed.Length > 300
             ? []
             : (await searchCases.ExecuteAsync(
-                new(actor, new CaseSearchFilters(Query: trimmed), PageSize: 10),
+                new(actor, new CaseSearchFilters(Query: trimmed, IncludeTriage: true), PageSize: 10),
                 cancellationToken)).Items;
 
         return Partial(
@@ -219,7 +219,7 @@ public sealed class IndexModel(
         }
 
         var searchResult = await searchCases.ExecuteAsync(
-            new(actor, new CaseSearchFilters(Query: trimmedRef), PageSize: 10),
+            new(actor, new CaseSearchFilters(Query: trimmedRef, IncludeTriage: true), PageSize: 10),
             cancellationToken);
         var matched = searchResult.Items.FirstOrDefault(
             item => string.Equals(item.Reference, trimmedRef, StringComparison.OrdinalIgnoreCase));
