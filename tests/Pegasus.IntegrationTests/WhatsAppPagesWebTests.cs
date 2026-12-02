@@ -6,6 +6,7 @@ using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.WhatsApp;
 using Pegasus.Infrastructure.Persistence;
+using Pegasus.Web.Authentication;
 using Pegasus.Web.Presentation;
 
 namespace Pegasus.IntegrationTests;
