@@ -163,6 +163,49 @@ public sealed class EditScopeAuthorityTests
     }
 
     /// <summary>
+    /// A Vehicle images record's scope is taken over as a Case lease is: a member of staff takes
+    /// an Automation holder's at once, and a member of staff's only after asking its holder and
+    /// getting no answer through the window. A colleague who did not ask, a declined or
+    /// withdrawn request, a request addressed to someone who no longer holds the scope, and the
+    /// Automation Actor are all refused.
+    /// </summary>
+    [Fact]
+    public void AnImageRecordIsTakenOverOnlyAfterAnUnansweredRequest()
+    {
+        var live = Now.AddMinutes(1);
+        var asked = Now.Subtract(CaseEditAuthority.RequestAnswerWindow).AddSeconds(-1);
+        var unanswered = new CaseEditRequestSnapshot(
+            Guid.NewGuid(), ActorKind.Staff, Colleague.SubjectId, Holder.SubjectId, asked, null);
+
+        Assert.Equal(
+            EditScopeClaim.TakeOver,
+            ClaimImage(Colleague, ActorKind.Staff, Holder.SubjectId, live, unanswered));
+        Assert.Equal(
+            EditScopeClaim.TakeOver,
+            ClaimImage(Colleague, ActorKind.Automation, Automation.SubjectId, live, null));
+
+        // No request, a request still inside its window, another editor's, another holder's,
+        // an answered one: each is refused.
+        Assert.Throws<EditScopeConflictException>(() =>
+            ClaimImage(Colleague, ActorKind.Staff, Holder.SubjectId, live, null));
+        Assert.Throws<EditScopeConflictException>(() => ClaimImage(
+            Colleague, ActorKind.Staff, Holder.SubjectId, live, unanswered with { RequestedAtUtc = Now }));
+        Assert.Throws<EditScopeConflictException>(() => ClaimImage(
+            Colleague, ActorKind.Staff, Holder.SubjectId, live, unanswered with { Requester = Guid.NewGuid().ToString() }));
+        Assert.Throws<EditScopeConflictException>(() => ClaimImage(
+            Colleague, ActorKind.Staff, Holder.SubjectId, live, unanswered with { Holder = Guid.NewGuid().ToString() }));
+        Assert.Throws<EditScopeConflictException>(() => ClaimImage(
+            Colleague, ActorKind.Staff, Holder.SubjectId, live, unanswered with { Answer = CaseEditRequestAnswer.Declined }));
+        Assert.Throws<EditScopeConflictException>(() => ClaimImage(
+            Colleague, ActorKind.Staff, Holder.SubjectId, live, unanswered with { Answer = CaseEditRequestAnswer.Withdrawn }));
+        Assert.Throws<EditScopeConflictException>(() => ClaimImage(
+            Automation, ActorKind.Staff, Holder.SubjectId, live, unanswered with { RequesterKind = ActorKind.Automation, Requester = Automation.SubjectId }));
+
+        // A Triage Case's scope keeps the immediate takeover.
+        Assert.Equal(EditScopeClaim.TakeOver, Claim(Colleague, takeOver: true, ActorKind.Staff, Holder.SubjectId, live));
+    }
+
+    /// <summary>
     /// A replayed claim gets the scope its first claim issued while that scope is live; a lapsed
     /// one is expired and another holder's a conflict.
     /// </summary>
@@ -180,6 +223,16 @@ public sealed class EditScopeAuthorityTests
             EditScopeKind.Triage, RecordId, OtherAutomation, ActorKind.Automation, Automation.SubjectId,
             Now.AddMinutes(1), Now));
     }
+
+    private static EditScopeClaim ClaimImage(
+        ActionActor actor,
+        ActorKind? retainedHolderKind,
+        string? retainedHolder,
+        DateTimeOffset? expiresAtUtc,
+        CaseEditRequestSnapshot? request) =>
+        EditScopeAuthority.RequireClaim(
+            EditScopeKind.ImageIntake, RecordId, actor, true, retainedHolderKind, retainedHolder, expiresAtUtc, Now,
+            request);
 
     private static EditScopeClaim Claim(
         ActionActor actor,

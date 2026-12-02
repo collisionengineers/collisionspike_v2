@@ -14,7 +14,8 @@ namespace Pegasus.Web.Presentation;
 /// Next action lists in its place (operator, 6 October 2026). Create audit
 /// is the step only before the Inspection report is sent, and the Case page
 /// draws Send report beside it for a Case that needs no Audit (operator,
-/// 5 November 2026).
+/// 5 November 2026). <paramref name="Notice"/> is the one line under the
+/// step: the Claim Source rule that withheld Create audit.
 /// </summary>
 public sealed record CaseNextActionStep(
     string Label,
@@ -23,7 +24,8 @@ public sealed record CaseNextActionStep(
     bool OpensCreateAudit = false,
     bool OpensAssignEngineer = false,
     bool ListsOpenTasks = false,
-    bool MarksGarageAuthorised = false);
+    bool MarksGarageAuthorised = false,
+    string? Notice = null);
 
 /// <summary>
 /// The one Next action of a Case: the Case page's aside states it and the
@@ -57,6 +59,7 @@ public static class CaseNextAction
     /// <param name="blockerSection">The section that clears a blocker on this Case, or null.</param>
     /// <param name="reportSent">Whether a send of the current work's report was accepted: Pegasus's own send record, which the Sent evidence follows.</param>
     /// <param name="hasOpenTasks">Whether the Case has an open task; read once the report is sent.</param>
+    /// <param name="auditLimit">The rule of the Case's Claim Source, when it has one: where it withholds the Audit, Create audit is not the step and the step carries the rule's line.</param>
     public static CaseNextActionStep? Of(
         CaseWorkflowRecord workflow,
         CaseType caseType,
@@ -66,7 +69,8 @@ public static class CaseNextAction
         Func<AssessmentReadinessItem, string?> blockerSection,
         CaseReportGenerationRecord? currentReport,
         bool reportSent,
-        bool hasOpenTasks = false)
+        bool hasOpenTasks = false,
+        CaseAuditLimit? auditLimit = null)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         ArgumentNullException.ThrowIfNull(reportBlockers);
@@ -99,7 +103,7 @@ public static class CaseNextAction
                 })
             ?? (workflow.ReportSentEvidence is not null || reportSent
                 ? AfterTheSend(hasOpenTasks)
-                : AuditStep(workflow, caseType, works) ?? DeliveryStep);
+                : AuditStep(workflow, caseType, works, auditLimit));
     }
 
     /// <summary>
@@ -234,10 +238,14 @@ public static class CaseNextAction
     // What follows the stored, unsent report of an Inspection + Audit Case that
     // has no Audit yet: Create audit, with Send report beside it for a Case
     // that needs no Audit (operator, 5 November 2026). A Case without an
-    // Engineer is handed on first (BeforeTheReport). Null on any other Case,
-    // which sends its report.
-    private static CaseNextActionStep? AuditStep(CaseWorkflowRecord workflow, CaseType caseType, CaseWorkSet? works) =>
-        AuditPolicy.Refusal(caseType, workflow, works) is null
-            ? new(CaseWorkspaceLabels.Frame.CreateAudit, "overview", OpensCreateAudit: true)
-            : null;
+    // Engineer is handed on first (BeforeTheReport). Any other Case sends its
+    // report, and one whose Claim Source withholds the Audit says so beneath.
+    private static CaseNextActionStep AuditStep(
+        CaseWorkflowRecord workflow, CaseType caseType, CaseWorkSet? works, CaseAuditLimit? limit) =>
+        AuditPolicy.Refusal(caseType, workflow, works, limit) switch
+        {
+            null => new(CaseWorkspaceLabels.Frame.CreateAudit, "overview", OpensCreateAudit: true),
+            AuditRefusal.ClaimSourceLimit => DeliveryStep with { Notice = limit!.Notice },
+            _ => DeliveryStep
+        };
 }

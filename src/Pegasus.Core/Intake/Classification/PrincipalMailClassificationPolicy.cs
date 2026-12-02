@@ -40,11 +40,14 @@ namespace Pegasus.Core.Intake;
 ///
 /// Version 8 adds Parkhouse Assist's tell, its letter's sentence that the
 /// engineers "will be doing a DESKTOP INSPECTION".
+///
+/// Version 9 adds Countrywide's tells, "arrange a physical inspection",
+/// "arrange a desktop inspection" and "prepare a desktop report".
 /// </summary>
 public sealed partial class PrincipalMailClassificationPolicy(string principalCode) : IMailClassificationPolicy
 {
     public const string Key = "principal_mail_classification";
-    public const int Version = 8;
+    public const int Version = 9;
 
     private const string TriagePhrase = "Triage Only Request";
     private const string TriageSubjectPrefix = "Engineer Triage";
@@ -297,13 +300,16 @@ public sealed partial class PrincipalMailClassificationPolicy(string principalCo
         // DFD's tell is the title of its attached instruction form, "Engineer
         // instruction request"; FW's is its template's "New INSTRUCTIONS:"
         // heading; Parkhouse Assist's is its letter's sentence about the
-        // desktop inspection.
+        // desktop inspection; Countrywide's is the request its e-mail opens
+        // with.
         var inspection = creditRepair || (!audit && texts.Any(text =>
             ExplicitInspectionRequestRegex().IsMatch(text)
             || (PrincipalCode == "DFD" && text.Contains("Engineer instruction request", StringComparison.OrdinalIgnoreCase))
             || (PrincipalCode == "FW" && text.Contains("New INSTRUCTIONS:", StringComparison.OrdinalIgnoreCase))
             || (PrincipalCode == BcInstructionExtractionPolicy.SupportedPrincipalCode
                 && text.Contains("prepare a desktop report", StringComparison.OrdinalIgnoreCase))
+            || (PrincipalCode == CwInstructionExtractionPolicy.SupportedPrincipalCode
+                && CountrywideRequestRegex().IsMatch(text))
             || (PrincipalCode == PhouseInstructionExtractionPolicy.SupportedPrincipalCode
                 && text.Contains("will be doing a DESKTOP INSPECTION", StringComparison.OrdinalIgnoreCase))));
         // In-Reply-To and References establish reply context and a RE: subject
@@ -439,6 +445,12 @@ public sealed partial class PrincipalMailClassificationPolicy(string principalCo
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         100)]
     private static partial Regex ExplicitInspectionRequestRegex();
+
+    [GeneratedRegex(
+        @"\b(?:arrange\s+a\s+(?:physical|desktop)\s+inspection|prepare\s+a\s+desktop\s+report)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+        100)]
+    private static partial Regex CountrywideRequestRegex();
 
     [GeneratedRegex(@"^\s*Automatic reply\s*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AutomaticReplyRegex();

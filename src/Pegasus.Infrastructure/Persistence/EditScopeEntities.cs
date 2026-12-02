@@ -25,4 +25,16 @@ internal sealed class EditScopeEntity
     public long ExpectedVersion { get; set; }
     public long Generation { get; set; }
     public DateTimeOffset ExpiresAtUtc { get; set; }
+
+    // The one request to edit against the scope, as a Case lease holds its own
+    // (CaseWorkflowEntity): who asked, the holder they asked, and the answer, null
+    // while unanswered. It lives and dies with the row, so it never outlives the
+    // scope, and a claim that does not resume the holder's own scope clears it.
+    public Guid? EditRequestId { get; set; }
+    public string? EditRequesterKind { get; set; }
+    public string? EditRequester { get; set; }
+    public string? EditRequestHolder { get; set; }
+    public string? EditRequestOperationKey { get; set; }
+    public DateTimeOffset? EditRequestedAtUtc { get; set; }
+    public string? EditRequestAnswer { get; set; }
 }

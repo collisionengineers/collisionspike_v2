@@ -35,6 +35,9 @@
     "alertEmailAddress": {
       "value": "${PEGASUS_ALERT_EMAIL}"
     },
+    "alertSecondEmailAddress": {
+      "value": "${PEGASUS_ALERT_EMAIL_SECOND=}"
+    },
     "graphChangeNotificationClientStateSecretUri": {
       "value": "${GRAPH_CHANGE_NOTIFICATION_CLIENT_STATE_SECRET_URI}"
     },

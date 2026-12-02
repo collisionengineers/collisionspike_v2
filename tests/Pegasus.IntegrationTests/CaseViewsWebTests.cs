@@ -683,6 +683,56 @@ public sealed class CaseViewsWebTests
     }
 
     /// <summary>
+    /// Where the Case's Claim Source withholds the Audit, Create audit is not
+    /// the Next action: Send report is, with one line naming the rule, and the
+    /// Actions menu keeps Create audit greyed with the same sentence on hover.
+    /// A rule that does not apply to this Case changes nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("never", ClaimSourceAuditReports.Never, false, "no audit on any Case")]
+    [InlineData("total-loss", ClaimSourceAuditReports.NotOnTotalLoss, true, "no audit on Total loss")]
+    [InlineData("not-total-loss", ClaimSourceAuditReports.NotOnTotalLoss, false, null)]
+    public async Task ACaseWhoseClaimSourceWithholdsTheAuditSendsItsReportAndSaysWhy(
+        string name, ClaimSourceAuditReports setting, bool totalLoss, string? rule)
+    {
+        Assert.NotEmpty(name);
+        var limit = new CaseAuditLimit("Bracken Brokers", setting, totalLoss);
+        var store = new RecordingCaseDetailsStore
+        {
+            State = CaseLifecycleState.ReportPreparation,
+            SummaryCaseType = CaseType.InspectionAndAudit,
+            AssignedEngineerId = Guid.NewGuid(),
+            AuditLimit = limit
+        };
+        using var host = new ReadingHost(store, services =>
+        {
+            Substitute<ICaseReportGenerationStore>(services, new ReportsPerWork(store.CaseId));
+            Substitute<ICaseReportSnapshotSource>(
+                services,
+                new AssessmentReportDraftWebTests.FakeProjectionSource(AssessmentReportDraftWebTests.ReadyInput(store.CaseId)));
+        });
+
+        var html = WebUtility.HtmlDecode(await host.ReadAsync($"/Cases/{store.CaseId:D}"));
+
+        var next = NextAction(html);
+        if (rule is null)
+        {
+            Assert.Contains("data-next-create-audit", next, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-next-audit-limit", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-create-audit-condition", html, StringComparison.Ordinal);
+            return;
+        }
+
+        var sentence = $"Audit not produced — Bracken Brokers rule ({rule}).";
+        Assert.Equal(sentence, limit.Notice);
+        Assert.DoesNotContain("data-next-create-audit", next, StringComparison.Ordinal);
+        Assert.Contains($"<strong data-next-label>{CaseWorkspaceLabels.ReportDelivery.SendReport}</strong>", next, StringComparison.Ordinal);
+        Assert.Contains($"<small data-next-audit-limit>{sentence}</small>", next, StringComparison.Ordinal);
+        Assert.Contains($"title=\"{sentence}\" data-create-audit-condition=\"{sentence}\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-dialog-open=\"case-create-audit-dialog\"", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A Report sent Case with an open query answers it next, before Create
     /// audit (operator, 27 October 2026): a query that came by e-mail leads to
     /// that message's reply with Mark query done ticked, while staff mail is

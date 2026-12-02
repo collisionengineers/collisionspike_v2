@@ -262,6 +262,62 @@ public sealed partial class OrganizationDirectoryWebTests
     }
 
     /// <summary>
+    /// A Claim Source contact carries the Audit reports setting beside its notes: three
+    /// choices, Allow until an Administrator changes it, saved by Save contact; a Principal
+    /// contact does not draw it.
+    /// </summary>
+    [Fact]
+    public async Task AClaimSourceContactEditsItsAuditReportsSetting()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var contactId = Guid.NewGuid();
+        await (await factory.DatabaseAsync).ExecuteAsync(
+            $"INSERT INTO Organizations (Role, Id, Name, Version) VALUES (N'claim_source', '{contactId:D}', N'Bracken Brokers', 0);");
+        var path = $"/Administration/Contacts/Edit/{contactId:D}";
+
+        var editor = await GetContactSettingsAsync(client, path);
+
+        Assert.Contains(
+            $"<option value=\"allow\" selected=\"selected\">{OperatorLabels.Contacts.AuditReportsAllow}</option>",
+            editor, StringComparison.Ordinal);
+        Assert.Contains(
+            $"<option value=\"total_loss\">{OperatorLabels.Contacts.AuditReportsNotOnTotalLoss}</option>",
+            editor, StringComparison.Ordinal);
+        Assert.Contains(
+            $"<option value=\"never\">{OperatorLabels.Contacts.AuditReportsNever}</option>",
+            editor, StringComparison.Ordinal);
+        using var saved = await client.PostAsync(
+            $"{path}?handler=Save",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = InputValue(editor, "__RequestVerificationToken"),
+                ["ContactId"] = InputValue(editor, "ContactId"),
+                ["ExpectedVersion"] = InputValue(editor, "ExpectedVersion"),
+                ["OperationKey"] = InputValue(editor, "OperationKey"),
+                ["Name"] = InputValue(editor, "Name"),
+                ["Active"] = bool.TrueString,
+                ["AuditReports"] = "total_loss"
+            }));
+
+        Assert.True(
+            saved.StatusCode == HttpStatusCode.Redirect,
+            $"Expected a redirect but got {saved.StatusCode}. " +
+                $"Validation errors: {await DescribeValidationErrorsAsync(saved)}");
+        Assert.Equal(
+            "total_loss",
+            await (await factory.DatabaseAsync).ScalarAsync<string>(
+                $"SELECT AuditReports FROM Organizations WHERE Id = '{contactId:D}';"));
+        var again = await GetContactSettingsAsync(client, path);
+        Assert.Equal("total_loss", SelectedValue(again, "AuditReports"));
+
+        var principalContactId = await (await factory.DatabaseAsync).ScalarAsync<Guid>(
+            "SELECT OrganizationId FROM Principals WHERE Code = 'QDOS';");
+        var principalEditor = await GetContactSettingsAsync(client, $"/Administration/Contacts/Edit/{principalContactId:D}");
+        Assert.DoesNotContain("name=\"AuditReports\"", principalEditor, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// #1552: Notes on every Case have one writer, the contact's Save. Report
     /// generation saves its own settings and leaves the notes as they are,
     /// even when a hand-built post carries a notes field.

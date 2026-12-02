@@ -119,7 +119,7 @@ public sealed partial class DetailsModel
     /// Why the listed Create audit is greyed out, stated on hover, or null
     /// when it is live: a colleague holds the lease, or Core's shared Audit
     /// policy refuses it (Held, closed, archived, an Audit already, no
-    /// Engineer). The command runs under the session's lease or one claimed
+    /// Engineer, or its Claim Source's rule). The command runs under the session's lease or one claimed
     /// for it (operator, 29 September 2026), so it is live in and out of an
     /// edit session.
     /// </summary>
@@ -135,8 +135,8 @@ public sealed partial class DetailsModel
             {
                 return $"{EditModeDisplay.HolderName(holder)} is editing";
             }
-            return AuditPolicy.Refusal(details.Summary.CaseType, details.Workflow, Works) is { } refusal
-                ? AuditPolicy.Message(refusal)
+            return AuditPolicy.Refusal(details.Summary.CaseType, details.Workflow, Works, details.AuditLimit) is { } refusal
+                ? AuditPolicy.Message(refusal, details.AuditLimit)
                 : null;
         }
     }
@@ -422,7 +422,8 @@ public sealed partial class DetailsModel
             BlockerSectionKey,
             CurrentReportGeneration,
             ReportSendHistory.Accepted,
-            OpenTasks.Count > 0);
+            OpenTasks.Count > 0,
+            details.AuditLimit);
         return next is { Blocker: not null } && AssessmentIsReadOnly
             ? new(CaseWorkspaceLabels.Report.NotReady, "report")
             : next;

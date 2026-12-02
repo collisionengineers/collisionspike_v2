@@ -310,6 +310,14 @@ public sealed record CaseSectionFrame(
     /// read with the lease; null when none stands.
     /// </summary>
     public CaseEditRequestSnapshot? EditRequest { get; init; }
+
+    /// <summary>
+    /// The rule of the Claim Source the Case names, read live, for an
+    /// Inspection + Audit Case that has no Audit yet and whose Claim Source's
+    /// Audit reports setting is not Allow; null otherwise. Whether it
+    /// withholds the Audit is <see cref="CaseAuditLimit.Withholds"/>.
+    /// </summary>
+    public CaseAuditLimit? AuditLimit { get; init; }
 }
 
 /// <summary>
@@ -356,6 +364,7 @@ public sealed record CasePageFrame(
     public CaseSearchItem Summary => Frame.Summary;
     public CaseWorkflowRecord Workflow => Frame.Workflow;
     public CaseEditLeaseSnapshot? ActiveEditLease => Frame.ActiveEditLease;
+    public CaseAuditLimit? AuditLimit => Frame.AuditLimit;
 
     /// <summary>The oldest open query, read only while the Case has one; null otherwise.</summary>
     public CaseOpenQueryRoute? OldestOpenQuery { get; init; }
