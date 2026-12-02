@@ -526,6 +526,15 @@ public static class DependencyInjection
         services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
         services.AddScoped<IWhatsAppBurstStore, EfWhatsAppBurstStore>();
         services.AddScoped<IWhatsAppReads, EfWhatsAppReads>();
+        services.AddScoped<IWhatsAppTriageStore, EfWhatsAppTriageStore>();
+        services.AddScoped<ReadWhatsAppChats>();
+        services.AddScoped<ReadCaseWhatsApp>();
+        services.AddScoped<LinkWhatsAppMessagesToCase>();
+        services.AddScoped<UnlinkWhatsAppMessageFromCase>();
+        services.AddScoped<RecordWhatsAppCaseChase>();
+        services.AddScoped<OpenWhatsAppCaseQuery>();
+        services.AddScoped<MarkWhatsAppMessagesNoCase>();
+        services.AddScoped<IWhatsAppCaseActionLinks, EfWhatsAppCaseActionLinks>();
         services.AddScoped<EfWhatsAppChatCommands>();
         services.AddScoped<IWhatsAppMediaRequests>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
         services.AddScoped<IWhatsAppChatFileIntake>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
@@ -806,6 +815,8 @@ public static class DependencyInjection
             services.AddScoped<EfDocumentCustodyStore>();
             services.AddScoped<IAddCaseDocument>(provider =>
                 provider.GetRequiredService<EfDocumentCustodyStore>());
+            services.AddScoped<ReadWhatsAppMedia>();
+            services.AddScoped<FileWhatsAppMediaToCase>();
             services.AddScoped<ISnapshotCaseVideo>(provider =>
                 provider.GetRequiredService<EfDocumentCustodyStore>());
             services.AddScoped<IDownloadCaseDocument>(provider =>
