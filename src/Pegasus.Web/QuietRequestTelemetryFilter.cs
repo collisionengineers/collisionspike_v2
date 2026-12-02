@@ -67,7 +67,8 @@ public sealed class QuietRequestTelemetryFilter(
 
     /// <summary>
     /// Whether the request is a Case or Vehicle images page's request-to-edit long poll or
-    /// its lease heartbeat, named by the handler in the query string.
+    /// its lease heartbeat (<c>HeartbeatLease</c>; a Vehicle images page's is <c>HeartbeatEdit</c>),
+    /// named by the handler in the query string.
     /// </summary>
     internal static bool IsQuietHandler(PathString path, QueryString query)
     {
@@ -79,7 +80,8 @@ public sealed class QuietRequestTelemetryFilter(
         var handler = QueryHelpers.ParseQuery(query.Value)
             .TryGetValue("handler", out var values) ? values.ToString() : string.Empty;
         return string.Equals(handler, "WatchEditRequest", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(handler, "HeartbeatLease", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(handler, "HeartbeatLease", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(handler, "HeartbeatEdit", StringComparison.OrdinalIgnoreCase);
     }
 
     private bool IsQuiet(ITelemetry item) => item switch

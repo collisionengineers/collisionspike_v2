@@ -991,6 +991,32 @@ public sealed class ImageIntakeWebTests
     }
 
     /// <summary>
+    /// While a colleague's request to the holder is being answered, a third editor is offered
+    /// nothing: no Edit record, no Ask to edit, no Take over.
+    /// </summary>
+    [Fact]
+    public async Task AThirdEditorIsOfferedNothingWhileAnotherEditorsRequestIsBeingAnswered()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var imageIntakeId = await RegisterImageIntakeForPrincipalAsync(factory, client);
+        var holder = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        await ClaimScopeAsync(factory, imageIntakeId, holder);
+        await RaiseRequestAsync(
+            factory, imageIntakeId, await LifecycleVersionAsync(factory, imageIntakeId),
+            ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]), "third-editor-request");
+
+        var html = await IntakeWebDriver.GetHtmlAsync(client, $"/VehicleImages/{imageIntakeId:D}");
+        Assert.DoesNotContain("data-image-ask-to-edit", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Edit record", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"takeOver\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Take over", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The holder's page opens the Accept or Deny popup for a request waiting on it, naming who
     /// asked and the record; Deny leaves them editing; Accept hands the scope to the one asking,
     /// and the page then reads their editing.

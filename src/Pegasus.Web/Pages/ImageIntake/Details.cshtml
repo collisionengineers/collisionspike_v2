@@ -143,8 +143,11 @@
                         <button type="submit" class="btn" data-busy-label="@OperatorLabels.Busy.Sending" data-image-ask-to-edit>@CaseWorkspaceLabels.Frame.AskToEdit</button>
                     </form>
                 }
-                else
+                else if (!Model.ColleagueIsEditing || Model.CanTakeOverEdit)
                 {
+                    @* Edit record on a free record, and the viewer's own scope is resumed, never
+                       taken over. While another editor's request is being answered, a third
+                       editor is offered nothing. *@
                     <form method="post" asp-page-handler="Edit" asp-route-id="@Model.Detail.Record.Id">
                         <input type="hidden" name="expectedVersion" value="@Model.Detail.LifecycleVersion" />
                         @if (Model.CanTakeOverEdit)

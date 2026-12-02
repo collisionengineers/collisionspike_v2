@@ -311,8 +311,14 @@ internal sealed class EditLeaseMcpTools(
             }
             if (raised.Outcome != CaseEditRequestOutcome.Pending || raised.Request is not { } request)
             {
+                // Free: a plain claim. Held by the Automation Actor, or by the caller itself: asked
+                // to take over, so a member of staff takes the Actor's scope at once and resumes
+                // their own, while the Actor is still refused another Actor's and never resumes.
                 return await editScopes.ClaimAsync(
-                    new(EditScopeKind.ImageIntake, recordId, expectedVersion, actor, operationKey),
+                    new(EditScopeKind.ImageIntake, recordId, expectedVersion, actor, operationKey)
+                    {
+                        TakeOver = raised.Outcome is CaseEditRequestOutcome.AutomationHeld or CaseEditRequestOutcome.Held
+                    },
                     cancellationToken);
             }
 
