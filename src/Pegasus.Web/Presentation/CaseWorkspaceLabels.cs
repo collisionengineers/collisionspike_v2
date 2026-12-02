@@ -1077,6 +1077,49 @@ public static class CaseWorkspaceLabels
     /// Assign and Add task are edit-session actions with one fixed recorded reason each, so the
     /// section carries no reason box.
     /// </summary>
+    /// <summary>Case alerts: the pop-up, the Actions menu's Case alerts dialog and their notices.</summary>
+    public static class Alerts
+    {
+        public const string PopupTitle = "Case alert";
+        public const string Title = "Case alerts";
+        public const string New = "New Case alert";
+        public const string Raise = "Raise alert";
+        public const string Acknowledge = "Acknowledge";
+        public const string Cancel = "Cancel alert";
+        public const string Acknowledged = "Acknowledged";
+        public const string Past = "Past alerts";
+        public const string NoneActive = "No active Case alerts.";
+        public const string NoneUnacknowledged = "No unacknowledged Case alerts.";
+        public const string RaisedNotice = "Case alert raised.";
+        public const string AcknowledgedNotice = "Case alert acknowledged.";
+        public const string CancelledNotice = "Case alert cancelled for all staff.";
+
+        public static string MenuItem(int active) =>
+            active > 0 ? string.Create(CultureInfo.InvariantCulture, $"{Title} ({active})") : Title;
+
+        public static string RaisedBy(string name, string date) => $"Raised by {name} · {date}";
+
+        public static string FirstOf(int unacknowledged) =>
+            string.Create(CultureInfo.InvariantCulture, $"1 of {unacknowledged} unacknowledged alerts");
+
+        public static string AcknowledgedCount(int acknowledged, int staff) =>
+            string.Create(CultureInfo.InvariantCulture, $"{acknowledged} of {staff} staff");
+    }
+
+    /// <summary>Case notes pinned to the top of the aside.</summary>
+    public static class PinnedNotes
+    {
+        public const string Title = "Pinned notes";
+        public const string PinToSidebar = "Pin to sidebar";
+        public const string Pin = "Pin";
+        public const string Unpin = "Unpin";
+        public const string Pinned = "Pinned";
+        public const string PinnedNotice = "Note pinned to sidebar.";
+        public const string UnpinnedNotice = "Note unpinned.";
+        public const string AddedNotice = "Case note added.";
+        public const string AddedAndPinnedNotice = "Case note added and pinned.";
+    }
+
     public static class Tasks
     {
         public const string Title = "Tasks";

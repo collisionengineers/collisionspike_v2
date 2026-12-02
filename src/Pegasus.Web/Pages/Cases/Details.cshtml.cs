@@ -242,6 +242,9 @@ public sealed partial class DetailsModel(
     /// <summary>The Tasks dialog, whose body the fragment route also serves.</summary>
     private const string TasksView = "/Pages/Cases/Shared/_CaseTasks.cshtml";
 
+    /// <summary>The Case alerts dialog's body, which the fragment route also serves.</summary>
+    private const string AlertsView = "/Pages/Cases/Shared/_CaseAlerts.cshtml";
+
     /// <summary>The Repair Spec section and the dialogs drawn after it, which the fragment route also serves.</summary>
     private const string EstimateView = "/Pages/Cases/Shared/_CaseEstimate.cshtml";
 
@@ -688,9 +691,16 @@ public sealed partial class DetailsModel(
             // The Actions menu's Tasks opens here without script, and a task
             // action returns here: the page draws the Tasks dialog open.
             var tasksOpen = string.Equals(dialog, "tasks", StringComparison.Ordinal);
+            var alertsOpen = string.Equals(dialog, "alerts", StringComparison.Ordinal);
             using (DocumentReadTelemetry.Start("web.case.direct-sections"))
             {
                 await LoadDirectSectionsAsync(id, actor, workspace, work, tasksOpen, cancellationToken);
+                if (alertsOpen)
+                {
+                    // An act in the Case alerts dialog returns here: the page
+                    // draws the dialog open with its body.
+                    await LoadAlertsAsync(id, actor, Case.Frame, cancellationToken);
+                }
             }
             using (DocumentReadTelemetry.Start("web.case.engineer-sections"))
             {
@@ -701,6 +711,7 @@ public sealed partial class DetailsModel(
             // open the same way, only where the Case offers the act.
             OpenDialog ??= tasksOpen
                 ? "tasks"
+                : alertsOpen ? "alerts"
                 : dialog is "hold" or "close" ? dialog : null;
             using (DocumentReadTelemetry.Start("web.case.extras"))
             {
@@ -732,6 +743,7 @@ public sealed partial class DetailsModel(
         CancellationToken cancellationToken,
         CaseDataProjection? knownData = null)
     {
+        ApplyAlertViewer(actor);
         using var firstReads = new Pegasus.Web.Presentation.BoundedReads(cancellationToken);
         var frameRead = firstReads.Start(async token =>
         {
@@ -986,12 +998,13 @@ public sealed partial class DetailsModel(
             return FragmentNotFound();
         }
 
-        // The Tasks dialog's body is fetched here as the dialog opens; it is
-        // not a section, so the section vocabulary does not name it.
-        var key = string.Equals(section, "tasks", StringComparison.Ordinal) ? "tasks" : NormalizeSection(section);
+        // The Tasks and Case alerts dialogs' bodies are fetched here as each
+        // opens; neither is a section, so the section vocabulary names neither.
+        var key = section is "tasks" or "alerts" ? section : NormalizeSection(section);
         var view = key switch
         {
             "tasks" => TasksView,
+            "alerts" => AlertsView,
             "estimate" => EstimateView,
             _ => LazySectionViews.GetValueOrDefault(key)
         };
@@ -1004,6 +1017,7 @@ public sealed partial class DetailsModel(
         try
         {
             SectionFilter = key;
+            ApplyAlertViewer(actor);
             // A mounted body uses its own focused read. The full response uses
             // its bounded page frame; neither path materializes every Case body.
             switch (key)
@@ -1044,6 +1058,13 @@ public sealed partial class DetailsModel(
                 case "tasks":
                     TasksSection = await getCaseTasksSection.ExecuteAsync(new(id, actor), cancellationToken);
                     if (TasksSection is null)
+                    {
+                        return FragmentNotFound();
+                    }
+                    break;
+                case "alerts":
+                    await LoadAlertsAsync(id, actor, frame: null, cancellationToken);
+                    if (AlertsSection is null)
                     {
                         return FragmentNotFound();
                     }

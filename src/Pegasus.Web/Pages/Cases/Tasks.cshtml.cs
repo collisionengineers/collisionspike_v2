@@ -49,6 +49,7 @@ public sealed class TasksModel(
         Guid id,
         string operationKey,
         string note,
+        bool pin,
         CancellationToken cancellationToken)
     {
         if (!TryGetActor(out var actor))
@@ -58,8 +59,10 @@ public sealed class TasksModel(
 
         try
         {
-            await addCaseNote.ExecuteAsync(new(id, actor, operationKey, note), cancellationToken);
-            TempData["CaseStatus"] = "The note was added.";
+            await addCaseNote.ExecuteAsync(new(id, actor, operationKey, note) { Pin = pin }, cancellationToken);
+            TempData["CaseStatus"] = pin
+                ? Pegasus.Web.Presentation.CaseWorkspaceLabels.PinnedNotes.AddedAndPinnedNotice
+                : Pegasus.Web.Presentation.CaseWorkspaceLabels.PinnedNotes.AddedNotice;
         }
         catch (StaffAuthorizationException)
         {
