@@ -112,8 +112,20 @@ public static class WhatsAppEndpoints
         CancellationToken cancellationToken)
     {
         var request = context.Request;
+        // The server's request limit already refuses more; a host without it is held to the same cap.
         using var body = new MemoryStream();
-        await request.Body.CopyToAsync(body, cancellationToken);
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            if (body.Length + read > StageWhatsAppMedia.MaximumBytes)
+            {
+                return Problem(StatusCodes.Status413PayloadTooLarge, "The file is larger than 25 MiB.");
+            }
+
+            body.Write(chunk, 0, read);
+        }
+
         var result = await stage.ExecuteAsync(
             providerMessageId,
             request.ContentType,

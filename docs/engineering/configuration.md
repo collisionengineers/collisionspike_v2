@@ -94,7 +94,6 @@ lifetimes it offers are settings an Administrator changes on Administration
 | Setting | Effect |
 | --- | --- |
 | `WhatsApp:BridgeToken` | The bearer token the office PC's WhatsApp reader presents. A secret; it is never logged. Unset, nothing of WhatsApp is composed: the reader's endpoints answer 404, Administration › Configuration has no WhatsApp panel and Service health has no WhatsApp row. Set, the Web composes them. |
-
 | `WhatsApp:OwnNumbers` | Collision Engineers' own phone numbers, so a message sent from one of them in a group counts as Collision Engineers'. A list (`WhatsApp:OwnNumbers:0`, `:1`, and so on) or one value with the numbers separated by commas or semicolons. A number may be written with spaces, a leading `+` or `00`, or a leading `0` for the UK's `44`; messages the office account itself sent always count. Optional. Both hosts read it: the Web to tell whose message it is, the Worker so a Collision Engineers number is no evidence a chat belongs to a contact. |
 
 In the local settings file the keys are `WhatsApp__BridgeToken` and
