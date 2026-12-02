@@ -855,7 +855,7 @@ public sealed class CasesIndexWebTests
     }
 
     /// <summary>
-    /// A1-07: a selected Case whose report is sent asks whether any
+    /// A selected Case whose report is sent asks whether any
     /// task is open with one EXISTS over its tasks, not the ordered task list
     /// and the Case-version read the list made.
     /// </summary>
@@ -883,7 +883,11 @@ public sealed class CasesIndexWebTests
         Assert.Equal(
             Pegasus.Web.Presentation.OperatorLabels.WorkCentre.OpenTasks,
             Regex.Match(html, @"<dt>Current work</dt>\s*<dd>(.*?)</dd>", RegexOptions.Singleline).Groups[1].Value);
-        var taskReads = counter.Statements.Where(text => text.Contains("[CaseTasks]", StringComparison.Ordinal)).ToArray();
+        // The one other task read is the take-over lookup, a single-row read of its own.
+        var taskReads = counter.Statements
+            .Where(text => text.Contains("[CaseTasks]", StringComparison.Ordinal)
+                && !text.Contains("TakesOverNextAction", StringComparison.Ordinal))
+            .ToArray();
         var taskRead = Assert.Single(taskReads);
         Assert.Contains("EXISTS", taskRead, StringComparison.Ordinal);
         Assert.DoesNotContain("TOP(", taskRead, StringComparison.Ordinal);

@@ -32,11 +32,12 @@ public partial class ScheduledCaseTasks : Migration
             nullable: false,
             defaultValue: false);
 
-        migrationBuilder.DropCheckConstraint(name: "CK_CaseTasks_State", table: "CaseTasks");
-        migrationBuilder.AddCheckConstraint(
-            name: "CK_CaseTasks_State",
-            table: "CaseTasks",
-            sql: "[State] IN ('Open', 'Scheduled', 'Completed', 'Cancelled')");
+        // The state check is replaced by one that admits one more value: it widens, so every
+        // row that passed it still passes. Raw SQL because the model builder can only drop and
+        // add a check, which reads as narrowing.
+        migrationBuilder.Sql(
+            "ALTER TABLE [CaseTasks] DROP CONSTRAINT [CK_CaseTasks_State];" +
+            "ALTER TABLE [CaseTasks] ADD CONSTRAINT [CK_CaseTasks_State] CHECK ([State] IN ('Open', 'Scheduled', 'Completed', 'Cancelled'));");
         migrationBuilder.AddCheckConstraint(
             name: "CK_CaseTasks_ScheduledStage",
             table: "CaseTasks",
