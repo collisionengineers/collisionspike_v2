@@ -139,14 +139,15 @@ past retention with it and the system never links it again.
 
 ## Retention
 
-- A message not linked to a Case, and the file staged for it, are kept for
-  the number of days set under Administration › Configuration, 1 to 14, 14
-  unless changed, and then deleted. The check runs about hourly and deletes
+- A message with no Case link, and the file staged for it, are kept for the
+  number of days set under Administration › Configuration, 1 to 14, 14
+  unless changed, and then deleted. A message whose link staff ended still
+  has a link row and is kept. The check runs about hourly and deletes
   at most 500 messages at a time, with the staged files no remaining message
   names.
-- A message linked to a Case, a message an Image Intake item was made from,
-  the files filed from them, and everything in the directory are kept
-  permanently.
+- A message that has a Case link in any state, a message an Image Intake
+  item was made from, the files filed from them, and everything in the
+  directory are kept permanently.
 - Whether photos from chats linked to a contact are received into Image
   Intake is a stored setting, on by default. It is not edited on a page.
 
