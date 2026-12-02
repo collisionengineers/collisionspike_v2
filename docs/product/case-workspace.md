@@ -424,9 +424,12 @@ and it is read-only wherever Case facts are. Sending rules read it
   page; script shows one, the `#` part remembers it, and without script both
   show.
 - Record chase is offered while a chase is scheduled and the lease is held.
-- A note can be pinned as it is added, or pinned and unpinned afterwards,
-  without a session. A closed or archived Case takes no pin or unpin.
-  History records each, with the note's text.
+- A note can be pinned as it is added (**Pin to sidebar**), or pinned and
+  unpinned from its row in Notes, without a session. When a Case has pinned
+  notes, **Pinned notes** is the first card in the right sidebar, showing each
+  note's text, author, time and **Unpin**; when no note is pinned the card is
+  absent. A closed or archived Case takes no pin or unpin. History records
+  each, with the note's text.
 
 ### Case alerts
 
@@ -434,9 +437,20 @@ and it is read-only wherever Case facts are. Sending rules read it
   characters); none takes a lease. An active alert is owed to each person
   until that person acknowledges it; the raiser counts as having done so.
   Cancel removes it for everyone.
-- "{n} of {m} staff" counts the enabled staff accounts that can open Cases.
-- A closed or archived Case takes none of these and owes nobody an alert.
-  While a colleague is editing, an alert can be acknowledged only.
+- Opening a Case with an active alert the signed-in person has not
+  acknowledged opens the **Case alert** pop-up on page load (oldest first,
+  initial focus on the heading, amber banner, **Cancel alert** and
+  **Acknowledge**). Closing the pop-up dismisses it for this visit only;
+  in-place redraws, commits and catch-up polls do not reopen it.
+- **Actions → Case alerts** (carrying the active count `Case alerts (n)` when
+  non-zero) opens the lazy-loaded **Case alerts** dialog with the compose row,
+  the active alerts table (`Alert`, `Raised`, `Acknowledged` as "{n} of {m}
+  staff" over enabled staff accounts that can open Cases), and the past alerts
+  table (`Alert`, `State` with cancellation actor and time). No ribbon mark is
+  shown.
+- A closed or archived Case takes none of these and shows no pop-up. While a
+  colleague is editing, an alert can be acknowledged only (**Cancel alert** is
+  omitted from the pop-up and **Case alerts** is omitted from Actions).
 - History records raise, acknowledge and cancel, with the alert's text.
 
 | History entry | Words |

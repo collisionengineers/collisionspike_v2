@@ -33,6 +33,16 @@ public sealed partial class DetailsModel
     public IReadOnlyList<CaseAlert> UnacknowledgedAlerts =>
         viewerStaffId is null || Case is null ? [] : [.. Case.Alerts.Where(alert => !HasAcknowledged(alert))];
 
+    /// <summary>
+    /// The alert pop-up opens automatically only on a full page load when no
+    /// other dialog was asked for. In-place posts, commits and catch-up polls
+    /// carry <c>X-Requested-With: fetch</c> (<see cref="StaffPageModel.IsScriptRequest"/>),
+    /// so a redrawn dialog host never reopens an alert the operator closed for
+    /// this visit.
+    /// </summary>
+    public bool OpenAlertPopupOnLoad =>
+        UnacknowledgedAlerts.Count > 0 && OpenDialog is null && !IsScriptRequest;
+
     /// <summary>The active alerts the Actions menu's Case alerts counts.</summary>
     public int ActiveAlertCount => Case?.Alerts.Count ?? 0;
 

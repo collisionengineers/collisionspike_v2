@@ -64,11 +64,17 @@
                 @foreach (var pinned in Model.PinnedNotes)
                 {
                     <div class="pinned-note-item" data-pinned-note="@pinned.NoteId">
-                        <div class="pinned-note-head">
-                            <span class="muted"><strong>@pinned.ActorDisplayName</strong> · @OperatorLabels.OfficeDate(pinned.PinnedAtUtc)</span>
+                        <p class="pinned-note-text">@pinned.Text</p>
+                        <div class="pinned-note-foot">
+                            <span class="muted"><strong>@pinned.ActorDisplayName</strong> · @OperatorLabels.OfficeTime(pinned.PinnedAtUtc)</span>
                             @if (Model.MayPinNotes)
                             {
-                                <form method="post" asp-page="/Cases/Details" asp-page-handler="PinCaseNote" asp-route-id="@workflow.CaseId" class="inline-form">
+                                <form method="post"
+                                      asp-page="/Cases/Details"
+                                      asp-page-handler="PinCaseNote"
+                                      asp-route-id="@workflow.CaseId"
+                                      id="unpin-aside-@pinned.NoteId"
+                                      class="inline-form">
                                     <input type="hidden" name="noteId" value="@pinned.NoteId" />
                                     <input type="hidden" name="pinned" value="false" />
                                     <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
@@ -78,7 +84,6 @@
                                 </form>
                             }
                         </div>
-                        <p class="pinned-note-text">@pinned.Text</p>
                     </div>
                 }
             </div>

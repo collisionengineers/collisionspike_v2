@@ -789,18 +789,16 @@ body.case-images-window{margin:0;background:var(--surface-2)}
 
 /* ==== notes ==== */
 /* ---- Notes ---------------------------------------------------------------- */
-#section-notes .note-form,#case-tasks-dialog .note-form{display:grid;gap:6px}
+#section-notes .note-form,#case-tasks-dialog .note-form,#case-alerts-dialog .note-form{display:grid;gap:6px}
 #section-notes .note-form textarea{min-height:64px;padding:6px 9px;border:1px solid var(--line-strong);border-radius:var(--radius);font-size:13px;resize:vertical}
-#section-notes .note-form .lbl,#case-tasks-dialog .note-form .lbl{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.06em}
-/* Tasks dialog: Add task shares a row with its field, and an open task's
-   Assign, Complete and Cancel stay on one line. The table scrolls when that
-   line is wider than the dialog. A full-width table select inside a wrapping
-   button row was stacking them under the state chip. */
-#case-tasks-dialog .task-compose-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#case-tasks-dialog .task-compose-row input{flex:1 1 auto;width:auto;min-width:min(100%,16rem)}
-#case-tasks-dialog .task-compose-row .btn{flex:none}
-#case-tasks-dialog [data-case-tasks] td.task-actions{width:1%;white-space:nowrap}
-#case-tasks-dialog [data-case-tasks] .row-actions{flex-wrap:nowrap;align-items:center}
+#section-notes .note-form .lbl,#case-tasks-dialog .note-form .lbl,#case-alerts-dialog .note-form .lbl{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.06em}
+/* Tasks and Case alerts dialogs: compose button shares a row with its field,
+   and row actions stay on one line. */
+#case-tasks-dialog .task-compose-row,#case-alerts-dialog .task-compose-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#case-tasks-dialog .task-compose-row input,#case-alerts-dialog .task-compose-row input{flex:1 1 auto;width:auto;min-width:min(100%,16rem)}
+#case-tasks-dialog .task-compose-row .btn,#case-alerts-dialog .task-compose-row .btn{flex:none}
+#case-tasks-dialog [data-case-tasks] td.task-actions,#case-alerts-dialog [data-case-alerts-table] td.task-actions{width:1%;white-space:nowrap}
+#case-tasks-dialog [data-case-tasks] .row-actions,#case-alerts-dialog [data-case-alerts-table] .row-actions{flex-wrap:nowrap;align-items:center;gap:6px}
 #case-tasks-dialog [data-case-tasks] .row-actions form,
 #case-tasks-dialog [data-case-tasks] .task-outcomes{display:flex;align-items:center;gap:6px;margin:0;flex:none}
 #case-tasks-dialog [data-case-tasks] .task-assign select{width:12rem;max-width:100%;flex:0 0 auto;height:32px;min-height:32px}
@@ -878,13 +876,8 @@ body.case-images-window{margin:0;background:var(--surface-2)}
     .case-record .is-jump-target{outline-color:Highlight}
 }
 /* v57 C1 · Case alerts and pinned notes */
-.alert-card{padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);display:flex;flex-direction:column;gap:6px}
-.alert-card--past{background:var(--surface-2)}
-.alert-card-text,.alert-popup-text{margin:0;white-space:pre-wrap;line-height:1.45}
-.alert-card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
-.pinned-note-item{padding:8px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
-.pinned-note-item:first-child{border-top:0;padding-top:0}
-.pinned-note-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.alert-popup-text{margin:0;white-space:pre-wrap;line-height:1.45}
+.pinned-note-item{padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);display:flex;flex-direction:column;gap:6px}
+.pinned-note-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 .pinned-note-text{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.4}
 .note-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.check-inline{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}

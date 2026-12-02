@@ -69,13 +69,21 @@
                         }
                         @if (Model.MayPinNotes)
                         {
-                            <form method="post" asp-page="/Cases/Details" asp-page-handler="PinCaseNote" asp-route-id="@workflow.CaseId" class="inline-form">
+                            <form method="post"
+                                  asp-page="/Cases/Details"
+                                  asp-page-handler="PinCaseNote"
+                                  asp-route-id="@workflow.CaseId"
+                                  id="pin-note-@entry.EntryId"
+                                  class="inline-form">
                                 <input type="hidden" name="noteId" value="@entry.EntryId" />
                                 <input type="hidden" name="pinned" value="@(isPinned ? "false" : "true")" />
                                 <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
                                 <input type="hidden" name="view" value="@Model.ViewRoute" />
                                 <input type="hidden" name="section" value="notes" />
-                                <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-pin-note="@entry.EntryId">@(isPinned ? CaseWorkspaceLabels.PinnedNotes.Unpin : CaseWorkspaceLabels.PinnedNotes.Pin)</button>
+                                <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-pin-note="@entry.EntryId">
+                                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pin")" /></svg>
+                                    <span>@(isPinned ? CaseWorkspaceLabels.PinnedNotes.Unpin : CaseWorkspaceLabels.PinnedNotes.Pin)</span>
+                                </button>
                             </form>
                         }
                     </div>
@@ -169,7 +177,7 @@
                           maxlength="@Pegasus.Core.Cases.AddCaseNote.MaximumLength"></textarea>
                 @if (Model.MayPinNotes)
                 {
-                    <label class="check-inline">
+                    <label class="check">
                         <input type="checkbox" name="pin" value="true" data-pin-to-sidebar-checkbox />
                         <span>@CaseWorkspaceLabels.PinnedNotes.PinToSidebar</span>
                     </label>
