@@ -1,0 +1,505 @@
+@page "/WhatsApp"
+@model Pegasus.Web.Pages.WhatsApp.IndexModel
+@using Pegasus.Core.WhatsApp
+@using Pegasus.Web.Presentation
+@using Wa = Pegasus.Web.Presentation.OperatorLabels.WhatsApp
+@{
+    ViewData["Title"] = Wa.Title;
+    var healthText = Wa.HealthSummary(Model.BridgeState, Model.NowUtc);
+    var healthTone = Wa.HealthTone(Model.BridgeState, Model.NowUtc);
+    var retentionLine = Wa.RetentionLine(Model.RetentionDays);
+    ViewData["RefreshFields"] = new KeyValuePair<string, string?>[]
+    {
+        new("scope", Model.Scope.ToString()),
+        new("contact", Model.Contact.ToString()),
+        new("category", Model.Category),
+        new("search", Model.Search),
+        new("chatId", Model.ChatId?.ToString("D")),
+        new("chatSkip", Model.ChatSkip > 0 ? Model.ChatSkip.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/whatsapp.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="~/js/case-picker.js" asp-append-version="true"></script>
+    <script src="~/js/whatsapp.js" asp-append-version="true"></script>
+}
+
+<div class="page-header">
+    <div class="page-title">
+        <span class="eyebrow">@Wa.Eyebrow</span>
+        <h1>@Wa.Title</h1>
+    </div>
+    <div class="page-actions">
+        <div class="wa-header-meta" data-wa-freshness>
+            <span class="status @healthTone">@healthText</span>
+            <span class="wa-retention-line">@retentionLine</span>
+        </div>
+        <partial name="Shared/_RefreshButton" />
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="notice notice--success mb-2" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="notice notice--danger mb-2" role="alert">@Model.ErrorMessage</div>
+}
+
+<div class="wa-workbench" data-whatsapp-workbench>
+    <section class="wa-chat-pane" aria-label="@Wa.ChatList">
+        <form method="get" asp-page="/WhatsApp/Index" class="wa-chat-toolbar" data-wa-filter-form>
+            @if (Model.ChatId is { } activeChatId)
+            {
+                <input type="hidden" name="chatId" value="@activeChatId" />
+            }
+            <label class="sr-only" for="wa-search-input">Search chats</label>
+            <input id="wa-search-input" type="search" name="search" value="@Model.Search" placeholder="@Wa.SearchPlaceholder" autocomplete="off" />
+            <div class="wa-filter-row">
+                <div>
+                    <label class="sr-only" for="wa-scope-select">@Wa.View</label>
+                    <select id="wa-scope-select" name="scope" aria-label="@Wa.View" data-wa-auto-submit>
+                        @foreach (var scope in Pegasus.Web.Pages.WhatsApp.IndexModel.AvailableScopes)
+                        {
+                            <option value="@scope" selected="@(Model.Scope == scope)">@Wa.Scope(scope)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="sr-only" for="wa-contact-select">@Wa.Contact</label>
+                    <select id="wa-contact-select" name="contact" aria-label="@Wa.Contact" data-wa-auto-submit>
+                        @foreach (var filter in Pegasus.Web.Pages.WhatsApp.IndexModel.AvailableContactFilters)
+                        {
+                            <option value="@filter" selected="@(Model.Contact == filter)">@Wa.ContactFilterLabel(filter)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="sr-only" for="wa-category-select">@Wa.Category</label>
+                    <select id="wa-category-select" name="category" aria-label="@Wa.Category" data-wa-auto-submit>
+                        @foreach (var cat in Pegasus.Web.Pages.WhatsApp.IndexModel.AvailableCategories)
+                        {
+                            <option value="@(cat ?? string.Empty)" selected="@string.Equals(Model.Category, cat, StringComparison.Ordinal)">@Wa.CategoryLabel(cat)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <noscript>
+                <button type="submit" class="btn btn--small">Apply</button>
+            </noscript>
+        </form>
+
+        <div class="wa-chat-list" data-wa-chat-list>
+            @if (Model.ChatPage.Chats.Count == 0)
+            {
+                <div class="empty">
+                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
+                    <p class="muted">@Wa.NoMatchingChats</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var chat in Model.ChatPage.Chats)
+                {
+                    var isSelected = Model.ChatId == chat.ChatId;
+                    var confirmed = chat.Contacts.Where(c => c.State == WhatsAppLinkStates.Confirmed).ToList();
+                    var suggested = chat.Contacts.Where(c => c.State == WhatsAppLinkStates.Suggested).ToList();
+                    <a class="wa-chat-row @(isSelected ? "is-selected" : null)"
+                       asp-page="/WhatsApp/Index"
+                       asp-route-scope="@Model.Scope"
+                       asp-route-contact="@Model.Contact"
+                       asp-route-category="@Model.Category"
+                       asp-route-search="@Model.Search"
+                       asp-route-chatId="@chat.ChatId"
+                       asp-route-chatSkip="@(Model.ChatSkip > 0 ? Model.ChatSkip : null)"
+                       aria-current="@(isSelected ? "true" : null)"
+                       data-wa-chat-row="@chat.ChatId">
+                        <div class="wa-chat-row-top">
+                            <span class="wa-chat-name">@chat.Name</span>
+                            @if (chat.LastActivityUtc is { } lastAt)
+                            {
+                                <span class="wa-chat-time tabular">@OperatorLabels.OfficeTime(lastAt)</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(chat.LastMessageText))
+                        {
+                            <div class="wa-chat-preview">@chat.LastMessageText</div>
+                        }
+                        <div class="wa-chat-badges">
+                            @foreach (var c in confirmed)
+                            {
+                                <span class="status status--green status--plain">@c.ContactName · @Wa.ContactRoleLabel(c.ContactRole)</span>
+                            }
+                            @if (confirmed.Count == 0 && suggested.Count > 0)
+                            {
+                                <span class="status status--amber status--plain">@Wa.Suggested: @suggested[0].ContactName</span>
+                            }
+                            else if (confirmed.Count == 0 && suggested.Count == 0)
+                            {
+                                <span class="status status--neutral status--plain">@Wa.NoContact</span>
+                            }
+                            @if (chat.NeedsCaseCount > 0)
+                            {
+                                <span class="status status--navy status--plain">@Wa.Scope(WhatsAppChatScope.NeedsCase) · @chat.NeedsCaseCount</span>
+                            }
+                            @if (chat.UnreadCount > 0)
+                            {
+                                <span class="status status--blue status--plain" title="@Wa.UnreadOnWhatsApp(chat.UnreadCount)">@chat.UnreadCount</span>
+                            }
+                        </div>
+                    </a>
+                }
+            }
+        </div>
+
+        <div class="wa-chat-pager" data-wa-chat-pager>
+            <span>@Wa.ShowingChatsRange(Model.ChatSkip, Model.ChatPage.Chats.Count, Model.ChatPage.Total)</span>
+            <div class="button-row">
+                @if (Model.HasPreviousChats)
+                {
+                    <a class="btn btn--small"
+                       asp-page="/WhatsApp/Index"
+                       asp-route-scope="@Model.Scope"
+                       asp-route-contact="@Model.Contact"
+                       asp-route-category="@Model.Category"
+                       asp-route-search="@Model.Search"
+                       asp-route-chatId="@Model.ChatId"
+                       asp-route-chatSkip="@Math.Max(0, Model.ChatSkip - Pegasus.Web.Pages.WhatsApp.IndexModel.DefaultChatTake)">@Wa.PreviousChats</a>
+                }
+                @if (Model.HasMoreChats)
+                {
+                    <a class="btn btn--small"
+                       asp-page="/WhatsApp/Index"
+                       asp-route-scope="@Model.Scope"
+                       asp-route-contact="@Model.Contact"
+                       asp-route-category="@Model.Category"
+                       asp-route-search="@Model.Search"
+                       asp-route-chatId="@Model.ChatId"
+                       asp-route-chatSkip="@(Model.ChatSkip + Pegasus.Web.Pages.WhatsApp.IndexModel.DefaultChatTake)">@Wa.NextChats</a>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="wa-thread-pane" aria-label="@Wa.ChatThread" data-wa-thread-pane data-evidence-set>
+        @if (Model.SelectedThread is not { } thread)
+        {
+            <div class="empty">
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
+                <p class="muted">@Wa.SelectChat</p>
+            </div>
+        }
+        else
+        {
+            var header = thread.Header;
+            var chat = header.Chat;
+            var confirmedLinks = chat.Contacts.Where(c => c.State == WhatsAppLinkStates.Confirmed).ToList();
+            var suggestedLinks = chat.Contacts.Where(c => c.State == WhatsAppLinkStates.Suggested).ToList();
+            var hasConfirmedContact = confirmedLinks.Count > 0;
+
+            <div class="wa-thread-head">
+                <div class="wa-thread-head-top">
+                    <h2 class="wa-thread-title">@chat.Name</h2>
+                    <div class="cluster">
+                        @if (chat.IsGroup && header.Members.Count > 0)
+                        {
+                            <button type="button" class="btn btn--small" data-dialog-open="wa-members-dialog">
+                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-user")" /></svg>
+                                <span>@Wa.MembersCount(header.Members.Count)</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+                <div class="wa-contact-strip" data-wa-contact-strip>
+                    @foreach (var link in confirmedLinks)
+                    {
+                        <span class="wa-contact-chip" data-confirmed-contact="@link.OrganizationId">
+                            <span class="status status--green status--plain">@Wa.ContactRoleLabel(link.ContactRole)</span>
+                            <strong>@link.ContactName</strong>
+                            @if (!string.IsNullOrWhiteSpace(link.Note))
+                            {
+                                <span class="wa-contact-evidence">· @link.Note</span>
+                            }
+                        </span>
+                    }
+                    @foreach (var sug in suggestedLinks)
+                    {
+                        <span class="wa-contact-chip wa-contact-chip--suggested" data-suggested-contact="@sug.OrganizationId">
+                            <span class="status status--amber status--plain">@Wa.Suggested</span>
+                            <strong>@sug.ContactName</strong>
+                            <span class="wa-contact-evidence">@Wa.ContactRoleLabel(sug.ContactRole) · @Wa.SuggestionEvidence(sug.EvidenceKind, sug.EvidenceSummary)</span>
+                        </span>
+                    }
+                    @if (!hasConfirmedContact && suggestedLinks.Count == 0)
+                    {
+                        <span class="status status--neutral status--plain">@Wa.NoContact</span>
+                    }
+                </div>
+            </div>
+
+            <div class="wa-bulk-bar" id="wa-bulk-bar" data-wa-bulk-bar hidden>
+                <span data-wa-selected-count>0 selected</span>
+                <div class="button-row">
+                    <button type="button" class="btn btn--small btn--primary" data-wa-prepare-link data-dialog-open="wa-link-case-dialog">
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-link")" /></svg>
+                        <span>@Wa.LinkToCase</span>
+                    </button>
+                    <button type="button" class="btn btn--small" data-wa-clear-selection>@Wa.Clear</button>
+                </div>
+            </div>
+
+            <div class="wa-thread-stream" data-wa-thread-stream>
+                @if (Model.HasEarlierMessages || Model.IsViewingEarlierPage)
+                {
+                    <div class="button-row">
+                        @if (Model.HasEarlierMessages && Model.OldestMessageUtc is { } beforeUtc && Model.OldestMessageId is { } beforeId)
+                        {
+                            <a class="btn btn--small"
+                               asp-page="/WhatsApp/Index"
+                               asp-route-scope="@Model.Scope"
+                               asp-route-contact="@Model.Contact"
+                               asp-route-category="@Model.Category"
+                               asp-route-search="@Model.Search"
+                               asp-route-chatId="@chat.ChatId"
+                               asp-route-chatSkip="@(Model.ChatSkip > 0 ? Model.ChatSkip : null)"
+                               asp-route-beforeUtc="@beforeUtc.ToString("O")"
+                               asp-route-beforeId="@beforeId">@Wa.LoadEarlierMessages</a>
+                        }
+                        @if (Model.IsViewingEarlierPage)
+                        {
+                            <a class="btn btn--small"
+                               asp-page="/WhatsApp/Index"
+                               asp-route-scope="@Model.Scope"
+                               asp-route-contact="@Model.Contact"
+                               asp-route-category="@Model.Category"
+                               asp-route-search="@Model.Search"
+                               asp-route-chatId="@chat.ChatId"
+                               asp-route-chatSkip="@(Model.ChatSkip > 0 ? Model.ChatSkip : null)">@Wa.NewestMessages</a>
+                        }
+                    </div>
+                }
+
+                @if (Model.ChronologicalMessages.Count == 0)
+                {
+                    <p class="empty-line">@Wa.NoMessagesKept</p>
+                }
+                else
+                {
+                    string? lastDay = null;
+                    var cutoffDrawn = false;
+                    var hasOlderThanCutoff = Model.ChronologicalMessages.Any(item => item.Message.TimestampUtc < Model.RetentionCutoffUtc);
+                    var hasNewerThanCutoff = Model.ChronologicalMessages.Any(item => item.Message.TimestampUtc >= Model.RetentionCutoffUtc);
+
+                    @foreach (var item in Model.ChronologicalMessages)
+                    {
+                        var msg = item.Message;
+                        var day = OperatorLabels.OfficeDate(msg.TimestampUtc);
+                        if (!cutoffDrawn && hasOlderThanCutoff && hasNewerThanCutoff && msg.TimestampUtc >= Model.RetentionCutoffUtc)
+                        {
+                            cutoffDrawn = true;
+                            <div class="wa-retention-divider" data-retention-cutoff>@Wa.RetentionCutoff(Model.RetentionCutoffUtc)</div>
+                        }
+                        if (!string.Equals(day, lastDay, StringComparison.Ordinal))
+                        {
+                            lastDay = day;
+                            <div class="wa-date-divider">@day</div>
+                        }
+
+                        var sender = msg.FromMe
+                            ? (string.IsNullOrWhiteSpace(msg.SenderName) ? "Collision Engineers" : msg.SenderName)
+                            : (!string.IsNullOrWhiteSpace(msg.SenderName) ? msg.SenderName : (msg.SenderPhone ?? chat.Name));
+                        var ackWord = msg.FromMe ? Wa.AckLabel(msg.AckStatus) : string.Empty;
+                        var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
+
+                        <article class="wa-msg @(isOutbound ? "wa-msg--outbound" : null) @(msg.Revoked ? "wa-msg--revoked" : null)" data-wa-message="@msg.MessageId">
+                            <input type="checkbox"
+                                   class="wa-msg-tick"
+                                   data-wa-msg-tick="@msg.MessageId"
+                                   aria-label="Select message from @sender"
+                                   disabled="@msg.Revoked" />
+                            <div class="wa-msg-card">
+                                <div class="wa-msg-head">
+                                    <span class="wa-msg-sender">@sender</span>
+                                    <span class="wa-msg-meta">
+                                        <span class="tabular">@OperatorLabels.OfficeClock(msg.TimestampUtc)</span>
+                                        @if (msg.EditedAtUtc is not null)
+                                        {
+                                            <span>· @Wa.Edited</span>
+                                        }
+                                        @if (!string.IsNullOrEmpty(ackWord))
+                                        {
+                                            <span class="status status--plain @Wa.AckTone(msg.AckStatus)">@ackWord</span>
+                                        }
+                                        @if (msg.FromMe && item.Receipts.Count > 0)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn--small"
+                                                    data-wa-receipts-open
+                                                    data-dialog-open="wa-receipts-dialog"
+                                                    data-wa-receipts="@Model.SerializeReceipts(item.Receipts)">@Wa.Receipts</button>
+                                        }
+                                    </span>
+                                </div>
+
+                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, hasConfirmedContact, header.AutoIngestImagesOverride))" />
+
+                                <div class="wa-msg-foot">
+                                    <div class="wa-chips">
+                                        @foreach (var chip in msg.Cases)
+                                        {
+                                            <span class="wa-case-chip" data-wa-case-chip="@chip.CaseId">
+                                                <a asp-page="/Cases/Details" asp-route-id="@chip.CaseId" asp-route-section="files">@chip.CaseReference</a>
+                                                <form method="post" asp-page-handler="UnlinkMessage" class="inline-form">
+                                                    <input type="hidden" name="Scope" value="@Model.Scope" />
+                                                    <input type="hidden" name="Contact" value="@Model.Contact" />
+                                                    <input type="hidden" name="Category" value="@Model.Category" />
+                                                    <input type="hidden" name="Search" value="@Model.Search" />
+                                                    <input type="hidden" name="ChatId" value="@Model.ChatId" />
+                                                    <input type="hidden" name="ChatSkip" value="@Model.ChatSkip" />
+                                                    @if (Model.BeforeUtc is { } bu)
+                                                    {
+                                                        <input type="hidden" name="BeforeUtc" value="@bu.ToString("O")" />
+                                                        <input type="hidden" name="BeforeId" value="@Model.BeforeId" />
+                                                    }
+                                                    <input type="hidden" name="caseId" value="@chip.CaseId" />
+                                                    <input type="hidden" name="messageId" value="@msg.MessageId" />
+                                                    <input type="hidden" name="caseReference" value="@chip.CaseReference" />
+                                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                                    <button type="submit" class="wa-chip-unlink" aria-label="@Wa.UnlinkFrom(chip.CaseReference)" title="@Wa.UnlinkFrom(chip.CaseReference)" data-busy-label="@OperatorLabels.Busy.Unlinking">×</button>
+                                                </form>
+                                            </span>
+                                            @if (chip.CaseManualChaseId is not null)
+                                            {
+                                                <span class="status status--navy status--plain">@Wa.ChaseRecorded</span>
+                                            }
+                                        }
+                                        @foreach (var ended in msg.EndedLinks)
+                                        {
+                                            <span class="status status--neutral status--plain" data-unlinked-badge>@Wa.UnlinkedFrom(ended.CaseReference)</span>
+                                        }
+                                    </div>
+                                    @if (msg.Reactions.Count > 0)
+                                    {
+                                        <span class="wa-reactions">
+                                            @foreach (var grp in msg.Reactions.GroupBy(r => r.Emoji))
+                                            {
+                                                <span class="wa-reaction-pill">@grp.Key @(grp.Count() > 1 ? grp.Count().ToString() : null)</span>
+                                            }
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+                    }
+                }
+            </div>
+        }
+    </section>
+</div>
+
+<!-- Link to Case dialog (shared site.js dialog machinery) -->
+<div id="wa-link-case-dialog" class="dialog-backdrop" data-dialog="wa-link-case-dialog" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="wa-link-case-title">
+        <div class="dialog-head">
+            <h2 id="wa-link-case-title" tabindex="-1">@Wa.LinkToCase</h2>
+            <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+            </button>
+        </div>
+        <form method="post" asp-page-handler="LinkMessages" id="wa-link-case-form">
+            <input type="hidden" name="Scope" value="@Model.Scope" />
+            <input type="hidden" name="Contact" value="@Model.Contact" />
+            <input type="hidden" name="Category" value="@Model.Category" />
+            <input type="hidden" name="Search" value="@Model.Search" />
+            <input type="hidden" name="ChatId" value="@Model.ChatId" />
+            <input type="hidden" name="ChatSkip" value="@Model.ChatSkip" />
+            @if (Model.BeforeUtc is { } linkBu)
+            {
+                <input type="hidden" name="BeforeUtc" value="@linkBu.ToString("O")" />
+                <input type="hidden" name="BeforeId" value="@Model.BeforeId" />
+            }
+            <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+            <div data-wa-selected-inputs></div>
+            <div class="dialog-body stack">
+                <div class="field case-picker" data-case-picker data-case-picker-fill data-case-picker-url="@Url.Page("/WhatsApp/Index", "CaseOptions")">
+                    <label class="req" for="wa-link-case-ref">Case / PO</label>
+                    <input id="wa-link-case-ref" name="caseReference" required autocomplete="off" data-case-picker-input data-dialog-initial-focus />
+                    <div id="wa-link-case-options" class="case-picker-options" data-case-picker-options hidden></div>
+                </div>
+                <div class="field">
+                    <label for="wa-link-case-reason">Reason</label>
+                    <input id="wa-link-case-reason" name="reason" maxlength="1000" autocomplete="off" />
+                </div>
+            </div>
+            <div class="dialog-foot">
+                <button type="button" class="btn" data-dialog-close>Cancel</button>
+                <button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Linking">@Wa.LinkToCase</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<!-- Members dialog -->
+@if (Model.SelectedThread is { Header.Members.Count: > 0 } memberThread)
+{
+    <div id="wa-members-dialog" class="dialog-backdrop" data-dialog="wa-members-dialog" hidden>
+        <section class="dialog dialog--wide" role="dialog" aria-modal="true" aria-labelledby="wa-members-title">
+            <div class="dialog-head">
+                <h2 id="wa-members-title" tabindex="-1">@Wa.Members · @memberThread.Header.Chat.Name</h2>
+                <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+                </button>
+            </div>
+            <div class="dialog-body">
+                <div class="table-wrap">
+                    <table class="table table--compact">
+                        <thead><tr><th>@Wa.Name</th><th>@Wa.Phone</th><th>@Wa.Role</th></tr></thead>
+                        <tbody>
+                            @foreach (var member in memberThread.Header.Members)
+                            {
+                                <tr>
+                                    <td>@(string.IsNullOrWhiteSpace(member.Name) ? "—" : member.Name)</td>
+                                    <td class="mono">@(string.IsNullOrWhiteSpace(member.Phone) ? "—" : member.Phone)</td>
+                                    <td>@(member.IsAdmin ? Wa.GroupAdmin : "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="dialog-foot">
+                <button type="button" class="btn" data-dialog-close>Close</button>
+            </div>
+        </section>
+    </div>
+}
+
+<!-- Receipts dialog -->
+<div id="wa-receipts-dialog" class="dialog-backdrop" data-dialog="wa-receipts-dialog" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="wa-receipts-title">
+        <div class="dialog-head">
+            <h2 id="wa-receipts-title" tabindex="-1">@Wa.MessageReceipts</h2>
+            <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+            </button>
+        </div>
+        <div class="dialog-body">
+            <div class="table-wrap">
+                <table class="table table--compact">
+                    <thead><tr><th>@Wa.Recipient</th><th>Delivered</th><th>Read</th><th>Played</th></tr></thead>
+                    <tbody data-wa-receipts-body></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="dialog-foot">
+            <button type="button" class="btn" data-dialog-close>Close</button>
+        </div>
+    </section>
+</div>
+
+<partial name="Shared/_EvidenceViewer" />
