@@ -8,8 +8,8 @@
 
 import type { MailDetail, MailSummary } from "./pegasus.js";
 
-// Pegasus leaves a null field out of its JSON, so an unlinked message's caseId
-// arrives undefined, not null: "no Case" is tested loosely.
+// An unlinked message's caseId is null; "no Case" is tested loosely, so a
+// field an answer does not have reads the same.
 
 export function decider(actor: string): string {
   const separator = actor.indexOf(":");

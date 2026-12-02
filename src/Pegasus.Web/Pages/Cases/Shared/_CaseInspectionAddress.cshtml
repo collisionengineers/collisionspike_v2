@@ -22,7 +22,7 @@
 @{
     var details = Model.Case!;
     var data = details.Data;
-    var mayEdit = Model.CanEditCaseData && data is not null;
+    var mayEdit = Model.CanEditCaseFields && data is not null;
     var headTools = new Pegasus.Web.Pages.Cases.CaseSectionHeadView(Model, "inspection");
 
     var address = data?.Inspection.Address;
@@ -214,7 +214,7 @@
     // same words as a plain caption while reading, with the value's source
     // tag in the label line in both.
     private void Lbl(string id, string text, OperatorLabels.SourceTagWord? tag = null) =>
-        LblWhen(Model.CanEditCaseData && Model.Case!.Data is not null, id, text, tag);
+        LblWhen(Model.CanEditCaseFields && Model.Case!.Data is not null, id, text, tag);
 
     private void LblWhen(bool editable, string id, string text, OperatorLabels.SourceTagWord? tag = null)
     {

@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Pegasus.Core.Vehicle;
 
 namespace Pegasus.Infrastructure.Vehicle;
@@ -378,15 +379,24 @@ internal sealed class DvlaDvsaProductionAdapter(
             return null;
         }
         var expiry = ParseProviderDate(Text(value, "expiryDate"));
-        long? mileage = LongNumber(value, "odometerValue");
-        var unitText = Text(value, "odometerUnit");
-        VehicleMileageUnit? unit = mileage is null
-            ? null
-            : unitText?.Contains("km", StringComparison.OrdinalIgnoreCase) == true
-                ? VehicleMileageUnit.Kilometres
-                : VehicleMileageUnit.Miles;
-        return new(date, Text(value, "testResult")!, expiry, mileage, unit);
+        // DVSA writes a placeholder 0 on an odometer it did not read, so only a
+        // value it read, in a unit we know, is a reading. The test stands.
+        var resultType = Text(value, "odometerResultType")?.Trim();
+        var unit = string.IsNullOrEmpty(resultType)
+            || string.Equals(resultType, "READ", StringComparison.OrdinalIgnoreCase)
+                ? ParseMileageUnit(Text(value, "odometerUnit"))
+                : null;
+        var mileage = unit is null ? null : LongNumber(value, "odometerValue");
+        return new(date, Text(value, "testResult")!, expiry, mileage, mileage is null ? null : unit);
     }
+
+    private static VehicleMileageUnit? ParseMileageUnit(string? value) =>
+        value?.Trim().ToUpperInvariant() switch
+        {
+            "MI" or "MILES" => VehicleMileageUnit.Miles,
+            "KM" or "KILOMETRES" => VehicleMileageUnit.Kilometres,
+            _ => null
+        };
 
     /// <summary>
     /// The vehicle the DVSA MOT History API describes alongside its tests.
@@ -522,6 +532,13 @@ internal sealed class DvlaDvsaProductionAdapter(
             return false;
         }
 
+        // DVSA's own code for a registration it does not hold.
+        if (ErrorCodeProperties.Any(property => string.Equals(
+            Text(value, property)?.Trim(), "MOTH-NF-01", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
         return (fromErrorCollection
                 && (IsFourOhFour(Text(value, "code"))
                     || IsFourOhFour(Text(value, "status"))))
@@ -529,6 +546,8 @@ internal sealed class DvlaDvsaProductionAdapter(
                 .Select(property => Text(value, property))
                 .Any(text => SaysVehicleNotFound(text, registration));
     }
+
+    private static readonly string[] ErrorCodeProperties = ["errorCode", "code"];
 
     private static readonly string[] ErrorTextProperties =
         ["title", "detail", "message", "errorMessage", "reason", "error_description"];
@@ -549,17 +568,23 @@ internal sealed class DvlaDvsaProductionAdapter(
         }
 
         var value = text.Replace('_', ' ');
-        if (value.Contains("vehicle not found", StringComparison.OrdinalIgnoreCase)
-            || value.Contains("no mot", StringComparison.OrdinalIgnoreCase))
+        if (HasWords(value, "vehicle not found") || HasWords(value, "no mot"))
         {
             return true;
         }
 
-        return value.Contains("not found", StringComparison.OrdinalIgnoreCase)
-            && (value.Contains("vehicle", StringComparison.OrdinalIgnoreCase)
-                || value.Contains("mot", StringComparison.OrdinalIgnoreCase)
-                || value.Contains(registration, StringComparison.OrdinalIgnoreCase));
+        return HasWords(value, "not found")
+            && (HasWords(value, "vehicle")
+                || HasWords(value, "mot")
+                || HasWords(value, registration));
     }
+
+    /// <summary>Whether the text has the words whole: "remote" does not have "mot".</summary>
+    private static bool HasWords(string text, string words) =>
+        Regex.IsMatch(
+            text,
+            $@"\b{Regex.Escape(words)}\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// The error objects in a provider body: the document itself, and the
@@ -610,8 +635,8 @@ internal sealed class DvlaDvsaProductionAdapter(
 
     /// <summary>
     /// Sends one provider request, answering null when no HTTP response came
-    /// back at all (connection, TLS or DNS). The caller reports that provider
-    /// unavailable and retryable, the failure a 5xx gives, so the queued
+    /// back at all (connection, TLS, DNS or the client's timeout). The caller
+    /// reports that provider unavailable and retryable, the failure a 5xx gives, so the queued
     /// lookup takes its own back-off. Thrown out of the adapter, it was not a
     /// failure the lookup knows: when DVSA refused the TLS handshake for 35
     /// minutes on 9 November 2026 the queue redelivered within minutes and
@@ -626,7 +651,8 @@ internal sealed class DvlaDvsaProductionAdapter(
         {
             return await httpClient.SendAsync(request, cancellationToken);
         }
-        catch (HttpRequestException) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException
+                                          && !cancellationToken.IsCancellationRequested)
         {
             return null;
         }

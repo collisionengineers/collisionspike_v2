@@ -4,6 +4,7 @@ using Pegasus.Core.AiWork;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Workflow;
 
 namespace Pegasus.Infrastructure.Persistence;
 
@@ -143,14 +144,21 @@ public sealed class EfSendToAiControlStore(
             });
     }
 
-    async Task<bool> ICaseReferenceSuffixControl.IsEnabledAsync(CancellationToken cancellationToken)
+    async Task<CaseReferenceSuffixSetting> ICaseReferenceSuffixControl.ReadAsync(CancellationToken cancellationToken)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await IsEnabledAsync(context, SendToAiControlEntity.CaseReferenceSuffixId, cancellationToken);
+        var control = await context.SendToAiControl.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == SendToAiControlEntity.CaseReferenceSuffixId, cancellationToken);
+        return control is null
+            ? new(
+                SendToAiControlEntity.DefaultEnabled(SendToAiControlEntity.CaseReferenceSuffixId),
+                CaseReferenceSuffixSetting.NeverSetVersion)
+            : new(control.Enabled, control.Version);
     }
 
     Task<bool> ICaseReferenceSuffixControl.SetEnabledAsync(
         bool enabled,
+        int expectedVersion,
         ActionActor actor,
         string operationKey,
         CancellationToken cancellationToken) =>
@@ -162,7 +170,8 @@ public sealed class EfSendToAiControlStore(
             actor,
             reason: null,
             operationKey,
-            cancellationToken);
+            cancellationToken,
+            expectedVersion);
 
     /// <summary>
     /// One switch's state, read in the caller's context; an absent row is the
@@ -186,7 +195,8 @@ public sealed class EfSendToAiControlStore(
         ActionActor actor,
         string? reason,
         string operationKey,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? expectedVersion = null)
     {
         StaffAuthorization.Require(actor, requiredRight);
         ArgumentException.ThrowIfNullOrWhiteSpace(operationKey);
@@ -202,6 +212,12 @@ public sealed class EfSendToAiControlStore(
             .SingleOrDefaultAsync(
                 item => item.Id == switchId,
                 cancellationToken);
+        if (expectedVersion is { } expected
+            && expected != (control?.Version ?? CaseReferenceSuffixSetting.NeverSetVersion))
+        {
+            throw new WorkflowConfigurationVersionConflictException();
+        }
+
         var previous = control?.Enabled ?? SendToAiControlEntity.DefaultEnabled(switchId);
         if (control is null)
         {
