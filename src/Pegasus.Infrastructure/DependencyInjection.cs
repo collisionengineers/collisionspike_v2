@@ -507,6 +507,7 @@ public static class DependencyInjection
         services.AddScoped<IWhatsAppStore, EfWhatsAppStore>();
         services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
         services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
+        services.AddScoped<IWhatsAppReads, EfWhatsAppReads>();
         services.AddScoped<RaiseStaffNotification>();
         services.AddScoped<ICaseStaffNotifier, CaseStaffNotifier>();
         services.AddScoped<IMyStaffNotifications, MyStaffNotifications>();
