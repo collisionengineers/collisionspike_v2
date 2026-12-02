@@ -469,7 +469,8 @@ public sealed class CaseWorkspaceScriptContractTests
 
         var written = script.IndexOf("if (carrier.matches('[data-estimate-written]')) {", StringComparison.Ordinal);
         Assert.True(written >= 0);
-        var handler = script[written..script.IndexOf("return;", written, StringComparison.Ordinal)];
+        var handler = script[written..script.IndexOf(
+            "if (!carrier.matches('[data-estimate-line-ids]')) {", written, StringComparison.Ordinal)];
         Assert.Contains("form.querySelector('input[name=\"estimateId\"]')", handler, StringComparison.Ordinal);
         Assert.Contains("posted.value = carrier.value;", handler, StringComparison.Ordinal);
         Assert.Contains("address.searchParams.set('estimate', carrier.value);", handler, StringComparison.Ordinal);
