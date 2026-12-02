@@ -66,7 +66,7 @@ archived Case. An open query is a mark, not a state.
 
 ## Ribbon and aside
 
-The ribbon travels with the page. It shows the Case/PO as the heading, the
+The ribbon shows the Case/PO as the heading, the
 registration, claimant, Principal and Engineer; chips for the state ("Held ·
 review on {date}" when a hold has one), the Case type, "{name} is editing"
 while a colleague holds the lease, and the Engineer's recorded outcome,
@@ -81,7 +81,7 @@ and the Actions menu.
   closed Case "Not recorded"; the Cases list's quick detail reads "Not
   assigned".
 
-The aside holds, in order: **Views** once an Inspection + Audit Case has its
+The aside holds **Views** once an Inspection + Audit Case has its
 Audit; **Linked cases** while a Triage Case is linked (its `t.` Case/PO,
 state and current finding); **Figures** (Repair cost inc VAT, Engineer's
 Value, Repair cost of value); **Original report** on the Audit view;
@@ -165,7 +165,7 @@ the first that applies:
 | Undo garage authorisation | Authorised Garage authorisation & invoice Audit, not closed or Held | Reason |
 | Return to work | Closed other than Created in error, not archived | Destination stage, reason |
 | Archive | Closed, not archived; greyed "Complete or cancel every open task first." while a task is open | |
-| Unlink report evidence | Sent evidence recorded, not Held or closed | |
+| Unlink report evidence | With Engineer with Sent evidence recorded, as Core allows ([cases](cases.md)) | Reason |
 | Send chaser | Not closed or archived, staff mail available; no lease ([reports-and-sending](reports-and-sending.md)) | |
 | Place on Hold / Release Hold | Not closed | Reason; optional Review on date |
 | Correct principal | Not closed, where the Case's origin allows | |

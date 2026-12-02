@@ -205,9 +205,8 @@ supplies suggestions ([intake](intake.md) owns the upload pages).
   escape window closes, registers the group as one Image intake with its Box
   folder at that point. The wait never escapes to Unidentified.
 - After a decline or an expired wait, the record carries the registration as
-  read, even when it is one character short of a matched Case's. A
-  registered registration cannot be edited; staff add the images to the
-  right Case.
+  read, even when it is one character short of a matched Case's. Staff
+  correct the as-read registration on the record.
 - Once staff have linked or unlinked any member of the group, the group
   keeps their per-member decisions and gains no automatic link. It merges
   only once every member is linked.

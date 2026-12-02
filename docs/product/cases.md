@@ -43,8 +43,9 @@ Engineers, files, history, tasks and queries are held once for the Case.
 Once the Audit exists it drives the Case's state, queues, Actions menu and
 report acts; the Inspection is still edited, and its report generated and
 sent, from the Inspection view, which never moves the Case
-([case-workspace](case-workspace.md)). Lists, queues and intake matching
-read the Inspection's values.
+([case-workspace](case-workspace.md)). Readiness, Due by, lists, queues and
+intake matching read the Inspection's values; once the Audit exists no save
+on either view moves them.
 
 **Audit workflow.** A standalone Audit takes its Principal's Audit workflow
 when created and keeps it; a later change to the Principal's setting
@@ -270,7 +271,8 @@ clears another requirement, assigns an Engineer or skips Review.
   to the taker. No reason; the line reads "Taken by {name}", "Assigned to
   {name}" or "Set to Unassigned".
 - One operation sets the Engineer, resolves the Sign-off Engineer and moves
-  a Review Case to With Engineer, re-checking readiness.
+  a Review Case to With Engineer. From Review it is refused unless the
+  instruction and images are complete, as the switches require.
 - It is the only route out of Review; the Automation start-work command can
   also hand a Review Case to its already-assigned enabled Engineer.
 - The first entry into With Engineer records First sent to Engineer. The
@@ -310,6 +312,10 @@ issuing Engineer is not automatically the signatory
 - **Mark report sent**, or the Worker's automatic link of the report's Sent
   evidence, moves a With Engineer Case to Report sent. It needs exact
   retained Sent evidence ([reports-and-sending](reports-and-sending.md)).
+  Evidence is refused when it is already linked to a Case, dated in the
+  future, or sent before the current report approval or the Case's entry
+  into With Engineer; for the Audit report, also when sent before the Audit
+  was created.
 - An Inspection + Audit Case with no Audit moves to Report sent on its
   Inspection report like any Case; Create audit stays available and returns
   it to With Engineer.
@@ -324,10 +330,12 @@ issuing Engineer is not automatically the signatory
 - **Return to Engineer** (reason) moves Report sent to With Engineer. With no
   Engineer it returns Unassigned; an Engineer's account must exist and be
   enabled. It is not needed to receive or answer a query.
-- **Return to Review** (reason) runs from With Engineer or Report sent and
-  re-checks readiness.
-- **Unlink report evidence** (reason) runs only on a With Engineer Case: it
-  removes the Sent link and moves no state.
+- **Return to Review** (reason) runs from With Engineer or Report sent; it
+  is refused unless the instruction and images are complete, as the
+  switches require.
+- **Unlink report evidence** (reason) runs only on a With Engineer Case,
+  and the Case page offers it only there: it removes the Sent link and
+  moves no state. A Report sent Case goes back by Return to Engineer first.
 
 ## Queries
 
@@ -335,7 +343,7 @@ A query is a record on a Case, never a state: from the Principal, a
 third-party insurer or the claimant, a dispute or amendment request
 included.
 
-**Opening**, only once the report is sent, on a Case not archived:
+**Opening**, only while the Case is Report sent and not archived:
 
 - a received e-mail whose classification sets Opens query (a criterion, not
   a mail category: [mailbox](mailbox.md)) joining the Case by automatic
@@ -360,8 +368,8 @@ classification correction neither opens nor withdraws one.
 - Each open query is marked done on its own: **Mark done** on its row
   (`pegasus_case_query` mark_done), or a **Reply** with **Mark query done**
   ticked (`pegasus_mail_send` markQueryDone), which marks that message's
-  query done when the reply's Sent item is observed. The Case reads Query
-  until none is open.
+  query done when the reply's Sent item is observed; a reply without the
+  tick marks nothing done. The Case reads Query until none is open.
 - Mark done and Assign need an open query on a non-archived Case. Any staff
   role and the Automation Actor may reopen a Done query (resolved, not
   withdrawn), with no reason, while the Case is neither archived nor closed.
@@ -506,7 +514,7 @@ destination is required; Core refuses a request without one.
 | Destination | Rule |
 | --- | --- |
 | Not ready | A fresh chase is scheduled, the reason as what is missing. |
-| Review | Readiness is re-checked. |
+| Review | Refused unless the instruction and images are complete, as the switches require. |
 | With Engineer | Keeps its Engineer; with none, Unassigned. |
 | Report sent | Only with retained report Sent evidence; else Core's generic refusal. |
 

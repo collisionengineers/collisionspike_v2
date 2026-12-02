@@ -115,7 +115,8 @@ and other Case work.
 
 - It is its own OAuth client, `pegasus-desktop`: public, native, with no
   secret and no client-credentials grant, using authorization code with
-  PKCE and refresh tokens, so it never holds a token that names no person.
+  PKCE and refresh tokens in the system browser, so it never sees the
+  password and never holds a token that names no person.
 - It exists only where `AutomationMcp:DesktopRedirectUris` lists loopback
   `http` addresses (an entry without a port admits any port). Production
   lists none and so offers no sign-in. Pegasus Desktop has no row on the
@@ -439,8 +440,9 @@ categories are [mailbox](mailbox.md)'s. Source:
 **How it runs.**
 
 - A Functions timer runs one sweep every 15 minutes, never two at once. Its
-  activation is a deployment parameter, off unless approved. Production runs
-  it in write mode; dry run records what it would do and writes nothing.
+  activation and its dry run are deployment parameters; activation is off
+  unless approved. Production runs it in write mode; dry run records what it
+  would do and writes nothing.
 - It holds `automation.mail` and `automation.intake` only, by client
   credentials, and calls the Automation MCP like any Automation caller. It
   never makes a GET on `/mcp`.

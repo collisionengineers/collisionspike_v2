@@ -77,8 +77,9 @@ Preserve the current design-system values unless the task explicitly changes the
 - White and light-neutral work surfaces.
 - Near-black text.
 - Collision red used sparsely for brand/primary emphasis and destructive separation.
-- Amber = incomplete/pending/held; navy = Review; blue = active/running/With Engineer;
-  green = completed/confirmed; red = failure/correction; neutral = closed/cancelled/unknown.
+- Amber = incomplete/pending/held; navy = Review and work in hand (With Engineer, Editing);
+  blue = running; green = Report sent/confirmed; red = failure/correction;
+  neutral = closed/cancelled/unknown.
 
 Do not introduce a new palette, larger radius system, glassmorphism, decorative gradients,
 large shadows, marketing illustrations, oversized typography, or a new spacing scale.
@@ -174,7 +175,7 @@ rather than ad-hoc strings where a label owner exists.
 
 Do not rename settled business language casually. In particular, keep the distinctions among
 Case, Audit, Triage, Unidentified, Image Intake, Not ready, Review, Held, With Engineer,
-Query and Complete.
+Query, Report sent and Closed.
 
 Use operator-facing provider/product language already approved by the design authority.
 Do not leak implementation/vendor-development wording into the UI.

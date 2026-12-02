@@ -91,8 +91,8 @@ their effects are in [principals](principals.md).
   50 at a time with Previous, Page n and Next and no total; paging opens
   that type's own list. A type with nothing to show is absent, and a list
   with nothing at all says "No contacts found." Rows show the contact's
-  details, the codes of its linked active Principals, last Case (the latest
-  Case naming it) and state.
+  details (a Principal's current code), the codes of its linked active
+  Principals, last Case (the latest Case naming it) and state.
 - **Name** searches the list (what it matches is in
   [contacts-and-access](contacts-and-access.md)) and **Type** narrows it to
   one panel. A search applies 300 ms after the last keystroke and a Type
@@ -133,9 +133,10 @@ the Contacts list.
   `{OUTCOME}` buttons inserting at the cursor of the box last used; and
   Report carries vehicle images. Effects:
   [principals](principals.md), [reports-and-sending](reports-and-sending.md).
-- **Principal API** issues the credential (again after a revoke), pauses,
-  resumes or revokes it, each on the click; the secret is shown once
-  ([principal-api](principal-api.md)).
+- **Principal API** shows the submission endpoint and the credential's
+  state, with Generate API key (first issue) or Reset API key, and Pause,
+  Resume and Revoke as the state allows, each on the click; the secret is
+  shown once ([principal-api](principal-api.md)).
 - **Photo links** holds the contact's standing link (address, QR code, Copy,
   Pause or Resume, Replace link, Retire link), its saved addresses and its
   link defaults ([photo-capture](photo-capture.md)).
@@ -331,9 +332,10 @@ belongs to Collision Engineers, not to a member of staff.
 - A save made after another Administrator's is refused ("The change was
   not accepted."). A dialog opens by itself only for its own refused save
   or a Brego sign-in waiting for its code; any other outcome is a notice.
-- Logins are kept encrypted in the database; each replacement is a history
-  event naming the login, never a value. Replacing Brego's login clears its
-  stored sign-in and any sign-in waiting for a code.
+- Logins are kept encrypted in the database, Brego's stored sign-in with
+  them; each replacement is a history event naming the login, never a
+  value. Replacing Brego's login clears its stored sign-in and any sign-in
+  waiting for a code.
 - When the Web host starts, a login whose row is empty is imported from the
   deployment settings that held it; a stored login is never overwritten,
   and an unresolved Key Vault reference is never stored.
@@ -423,11 +425,12 @@ The one view over permanent history and the security log.
   366; an invalid one shows "Choose a valid date range." Newest first, with
   a toggle. From, To and Time use London office time in whole minutes.
 - Actors are named: staff by username, a deleted account as **Former
-  staff**, the Automation client as an AI chip with its registered name,
+  staff**, the Automation client as AI with its registered name,
   Worker work as **Pegasus**. A security row recorded without an actor
   shows its event type, never a guessed user. An AI job row links to the
   Case or Unidentified item it acted on.
-- When a report send is observed in Sent Items, its Case gets one
+- When a report send, with any fee note it carries, is observed in Sent
+  Items, its Case gets one
   management event (the documents it carried, how many reports, distinct
   recipients, credited to the sender), read only here. A send that fails,
   is cancelled or stays unknown records none.
@@ -599,5 +602,6 @@ One page in every deployment; the behaviour is in
 - **Stop automation** and **Start automation** act on the click; Stop also
   releases every lease Automation holds. Switch, release and history commit
   together, so a failure changes nothing ("The change was not accepted.").
-- **AI settings** holds the Send to AI switch, saved by "Save AI settings"
-  and written only when it changes.
+- Where the Automation client is composed, **AI settings** holds the Send
+  to AI switch, saved by "Save AI settings" and written only when it
+  changes ([automation](automation.md)).

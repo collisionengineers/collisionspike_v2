@@ -195,8 +195,8 @@ the Case's Principal that the instruction's text names, as in step 3.
   Repairer's identity, version, name and address onto the Case.
 - While a Repairer is linked, its name and address boxes stay editable, and
   what staff type is saved as the Case's own. A save keeps the link the Case
-  holds without copying from the directory again, even when that Repairer has
-  since become inactive; it keeps its option in the list.
+  holds without copying from the directory again, even when that Repairer is
+  now inactive; it keeps its option in the list.
 - The linked repairer's address is one of the Inspect at options, named by
   the repairer it came from.
 

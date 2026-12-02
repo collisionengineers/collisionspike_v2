@@ -180,7 +180,7 @@ Unassigned Images showing Unidentified) and counts everything regardless of
 paging. Triages counts Triage Cases that are Open, Awaiting information or
 Finding recorded. The card links to All Cases.
 
-**Activity** holds four figures, each as Today (large) and "This week: N".
+**Activity** holds four figures, each as Today and "This week: N".
 Today runs from midnight Europe/London and This week from Monday 00:00
 Europe/London, both to the instant of the read. All are office-wide.
 
@@ -468,9 +468,10 @@ Clear.
   query), Query (any open Case with an open query), Held and Closed.
 - Results are one table, 25 Cases a page: Case/PO with the claim reference
   beneath, vehicle, claimant, Principal, type, state and due. The Case/PO
-  keeps one line in a 132px column and a long claim reference wraps onto
-  further lines inside it; State is a set 122px, wide enough for "With
-  Engineer"; the other columns share the rest.
+  keeps one line and a long claim reference wraps onto further lines inside
+  its column, so nothing is hidden; State fits "With Engineer" on one line.
+  The column widths are the
+  [stylesheet's](../../src/Pegasus.Web/wwwroot/css/site.css).
 - Pointer or keyboard intent on a row shows a preview beside the table:
   type, state, accident circumstances, claim reference, Engineer, due, next
   action, outstanding requirements, Open Case and copy Case/PO. The

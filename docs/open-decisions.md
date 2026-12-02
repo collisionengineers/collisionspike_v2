@@ -33,16 +33,7 @@ once its answer is written into the doc that owns it.
 - **Owner**: the operator, with PCH.
 - **Affects**: the return of completed Cases and rejections to a Principal
   by API, an extension of the [Principal API](product/principal-api.md) that
-  is not built. Decided ahead of the build:
-  - the return goes when staff send the report, as part of that send, so it
-    is not an automatic send;
-  - a setting per Principal chooses whether its report, and a Close case
-    rejection, go by e-mail, by API or both; it is off by default and on for
-    PCH only, and each further Principal is an explicit decision;
-  - for a Principal whose setting is API only, a pushed delivery's success
-    answer moves the Case to Report sent, and a refused or failed delivery
-    leaves it short of Report sent and visible to staff; pulled, publishing
-    the result when staff press Send counts, as an e-mail's Sent item does.
+  is not built. What is already decided is stated there.
 - **Decision needed**, each "to clarify with PCH" in the operator's words:
   - whether the return also covers PCH Cases instructed by e-mail,
     correlated on the claim number;

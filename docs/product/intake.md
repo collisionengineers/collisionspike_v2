@@ -250,9 +250,9 @@ Ambiguous, or the target is a Case the case match eliminated.
   staff one has no window. An e-mail whose Case becomes eligible later stays
   No Case Found for a person.
 - One Core rule owns the two-hour window
-  ([IntakeEscapeWindow](../../src/Pegasus.Core/Intake/IntakeEscapeWindow.cs)).
-  An image group's is measured on the SQL server's clock from its stored
-  receipt time; the filing replay and thread re-decision use Core's clock.
+  ([IntakeEscapeWindow](../../src/Pegasus.Core/Intake/IntakeEscapeWindow.cs))
+  and measures it on the SQL server's clock; an image group's runs from its
+  stored receipt time.
 
 **One combination model.** Automatic combination (an Image-initiated Case
 merging into a Case, or a Triage linking to one) needs a Case that has not
@@ -332,8 +332,7 @@ or completion evidence.
 - **Findings** have Roadworthiness (`Roadworthy`, `Unroadworthy`) and
   Assessment (`Repairable`, `Total loss`); at least one, with a reason. A
   correction supersedes the current finding with a reason and keeps the
-  earlier one; a `Cancelled` Triage is reopened first. Record finding may
-  complete the Triage in the same post.
+  earlier one; a `Cancelled` Triage is reopened first.
 - **Notes** and events form one chronological history. Notes from staff and
   the Automation Actor are append-only, never edited or deleted. Case Notes
   do not apply.
@@ -343,8 +342,8 @@ or completion evidence.
   role, or the Automation Actor naming an enabled member of staff, never
   itself.
 - **Files**: standard Case custody and a Box folder with the request and its
-  attachments. Add evidence opens a declared upload. Linked vehicle images
-  show with it. Its Files tab offers view and download, no type change.
+  attachments; a failed custody job retries as any Case's does. A Triage
+  made by Create case has no source.
 - **Editing**: each change is one action under the Triage edit scope
   ([case-workspace](case-workspace.md)).
 - **Due**: a Triage with no finding is due the Triage target (Workflow
@@ -354,6 +353,48 @@ or completion evidence.
   e-mail and a mailbox may send; neither is a gate. The outcome reply is not
   offered again once sent until Reopen and a fresh completion
   ([reports-and-sending](reports-and-sending.md)).
+
+### The Triage Case page
+
+A Triage Case's page is its Case address, `/Cases/{id}`, headed by its `t.`
+Case/PO. It shows none of a Case's sections and has no Edit step: each
+action posts once.
+
+| State | Next step | Other actions |
+| --- | --- | --- |
+| `Open`, `Awaiting information` | Record finding | Assign, Send chaser, Open file, Link case or Unlink case, Cancel Triage |
+| `Finding recorded` | Complete Triage | Assign, Record finding (a correction), Send chaser, Open file, Link case or Unlink case, Cancel Triage |
+| `Completed` | Reply with finding, until it is sent | Record correction, Open file, Reopen |
+| `Cancelled` | Reopen | Open file |
+
+- An action shows only where it applies: Send chaser and Reply with finding
+  while a reply can be sent and no send is in flight (a failed or cancelled
+  send leaves them offered); Open file when the request did not come by
+  e-mail; Assign while staff can be chosen; Link case, or Unlink case once
+  linked, while the Triage is open and its linked Case can be read and is
+  not held under an edit lease. On the page a closed Triage is reopened
+  before it is unlinked.
+- **Record finding** takes Roadworthiness, Repair outcome and a reason. Its
+  Complete Triage tick completes the Triage in the same post; its Reply with
+  finding tick, offered when a reply can be sent, also ticks Complete Triage
+  and opens the composer once the Triage completes. A repeated post replays
+  both saves. With more than one active finding Record finding is withheld
+  and the page names the reconciliation needed.
+- **Record correction** on a `Completed` Triage supersedes its finding.
+- Complete asks no reason; Cancel Triage, Reopen, Link case and Unlink case
+  each ask one.
+- **Assign** lists the staff who may be chosen, the signed-in person first
+  and nobody preselected, with Unassign once someone is assigned.
+- **Images** are the request's photographs and the Case's own image
+  documents, merged vehicle images included. A Triage takes no crop and no
+  tag.
+- **Files** offers Add evidence (the declared upload), the documents with
+  view and download and no type change, and the Correspondence: the request
+  e-mail and every retained e-mail associated with the Triage. While the
+  Triage is open, staff may link an approved-mailbox reply as its exact
+  response evidence, or unlink one, with a reason.
+- The composer, its From, To and subject are
+  [reports-and-sending](reports-and-sending.md)'s.
 
 ### Linking to the instruction Case
 
@@ -418,8 +459,9 @@ the destination is the staff decision, made first.
   declaration travels with every file and is read again at post; the same
   upload presented for another Case is refused. A replay keeps the Case and
   types first recorded.
-- Each file row has its own type select; unchosen files as Other, and a
-  photograph is an Image whatever was chosen ([documents](documents.md)).
+- Each file row has its own type select; a file with no type chosen files as
+  Other, and a photograph is an Image whatever was chosen
+  ([documents](documents.md)).
 - Processing runs no route, match, OCR or registration work. It records the
   association in the uploader's name and files straight to the Case's Box
   folder, never through holding; no Unidentified item or Vehicle images
@@ -437,9 +479,9 @@ treats a unique match as consent. Each file reaches one row:
 
 1. **Already associated**: reported with the Case and its reversal path.
 2. **Images**: a registration matching no Case registers an Image-initiated
-   Case at once. One matching Cases registers nothing and makes no folder
-   while it waits; the matched Cases are offered. Leave, or two hours
-   undecided, registers it then. While it is Awaiting instruction, Add to an
+   Case at once. A registration matching one or more Cases registers nothing
+   and makes no folder while it waits; the matched Cases are offered. Leave,
+   or two hours undecided, registers it then. While it is Awaiting instruction, Add to an
    existing case still merges it ([image-intake](image-intake.md)). Images
    left in an Unidentified item are offered Register images on the review.
 3. **A non-image file that could become a Case**: confirm an existing Case
@@ -491,8 +533,9 @@ time. Showing provenance never confirms a value.
   evidence, mail route, case acceptance, staff correction, vehicle lookup,
   Principal setting, Principal API or Photo link. A Confirmed value wins for
   current use; earlier values stay in history.
-- A value shows one source word (Extracted, E-mail, Lookup, Principal,
-  Principal API, Automatic, Photo link); a value staff typed shows none.
+- A value shows one source word (Extracted, AI, E-mail, Lookup, Principal,
+  Principal API, Automatic, Photo link, Triage); a value staff typed shows
+  none.
 - `principal_code` names the Principal for matching and the Case export. An
   acceptance by staff or the Automation Actor with no mail route or API key
   to name the Principal records it Confirmed, source kind case acceptance.

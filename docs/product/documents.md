@@ -262,13 +262,13 @@ files from 2; the numbers are part of their Box names.
   is never rolled back, reused or reallocated. A numbering collision gives the
   same reason as any storage failure: "Case evidence could not be stored
   because the storage service was unavailable."
-- A failure here is one that survives the upload's own resends: an upload
-  Box answers 429 or 5xx is sent again within the same filing, at most three
-  attempts in all. A file Box kept but did not confirm is recognised by its
-  name and bytes instead of being filed twice.
-- A failed initial custody is retried only by the Automation Actor's
-  `retry_custody`. There is no retry on any page and no automatic business
-  retry.
+- A failure here is one that survives the upload's own resends
+  ([Retries](#retries)): the Case is Not ready only when the last attempt
+  fails. A file Box kept but did not confirm is recognised by its name and
+  bytes instead of being filed twice.
+- A failed initial custody, and a failed Audit folder, are retried only by
+  the Automation Actor's `retry_custody`. There is no retry on any page and
+  no automatic business retry.
 
 ### Later filing
 
@@ -284,11 +284,9 @@ files from 2; the numbers are part of their Box names.
   duplicates files or repeats the readiness change. Association, Case
   eligibility and edit authority are checked again when delayed custody
   completes.
-- Automatic intake evidence promotion treats any `HttpRequestException` from
-  custody as transient, retried by Core's bounded retry before failing.
-- A pending version whose filing failed is offered again after 1, 2, 4 and
-  8 minutes, then every 10 minutes. A newly recorded version is left to its
-  own request for two minutes first.
+- A version is recorded as pending before it is filed, so a filing that
+  fails stays pending and is offered again by reconciliation
+  ([Retries](#retries)).
 - Box offers no way around Pegasus's authorisation. Report sent does not
   lock a Case's files ([cases](cases.md)).
 
@@ -309,8 +307,6 @@ allocation, and material a member of staff links later.
   content and confirmed Box file and version ids. Holding requires Box's
   `sha1` on the uploaded file and fails closed when Box omits it; there is no
   fallback read-back.
-- A Box 429 or 5xx on a holding upload is sent again within the call, up to
-  three attempts.
 - When staff link held material to a Case, copies are filed on the Case and
   the holding copies stay as retained intake.
 - Each intake asset records the folder its confirmed copy is in (holding, the
@@ -329,8 +325,8 @@ registered photograph and its source PDF in stored order, each identified by
 its asset.
 
 - Storing it is queued work. A Box failure never blocks or rolls back a
-  registration or a merge. Dependency failures retry after 1, 5 and 15
-  minutes, 1 hour and 6 hours, then the failure is recorded on the record.
+  registration or a merge; it retries on its own schedule
+  ([Retries](#retries)), then the failure is recorded on the record.
 - When the record merges into a Case ([image-intake](image-intake.md)), the
   folder's files move into the Case folder and the emptied folder is
   removed. A name the Case folder already holds takes the record's reference
@@ -373,9 +369,62 @@ was remembered. The Box access token is renewed in the background.
   and bytes in that folder.
 - A file over 50 MB is uploaded in parts. A part upload that fails sends
   DELETE on its upload session; a failed abort is only logged.
-- Folder create, rename and delete, and file delete, check the whole path
-  every time.
+- Folder create, rename and delete, and file move and delete, check the
+  whole path to the root every time.
 - Box does not report a file's type, so the type is not compared.
+
+### What Pegasus changes in Box
+
+Every change is inside the approved custody root; the holding folder sits
+below it. Nothing outside the root is written.
+
+- **Creates folders.** A Case folder and a Vehicle images folder directly
+  under the root, and an Audit's `a.{Case/PO}` folder inside its Case
+  folder, are each made under a temporary name (`.pegasus-create-` and a
+  token) in their parent, then renamed to their final name against the
+  folder's ETag. A folder already carrying the final name is used once its
+  name and place are checked; a final name held by another folder fails
+  closed. The `market-research` subfolder is made directly, and an existing
+  one is reused.
+- **Uploads.** New files into a Case folder, an `a.` folder, the
+  `market-research` subfolder, the holding folder or a Vehicle images
+  folder, and new versions of a series file
+  ([Regenerated documents](#regenerated-documents)).
+- **Renames files.** Only a series file whose document's name changed, as
+  part of its new version.
+- **Moves files.** Only a Vehicle images fold: each file moves from the
+  Vehicle images folder into the Case folder, keeping its Box file and
+  version ids, and takes the record's reference in front of its name when
+  the Case folder already holds that name.
+- **Deletes**, and only these:
+  - after a fold, the emptied Vehicle images folder (non-recursive, so
+    anything left inside makes the fold fail closed) and the
+    `pegasus-case-binding.json` file in it, if there is one;
+  - a file Pegasus has just created whose record then failed to save and
+    that no saved version references. It is deleted only while it is still
+    in its folder at the version Pegasus created, with the same bytes;
+    otherwise it is kept and the failure reported;
+  - a failed part upload's upload session.
+- The custody root itself is never removed. Removing a document and a new
+  version delete nothing in Box.
+- Box has no copy. A Triage Case's files copied onto its instruction Case
+  ([intake](intake.md)) are read, checked against their hash and uploaded
+  again as the Case's own files. Pegasus makes no shared links or
+  collaborations.
+
+### Retries
+
+Only Box's 429 (rate limit) and 5xx answers are retried; any other failure
+is the answer at once.
+
+| What | Retry |
+| --- | --- |
+| An upload of a new Case's initial files or a Vehicle images folder's files, a holding upload, and every read of a Case document's content from Box | Within the call, three attempts in all. The wait is 250 ms, then 500 ms, or Box's `Retry-After` when longer, never over 10 seconds. Reads also share a limit of four Box reads at a time per process. A read whose bytes fail their check is not retried. |
+| Any later Case filing (uploads, generated documents, follow-up and Glass's or valuation files) | No resend within the call. The version stays pending and reconciliation offers it again after 1, 2, 4 and 8 minutes, then every 10 minutes. A newly recorded version is left to its own request for two minutes first. |
+| A series upload Box answers 412 (another version arrived) | The file is read again and the upload retried once; a second 412 leaves the version pending ([Regenerated documents](#regenerated-documents)). |
+| Automatic intake evidence promotion | Any HTTP failure from Box is transient and goes back to intake's own bounded retry before the item fails ([intake](intake.md)). |
+| Storing a Vehicle images folder, its fold into a Case, and the copy of a Triage Case's files | A dependency failure, lost lease or cancellation retries after 1, 5 and 15 minutes, 1 hour and 6 hours, then fails visibly. A fold waiting for a folder still being stored waits 30 seconds without spending an attempt. |
+| A failed initial custody or Audit folder | Never automatic; only the Automation Actor's `retry_custody`. |
 
 ## Regenerated documents
 

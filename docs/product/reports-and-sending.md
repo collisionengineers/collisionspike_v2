@@ -285,17 +285,18 @@ A report's name is fixed at generation and names both the filed copy and the
 attachment.
 
 - **Standard name**: `{Case/PO} {REG} {Outcome} report.pdf`, one dot added
-  per earlier send of that work's report. The registration is dropped only
-  when the Case/PO equals it exactly, so a one-off whose Case/PO carries
-  `-p` or a repeat number, and its `a.` Audit, print it twice
-  (`AB12CDE-p AB12CDE Repairable report.pdf`).
+  per earlier send of that work's report. The registration prints once: it
+  is dropped whenever the Case/PO already contains it, so a one-off reads
+  `AB12CDE-p Repairable report.pdf` (likewise its repeats and its `a.`
+  Audit).
 - **Principal's names** (Report generation settings): an Inspection and an
   Audit name, each with First send and Re-send patterns using `{REG}`,
   `{CASE REF}` (the report's Our Ref, `a.` and `-p` included) and
   `{OUTCOME}` in any case. An empty token leaves nothing; an empty pattern,
   or one whose tokens are all empty, gives the standard name. A report made
   after its work was sent is filed under Re-send, and the attachment takes
-  Re-send whenever its work was sent before.
+  Re-send whenever its work was sent before. PCH's Audit report takes the
+  standard name.
 - Unfileable characters become `_`; a pattern that could pass 120 characters
   or uses another token is refused on save. The hint reads "Use {REG}, {CASE
   REF} and {OUTCOME}. Empty: the standard name.", the buttons' group
@@ -358,8 +359,9 @@ Case" or "Rule N: …". A Claim Source is copied only by a rule.
 ## Report sending rules
 
 Each Principal's rules are edited on its Sending rules tab
-([principals](principals.md) owns each Principal's own rules): an "On every
-Case" list of actions and numbered rules, each "If … Then …". Send from,
+([administration](administration.md); each Principal's own rules are
+[principals](principals.md)'s): an "On every Case" list of actions and
+numbered rules, each "If … Then …". Send from,
 "Report carries vehicle images" and report names are separate settings.
 
 - **Conditions.** An If is groups joined by "or", each of conditions joined
@@ -426,8 +428,9 @@ decides From:
 
 ## Other sends
 
-All sends share one dialogue (From, To and Cc as editable boxes, Subject,
-Message, attachments), each with its own rules. There is no Compose: nothing
+All sends share one dialogue (From, To and Cc as editable boxes, each after
+the first To removable, Subject, Message, attachments), each with its own
+rules. There is no Compose: nothing
 starts that is not a reply, forward, chaser, report, photo link e-mail or
 rejection e-mail.
 
