@@ -180,6 +180,73 @@ public sealed class PollApprovedInboxTests
         Assert.Empty(harness.PollStore.Releases);
     }
 
+    /// <summary>
+    /// A notified message whose source identity the store already holds with
+    /// different content is quarantined as the sweep quarantines it, and the
+    /// wake completes: released and rethrown it would be retried into the same
+    /// conflict until it reached the poison queue. As for a malformed message,
+    /// the wake does not move the mailbox's recovery cursor.
+    /// </summary>
+    [Fact]
+    public async Task ANotifiedMessageWhoseSourceIdentityConflictsIsQuarantinedAndTheNotificationCompletes()
+    {
+        var harness = new Harness(FirstMailbox);
+        harness.PollStore.Cursors[FirstMailbox.GraphMailboxId] = "existing-recovery-cursor";
+        var notified = DisplayableMessage("notified-conflict", "not-a-scan-cursor");
+        harness.Source.Notified = notified;
+        harness.Work.ReceiveFailure = new IntakeSourceIdentityConflictException(
+            new string('A', 64),
+            Convert.ToHexString(SHA256.HashData(notified.MimeContent.Span)));
+
+        var handled = await harness.Poll().ExecuteNotificationAsync(
+            FirstMailbox.ApprovedMailboxId,
+            FirstMailbox.Generation,
+            "notified-conflict",
+            WorkerActor(),
+            CancellationToken.None);
+
+        Assert.Equal(1, handled);
+        Assert.Empty(harness.Retained.Retained);
+        var quarantine = Assert.Single(harness.PollStore.Quarantines);
+        Assert.Equal("mailbox-a", quarantine.MailboxId);
+        Assert.Equal("notified-conflict", quarantine.ImmutableMessageId);
+        Assert.Equal("source_identity_conflict", quarantine.FailureCode);
+        Assert.Equal(
+            "existing-recovery-cursor",
+            harness.PollStore.Cursors[FirstMailbox.GraphMailboxId]);
+        Assert.Equal([FirstMailbox.ApprovedMailboxId], harness.PollStore.CompletedNotifications);
+        Assert.Empty(harness.PollStore.Releases);
+    }
+
+    /// <summary>
+    /// A message the source no longer offers (moved out of the Inbox or gone since
+    /// its notification) ends the wake quietly and is left to the sweep: the lease
+    /// completes, nothing is released for a retry, nothing is quarantined.
+    /// </summary>
+    [Fact]
+    public async Task ANotifiedMessageNoLongerInTheInboxEndsTheWakeQuietly()
+    {
+        var harness = new Harness(FirstMailbox);
+        harness.PollStore.Cursors[FirstMailbox.GraphMailboxId] = "existing-recovery-cursor";
+        harness.Source.Notified = null;
+
+        var handled = await harness.Poll().ExecuteNotificationAsync(
+            FirstMailbox.ApprovedMailboxId,
+            FirstMailbox.Generation,
+            "moved-away",
+            WorkerActor(),
+            CancellationToken.None);
+
+        Assert.Equal(0, handled);
+        Assert.Empty(harness.PollStore.Quarantines);
+        Assert.Empty(harness.Retained.Retained);
+        Assert.Empty(harness.PollStore.Releases);
+        Assert.Equal([FirstMailbox.ApprovedMailboxId], harness.PollStore.CompletedNotifications);
+        Assert.Equal(
+            "existing-recovery-cursor",
+            harness.PollStore.Cursors[FirstMailbox.GraphMailboxId]);
+    }
+
     [Fact]
     public async Task EachMailboxReadsUnderItsOwnInboxFolderIdentity()
     {
@@ -1012,6 +1079,8 @@ public sealed class PollApprovedInboxTests
 
         internal DropLog Drops { get; } = new();
 
+        internal WorkStore Work { get; } = new();
+
         internal PollApprovedInbox Poll()
         {
             var artifacts = new ArtifactStore();
@@ -1025,7 +1094,7 @@ public sealed class PollApprovedInboxTests
                 artifacts,
                 new ReceiveIntake(
                     artifacts,
-                    new WorkStore(),
+                    Work,
                     timeProvider,
                     new CommittedWorkPublisherDouble()),
                 Retained,
@@ -1567,6 +1636,9 @@ public sealed class PollApprovedInboxTests
             }
         }
 
+        /// <summary>Thrown by the next receive, as the store does for a source identity it already holds.</summary>
+        internal Exception? ReceiveFailure { get; set; }
+
         public Task<ReceivedIntake> ReceiveAsync(
             IntakeStagedReceipt receipt,
             string operationKey,
@@ -1574,6 +1646,11 @@ public sealed class PollApprovedInboxTests
         {
             lock (sync)
             {
+                if (ReceiveFailure is { } failure)
+                {
+                    return Task.FromException<ReceivedIntake>(failure);
+                }
+
                 var duplicate = !received.TryAdd(
                     receipt.SourceIdentity.ExternalReceiptToken,
                     receipt);

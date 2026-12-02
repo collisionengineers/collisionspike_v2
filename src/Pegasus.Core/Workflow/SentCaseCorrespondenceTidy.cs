@@ -20,11 +20,18 @@ public sealed record SentCaseCorrespondenceCandidate(
 /// <summary>
 /// One received e-mail of the Case, or the original a staff forward among them
 /// was made from, in the approved mailbox it sits in.
+/// <paramref name="InternetMessageId"/> is its Message-ID as retained (null for a
+/// message retained without one) and <paramref name="SentFolderIdentity"/> the
+/// mailbox's Sent Items folder: when the stored identity no longer resolves, the
+/// message is looked up by Message-ID, and the Sent copy, which carries the same
+/// Message-ID, is never touched.
 /// </summary>
 public sealed record CaseCorrespondenceMessage(
     Guid RetainedMessageId,
     string MailboxIdentity,
-    string ImmutableMessageId);
+    string ImmutableMessageId,
+    string? InternetMessageId = null,
+    string? SentFolderIdentity = null);
 
 /// <summary>
 /// The original of a staff forward among the Case's received e-mails that
@@ -139,7 +146,10 @@ public sealed class TidySentCaseCorrespondence(
         AlreadyMoved,
         Missing,
         NotPermitted,
-        Failed
+        Failed,
+
+        // Exchange answered a server error: no attempt, nothing recorded.
+        Deferred
     }
 
     public async Task<SentCaseCorrespondenceTidyResult> ExecuteAsync(
@@ -169,6 +179,8 @@ public sealed class TidySentCaseCorrespondence(
         var failed = 0;
         var examined = 0;
         var throttled = 0;
+        // A mailbox whose Exchange answered 5xx this run: its messages wait for the next run.
+        var unavailable = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
         // Two ticked sends on one Case name the same messages, so they run one after
         // another and the later send finds them already moved.
         await Parallel.ForEachAsync(
@@ -188,12 +200,11 @@ public sealed class TidySentCaseCorrespondence(
                         return;
                     }
 
-                    SentCaseCorrespondenceCounts counts;
-                    string? failureCode;
+                    (SentCaseCorrespondenceCounts Counts, string? FailureCode)? tidied;
                     try
                     {
-                        (counts, failureCode) = await TidyOneSendAsync(
-                            candidate, deletedItemsByMailbox, token);
+                        tidied = await TidyOneSendAsync(
+                            candidate, deletedItemsByMailbox, unavailable, token);
                     }
                     catch (ApprovedSentSourceThrottledException)
                     {
@@ -204,6 +215,14 @@ public sealed class TidySentCaseCorrespondence(
                         return;
                     }
 
+                    if (tidied is not { } result)
+                    {
+                        // A mailbox answered a server error: the send records no attempt and
+                        // the next run finds what it moved already moved.
+                        continue;
+                    }
+
+                    var (counts, failureCode) = result;
                     Interlocked.Increment(ref examined);
                     await store.RecordAsync(
                         candidate.OperationId,
@@ -222,9 +241,15 @@ public sealed class TidySentCaseCorrespondence(
         return new(examined, moved, alreadyMoved, missing, failed);
     }
 
-    private async Task<(SentCaseCorrespondenceCounts Counts, string? FailureCode)> TidyOneSendAsync(
+    /// <summary>
+    /// The counts to record, or null when a mailbox's Exchange answered a server
+    /// error for one of the send's messages: that is no attempt, so nothing is
+    /// recorded for the send.
+    /// </summary>
+    private async Task<(SentCaseCorrespondenceCounts Counts, string? FailureCode)?> TidyOneSendAsync(
         SentCaseCorrespondenceCandidate candidate,
         ConcurrentDictionary<string, Lazy<Task<string>>> deletedItemsByMailbox,
+        ConcurrentDictionary<string, byte> unavailable,
         CancellationToken cancellationToken)
     {
         var messages = await store.ListMessagesAsync(
@@ -236,6 +261,7 @@ public sealed class TidySentCaseCorrespondence(
         var missing = 0;
         var failed = 0;
         var notPermitted = false;
+        var deferred = false;
         void Tally(MoveOutcome outcome)
         {
             switch (outcome)
@@ -253,6 +279,9 @@ public sealed class TidySentCaseCorrespondence(
                     failed++;
                     notPermitted = true;
                     break;
+                case MoveOutcome.Deferred:
+                    deferred = true;
+                    break;
                 default:
                     failed++;
                     break;
@@ -262,36 +291,68 @@ public sealed class TidySentCaseCorrespondence(
         // One message at a time: a send's messages share a mailbox more often than not.
         foreach (var message in messages)
         {
-            Tally(await MoveOneAsync(message, deletedItemsByMailbox, cancellationToken));
+            var outcome = await MoveOneAsync(message, deletedItemsByMailbox, unavailable, cancellationToken);
+            if (outcome == MoveOutcome.Missing && message.InternetMessageId is { } internetMessageId)
+            {
+                // The stored identity no longer resolves, as it does not after the
+                // answered-instruction tidy moved the message in the same run: find
+                // the message by its Message-ID wherever it now is, Deleted Items
+                // included. Missing only if it is nowhere.
+                foreach (var found in await MoveOriginalAsync(
+                    new UnretainedForwardOriginal(
+                        message.MailboxIdentity, message.SentFolderIdentity, internetMessageId),
+                    deletedItemsByMailbox,
+                    unavailable,
+                    cancellationToken))
+                {
+                    Tally(found);
+                }
+
+                continue;
+            }
+
+            Tally(outcome);
         }
 
         // Then each forward's original Pegasus never retained, found in the
         // mailbox that forwarded it.
         foreach (var original in originals)
         {
-            foreach (var outcome in await MoveOriginalAsync(original, deletedItemsByMailbox, cancellationToken))
+            foreach (var outcome in await MoveOriginalAsync(original, deletedItemsByMailbox, unavailable, cancellationToken))
             {
                 Tally(outcome);
             }
         }
 
+        if (deferred)
+        {
+            return null;
+        }
+
         var failureCode = failed == 0
             ? null
             : notPermitted ? MailboxNotPermittedFailureCode : MoveFailedFailureCode;
-        return (new(moved, alreadyMoved, missing, failed), failureCode);
+        return (new SentCaseCorrespondenceCounts(moved, alreadyMoved, missing, failed), failureCode);
     }
 
     /// <summary>
-    /// Moves a forward's unretained original: every message of the forwarding
-    /// mailbox that carries the Message-ID the forward answers, wherever it
-    /// is filed, except the mailbox's own Sent Items copy. None found
-    /// counts as one message no longer in the mailbox.
+    /// Moves every message of a mailbox that carries one Message-ID (a forward's
+    /// unretained original, or a retained message whose stored identity no
+    /// longer resolves), wherever it is filed, except the mailbox's own Sent
+    /// Items copy. One already in Deleted Items counts as already moved; none
+    /// found counts as one message no longer in the mailbox.
     /// </summary>
     private async Task<IReadOnlyList<MoveOutcome>> MoveOriginalAsync(
         UnretainedForwardOriginal original,
         ConcurrentDictionary<string, Lazy<Task<string>>> deletedItemsByMailbox,
+        ConcurrentDictionary<string, byte> unavailable,
         CancellationToken cancellationToken)
     {
+        if (unavailable.ContainsKey(original.MailboxIdentity))
+        {
+            return [MoveOutcome.Deferred];
+        }
+
         var outcomes = new List<MoveOutcome>();
         try
         {
@@ -326,6 +387,11 @@ public sealed class TidySentCaseCorrespondence(
                 outcomes.Add(MoveOutcome.Moved);
             }
         }
+        catch (Exception exception) when (TidySentReportInstructions.IsGraphServerFault(exception))
+        {
+            unavailable.TryAdd(original.MailboxIdentity, 0);
+            outcomes.Add(MoveOutcome.Deferred);
+        }
         catch (Exception exception) when (exception is not OperationCanceledException
             and not ApprovedSentSourceThrottledException)
         {
@@ -354,8 +420,14 @@ public sealed class TidySentCaseCorrespondence(
     private async Task<MoveOutcome> MoveOneAsync(
         CaseCorrespondenceMessage message,
         ConcurrentDictionary<string, Lazy<Task<string>>> deletedItemsByMailbox,
+        ConcurrentDictionary<string, byte> unavailable,
         CancellationToken cancellationToken)
     {
+        if (unavailable.ContainsKey(message.MailboxIdentity))
+        {
+            return MoveOutcome.Deferred;
+        }
+
         try
         {
             var parent = await mover.GetParentFolderIdAsync(
@@ -382,6 +454,11 @@ public sealed class TidySentCaseCorrespondence(
                     deleted),
                 cancellationToken);
             return MoveOutcome.Moved;
+        }
+        catch (Exception exception) when (TidySentReportInstructions.IsGraphServerFault(exception))
+        {
+            unavailable.TryAdd(message.MailboxIdentity, 0);
+            return MoveOutcome.Deferred;
         }
         catch (Exception exception) when (exception is not OperationCanceledException
             and not ApprovedSentSourceThrottledException)
