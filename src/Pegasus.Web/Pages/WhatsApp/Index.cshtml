@@ -635,21 +635,18 @@
                                                         else
                                                         {
                                                             var thumbHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId, thumbnail = true })!;
-                                                            var uncachedLabel = pm.LinkAsksForFile
-                                                                ? Wa.WaitingForUpload
-                                                                : !pm.CachedOnOfficePc
-                                                                    ? Wa.NotOnOfficePc
-                                                                    : !hasConfirmedContact
-                                                                        ? Wa.NotCollectedNoContact
-                                                                        : header.AutoIngestImagesOverride == false
-                                                                            ? Wa.NotCollectedOff
-                                                                            : Wa.NotCollected;
+                                                            var uncachedLabel = Wa.UncachedMediaLabel(
+                                                                isVideo: false,
+                                                                pm.LinkAsksForFile,
+                                                                pm.CachedOnOfficePc,
+                                                                hasConfirmedContact,
+                                                                header.AutoIngestImagesOverride);
                                                             var thumbAlt = string.IsNullOrWhiteSpace(pm.FileName) ? uncachedLabel : pm.FileName;
                                                             <div id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
                                                                  class="wa-album-tile wa-album-tile--thumb"
                                                                  data-media-state="thumbnail">
                                                                 <img src="@thumbHref" alt="@thumbAlt" loading="lazy" class="wa-thumb-preview" />
-                                                                <span class="wa-album-tile-state" title="@uncachedLabel">@uncachedLabel</span>
+                                                                <span class="wa-album-tile-state">@uncachedLabel</span>
                                                             </div>
                                                         }
                                                     }
@@ -664,15 +661,12 @@
                                                         var pm = part.Message;
                                                         var pName = string.IsNullOrWhiteSpace(pm.FileName) ? "Image" : pm.FileName;
                                                         var pSize = Wa.FormatFileSizeMb(pm.FileSize);
-                                                        var uncachedLabel = pm.LinkAsksForFile
-                                                            ? Wa.WaitingForUpload
-                                                            : !pm.CachedOnOfficePc
-                                                                ? Wa.NotOnOfficePc
-                                                                : !hasConfirmedContact
-                                                                    ? Wa.NotCollectedNoContact
-                                                                    : header.AutoIngestImagesOverride == false
-                                                                        ? Wa.NotCollectedOff
-                                                                        : Wa.NotCollected;
+                                                        var uncachedLabel = Wa.UncachedMediaLabel(
+                                                            isVideo: false,
+                                                            pm.LinkAsksForFile,
+                                                            pm.CachedOnOfficePc,
+                                                            hasConfirmedContact,
+                                                            header.AutoIngestImagesOverride);
                                                         <div id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
                                                              class="wa-media-row wa-media-row--uncached"
                                                              data-media-state="uncached">

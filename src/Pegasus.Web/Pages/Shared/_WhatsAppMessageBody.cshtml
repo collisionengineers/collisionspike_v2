@@ -116,17 +116,12 @@ else
         }
         else
         {
-            var uncachedLabel = isVideo
-                ? Wa.NotCollectedVideo
-                : msg.LinkAsksForFile
-                    ? Wa.WaitingForUpload
-                    : !msg.CachedOnOfficePc
-                        ? Wa.NotOnOfficePc
-                        : !Model.HasConfirmedContact
-                            ? Wa.NotCollectedNoContact
-                            : Model.AutoIngestOverride == false
-                                ? Wa.NotCollectedOff
-                                : Wa.NotCollected;
+            var uncachedLabel = Wa.UncachedMediaLabel(
+                isVideo,
+                msg.LinkAsksForFile,
+                msg.CachedOnOfficePc,
+                Model.HasConfirmedContact,
+                Model.AutoIngestOverride);
             if (hasThumbPreview)
             {
                 var thumbHref = Url.Page("/WhatsApp/Media", new { messageId = msg.MessageId, thumbnail = true })!;
@@ -161,7 +156,7 @@ else
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-map-pin")" /></svg>
             </span>
             <div class="wa-media-row-info">
-                <span class="wa-media-row-name">@(!string.IsNullOrWhiteSpace(msg.LocationText) ? msg.LocationText : Wa.LocationShared)</span>
+                <span class="wa-location-text">@(!string.IsNullOrWhiteSpace(msg.LocationText) ? msg.LocationText : Wa.LocationShared)</span>
                 @if (!string.IsNullOrEmpty(coordsText))
                 {
                     <span class="wa-media-row-sub mono tabular">@coordsText</span>

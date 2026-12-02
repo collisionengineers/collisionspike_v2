@@ -1136,7 +1136,7 @@ public sealed class WhatsAppPagesWebTests
                         EmptyMessage("wa-rf-event", BusinessChatJid, At.AddMinutes(12)) with
                         {
                             SenderDisplayName = "Sam",
-                            MessageType = "event",
+                            MessageType = "event_creation",
                             EventName = "Site visit at storage yard"
                         },
                         EmptyMessage("wa-rf-revoked", BusinessChatJid, At.AddMinutes(13)) with

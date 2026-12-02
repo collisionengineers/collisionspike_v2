@@ -181,6 +181,24 @@ public static partial class OperatorLabels
                 ? string.Create(CultureInfo.InvariantCulture, $"{lat:0.#####}, {lon:0.#####}")
                 : string.Empty;
 
+        public static string UncachedMediaLabel(
+            bool isVideo,
+            bool linkAsksForFile,
+            bool cachedOnOfficePc,
+            bool hasConfirmedContact,
+            bool? autoIngestOverride) =>
+            isVideo
+                ? NotCollectedVideo
+                : linkAsksForFile
+                    ? WaitingForUpload
+                    : !cachedOnOfficePc
+                        ? NotOnOfficePc
+                        : !hasConfirmedContact
+                            ? NotCollectedNoContact
+                            : autoIngestOverride == false
+                                ? NotCollectedOff
+                                : NotCollected;
+
         public static string FallbackMessageTypeLabel(string? messageType) =>
             (messageType ?? string.Empty).Trim().ToLowerInvariant() switch
             {
@@ -189,7 +207,7 @@ public static partial class OperatorLabels
                 "vcard" => ContactCard,
                 "audio" or "ptt" => AudioNotCollected,
                 "poll_creation" => Poll,
-                "event" or "event_creation" or "event_response" => Event,
+                "event_creation" => Event,
                 "sticker" => Sticker,
                 _ when IsSystemNoticeType(messageType) => SystemNotice,
                 _ => UnsupportedMessage
