@@ -107,6 +107,18 @@ public sealed class CaseFilingReplayListingTests
         Assert.True(harness.Commands.Count <= 2, harness.Commands.Describe());
     }
 
+    [Fact]
+    public async Task TheStoreClockIsTheDatabaseServersUtcTime()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var before = DateTimeOffset.UtcNow;
+
+        var storeNow = await new EfIntakeStoreClock(harness.Factory).GetUtcNowAsync(default);
+
+        Assert.Equal(TimeSpan.Zero, storeNow.Offset);
+        Assert.InRange(storeNow, before.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
+    }
+
     /// <summary>
     /// A pipeline association is listed for the
     /// existing two hours after it was made; a member of staff's is not
@@ -427,7 +439,8 @@ public sealed class CaseFilingReplayListingTests
                 Store,
                 new EfIntakeReceiptStore(Factory),
                 new PromoteAssociatedIntakeCaseEvidence(null!, null!, promotion),
-                TimeProvider.System);
+                TimeProvider.System,
+                new EfIntakeStoreClock(Factory));
 
         public async Task<Guid> AddCaseAsync(
             CaseLifecycleState state,

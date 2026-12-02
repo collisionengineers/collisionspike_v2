@@ -1,16 +1,16 @@
-name: Record that a lane passed on this tree
+name: Record that a lane passed on this input tree
 description: >
-  Uploads a marker named for the lane and the tree it tested. The changes job
-  looks for that name before it runs a lane, so a lane that has passed on an
-  identical tree is not run again (#2164). The step runs last in its
-  lane, and only when everything before it passed.
+  Uploads a marker named for the lane and the input-tree digest it tested. The
+  changes job looks for that name before it runs a lane, so a lane that has
+  passed on an identical input tree is not run again. The step runs last in
+  its lane, and only when everything before it passed.
 
 inputs:
   lane:
     description: The lane's name in the changes job's lookup (unit, sql, infrastructure, classifier).
     required: true
   tree:
-    description: The tree the run tested, from the changes job.
+    description: The 40-hex input-tree digest the lane tested, from the changes job.
     required: true
 
 runs:

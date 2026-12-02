@@ -262,6 +262,9 @@ public sealed class IntakeWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<ICommittedExternalWorkPublisher>();
             services.AddScoped<ICommittedExternalWorkPublisher, DiscardingCommittedWorkPublisher>();
             services.AddSingleton(timeProvider);
+            // The escape window follows the frozen clock, not the server's.
+            services.RemoveAll<IIntakeStoreClock>();
+            services.AddSingleton<IIntakeStoreClock>(new TimeProviderStoreClock(timeProvider));
             if (artifactStore is not null)
             {
                 services.RemoveAll<IIntakeArtifactStore>();

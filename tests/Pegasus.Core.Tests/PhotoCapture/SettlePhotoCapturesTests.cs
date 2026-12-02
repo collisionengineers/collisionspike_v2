@@ -8,6 +8,7 @@ using Pegasus.Core.PhotoCapture;
 using Pegasus.Core.Tests.ImageIntake;
 using Pegasus.Core.Triage;
 using static Pegasus.Core.Tests.PhotoCapture.PhotoCaptureTestData;
+using Pegasus.Core.Tests.Intake;
 
 namespace Pegasus.Core.Tests.PhotoCapture;
 
@@ -38,6 +39,21 @@ public sealed class SettlePhotoCapturesTests
         "Customer's note (photo link): Rattle from the back.",
         "Customer's note (photo link): Rattle from the back, and the boot leaks."
     ];
+
+    [Fact]
+    public async Task TheReplayWindowCutoffIsTheStoresClockLessTwoHours()
+    {
+        var harness = new Harness();
+        var capture = Capture(openedAtUtc: Now.AddMinutes(-30), acceptedItemCount: 1, sentAtUtc: Now.AddMinutes(-1));
+        harness.Store.AddFiled(capture, CaseId, OnCase(PhotoCaptureItemKind.Overview, 0));
+        var storeNow = Now.AddMinutes(9);
+
+        await harness.Settle(storeNow: storeNow).ExecuteAsync(50, CancellationToken.None);
+
+        var close = Assert.Single(harness.Store.Closes);
+        Assert.Equal(storeNow.AddHours(-2), close.Request.SystemFilingCutoff);
+        Assert.Equal(Now, close.Request.NowUtc);
+    }
 
     [Fact]
     public async Task ASentCaseCaptureCompletesTheImagesWritesTheNoteFillsTheFieldsAndTellsTheEngineer()
@@ -956,7 +972,7 @@ public sealed class SettlePhotoCapturesTests
             Notifier = new(Events);
         }
 
-        public SettlePhotoCaptures Settle(DateTimeOffset? now = null)
+        public SettlePhotoCaptures Settle(DateTimeOffset? now = null, DateTimeOffset? storeNow = null)
         {
             var clock = new FixedClock(now ?? Now);
             var standingLinks = AutomaticImageIntakeTests.Forwarder.For<IStandingPhotoLinkStore>(null);
@@ -975,7 +991,8 @@ public sealed class SettlePhotoCapturesTests
                 new AddCaseNote(Notes, clock),
                 new AddTriageNote(TriageNotes.Proxy),
                 Notifier,
-                clock);
+                clock,
+                new FixedStoreClock(storeNow ?? now ?? Now));
         }
     }
 

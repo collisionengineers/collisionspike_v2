@@ -12,14 +12,16 @@ locally.
 
 - `.github/workflows/ci.yml` picks the lanes a change set needs from the
   paths its whole pull request touches. Markdown, `docs/` (bar the brand
-  logos the report renderer embeds), skills and most scripts need no .NET
-  build or test; the documentation link check runs on every change set.
+  logos the report renderer embeds and the report-sending SOP YAML a test
+  hashes), skills and most scripts need no .NET build or test; the documentation link check runs on every change set.
 - A push to `dev` needs every lane green on the merged tree; that run is the
   exact-head evidence for the test instance and the release. A lane that has
-  already passed on an identical tree is not run again: it reports skipped,
-  which counts as passed, and its `changes` log names the run that passed
-  it. Checks that read the pull request body always run. A push to `main`
-  runs the history guard alone.
+  already passed on its identical input tree (the files that lane's own path
+  rule selects) is not run again: it reports skipped, which counts as passed,
+  and its `changes` log names the run that passed it. So a documentation-only
+  commit on a code pull request repeats no .NET lane. Checks that read the
+  pull request body always run. A push to `main` runs the history guard
+  alone.
 - Every lane runs on GitHub's `ubuntu-latest` runners. The SQL integration
   lane runs all six shards whenever code changes; shards are not scoped to
   the changed files.

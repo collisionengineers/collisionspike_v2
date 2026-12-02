@@ -73,7 +73,7 @@ public interface ICaseFilingReplayStore
     /// plan's counts, read for the whole page at once. The store reads no
     /// clock of its own.
     /// </summary>
-    /// <param name="systemAssociationCutoff">The latest association whose replay window has closed, from Core's clock (<see cref="IntakeEscapeWindow.LatestClosedStart"/>).</param>
+    /// <param name="systemAssociationCutoff">The latest association whose replay window has closed, from the store's clock (<see cref="IntakeEscapeWindow.LatestClosedStartAsync"/>).</param>
     Task<IReadOnlyList<CaseFilingReplayCandidate>> ListDueAsync(
         CaseFilingReplayCursor? after,
         DateTimeOffset systemAssociationCutoff,
@@ -114,7 +114,8 @@ public sealed class ReplayCaseFilings(
     ICaseFilingReplayStore store,
     IIntakeReceiptQueries receiptQueries,
     PromoteAssociatedIntakeCaseEvidence filer,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IIntakeStoreClock storeClock)
 {
     /// <summary>The attempts one association gets: the live filing path's own bound.</summary>
     public static int MaximumAttempts => ProcessQueuedIntake.RetryDelays.Length;
@@ -235,7 +236,8 @@ public sealed class ReplayCaseFilings(
         CancellationToken cancellationToken)
     {
         var due = new List<CaseFilingReplayCandidate>();
-        var systemAssociationCutoff = IntakeEscapeWindow.LatestClosedStart(nowUtc);
+        var systemAssociationCutoff = await IntakeEscapeWindow.LatestClosedStartAsync(
+            storeClock, cancellationToken);
         CaseFilingReplayCursor? cursor = null;
         while (true)
         {
