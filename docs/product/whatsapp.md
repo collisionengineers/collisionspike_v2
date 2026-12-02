@@ -13,7 +13,9 @@ Case.
   and images to Pegasus over HTTPS. WhatsApp Desktop's session and settings
   are left as they are.
 - Text from every chat is kept. Images and documents are kept only from
-  chats staff have confirmed a link to a contact for.
+  chats whose files are wanted (a chat with a confirmed contact link while
+  the setting for linked chats is on, or a chat staff switched on by itself)
+  and for a file staff asked for one by one.
 - A phone number may suggest that a chat belongs to a contact; staff confirm
   or dismiss the suggestion.
 - WhatsApp shows nowhere in Pegasus, and its endpoints answer 404, unless
@@ -30,7 +32,8 @@ Case.
   state, quoted reply, reactions, edits and revocations, the registrations
   the reader found in them, and per-recipient receipts for group messages.
   Each message has one provider id, so a batch sent twice stores once.
-- **Images and documents** from chats with a confirmed contact link, held
+- **Images and documents** from chats whose files are wanted (below), and any
+  file staff asked for one by one, held
   in the intake staging container by their SHA-256 until they are filed on
   a Case or expire.
 - **Chat–contact links**, one per chat and contact, each *Suggested*,
@@ -105,12 +108,12 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
 
   Collision Engineers' own numbers are no evidence. A contact is not
   suggested for a chat already confirmed to another contact of its type. A
-  suggestion never makes or changes a contact, and no file is received from
-  a chat until its link is confirmed. At most 500 suggestions are recorded
-  an hour.
+  suggestion never makes or changes a contact, and a suggestion alone makes
+  no chat's files wanted. At most 500 suggestions are recorded an hour.
 - **Confirm, Dismiss and Unlink** are for Administrators only. Confirm makes
   a suggested, dismissed or new link confirmed; a chat may be confirmed to
-  one contact of each type at most. Dismiss turns a suggestion down.
+  one contact of each type at most, and a link to an inactive contact is
+  refused. Dismiss turns a suggestion down.
   Unlink ends a confirmed link; it becomes dismissed. A dismissed pair is
   never suggested again; an Administrator can confirm it later. Each
   decision names who made it and when, goes to history, and is safe to send
@@ -159,7 +162,7 @@ past retention with it and the system never links it again.
 
 ## Files into Image Intake
 
-Where the office PC has sent the files of a chat with a confirmed link, its
+Where the office PC has sent the files of a chat whose files are wanted, its
 received JPEG and PNG images go to Image Intake as bursts, described in
 [image-intake](image-intake.md#whatsapp-bursts), with channel *WhatsApp*.
 A burst's file waits at most an hour for the office PC; a message sent by
@@ -232,9 +235,9 @@ what they made.
   WhatsApp gave it, or one made from when the message was sent. The Case file
   is kept on the link, so a message is filed once and asking again adds
   nothing. Only a JPEG or PNG can be filed as an image; any other file (a PDF,
-a WebP picture) is filed as a document. A file name the Case's document store
-would refuse (over 255 characters, a path, a control character) is replaced
-by the generated one.
+  a WebP picture) is filed as a document. A file name the Case's document store
+  would refuse (over 255 characters, a path, a control character) is replaced
+  by the generated one.
 - **Chase** and **Query**: a chase recorded, or a query opened, from the
   message goes through the Case's own chase and query with the channel
   WhatsApp, and is kept on the link. A message's link keeps one of each.
@@ -275,25 +278,25 @@ from the contact of the chats its messages stand linked from.
 
 ## Where it appears
 
-- **Navigation rail & `/WhatsApp`:** When `WhatsApp:BridgeToken` is configured,
-  **WhatsApp** appears in the left rail after **Inbox** (no count badge) and in
-  the command palette, opening `/WhatsApp` — a two-pane operational workbench
-  listing chats (by scope, contact filter, audit category and search) beside the
-  chronological thread, members and receipts dialogs, kept media in the shared
-  Evidence viewer (`/WhatsApp/Media/{messageId}`, `NoStore`), **Request file**
-  on cached uncollected files, manual Case linking and unlinking, and
-  Administrator-only chat-contact controls (**Confirm**, **Dismiss**, **Unlink**,
-  **Edit note**, **Add contact link** / **Link to contact**, and per-chat **File
-  collection** override: *Follow setting*, *On*, or *Off*).
-- **Case `Files → WhatsApp · N`:** On a Case (including a Triage Case), a tab
-  in **Files** shows the linked message count on Case GET (one `COUNT` read when
-  configured) and lazily loads linked messages and the **All from contact** feed
-  with linking, unlinking, and **Request file**. On a standard non-archived,
-  open Case, linked messages also offer **File to Case** (under the Case's edit
-  lease; JPEG/PNG filed to Images, other files to Documents), **Record chase**
-  on outbound messages of a *Not ready* Case with scheduled due work (under the
-  edit lease), and **Open query** on inbound messages once the report is sent.
-  **Correspondence** is untouched.
+- **The rail and the WhatsApp page.** Where `WhatsApp:BridgeToken` is
+  configured, **WhatsApp** stands in the left rail after **Inbox** (and in the
+  command palette), with no count, and opens `/WhatsApp`: the chat list (by
+  scope, contact, audit category and search) beside the chosen chat's thread,
+  with its members and a message's receipts in dialogs, kept files in the
+  shared viewer (`/WhatsApp/Media/{messageId}`, `NoStore`), **Request file**
+  on cached uncollected files, linking messages to a Case and unlinking one,
+  and Administrator-only chat-contact controls (**Confirm**, **Dismiss**,
+  **Unlink**, **Edit note**, **Add contact link** / **Link to contact**, and
+  per-chat **File collection** override: *Follow setting*, *On*, or *Off*).
+- **A Case's Files.** On a Case, a Triage Case included, **Files** has a
+  **WhatsApp · N** tab. N, the count of linked messages, is one read on the
+  Case page where WhatsApp is configured; the linked messages and the **All
+  from contact** feed, with linking, unlinking and **Request file**, load when
+  the tab opens. On a standard open, non-archived Case, linked messages also
+  offer **File to Case** (under the Case's edit lease; JPEG/PNG filed to Images,
+  other files to Documents), **Record chase** on outbound messages of a *Not
+  ready* Case with scheduled due work (under the edit lease), and **Open query**
+  on inbound messages once the report is sent.
 - **Administration › Configuration** has a WhatsApp panel with the number of
   days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.
