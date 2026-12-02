@@ -422,6 +422,20 @@ and it is read-only wherever Case facts are. Sending rules read it
   page; script shows one, the `#` part remembers it, and without script both
   show.
 - Record chase is offered while a chase is scheduled and the lease is held.
+- A note can be pinned as it is added, or pinned and unpinned afterwards,
+  without a session. A closed or archived Case takes no pin or unpin.
+  History records each, with the note's text.
+
+### Case alerts
+
+- Any member of staff raises, acknowledges or cancels an alert (up to 500
+  characters); none takes a lease. An active alert is owed to each person
+  until that person acknowledges it; the raiser counts as having done so.
+  Cancel removes it for everyone.
+- "{n} of {m} staff" counts the enabled staff accounts that can open Cases.
+- A closed or archived Case takes none of these and owes nobody an alert.
+  While a colleague is editing, an alert can be acknowledged only.
+- History records raise, acknowledge and cancel, with the alert's text.
 
 | History entry | Words |
 | --- | --- |
