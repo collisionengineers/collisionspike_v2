@@ -341,8 +341,12 @@ its asset.
 ### Old system folders
 
 The old system's case folders sit outside the custody root. Pegasus only
-searches their folder names, for the Pre-Pegasus case lookup; nothing below
-them is read, written, moved or filed ([mailbox](mailbox.md)).
+searches them, for the Pre-Pegasus case lookup: Box's search for the term
+as an exact phrase over the folders' names and the names and text of what
+is filed in them, each hit answered as the job folder it is filed in,
+names and identities only; a reference-shaped term matches a folder by
+its own name only as a whole token. Nothing below the folders is read,
+written, moved or filed ([mailbox](mailbox.md)).
 
 ## How Box is read and written
 
