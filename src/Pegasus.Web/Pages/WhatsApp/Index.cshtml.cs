@@ -23,7 +23,11 @@ public sealed class IndexModel(
     ReadWhatsAppChats readChats,
     LinkWhatsAppMessagesToCase linkMessages,
     UnlinkWhatsAppMessageFromCase unlinkMessage,
+    DecideWhatsAppChatContactLink decideContactLink,
+    SetWhatsAppChatFileIntake setFileIntake,
+    RequestWhatsAppMedia requestMedia,
     ISearchCases searchCases,
+    IContactDirectoryQueries contactDirectory,
     IWhatsAppStore whatsAppStore,
     TimeProvider clock,
     IWhatsAppBridgeStates? bridgeStates = null) : StaffPageModel
@@ -74,6 +78,7 @@ public sealed class IndexModel(
     public bool HasEarlierMessages { get; private set; }
     public DateTimeOffset? OldestMessageUtc { get; private set; }
     public Guid? OldestMessageId { get; private set; }
+    public bool CanManageContacts { get; private set; }
 
     public static IReadOnlyList<WhatsAppChatScope> AvailableScopes { get; } =
     [
@@ -118,6 +123,7 @@ public sealed class IndexModel(
         NowUtc = clock.GetUtcNow();
         ChatSkip = Math.Max(ChatSkip, 0);
         Category = string.IsNullOrWhiteSpace(Category) ? null : Category.Trim();
+        CanManageContacts = StaffAuthorization.IsAuthorized(actor, StaffAccessRight.ManageOrganizationsAndPrincipals);
 
         try
         {
@@ -151,7 +157,7 @@ public sealed class IndexModel(
                 }
             }
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -239,7 +245,7 @@ public sealed class IndexModel(
         {
             ErrorMessage = OperatorLabels.ActionNotApplied;
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -272,7 +278,7 @@ public sealed class IndexModel(
                 new WhatsAppManualCaseUnlink(actor, caseId, messageId, reason, key),
                 cancellationToken);
             StatusMessage = string.IsNullOrWhiteSpace(caseReference)
-                ? OperatorLabels.WhatsApp.Unlink
+                ? OperatorLabels.WhatsApp.UnlinkedFromThisCase
                 : OperatorLabels.WhatsApp.UnlinkedFrom(caseReference) + ".";
         }
         catch (WhatsAppCaseLinkException ex)
@@ -283,11 +289,265 @@ public sealed class IndexModel(
         {
             ErrorMessage = OperatorLabels.ActionNotApplied;
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
 
+        return RedirectToCurrent();
+    }
+
+    public async Task<IActionResult> OnGetContactOptionsAsync(
+        Guid? chatId,
+        string? q,
+        CancellationToken cancellationToken)
+    {
+        if (!whatsAppBridge.IsConfigured)
+        {
+            return NotFound();
+        }
+
+        if (!TryGetActor(out var actor)
+            || !StaffAuthorization.IsAuthorized(actor, StaffAccessRight.ManageOrganizationsAndPrincipals))
+        {
+            return Forbid();
+        }
+
+        var trimmed = q?.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed) || trimmed.Length > 100)
+        {
+            return new JsonResult(Array.Empty<object>());
+        }
+
+        var versions = chatId is { } cid && cid != Guid.Empty
+            ? await decideContactLink.ReadLinkVersionsAsync(actor, cid, cancellationToken)
+            : new Dictionary<Guid, long>();
+
+        var principals = await contactDirectory.ListByRoleAsync(actor, ContactRole.Principal, cancellationToken);
+        var claimSources = await contactDirectory.ListByRoleAsync(actor, ContactRole.ClaimSource, cancellationToken);
+        var repairers = await contactDirectory.ListByRoleAsync(actor, ContactRole.Repairer, cancellationToken);
+
+        var matches = principals
+            .Concat(claimSources)
+            .Concat(repairers)
+            .Where(item => item.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
+                || OperatorLabels.WhatsApp.ContactRoleLabel(item.Role.ToString()).Contains(trimmed, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(15)
+            .Select(item => new
+            {
+                id = item.OrganizationId,
+                name = item.Name,
+                role = OperatorLabels.WhatsApp.ContactRoleLabel(item.Role.ToString()),
+                version = versions.TryGetValue(item.OrganizationId, out var ver) ? (long?)ver : null
+            });
+
+        return new JsonResult(matches);
+    }
+
+    public Task<IActionResult> OnPostConfirmContactAsync(
+        Guid chatId,
+        Guid organizationId,
+        long? expectedVersion,
+        string? note,
+        string? contactName,
+        string? contactRole,
+        string? operationKey,
+        CancellationToken cancellationToken) =>
+        ExecuteContactLinkDecisionAsync(
+            chatId,
+            organizationId,
+            WhatsAppLinkAction.Confirm,
+            expectedVersion,
+            note,
+            contactRole,
+            operationKey,
+            OperatorLabels.WhatsApp.ConfirmedContact(contactRole, contactName),
+            cancellationToken);
+
+    public Task<IActionResult> OnPostDismissContactAsync(
+        Guid chatId,
+        Guid organizationId,
+        long? expectedVersion,
+        string? operationKey,
+        CancellationToken cancellationToken) =>
+        ExecuteContactLinkDecisionAsync(
+            chatId,
+            organizationId,
+            WhatsAppLinkAction.Dismiss,
+            expectedVersion,
+            null,
+            null,
+            operationKey,
+            OperatorLabels.WhatsApp.ContactDismissed,
+            cancellationToken);
+
+    public Task<IActionResult> OnPostUnlinkContactAsync(
+        Guid chatId,
+        Guid organizationId,
+        long? expectedVersion,
+        string? operationKey,
+        CancellationToken cancellationToken) =>
+        ExecuteContactLinkDecisionAsync(
+            chatId,
+            organizationId,
+            WhatsAppLinkAction.Unlink,
+            expectedVersion,
+            null,
+            null,
+            operationKey,
+            OperatorLabels.WhatsApp.ContactUnlinked,
+            cancellationToken);
+
+    public Task<IActionResult> OnPostSetContactNoteAsync(
+        Guid chatId,
+        Guid organizationId,
+        long? expectedVersion,
+        string? note,
+        string? operationKey,
+        CancellationToken cancellationToken) =>
+        ExecuteContactLinkDecisionAsync(
+            chatId,
+            organizationId,
+            WhatsAppLinkAction.SetNote,
+            expectedVersion,
+            note ?? string.Empty,
+            null,
+            operationKey,
+            OperatorLabels.WhatsApp.ContactNoteSaved,
+            cancellationToken);
+
+    public async Task<IActionResult> OnPostSetFileCollectionAsync(
+        Guid chatId,
+        string? collect,
+        long expectedVersion,
+        string? operationKey,
+        CancellationToken cancellationToken)
+    {
+        if (!whatsAppBridge.IsConfigured)
+        {
+            return NotFound();
+        }
+
+        if (!TryGetActor(out var actor))
+        {
+            return Forbid();
+        }
+
+        bool? parsed = collect?.Trim().ToLowerInvariant() switch
+        {
+            "true" => true,
+            "false" => false,
+            null or "" or "default" => null,
+            _ => null
+        };
+
+        try
+        {
+            var key = string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim();
+            await setFileIntake.ExecuteAsync(
+                new WhatsAppChatFileIntakeChange(actor, chatId, parsed, expectedVersion, key),
+                cancellationToken);
+            StatusMessage = OperatorLabels.WhatsApp.FileCollectionSaved;
+        }
+        catch (WhatsAppLinkException ex)
+        {
+            ErrorMessage = OperatorLabels.WhatsApp.ContactLinkErrorText(ex.Error);
+        }
+        catch (ArgumentException)
+        {
+            ErrorMessage = OperatorLabels.ActionNotApplied;
+        }
+        catch (StaffAuthorizationException)
+        {
+            return Forbid();
+        }
+
+        ChatId = chatId;
+        return RedirectToCurrent();
+    }
+
+    public async Task<IActionResult> OnPostRequestMediaAsync(
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
+        if (!whatsAppBridge.IsConfigured)
+        {
+            return NotFound();
+        }
+
+        if (!TryGetActor(out var actor))
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            var outcome = await requestMedia.ExecuteAsync(actor, messageId, cancellationToken);
+            if (outcome is WhatsAppMediaRequestOutcome.Requested or WhatsAppMediaRequestOutcome.AlreadyRequested)
+            {
+                StatusMessage = OperatorLabels.WhatsApp.MediaRequestOutcomeText(outcome);
+            }
+            else
+            {
+                ErrorMessage = OperatorLabels.WhatsApp.MediaRequestOutcomeText(outcome);
+            }
+        }
+        catch (ArgumentException)
+        {
+            ErrorMessage = OperatorLabels.ActionNotApplied;
+        }
+        catch (StaffAuthorizationException)
+        {
+            return Forbid();
+        }
+
+        return RedirectToCurrent();
+    }
+
+    private async Task<IActionResult> ExecuteContactLinkDecisionAsync(
+        Guid chatId,
+        Guid organizationId,
+        WhatsAppLinkAction action,
+        long? expectedVersion,
+        string? note,
+        string? contactRole,
+        string? operationKey,
+        string successNotice,
+        CancellationToken cancellationToken)
+    {
+        if (!whatsAppBridge.IsConfigured)
+        {
+            return NotFound();
+        }
+
+        if (!TryGetActor(out var actor))
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            var key = string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim();
+            await decideContactLink.ExecuteAsync(
+                new WhatsAppLinkDecision(actor, chatId, organizationId, action, expectedVersion, note, key),
+                cancellationToken);
+            StatusMessage = successNotice;
+        }
+        catch (WhatsAppLinkException ex)
+        {
+            ErrorMessage = OperatorLabels.WhatsApp.ContactLinkErrorText(ex.Error, contactRole);
+        }
+        catch (ArgumentException)
+        {
+            ErrorMessage = OperatorLabels.ActionNotApplied;
+        }
+        catch (StaffAuthorizationException)
+        {
+            return Forbid();
+        }
+
+        ChatId = chatId;
         return RedirectToCurrent();
     }
 

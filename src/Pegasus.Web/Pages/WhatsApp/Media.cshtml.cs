@@ -46,7 +46,7 @@ public sealed class MediaModel(
         {
             file = await readMedia.ExecuteAsync(actor, messageId, cancellationToken);
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }

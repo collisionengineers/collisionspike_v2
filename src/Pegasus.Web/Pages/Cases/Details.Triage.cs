@@ -242,8 +242,9 @@ public sealed class TriageCaseView(TriageDetail triage)
 /// lifecycle and no Case workflow, so <c>/Cases/{id}</c> dispatches on the
 /// Case's kind: a Triage Case renders its Triage workspace and answers only the
 /// <c>Triage*</c> handlers plus the shared WhatsApp tab handlers
-/// (<c>WhatsAppTab</c>, <c>LinkWhatsApp</c>, <c>UnlinkWhatsApp</c>); every
-/// other Case answers only the Case handlers and those three shared handlers.
+/// (<c>WhatsAppTab</c>, <c>LinkWhatsApp</c>, <c>UnlinkWhatsApp</c>,
+/// <c>RequestWhatsAppMedia</c>); every other Case answers only the Case
+/// handlers and those four shared handlers.
 /// </summary>
 public sealed partial class DetailsModel
 {
@@ -252,7 +253,8 @@ public sealed partial class DetailsModel
     {
         "WhatsAppTab",
         "LinkWhatsApp",
-        "UnlinkWhatsApp"
+        "UnlinkWhatsApp",
+        "RequestWhatsAppMedia"
     };
 
     /// <summary>The Triage Case being rendered, when the Case is one.</summary>
@@ -261,7 +263,7 @@ public sealed partial class DetailsModel
     /// <summary>
     /// A <c>Triage*</c> handler answers only on a Triage Case, the shared
     /// WhatsApp handlers (<c>WhatsAppTab</c>, <c>LinkWhatsApp</c>,
-    /// <c>UnlinkWhatsApp</c>) answer on either kind, and every other handler
+    /// <c>UnlinkWhatsApp</c>, <c>RequestWhatsAppMedia</c>) answer on either kind, and every other handler
     /// (the section fragment included) answers only on a Case that is not a
     /// Triage Case; the wrong kind is not found. The record's own read
     /// dispatches in <see cref="OnGetAsync"/>.
