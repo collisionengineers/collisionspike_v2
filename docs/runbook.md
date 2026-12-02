@@ -45,8 +45,8 @@ ruleset of that name; by hand:
 `gh api repos/collisionengineers/pegasus/rulesets --jq '.[] | [.name, .target, .enforcement] | @tsv'`.
 
 A skipped lane counts as a passed check, so a documentation-only pull request
-is not blocked, and neither is a lane skipped because it already passed on the
-identical tree. The SQL lane is required through its one aggregate check,
+is not blocked, and neither is a lane skipped because it already passed on its
+identical input tree. The SQL lane is required through its one aggregate check,
 `sql-integration-result`, never through the shard names: a path-skipped matrix
 reports a single skipped `sql-integration` and no `sql-integration (N)`, so a
 required shard name would wait for ever.
@@ -437,12 +437,23 @@ the exact head is the evidence: nothing it runs is repeated here.
 `.github/workflows/ci.yml` decides the lanes from the paths a change set
 touches (prose paths run only the `invariants` checks; a push to `dev`, or a
 file list the workflow cannot trust, runs every lane), and the SQL lane is
-always its six shards. A lane runs once for a tree: each passing lane uploads a
-`green-<lane>-<tree>` marker, and the `changes` job skips a lane whose marker
-exists for the tree being tested, printing the run that passed it. A tree that
-differs by one documentation line is a new tree; a failed lane has no marker
-and runs again; the `infrastructure` lane always runs while a pull request
-changes a migration, because its class guard reads the body.
+always its six shards.
+
+A lane runs once for its input tree. Each lane that passes uploads a marker
+artifact named `green-<lane>-<tree>`, where `<tree>` is the 40-hex Git blob
+hash of the `git ls-tree -r` entries that lane's own path predicate selects
+(`scripts/Get-CiLanePlan.ps1`: every non-prose path for `unit` and `sql`, the
+infrastructure paths for `infrastructure`, the classifier agent's for
+`classifier`) on the commit the run tested: the merge result for a pull
+request, the pushed commit for `dev`. The `changes` job looks for that name
+before it runs a lane and, on a hit, skips the lane and prints the run that
+passed it. So a documentation-only push on a code pull request, a body edit, a
+stacked pull request merged into its base and the push to `dev` after a merge
+repeat no lane whose own inputs did not change; `invariants` still runs on
+every head. A lane that failed has no marker and runs again. The
+`infrastructure` lane always runs while a pull request changes a migration,
+because its class guard reads the body. A marker lasts as long as the
+repository keeps artifacts.
 
 Read a hosted failure with `scripts/Get-CiStatus.ps1`, which prints the failing
 test names from the job log; a shard's log is served while its siblings are
@@ -940,7 +951,6 @@ pre-provision gate requires, before it prints the approval request.
 | `GLASS_MARKET_VALUE_ASSESSOR_BASE_URI`, `GLASS_ESTIMATOR_BASE_URI` | Glass's origins. Defaults `https://www.marketvalueassessor.jdpower.com/` and `https://repairestimate.autovistagroup.com/`. |
 | `GLASS_REPAIR_PROFILE_ID` | The numeric repair-estimate profile new estimates start against; `4063` for the current account. No default. |
 | `EXPERIAN_BASE_URI`, `EXPERIAN_TOKEN_URI` | Experian's API root and OAuth2 token endpoint, HTTPS on an `experian.com` host, as Experian supplies them. No default. |
-| `GLASS_VALUATION_*`, `CAZANA_COMPANION_*`, `BREGO_VALUATION_*`, `EXPERIAN_HISTORY_*` and `EXPERIAN_CAP_*` `_SECRET_URI` inputs | Versioned secret URIs of the integration logins' Key Vault copies. No default. |
 | `PEGASUS_PHOTO_LINK_TEXT_FROM` | The SMS-enabled UK mobile number, in E.164, bought by hand on the `pegasus-prod-acs-` Communication Services resource; photo-link texts are sent from it. Empty (the default) leaves texting unavailable. |
 | `ANTHROPIC_API_KEY_SECRET_URI` | Versioned secret URI of the classifier's Anthropic key. The classifier identity reads it, and the Automation client secret, through grants at each secret's scope. No default. |
 
@@ -955,11 +965,9 @@ not read the App Service quota.
 
 The Glass's valuation, Cazana Companion, Brego and two Experian accounts are
 integration logins held in the database, which an Administrator replaces on
-Administration > Integrations; none is a required setting. Their Key Vault
-secrets and the Web App's references to them are still deployed, and the Web's
-start-up imports from them any login not yet set in the database. Each staff
-member's own Glass's account is entered on that staff account's Glass's page,
-held protected per account, never in deployment configuration.
+Administration > Integrations; none is a deployment input or a setting. Each
+staff member's own Glass's account is entered on that staff account's Glass's
+page, held protected per account, never in deployment configuration.
 
 ## Linking the Brego valuation account
 

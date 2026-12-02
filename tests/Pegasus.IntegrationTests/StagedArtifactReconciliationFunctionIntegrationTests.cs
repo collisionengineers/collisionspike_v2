@@ -15,6 +15,7 @@ using Pegasus.Core.PrincipalApi;
 using Pegasus.Core.Reports;
 using Pegasus.Infrastructure.Custody;
 using Pegasus.Worker;
+using Pegasus.IntegrationTests.Support;
 
 namespace Pegasus.IntegrationTests;
 
@@ -433,7 +434,8 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
     /// <summary>A Case-filing replay over an empty page: the filer is never reached.</summary>
     private static AssociateThreadSiblings NoThreadSiblings() =>
         new(new EmptyThreadSiblingCandidates(), new EmptyIntakeReceiptQueries(),
-            new AssociateRetainedMailWithCase(null!, null!, TimeProvider.System), TimeProvider.System);
+            new AssociateRetainedMailWithCase(null!, null!, TimeProvider.System),
+            new TimeProviderStoreClock(TimeProvider.System));
 
     private sealed class EmptyThreadSiblingCandidates : IThreadSiblingAssociationCandidates
     {
@@ -445,7 +447,8 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
     }
 
     private static ReplayCaseFilings CaseFilingReplay(ICaseFilingReplayStore store) =>
-        new(store, new EmptyIntakeReceiptQueries(), new PromoteAssociatedIntakeCaseEvidence(null!, null!, null!), TimeProvider.System);
+        new(store, new EmptyIntakeReceiptQueries(), new PromoteAssociatedIntakeCaseEvidence(null!, null!, null!),
+            TimeProvider.System, new TimeProviderStoreClock(TimeProvider.System));
 
     private static RetryDeferredOriginalReportRecognition NoDeferredOriginalReports() =>
         new(new NoOriginalReportRecognitionDeferrals(), new EmptyIntakeReceiptQueries());

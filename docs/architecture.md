@@ -448,8 +448,9 @@ built.
 - **Decision.** CI is one GitHub Actions workflow on `ubuntu-latest`: a
   changes job picks lanes from the paths (invariants, infrastructure,
   classifier, unit, six-shard SQL integration with a partition check); a lane
-  green on the identical tree is skipped; a pull request keeps one live run;
-  a `dev` push is never cancelled; a `main` push runs only the history guard.
+  already green on its identical input tree is skipped; a pull request keeps
+  one live run; a `dev` push is never cancelled; a `main` push runs only the
+  history guard.
   **Why.** CI on the exact head is release evidence, on the platform Azure
   runs.
 - **Decision.** The invariants lane checks documentation links

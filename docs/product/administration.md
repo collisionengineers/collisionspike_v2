@@ -337,9 +337,6 @@ belongs to Collision Engineers, not to a member of staff.
   them; each replacement is a history event naming the login, never a
   value. Replacing Brego's login clears its stored sign-in and any sign-in
   waiting for a code.
-- When the Web host starts, a login whose row is empty is imported from the
-  deployment settings that held it; a stored login is never overwritten,
-  and an unresolved Key Vault reference is never stored.
 
 ### Brego sign-in
 

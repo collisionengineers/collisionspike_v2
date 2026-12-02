@@ -77,10 +77,12 @@ public static class ImageCustodyRetryPolicy
 /// <summary>
 /// The one owner of how long the pending-custody sweep leaves an
 /// item alone after its filing failed. The wait grows with the number of
-/// consecutive failed attempts, so a fault that no retry can cure costs a few
-/// attempts an hour instead of one every tick. An attempt that only retained the
-/// item (its Case had no folder yet, or the Case changed) is not a failure and
-/// never delays anything.
+/// consecutive delaying attempts, so a fault that no retry can cure costs a few
+/// attempts an hour instead of one every tick. A delaying attempt is a failed
+/// filing or one that found the item's Case with no folder yet (it can only be
+/// filed once the Case has one). An attempt retained for any other reason (the
+/// series file is contended, or the Case or its promotion target changed) is
+/// tried again at the next sweep and ends the count.
 /// </summary>
 public static class PendingCustodyRetryPolicy
 {

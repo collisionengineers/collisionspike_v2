@@ -449,7 +449,7 @@ public enum PhotoCaptureFilingState
 /// Case side worked from, and a capture whose note has changed since waits so
 /// the next run writes it (a changed note is appended).
 /// <see cref="SystemFilingCutoff"/> is the latest Pegasus association whose
-/// filing replay has given up (<see cref="Intake.IntakeEscapeWindow.LatestClosedStart"/>).
+/// filing replay has given up (<see cref="Intake.IntakeEscapeWindow.LatestClosedStartAsync"/>).
 /// </summary>
 public sealed record PhotoCaptureBatchCloseRequest(
     DateTimeOffset NowUtc,
