@@ -171,7 +171,16 @@ public enum WhatsAppCaseLinkError
     MessageNotFound,
 
     /// <summary>The message is not linked to this Case.</summary>
-    LinkNotFound
+    LinkNotFound,
+
+    /// <summary>The message has no file Pegasus holds, or it was revoked.</summary>
+    NoFileToFile,
+
+    /// <summary>The file is filed as an image but is not one.</summary>
+    NotAnImage,
+
+    /// <summary>The message's link already records one chase, or one query.</summary>
+    AlreadyRecorded
 }
 
 public sealed class WhatsAppCaseLinkException(WhatsAppCaseLinkError error)
@@ -189,7 +198,7 @@ public interface IWhatsAppCaseAssociationStore
 {
     /// <summary>
     /// The next messages after <paramref name="after"/>, oldest first, that
-    /// have no Case link in any state and are not revoked.
+    /// have no Case link in any state, are not revoked and are undecided.
     /// </summary>
     Task<IReadOnlyList<WhatsAppAssociationPosition>> ListUnlinkedAsync(
         WhatsAppAssociationPosition? after,

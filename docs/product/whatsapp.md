@@ -95,6 +95,14 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
      contacts share suggests neither, and a name key shorter than three
      characters is never compared.
 
+  A chat–contact pair loaded from the audit of the old system is a
+  suggestion like any other, with the evidence `audit` and a summary of what
+  the audit found (`contact_details`, `mail`, `messages` or `name_only`); it
+  is offered in the order phone, `contact_details` and `mail` first, `messages`
+  next, then `name_only` with a name, and a pair that has a link in any state
+  is never suggested again. A chat may also carry an audit category, exactly
+  one of `Business`, `CE internal` or `Private`, or none.
+
   Collision Engineers' own numbers are no evidence. A contact is not
   suggested for a chat already confirmed to another contact of its type. A
   suggestion never makes or changes a contact, and no file is received from
@@ -119,8 +127,8 @@ stands, by the system or by staff. A link records who made it, why and when,
 and who ended it and why; ending one keeps the row, so the message is kept
 past retention with it and the system never links it again.
 
-- **The system** links a message that has no Case link in any state and is
-  not revoked, every minute, a few messages at a time, each pass resuming
+- **The system** links a message that has no Case link in any state, is
+  not revoked and is undecided (not marked, below), every minute, a few messages at a time, each pass resuming
   where the last stopped, so a Case made after a message is still found. It
   asks each of four signals for the Cases it points at, counting only Cases
   that are not archived (a Triage Case counts): the message quotes a message
@@ -138,6 +146,13 @@ past retention with it and the system never links it again.
   already on the Case is left as it is, and so is one a request linked
   before and staff have since unlinked. Each request leaves one entry in the
   Case's history.
+- **Marking** a message that is undecided and stands linked to no Case as
+  `NoCaseNeeded` (chatter that belongs to no Case) or `PrePegasusCase` (a job
+  dealt with before Pegasus held Cases) records who decided and when, with
+  one history entry for each message marked, and takes it out of the count of
+  messages that need a Case. Up to 100 are marked at once. A message that
+  already carries a decision, or stands linked to a Case, is never changed,
+  and marking changes how long a message is kept not at all.
 - The reasons a link records are the signals that agreed, such as
   `quoted_reply` or `vehicle_registration`, or the staff member's reason, or
   `staff`.
@@ -169,12 +184,22 @@ and the Automation actor.
   Case; to chats with a confirmed Principal, Claim Source or Repairer
   contact, with a suggested contact and no confirmed one, or with none; and to
   an audit category; and searched by chat name or by the words of a message, a
-  caption or a file name. It also says how many chats match in all.
+  caption or a file name. It also says how many chats match in all. Unless an
+  audit category is asked for, chats the audit called Private or CE internal
+  are left out and chats with no category are kept; asking for a category
+  lists the chats of that category, those two included; asking for *All*
+  lists every chat.
 - A **thread** is a chat's header (its members and contacts) and its messages
   newest first, with the receivers of what Collision Engineers sent.
+- A Case's **contacts** are its Principal's organisation and the Claim Source
+  and Repairer the Case names, each with its name and role; a Case that names
+  neither has its Principal alone. They are the contacts whose feeds the Case
+  can read.
 - A contact's feed can be narrowed to messages since a date, to messages whose
-  words or registrations hold a text, and to messages not linked to a given
-  Case. A message also says whether its file was asked for, the Cases it
+  words or registrations hold a text, to messages that name a registration
+  (read without spaces or hyphens and without regard to case, in the words of
+  the message or in what it quoted; it applies with the text, not instead of
+  it), and to messages not linked to a given Case. A message also says whether its file was asked for, the Cases it
   stands linked to (with what was filed or recorded from it) and the links to
   Cases staff ended.
 - A page is at most 100 messages, 50 unless asked; the next page is asked for
@@ -182,11 +207,37 @@ and the Automation actor.
 - A message's **file** can be opened when Pegasus keeps it and the message is
   not revoked; any other message has nothing to open.
 
-Staff can **ask for a file** the office PC has cached but not sent; the
-reader hears of it in its next state answer. An Administrator can set, for
-one chat, whether its files are received into Image Intake (on, off, or
-following the standing setting), from the version they read; each leaves
-a history entry and is safe to send twice with the same operation key.
+The Automation reads and works these messages through ten tools under its
+own `automation.whatsapp` scope ([automation](automation.md#whatsapp)); none
+sends a message.
+
+Staff, and the Automation actor, can **ask for a file** the office PC has
+cached but not sent; the reader hears of it in its next state answer. Asking
+leaves a history entry and takes no operation key: asking again for a file
+already asked for answers *already requested* and writes nothing. An
+Administrator can set, for one chat, whether its files are received into
+Image Intake (on, off, or following the standing setting), from the version
+they read; the setting leaves a history entry and is safe to send twice with
+the same operation key.
+
+## Work from a message
+
+Staff work from a message that stands linked to a Case, and its link keeps
+what they made.
+
+- **File to Case**: the file Pegasus holds for the message (not revoked) is
+  added to the Case as an image or as a document, through the Case's own way
+  of adding a document, under the Case's edit lease. An image is filed with the
+  Case's images; a document with its other documents. The file keeps the name
+  WhatsApp gave it, or one made from when the message was sent. The Case file
+  is kept on the link, so a message is filed once and asking again adds
+  nothing. Only a JPEG or PNG can be filed as an image; any other file (a PDF,
+a WebP picture) is filed as a document. A file name the Case's document store
+would refuse (over 255 characters, a path, a control character) is replaced
+by the generated one.
+- **Chase** and **Query**: a chase recorded, or a query opened, from the
+  message goes through the Case's own chase and query with the channel
+  WhatsApp, and is kept on the link. A message's link keeps one of each.
 
 ## Retention
 

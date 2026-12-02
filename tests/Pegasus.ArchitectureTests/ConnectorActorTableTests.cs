@@ -49,6 +49,7 @@ public sealed partial class ConnectorActorTableTests
         ("Pegasus.Core/Operations/StaffMailSendEngine.cs", 2, "Admits both kinds; a member of staff's send re-reads their account, the Automation Actor's its kill switch."),
         ("Pegasus.Core/Reports/CaseReportDelivery.cs", 1, "Admits both kinds."),
         ("Pegasus.Core/Triage/TriageLifecycle.cs", 1, "Admits both kinds."),
+        ("Pegasus.Core/WhatsApp/WhatsAppCaseActions.cs", 1, "Files a message's file as an Automation upload for the Automation Actor and a staff upload for a member of staff."),
         ("Pegasus.Core/Workflow/CaseEditAuthority.cs", 4, "The lease rules by holder kind; a member of staff follows the staff rules (docs/product/case-workspace.md)."),
         ("Pegasus.Infrastructure/Glass/GlassRepairEstimateGateway.cs", 6, "The Automation's own sessions: its start, build, finish and close, the login it signs in with, and who continues a piece of its work; a member of staff is refused the Glass's tools before any of it."),
         ("Pegasus.Infrastructure/Glass/GlassSessionHelp.cs", 1, "Only the Automation helps in a member of staff's open session; a member of staff is refused."),

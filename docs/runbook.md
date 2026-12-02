@@ -1036,6 +1036,11 @@ connector's grant does not hold: an Administrator re-consents the claude.ai
 connector once, ticking Glass's, before the Automation can use the Glass's
 tools.
 
+The release that first carries `automation.whatsapp` does the same: an
+Administrator re-consents the connector once, ticking WhatsApp, before the
+Automation can read or work the WhatsApp messages. A Pegasus Desktop sign-in
+holds every scope and needs nothing.
+
 ## Linking the Brego valuation account
 
 Brego signs the valuation account in by an e-mailed link, or by password when
