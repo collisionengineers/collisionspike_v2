@@ -42,9 +42,10 @@ public static class WhatsAppBurstIntake
         GroupedIntakeMemberToken.Create(GroupToken(firstMessageId), ordinal);
 
     /// <summary>
-    /// The Case a burst files to without reading it: the one Case that every
-    /// message of the burst stands linked to. One message of the burst linked
-    /// elsewhere, or none, and the burst is read like any other.
+    /// The Case a burst files to without reading it: the one Case common to
+    /// every message's standing links. A burst with a message that has no
+    /// link, or with no single Case common to all its messages, is read like
+    /// any other.
     /// </summary>
     public static Guid? DeclaredCase(IReadOnlyCollection<IReadOnlyCollection<Guid>> linkedCaseIdsByMessage)
     {
