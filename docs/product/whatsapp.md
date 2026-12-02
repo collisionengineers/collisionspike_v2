@@ -57,7 +57,8 @@ minute from one address.
   messages, receipts, and which files the office PC has cached. A message
   that already exists is updated, never stored twice; an edit, a reaction, a
   delivery state or a revocation changes the stored message, and a revocation
-  or an edit time is never cleared by a later batch. A batch with a missing
+  or an edit time is never cleared by a later batch; reactions and
+  registrations a batch leaves out stay as stored. A batch with a missing
   key, a key too long for its column or too many items is refused whole.
 - `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
   PDF of up to 25 MiB for a message Pegasus holds, only from a chat whose
@@ -90,11 +91,14 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
      ([contacts and access](contacts-and-access.md)) with "Collision
      Engineers" also left out; for `<Person> (<contact name>)` the
      part in brackets is tried first, then the whole name. A name two
-     contacts share suggests neither.
+     contacts share suggests neither, and a name key shorter than three
+     characters is never compared.
 
-  Collision Engineers' own numbers are no evidence. A suggestion never makes
-  or changes a contact, and no file is received from a chat until its link is
-  confirmed. At most 500 suggestions are recorded an hour.
+  Collision Engineers' own numbers are no evidence. A contact is not
+  suggested for a chat already confirmed to another contact of its type. A
+  suggestion never makes or changes a contact, and no file is received from
+  a chat until its link is confirmed. At most 500 suggestions are recorded
+  an hour.
 - **Confirm, Dismiss and Unlink** are for Administrators only. Confirm makes
   a suggested, dismissed or new link confirmed; a chat may be confirmed to
   one contact of each type at most. Dismiss turns a suggestion down.
