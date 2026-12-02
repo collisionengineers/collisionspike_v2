@@ -107,6 +107,32 @@ internal static class CaseWorkflowModelConfiguration
             entity.HasOne<IntakeReceiptEntity>().WithMany().HasForeignKey(item => item.IntakeReceiptId).OnDelete(DeleteBehavior.Restrict);
         });
 
+        builder.Entity<CaseAlertEntity>(entity =>
+        {
+            entity.ToTable("CaseAlerts", table => table.HasCheckConstraint(
+                "CK_CaseAlerts_Cancellation",
+                "([CancelledByStaffId] IS NULL AND [CancelledAtUtc] IS NULL) OR ([CancelledByStaffId] IS NOT NULL AND [CancelledAtUtc] IS NOT NULL)"));
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Text).HasMaxLength(RaiseCaseAlert.MaximumLength).IsRequired();
+            entity.HasIndex(item => new { item.CaseId, item.RaisedAtUtc });
+            entity.HasOne<CaseWorkflowEntity>().WithMany().HasForeignKey(item => item.CaseId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CaseAlertAcknowledgementEntity>(entity =>
+        {
+            entity.ToTable("CaseAlertAcknowledgements");
+            entity.HasKey(item => new { item.AlertId, item.StaffId });
+            entity.HasOne<CaseAlertEntity>().WithMany().HasForeignKey(item => item.AlertId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CaseNotePinEntity>(entity =>
+        {
+            entity.ToTable("CaseNotePins");
+            entity.HasKey(item => item.NoteId);
+            entity.HasIndex(item => new { item.CaseId, item.PinnedAtUtc });
+            entity.HasOne<CaseWorkflowEventEntity>().WithMany().HasForeignKey(item => item.NoteId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         builder.Entity<CaseWorkflowEventEntity>(entity =>
         {
             entity.ToTable("CaseWorkflowEvents");
@@ -133,7 +159,8 @@ internal static class CaseWorkflowModelConfiguration
             // mutation, so it carries no fresh version and is exempted here
             // exactly as operator_note and case_guidance_applied are. So is
             // what the two sent-mail tidies moved to Deleted Items or could
-            // not, and market research submitted from Pegasus Desktop.
+            // not, market research submitted from Pegasus Desktop, and the
+            // Case alert and note pin acts.
             entity.HasIndex(item => new { item.CaseId, item.AfterVersion }).IsUnique()
                 .HasFilter(
                     "[EventType] <> 'operator_note' AND [EventType] <> 'case_guidance_applied' "
@@ -142,7 +169,9 @@ internal static class CaseWorkflowModelConfiguration
                     + "AND [EventType] <> 'correspondence_sent' "
                     + "AND [EventType] <> 'instruction_moved_to_deleted_items' AND [EventType] <> 'instruction_move_failed' "
                     + "AND [EventType] <> 'correspondence_moved_to_deleted_items' AND [EventType] <> 'correspondence_move_failed' "
-                    + "AND [EventType] <> 'market_research_submitted'");
+                    + "AND [EventType] <> 'market_research_submitted' "
+                    + "AND [EventType] <> 'case_alert_raised' AND [EventType] <> 'case_alert_acknowledged' "
+                    + "AND [EventType] <> 'case_alert_cancelled' AND [EventType] <> 'note_pinned' AND [EventType] <> 'note_unpinned'");
             entity.HasOne(item => item.Workflow).WithMany().HasForeignKey(item => item.CaseId).OnDelete(DeleteBehavior.Restrict);
         });
 

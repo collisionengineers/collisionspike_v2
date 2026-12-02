@@ -527,6 +527,8 @@ public sealed class EfCaseQueryStore(
         var related = ReadNotesAndTriageAsync(workflow, caseId, cancellationToken);
         await Task.WhenAll(framing, evidence, related);
         var (frame, linkedCancellationMessageId) = framing.Result;
+        // The three chains have ended, so this context is free again.
+        var (alerts, pinnedNotes) = await EfCaseAlertStore.ReadForPageAsync(context, workflow, cancellationToken);
         return new(
             frame,
             evidence.Result.Documents,
@@ -536,8 +538,7 @@ public sealed class EfCaseQueryStore(
             related.Result.LinkedTriage,
             // Once Report sent is recorded the Next action lists the open tasks and
             // they grey Mark completed and Archive (operator, 6 October 2026); a
-            // Case not yet sent reads none. The three chains have ended, so this
-            // context is free again.
+            // Case not yet sent reads none.
             frame.Workflow.ReportSentEvidence is not null
                 ? await EfCaseTaskStore.ReadOpenAsync(context, caseId, cancellationToken)
                 : [])
@@ -546,7 +547,9 @@ public sealed class EfCaseQueryStore(
             // workflow says a query is open.
             OldestOpenQuery = workflow.HasOpenQuery
                 ? await ReadOldestOpenQueryAsync(context, caseId, cancellationToken)
-                : null
+                : null,
+            Alerts = alerts,
+            PinnedNotes = pinnedNotes
         };
     }
 
@@ -676,7 +679,12 @@ public sealed class EfCaseQueryStore(
         var totals = await context.Cases
             .AsNoTracking()
             .Where(item => item.Id == caseId)
-            .Select(item => new { Notes = notes.Count(), History = history.Count() })
+            .Select(item => new
+            {
+                Notes = notes.Count(),
+                History = history.Count(),
+                Pinned = context.CaseNotePins.Where(pin => pin.CaseId == item.Id).Select(pin => pin.NoteId).ToList()
+            })
             .SingleOrDefaultAsync(cancellationToken);
         if (totals is null)
         {
@@ -685,7 +693,10 @@ public sealed class EfCaseQueryStore(
 
         return new(
             await TimelinePageAsync(notes, totals.Notes, notesPage, cancellationToken),
-            await TimelinePageAsync(history, totals.History, historyPage, cancellationToken));
+            await TimelinePageAsync(history, totals.History, historyPage, cancellationToken))
+        {
+            PinnedNoteIds = totals.Pinned
+        };
     }
 
     private static async Task<CaseTimelinePage> TimelinePageAsync(

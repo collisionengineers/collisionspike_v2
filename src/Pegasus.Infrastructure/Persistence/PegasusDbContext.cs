@@ -57,6 +57,9 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         Set<ApprovedMailboxSubscriptionEntity>();
     internal DbSet<CaseWorkflowEntity> CaseWorkflows => Set<CaseWorkflowEntity>();
     internal DbSet<CaseWorkflowEventEntity> CaseWorkflowEvents => Set<CaseWorkflowEventEntity>();
+    internal DbSet<CaseAlertEntity> CaseAlerts => Set<CaseAlertEntity>();
+    internal DbSet<CaseAlertAcknowledgementEntity> CaseAlertAcknowledgements => Set<CaseAlertAcknowledgementEntity>();
+    internal DbSet<CaseNotePinEntity> CaseNotePins => Set<CaseNotePinEntity>();
     internal DbSet<CaseQueryEntity> CaseQueries => Set<CaseQueryEntity>();
     internal DbSet<CaseEditLeaseOperationEntity> CaseEditLeaseOperations =>
         Set<CaseEditLeaseOperationEntity>();
