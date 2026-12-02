@@ -7,7 +7,26 @@
 
 @if (!string.IsNullOrWhiteSpace(msg.QuotedBody))
 {
-    <div class="wa-quote">@msg.QuotedBody</div>
+    if (!string.IsNullOrWhiteSpace(Model.QuotedMessageElementId))
+    {
+        <a class="wa-quote" href="#@Model.QuotedMessageElementId">
+            @if (!string.IsNullOrWhiteSpace(Model.QuotedSenderName))
+            {
+                <span class="wa-quote-sender">@Model.QuotedSenderName</span>
+            }
+            <span>@msg.QuotedBody</span>
+        </a>
+    }
+    else
+    {
+        <div class="wa-quote">
+            @if (!string.IsNullOrWhiteSpace(Model.QuotedSenderName))
+            {
+                <span class="wa-quote-sender">@Model.QuotedSenderName</span>
+            }
+            <span>@msg.QuotedBody</span>
+        </div>
+    }
 }
 else if (!string.IsNullOrWhiteSpace(msg.QuotedStanzaId))
 {
@@ -21,28 +40,6 @@ else if (!string.IsNullOrWhiteSpace(msg.QuotedStanzaId))
 else
 {
     var text = !string.IsNullOrWhiteSpace(msg.Body) ? msg.Body : msg.Caption;
-    if (!string.IsNullOrWhiteSpace(text))
-    {
-        <div class="wa-msg-body">@text</div>
-    }
-    else if (string.Equals(msg.MessageType, "call_log", StringComparison.OrdinalIgnoreCase))
-    {
-        <div class="wa-msg-body muted">@Wa.VoiceCall</div>
-    }
-    else if (string.Equals(msg.MessageType, "location", StringComparison.OrdinalIgnoreCase))
-    {
-        <div class="wa-msg-body muted">@Wa.LocationShared</div>
-    }
-    else if (string.Equals(msg.MessageType, "vcard", StringComparison.OrdinalIgnoreCase))
-    {
-        <div class="wa-msg-body muted">@Wa.ContactCard</div>
-    }
-    else if (string.Equals(msg.MessageType, "audio", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(msg.MessageType, "ptt", StringComparison.OrdinalIgnoreCase))
-    {
-        <div class="wa-msg-body muted">@Wa.AudioNotCollected</div>
-    }
-
     if (msg.HasFile)
     {
         var fileName = string.IsNullOrWhiteSpace(msg.FileName) ? "File" : msg.FileName;
@@ -61,29 +58,40 @@ else
             var statusLabel = isFiled
                 ? (isImg ? Wa.FiledInImages : Wa.FiledInDocuments)
                 : Wa.ReadyToFile;
-            <div class="wa-media-card" data-media-state="@(isFiled ? "filed" : "ready")">
-                @* data-evidence-item sits on the thumb only so each file appears once in the viewer. *@
-                <a class="wa-thumb"
-                   href="@viewHref"
-                   data-evidence-item
-                   data-download-href="@dlHref"
-                   data-media-type="@mediaType"
-                   data-file-name="@fileName"
-                   aria-label="Open @fileName">
-                    @if (isImg)
-                    {
+            if (isImg)
+            {
+                <div class="wa-media-img-wrap" data-media-state="@(isFiled ? "filed" : "ready")">
+                    @* data-evidence-item sits on the thumbnail link only so each file appears once in the viewer. *@
+                    <a class="wa-media-img-link"
+                       href="@viewHref"
+                       data-evidence-item
+                       data-download-href="@dlHref"
+                       data-media-type="@mediaType"
+                       data-file-name="@fileName"
+                       aria-label="Open @fileName">
                         <img src="@viewHref" alt="@fileName" loading="lazy" />
-                    }
-                    else
-                    {
-                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isPdf ? "icon-file-text" : "icon-file")" /></svg>
-                    }
-                </a>
-                <div class="wa-media-info">
-                    <span class="wa-media-name">@fileName</span>
-                    <span class="wa-media-sub">@statusLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                    </a>
+                    <span class="wa-media-caption-meta">@fileName · @statusLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
                 </div>
-            </div>
+            }
+            else
+            {
+                <div class="wa-media-row" data-media-state="@(isFiled ? "filed" : "ready")">
+                    <span class="wa-media-row-icon">
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isPdf ? "icon-file-text" : "icon-file")" /></svg>
+                    </span>
+                    <div class="wa-media-row-info">
+                        <a class="wa-media-row-name"
+                           href="@viewHref"
+                           data-evidence-item
+                           data-download-href="@dlHref"
+                           data-media-type="@mediaType"
+                           data-file-name="@fileName"
+                           aria-label="Open @fileName">@fileName</a>
+                        <span class="wa-media-row-sub">@statusLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                    </div>
+                </div>
+            }
         }
         else
         {
@@ -98,13 +106,13 @@ else
                             : Model.AutoIngestOverride == false
                                 ? Wa.NotCollectedOff
                                 : Wa.NotCollected;
-            <div class="wa-media-card wa-media-card--uncached" data-media-state="uncached">
-                <div class="wa-thumb">
+            <div class="wa-media-row wa-media-row--uncached" data-media-state="uncached">
+                <span class="wa-media-row-icon">
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isImg ? "icon-image" : "icon-file-text")" /></svg>
-                </div>
-                <div class="wa-media-info">
-                    <span class="wa-media-name">@fileName</span>
-                    <span class="wa-media-sub">@uncachedLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                </span>
+                <div class="wa-media-row-info">
+                    <span class="wa-media-row-name">@fileName</span>
+                    <span class="wa-media-row-sub">@uncachedLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
                 </div>
                 @if (Model.RequestFile is { } req && msg.CachedOnOfficePc && !msg.MediaFetchRequested && !isVideo)
                 {
@@ -126,10 +134,19 @@ else
                             <input type="hidden" name="beforeUtc" value="@rBu.ToString("O")" />
                             <input type="hidden" name="beforeId" value="@rBi" />
                         }
-                        <button type="submit" class="btn btn--small" data-wa-request-file="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Working">@Wa.RequestFile</button>
+                        <button type="submit" class="btn wa-request-btn" data-wa-request-file="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Working">@Wa.RequestFile</button>
                     </form>
                 }
             </div>
         }
+    }
+
+    if (!string.IsNullOrWhiteSpace(text))
+    {
+        <div class="wa-msg-body">@text</div>
+    }
+    else if (!msg.HasFile)
+    {
+        <div class="wa-msg-body wa-msg-body--muted">@Wa.FallbackMessageTypeLabel(msg.MessageType)</div>
     }
 }

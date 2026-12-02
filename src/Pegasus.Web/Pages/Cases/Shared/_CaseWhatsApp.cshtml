@@ -54,15 +54,13 @@
                 @foreach (var msg in Model.LinkedMessages)
                 {
                     var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
-                    var sender = msg.FromMe
-                        ? (string.IsNullOrWhiteSpace(msg.SenderName) ? "Collision Engineers" : msg.SenderName)
-                        : (!string.IsNullOrWhiteSpace(msg.SenderName) ? msg.SenderName : (msg.SenderPhone ?? msg.ChatName));
+                    var sender = Wa.SenderDisplayName(msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, msg.ChatName);
                     var caseChip = msg.Cases.FirstOrDefault(c => c.CaseId == Model.CaseId);
                     var requestAction = !Model.IsArchived
                         ? new WhatsAppRequestFileAction("/Cases/Details", "RequestWhatsAppMedia", RouteId: Model.CaseId)
                         : null;
                     <article class="wa-msg wa-msg--no-tick @(isOutbound ? "wa-msg--outbound" : null) @(msg.Revoked ? "wa-msg--revoked" : null)" data-case-wa-msg="@msg.MessageId">
-                        <div class="wa-msg-card">
+                        <div class="wa-case-card">
                             <div class="wa-msg-head">
                                 <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
                                 <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
@@ -72,7 +70,11 @@
                                 <div class="wa-chips">
                                     @if (caseChip?.CaseManualChaseId is not null)
                                     {
-                                        <span class="status status--navy status--plain">@Wa.ChaseRecorded</span>
+                                        <span class="wa-tag-pill wa-tag-pill--navy">@Wa.ChaseRecorded</span>
+                                    }
+                                    @if (caseChip?.CaseQueryId is not null)
+                                    {
+                                        <span class="wa-tag-pill wa-tag-pill--purple">@Wa.Query</span>
                                     }
                                 </div>
                                 <div class="wa-msg-actions">
@@ -242,11 +244,9 @@
                     {
                         var onThisCase = msg.Cases.Any(c => c.CaseId == Model.CaseId);
                         var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
-                        var sender = msg.FromMe
-                            ? (string.IsNullOrWhiteSpace(msg.SenderName) ? "Collision Engineers" : msg.SenderName)
-                            : (!string.IsNullOrWhiteSpace(msg.SenderName) ? msg.SenderName : (msg.SenderPhone ?? msg.ChatName));
+                        var sender = Wa.SenderDisplayName(msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, msg.ChatName);
                         <article class="wa-msg wa-msg--no-tick @(isOutbound ? "wa-msg--outbound" : null) @(msg.Revoked ? "wa-msg--revoked" : null)" data-case-wa-contact-msg="@msg.MessageId">
-                            <div class="wa-msg-card">
+                            <div class="wa-case-card">
                                 <div class="wa-msg-head">
                                     <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
                                     <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>

@@ -1,18 +1,59 @@
-/* Progressive enhancement for /WhatsApp and Case Files -> WhatsApp tab (v56 Stage 2).
-   Dialog focus containment, inert background and Escape precedence are owned by site.js ([data-dialog]). */
+/* Progressive enhancement for /WhatsApp and Case Files -> WhatsApp tab (v58 Stage 2).
+   Dialog focus containment, inert background, Escape precedence and details[data-menu]
+   are owned by site.js. */
 (function () {
   'use strict';
 
   // Remembers the last loaded Case WhatsApp tab URL per Case across Files redraws (Link/Unlink/catch-up).
   const lastTabUrlByCase = new Map();
+  let selectModeExplicit = false;
 
-  function updateBulkBar() {
+  function collectSelectedIds() {
+    const ids = [];
+    document.querySelectorAll('[data-wa-msg-tick]:checked').forEach((cb) => {
+      const album = cb.dataset.waAlbumIds;
+      if (album) {
+        album.split(',').forEach((id) => {
+          const trimmed = id.trim();
+          if (trimmed) ids.push(trimmed);
+        });
+      } else if (cb.dataset.waMsgTick) {
+        ids.push(cb.dataset.waMsgTick);
+      }
+    });
+    return ids;
+  }
+
+  function updateSelectionUi() {
+    const pane = document.querySelector('[data-wa-thread-pane]');
     const bar = document.querySelector('[data-wa-bulk-bar]');
-    if (!bar) return;
-    const checked = Array.from(document.querySelectorAll('[data-wa-msg-tick]:checked'));
-    bar.hidden = checked.length === 0;
-    const countEl = bar.querySelector('[data-wa-selected-count]');
-    if (countEl) countEl.textContent = `${checked.length} selected`;
+    const toggle = document.querySelector('[data-wa-select-toggle]');
+    const checkedBoxes = Array.from(document.querySelectorAll('[data-wa-msg-tick]:checked'));
+
+    document.querySelectorAll('[data-wa-msg-tick]').forEach((cb) => {
+      const row = cb.closest('.wa-msg');
+      if (row) row.classList.toggle('is-checked', cb.checked);
+    });
+
+    const selectedIds = collectSelectedIds();
+    const active = selectModeExplicit || checkedBoxes.length > 0;
+
+    if (pane) pane.classList.toggle('is-selecting', active);
+    if (toggle) toggle.setAttribute('aria-pressed', active ? 'true' : 'false');
+
+    if (bar) {
+      bar.hidden = !active;
+      const countEl = bar.querySelector('[data-wa-selected-count]');
+      if (countEl) {
+        countEl.textContent = selectedIds.length === 0
+          ? (countEl.dataset.waEmptyHint || 'Select messages to link to a Case')
+          : `${selectedIds.length} selected`;
+      }
+      const linkBtn = bar.querySelector('[data-wa-prepare-link]');
+      if (linkBtn) {
+        linkBtn.disabled = selectedIds.length === 0;
+      }
+    }
   }
 
   function scrollThreadToLatest(root) {
@@ -81,6 +122,7 @@
   function bindWhatsApp(root) {
     scrollThreadToLatest(root);
     ensureActiveCaseTabLoaded(root);
+    updateSelectionUi();
   }
 
   (window.pegasusMountBinders = window.pegasusMountBinders || []).push(bindWhatsApp);
@@ -99,7 +141,7 @@
       return;
     }
     if (t.matches('[data-wa-msg-tick]')) {
-      updateBulkBar();
+      updateSelectionUi();
       return;
     }
     if (t.matches('[data-case-wa-feed-select]') || t.matches('[data-case-wa-filter-select]')) {
@@ -125,16 +167,25 @@
   document.addEventListener('click', (e) => {
     const t = e.target;
 
+    if (t.closest('[data-wa-select-toggle]')) {
+      selectModeExplicit = !selectModeExplicit;
+      if (!selectModeExplicit) {
+        document.querySelectorAll('[data-wa-msg-tick]:checked').forEach((cb) => { cb.checked = false; });
+      }
+      updateSelectionUi();
+      return;
+    }
+
     if (t.closest('[data-wa-prepare-link]')) {
-      const checked = Array.from(document.querySelectorAll('[data-wa-msg-tick]:checked'));
+      const ids = collectSelectedIds();
       const host = document.querySelector('[data-wa-selected-inputs]');
       if (host) {
         host.innerHTML = '';
-        checked.forEach((cb) => {
+        ids.forEach((id) => {
           const inp = document.createElement('input');
           inp.type = 'hidden';
           inp.name = 'messageIds';
-          inp.value = cb.dataset.waMsgTick;
+          inp.value = id;
           host.appendChild(inp);
         });
       }
@@ -142,8 +193,9 @@
     }
 
     if (t.closest('[data-wa-clear-selection]')) {
+      selectModeExplicit = false;
       document.querySelectorAll('[data-wa-msg-tick]:checked').forEach((cb) => { cb.checked = false; });
-      updateBulkBar();
+      updateSelectionUi();
       return;
     }
 

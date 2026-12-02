@@ -102,7 +102,9 @@ public sealed class WhatsAppPagesWebTests
         Assert.Contains("data-wa-back-integrations", defaultHtml, StringComparison.Ordinal);
         Assert.Contains("href=\"/Administration/Integrations\"", defaultHtml, StringComparison.Ordinal);
         Assert.Contains("data-whatsapp-workbench", defaultHtml, StringComparison.Ordinal);
-        Assert.Contains("Messages with no Case link kept", defaultHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Messages with no Case link kept", defaultHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Business (default)", defaultHtml, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(defaultHtml, @"<option\b[^>]*>Business</option>"));
         Assert.Contains("Oakwood Repairs", defaultHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("Family Chat", defaultHtml, StringComparison.Ordinal);
 
@@ -398,7 +400,9 @@ public sealed class WhatsAppPagesWebTests
         afterNote.EnsureSuccessStatusCode();
         var afterNoteHtml = await afterNote.Content.ReadAsStringAsync();
         Assert.Contains("Note updated.", afterNoteHtml, StringComparison.Ordinal);
-        Assert.Contains("Main claims desk", afterNoteHtml, StringComparison.Ordinal);
+        Assert.Contains("data-link-note=\"Main claims desk\"", afterNoteHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("· Main claims desk", afterNoteHtml, StringComparison.Ordinal);
+        Assert.Contains($"/Administration/Contacts/Edit/{orgId:D}", afterNoteHtml, StringComparison.Ordinal);
 
         // Set per-chat file collection override to false (chat version starts at 1 after ApplyBatchAsync).
         var collectToken = await IntakeWebDriver.GetAntiforgeryTokenAsync(client);
@@ -748,6 +752,144 @@ public sealed class WhatsAppPagesWebTests
         triageAfterReq.EnsureSuccessStatusCode();
         var triageAfterReqHtml = await triageAfterReq.Content.ReadAsStringAsync();
         Assert.Contains("File requested from office PC.", triageAfterReqHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EmptyDeploymentOutboundLabelUnknownTypeAlbumAndRoleTakenConfirmOmitted()
+    {
+        using var baseFactory = new IntakeWebApplicationFactory();
+        using var factory = baseFactory.WithWebHostBuilder(builder =>
+            builder.UseSetting("WhatsApp:BridgeToken", "test-whatsapp-pages-token"));
+        using var client = IntakeWebDriver.CreateClient(factory);
+
+        // Empty deployment shows "No chats yet."
+        using var emptyRes = await client.GetAsync("/WhatsApp");
+        emptyRes.EnsureSuccessStatusCode();
+        var emptyHtml = await emptyRes.Content.ReadAsStringAsync();
+        Assert.Contains(OperatorLabels.WhatsApp.NoChatsYet, emptyHtml, StringComparison.Ordinal);
+
+        Guid chatId;
+        Guid firstImageId;
+        Guid secondImageId;
+        Guid competingOrgId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<IWhatsAppStore>();
+            var hash1 = new string('1', 64);
+            var hash2 = new string('2', 64);
+            await store.ApplyBatchAsync(
+                new(
+                    Guid.NewGuid(), false, At,
+                    new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 0, 0, 0, 0, null, false, At, 1),
+                    null,
+                    [new WhatsAppChatInput(BusinessChatJid, "Northgate Desk", true, null, "Northgate Desk", "Main claims group description", null, null, false, At, 0, 0, null, false, false)],
+                    null,
+                    [
+                        EmptyMessage("wa-redesign-me", BusinessChatJid, At) with
+                        {
+                            FromMe = true,
+                            SenderDisplayName = "Me",
+                            Body = "Confirmed, thanks."
+                        },
+                        EmptyMessage("wa-redesign-poll", BusinessChatJid, At.AddSeconds(10)) with
+                        {
+                            MessageType = "poll_creation",
+                            Body = null
+                        },
+                        EmptyMessage("wa-redesign-alb-1", BusinessChatJid, At.AddSeconds(20)) with
+                        {
+                            SenderDisplayName = "Ray",
+                            MessageType = "image",
+                            FileName = "front.jpg",
+                            MimeType = "image/jpeg",
+                            FileSize = 2048,
+                            FileHash = hash1,
+                            IsMediaLocallyCached = true
+                        },
+                        EmptyMessage("wa-redesign-alb-2", BusinessChatJid, At.AddSeconds(30)) with
+                        {
+                            SenderDisplayName = "Ray",
+                            MessageType = "image",
+                            FileName = "side.jpg",
+                            MimeType = "image/jpeg",
+                            FileSize = 2048,
+                            FileHash = hash2,
+                            IsMediaLocallyCached = true
+                        }
+                    ],
+                    null, null, null),
+                WhatsAppOwnNumbers.None, At, CancellationToken.None);
+
+            var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
+            await using var context = await dbFactory.CreateDbContextAsync();
+            var principal = await SeededPrincipals.QdosAsync(context);
+            competingOrgId = Guid.NewGuid();
+            context.Add(new OrganizationEntity
+            {
+                Id = competingOrgId,
+                Role = "principal",
+                Name = "Competing Principal Ltd",
+                Version = 0
+            });
+            var chat = await context.Set<WhatsAppChatEntity>().SingleAsync(c => c.ChatJid == BusinessChatJid);
+            chatId = chat.Id;
+            firstImageId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-redesign-alb-1")
+                .Select(m => m.Id)
+                .SingleAsync();
+            secondImageId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-redesign-alb-2")
+                .Select(m => m.Id)
+                .SingleAsync();
+
+            context.Add(new WhatsAppChatContactLinkEntity
+            {
+                Id = Guid.NewGuid(),
+                ChatId = chatId,
+                OrganizationId = principal.OrganizationId,
+                State = WhatsAppLinkStates.Confirmed,
+                EvidenceKind = WhatsAppLinkEvidence.Staff,
+                CreatedAtUtc = At,
+                OperationKey = "wa-redesign-confirmed-principal",
+                Version = 1
+            });
+            context.Add(new WhatsAppChatContactLinkEntity
+            {
+                Id = Guid.NewGuid(),
+                ChatId = chatId,
+                OrganizationId = competingOrgId,
+                State = WhatsAppLinkStates.Suggested,
+                EvidenceKind = WhatsAppLinkEvidence.Name,
+                EvidenceSummary = "name=COMPETING",
+                CreatedAtUtc = At,
+                OperationKey = "wa-redesign-suggested-principal",
+                Version = 1
+            });
+            await context.SaveChangesAsync();
+        }
+
+        using var pageRes = await client.GetAsync($"/WhatsApp?chatId={chatId:D}");
+        pageRes.EnsureSuccessStatusCode();
+        var html = await pageRes.Content.ReadAsStringAsync();
+
+        // Outbound messages always read Collision Engineers, never Me.
+        Assert.Contains("<div class=\"wa-run-sender\">Collision Engineers</div>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Me<", html, StringComparison.Ordinal);
+
+        // Unknown/non-text message type renders a fallback label rather than an empty body.
+        Assert.Contains(OperatorLabels.WhatsApp.Poll, html, StringComparison.Ordinal);
+
+        // Group description is rendered.
+        Assert.Contains("Main claims group description", html, StringComparison.Ordinal);
+
+        // Consecutive images from one sender group into one album selected as one.
+        Assert.Contains("data-wa-album=\"true\"", html, StringComparison.Ordinal);
+        Assert.Contains($"data-wa-album-ids=\"{firstImageId:D},{secondImageId:D}\"", html, StringComparison.Ordinal);
+
+        // Confirm is omitted for a second suggested Principal while one is already confirmed.
+        Assert.DoesNotContain($"data-wa-confirm-contact=\"{competingOrgId:D}\"", html, StringComparison.Ordinal);
+        Assert.Contains($"data-wa-dismiss-contact=\"{competingOrgId:D}\"", html, StringComparison.Ordinal);
+        Assert.Contains("Unlink existing Principal first.", html, StringComparison.Ordinal);
     }
 
     private static string ExtractAntiforgery(string html)
