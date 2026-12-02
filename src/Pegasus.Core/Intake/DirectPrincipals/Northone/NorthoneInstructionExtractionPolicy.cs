@@ -99,7 +99,7 @@ public sealed partial class NorthoneInstructionExtractionPolicy
     }
 
     private static IEnumerable<IntakeContentFragment> SubjectReference(IntakeSourceReadResult readResult) =>
-        readResult.Transport
+        readResult.TransportEvidence
             .Where(item => item.Source == IntakeEvidenceSource.Subject && item.SenderIdentityKind == IntakeSenderIdentityKind.Transport)
             .Select(item => SubjectReferenceRegex().Match(item.Value))
             .Where(match => match.Success)
