@@ -35,7 +35,7 @@
                 <input type="hidden" name="whatsAppOperationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
                 <div class="field field--narrow case-picker" data-case-picker data-case-picker-url="@Url.Page("Edit", "WhatsAppChatOptions", new { id = Model.ContactId })">
                     <label for="contact-link-chat">@Wa.LinkChat</label>
-                    <input id="contact-link-chat" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="contact-link-chat-options" />
+                    <input id="contact-link-chat" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="contact-link-chat-options" />
                     <div id="contact-link-chat-options" class="case-picker-options" data-case-picker-options hidden></div>
                 </div>
             </form>
