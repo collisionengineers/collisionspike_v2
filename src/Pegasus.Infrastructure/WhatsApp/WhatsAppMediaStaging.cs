@@ -128,7 +128,15 @@ public sealed class FileSystemWhatsAppMediaStaging(string rootPath) : IWhatsAppM
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken)
     {
         AzureBlobWhatsAppMediaStaging.EnsureKey(storageKey);
-        File.Delete(PathOf(storageKey));
+        try
+        {
+            File.Delete(PathOf(storageKey));
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Nothing was ever kept here.
+        }
+
         return Task.CompletedTask;
     }
 
