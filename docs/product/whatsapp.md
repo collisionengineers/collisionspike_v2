@@ -228,8 +228,7 @@ and the Automation actor.
   whether its link to a Case asks for its file, whether it carries a small JPEG
   that can be opened, the Cases it stands linked to (with what was filed or
   recorded from it), the links to Cases staff ended, and whether its chat has a
-  confirmed contact and a file
-  setting of its own.
+  confirmed contact and a file setting of its own.
 - A page is at most 100 messages, 50 unless asked; the next page is asked for
   by the last message's time and id. A search reads at most 100 characters.
 - A message's **file** can be opened when Pegasus keeps it and the message is
