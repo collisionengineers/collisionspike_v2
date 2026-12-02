@@ -1058,6 +1058,11 @@ public sealed class WhatsAppPagesWebTests
         Guid videoThumbId;
         Guid albumKeptId;
         Guid albumThumbId;
+        Guid sharedAlbum1Id;
+        Guid sharedAlbum2Id;
+        Guid sharedAlbum3Id;
+        Guid diffAlbum1Id;
+        Guid diffAlbum2Id;
         Guid revokedId;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -1119,6 +1124,30 @@ public sealed class WhatsAppPagesWebTests
                             IsMediaLocallyCached = false,
                             InlineThumbnailBase64 = thumbB64
                         },
+                        EmptyMessage("wa-rf-shared-1", BusinessChatJid, At.AddMinutes(8)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            MimeType = "image/jpeg",
+                            IsMediaLocallyCached = true,
+                            InlineThumbnailBase64 = thumbB64
+                        },
+                        EmptyMessage("wa-rf-shared-2", BusinessChatJid, At.AddMinutes(8).AddSeconds(10)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            MimeType = "image/jpeg",
+                            IsMediaLocallyCached = true,
+                            InlineThumbnailBase64 = thumbB64
+                        },
+                        EmptyMessage("wa-rf-shared-3", BusinessChatJid, At.AddMinutes(8).AddSeconds(20)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            MimeType = "image/jpeg",
+                            IsMediaLocallyCached = true,
+                            InlineThumbnailBase64 = thumbB64
+                        },
                         EmptyMessage("wa-rf-location", BusinessChatJid, At.AddMinutes(10)) with
                         {
                             SenderDisplayName = "Sam",
@@ -1153,6 +1182,22 @@ public sealed class WhatsAppPagesWebTests
                             PollName = "Secret revoked poll",
                             EventName = "Secret revoked event",
                             RevokedAtUtc = At.AddMinutes(14)
+                        },
+                        EmptyMessage("wa-rf-diff-1", BusinessChatJid, At.AddMinutes(15)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            MimeType = "image/jpeg",
+                            IsMediaLocallyCached = true,
+                            InlineThumbnailBase64 = thumbB64
+                        },
+                        EmptyMessage("wa-rf-diff-2", BusinessChatJid, At.AddMinutes(15).AddSeconds(10)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            MimeType = "image/jpeg",
+                            IsMediaLocallyCached = false,
+                            InlineThumbnailBase64 = thumbB64
                         }
                     ],
                     null, null, null),
@@ -1183,6 +1228,26 @@ public sealed class WhatsAppPagesWebTests
                 .Where(m => m.ProviderMessageId == "wa-rf-alb-thumb")
                 .Select(m => m.Id)
                 .SingleAsync();
+            sharedAlbum1Id = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-shared-1")
+                .Select(m => m.Id)
+                .SingleAsync();
+            sharedAlbum2Id = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-shared-2")
+                .Select(m => m.Id)
+                .SingleAsync();
+            sharedAlbum3Id = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-shared-3")
+                .Select(m => m.Id)
+                .SingleAsync();
+            diffAlbum1Id = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-diff-1")
+                .Select(m => m.Id)
+                .SingleAsync();
+            diffAlbum2Id = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-diff-2")
+                .Select(m => m.Id)
+                .SingleAsync();
             revokedId = await context.Set<RetainedWhatsAppMessageEntity>()
                 .Where(m => m.ProviderMessageId == "wa-rf-revoked")
                 .Select(m => m.Id)
@@ -1200,9 +1265,43 @@ public sealed class WhatsAppPagesWebTests
         Assert.Contains(OperatorLabels.WhatsApp.NotCollectedVideo, html, StringComparison.Ordinal);
         Assert.DoesNotContain("data:image/", html, StringComparison.OrdinalIgnoreCase);
 
-        // Album keeps held photo and thumbnail-only photo together in one grid.
-        Assert.Contains($"data-wa-album-ids=\"{albumKeptId:D},{albumThumbId:D}\"", html, StringComparison.Ordinal);
-        Assert.Contains($"/WhatsApp/Media/{albumThumbId:D}?thumbnail=true", html, StringComparison.OrdinalIgnoreCase);
+        // Mixed album (held + unheld) keeps both in one grid, omits a shared state on the foot line,
+        // and places the per-tile state on the unheld tile only.
+        var mixedAlbumHtml = Regex.Match(
+            html,
+            $@"<article id=""wa-msg-{albumKeptId:D}"".*?</article>",
+            RegexOptions.Singleline).Value;
+        Assert.NotEmpty(mixedAlbumHtml);
+        Assert.Contains($"data-wa-album-ids=\"{albumKeptId:D},{albumThumbId:D}\"", mixedAlbumHtml, StringComparison.Ordinal);
+        Assert.Contains($"/WhatsApp/Media/{albumThumbId:D}?thumbnail=true", mixedAlbumHtml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"data-wa-album-meta>{OperatorLabels.WhatsApp.AlbumPhotosCount(2)}</span>", mixedAlbumHtml, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(mixedAlbumHtml, "wa-album-tile-state"));
+        Assert.Contains($"<span class=\"wa-album-tile-state\">{OperatorLabels.WhatsApp.NotOnOfficePc}</span>", mixedAlbumHtml, StringComparison.Ordinal);
+
+        // Album whose parts share one not-held state shows that state once on the foot line and puts no state label on tiles.
+        var sharedAlbumHtml = Regex.Match(
+            html,
+            $@"<article id=""wa-msg-{sharedAlbum1Id:D}"".*?</article>",
+            RegexOptions.Singleline).Value;
+        Assert.NotEmpty(sharedAlbumHtml);
+        Assert.Contains($"data-wa-album-ids=\"{sharedAlbum1Id:D},{sharedAlbum2Id:D},{sharedAlbum3Id:D}\"", sharedAlbumHtml, StringComparison.Ordinal);
+        Assert.Contains(
+            $"data-wa-album-meta>{OperatorLabels.WhatsApp.AlbumPhotosCount(3)} · {OperatorLabels.WhatsApp.NotCollectedNoContact}</span>",
+            sharedAlbumHtml,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("wa-album-tile-state", sharedAlbumHtml, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(sharedAlbumHtml, Regex.Escape(OperatorLabels.WhatsApp.NotCollectedNoContact)));
+
+        // Album whose unheld parts differ keeps per-tile state labels beneath each preview and omits a shared foot state.
+        var diffAlbumHtml = Regex.Match(
+            html,
+            $@"<article id=""wa-msg-{diffAlbum1Id:D}"".*?</article>",
+            RegexOptions.Singleline).Value;
+        Assert.NotEmpty(diffAlbumHtml);
+        Assert.Contains($"data-wa-album-ids=\"{diffAlbum1Id:D},{diffAlbum2Id:D}\"", diffAlbumHtml, StringComparison.Ordinal);
+        Assert.Contains($"data-wa-album-meta>{OperatorLabels.WhatsApp.AlbumPhotosCount(2)}</span>", diffAlbumHtml, StringComparison.Ordinal);
+        Assert.Contains($"<span class=\"wa-album-tile-state\">{OperatorLabels.WhatsApp.NotCollectedNoContact}</span>", diffAlbumHtml, StringComparison.Ordinal);
+        Assert.Contains($"<span class=\"wa-album-tile-state\">{OperatorLabels.WhatsApp.NotOnOfficePc}</span>", diffAlbumHtml, StringComparison.Ordinal);
 
         // Shared location draws text and coordinates with no outbound link.
         Assert.Contains("data-wa-location", html, StringComparison.Ordinal);

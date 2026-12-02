@@ -324,7 +324,9 @@ from the contact of the chats its messages stand linked from.
   account labelled **Collision Engineers** (and colleagues' own numbers
   keeping their name on the outbound side), consecutive images from one sender
   with the same Case links grouped and selected as an album (a part with only
-  an inline thumbnail takes its cell in the grid), quoted replies linking to
+  an inline thumbnail takes its cell in the grid; when every part of an album
+  shares one not-held state it is shown once on the album's foot line, and
+  otherwise each unheld tile carries its state beneath the preview), quoted replies linking to
   in-thread parents, shared locations showing their text and coordinates as
   plain text (no map or outbound link), polls and events showing their name,
   unknown message types carrying a fallback label, kept files in the shared
