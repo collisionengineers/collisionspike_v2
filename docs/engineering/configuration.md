@@ -133,13 +133,9 @@ check unavailable rather than stopping the host. The Worker reads none.
 
 The settings that held these logins before (`Glass:ValuationAccount:*`,
 `Cazana:CompanionAccount:*`, `Brego:ValuationAccount:*`,
-`Experian:HistoryAccount:*` and `Experian:CapAccount:*`, Key Vault
-references in Production) are not required at start-up. The deployment
-still sets them, and at each start a Production Web host, or an offline one
-with `Features:LiveGuideValuation` or `Features:LiveExperian`, reads them,
-with Brego's stored sign-in from `authentication-ring/brego-session.json` in
-Production, to fill a login that is not yet set. It never overwrites a login
-that is set and never stores an unresolved Key Vault reference.
+`Experian:HistoryAccount:*` and `Experian:CapAccount:*`) are removed, and
+nothing reads their Key Vault secrets or Brego's old
+`authentication-ring/brego-session.json`.
 
 ## Glass's valuation
 
@@ -182,10 +178,10 @@ signs in with its own account only; neither reads the other's. Each account
 is an [integration login](#integration-logins): a client id, a client
 secret, a username and a password.
 
-| Purpose | Old settings (read only to fill an unset login) | Old Key Vault secrets | Production user | UAT user (test instance) |
-| --- | --- | --- | --- | --- |
-| Run Experian check (condition records) | `Experian:HistoryAccount:ClientId`, `ClientSecret`, `Username`, `Password` | `experian-history-client-id`, `-client-secret`, `-username`, `-password` | `pattersonaapi` | `pattersonaapiuat` |
-| CAP's Get valuation (CAP valuations) | `Experian:CapAccount:ClientId`, `ClientSecret`, `Username`, `Password` | `experian-cap-client-id`, `-client-secret`, `-username`, `-password` | `merceraapi` | `merceraapiuat` |
+| Purpose | Production user | UAT user (test instance) |
+| --- | --- | --- |
+| Run Experian check (condition records) | `pattersonaapi` | `pattersonaapiuat` |
+| CAP's Get valuation (CAP valuations) | `merceraapi` | `merceraapiuat` |
 
 `Experian:BaseUri` and `Experian:TokenUri`, Experian's API root and OAuth2
 token endpoint, are shared by both accounts: production uses

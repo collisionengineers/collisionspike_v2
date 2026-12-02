@@ -927,7 +927,6 @@ pre-provision gate requires, before it prints the approval request.
 | `GLASS_MARKET_VALUE_ASSESSOR_BASE_URI`, `GLASS_ESTIMATOR_BASE_URI` | Glass's origins. Defaults `https://www.marketvalueassessor.jdpower.com/` and `https://repairestimate.autovistagroup.com/`. |
 | `GLASS_REPAIR_PROFILE_ID` | The numeric repair-estimate profile new estimates start against; `4063` for the current account. No default. |
 | `EXPERIAN_BASE_URI`, `EXPERIAN_TOKEN_URI` | Experian's API root and OAuth2 token endpoint, HTTPS on an `experian.com` host, as Experian supplies them. No default. |
-| `GLASS_VALUATION_*`, `CAZANA_COMPANION_*`, `BREGO_VALUATION_*`, `EXPERIAN_HISTORY_*` and `EXPERIAN_CAP_*` `_SECRET_URI` inputs | Versioned secret URIs of the integration logins' Key Vault copies. No default. |
 | `PEGASUS_PHOTO_LINK_TEXT_FROM` | The SMS-enabled UK mobile number, in E.164, bought by hand on the `pegasus-prod-acs-` Communication Services resource; photo-link texts are sent from it. Empty (the default) leaves texting unavailable. |
 | `ANTHROPIC_API_KEY_SECRET_URI` | Versioned secret URI of the classifier's Anthropic key. The classifier identity reads it, and the Automation client secret, through grants at each secret's scope. No default. |
 
@@ -942,11 +941,9 @@ not read the App Service quota.
 
 The Glass's valuation, Cazana Companion, Brego and two Experian accounts are
 integration logins held in the database, which an Administrator replaces on
-Administration > Integrations; none is a required setting. Their Key Vault
-secrets and the Web App's references to them are still deployed, and the Web's
-start-up imports from them any login not yet set in the database. Each staff
-member's own Glass's account is entered on that staff account's Glass's page,
-held protected per account, never in deployment configuration.
+Administration > Integrations; none is a deployment input or a setting. Each
+staff member's own Glass's account is entered on that staff account's Glass's
+page, held protected per account, never in deployment configuration.
 
 ## Linking the Brego valuation account
 

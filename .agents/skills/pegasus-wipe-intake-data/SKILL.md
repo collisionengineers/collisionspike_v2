@@ -55,8 +55,7 @@ zero, so the next allocation is `QDOSyy001`.
 
 - **`authentication-ring`** — ASP.NET Core Data Protection key ring
   (`keys.xml`, persisted by `PersistKeysToAzureBlobStorage` in
-  `src/Pegasus.Web/Program.cs`, about line 250) and Brego's session
-  (`brego-session.json`). Deleting it would invalidate every live auth cookie
+  `src/Pegasus.Web/Program.cs`, about line 250). Deleting it would invalidate every live auth cookie
   and every stored login it protects. Not test data.
 - **`box-links`** — provisioned but currently unreferenced by any
   application code; not part of the intake artifact path.
