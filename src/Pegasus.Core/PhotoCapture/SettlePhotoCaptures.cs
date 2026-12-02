@@ -59,7 +59,8 @@ public sealed class SettlePhotoCaptures(
     IAddCaseNote addCaseNote,
     AddTriageNote addTriageNote,
     ICaseStaffNotifier notifier,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IIntakeStoreClock storeClock)
 {
     /// <summary>
     /// How long an item with no receipt yet holds its batch open: an upload
@@ -91,7 +92,7 @@ public sealed class SettlePhotoCaptures(
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumItems);
         var now = timeProvider.GetUtcNow();
-        var cutoff = IntakeEscapeWindow.LatestClosedStart(now);
+        var cutoff = await IntakeEscapeWindow.LatestClosedStartAsync(storeClock, cancellationToken);
         var failures = new SettleFailures();
 
         // The bells earlier runs owed and the reaches first, each bounded on

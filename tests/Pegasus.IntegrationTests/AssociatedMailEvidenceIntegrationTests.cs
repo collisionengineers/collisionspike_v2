@@ -649,7 +649,8 @@ public sealed class AssociatedMailEvidenceIntegrationTests
                 services.GetRequiredService<IIntakeArtifactStore>(),
                 services.GetRequiredService<ICaseArtifactCustody>(),
                 new FaultingPromotionStore(new InvalidOperationException("The promotion plan cannot be read."))),
-            services.GetRequiredService<TimeProvider>());
+            services.GetRequiredService<TimeProvider>(),
+            services.GetRequiredService<IIntakeStoreClock>());
         Assert.NotEqual(0, (await exhausting.ExecuteAsync(20)).Exhausted);
         await using (var exhausted = await factory.Database.CreateContextAsync())
         {
