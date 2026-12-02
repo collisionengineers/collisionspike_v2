@@ -130,11 +130,18 @@ public sealed class EfReportRecipientSuggestionQueries(
             .Where(field => workIds.Contains(field.WorkId)
                 && (field.FieldName == CaseDataFieldNames.ClaimSourceId
                     || field.FieldName == CaseDataFieldNames.RepairerId
-                    || field.FieldName == CaseDataFieldNames.VehicleRegistration))
+                    || field.FieldName == CaseDataFieldNames.VehicleRegistration
+                    || field.FieldName == CaseDataFieldNames.InHire))
             .ToArrayAsync(cancellationToken);
         var claimSourceId = ContactId(CaseDataFieldValues.Accepted(fields, CaseDataFieldNames.ClaimSourceId));
         var repairerId = ContactId(CaseDataFieldValues.Accepted(fields, CaseDataFieldNames.RepairerId));
         var registration = CaseDataFieldValues.Accepted(fields, CaseDataFieldNames.VehicleRegistration);
+        var inHire = CaseDataFieldValues.Accepted(fields, CaseDataFieldNames.InHire) switch
+        {
+            "true" => true,
+            "false" => false,
+            _ => (bool?)null
+        };
         var outcome = await context.CaseAssessmentFields.AsNoTracking()
             .Where(field => workIds.Contains(field.WorkId) && field.FieldPath == AssessmentVocabulary.Outcome)
             .Select(field => field.Value)
@@ -194,7 +201,8 @@ public sealed class EfReportRecipientSuggestionQueries(
             ContactNames = names,
             FiledEstimates = await EfFiledEstimateAttachmentQueries.ReadAsync(context, caseId, cancellationToken),
             OfferableFiles = offerable,
-            PreviousJob = previousJob
+            PreviousJob = previousJob,
+            InHire = inHire
         };
     }
 

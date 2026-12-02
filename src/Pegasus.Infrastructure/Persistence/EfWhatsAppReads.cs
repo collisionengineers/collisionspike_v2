@@ -123,17 +123,17 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
 
         if (filter.Registration is { } registration)
         {
-            // The registration is read without its spaces and hyphens, in capitals,
-            // against what the message's text named and what it quoted.
+            // The registration is read without its spaces and hyphens,
+            // against what the message's text named and what it quoted; the column's collation ignores case.
             var plate = registration.Replace(" ", string.Empty, StringComparison.Ordinal)
                 .Replace("-", string.Empty, StringComparison.Ordinal)
                 .ToUpperInvariant();
             messages = messages.Where(message =>
                 plate != ""
                 && ((message.FreshRegistrationsJson != null
-                        && message.FreshRegistrationsJson.Replace(" ", "").Replace("-", "").ToUpper().Contains(plate))
+                        && message.FreshRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(plate))
                     || (message.QuotedRegistrationsJson != null
-                        && message.QuotedRegistrationsJson.Replace(" ", "").Replace("-", "").ToUpper().Contains(plate))));
+                        && message.QuotedRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(plate))));
         }
 
         if (filter.NotOnCaseId is { } notOnCase)

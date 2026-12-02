@@ -4220,6 +4220,20 @@
             var spec = host ? host.querySelector('input[name="estimateId"]') : null;
             var was = form.querySelector('input[name="estimateId"]');
             if (!grid || !spec || (was.value && spec.value && was.value !== spec.value)) { return; }
+            // A removal the Case refused leaves its line in the Case, and the
+            // catch up that followed drew it again: a row whose id the grid
+            // already holds is there once, so Undo puts nothing back for it.
+            // A removal that saved wrote every line afresh, so no id of the
+            // rows taken out is on the page.
+            var present = {};
+            grid.querySelectorAll('tr[data-estimate-line] input[name="lineId"]').forEach(function (identity) {
+                if (identity.value) { present[identity.value] = true; }
+            });
+            rows = rows.filter(function (row) {
+                var identity = row.querySelector('input[name="lineId"]');
+                return !(identity && identity.value && present[identity.value]);
+            });
+            if (!rows.length) { return; }
             if (grid !== body || since !== lineIdentities) {
                 rows.forEach(function (row) {
                     var identity = row.querySelector('input[name="lineId"]');
