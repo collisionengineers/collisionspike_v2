@@ -114,6 +114,9 @@ public sealed class TpInstructionExtractionPolicyTests
     [Fact]
     public void TheArrangeAnInspectionSentenceClassifiesANewInspectionInstruction()
     {
+        // Taylor Price head every instruction "Re:<file number>/<client>",
+        // meaning "regarding"; the message carries no In-Reply-To or References,
+        // so the subject does not stop it.
         var read = Read(SampleLetter());
         var (selection, _) = SelectAndExtract(read);
 
@@ -121,31 +124,6 @@ public sealed class TpInstructionExtractionPolicyTests
 
         Assert.Equal(MailClassificationOutcome.Classified, classification.Outcome);
         Assert.Equal(MailCategory.NewInstruction, classification.Category);
-        Assert.Equal(CaseType.Inspection, classification.CaseType);
-    }
-
-    [Fact]
-    public void AReSubjectOnAFreshInstructionDoesNotStopIt()
-    {
-        // Taylor Price head every instruction "Re:<file number>/<client>",
-        // meaning "regarding"; the message carries no In-Reply-To or References.
-        const string subject = "Re:100001.001/Example Motors Limited";
-        var read = Read(SampleLetter()) with
-        {
-            TransportEvidence =
-            [
-                new(IntakeEvidenceSource.Sender, "handler@taylorprice.co.uk"),
-                new(IntakeEvidenceSource.Subject, subject)
-            ],
-            RootEmail = new IntakeEmailSummary(
-                "handler@taylorprice.co.uk", null, [], [], [], subject,
-                "Please see attached", [], null, null, NoEarlierMessage)
-        };
-        var (selection, _) = SelectAndExtract(read);
-
-        var classification = new PrincipalMailClassificationPolicy("TP").Classify(read, selection.InstructionContent);
-
-        Assert.Equal(MailClassificationOutcome.Classified, classification.Outcome);
         Assert.Equal(CaseType.Inspection, classification.CaseType);
     }
 
@@ -196,6 +174,7 @@ public sealed class TpInstructionExtractionPolicyTests
         return string.Join('\n', lines);
     }
 
+    // The mail carries no In-Reply-To or References, so its "Re:" subject is a heading.
     private static IntakeSourceReadResult Read(string letter) => new(
         IntakeSourceReadStatus.Readable,
         [
@@ -207,7 +186,12 @@ public sealed class TpInstructionExtractionPolicyTests
             new(IntakeEvidenceSource.Subject, "Re:100001.001/Example Motors Limited")
         ],
         [],
-        RequiresOcr: false);
+        RequiresOcr: false)
+    {
+        RootEmail = new IntakeEmailSummary(
+            "handler@taylorprice.co.uk", null, [], [], [], "Re:100001.001/Example Motors Limited",
+            "Please see attached", [], null, null, NoEarlierMessage)
+    };
 
     private static InstructionPolicySelection SelectPolicy(IntakeSourceReadResult read)
     {
