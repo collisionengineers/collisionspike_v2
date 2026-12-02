@@ -30,8 +30,9 @@ Case.
   and names they stand for.
 - **Messages**, with their text or caption, sender, time, type, delivery
   state, quoted reply, reactions, edits and revocations, the registrations
-  the reader found in them, a shared location's words and coordinates, a
-  poll's or an event's name, the small JPEG of up to 16 KiB WhatsApp keeps in
+  the reader found in them, a shared location's words (to 500 characters) and
+  coordinates, a poll's or an event's name (to 300 characters), the small JPEG
+  of up to 16 KiB WhatsApp keeps in
   an image or video message, and per-recipient receipts for group messages,
   with the recipient's name.
   Each message has one provider id, so a batch sent twice stores once.
@@ -145,7 +146,7 @@ past retention with it and the system never links it again.
 
 - **The system** links a message that has no Case link in any state, is
   not revoked and is undecided (not marked, below), every minute: first up to
-  50 newest messages retained since shortly before the last run (or the newest
+  50 newest messages retained since three minutes before the last run (or the newest
   50 retained overall on the first run after a restart), so up to 50 new
   messages a minute are tried within a minute of arriving, and then up to 50
   oldest-first messages resuming where the last pass stopped, so larger batches
@@ -209,7 +210,7 @@ and the Automation actor.
   an audit category; and searched by chat name, by the words of a message, a
   caption or a file name, by a registration recorded on a message (read without
   spaces or hyphens), by the name of a suggested or confirmed contact, or, with
-  a text of digits, by a phone number of the chat or of a group member (a
+  a text of digits, by any part of a phone number of the chat or of a group member (a
   leading `00`, `0` or `44` is ignored). It also says how many chats match in all. Unless an
   audit category is asked for, chats the audit called Private or CE internal
   are left out and chats with no category are kept; asking for a category
@@ -311,7 +312,9 @@ from the contact of the chats its messages stand linked from.
   content width without the Administration side navigation so the two-pane
   workbench fits at 1366 px). The left pane offers scope tabs (**All chats**,
   **Needs Case**, **Unread**, **Groups**, **Direct**), search, and two filters
-  (**Contact** and **Category** with one *Business* entry) over a compact chat
+  (**Contact** and **Category** with one *Business* entry, which lists the
+  chats the audit called Business together with those it gave no category)
+  over a compact chat
   list; an empty deployment shows *No chats yet.* The thread pane shows the
   chat's confirmed contact (linked to its contact page for Administrators,
   without the relationship note), its group description when present, a
@@ -320,7 +323,8 @@ from the contact of the chats its messages stand linked from.
   **Add contact link** / **Link to contact**), suggested-contact decisions
   (**Confirm** omitted where that role is already linked, **Dismiss**), and
   per-chat **File collection** override (*Follow setting*, *On*, or *Off*).
-  Messages group by day and sender run with Collision Engineers' office
+  Messages group by day and sender run (one sender's messages no more than
+  ten minutes apart) with Collision Engineers' office
   account labelled **Collision Engineers** (and colleagues' own numbers
   keeping their name on the outbound side), consecutive images from one sender
   with the same Case links grouped and selected as an album (a part with only

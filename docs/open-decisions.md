@@ -169,14 +169,15 @@ once its answer is written into the doc that owns it.
     linked message counts, whoever linked it; two contacts of one type leave
     the party empty; empty means no record, no name and not cleared by
     staff; the source reads "WhatsApp chat contact".
-  - The reads: that a message standing linked to a Case sends its own file
-    from any chat, whoever made the link; that only an Administrator sets a
-    chat's file collection; what Needs Case, Unread (a chat marked unread
-    on WhatsApp counts) and the contact filter count; that the chat search
-    matches any part of a phone number, a registration, and the name of a
-    suggested or confirmed contact; and that a deleted message's file can
-    no longer be opened.
-  - Case linking tries a newly kept message within a minute, before the
+  - The reads: that a message standing linked to a Case asks for its own
+    file from any chat, whoever made the link; that only an Administrator
+    sets a chat's file collection; what Needs Case, Unread (a chat marked
+    unread on WhatsApp counts) and the contact filter count; that the chat
+    search also matches a registration recorded on a message, the name of
+    a suggested or confirmed contact and, with a text of digits, any part
+    of a phone number; and that a revoked message's file, or the small
+    JPEG it carries, can no longer be opened.
+  - Case linking tries up to 50 newly kept messages a minute before the
     older ones, looking three minutes back from its last run.
   - Where WhatsApp is reached: Administrators from Administration ›
     Integrations; other staff only from a Case's Open in WhatsApp link.
@@ -187,15 +188,15 @@ once its answer is written into the doc that owns it.
   - A contact's own page: Link a chat offers at most 15 chats and leaves
     out those the audit called Private or CE internal; an inactive contact
     is offered neither Confirm nor Link a chat.
-  - The thread: one sender's messages within ten minutes on a day share
-    one heading; the office's own WhatsApp account reads "Collision
-    Engineers" and a colleague writing from their own number keeps their
-    name; a message of a type Pegasus does not show reads "System notice",
-    "Poll", "Sticker" or "Unsupported message".
-  - What is kept from the office PC beyond the text: a message's inline
-    picture only as a JPEG of at most 16 KiB (the largest seen is under
-    7 KiB), a place's words to 500 characters and its coordinates only as
-    a pair on the globe, a poll's and an event's name to 300 characters.
+  - The thread: one sender's messages no more than ten minutes apart on a
+    day share one heading; the office's own WhatsApp account reads
+    "Collision Engineers" and a colleague writing from their own number
+    keeps their name; a message of a type Pegasus does not show carries a
+    fallback label.
+  - What is kept from the office PC beyond the text: a message's small
+    JPEG of at most 16 KiB, a place's words to 500 characters and its
+    coordinates only as a pair on the globe, a poll's and an event's name
+    to 300 characters.
   - Marking a message as needing no Case or as a job from before Pegasus,
     and that marking does not change how long it is kept.
   - The Automation's WhatsApp scope: its consent sentence, and that linking,
