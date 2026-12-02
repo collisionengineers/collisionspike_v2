@@ -6,7 +6,7 @@ using Pegasus.Core.Operations;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The Work Centre's activity figures (FRD-15, operator 5 October 2026), read
+/// The Work Centre's activity figures, read
 /// straight from the records that hold each fact. Each figure is one
 /// conditional aggregate in SQL on its own context, and the four run
 /// concurrently.
@@ -54,7 +54,7 @@ internal sealed class EfWorkCentreActivityQueries(IDbContextFactory<PegasusDbCon
             .Select(group => group.Min(item => item.OccurredAtUtc));
     }
 
-    // Reports sent counts reports, each once, on its first send (R673): an
+    // Reports sent counts reports, each once, on its first send: an
     // Inspection + Audit Case's two reports count two, even when one e-mail
     // carried both, and a re-send is not another report. Only this week's
     // sends are read; a report with an earlier send was first sent before the

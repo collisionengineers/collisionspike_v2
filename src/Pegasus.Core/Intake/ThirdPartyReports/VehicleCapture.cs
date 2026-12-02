@@ -4,7 +4,7 @@ using Pegasus.Core.Documents;
 namespace Pegasus.Core.Intake.ThirdPartyReports;
 
 /// <summary>
-/// Where a capture PDF's photographs may be (FRD-02 EXT-17): the JPEGs
+/// Where a capture PDF's photographs may be: the JPEGs
 /// printed on its "Submitted Vehicle Images" page, and nothing else in the
 /// document. The photograph rule (<see cref="InstructionEvidenceImages"/>)
 /// still applies to them, which leaves out the small icon every page repeats.

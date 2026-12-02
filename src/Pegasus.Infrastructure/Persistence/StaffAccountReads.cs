@@ -5,7 +5,8 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The staff cookie check's account read, the staff display names, the eligible
+/// The account read the staff cookie check and the Pegasus Desktop token check
+/// share (the Web's <c>StaffAccountReader</c>), the staff display names, the eligible
 /// sign-off Engineer list and each sign-off Engineer's signature, each kept in
 /// <see cref="IMemoryCache"/> through <see cref="EvictableCacheEntry"/> for
 /// <see cref="StaffSessionPolicy.AccountReadLifetime"/>. Every account writer in
@@ -13,7 +14,7 @@ namespace Pegasus.Infrastructure.Persistence;
 /// list (one settings save can change two accounts: the new default and the
 /// previous one), so a change made in Pegasus is seen on the next request; a
 /// change made outside it (direct SQL, the intake wipe) is seen once the read
-/// expires. The Web runs as one instance (ADR-0058), which is what makes
+/// expires. The Web runs as one instance, which is what makes
 /// in-process eviction exact. An id with no account, and an account with no
 /// eligible signature, is never kept. The reads a store makes inside its own
 /// transaction (<c>EfStaffAccountQueries</c>'s static methods) never come here.
@@ -168,5 +169,13 @@ public sealed class StaffAccountReads(IMemoryCache cache)
     }
 }
 
-/// <summary>The account fields the staff cookie check needs.</summary>
-public sealed record StaffAccountRead(string? SecurityStamp, bool IsEnabled, bool MustChangePassword);
+/// <summary>
+/// The account fields the staff cookie check and the Pegasus Desktop token
+/// check need. <paramref name="Role"/> is null for an account that
+/// does not hold exactly one staff role, which is no member of staff.
+/// </summary>
+public sealed record StaffAccountRead(
+    string? SecurityStamp,
+    bool IsEnabled,
+    bool MustChangePassword,
+    StaffRole? Role);

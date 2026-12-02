@@ -149,13 +149,13 @@ public sealed partial class AssessmentReportDraftWebTests
 
         var html = await GetHtmlAsync(client, $"/Cases/{caseId:D}?section=report");
         Assert.Contains(AssessmentReportProjection.RepairCostRequirement, html, StringComparison.Ordinal);
-        // FRD-13: the readiness list links the blocker to the section that clears it.
+        // The readiness list links the blocker to the section that clears it.
         AssertBlockerLinks(
             BlockerRow(BlockerList(WebUtility.HtmlDecode(html)), AssessmentReportProjection.RepairCostRequirement),
             caseId,
             "estimate",
             AssessmentReportProjection.RepairCostRequirement);
-        // FRD-11: the control stays, disabled with its condition — no
+        // The control stays, disabled with its condition — no
         // submittable Generate form and no Preview link are offered.
         Assert.DoesNotContain("data-generate-report", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Preview report draft", html, StringComparison.Ordinal);
@@ -235,7 +235,7 @@ public sealed partial class AssessmentReportDraftWebTests
     }
 
     /// <summary>
-    /// FRD-13 (issue #834): every report blocker is a row that names what is
+    /// docs/product/reports-and-sending.md (issue #834): every report blocker is a row that names what is
     /// missing and links to the Case section that clears it. With Engineer
     /// the rows are the Next action itself (issue 899): no one-line summary
     /// beside them, and no second list in the Report section.
@@ -379,8 +379,7 @@ public sealed partial class AssessmentReportDraftWebTests
 
     /// <summary>
     /// The Damage markers step offers View images beside the Damage control
-    /// once an image can be read: the images window Pop out opens (operator,
-    /// 8 November 2026; R757). Absent, never disabled, before.
+    /// once an image can be read: the images window Pop out opens. Absent, never disabled, before.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -981,7 +980,8 @@ public sealed partial class AssessmentReportDraftWebTests
         Task<CaseNotesSection?> IGetCaseNotesSection.ExecuteAsync(
             GetCaseSectionQuery query,
             CancellationToken cancellationToken) =>
-            Task.FromResult<CaseNotesSection?>(Frame(query.CaseId) is { } frame ? new(frame, []) : null);
+            Task.FromResult<CaseNotesSection?>(
+                Frame(query.CaseId) is { } frame ? new(frame, CaseTimelinePage.Empty, CaseTimelinePage.Empty) : null);
 
         Task<CaseFilesSection?> IGetCaseFilesSection.ExecuteAsync(
             GetCaseSectionQuery query,

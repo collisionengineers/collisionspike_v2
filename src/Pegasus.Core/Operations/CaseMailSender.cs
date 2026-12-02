@@ -39,11 +39,11 @@ public interface ICaseInstructionEmailQueries
 /// <summary>
 /// Which mailbox a reply to one retained message leaves from: any send-ready
 /// mailbox staff choose, starting on a default ("The SOP/autopopulate should
-/// be changeable not enforced", operator, 4 November 2026; R655). The default
+/// be changeable not enforced", the operator). The default
 /// is the mailbox the message arrived in (operator, 12 October 2026). A
 /// Collision Engineers staff forward held in instructions@ defaults to the
-/// mailbox that forwarded it ("Pretend instructions IS desk", R651; "Only
-/// instructions@", R652); a staff forward held in any other mailbox defaults
+/// mailbox that forwarded it ("Pretend instructions IS desk"; "Only
+/// instructions@"); a staff forward held in any other mailbox defaults
 /// as any message does. With no default that can send, the Principal's Send
 /// from is the default (<see cref="OrSendFromAsync"/>). A reply that leaves
 /// another mailbox than the one holding the message goes as a new message,
@@ -109,7 +109,7 @@ public sealed record StaffMailAnswer(ApprovedMailbox? Default, IReadOnlyList<App
     /// and for the Automation Actor's <c>pegasus_mail_send</c> alike: the
     /// send-ready mailbox that holds it, which Forward sends as, and the
     /// answer Reply and Reply all leave from: any send-ready mailbox,
-    /// starting on the default (R655).
+    /// starting on the default.
     /// </summary>
     public static async Task<(ApprovedMailbox? Holding, StaffMailAnswer Reply)> ForMessageAsync(
         RetainedMailDetail detail,
@@ -144,7 +144,7 @@ public sealed record StaffMailAnswer(ApprovedMailbox? Default, IReadOnlyList<App
     /// The original sender a message is answered to as though it had arrived
     /// directly: a Collision Engineers staff forward's
     /// (<see cref="PrincipalMailRoutePolicy.StaffForwardOriginalSender"/>)
-    /// while instructions@ holds it (R651, R652). Null for every other
+    /// while instructions@ holds it. Null for every other
     /// message, a staff forward held in another mailbox included, which is
     /// answered as itself.
     /// </summary>
@@ -173,7 +173,7 @@ public sealed record CaseMailSender(ApprovedMailbox Mailbox, CaseInstructionEmai
 
 /// <summary>
 /// The one rule for where a Case's report and chaser leave from: any
-/// send-ready Outgoing mailbox staff choose (R655), starting on the default
+/// send-ready Outgoing mailbox staff choose, starting on the default
 /// answer to the Case's instruction email (<see cref="StaffMailAnswer"/>);
 /// with none that can send, on the Principal's Send from. Whichever mailbox
 /// sends, a Case with an instruction email answers it.
@@ -246,6 +246,20 @@ public sealed record CaseMailSenderOptions(
 
     /// <summary>The subject an answer to the instruction email carries; null for a new message.</summary>
     public string? ReplySubject => ReplyTo?.ReplySubject;
+}
+
+/// <summary>
+/// The subject a new message about a Case opens with where no other is ruled:
+/// the registration and the claimant, the two facts the other party knows the
+/// matter by, joined with an en dash. An absent part is left out, and both
+/// absent gives an empty subject for staff to write.
+/// </summary>
+public static class CaseMailSubject
+{
+    public static string RegistrationAndClaimant(string? registration, string? claimant) =>
+        string.Join(" – ", new[] { registration, claimant }
+            .Where(part => !string.IsNullOrWhiteSpace(part))
+            .Select(part => part!.Trim()));
 }
 
 /// <summary>

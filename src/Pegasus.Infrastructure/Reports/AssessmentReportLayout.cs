@@ -24,7 +24,7 @@ internal sealed record PreparedReportImages(
 internal sealed record PreparedReportPhoto(byte[] Content, bool FullPage);
 
 /// <summary>
-/// The one assessment-report layout (FRD-11, ADR-0050): the report, the image
+/// The one assessment-report layout: the report, the image
 /// pack and the fee note composed as QuestPDF pages from an accepted
 /// <see cref="AssessmentReportSnapshot"/>, to the template's measurements
 /// (<c>reference/rendererref1</c>). Composition is pure and decides geometry
@@ -52,7 +52,7 @@ internal static class AssessmentReportLayout
         if (kind == CaseReportArtifactKind.PrincipalInvoice)
         {
             // The Principal's own invoice is its draft's page, not this
-            // template's (R1147): it shares the snapshot and nothing else.
+            // template's: it shares the snapshot and nothing else.
             return UlaInvoiceLayout.Compose(snapshot, pageCount);
         }
         if (kind is not (CaseReportArtifactKind.AssessmentReport
@@ -213,7 +213,7 @@ internal static class AssessmentReportLayout
         }
 
         // The image pages. The Overview page 1 leads with prints again first
-        // here, before the Close-up and the supporting images (R660).
+        // here, before the Close-up and the supporting images.
         if (images.Photos.Count > 0)
         {
             column.Item().PageBreak();
@@ -222,7 +222,7 @@ internal static class AssessmentReportLayout
         }
 
         // The last page: the statement of truth under its heading, or with
-        // the statement off (R609) the remaining paragraphs alone at the
+        // the statement off the remaining paragraphs alone at the
         // page's top, then the sign-off.
         column.Item().PageBreak();
         var statement = StatementOfTruthParagraphs(snapshot);

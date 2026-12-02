@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// R716 (operator, 5 November 2026): a click on a backdrop closes the dialog,
+/// A click on a backdrop closes the dialog,
 /// the Evidence viewer or the Case viewer only when the press also began on the
 /// backdrop. A text selection dragged out of the dialog and released on the
 /// backdrop fires its click there, and closes nothing.
@@ -36,7 +36,7 @@ public sealed partial class BackdropClickScriptContractTests
     private static string Script(string name) => File.ReadAllText(Path.Combine(
         RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", name));
 
-    /// <summary>A click handler that closes on its target alone, the shape R716 retired.</summary>
+    /// <summary>A click handler that closes on its target alone, the retired shape.</summary>
     [GeneratedRegex(@"event\.target === \w+\)\s*\{\s*(if \(cancel\(\)\)|close\(\);)")]
     private static partial Regex BareBackdropClose();
 }

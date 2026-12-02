@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using Pegasus.Core.Address;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
@@ -9,6 +10,12 @@ namespace Pegasus.Infrastructure.Persistence;
 
 internal static class CaseDataSnapshotFactory
 {
+    /// <summary>
+    /// The source label of a contact the instruction's text named: it
+    /// came from the instruction as a whole, not from one of its lines.
+    /// </summary>
+    private const string InstructionTextSourceLabel = "instruction text";
+
     public static CaseDataSnapshotEntity CreateManual(
         CaseEntity caseEntity,
         CaseCompletenessEvaluation completenessEvaluation,
@@ -27,14 +34,42 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// The Claim Source the received item establishes for its Case
-    /// (<see cref="EstablishedIntakeClaimSource"/>; R1014, R1017). The active
-    /// Claim Sources are read only for an item that names one or came through
-    /// an intermediary.
+    /// The text a received item's instruction gives, in one statement: the
+    /// e-mail's subject, as its reader recorded it, then the message body and
+    /// each attachment's text, as the search projection holds them. Null when
+    /// the item holds none, as an upload, a Principal API instruction or an
+    /// image does not.
     /// </summary>
+    public static async Task<string?> ReadInstructionTextAsync(
+        PegasusDbContext context,
+        IntakeReceiptEntity receipt,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(receipt);
+        var documents = await context.IntakeSearchDocuments.AsNoTracking()
+            .Where(item => item.IntakeReceiptId == receipt.Id && item.Text != null)
+            .OrderBy(item => item.Ordinal)
+            .Select(item => item.Text!)
+            .ToListAsync(cancellationToken);
+        string?[] parts = [EfIntakeReceiptStore.ReadSubject(receipt.EvidenceJson), .. documents];
+        var text = string.Join('\n', parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+        return text.Length == 0 ? null : text;
+    }
+
+    /// <summary>
+    /// The Claim Source the received item establishes for its Case.
+    /// (<see cref="EstablishedIntakeClaimSource"/>). The
+    /// active Claim Sources are read only for an item that names one, came
+    /// through an intermediary or has instruction text.
+    /// </summary>
+    /// <param name="casePrincipalCode">The Principal the Case is made for.</param>
+    /// <param name="instructionText">The text <see cref="ReadInstructionTextAsync"/> read.</param>
     public static async Task<EstablishedClaimSource?> EstablishClaimSourceAsync(
         PegasusDbContext context,
         IntakeReceiptEntity receipt,
+        string casePrincipalCode,
+        string? instructionText,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -53,7 +88,7 @@ internal static class CaseDataSnapshotFactory
                 StringComparison.Ordinal)
                 ? route.PrincipalCode
                 : null;
-        if (!EstablishedIntakeClaimSource.HasEvidence(fields, intermediaryPrincipalCode))
+        if (!EstablishedIntakeClaimSource.HasEvidence(fields, intermediaryPrincipalCode, instructionText))
         {
             return null;
         }
@@ -66,17 +101,24 @@ internal static class CaseDataSnapshotFactory
             fields,
             intermediaryPrincipalCode,
             route?.EffectiveSenderAddress,
-            claimSources);
+            claimSources,
+            casePrincipalCode,
+            instructionText);
     }
 
     /// <summary>
-    /// The Repairer the received item establishes for its Case
-    /// (<see cref="EstablishedIntakeRepairer"/>; R1027). The active Repairers
-    /// are read only for an item whose instruction names one.
+    /// The Repairer the received item establishes for its Case.
+    /// (<see cref="EstablishedIntakeRepairer"/>). The active
+    /// Repairers are read only for an item whose instruction names one or has
+    /// instruction text.
     /// </summary>
+    /// <param name="casePrincipalCode">The Principal the Case is made for.</param>
+    /// <param name="instructionText">The text <see cref="ReadInstructionTextAsync"/> read.</param>
     public static async Task<EstablishedRepairer?> EstablishRepairerAsync(
         PegasusDbContext context,
         IntakeReceiptEntity receipt,
+        string casePrincipalCode,
+        string? instructionText,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -86,7 +128,7 @@ internal static class CaseDataSnapshotFactory
         InstructionReviewField[] fields = receipt.InstructionDraft is null
             ? []
             : EfIntakeReceiptStore.DeserializeFields(receipt.FieldsJson);
-        if (EstablishedIntakeRepairer.NamedIn(fields) is null)
+        if (EstablishedIntakeRepairer.NamedIn(fields) is null && string.IsNullOrWhiteSpace(instructionText))
         {
             return null;
         }
@@ -95,7 +137,7 @@ internal static class CaseDataSnapshotFactory
             context,
             ContactRole.Repairer,
             cancellationToken);
-        return EstablishedIntakeRepairer.For(fields, repairers);
+        return EstablishedIntakeRepairer.For(fields, repairers, casePrincipalCode, instructionText);
     }
 
     public static CaseDataSnapshotEntity Create(
@@ -164,8 +206,8 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// An image-based Principal's inspection mode, applied to a new Case
-    /// (ADR-0018): the exact Image Based Assessment address and mode, with the
+    /// An image-based Principal's inspection mode, applied to a new Case:
+    /// the exact Image Based Assessment address and mode, with the
     /// Principal setting's provenance. A receipt-backed Case names its receipt
     /// as the source; a Case created directly names the actor who created it.
     /// </summary>
@@ -297,7 +339,7 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// The Principal a staff member or the Automation Actor (ADR-0064)
+    /// The Principal a staff member or the Automation Actor
     /// allocated the case to, where neither an accepted mail route nor a
     /// credential binding supplied one. A manual
     /// upload is the ordinary case: the uniquely selected document profile only
@@ -423,7 +465,7 @@ internal static class CaseDataSnapshotFactory
         // carries it, so the review field itself is the source — the same
         // route the vehicle description takes above. Unambiguous extracted
         // text becomes the Case's working repairer facts; AddRepairer links
-        // it to the Contacts directory Repairer of that name (R1027).
+        // it to the Contacts directory Repairer of that name.
         AddExtractedRepairerFact(snapshot, receipt, fields, CaseDataFieldNames.RepairerName);
         AddExtractedRepairerFact(snapshot, receipt, fields, CaseDataFieldNames.RepairerAddress);
 
@@ -447,8 +489,8 @@ internal static class CaseDataSnapshotFactory
     /// The Claim Source the received item established, copied onto the new
     /// Case as a staff choice on the Case is: the directory record's identity,
     /// version, name and contact, as confirmed rows a later edit replaces or
-    /// clears. Its provenance is the instruction that named it or the mail
-    /// route that proved its sender (R1014, R1017).
+    /// clears. Its provenance is the instruction that named it, the mail
+    /// route that proved its sender, or the instruction text that named it.
     /// </summary>
     private static void AddClaimSource(
         CaseDataSnapshotEntity snapshot,
@@ -479,6 +521,13 @@ internal static class CaseDataSnapshotFactory
                 : $"{candidate.Source}:{candidate.SourceLabel}";
             evidencePolicyKey = receipt.ExtractionPolicyKey;
             evidencePolicyVersion = receipt.ExtractionPolicyVersion;
+        }
+        else if (established.Origin == IntakeClaimSourceOrigin.InstructionText)
+        {
+            sourceKind = CaseDataCodes.IntakeEvidence;
+            sourceLabel = InstructionTextSourceLabel;
+            evidencePolicyKey = NamedInText.PolicyKey;
+            evidencePolicyVersion = NamedInText.PolicyVersion;
         }
         else
         {
@@ -535,7 +584,8 @@ internal static class CaseDataSnapshotFactory
     /// staff choice on the Case is: the directory record's identity, version
     /// and name, as confirmed rows a later edit replaces or clears. The
     /// address stays the one the instruction gave. Its provenance is the
-    /// instruction line that named it (R1027).
+    /// instruction line that named it, or the instruction text that
+    /// named it.
     /// </summary>
     private static void AddRepairer(
         CaseDataSnapshotEntity snapshot,
@@ -544,26 +594,45 @@ internal static class CaseDataSnapshotFactory
         EstablishedRepairer? established,
         DateTimeOffset acceptedAtUtc)
     {
-        // A fill is an addition to the Case, never a condition of it: evidence
-        // with no policy identity fills nothing rather than refusing the Case.
-        if (established is null
-            || string.IsNullOrWhiteSpace(receipt.ExtractionPolicyKey)
-            || receipt.ExtractionPolicyVersion is not >= 1)
+        if (established is null)
         {
             return;
         }
 
-        string policyKey = receipt.ExtractionPolicyKey;
-        int policyVersion = receipt.ExtractionPolicyVersion.Value;
-        var named = established.Field.SuggestedValue;
-        var candidates = established.Field.Candidates;
-        var candidate = candidates.FirstOrDefault(item =>
-                string.Equals(item.Value, named, StringComparison.OrdinalIgnoreCase))
-            ?? (candidates.Count > 0 ? candidates[0] : null);
-        var sourceLabel = candidate is null
-            ? "instruction repairer"
-            : $"{candidate.Source}:{candidate.SourceLabel}";
-        var sourceKind = candidate is null ? CaseDataCodes.IntakeEvidence : SourceKindOf(candidate.Source);
+        string? evidencePolicyKey;
+        int? evidencePolicyVersion;
+        string sourceKind;
+        string sourceLabel;
+        if (established.Field is { } field)
+        {
+            var named = field.SuggestedValue;
+            var candidates = field.Candidates;
+            var candidate = candidates.FirstOrDefault(item =>
+                    string.Equals(item.Value, named, StringComparison.OrdinalIgnoreCase))
+                ?? (candidates.Count > 0 ? candidates[0] : null);
+            sourceLabel = candidate is null
+                ? "instruction repairer"
+                : $"{candidate.Source}:{candidate.SourceLabel}";
+            sourceKind = candidate is null ? CaseDataCodes.IntakeEvidence : SourceKindOf(candidate.Source);
+            evidencePolicyKey = receipt.ExtractionPolicyKey;
+            evidencePolicyVersion = receipt.ExtractionPolicyVersion;
+        }
+        else
+        {
+            sourceKind = CaseDataCodes.IntakeEvidence;
+            sourceLabel = InstructionTextSourceLabel;
+            evidencePolicyKey = NamedInText.PolicyKey;
+            evidencePolicyVersion = NamedInText.PolicyVersion;
+        }
+        // A fill is an addition to the Case, never a condition of it: evidence
+        // with no policy identity fills nothing rather than refusing the Case.
+        if (string.IsNullOrWhiteSpace(evidencePolicyKey) || evidencePolicyVersion is not >= 1)
+        {
+            return;
+        }
+
+        string policyKey = evidencePolicyKey;
+        int policyVersion = evidencePolicyVersion.Value;
         var contact = established.Repairer;
         void Confirm(string fieldName, string valueType, string value) =>
             UpsertConfirmed(
@@ -628,7 +697,7 @@ internal static class CaseDataSnapshotFactory
         // accepted suggestion is the extraction the acceptance confirmed, and
         // both a correction and a supplied address are keyed values, as any
         // Case-data edit is. The label names who keyed it: a member of staff
-        // or the Automation actor (ADR-0064), never staff for the Actor.
+        // or the Automation actor, never staff for the Actor.
         var sourceKind = resolution.State == InspectionAddressResolutionState.Accepted
             ? CaseDataCodes.CaseAcceptance
             : CaseDataCodes.StaffCorrection;
@@ -796,7 +865,7 @@ internal static class CaseDataSnapshotFactory
     private static string SourceKindOf(IntakeEvidenceSource source) => source switch
     {
         IntakeEvidenceSource.StaffCorrection => CaseDataCodes.StaffCorrection,
-        // FRD-23 names the Principal API as a provenance in its own
+        // The Principal API is a provenance in its own
         // right. A value the instructing Principal stated is neither
         // something a document said nor something a person here keyed.
         IntakeEvidenceSource.PrincipalDeclaration => CaseDataCodes.PrincipalApi,

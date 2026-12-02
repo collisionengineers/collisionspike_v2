@@ -63,7 +63,7 @@ public sealed class ReportWordingTests
     /// <summary>
     /// The unroadworthy note joins the mileage sentence as a second paragraph
     /// of the one block, and nothing else composes into it: the Engineer's own
-    /// comments are the block's wording (R922).
+    /// comments are the block's wording.
     /// </summary>
     [Fact]
     public void TheCommentsBlockComposesTheMileageAndTheUnroadworthyNoteOnly()
@@ -85,8 +85,7 @@ public sealed class ReportWordingTests
     }
 
     /// <summary>
-    /// A full stop the Engineer typed at the end of the reason is not doubled
-    /// (operator, 2 November 2026; R607).
+    /// A full stop the Engineer typed at the end of the reason is not doubled.
     /// </summary>
     [Fact]
     public void ATypedFullStopEndsTheUnroadworthySentenceOnce()
@@ -110,7 +109,7 @@ public sealed class ReportWordingTests
     /// <summary>
     /// The sentence the report prints opens with the words the Case page
     /// shows before the reason box, and the reason supplies its own joining
-    /// word (R607, R612, R756).
+    /// word.
     /// </summary>
     [Fact]
     public void TheUnroadworthySentenceOpensWithTheWordsTheCasePageShows()

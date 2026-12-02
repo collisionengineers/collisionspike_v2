@@ -100,7 +100,7 @@ public sealed class AutomationDocumentStreamingTests
     /// <summary>
     /// Stop refuses a token issued before it: on a content route the refusal is
     /// a 403 with the resolver's security event, and no bytes are read. That
-    /// event is the only one the refusal writes (R1097).
+    /// event is the only one the refusal writes.
     /// </summary>
     [Fact]
     public async Task AStoppedClientsTokenIsForbiddenTheStream()

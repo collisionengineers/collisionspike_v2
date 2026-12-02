@@ -202,7 +202,7 @@ public sealed class PrincipalUnavailableException(string? principalCode)
 /// A route other than New case or <c>pegasus_case_create</c> named the
 /// standing Private customer Principal: receipt acceptance and Correct
 /// principal refuse it, since a one-off's reference needs the registration
-/// those routes do not carry to allocation (operator, 1 November 2026; R581).
+/// those routes do not carry to allocation.
 /// </summary>
 public sealed class OneOffCaseRouteException()
     : InvalidOperationException("A one-off case is created from New case.");
@@ -312,7 +312,7 @@ public sealed class AllocateIntake(
     /// The Principal the automatic route allocates for: the accepted mail
     /// route's Principal, or for a Principal API source the Principal its
     /// retained submission bound it to — the same binding ProcessIntake
-    /// established the instruction under (API-01).
+    /// established the instruction under.
     /// </summary>
     private static string? EstablishedPrincipalCode(
         IntakeReceipt receipt,
@@ -327,9 +327,9 @@ public sealed class AllocateIntake(
     /// Principal that wrote it, and never merged into an evidence field.
     /// </summary>
     /// <remarks>
-    /// Every route that creates the Case writes it: automatic allocation, a
-    /// member of staff creating the Case from a declaration kept for sorting,
-    /// and a reasoned retry (R1054). The operation key is the receipt's, so
+    /// Every route that creates the Case writes it: automatic allocation and a
+    /// reasoned retry. No member of staff creates a Principal API
+    /// submission's Case. The operation key is the receipt's, so
     /// whichever route succeeds writes the one note.
     /// </remarks>
     private async Task WritePrincipalNoteAsync(
@@ -356,25 +356,18 @@ public sealed class AllocateIntake(
     }
 
     /// <summary>
-    /// The note of the Principal submission a staff-created or retried Case
-    /// came from, read only once the Case exists and only for a Principal API
-    /// receipt.
+    /// The note of the Principal submission a retried Case came from, read
+    /// only once the Case exists and only for a Principal API receipt.
     /// </summary>
     private async Task WritePrincipalNoteAsync(
-        Guid receiptId,
-        IntakeReceipt? receipt,
+        IntakeReceipt receipt,
         IntakeAllocationResult result,
         CancellationToken cancellationToken)
     {
         if (caseNotes is null
             || principalSubmissionBindings is null
-            || result.State.Status != IntakeAllocationProjectionStatus.Succeeded)
-        {
-            return;
-        }
-
-        receipt ??= await receiptQueries.GetAsync(receiptId, cancellationToken);
-        if (receipt?.SourceIdentity.Channel != IntakeSourceChannel.PrincipalApi)
+            || result.State.Status != IntakeAllocationProjectionStatus.Succeeded
+            || receipt.SourceIdentity.Channel != IntakeSourceChannel.PrincipalApi)
         {
             return;
         }
@@ -382,16 +375,26 @@ public sealed class AllocateIntake(
         var binding = await principalSubmissionBindings.FindAsync(receipt.SourceIdentity, cancellationToken);
         if (binding is not null)
         {
-            await WritePrincipalNoteAsync(binding, receiptId, result, cancellationToken);
+            await WritePrincipalNoteAsync(binding, receipt.Id, result, cancellationToken);
         }
     }
 
+    /// <summary>
+    /// A member of staff, or the Automation Actor, creates the Case from a
+    /// received item. A Principal API submission is refused: it is accepted
+    /// or rejected when it arrives.
+    /// </summary>
     public async Task<IntakeAllocationResult> AttemptStaffCreateAsync(
         AcceptIntakeRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         RequireCaseworkActor(request.Actor);
+        if (await receiptQueries.GetAsync(request.ReceiptId, cancellationToken) is { } receipt)
+        {
+            IntakeChannelPolicy.RequireSortableBy(request.Actor, receipt.SourceIdentity);
+        }
+
         var command = new IntakeAllocationCommand(
             request.ReceiptId,
             request.ExpectedVersion,
@@ -400,7 +403,7 @@ public sealed class AllocateIntake(
             request.Completeness,
             request.StandaloneAuditEvidenceId,
             request.AcceptedInspectionDeadline);
-        var result = await ExecuteAsync(
+        return await ExecuteAsync(
             IntakeAllocationAttemptKind.StaffCreate,
             command,
             request.Actor,
@@ -408,8 +411,6 @@ public sealed class AllocateIntake(
             StaffCreationReason,
             expectedCurrentAttemptId: null,
             cancellationToken);
-        await WritePrincipalNoteAsync(request.ReceiptId, receipt: null, result, cancellationToken);
-        return result;
     }
 
     public async Task<IntakeAllocationResult> RetryAsync(
@@ -474,7 +475,7 @@ public sealed class AllocateIntake(
             request.Reason,
             current.Id,
             cancellationToken);
-        await WritePrincipalNoteAsync(request.ReceiptId, receipt, result, cancellationToken);
+        await WritePrincipalNoteAsync(receipt, result, cancellationToken);
         return result;
     }
 
@@ -637,7 +638,7 @@ public sealed class AllocateIntake(
             IntakeAllocationRecoveryDisposition.RetryAfterCorrection,
             "The selected Principal is not available. Correct it in Principal administration, then retry."),
         // The standing Private customer record is not a route for a received
-        // item (R581): the Principal is corrected and the item retried, or
+        // item: the Principal is corrected and the item retried, or
         // the one-off is created from New case and the message linked after.
         OneOffCaseRouteException oneOff => (
             IntakeAllocationFailureKind.PrincipalUnavailable,
@@ -675,7 +676,7 @@ public sealed class AllocateIntake(
     /// <summary>
     /// A staff create or retry is casework: a member of staff holding a
     /// casework role, or the Automation Actor, which holds casework without
-    /// staff roles (ADR-0064).
+    /// staff roles.
     /// </summary>
     private static void RequireCaseworkActor(ActionActor actor)
     {

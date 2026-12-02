@@ -3,7 +3,7 @@ using Pegasus.Infrastructure.Persistence;
 
 namespace Pegasus.Core.Tests.PhotoCapture;
 
-/// <summary>Who a quick Case link is for is stored as a code of its own (R808), read back as the same value.</summary>
+/// <summary>Who a quick Case link is for is stored as a code of its own, read back as the same value.</summary>
 public sealed class PhotoCaptureQuickLinkCodesTests
 {
     [Theory]

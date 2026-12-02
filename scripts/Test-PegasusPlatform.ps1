@@ -21,6 +21,41 @@ if ($actualWorkerDisabledSettings.Count -ne $expectedWorkerDisabledSettings.Coun
     @($actualWorkerDisabledSettings | Select-Object -Unique).Count -ne $actualWorkerDisabledSettings.Count) {
     throw 'Worker Disabled setting producer must return the exact distinct five-name census.'
 }
+# #2165: the release route reads the Web host's Production required
+# keys and the Web App's settings as text, at two SHAs. Both readers are held
+# to the real files here, on every change, so a rewrite of either file fails
+# this check and never a release.
+$repositoryRoot = Split-Path -Parent $PSScriptRoot
+$webRequiredKeys = @(Get-PegasusWebRequiredKeys -ProgramText (Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot 'src/Pegasus.Web/Program.cs')))
+if ($webRequiredKeys.Count -lt 5 -or 'ConnectionStrings:Pegasus' -notin $webRequiredKeys -or
+    @($webRequiredKeys | Select-Object -Unique).Count -ne $webRequiredKeys.Count) {
+    throw 'The Web required-key reader must return the distinct keys of the Production loop in src/Pegasus.Web/Program.cs.'
+}
+$webAppSettings = Get-PegasusWebAppSettings -TemplateText (Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot 'infra/modules/platform.bicep'))
+foreach ($name in 'Runtime__Profile', 'WEBSITE_WARMUP_PATH', 'WEBSITE_WARMUP_STATUSES', 'WEBSITE_RUN_FROM_PACKAGE') {
+    if (-not $webAppSettings.Contains($name)) { throw "The Web App settings reader did not find $name in infra/modules/platform.bicep." }
+}
+if (@($webAppSettings.Keys | Where-Object { $_ -like 'AzureWebJobs.*' }).Count -ne 0) {
+    throw 'The Web App settings reader must stop at the webApp resource; it returned a Worker setting.'
+}
+$unprovisionedKeys = @($webRequiredKeys | Where-Object { -not $webAppSettings.Contains($_.Replace(':', '__')) })
+if ($unprovisionedKeys.Count -ne 0) {
+    throw "The Web host requires $($unprovisionedKeys -join ', ') at start-up, which the webApp resource in infra/modules/platform.bicep does not set."
+}
+if (@(Get-PegasusWebRequiredKeys -ProgramText 'var keys = new[] { "A:B" };').Count -ne 0 -or (Get-PegasusWebAppSettings -TemplateText 'resource workerApp x = {}').Count -ne 0) {
+    throw 'The readers must return nothing when the loop or the webApp resource is absent.'
+}
+$settingsProbe = Get-PegasusWebAppSettings -TemplateText @"
+resource webApp 'Microsoft.Web/sites@2024-04-01' = {
+        { name: 'A__B', value: '@Microsoft.KeyVault(SecretUri=`${aSecretUri})' }
+}
+resource workerApp 'Microsoft.Web/sites@2024-04-01' = {
+        { name: 'C__D', value: 'worker' }
+}
+"@
+if ($settingsProbe.Count -ne 1 -or [string]$settingsProbe['A__B'] -cne "'@Microsoft.KeyVault(SecretUri=`${aSecretUri})'") {
+    throw 'The Web App settings reader must return each webApp setting with its value expression as written.'
+}
 # The release identity is the newest migration source and nothing else that
 # shares the folder: not a Designer file, the snapshot, or an .editorconfig.
 $identityProbe = Join-Path ([IO.Path]::GetTempPath()) ("pegasus-identity-" + [Guid]::NewGuid().ToString('N'))
@@ -46,7 +81,7 @@ finally {
 }
 
 # A migration's class is read from the operations its Up runs: never its Down,
-# a comment or the text of its SQL (engineering#migrations, R605, R761; #1845).
+# a comment or the text of its SQL (engineering#migrations; #1845).
 $classProbe = Join-Path ([IO.Path]::GetTempPath()) ("pegasus-migration-class-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $classProbe | Out-Null
 try {
@@ -189,10 +224,10 @@ finally {
     Remove-Item -LiteralPath $classProbe -Recurse -Force
 }
 
-# The hosted test instance's host (ADR-0088, R694): the origin is fixed, and
+# The hosted test instance's host: the origin is fixed, and
 # only the Tailscale node that owns its name is the host.
 if ((Get-PegasusTestInstanceOrigin) -cne 'https://cemattypc-1.tail432b53.ts.net/') {
-    throw 'The hosted test instance origin must be the one ADR-0088 records, with one trailing slash.'
+    throw 'The hosted test instance origin must be the one scripts/PegasusPlatform.ps1 records, with one trailing slash.'
 }
 foreach ($accepted in @('https://cemattypc-1.tail432b53.ts.net', 'https://cemattypc-1.tail432b53.ts.net/', 'HTTPS://CEMATTYPC-1.tail432b53.ts.net/')) {
     if (-not (Test-PegasusTestInstanceOrigin -Origin $accepted)) { throw "The instance origin '$accepted' must be accepted." }
@@ -234,7 +269,7 @@ finally {
 $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ("pegasus-release-contract-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixtureRoot | Out-Null
 try {
-    # ADR-0049: the manifest validator must never shell out; web.zip is a plain
+    # The manifest validator must never shell out; web.zip is a plain
     # publish and there is no image tooling to call.
     $script:NativeCalls = 0
     function oras { $script:NativeCalls++; throw 'ORAS must not be invoked.' }
@@ -432,7 +467,7 @@ try {
         'Box__RootFolderId=425169015650',
         'Dvla__ApiKey=key=with=equals',
         'Glass__RepairProfileId=4063',
-        'Brego__ValuationAccount__Email=valuer@example.test',
+        'Experian__BaseUri=https://sandbox-uk-api.experian.com/ukci/automotive',
         'Graph__TenantId=858cf5b3-aa0a-47a6-9b40-4851fd0afa94',
         'DevelopmentOffline__AdministratorPassword=p#ss=word',
         'GitHub__ProblemReports__Token=')
@@ -457,11 +492,11 @@ try {
     $worker = Split-PegasusLocalSettings -Settings $settings -HostKind Worker
     if ($web.Contains('Dvla__ApiKey') -or $web.Contains('DocumentIntelligence__Endpoint') -or -not $web.Contains('Glass__RepairProfileId') -or -not $web.Contains('Graph__TenantId') -or
         -not $web.Contains('DevelopmentOffline__AdministratorPassword') -or -not $web.Contains('Box__ConfigJson') -or
-        -not $web.Contains('Brego__ValuationAccount__Email')) {
-        throw 'The Web split must carry Features, Box, Glass, Cazana, Brego, Experian, Graph, GitHub, DevelopmentOffline and AutomationMcp keys only.'
+        -not $web.Contains('Experian__BaseUri')) {
+        throw 'The Web split must carry Features, Box, Glass, Experian, Graph, GitHub, DevelopmentOffline and AutomationMcp keys only.'
     }
     if ($worker.Contains('Glass__RepairProfileId') -or $worker.Contains('DevelopmentOffline__AdministratorPassword') -or
-        $worker.Contains('Brego__ValuationAccount__Email') -or
+        $worker.Contains('Experian__BaseUri') -or
         -not $worker.Contains('Dvla__ApiKey') -or -not $worker.Contains('Box__ConfigJson') -or -not $worker.Contains('Features__LiveVehicleLookup') -or
         -not $worker.Contains('Graph__TenantId') -or -not $worker.Contains('DocumentIntelligence__Endpoint')) {
         throw 'The Worker split must carry Features, Box, Dvla, Dvsa, Graph and DocumentIntelligence keys only.'
@@ -495,7 +530,7 @@ if ($IsLinux) {
     # A local run's launcher is started through /bin/sh, which execs PowerShell,
     # and the launcher then makes itself a process group leader. Its ownership
     # record is handed over only once it leads that group (#2093), and a group
-    # whose launcher has exited is still stopped through the group (R978).
+    # whose launcher has exited is still stopped through the group.
     $launcherRoot = Join-Path ([IO.Path]::GetTempPath()) ("pegasus-launcher-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $launcherRoot | Out-Null
     $started = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()
@@ -551,7 +586,7 @@ if ($IsLinux) {
         Assert-GroupStopped -Case 'Stopping a running launcher' -RootProcessId $hold.Id
 
         # A launcher that exits leaves its child in the group; the group still
-        # proves ownership and is stopped (R978).
+        # proves ownership and is stopped.
         $leave = Start-ShellFixture -Name 'leave' -Body (New-LauncherFixture -Name 'leave' -Body (
                 "`$child = Start-Process -FilePath '/bin/sleep' -ArgumentList '60' -PassThru`n" +
                 "Set-Content -LiteralPath '$leftChildPidFile' -Value `$child.Id`n" +
@@ -646,6 +681,38 @@ try {
 }
 finally {
     ${function:Get-PegasusDatabaseEngineKind} = $engineKindResolver
+}
+
+# #2206: the test instance's classifier build is current only when its stamp
+# names the checkout's classifier tree and the output it stamps exists.
+$classifierFixture = Join-Path ([System.IO.Path]::GetTempPath()) "pegasus-classifier-build-$([guid]::NewGuid().ToString('N'))"
+try {
+    $tree = 'a' * 40
+    [System.IO.Directory]::CreateDirectory((Join-Path $classifierFixture 'dist')) | Out-Null
+    $stampPath = Get-PegasusClassifierBuildStampPath -ClassifierRoot $classifierFixture
+    $cases = @(
+        @{ Case = 'no output, no stamp'; Cli = $false; Stamp = $null; Expected = 'not built' },
+        @{ Case = 'stamp without output'; Cli = $false; Stamp = $tree; Expected = 'not built' },
+        @{ Case = 'output without stamp'; Cli = $true; Stamp = $null; Expected = 'not built' },
+        @{ Case = 'stamp names the checkout'; Cli = $true; Stamp = "$tree`n"; Expected = 'current' },
+        @{ Case = 'stamp names another tree'; Cli = $true; Stamp = 'b' * 40; Expected = 'stale' }
+    )
+    foreach ($case in $cases) {
+        $cliPath = Join-Path $classifierFixture 'dist/cli.js'
+        if ($case.Cli) { [System.IO.File]::WriteAllText($cliPath, '') } elseif ([System.IO.File]::Exists($cliPath)) { [System.IO.File]::Delete($cliPath) }
+        if ($null -ne $case.Stamp) { [System.IO.File]::WriteAllText($stampPath, $case.Stamp) } elseif ([System.IO.File]::Exists($stampPath)) { [System.IO.File]::Delete($stampPath) }
+        $state = Get-PegasusClassifierBuildState -ClassifierRoot $classifierFixture -SourceTree $tree
+        if ($state.State -ne $case.Expected) {
+            throw "Classifier build state '$($case.Case)' expected '$($case.Expected)'; got '$($state.State)'."
+        }
+    }
+    $stale = Format-PegasusClassifierBuildState -BuildState (Get-PegasusClassifierBuildState -ClassifierRoot $classifierFixture -SourceTree $tree)
+    if ($stale -cne "stale (built $('b' * 9) / checkout $('a' * 9))") {
+        throw "Classifier build state formats a stale build as '$stale'."
+    }
+}
+finally {
+    if ([System.IO.Directory]::Exists($classifierFixture)) { [System.IO.Directory]::Delete($classifierFixture, $true) }
 }
 
 $global:LASTEXITCODE = 0

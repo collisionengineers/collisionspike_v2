@@ -453,11 +453,7 @@ tbody tr:hover{background:#f3f6f7}
    Mail (§1.3)
    --------------------------------------------------------------------------- */
 
-.mail-header{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .mail-subject{font-size:19px;font-weight:780;line-height:1.3}
-.mail-route{font-size:10px;color:var(--muted);margin-top:5px}
-.mail-body{font-size:12px;line-height:1.65;max-width:78ch}
-.mail-body p{margin:0 0 12px}
 .attachment-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2);padding:6px 8px;font-size:10px;margin:3px 4px 3px 0}
 .attachment-chip .icon{width:14px;height:14px}
 .decision-card{border:1px solid #cbd2d5;background:#fff}
@@ -480,8 +476,6 @@ tbody tr:hover{background:#f3f6f7}
 .inbox-messages-head .sort-toggle:hover{background:transparent;text-decoration:underline;color:var(--ink)}
 .inbox-messages-head .sort-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 
-.accepted-list{display:flex;gap:5px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
-.accepted-list li{padding:3px 6px;border:1px solid var(--line);font-size:9px;background:var(--surface-3)}
 
 /* ---------------------------------------------------------------------------
    Administration (§1.12)
@@ -505,9 +499,57 @@ tbody tr:hover{background:#f3f6f7}
 /* A fieldset that keeps its grouping and loses the browser frame (v41 A4, A11, A18);
    --label gives its legend the field-label look. */
 .fieldset-plain{min-width:0;margin:0;padding:0;border:0}
-.fieldset-plain--label>legend{padding:0;margin-bottom:6px;font-size:11px;font-weight:780;color:#45433f}
-[data-report-sending-editor] [data-rs-add]{align-self:flex-start}
+.fieldset-plain--label>legend,.contact-subsection>legend{padding:0;margin-bottom:6px;font-size:11px;font-weight:780;color:#45433f}
 .contact-section{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+/* The Contact tab is one form in headed sections (v55 item B); the first
+   section opens the form, so it has no rule above it. The default inspection
+   location is a framed group inside Cases. */
+.contact-editor>.contact-section:first-of-type{margin-top:0;padding-top:0;border-top:0}
+.contact-subsection{min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2)}
+.contact-subsection>legend{padding:0 6px;margin-bottom:0}
+/* Sending rules (v55): On every Case as one list, then the numbered rules,
+   each an If line and a Then line. */
+.sending-block+.sending-block{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.sending-block-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.sending-block-head h3{margin:0;font-size:13px;font-weight:700}
+.every-case-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.every-case-list li{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:baseline;min-height:var(--row);padding:9px 12px;border-top:1px solid var(--line)}
+.every-case-list li:first-child{border-top:0}
+.every-case-values{display:flex;flex-wrap:wrap;gap:5px;min-width:0;overflow-wrap:anywhere}
+.rule-verb,.rule-fact{font-weight:650}
+.rule-quote{color:var(--ink)}
+.rule-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rule-card{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.rule-number{display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:var(--surface-3);font-size:11px;font-weight:700}
+.rule-card-body{display:grid;gap:7px;min-width:0}
+.rule-line{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:baseline;margin:0}
+.rule-keyword{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--quiet)}
+.rule-words{display:flex;flex-wrap:wrap;gap:5px 7px;align-items:center;min-width:0}
+.rule-condition,.rule-then-item{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+.rule-then-item:not(:last-child)::after{content:"·";margin-left:3px;color:var(--quiet)}
+.rule-pill{display:inline-flex;align-items:center;min-height:22px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);font-size:12px;overflow-wrap:anywhere}
+.rule-pill.mono{font-size:11.5px}
+.rule-not{color:var(--danger);font-weight:700}
+.rule-join{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
+.rule-join--or{color:var(--amber)}
+.rule-bracket{display:inline-flex;flex-wrap:wrap;gap:5px 7px;align-items:center;padding:3px 7px;border:1px dashed var(--line-strong);border-radius:var(--radius)}
+.rule-card-controls,.rule-card-move{display:flex;gap:2px;align-items:center}
+/* The rule dialog (v55 section 3): 860px; a condition row is fact 190px,
+   is / is not 96px, value the rest, remove 32px; the rows stack under 900px. */
+.dialog.dialog--rule{width:min(100%,860px)}
+.rule-fieldset{margin:0;padding:0;border:0;min-width:0;display:grid;gap:8px}
+.rule-fieldset>legend{padding:0;margin:0 0 2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--quiet)}
+.rule-group-card{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2)}
+.rule-row{display:grid;grid-template-columns:190px 96px minmax(0,1fr) 32px;gap:8px;align-items:start}
+.rule-row--action{grid-template-columns:190px minmax(0,1fr) 32px}
+.rule-row select[multiple]{padding:2px 0;min-height:0}
+.rule-row .field-hint{margin:4px 0 0}
+.rule-value{display:grid;gap:8px;min-width:0}
+.rule-no-value{min-height:var(--control);display:flex;align-items:center;color:var(--quiet)}
+.rule-picks{display:flex;flex-wrap:wrap;gap:2px 14px;min-height:var(--control);align-items:center}
+.rule-or-divider{display:flex;align-items:center;gap:10px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--amber)}
+.rule-or-divider::before,.rule-or-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
+@media(max-width:900px){.every-case-list li{grid-template-columns:minmax(0,1fr);gap:2px}.rule-card{grid-template-columns:28px minmax(0,1fr)}.rule-card-controls{grid-column:2}.rule-row,.rule-row--action{grid-template-columns:minmax(0,1fr)}}
 .contact-section>legend{float:left;width:100%}
 .contact-section h3{margin-bottom:12px}
 .contact-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 16px}
@@ -570,7 +612,42 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .mail-compose-footer{display:flex;justify-content:flex-end;gap:8px;margin:9px -16px -12px;padding:10px 16px;border-top:1px solid var(--line);background:var(--surface-2)}
 .mail-compose-status h2{font-size:14px}
 .mail-compose-status p{margin:0}
-.mail-compose-standalone{width:min(660px,100%);margin:0 auto}
+.mail-compose-standalone{width:min(880px,100%);margin:0 auto}
+/* ---- The one send-e-mail dialogue: the Send report composer (v48), 880px, ----
+   drawn by Pages/Shared/_MailComposer for every staff send, on any page. */
+.dialog.mail-compose-dialog.dialog--send{width:min(880px,calc(100vw - 32px));height:min(760px,calc(100vh - 40px))}
+.dialog--send .lg,.dialog--send .lbl{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.06em}
+.dialog--send .stack{display:grid;gap:4px}
+.dialog--send .mail-compose-form-fields>.cluster{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}
+.dialog--send .mail-compose-form-fields .fv{font-size:12.5px}
+.dialog--send input:not([type=checkbox]):not([type=radio]),.dialog--send select{min-height:var(--control);padding:6px 9px;border:1px solid var(--line-strong);border-radius:var(--radius);font-size:13px;width:100%;background:#fff}
+.dialog--send .field>.btn{justify-self:start;align-self:start;margin-top:4px}
+.dialog--send .choice{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.dialog--send .choice input{width:15px;height:15px;min-height:0;accent-color:var(--red)}
+/* A From that is not a choice (a forward) reads at a box's height. */
+.dialog--send .mail-compose-from .fv{display:flex;align-items:center;min-height:var(--control);overflow-wrap:anywhere}
+/* One box per address with its × (item O). */
+.dialog--send .recip-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
+.dialog--send .recip-box .btn--icon{min-width:28px;height:28px;padding:4px}
+.dialog--send .recip-box .btn--icon[hidden]{display:none}
+/* The Files rows (items D and E): tick · glyph · name and kind · Rename. */
+.dialog--send .mail-compose-attachments{max-height:none;overflow:visible}
+.dialog--send .mail-compose-attachments>legend{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.06em;padding:0;margin:0 0 6px}
+.dialog--send .send-files{display:grid;gap:6px}
+.dialog--send .send-file{display:grid;grid-template-columns:auto 20px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 9px;border:1px solid var(--line);border-radius:var(--radius);font-size:12px}
+.dialog--send .send-file>.icon{width:20px;height:20px;color:var(--quiet)}
+.dialog--send .send-file-tick{display:inline-flex;align-items:center;min-width:15px}
+.dialog--send .send-file-tick .choice.is-static .tick{display:inline-flex;width:15px;height:15px;align-items:center;justify-content:center;border:1px solid var(--line-strong);border-radius:3px;background:#fff;color:var(--red)}
+.dialog--send .send-file-tick .choice.is-static .tick .icon{width:12px;height:12px}
+.dialog--send .send-file-name{display:grid;gap:2px;min-width:0}
+.dialog--send .send-file-name b,.dialog--send .send-file-open{font-weight:650;color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dialog--send .send-file-open:hover b{text-decoration:underline}
+.dialog--send .send-file-open[hidden]{display:none}
+.dialog--send .send-file-name small{color:var(--muted);font-size:11px}
+.dialog--send .send-file-rename{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center}
+.dialog--send .send-file-rename[hidden]{display:none}
+.dialog--send .send-file-rename .mono{font-size:12px;color:var(--muted)}
+.dialog--send .send-file-actions .btn--icon{min-width:28px;height:28px;padding:4px}
 @media(max-width:540px){.dialog.mail-compose-dialog{width:100%;height:calc(100vh - 20px)}.dialog-body.mail-compose-body{padding:10px 12px}.mail-compose-addresses{grid-template-columns:1fr}.mail-compose-footer{margin:9px -12px -10px;padding:9px 12px}}
 .mailbox-table td{height:48px}
 .mailbox-table th:nth-child(3),.mailbox-table td:nth-child(3){width:170px;font-variant-numeric:tabular-nums}
@@ -668,6 +745,11 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .auth-card .field input{height:36px}
 .auth-card form>.btn--primary{width:100%;margin-top:4px;box-shadow:none}
 .auth-card .field-error,.auth-card .field-validation-error{font-size:11px;color:var(--danger);font-weight:720}
+/* The Glass's window's card (v52): a status whose words are the signal, the Case it belongs to above it, one caption below. */
+.auth-card .glass-wait{display:flex;align-items:center;gap:9px;margin:0;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.auth-card .glass-wait .icon{color:var(--muted)}
+.auth-card .glass-wait+p{margin:14px 0 0}
+.auth-card .glass-case{margin:-24px 0 24px}
 .auth-notice{margin-bottom:24px;font-size:12px;color:var(--danger)}
 .auth-notice:focus{outline:2px solid var(--focus);outline-offset:3px}
 .password-control{position:relative}
@@ -916,7 +998,7 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .sub-panel{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
 .sub-panel>h3{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
 .sub-panel>h3 .rt{margin-left:auto;font-weight:400;text-transform:none;letter-spacing:0;font-size:11px}
-/* What a photo link's sender told us (Shared/_PhotoCaptureDetails, FRD-28): the
+/* What a photo link's sender told us (Shared/_PhotoCaptureDetails): the
    Case's Files, the link's page and the Vehicle images record. */
 .photo-capture-told{display:grid;gap:10px;min-width:0}
 .photo-capture-note{margin:0}
@@ -1146,7 +1228,6 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
   .dialog-backdrop{padding:10px}.dialog-body{padding:13px}
   .toast-region{bottom:10px}
   .table-wrap{border-left:0;border-right:0}
-  .mail-body{max-width:none}
   .report-page{padding:26px;min-height:620px}
   .case-search-layout .table-wrap table{min-width:640px}
   .inbox-messages-head{white-space:normal;flex-wrap:wrap}.inbox-messages-head .sort-toggle{margin-left:auto}
@@ -1539,7 +1620,7 @@ tbody tr[data-state="unread"] .stack > a,
 tbody tr[data-state="unread"] .stack > strong { font-weight: 800; }
 
 /* ---------------------------------------------------------------------------
-   Estimate tabs (EXT-09, Later / 1.0.0 — inactive).
+   Estimate tabs (Later / 1.0.0 — inactive).
 
    Several estimates can sit on one case: an import from an estimating service,
    the engineer's own, one recorded by automation. The strip is folder tabs
@@ -1591,9 +1672,6 @@ th[aria-sort] a::after { content: " \2193"; }
 th[aria-sort="ascending"] a::after { content: " \2191"; }
 th a { color: inherit; text-decoration: none; }
 th a:hover { text-decoration: underline; }
-/* Inbox message page (MAIL-006): a retained body reads as paragraphs, one per non-blank line (MailBodyPresentation). */
-.mail-body p { margin: 0 0 var(--sp-5); }
-.mail-body p:last-child { margin-bottom: 0; }
 
 /* U1: the first corrective pass keeps operational pages compact. These classes
    deliberately build on the shared panel, table and control rules above so
@@ -1618,7 +1696,7 @@ th a:hover { text-decoration: underline; }
    their Type and Due columns, and a Case/PO stays on one line (v41 W3) in a
    column set wide enough for one; the claim reference under it wraps inside
    that column. State, the sixth column, is set wide enough for its longest
-   chip, "With Engineer". The other six share the rest (#2073, R945 to R947). */
+   chip, "With Engineer". The other six share the rest (#2073). */
 .case-search-layout { grid-template-columns: minmax(0, 1.75fr) minmax(360px, 1fr); }
 .case-search-layout .table-wrap table { min-width: 0; table-layout: fixed; }
 .case-search-layout th, .case-search-layout td { padding: var(--sp-2) var(--sp-3); }

@@ -15,7 +15,7 @@ internal sealed class EditScopeEntity
 
     /// <summary>
     /// The token itself, retained as the Case lease retains its own, so the holder's own claim
-    /// resumes it and a replayed claim returns it (R518, R519). Only a token the retained hash
+    /// resumes it and a replayed claim returns it. Only a token the retained hash
     /// proves is ever handed back.
     /// </summary>
     public string? Token { get; set; }

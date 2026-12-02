@@ -13,8 +13,8 @@ namespace Pegasus.IntegrationTests;
 /// The Case-filing replay's page against SQL Server: one statement for the
 /// page and one grouped read of its plans, eligibility decided in SQL as
 /// <see cref="CaseFilingTargetRule"/> decides it, the pipeline's associations
-/// windowed from the cutoff Core passes in, and the replay history it records
-/// (#1498, #1499; R189, R190, R377, R378).
+/// windowed from the cutoff Core passes in, and the replay history it records.
+/// (#1498, #1499).
 /// </summary>
 [Trait("Category", "SqlServer")]
 public sealed class CaseFilingReplayListingTests
@@ -108,7 +108,7 @@ public sealed class CaseFilingReplayListingTests
     }
 
     /// <summary>
-    /// R189 as read by R377: a pipeline association is listed for the
+    /// A pipeline association is listed for the
     /// existing two hours after it was made; a member of staff's is not
     /// windowed.
     /// </summary>
@@ -194,7 +194,7 @@ public sealed class CaseFilingReplayListingTests
     }
 
     /// <summary>
-    /// R190: a non-transient fault records <c>replay_exhausted</c> at once and
+    /// A non-transient fault records <c>replay_exhausted</c> at once and
     /// the receipt's work item stays completed; the next sweep does not list
     /// or attempt it.
     /// </summary>
@@ -346,7 +346,7 @@ public sealed class CaseFilingReplayListingTests
     }
 
     /// <summary>
-    /// #1981, R728: an original report recording that waited for a Case
+    /// #1981: an original report recording that waited for a Case
     /// editor stays listed until settled; recording or settling it twice
     /// writes nothing, and a later wait for the same pair is listed again.
     /// </summary>

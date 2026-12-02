@@ -5,18 +5,18 @@ namespace Pegasus.Core.Reports;
 /// <summary>
 /// What the Principal's own invoice (the ULA Invoice) prints beyond the
 /// report's facts, frozen with the report's snapshot when the generation is
-/// made (R1147 to R1149). The claim reference, the registration, the report
+/// made. The claim reference, the registration, the report
 /// date and every figure are the report's own, so the invoice can never
 /// disagree with the report it accompanies.
 /// </summary>
 /// <param name="Issuer">The Principal's name and address lines, as they print at the top left.</param>
 /// <param name="Addressee">
 /// The claimant's name, then any recorded claimant address lines: the name
-/// alone when no address is recorded, never a refusal (R1149, as R576).
+/// alone when no address is recorded, never a refusal.
 /// </param>
-/// <param name="SubjectVehicle">The Case's make and model in capitals (R1149), <see cref="UlaInvoiceCalculation.SubjectVehicle"/>.</param>
-/// <param name="VatNumber">The Principal's Invoice VAT number; its row is left out when blank (R1148).</param>
-/// <param name="PaymentTerms">The Principal's Invoice payment terms; its row is left out when blank (R1148).</param>
+/// <param name="SubjectVehicle">The Case's make and model in capitals, <see cref="UlaInvoiceCalculation.SubjectVehicle"/>.</param>
+/// <param name="VatNumber">The Principal's Invoice VAT number; its row is left out when blank.</param>
+/// <param name="PaymentTerms">The Principal's Invoice payment terms; its row is left out when blank.</param>
 public sealed record UlaInvoiceSnapshot(
     IReadOnlyList<string> Issuer,
     IReadOnlyList<string> Addressee,
@@ -31,7 +31,7 @@ public sealed record UlaInvoiceSnapshot(
     /// With no address line the postcode is a line of its own; with neither,
     /// the name alone. A Principal with no name has no issuer, and the
     /// invoice is refused for want of one, as the report is for want of an
-    /// addressee (R1147).
+    /// addressee.
     /// </summary>
     public static IReadOnlyList<string> IssuerLines(string? name, string? address, string? postcode)
     {
@@ -87,7 +87,7 @@ public sealed record UlaInvoiceSnapshot(
 
 /// <summary>
 /// Every word the Principal's own invoice prints that is not data, copied
-/// from the draft <c>ULA_Invoice_257922_DRAFT.docx</c> (R1147), so its layout
+/// from the draft <c>ULA_Invoice_257922_DRAFT.docx</c>, so its layout
 /// decides geometry and nothing else, as the report's does. The row names are
 /// <see cref="UlaInvoiceCalculation"/>'s; the VAT total's label is the
 /// report's own <see cref="ReportRepairCosts.VatLabel"/>.
@@ -121,7 +121,7 @@ public sealed record UlaInvoiceRow(
 
 /// <summary>
 /// The invoice's rows and its three totals. Sub Total, VAT and Total are the
-/// Audit Report's own to the penny (R1150).
+/// Audit Report's own to the penny.
 /// </summary>
 public sealed record UlaInvoiceFigures(
     IReadOnlyList<UlaInvoiceRow> Rows,
@@ -130,7 +130,7 @@ public sealed record UlaInvoiceFigures(
     decimal Total);
 
 /// <summary>
-/// The one calculation of the Principal's own invoice (R1150, R1157, R1160):
+/// The one calculation of the Principal's own invoice:
 /// pure, from the report's frozen repair costs, so the invoice's figures are
 /// derived from the same <see cref="EstimateTotals"/> the report prints and
 /// never from a second sum of the estimate. Core owns the row names; the
@@ -147,17 +147,17 @@ public static class UlaInvoiceCalculation
     /// <summary>The report's Materials.</summary>
     public const string PaintMaterials = "Paint / Materials";
 
-    /// <summary>The report's Specialist figure (R1157).</summary>
+    /// <summary>The report's Specialist figure.</summary>
     public const string AdditionalOperations = "Additional Operations";
 
-    /// <summary>The one row of a Contract repair: the agreed contract sum (R1150).</summary>
+    /// <summary>The one row of a Contract repair: the agreed contract sum.</summary>
     public const string ContractRepair = "Contract Repair";
 
     /// <summary>Every row prints a quantity of one.</summary>
     private const decimal One = 1m;
 
     /// <summary>
-    /// Whether a frozen report has an invoice to make (R1143, R1147, R1148):
+    /// Whether a frozen report has an invoice to make:
     /// its Principal's invoice facts were frozen with it, it has the claim
     /// reference the invoice is numbered by, and its outcome has something to
     /// bill, a Repairable with a sub total or a Contract repair with an agreed
@@ -186,7 +186,7 @@ public static class UlaInvoiceCalculation
 
     /// <summary>
     /// The invoice's figures, or null when the outcome has no invoice: a
-    /// Total loss and a Cash in lieu omit it (R1143, R1147), and a Contract
+    /// Total loss and a Cash in lieu omit it, and a Contract
     /// repair with no positive agreed sum has nothing to bill.
     /// </summary>
     public static UlaInvoiceFigures? For(AssessmentReportOutcome outcome, ReportRepairCosts costs, decimal? contractSum)
@@ -203,8 +203,8 @@ public static class UlaInvoiceCalculation
     }
 
     /// <summary>
-    /// The Subject bar's vehicle: the Case's make and model in capitals
-    /// (R1149). A model recorded with its make already in front does not
+    /// The Subject bar's vehicle: the Case's make and model in capitals.
+    /// A model recorded with its make already in front does not
     /// print the make twice.
     /// </summary>
     public static string SubjectVehicle(string? make, string? model)
@@ -229,8 +229,7 @@ public static class UlaInvoiceCalculation
     /// row of 0.00 is left out and the rest are numbered 1..N. Each row's VAT
     /// is rounded to the penny as the estimate rounds its printed figures;
     /// whatever that leaves between the rows and the report's printed VAT
-    /// goes on the largest taxable row, so the totals are the report's
-    /// (R1150).
+    /// goes on the largest taxable row, so the totals are the report's.
     /// </summary>
     private static UlaInvoiceFigures? Repairable(ReportRepairCosts costs)
     {
@@ -292,11 +291,11 @@ public static class UlaInvoiceCalculation
     }
 
     /// <summary>
-    /// One Contract Repair row whose Amount is the agreed sum, VAT included
-    /// (R1150). Where the repair spec charges VAT on every category the sum
+    /// One Contract Repair row whose Amount is the agreed sum, VAT included.
+    /// Where the repair spec charges VAT on every category the sum
     /// is split at the estimate's percentage. Otherwise the row carries VAT
     /// in the same share as the report's repair total does, and its VAT %
-    /// is the rate that results (R1160).
+    /// is the rate that results.
     /// </summary>
     private static UlaInvoiceFigures ContractRepaired(ReportRepairCosts costs, decimal contractSum)
     {

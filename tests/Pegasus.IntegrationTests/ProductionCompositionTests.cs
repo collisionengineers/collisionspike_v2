@@ -260,11 +260,13 @@ public sealed class ProductionCompositionTests
 
     /// <summary>
     /// Glass's is a connected guide source only where a host composes it, and
-    /// composing or resolving it reads no account: the account is read on each
-    /// valuation, so an unresolved Key Vault reference never stops a Case page.
+    /// composing or resolving it reads no login: the login is read from the
+    /// database on each valuation, so a login not set never stops a
+    /// Case page. The composition-only database does not exist, so a read at
+    /// resolution would fail this test.
     /// </summary>
     [Fact]
-    public void GlassValuationIsConnectedOnlyWhereComposedAndReadsItsAccountOnlyWhenValuing()
+    public void GlassValuationIsConnectedOnlyWhereComposedAndReadsItsLoginOnlyWhenValuing()
     {
         using var bare = BuildGlassProduction(
             GlassConfiguration(),
@@ -279,16 +281,11 @@ public sealed class ProductionCompositionTests
                 .IsConnected(ValuationSource.Glasses));
         }
 
-        var reads = 0;
         using var connected = BuildGlassProduction(GlassConfiguration(), services =>
         {
             services.AddScoped<IScheduleGuideValuationReport, NothingScheduled>();
             services.AddScoped<IFetchGuideValuation, FetchGuideValuation>();
-            services.AddGlassGuideValuation(_ =>
-            {
-                reads++;
-                return GlassValuationAccount.Create(static _ => null);
-            });
+            services.AddGlassGuideValuation();
         });
         using var connectedScope = connected.CreateScope();
         var fetch = connectedScope.ServiceProvider.GetRequiredService<IFetchGuideValuation>();
@@ -297,7 +294,6 @@ public sealed class ProductionCompositionTests
         Assert.False(fetch.IsConnected(ValuationSource.Brego));
         Assert.IsType<GlassGuideValuationProvider>(
             Assert.Single(connectedScope.ServiceProvider.GetServices<IGuideValuationProvider>()));
-        Assert.Equal(0, reads);
     }
 
     private sealed class NothingScheduled : IScheduleGuideValuationReport
@@ -445,8 +441,8 @@ public sealed class ProductionCompositionTests
     public void ProductionProfileDrivesTriageFromTheAcceptedRouteClassification()
     {
         // Automatic Triage matching was pinned inactive while its predicates
-        // were unaccepted. They are now accepted, and they live where FRD-03
-        // and ADR-0008 put them: the route's own classification policy. This
+        // were unaccepted. They are now accepted, and they live where docs/product/intake.md
+        // and docs/architecture.md put them: the route's own classification policy. This
         // test keeps the same protection pointed at the real mechanism — one
         // named, versioned owner, activated deliberately and not as a side
         // effect of composition.
@@ -521,13 +517,13 @@ public sealed class ProductionCompositionTests
         Assert.Contains(
             factory.Services.GetServices<ITelemetryInitializer>(),
             initializer => initializer is SecretPathTelemetryInitializer);
-        // The same host connects Glass's (ADR-0060), Cazana (ADR-0079), Brego
-        // (ADR-0084) and CAP through Experian (ADR-0089, R1201) as guide
+        // The same host connects Glass's, Cazana, Brego
+        // and CAP through Experian as guide
         // valuation sources, one provider each.
         Assert.Equal(
             [ValuationSource.Glasses, ValuationSource.Cazana, ValuationSource.Brego, ValuationSource.Cap],
             factory.Services.GetServices<IGuideValuationProvider>().Select(provider => provider.Source));
-        // It connects Experian as the vehicle history check (ADR-0089).
+        // It connects Experian as the vehicle history check.
         Assert.IsType<Pegasus.Infrastructure.Experian.ExperianVehicleHistoryProvider>(
             Assert.Single(factory.Services.GetServices<Pegasus.Core.Vehicle.IVehicleHistoryCheckProvider>()));
     }

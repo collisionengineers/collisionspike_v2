@@ -168,7 +168,7 @@ if ($WorkerOnly) {
     return
 }
 
-# ADR-0049: Web is a code-deployed App Service Web App. Read the site back
+# Web is a code-deployed App Service Web App. Read the site back
 # (read-only) and bind the smoke target to it before touching any endpoint.
 $webSiteJson = (& az webapp show `
     --subscription $SubscriptionId `
@@ -206,7 +206,7 @@ if ($LASTEXITCODE -ne 0 -or $runFromPackage.Trim() -cne '1') {
     throw 'The Web App is not configured to run from the deployed package (WEBSITE_RUN_FROM_PACKAGE=1).'
 }
 
-# Guided photo capture (ADR-0090) is composition-gated; the smoke below checks
+# Guided photo capture is composition-gated; the smoke below checks
 # whichever state the deployed setting names, so it is read back, not assumed.
 $photoCaptureSetting = (& az webapp config appsettings list `
     --subscription $SubscriptionId `
@@ -391,7 +391,7 @@ try {
         }
     }
 
-    # Guided photo capture's public surface, write-free (ADR-0090, FRD-28): a
+    # Guided photo capture's public surface, write-free: a
     # well-shaped random token reaches the store and finds nothing, so the
     # page answers the one "no longer active" 404 with the capture headers and
     # no cookie, and the API answers a problem 404. With the flag off, the

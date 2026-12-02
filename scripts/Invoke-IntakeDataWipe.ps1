@@ -17,7 +17,7 @@ $workerApp = 'pegasus-prod-worker-252ow37gij'
 $preserve = @(
     '__EFMigrationsHistory',
     'AspNetRoleClaims', 'AspNetRoles', 'AspNetUserClaims', 'AspNetUserLogins',
-    'AspNetUserRoles', 'AspNetUsers', 'AspNetUserTokens', 'UserExternalCredentials',
+    'AspNetUserRoles', 'AspNetUsers', 'AspNetUserTokens', 'UserExternalCredentials', 'IntegrationLogins',
     'OpenIddictApplications', 'OpenIddictAuthorizations', 'OpenIddictScopes', 'OpenIddictTokens',
     'ApprovedInboxPollStates', 'ApprovedMailboxes', 'ApprovedMailboxSubscriptions',
     'ApprovedOutlookCategories', 'ApprovedSentPollStates',
@@ -44,6 +44,7 @@ $wipeTables = @(
     'CaseRepairSpecificationSnapshots', 'CaseRepairSpecifications',
     'CaseReportApprovals', 'CaseReportGenerations', 'CaseReportSentEvidence', 'CaseReportWordings',
     'CaseTasks', 'CaseValuations', 'CaseWorkflowEvents', 'CaseWorkflows', 'CaseWorks', 'Cases',
+    'ClassifierRunItems', 'ClassifierRuns',
     'DocumentContentCacheEntries', 'DocumentOccurrenceTags', 'DocumentOccurrences', 'DocumentVersions',
     'EditScopes', 'EmailResponseEvidence', 'ExternalWorkItems', 'GeneratedCaseArtifacts',
     'GlassRepairEstimateSessions', 'GuideValuationFetches',
@@ -55,6 +56,7 @@ $wipeTables = @(
     'IntakeReceiptEvents', 'IntakeReceipts', 'IntakeSearchDocuments', 'IntakeSourceCandidates',
     'IntakeStagedReceipts', 'IntakeSubmissionGroupHistory', 'IntakeSubmissionGroupMembers',
     'IntakeSubmissionGroups', 'IntakeWorkItems',
+    'MarketResearchSubmissionFiles', 'MarketResearchSubmissions',
     'PhotoCaptureBatches', 'PhotoCaptureItems', 'PhotoCaptures', 'PhotoCaptureTokens',
     'PrincipalSubmissions', 'ProblemReports',
     'RetainedInstructionAnalyses', 'RetainedMailboxAttachments', 'RetainedMailboxMessages',
@@ -68,11 +70,13 @@ $wipeTables = @(
 # arrived on 27 September; ContactRoles, OrganizationRoles and the three
 # PrincipalDomain reference tables went on 13 October; ApprovedOutlookCategories
 # went on 14 October; InspectionLocations and InspectionLocationPrincipalLinks
-# arrived on 17 October.
+# arrived on 17 October; IntegrationLogins, the integrations' logins an
+# Administrator replaces, arrived on 26 November.
 $optionalPreserve = @(
     'TriageSequences', 'EmailTemplates', 'ContactRoles', 'OrganizationRoles',
     'PrincipalDomainEvidence', 'PrincipalDomainPackages', 'PrincipalReferences',
-    'ApprovedOutlookCategories', 'InspectionLocations', 'InspectionLocationPrincipalLinks'
+    'ApprovedOutlookCategories', 'InspectionLocations', 'InspectionLocationPrincipalLinks',
+    'IntegrationLogins'
 )
 
 Write-Output "=== Blob inventory: $storageAccount/$container ==="

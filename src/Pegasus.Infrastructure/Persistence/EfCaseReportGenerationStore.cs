@@ -203,7 +203,7 @@ public sealed class EfCaseReportGenerationStore(
 
         var snapshot = BuildSnapshot(request, reportInputs, readiness, projected.Snapshot, reportDate, now, operationKey);
         // The report's file name is frozen with it, read under the same lock:
-        // the Principal's name for this report as the work's sends stand (R740).
+        // the Principal's name for this report as the work's sends stand.
         var naming = await context.Cases.AsNoTracking()
             .Where(item => item.Id == request.CaseId)
             .Select(item => new
@@ -231,7 +231,7 @@ public sealed class EfCaseReportGenerationStore(
                 CaseTypeCodes.Parse(naming.Type),
                 reportInputs.WorkKind) + CaseReportDeliveryNaming.Extension,
             // The guide the Engineer's Value came from, as the Original
-            // report card names it (R666, R898).
+            // report card names it.
             EngineerValueGuide = reportInputs.EngineerValueGuide,
         };
         var profiles = await EfStaffAccountQueries.ListSignOffEngineersAsync(context, cancellationToken).ConfigureAwait(false);
@@ -443,25 +443,25 @@ public sealed class EfCaseReportGenerationStore(
         GeneratedCaseArtifactEntity replay,
         CancellationToken cancellationToken)
     {
-        // The Principal's report sending rules are read with the generation,
-        // in the same command: whether the report carries vehicle images is
-        // decided by them, not by the request.
+        // The Principal's Report images is read with the generation, in the
+        // same command: whether the report carries vehicle images is decided
+        // by it, not by the request.
         var row = await (
                 from item in context.Set<CaseReportGenerationEntity>().AsNoTracking()
                 join @case in context.Cases.AsNoTracking() on item.CaseId equals @case.Id
                 where item.Id == replay.GenerationId
-                select new { Generation = item, @case.Principal.ReportSendingRulesJson })
+                select new { Generation = item, @case.Principal.ReportImages })
             .SingleAsync(cancellationToken)
             .ConfigureAwait(false);
         var generation = row.Generation;
         var targetMatches = request.Kind == CaseReportArtifactKind.AssessmentReport
             ? request.TargetGenerationId is null
             : request.TargetGenerationId == generation.Id;
-        // A report replayed after its Principal's image rule changed would be
+        // A report replayed after its Principal's image setting changed would be
         // a different report from the one frozen under this key.
         var imagesMatch = request.Kind != CaseReportArtifactKind.AssessmentReport
             || DeserializeSnapshot(generation).Report.IncludeVehicleImages
-                == EfAssessmentReportProjectionSource.IncludesVehicleImages(row.ReportSendingRulesJson);
+                == row.ReportImages;
         if (generation.CaseId != request.CaseId
             || !string.Equals(replay.Kind, request.Kind.ToString(), StringComparison.Ordinal)
             || !targetMatches
@@ -1120,7 +1120,7 @@ public sealed class EfCaseReportGenerationStore(
             artifact.Kind switch
             {
                 CaseReportArtifactKind.FeeNote => "Fee note downloaded",
-                // The Principal's own invoice is named as staff know it (R1147).
+                // The Principal's own invoice is named as staff know it.
                 CaseReportArtifactKind.PrincipalInvoice => "ULA Invoice downloaded",
                 _ => "Report downloaded",
             },

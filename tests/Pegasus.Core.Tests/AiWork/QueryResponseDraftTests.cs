@@ -5,7 +5,7 @@ using Pegasus.Core.Notifications;
 namespace Pegasus.Core.Tests.AiWork;
 
 /// <summary>
-/// A drafted reply is text offered to the composer (FRD-27): the message a
+/// A drafted reply is text offered to the composer: the message a
 /// Query response job answers, the one live job a message shows, what counts
 /// as a draft the composer may prefill, and where a Draft ready job opens.
 /// </summary>

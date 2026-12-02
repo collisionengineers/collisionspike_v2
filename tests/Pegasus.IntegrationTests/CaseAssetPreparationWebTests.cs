@@ -258,9 +258,8 @@ public sealed class CaseAssetPreparationWebTests
     }
 
     /// <summary>
-    /// A Case with photo link photos draws them in the links' story (FRD-28;
-    /// R774), and the story block is the one ordering scope the grid otherwise
-    /// is (FRD-16 Files): a movable story tile carries the grip and its order
+    /// A Case with photo link photos draws them in the links' story (docs/product/photo-capture.md), and the story block is the one ordering scope the grid otherwise
+    /// is (docs/product/case-workspace.md Files): a movable story tile carries the grip and its order
     /// box, a tagged one holds its place and has no grip.
     /// </summary>
     [Fact]
@@ -321,7 +320,7 @@ public sealed class CaseAssetPreparationWebTests
         Assert.True(block >= 0, "The Images tab draws no story block.");
         Assert.DoesNotContain("data-image-grid>", html, StringComparison.Ordinal);
         var storyBlock = html[block..];
-        // One gallery with no story headings (v51 H; R948), led by the link's bar.
+        // One gallery with no story headings (v51 H), led by the link's bar.
         Assert.DoesNotContain("Overview all the way round", storyBlock, StringComparison.Ordinal);
         Assert.Contains("data-photo-link-bar", html, StringComparison.Ordinal);
         var movable = Card(storyBlock, fixture.FirstSupportingOccurrenceId);

@@ -1241,7 +1241,7 @@ function Stop-OwnedProcessTree {
     $rootPid = [int]$record.pid
     # A launcher that has exited can leave its descendants running in its
     # process group, which still proves ownership; reap them rather than
-    # forget them (R978). Windows has no such group, so this is false there.
+    # forget them. Windows has no such group, so this is false there.
     if (-not $identity.Exists -and -not (Test-PegasusProcessTreeAlive -RootProcessId $rootPid)) {
         $Manifest.processes.$Role = $null
         return
@@ -1595,11 +1595,11 @@ function Start-LocalRun {
         if (-not (Test-PublicOrigin -Origin $PublicOrigin)) {
             throw "-PublicOrigin must be an absolute https origin with no path, and not loopback: $PublicOrigin"
         }
-        # One hosted test instance (ADR-0088): the only public origin is its
-        # own, and only its host serves it (R694). A run on another machine
+        # One hosted test instance: the only public origin is its
+        # own, and only its host serves it. A run on another machine
         # stays on loopback.
         if (-not (Test-PegasusTestInstanceOrigin -Origin $PublicOrigin)) {
-            throw "-PublicOrigin accepts only the hosted test instance's origin $(Get-PegasusTestInstanceOrigin) (ADR-0088, R694); a run anywhere else is reached on its own loopback origin."
+            throw "-PublicOrigin accepts only the hosted test instance's origin $(Get-PegasusTestInstanceOrigin); a run anywhere else is reached on its own loopback origin."
         }
         Assert-PegasusTestInstanceHost -Operation 'A run with the public origin'
         if (-not $liveIntegrations.passwordSignIn) {
@@ -1641,7 +1641,7 @@ function Start-LocalRun {
             }
             # A production copy whose post-copy statements did not complete
             # still holds production's active mailboxes, subscriptions,
-            # Principal keys and pending tidies (R696): the copy is re-run
+            # Principal keys and pending tidies: the copy is re-run
             # before the run serves anything.
             $copyRecords = @(
                 if ([System.IO.Directory]::Exists([string]$manifest.resources.paths.state)) {
@@ -1656,7 +1656,7 @@ function Start-LocalRun {
             }
             if ($null -ne (Get-RunPublicOrigin -Manifest $manifest)) {
                 # The recorded origin is the instance's; a restart elsewhere
-                # (a copied run root on another machine) is refused (R694).
+                # (a copied run root on another machine) is refused.
                 Assert-PegasusTestInstanceHost -Operation "Restarting run '$RunId' with its public origin"
                 if (-not $liveIntegrations.passwordSignIn) {
                     throw $publicOriginNeedsPasswordSignIn
@@ -1976,11 +1976,31 @@ try {
                 break
             }
 
+            # On the hosted test instance's host the classifier timer runs this
+            # checkout's dist/; Status says whether that build is the
+            # checkout's (#2206). Read only: Initialize rebuilds it.
+            $classifierBuild = $null
+            if (Test-PegasusOnTestInstanceHost) {
+                try {
+                    $classifierBuild = Format-PegasusClassifierBuildState -BuildState (
+                        Get-PegasusClassifierBuildState `
+                            -ClassifierRoot (Get-PegasusClassifierRoot -RepositoryRoot $repositoryRoot) `
+                            -SourceTree (Get-PegasusClassifierSourceTree -Git (Get-RequiredApplication -Name 'git') -RepositoryRoot $repositoryRoot))
+                }
+                catch {
+                    $classifierBuild = "unreadable: $($_.Exception.Message)"
+                }
+            }
+
             $invalid = $false
             foreach ($manifestPath in $manifestPaths) {
                 try {
                     $manifest = Read-OwnedManifest -ManifestPath $manifestPath
-                    Test-RunStatus -Manifest $manifest
+                    $status = Test-RunStatus -Manifest $manifest
+                    if ($null -ne $classifierBuild) {
+                        $status | Add-Member -NotePropertyName ClassifierBuild -NotePropertyValue $classifierBuild
+                    }
+                    $status
                 }
                 catch {
                     $invalid = $true

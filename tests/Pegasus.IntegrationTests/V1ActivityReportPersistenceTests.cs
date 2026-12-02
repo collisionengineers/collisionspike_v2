@@ -7,8 +7,8 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Reports by Principal, Turnaround and Queues read from the real stores
-/// (MI-02, MI-03, MI-05; R673): each report counts once in Reports sent, at
+/// Reports by Principal, Turnaround and Queues read from the real stores:
+/// each report counts once in Reports sent, at
 /// its first observed send, with the fee frozen in the report that send
 /// carried and its time from the instruction's receipt, or for an
 /// Inspection + Audit Case's Audit from Create audit; every later send of it
@@ -138,7 +138,7 @@ public sealed class V1ActivityReportPersistenceTests
     }
 
     /// <summary>
-    /// R673: one e-mail that carried both of an Inspection + Audit Case's
+    /// One e-mail that carried both of an Inspection + Audit Case's
     /// reports is two reports sent and no re-send, each with the fee frozen
     /// in its own report and its own time to send: the Inspection report's
     /// from the receipt, the Audit report's from Create audit.
@@ -178,7 +178,7 @@ public sealed class V1ActivityReportPersistenceTests
     }
 
     /// <summary>
-    /// R673: the Inspection report first sent on its own, then after Create
+    /// The Inspection report first sent on its own, then after Create
     /// audit one e-mail carrying the Audit report for the first time and the
     /// Inspection report again. Each e-mail is one report sent in its own
     /// period; the second is also the Inspection report's re-send, which adds

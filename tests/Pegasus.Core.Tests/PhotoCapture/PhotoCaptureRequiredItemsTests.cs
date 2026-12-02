@@ -33,8 +33,7 @@ public sealed class PhotoCaptureRequiredItemsTests
 
     /// <summary>
     /// A damage photo taken outside the marked areas counts towards no
-    /// area's required stages, whatever stage it was sent with (operator,
-    /// 9 November 2026; R802).
+    /// area's required stages, whatever stage it was sent with.
     /// </summary>
     [Fact]
     public void ALooseDamagePhotoCountsTowardsNoAreasStages()
@@ -77,7 +76,7 @@ public sealed class PhotoCaptureRequiredItemsTests
 
     /// <summary>
     /// A quick link sent from a Case for a Bodyshop asks the bodyshop's staff
-    /// for the VIN as their own standing link does (R808); one for Accident
+    /// for the VIN as their own standing link does; one for Accident
     /// management, and a guided link, do not.
     /// </summary>
     [Fact]
@@ -94,8 +93,7 @@ public sealed class PhotoCaptureRequiredItemsTests
 
     /// <summary>
     /// A quick Case link a bodyshop's staff handed on to their customer no
-    /// longer asks for the VIN: the customer takes the photos (operator, 10
-    /// November 2026; R874, R808). A standing link's rule is unchanged.
+    /// longer asks for the VIN: the customer takes the photos. A standing link's rule is unchanged.
     /// </summary>
     [Theory]
     [InlineData(PhotoCaptureQuickLinkFor.Bodyshop, false, true)]

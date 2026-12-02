@@ -56,8 +56,7 @@ public sealed class CaseReferenceFormatTests
 
     /// <summary>
     /// A one-off Case for a private customer is referenced by its registration,
-    /// and a later one-off of the same vehicle by <c>.2</c>, <c>.3</c>
-    /// (operator, 31 October 2026; R574, R575).
+    /// and a later one-off of the same vehicle by <c>.2</c>, <c>.3</c>.
     /// </summary>
     [Theory]
     [InlineData(1, "AB12CDE")]
@@ -103,8 +102,7 @@ public sealed class CaseReferenceFormatTests
 
     /// <summary>
     /// A one-off Audit is <c>a.AB12CDE</c> and shares the registration's
-    /// repeat with every other one-off of that vehicle (operator, 2 November
-    /// 2026; R600, R601).
+    /// repeat with every other one-off of that vehicle.
     /// </summary>
     [Fact]
     public void AOneOffAuditSharesTheRegistrationsRepeat()
@@ -119,7 +117,7 @@ public sealed class CaseReferenceFormatTests
     /// <summary>
     /// While the temporary switch is on every finished Case/PO ends in
     /// <c>-p</c>, prefix and all, and the Audit report of an Inspection +
-    /// Audit Case follows its Case/PO (operator, 4 November 2026; R656).
+    /// Audit Case follows its Case/PO.
     /// </summary>
     [Theory]
     [InlineData(CaseType.Inspection, true, "QDOS26158-p")]

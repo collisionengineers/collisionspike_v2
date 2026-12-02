@@ -55,15 +55,18 @@ public sealed class PrincipalApiCaseDataSnapshotPersistenceTests
     }
 
     /// <summary>
-    /// The staff create path takes whatever an operator keyed, and staff may
-    /// key a different principal entirely to correct a provider that posted
-    /// under the wrong account. Labelling that "authenticated credential
-    /// binding" would export a provenance to the case export archive that no credential
-    /// supplied — the same discipline <c>AddExtractedValue</c> keeps by mapping
+    /// Only the system worker's acceptance claims the "authenticated
+    /// credential binding" label. Staff never create a Principal API
+    /// submission's Case (<c>AttemptStaffCreateAsync</c> refuses it);
+    /// a staff actor reaches this acceptance only through the reasoned retry
+    /// of a failed automatic allocation, which keeps the key's Principal.
+    /// Labelling a staff actor's acceptance as the credential binding would
+    /// export a provenance to the case export archive that no credential
+    /// supplied, the same discipline <c>AddExtractedValue</c> keeps by mapping
     /// a person-keyed value to <c>StaffCorrection</c>. The case still carries
-    /// the Principal the operator allocated it to, because without it the case
-    /// export writes an empty Work Provider and no case-match index row exists;
-    /// it is recorded as the operator's own confirmation at acceptance.
+    /// its Principal, because without it the case export writes an empty Work
+    /// Provider and no case-match index row exists; it is recorded as the
+    /// accepting actor's confirmation.
     /// </summary>
     [Fact]
     public async Task AStaffCreatedCaseRecordsItsAllocatedPrincipalNotTheCredentialBinding()

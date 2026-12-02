@@ -155,7 +155,7 @@ Assert-TextAbsent $platformBicep 'workerAuthenticationRing' 'Worker access to th
 Assert-Text $platformBicep "queueDataMessageSenderRole\s*=\s*subscriptionResourceId\('Microsoft.Authorization/roleDefinitions',\s*'c6a89b2d-59bc-44d0-9896-0f6e12d7b80a'\)" 'The Web must use the built-in Storage Queue Data Message Sender role.'
 Assert-Text $platformBicep "resource\s+webIntakeQueueSender[\s\S]*?scope:\s*intakeQueue[\s\S]*?roleDefinitionId:\s*queueDataMessageSenderRole" 'The Web identity must receive sender-only access scoped to intake-work.'
 
-# ADR-0040 permits one keyless Document Intelligence account, not the other
+# One keyless Document Intelligence account is permitted, not the other
 # Cognitive Services kinds or an additional account.
 $ocrAccounts = [regex]::Matches(
     $platformBicep,
@@ -170,9 +170,9 @@ Assert-Text $ocrAccount 'disableLocalAuth:\s*true' 'Document Intelligence local 
 Assert-TextAbsent ($combined.Replace($ocrAccount, '')) '(?i)\bcognitiveservices\b' 'Additional Cognitive Services resources are prohibited.'
 
 # Scope: no container hosting, no host builds, no deferred services, no
-# development targets in the production template (ADR-0049).
+# development targets in the production template.
 Assert-TextAbsent $webAppResource "(?i)docker|containerapp|azurecr" 'The Web App must not reference a container image or registry.'
-Assert-TextAbsent $combined "(?i)Microsoft\.App/|Microsoft\.ContainerRegistry/|acrPull|containerRegistry" 'ADR-0049: Container Apps and the container registry have left the template.'
+Assert-TextAbsent $combined "(?i)Microsoft\.App/|Microsoft\.ContainerRegistry/|acrPull|containerRegistry" 'Container Apps and the container registry have left the template.'
 Assert-Text $azureYaml "host:\s*appservice" 'azure.yaml must select App Service for Web.'
 Assert-TextAbsent $azureYaml "(?s)web:.*?remoteBuild:\s*true.*?worker:" 'The Web service must not request a remote build.'
 Assert-Text $azureYaml "(?s)classifier:.*?remoteBuild:\s*false" 'The classifier is deployed from its release ZIP and must not request a remote build.'
@@ -334,22 +334,8 @@ if ($Mode -eq 'PreProvision') {
     # An empty or malformed secret URI still deploys, as an app setting the
     # platform can never resolve; the feature behind it then fails for ever.
     foreach ($key in @('GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI',
-        'GLASS_VALUATION_USERNAME_SECRET_URI',
-        'GLASS_VALUATION_PASSWORD_SECRET_URI',
         'GLASS_AUTOMATION_USERNAME_SECRET_URI',
         'GLASS_AUTOMATION_PASSWORD_SECRET_URI',
-        'CAZANA_COMPANION_EMAIL_SECRET_URI',
-        'CAZANA_COMPANION_PASSWORD_SECRET_URI',
-        'BREGO_VALUATION_EMAIL_SECRET_URI',
-        'BREGO_VALUATION_PASSWORD_SECRET_URI',
-        'EXPERIAN_HISTORY_CLIENT_ID_SECRET_URI',
-        'EXPERIAN_HISTORY_CLIENT_SECRET_SECRET_URI',
-        'EXPERIAN_HISTORY_USERNAME_SECRET_URI',
-        'EXPERIAN_HISTORY_PASSWORD_SECRET_URI',
-        'EXPERIAN_CAP_CLIENT_ID_SECRET_URI',
-        'EXPERIAN_CAP_CLIENT_SECRET_SECRET_URI',
-        'EXPERIAN_CAP_USERNAME_SECRET_URI',
-        'EXPERIAN_CAP_PASSWORD_SECRET_URI',
         'ANTHROPIC_API_KEY_SECRET_URI')) {
         $secretUri = $null
         if (-not [Uri]::TryCreate([string]$environmentValues[$key], [UriKind]::Absolute, [ref]$secretUri) -or

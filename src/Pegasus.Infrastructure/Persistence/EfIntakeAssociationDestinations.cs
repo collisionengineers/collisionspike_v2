@@ -71,7 +71,7 @@ public sealed class EfIntakeAssociationDestinations(
             // (operator, 11 October 2026): offer the Cases its confident read
             // would have registered against. An upload filed as a file still
             // has its photographs read, and the one registration they agree
-            // on offers the same Cases (operator, 28 October 2026, R472, R473).
+            // on offers the same Cases.
             var imageCandidates = await imageIntakeCaseCandidates.FindEligibleByRegistrationAsync(
                 registration, cancellationToken);
             candidateIds.AddRange(imageCandidates.Select(candidate => candidate.CaseId));
@@ -101,7 +101,7 @@ public sealed class EfIntakeAssociationDestinations(
     /// The one registration the upload's image members confidently read, or
     /// null when they read none or disagree. An upload filed as a file reads
     /// only its own photographs: a batch's decision belongs to its image
-    /// members (FRD-19 non-image members are excluded).
+    /// members.
     /// </summary>
     private async Task<string?> ReadUnregisteredImageRegistrationAsync(
         IntakeReceipt receipt,

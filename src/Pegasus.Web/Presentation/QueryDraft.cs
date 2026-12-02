@@ -4,8 +4,8 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Web.Presentation;
 
 /// <summary>
-/// The live Query response job for one retained query as a page draws it
-/// (FRD-27): the job and the state a reader sees now, so a lapsed lease reads
+/// The live Query response job for one retained query as a page draws it:
+/// the job and the state a reader sees now, so a lapsed lease reads
 /// Queued. A Draft ready job with text offers **Reply with AI draft**; Queued,
 /// Taken and a Draft ready job that carries no text read as their state; none
 /// offers **Draft reply with AI**.

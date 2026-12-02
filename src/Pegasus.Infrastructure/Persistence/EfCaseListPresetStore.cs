@@ -5,7 +5,7 @@ using Pegasus.Core.Reports;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Persists the shared Case list presets (MI-04) the way valuation presets
+/// Persists the shared Case list presets the way valuation presets
 /// are kept: an operation key that replays, a version
 /// check and a soft removal recorded in action history.
 /// </summary>

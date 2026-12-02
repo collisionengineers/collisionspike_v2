@@ -6,7 +6,7 @@ using Pegasus.Core.Operations;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// One record's Work Centre dismissal (FRD-15): its rows that began at or
+/// One record's Work Centre dismissal: its rows that began at or
 /// before <see cref="DismissedAtUtc"/> are hidden for everyone. The record is a
 /// Case, an Unidentified item or an AI job, so there is no foreign key.
 /// </summary>

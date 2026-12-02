@@ -81,7 +81,7 @@ public sealed class CaseWorkspaceTests
     [Fact]
     public void ASaveSessionsLineListsEveryFieldTheSessionChangedOnce()
     {
-        // One note per save session (R466, operator, 28 October 2026): each
+        // One note per save session: each
         // later save adds what it changed to the line the session already has.
         Assert.Equal(
             "Vehicle registration, Incident date, Outcome",
@@ -410,7 +410,7 @@ public sealed class CaseWorkspaceTests
     [Fact]
     public void AReadingWithNoStatedUnitIsInMilesAndNoReadingHasNoUnit()
     {
-        // R1080: miles is what an unstated unit means, not a staff choice.
+        // Miles is what an unstated unit means, not a staff choice.
         Assert.Null(CaseOdometer.UnitOf(null, null));
         Assert.Null(CaseOdometer.UnitOf(null, "Miles"));
         Assert.Equal("miles", CaseOdometer.UnitOf(0, null));

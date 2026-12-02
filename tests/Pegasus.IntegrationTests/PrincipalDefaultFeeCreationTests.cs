@@ -12,8 +12,8 @@ namespace Pegasus.IntegrationTests;
 /// A new Case starts with its Principal's default fee as its agreed fee
 /// (operator, 5 October 2026), so the fee note is not a report blocker. The
 /// value is the Principal's, tagged as such, until staff change it. It also
-/// starts with a Good pre-incident condition under the default's recorder
-/// (R598), so the condition is not a report blocker either.
+/// starts with a Good pre-incident condition under the default's recorder,
+/// so the condition is not a report blocker either.
 /// </summary>
 [Trait("Category", "SqlServer")]
 public sealed class PrincipalDefaultFeeCreationTests

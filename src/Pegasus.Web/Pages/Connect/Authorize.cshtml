@@ -3,12 +3,29 @@
 @{
     // The consent screen is not a place in the application: the navless card
     // frame (v26 shell mockup, Pages/Connect/Authorize), wide for the scope list.
+    // Pegasus Desktop's sign-in is the same frame's ordinary card.
     Layout = "_LayoutAuth";
-    ViewData["Title"] = "Authorise an automation connector";
-    ViewData["AuthCardClass"] = "auth-card--wide consent-card";
+    if (Model.IsDesktopSignIn)
+    {
+        ViewData["Title"] = OperatorLabels.DesktopSignIn.Title;
+    }
+    else
+    {
+        ViewData["Title"] = "Authorise an automation connector";
+        ViewData["AuthCardClass"] = "auth-card--wide consent-card";
+    }
 }
 @section Styles {
-    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    @if (!Model.IsDesktopSignIn)
+    {
+        <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    }
+}
+
+@if (Model.IsDesktopSignIn)
+{
+    <partial name="_DesktopSignIn" model="Model" />
+    return;
 }
 
 <p class="eyebrow">Administration</p>
@@ -37,7 +54,7 @@
                         <div class="stack">
                             @* The description alone (v41 S5): the scope identifier is the tick
                                box's value, never printed. Ticked by default; the grant holds the
-                               ticked scopes (ADR-0087). The boxes post with the consent form below. *@
+                               ticked scopes. The boxes post with the consent form below. *@
                             @foreach (var access in Model.RequestedAccess)
                             {
                                 <label class="choice">

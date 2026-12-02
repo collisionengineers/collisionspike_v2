@@ -1,6 +1,6 @@
 # Investigation comment
 
-Post one comment on the issue with `glab issue note <N> -m "$(cat <file>)"`.
+Post one comment on the issue with `gh issue comment <N> --body-file <file>`.
 Fill every section; write "None" rather than deleting a heading, so a reader
 can tell an empty section from a forgotten one. Keep it readable by the
 operator: plain sentences, file paths only where the reader must go there.
@@ -16,16 +16,18 @@ in one sentence.
 
 Trace the path the issue describes, as it is at the tip: entry point → policy
 owner → adapter/persistence → what the user sees. Say where the issue's own
-file:line claims still hold and where they have moved (name the MR that moved
+file:line claims still hold and where they have moved (name the PR that moved
 them). Separate **verified** facts (with the command or file read) from
 **assumed** ones.
 
 ### Governing requirement
 
-The FRD/ADR/capability/glossary clause that owns the behaviour, quoted or
-linked. Say whether it traces to supplied evidence or reads as an earlier
-invention; an invented rule is a candidate for deletion, not a constraint to
-design around. "None found" is a valid and important answer.
+The clause of the area doc under `docs/product/` that owns the behaviour (or
+of `docs/architecture.md` for structure, or the glossary term in
+`CONTEXT.md`), quoted or linked. Say whether it traces to supplied evidence
+or reads as an earlier invention; an invented rule is a candidate for
+deletion, not a constraint to design around. "None found" is a valid and
+important answer.
 
 ### Blast radius
 
@@ -36,7 +38,7 @@ design around. "None found" is a valid and important answer.
 | migrations / config / fixtures / docs | what else must move | — |
 
 Include data: tables, columns, stored enums, migrations and their class
-(additive or non-additive, per engineering §Migrations), retained records that
+(additive or non-additive, per `docs/engineering.md`, Migrations), retained records that
 already exist in production, what happens to them and the recovery boundary.
 
 ### Approaches

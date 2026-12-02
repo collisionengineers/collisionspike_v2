@@ -63,11 +63,10 @@ public sealed class CaseReportDeliveryTests
     public void AddressingFollowsThePrincipalsRules()
     {
         var addressing = AddressedByPlan(Facts(
-            PrincipalReportSendingRules.Default with
-            {
-                SendTo = ["handler@principal.example"],
-                Cc = ["copy@principal.example"]
-            },
+            Every([
+                new(ReportSendingActionKind.SendTo, ["handler@principal.example"]),
+                new(ReportSendingActionKind.Cc, ["copy@principal.example"])
+            ]),
             Instruction(cc: ["a@insurer.example"])));
 
         Assert.Equal("handler@principal.example", Assert.Single(addressing.To).Address);
@@ -79,7 +78,7 @@ public sealed class CaseReportDeliveryTests
     public void AddressingRepliesToTheOriginalSenderAndNeverCopiesThemAgain()
     {
         var addressing = AddressedByPlan(Facts(
-            PrincipalReportSendingRules.Default with { Cc = ["Instructor@Insurer.example"] }));
+            Every([new(ReportSendingActionKind.Cc, ["Instructor@Insurer.example"])])));
 
         Assert.Equal(Instructor, Assert.Single(addressing.To).Address);
         Assert.Empty(addressing.Cc);
@@ -125,7 +124,7 @@ public sealed class CaseReportDeliveryTests
     public void TheSuggestedReviewIsThePlansToAndCc()
     {
         var plan = ReportDispatchPolicy.Plan(
-            Facts(PrincipalReportSendingRules.Default with { Cc = ["copy@principal.example"] },
+            Facts(Every([new(ReportSendingActionKind.Cc, ["copy@principal.example"])]),
                 Instruction(cc: ["a@insurer.example"])),
             GeneratedAtUtc);
 
@@ -191,10 +190,7 @@ public sealed class CaseReportDeliveryTests
     public void AttachChoiceAddsTheRequiredCompanionsAndRefusesAMissingOne()
     {
         var plan = ReportDispatchPolicy.Plan(
-            Facts(PrincipalReportSendingRules.Default with
-            {
-                Attach = ReportSendingAttachments.Default with { VehicleImagesDocument = true }
-            }),
+            Facts(Every([new(ReportSendingActionKind.Attach, File: ReportSendingFile.VehicleImagesDocument)])),
             GeneratedAtUtc);
         CaseReportArtifactKind[] confirmed =
             [CaseReportArtifactKind.AssessmentReport, CaseReportArtifactKind.ImagePack, CaseReportArtifactKind.FeeNote];
@@ -213,15 +209,14 @@ public sealed class CaseReportDeliveryTests
                 plan, [CaseReportArtifactKind.AssessmentReport, CaseReportArtifactKind.ImagePack], confirmed));
         // No choice means every confirmed document, as it was.
         Assert.Null(CaseReportDeliveryPolicy.AttachChoice(plan, null, confirmed));
-        // An empty choice is the report alone, and still gains the required companions (R702).
+        // An empty choice is the report alone, and still gains the required companions.
         Assert.Equal(
             [CaseReportArtifactKind.ImagePack],
             CaseReportDeliveryPolicy.AttachChoice(plan, [], confirmed));
     }
 
     /// <summary>
-    /// An empty choice attaches the report alone (operator, 5 November 2026,
-    /// R702): it is a choice of no companion, not the absence of a choice.
+    /// An empty choice attaches the report alone: it is a choice of no companion, not the absence of a choice.
     /// </summary>
     [Fact]
     public void AnEmptyChoiceAttachesTheReportAlone()
@@ -396,7 +391,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// A ticked offered Case file (R1151) is matched against that file as it
+    /// A ticked offered Case file is matched against that file as it
     /// is filed now; the offered files are read only when the send carries a
     /// file the generation and the filed estimates do not account for.
     /// </summary>
@@ -455,8 +450,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// The Automation Actor sends the report as staff do (ADR-0064 phase 4,
-    /// operator 7 October 2026): the same readiness, the same one command,
+    /// The Automation Actor sends the report as staff do: the same readiness, the same one command,
     /// carrying the Automation Actor as its sender.
     /// </summary>
     [Fact]
@@ -655,8 +649,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// An empty choice sends the report without the fee note the generation
-    /// holds (R702), and the send returns the file names the e-mail carries
-    /// (R703).
+    /// holds, and the send returns the file names the e-mail carries.
     /// </summary>
     [Fact]
     public async Task AnEmptyChoiceSendsTheReportAloneAndReturnsWhatItCarries()
@@ -678,7 +671,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// A send the engine recorded Unknown is thrown on carrying the file
-    /// names the e-mail carries, as a returned send does (R703, R1123), and
+    /// names the e-mail carries, as a returned send does, and
     /// the provider's fault.
     /// </summary>
     [Fact]
@@ -728,8 +721,8 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// Each report a send carries is named by the Principal's name for it
-    /// (R740): the Audit report by the Audit name and the Inspection report
+    /// Each report a send carries is named by the Principal's name for it:
+    /// the Audit report by the Audit name and the Inspection report
     /// beside it by the Inspection name.
     /// </summary>
     [Fact]
@@ -781,7 +774,7 @@ public sealed class CaseReportDeliveryTests
     public async Task ANeverCcAddressStaffTypedIsNotSentTo()
     {
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with { NeverCc = ["never@insurer.example"] });
+        var facts = Facts(Every([new(ReportSendingActionKind.NeverCc, ["never@insurer.example"])]));
 
         await Use(new FixedGenerations(Generation()), send, facts: facts).ExecuteAsync(
             Request(facts) with
@@ -798,32 +791,26 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// A send asks staff nothing (R1023, R1024): a rule whose fact the Case
+    /// A send asks staff nothing: a rule whose fact the Case
     /// has not set does not apply and the report goes without its copy; once
     /// the Case holds the fact, the rule's copy is sent to.
     /// </summary>
     [Fact]
     public async Task ARuleTheCaseCannotMeetAddsNothingAndOneItMeetsAddsItsCopy()
     {
-        var rules = PrincipalReportSendingRules.Default with
-        {
-            Rules =
-            [
-                new(ReportSendingRuleMatch.All,
-                    [new(ReportSendingConditionKind.Mentions, ["Luton"])],
-                    new(["luton@rule.example"], []))
-            ]
-        };
+        var rules = Every(
+            [],
+            [new([[new(ReportSendingFact.ClaimSource, [LutonSourceId.ToString("D")])]], [new(ReportSendingActionKind.Cc, ["luton@rule.example"])])]);
         var unset = new RecordingSend();
-        var noText = Facts(rules);
+        var noSource = Facts(rules);
 
-        await Use(new FixedGenerations(Generation()), unset, facts: noText)
-            .ExecuteAsync(Request(noText), CancellationToken.None);
+        await Use(new FixedGenerations(Generation()), unset, facts: noSource)
+            .ExecuteAsync(Request(noSource), CancellationToken.None);
 
         Assert.Empty(Assert.Single(unset.Commands).Mail.Cc);
 
         var met = new RecordingSend();
-        var mentioned = Facts(rules) with { InstructionText = "Inspection at the Luton depot" };
+        var mentioned = Facts(rules) with { ClaimSourceId = LutonSourceId };
 
         await Use(new FixedGenerations(Generation()), met, facts: mentioned)
             .ExecuteAsync(Request(mentioned), CancellationToken.None);
@@ -835,7 +822,7 @@ public sealed class CaseReportDeliveryTests
     public async Task SendRefusesAFormDrawnFromOtherRules()
     {
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with { Hold = "Wait." });
+        var facts = Facts(Every([new(ReportSendingActionKind.Hold, Text: "Wait.")]));
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Use(
                 new FixedGenerations(Generation()), send, facts: facts)
@@ -849,15 +836,8 @@ public sealed class CaseReportDeliveryTests
     public async Task ARulesStopNeedsAReasonAndTheSendRecordsTheOverride()
     {
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Rules =
-            [
-                new(ReportSendingRuleMatch.All,
-                    [new(ReportSendingConditionKind.Outcome, ["repairable"])],
-                    new([], [], Stop: "Do not send yet."))
-            ]
-        }) with { Outcome = "repairable" };
+        var facts = Facts(Every([], [WhenRepairable([new(ReportSendingActionKind.Stop, Text: "Do not send yet.")])]))
+            with { Outcome = "repairable" };
         var sendReport = Use(new FixedGenerations(Generation()), send, facts: facts);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -891,16 +871,10 @@ public sealed class CaseReportDeliveryTests
     public async Task EveryHoldMustBeTickedBeforeTheReportIsSent()
     {
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Hold = "Authorise the garage.",
-            Rules =
-            [
-                new(ReportSendingRuleMatch.All,
-                    [new(ReportSendingConditionKind.Outcome, ["repairable"])],
-                    new([], [], Hold: "Check the WhatsApp group."))
-            ]
-        }) with { Outcome = "repairable" };
+        var facts = Facts(Every(
+            [new(ReportSendingActionKind.Hold, Text: "Authorise the garage.")],
+            [WhenRepairable([new(ReportSendingActionKind.Hold, Text: "Check the WhatsApp group.")])]))
+            with { Outcome = "repairable" };
         var sendReport = Use(new FixedGenerations(Generation()), send, facts: facts);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -921,17 +895,13 @@ public sealed class CaseReportDeliveryTests
     public async Task TheSendRecordsWhatStaffStillOweAfterSending()
     {
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Reminders = ["Send the WhatsApp."],
-            GarageFigures = true,
-            Rules =
+        var facts = Facts(Every(
+            [new(ReportSendingActionKind.Task, Text: "Send the WhatsApp.")],
             [
-                new(ReportSendingRuleMatch.All,
-                    [new(ReportSendingConditionKind.Outcome, ["repairable"])],
-                    new([], [], Remind: "Tell Andy."))
-            ]
-        }) with { Outcome = "repairable" };
+                WhenRepairable([new(ReportSendingActionKind.Task, Text: "Tell Andy.")]),
+                WhenRepairable([new(ReportSendingActionKind.Task, Text: ReportDispatchPolicy.GarageFiguresTask)])
+            ]))
+            with { Outcome = "repairable" };
 
         await Use(new FixedGenerations(Generation()), send, facts: facts).ExecuteAsync(
             Request(facts), CancellationToken.None);
@@ -959,7 +929,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// The dialog's Delete case correspondence tick (R902 to R905) reaches the
+    /// The dialog's Delete case correspondence tick reaches the
     /// staff send as it was given; a request without it sends unticked.
     /// </summary>
     [Fact]
@@ -1005,7 +975,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// #1912 (operator, 10 November 2026; R670, R897): an instruction subject
+    /// #1912: an instruction subject
     /// long enough to take "Re:" and it past 500 characters still sends, left
     /// blank or as prefilled, since the bound is on a subject staff changed.
     /// </summary>
@@ -1151,10 +1121,7 @@ public sealed class CaseReportDeliveryTests
             CaseReportArtifactKind.AssessmentReport, CaseReportArtifactKind.FeeNote,
             CaseReportArtifactKind.RepairSpecification);
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Attach = ReportSendingAttachments.Default with { FigureBreakdown = true }
-        });
+        var facts = Facts(Every([new(ReportSendingActionKind.Attach, File: ReportSendingFile.FigureBreakdown)]));
 
         await Use(new FixedGenerations(generation), send, facts: facts).ExecuteAsync(
             Request(facts) with { Attach = [CaseReportArtifactKind.AssessmentReport] },
@@ -1169,10 +1136,7 @@ public sealed class CaseReportDeliveryTests
     public async Task SendRefusesARequiredCompanionThatIsNotGenerated()
     {
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Attach = ReportSendingAttachments.Default with { VehicleImagesDocument = true }
-        });
+        var facts = Facts(Every([new(ReportSendingActionKind.Attach, File: ReportSendingFile.VehicleImagesDocument)]));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Use(
                 new FixedGenerations(Generation()), send, facts: facts)
@@ -1195,10 +1159,7 @@ public sealed class CaseReportDeliveryTests
     {
         var generation = Generation(CaseReportArtifactKind.AssessmentReport, CaseReportArtifactKind.FeeNote);
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Attach = ReportSendingAttachments.Default with { Audatex = true }
-        }) with
+        var facts = Facts(Every([new(ReportSendingActionKind.Attach, File: ReportSendingFile.Audatex)])) with
         {
             FiledEstimates = [new(AudatexEstimate, "Audatex"), new(OtherEstimate, "Glass's")]
         };
@@ -1214,9 +1175,9 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// #1910 (operator, 10 November 2026; R896): no two attachments of one
+    /// #1910: no two attachments of one
     /// send share a name. A document staff named as the filed estimate is
-    /// numbered, since the estimate keeps its filed name (R671), and a later
+    /// numbered, since the estimate keeps its filed name, and a later
     /// document named as an earlier one is numbered after it.
     /// </summary>
     [Fact]
@@ -1225,10 +1186,7 @@ public sealed class CaseReportDeliveryTests
         var stem = AudatexEstimate.FileName[..^".pdf".Length];
         var generation = Generation(CaseReportArtifactKind.AssessmentReport, CaseReportArtifactKind.FeeNote);
         var send = new RecordingSend();
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Attach = ReportSendingAttachments.Default with { Audatex = true }
-        }) with
+        var facts = Facts(Every([new(ReportSendingActionKind.Attach, File: ReportSendingFile.Audatex)])) with
         {
             FiledEstimates = [new(AudatexEstimate, "Audatex")]
         };
@@ -1253,7 +1211,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// The offered Case files staff ticked (R1151) go after the generation's
+    /// The offered Case files staff ticked go after the generation's
     /// documents and the filed estimates, in the offered order whatever order
     /// they were ticked in, each under its filed name; an offered file left
     /// unticked does not go.
@@ -1268,15 +1226,11 @@ public sealed class CaseReportDeliveryTests
             OccurrenceId = Guid.NewGuid(),
             Attachment = ExternalEstimate.Attachment with { DocumentId = Guid.NewGuid(), VersionId = Guid.NewGuid(), FileName = "second.pdf" }
         };
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Attach = ReportSendingAttachments.Default with
-            {
-                Audatex = true,
-                OfferExternalEstimates = true,
-                OfferRepairInvoices = true
-            }
-        }) with
+        var facts = Facts(Every([
+            new(ReportSendingActionKind.Attach, File: ReportSendingFile.Audatex),
+            new(ReportSendingActionKind.Attach, File: ReportSendingFile.OfferExternalEstimates),
+            new(ReportSendingActionKind.Attach, File: ReportSendingFile.OfferRepairInvoices)
+        ])) with
         {
             FiledEstimates = [new(AudatexEstimate, "Audatex")],
             OfferableFiles = [ExternalEstimate, unticked, RepairInvoice]
@@ -1299,7 +1253,7 @@ public sealed class CaseReportDeliveryTests
                 RepairInvoice.Attachment
             ],
             command.Mail.Attachments);
-        // The names the e-mail carries are recorded with the send (R703).
+        // The names the e-mail carries are recorded with the send.
         Assert.Equal(
             ["DVR-31001 PK12 TMZ Repairable report.pdf", FeeAttachment.FileName, AudatexEstimate.FileName,
                 ExternalEstimate.Attachment.FileName, RepairInvoice.Attachment.FileName],
@@ -1309,17 +1263,17 @@ public sealed class CaseReportDeliveryTests
     /// <summary>
     /// An identifier the plan does not offer is refused with the refusal of
     /// an attachment no longer available, and nothing is sent: another
-    /// Case's or a removed file, a file the Estimate tick already attaches
-    /// (R1158), or a file of a type the Principal's rules do not offer.
+    /// Case's or a removed file, a file the Estimate tick already attaches,
+    /// or a file of a type the Principal's rules do not offer.
     /// </summary>
     [Fact]
     public async Task SendRefusesAnOfferedFileThePlanDoesNotOffer()
     {
         var generation = Generation(CaseReportArtifactKind.AssessmentReport);
-        var rules = PrincipalReportSendingRules.Default with
-        {
-            Attach = ReportSendingAttachments.Default with { Estimate = true, OfferExternalEstimates = true }
-        };
+        var rules = Every([
+            new(ReportSendingActionKind.Attach, File: ReportSendingFile.Estimate),
+            new(ReportSendingActionKind.Attach, File: ReportSendingFile.OfferExternalEstimates)
+        ]);
         var facts = Facts(rules) with
         {
             FiledEstimates = [new(OtherEstimate, "Glass's")],
@@ -1343,8 +1297,8 @@ public sealed class CaseReportDeliveryTests
             Assert.Empty(send.Commands);
         }
 
-        // With the Principal's tick off, the file once offered is refused too.
-        var offOnly = facts with { Rules = rules with { Attach = rules.Attach with { OfferExternalEstimates = false } } };
+        // Without the Principal's Offer action, the file once offered is refused too.
+        var offOnly = facts with { Rules = Every([new(ReportSendingActionKind.Attach, File: ReportSendingFile.Estimate)]) };
         var offSend = new RecordingSend();
         await Assert.ThrowsAsync<StaffMailAttachmentSelectionException>(
             () => Use(new FixedGenerations(generation), offSend, facts: offOnly).ExecuteAsync(
@@ -1354,11 +1308,11 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// R1175, R1176 (operator, 18 November 2026): staff may name each Case
+    /// Staff may name each Case
     /// file the send attaches, a filed estimate and a ticked offered file
     /// alike, by its occurrence. The name keeps the file's own extension and
     /// the readiness still matches the file as filed; a renamed file whose
-    /// name an earlier attachment carries is numbered (R896); a name for a
+    /// name an earlier attachment carries is numbered; a name for a
     /// file the send does not attach is not used; and a name without the
     /// file's own extension refuses the send.
     /// </summary>
@@ -1367,15 +1321,11 @@ public sealed class CaseReportDeliveryTests
     {
         var generation = Generation(CaseReportArtifactKind.AssessmentReport, CaseReportArtifactKind.FeeNote);
         var estimateOccurrence = Guid.NewGuid();
-        var facts = Facts(PrincipalReportSendingRules.Default with
-        {
-            Attach = ReportSendingAttachments.Default with
-            {
-                Audatex = true,
-                OfferExternalEstimates = true,
-                OfferRepairInvoices = true
-            }
-        }) with
+        var facts = Facts(Every([
+            new(ReportSendingActionKind.Attach, File: ReportSendingFile.Audatex),
+            new(ReportSendingActionKind.Attach, File: ReportSendingFile.OfferExternalEstimates),
+            new(ReportSendingActionKind.Attach, File: ReportSendingFile.OfferRepairInvoices)
+        ])) with
         {
             FiledEstimates = [new(AudatexEstimate, "Audatex", estimateOccurrence)],
             OfferableFiles = [ExternalEstimate, RepairInvoice]
@@ -1515,7 +1465,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// An instruction email held by a mailbox that cannot send is still
-    /// answered (R655): the report replies to it from the Outgoing mailbox
+    /// answered: the report replies to it from the Outgoing mailbox
     /// staff chose, which sends it as a new message.
     /// </summary>
     [Fact]
@@ -1539,7 +1489,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// From is a default, not a rule (operator, 4 November 2026; R655): the
+    /// From is a default, not a rule: the
     /// mailbox the instruction arrived in is the default, every send-ready
     /// Outgoing mailbox is offered, and one staff choose instead still answers
     /// the instruction email.
@@ -1564,7 +1514,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// A report sent from another mailbox than the one the instruction
-    /// arrived in is still the reply to it (R655), its subject "Re:" the
+    /// arrived in is still the reply to it, its subject "Re:" the
     /// instruction's.
     /// </summary>
     [Fact]
@@ -1586,7 +1536,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// With no instruction mailbox that can send, the default is the
-    /// Principal's Send from (R654), which a send that names no mailbox
+    /// Principal's Send from, which a send that names no mailbox
     /// leaves from.
     /// </summary>
     [Fact]
@@ -1656,7 +1606,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// Only instructions@ is answered as though the original had arrived
-    /// directly (operator, 3 November 2026; R652): a staff forward held in
+    /// directly: a staff forward held in
     /// desk@ is answered by default from desk@, in its thread, even when the
     /// mailbox that forwarded it can send, which staff may choose instead.
     /// </summary>
@@ -1755,19 +1705,25 @@ public sealed class CaseReportDeliveryTests
         actor ?? Staff(), CaseId, GenerationId, 1, [ReportAttachment]);
 
     /// <summary>
-    /// Rules with a Principal hold and a Stop that holds on the repairable
+    /// Rules with an every-Case hold and a Stop that holds on the repairable
     /// outcome.
     /// </summary>
-    private static ReportDispatchFacts DecidingFacts() => Facts(PrincipalReportSendingRules.Default with
-    {
-        Hold = "Authorise the garage.",
-        Rules =
-        [
-            new(ReportSendingRuleMatch.All,
-                [new(ReportSendingConditionKind.Outcome, ["repairable"])],
-                new([], [], Stop: "Do not send yet."))
-        ]
-    }) with { Outcome = "repairable" };
+    private static ReportDispatchFacts DecidingFacts() => Facts(Every(
+        [new(ReportSendingActionKind.Hold, Text: "Authorise the garage.")],
+        [WhenRepairable([new(ReportSendingActionKind.Stop, Text: "Do not send yet.")])]))
+        with { Outcome = "repairable" };
+
+    private static readonly Guid LutonSourceId = Guid.Parse("00000000-0000-4000-8000-0000000000b1");
+
+    /// <summary>The default every-Case actions and then <paramref name="more"/>, with <paramref name="rules"/>.</summary>
+    private static PrincipalReportSendingRules Every(
+        IReadOnlyList<ReportSendingAction> more,
+        IReadOnlyList<ReportSendingRule>? rules = null) =>
+        new([.. PrincipalReportSendingRules.Default.EveryCase, .. more], rules ?? []);
+
+    /// <summary>A rule "If Outcome is Repairable, then …".</summary>
+    private static ReportSendingRule WhenRepairable(IReadOnlyList<ReportSendingAction> then) =>
+        new([[new(ReportSendingFact.Outcome, ["repairable"])]], then);
 
     private static ReportDispatchFacts Facts(
         PrincipalReportSendingRules? rules = null,
@@ -1938,7 +1894,7 @@ public sealed class CaseReportDeliveryTests
 
     private sealed class FixedFiledEstimates(params FiledEstimateAttachment[] estimates) : IFiledEstimateAttachmentQueries
     {
-        /// <summary>The Case's External estimates and Repair invoices (R1151).</summary>
+        /// <summary>The Case's External estimates and Repair invoices.</summary>
         public IReadOnlyList<OfferedCaseFile> Offerable { get; init; } = [];
 
         /// <summary>How many times the offerable files were read.</summary>

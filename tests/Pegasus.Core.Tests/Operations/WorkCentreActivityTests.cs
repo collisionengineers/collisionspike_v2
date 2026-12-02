@@ -5,7 +5,7 @@ using Pegasus.Core.Operations;
 namespace Pegasus.Core.Tests.Operations;
 
 /// <summary>
-/// The Activity figures' windows (FRD-15, v32 items D and G) and who may read
+/// The Activity figures' windows (v32 items D and G) and who may read
 /// them. The counts themselves are the store's; Core fixes the day and week.
 /// </summary>
 public sealed class WorkCentreActivityTests

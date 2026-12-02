@@ -155,7 +155,7 @@ public sealed class EfCreateAuditStore(
         caseEntity.AuditReference = auditReference;
 
         // The Inspection's outcome decides which of its decisions the Audit
-        // makes again (R729).
+        // makes again.
         var inspectionOutcome = await context.CaseAssessmentFields.AsNoTracking()
             .Where(item => item.WorkId == primary.Id && item.FieldPath == AssessmentVocabulary.Outcome)
             .Select(item => item.Value)
@@ -297,7 +297,7 @@ public sealed class EfCreateAuditStore(
 
     /// <summary>
     /// The assessment fields: fee, damage, decisions and report switches
-    /// included, except the paths the Audit starts without (R729).
+    /// included, except the paths the Audit starts without.
     /// </summary>
     private static async Task CopyAssessmentFieldsAsync(
         PegasusDbContext context,
@@ -327,7 +327,7 @@ public sealed class EfCreateAuditStore(
     /// Every repair specification with its lines, every column: new ids.
     /// The supplementary is not copied (its base version belongs to the
     /// source Case). Specification snapshots are not copied. With
-    /// <paramref name="openRepairSpec"/> none of the copies is Current (R729).
+    /// <paramref name="openRepairSpec"/> none of the copies is Current.
     /// </summary>
     private static async Task CopySpecificationsAsync(
         PegasusDbContext context,
@@ -378,7 +378,7 @@ public sealed class EfCreateAuditStore(
                 AiJobId = source.AiJobId,
                 LastOperationKey = source.LastOperationKey,
                 // A supplementary names a frozen version, and the Audit copies
-                // no versions (FRD-01), so the copy starts with none (v38 P3).
+                // no versions, so the copy starts with none (v38 P3).
                 SupplementaryOfSnapshotId = null,
                 SupplementaryReason = null,
                 SupplementaryExplainOnReport = false,

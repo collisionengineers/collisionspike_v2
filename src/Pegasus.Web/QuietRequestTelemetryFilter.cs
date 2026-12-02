@@ -14,7 +14,7 @@ namespace Pegasus.Web;
 /// diagnostics version endpoint, static files, the App Service Always On
 /// ping (<c>GET /</c> answered with a redirect), the capture app's static files (not its API), the SQL calls of the
 /// keep-warm passes, and the Case page's request-to-edit long poll
-/// (<c>WatchEditRequest</c>, held up to about 25 seconds, R551) and its
+/// (<c>WatchEditRequest</c>, held up to about 25 seconds) and its
 /// once-a-minute lease beat (<c>HeartbeatLease</c>) with their SQL calls, so
 /// they count against neither the page's budget nor the cap. A failed one (unsuccessful, or a 5xx) is always kept, so
 /// a failing probe still shows. It also drops an exception row that is only a

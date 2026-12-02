@@ -33,7 +33,7 @@ internal sealed record ValuationSaveToolResult(
 
 internal sealed record ValuationGetToolResult(
     Guid CaseId,
-    [property: Description("Recorded, Unavailable, VehicleAge, NoVehicleData or AlreadyAsked.")] string Outcome,
+    [property: Description("Recorded, Unavailable, VehicleAge, NoVehicleData, MileageTooHigh, MileageTooLow, Declined or AlreadyAsked.")] string Outcome,
     string? Message,
     decimal? RetailValue,
     decimal? TradeValue,
@@ -63,7 +63,7 @@ internal sealed record ValuationAdoptionToolInput(
     [property: Description("Condition deduction in pounds.")] decimal ConditionDeduction);
 
 /// <summary>
-/// Automation Actor valuation cards (FRD-10, ADR-0064): the guide cards and
+/// Automation Actor valuation cards: the guide cards and
 /// valuation calculation a staff member records in the Case's Valuation
 /// section, written through the same Core commands as the staff Case page.
 /// </summary>
@@ -142,7 +142,7 @@ internal sealed class ValuationMcpTools(
                             null,
                             card.RetailValue,
                             card.TradeValue,
-                            // A CAP card is the current month's whatever was sent (R1203).
+                            // A CAP card is the current month's whatever was sent.
                             ValuationPolicy.GuideMonthToRecord(
                                 cardSource, ParseGuideMonth(card.GuideMonth), DateOnly.FromDateTime(recordedAt)));
                     })
@@ -197,7 +197,7 @@ internal sealed class ValuationMcpTools(
         Idempotent = false,
         OpenWorld = true,
         UseStructuredContent = true)]
-    [Description("Runs the Valuation section's Get valuation for one guide source and records that source's card on the case with the figures it answers, as a member of staff pressing Get valuation and saving does. Pegasus asks the source's connected provider (Glass's, Brego, Cazana, or CAP through Experian) for the case's confirmed registration and mileage in the guide month, files the provider's own valuation report on the case afterwards and fills an empty case VIN the provider names (Glass's, Brego and Cazana offer both; CAP offers neither). CAP is valued only as it stands today, so its card is always the current month. Outcome Recorded carries the figures; Unavailable (no connected provider, or it could not answer), VehicleAge (the source does not value a vehicle of this age), NoVehicleData (the source holds no data for the registration) and AlreadyAsked (the source has already answered for this case and guide month at its current registration and mileage, so it is not asked or charged again) record nothing. Adopting a basis card, which writes the report's Retail and Trade values, stays with pegasus_valuation_save; the Engineer's Value stays with pegasus_assessment_update. A source is asked once per case and guide month at its confirmed registration and mileage: only an answer with figures uses that ask, and a corrected registration or mileage allows one more. Needs the expected case version.")]
+    [Description("Runs the Valuation section's Get valuation for one guide source and records that source's card on the case with the figures it answers, as a member of staff pressing Get valuation and saving does. Pegasus asks the source's connected provider (Glass's, Brego, Cazana, or CAP through Experian) for the case's confirmed registration and mileage in the guide month, files the provider's own valuation report on the case afterwards and fills an empty case VIN the provider names (Glass's, Brego and Cazana offer both; CAP offers neither). CAP is valued only as it stands today, so its card is always the current month. Outcome Recorded carries the figures; Unavailable (no connected provider, or it could not answer), VehicleAge (the source does not value a vehicle of this age), NoVehicleData (the source holds no data for the registration), MileageTooHigh and MileageTooLow (the source does not value a vehicle at this mileage), Declined (the source answered without a valuation and gave no more specific reason) and AlreadyAsked (the source has already answered for this case and guide month at its current registration and mileage, so it is not asked or charged again) record nothing. Adopting a basis card, which writes the report's Retail and Trade values, stays with pegasus_valuation_save; the Engineer's Value stays with pegasus_assessment_update. A source is asked once per case and guide month at its confirmed registration and mileage: only an answer with figures uses that ask, and a corrected registration or mileage allows one more. Needs the expected case version.")]
     public async Task<ValuationGetToolResult> GetValuationAsync(
         [Description(AutomationToolText.CaseId)] Guid caseId,
         [Description(AutomationToolText.ExpectedCaseVersion)] long expectedVersion,

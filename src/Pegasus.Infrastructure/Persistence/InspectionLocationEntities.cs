@@ -1,7 +1,7 @@
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// A reviewed inspection location from the register (R22), unique by the
+/// A reviewed inspection location from the register, unique by the
 /// source row it came from.
 /// </summary>
 internal sealed class InspectionLocationEntity

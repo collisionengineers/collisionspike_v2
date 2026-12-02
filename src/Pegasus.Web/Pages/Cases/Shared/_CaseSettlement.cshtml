@@ -10,7 +10,6 @@
     control joins the record's one Save form.
 *@
 @using System.Globalization
-@using System.Text.Json
 @using Pegasus.Core.Assessment
 @using Pegasus.Core.Reports
 @using Pegasus.Web.Presentation
@@ -70,8 +69,7 @@
             }
             @* The reason finishes the sentence the report prints, so the row
                shows the sentence's opening before the box while editing and
-               the whole sentence while reading (operator, 2 November 2026;
-               R607, R612). *@
+               the whole sentence while reading. *@
             <div class="dec" data-decision="@AssessmentVocabulary.UnroadworthyReason" data-shown-when="unroadworthy" hidden="@(isUnroadworthy ? null : "hidden")">
                 <span class="dl">@labels[AssessmentVocabulary.UnroadworthyReason]</span>
                 @{ await Field(AssessmentVocabulary.UnroadworthyReason, labels[AssessmentVocabulary.UnroadworthyReason], multi: true, sentence: true); }
@@ -162,17 +160,9 @@
                 var engineerValueText = engineerValueForShare is { } valueForText
                     ? Pegasus.Web.Pages.Cases.DetailsModel.FormatPounds(valueForText)
                     : "—";
-                @* The Principal's salvage matrix, read only while the value
-                   edits: script fills the money field from it (29 September 2026).
-                   Without one the data attributes render empty. *@
-                var salvageMatrix = Model.PrincipalSalvageMatrix is { } matrix
-                    ? JsonSerializer.Serialize(matrix.Bands, JsonSerializerOptions.Web)
-                    : null;
                 @* P14: the salvage value as a share of the Engineer's Value. The
                    money field stays the posted control; the slider writes into it. *@
-                <div class="salvage-share" data-salvage-share
-                     data-salvage-matrix="@salvageMatrix"
-                     data-salvage-matrix-follows="@(salvageMatrix is null ? null : Model.SalvageMatrixFollows ? "true" : "false")">
+                <div class="salvage-share" data-salvage-share>
                     @if (engineerValueForShare is null)
                     {
                         <span class="muted">@SettlementLabels.SetInValuation</span>
@@ -201,7 +191,7 @@
     // flag, the codes for an enumeration, a money/number/date input, a text
     // input or textarea. The control renders only while the field edits. A
     // sentence field (the unroadworthy reason) reads as the sentence the
-    // report prints and edits behind the sentence's fixed opening (R612).
+    // report prints and edits behind the sentence's fixed opening.
     private async Task Field(string path, string label, bool multi = false, string? extraClass = null, bool sentence = false)
     {
         var definition = AssessmentVocabulary.Definitions[path];

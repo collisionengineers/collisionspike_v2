@@ -35,7 +35,7 @@ namespace Pegasus.IntegrationTests;
 /// (operator, 28 September 2026).
 /// </summary>
 [Trait("Category", "SqlServer")]
-public sealed class CaseValuationSectionWebTests
+public sealed partial class CaseValuationSectionWebTests
 {
     private static readonly (string Slug, string Name)[] GuideSources =
     [
@@ -176,7 +176,7 @@ public sealed class CaseValuationSectionWebTests
     }
 
     /// <summary>
-    /// R185: the AI market research card carries its Retail only, in read and
+    /// The AI market research card carries its Retail only, in read and
     /// edit mode and while a job is pending; the guide card keeps both.
     /// </summary>
     [Fact]
@@ -448,10 +448,10 @@ public sealed class CaseValuationSectionWebTests
 
     /// <summary>
     /// An Other row counts once it is ticked and has a name and an amount
-    /// above zero (operator, 11 November 2026; R934). A ticked row short of
+    /// above zero. A ticked row short of
     /// either is still being typed: the Save records no calculation for it and
     /// refuses nothing, and the preview works the figure out without it. The
-    /// two rows' controls are spoken by number (R938).
+    /// two rows' controls are spoken by number.
     /// </summary>
     [Fact]
     public async Task AnOtherRowCountsOnceItHasANameAndAnAmount()
@@ -1034,8 +1034,7 @@ public sealed class CaseValuationSectionWebTests
     }
 
     /// <summary>
-    /// CAP is valued only as it stands today (operator, 19 November 2026,
-    /// R1203): its guide month is greyed, says why on hover and holds the
+    /// CAP is valued only as it stands today: its guide month is greyed, says why on hover and holds the
     /// current month. Every other source's month stays staff's to choose.
     /// </summary>
     [Fact]
@@ -1064,7 +1063,7 @@ public sealed class CaseValuationSectionWebTests
     }
 
     /// <summary>
-    /// A CAP card the Engineer left alone records nothing (R1203): a recorded
+    /// A CAP card the Engineer left alone records nothing: a recorded
     /// card still showing its own month and figures, and an empty card whose
     /// greyed box holds only the current month, which is not staff's entry.
     /// </summary>
@@ -1115,7 +1114,7 @@ public sealed class CaseValuationSectionWebTests
 
     /// <summary>
     /// A changed CAP card is recorded for the current month whatever month
-    /// its greyed box sent (R1203).
+    /// its greyed box sent.
     /// </summary>
     [Fact]
     public async Task AChangedCapCardIsRecordedForTheCurrentMonth()
@@ -1149,9 +1148,9 @@ public sealed class CaseValuationSectionWebTests
     }
 
     /// <summary>
-    /// CAP connected (R1201): its card is offered Get valuation, and because
-    /// CAP is valued only as it stands today every ask is the current month's
-    /// (R1203), so a press for another month asks nothing more (R900).
+    /// CAP connected: its card is offered Get valuation, and because
+    /// CAP is valued only as it stands today every ask is the current month's,
+    /// so a press for another month asks nothing more.
     /// </summary>
     [Fact]
     public async Task CapIsAskedOnceWhateverMonthItsCardSends()
@@ -1309,8 +1308,7 @@ public sealed class CaseValuationSectionWebTests
 
     /// <summary>
     /// A source that has answered for the Case is not asked again for the same
-    /// month at the same registration and mileage (operator, 10 November 2026,
-    /// R900): the button stays, and a second press is refused on the card with
+    /// month at the same registration and mileage: the button stays, and a second press is refused on the card with
     /// the operator's sentence, asking and recording nothing. Another month is
     /// asked.
     /// </summary>
@@ -1358,7 +1356,7 @@ public sealed class CaseValuationSectionWebTests
     }
 
     /// <summary>
-    /// Glass's connected (ADR-0060): the card is offered Get valuation, which
+    /// Glass's connected: the card is offered Get valuation, which
     /// answers Retail Transacted and Glass's Trade for the posted month, and
     /// the valuation's report — the stocked vehicle's "Values Only" print over
     /// the same signed-in session — is filed after the figures have answered.
@@ -1536,7 +1534,7 @@ public sealed class CaseValuationSectionWebTests
 
     /// <summary>
     /// A registration Brego holds no data for answers the card's own approved
-    /// sentence (ADR-0084), not "unavailable", and records nothing.
+    /// sentence, not "unavailable", and records nothing.
     /// </summary>
     [Fact]
     public async Task ABregoRegistrationWithNoDataAnswersItsOwnSentence()
@@ -1562,6 +1560,36 @@ public sealed class CaseValuationSectionWebTests
         Assert.Empty(store.Saves);
     }
 
+    /// <summary>
+    /// CAP declining a vehicle through Experian answers the card's own
+    /// approved sentence for its reason,
+    /// not "unavailable", and records nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(GuideValuationNotValuedReason.MileageTooHigh, "CAP cannot value this vehicle because its mileage is too high.")]
+    [InlineData(GuideValuationNotValuedReason.MileageTooLow, "CAP cannot value this vehicle because its mileage is too low.")]
+    [InlineData(GuideValuationNotValuedReason.Declined, "CAP cannot value this vehicle.")]
+    public async Task ACapVehicleNotValuedAnswersItsOwnSentence(GuideValuationNotValuedReason reason, string sentence)
+    {
+        var store = new RecordingCaseDetailsStore();
+        var valuation = new RecordingValuationSection(store.CaseId);
+        using var workspace = await EnterEngineerEditModeAsync(store, services =>
+        {
+            valuation.Register(services);
+            Substitute<ICaseDataQueries>(services, store);
+            services.AddSingleton<IGuideValuationProvider>(
+                new NotValuedGuideValuationProvider(ValuationSource.Cap, reason));
+        });
+
+        using var response = await PostGetValuationAsync(workspace, ValuationSource.Cap, "2026-08", asJson: true);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("not_valued", answer.RootElement.GetProperty("status").GetString());
+        Assert.Equal(sentence, answer.RootElement.GetProperty("message").GetString());
+        Assert.Empty(store.Saves);
+    }
+
     /// <summary>The scripted Glass's, answering the Case's own 42,000 miles.</summary>
     private static ScriptedGlass ScriptedGlassFor42000Miles()
     {
@@ -1574,7 +1602,10 @@ public sealed class CaseValuationSectionWebTests
         return mva;
     }
 
-    /// <summary>Glass's as Production composes it, over the scripted provider.</summary>
+    /// <summary>
+    /// Glass's as Production composes it, over the scripted provider, with the
+    /// login held in memory instead of read from the database.
+    /// </summary>
     private static void ConnectGlass(IServiceCollection services, ScriptedGlass mva)
     {
         services.AddSingleton(new GlassRepairEstimateOptions(
@@ -1588,8 +1619,13 @@ public sealed class CaseValuationSectionWebTests
         services.Configure<HttpClientFactoryOptions>(
             GlassRepairEstimateOptions.HttpClientName,
             options => options.HttpMessageHandlerBuilderActions.Add(handler => handler.PrimaryHandler = mva));
-        services.AddGlassGuideValuation(_ => GlassValuationAccount.Create(key =>
-            key.EndsWith("Username", StringComparison.Ordinal) ? "valuation-test" : "synthetic-password"));
+        services.AddSingleton<IGuideValuationProvider>(provider => new GlassGuideValuationProvider(
+            provider.GetRequiredService<IHttpClientFactory>(),
+            () => provider.GetRequiredService<GlassRepairEstimateOptions>(),
+            _ => Task.FromResult(GlassValuationAccount.Create(
+                TestIntegrationLogins.Glass("valuation-test", "synthetic-password"))),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<GlassGuideValuationProvider>>()));
     }
 
     /// <summary>Records the filing the press handed on, and reads its report as filing would.</summary>

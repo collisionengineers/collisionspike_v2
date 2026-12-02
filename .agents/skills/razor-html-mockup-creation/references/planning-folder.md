@@ -2,7 +2,7 @@
 
 `vNN_planning/` at the root of `../pegasus-design-archive/` holds one round.
 Model:
-[v26_planning](https://gitlab.com/collisionengineers-group/pegasus-design-archive/-/blob/main/v26_planning/README.md).
+[v26_planning](https://github.com/collisionengineers/pegasus-design-archive/blob/main/v26_planning/README.md).
 
 ```text
 vNN_planning/
@@ -41,8 +41,8 @@ table, and a Status section naming which decisions await sign-off.
 2. Live rules the mockup mirrors, with the source symbol for each
    (`CanLaunchGlass`, `GlassLabels.StateLabel`, `PendingEstimateSources`).
 3. Frame rules as numbers.
-4. Decisions taken and their authority (design README, FRD section, operator
-   issue number).
+4. Decisions taken and their authority (design README, area doc under
+   `docs/product/`, operator issue number).
 5. Deliberate departures from live, with reasons.
 6. The lettered sign-off list; settled items keep their letter with the date
    and outcome in italics.
@@ -71,14 +71,15 @@ how-it-works links, a Screenshots list and a Notes section. Template:
 - a governing documentation table: document → what it settles for this page;
 - a source table by layer: Web, Core, Infrastructure → file → what it owns;
 - the behaviours, one subsection each, with the rule and its origin;
-- "Things the FRD does not settle", for the next FRD.
+- "Things the area doc does not settle", for the next edit of the owning
+  area doc under `docs/product/`.
 
 ## `how-it-should-work.md`
 
 "Decided with the operator on <date>." Then numbered rules D1, D2 …, each one
-sentence the FRD can carry. A rule lives in the folder of the page it changes
+sentence the owning area doc can carry. A rule lives in the folder of the page it changes
 and is only referenced from other pages. Open questions are lines beginning
 "Open:". For a dialog or action: "The action", "The dialog", a "Where this
-lands" table (page → entry), "Documentation impact when the FRD is written",
+lands" table (page → entry), "Documentation impact" (the area doc edits),
 and a closing "Decided <date>" section once the operator settles the open
 lines.

@@ -178,7 +178,7 @@ internal sealed record AssessmentUpdateToolResult(
     [property: Description("Set when saveUnroadworthyReasonToBank was asked: Saved, or AlreadyOffered when the bank already holds the wording.")] string? UnroadworthyReasonBank = null);
 
 /// <summary>
-/// Automation Actor assessment and estimate tools (FRD-10, ADR-0064): direct
+/// Automation Actor assessment and estimate tools: direct
 /// writes over the same Core commands, edit lease, and version guards as a
 /// staff save, attributed to the Automation actor and limited to fields a
 /// staff member records on the Case, professional findings included
@@ -242,7 +242,10 @@ internal sealed class AssessmentMcpTools(
                     key,
                     token => importRawEstimate.ExecuteAsync(
                         new(context.Actor, caseId, expectedVersion, token,
-                            occurrenceId, documentVersionId, sha256, key, name),
+                            occurrenceId, documentVersionId, sha256, key, name)
+                        {
+                            AwaitsUse = context.EstimateAwaitsUse
+                        },
                         cancellationToken),
                     cancellationToken);
                 return new EstimateImportToolResult(
@@ -328,7 +331,7 @@ internal sealed class AssessmentMcpTools(
                                     recorded?.Rate,
                                     regionalUplift ?? recorded?.RegionalUplift ?? false),
                                 lines.Select(MapLineInput).ToArray(),
-                                new(RepairSpecificationSourceRoute.AiDraft, null, null, null),
+                                new(context.EstimateRoute, null, null, null),
                                 aiJobId,
                                 existing is null && lines.All(line => line.LineId is null)
                                     ? null
@@ -626,7 +629,7 @@ internal sealed class AssessmentMcpTools(
 
     /// <summary>
     /// Refuses a generic automation write of a path with no staff editor on
-    /// the Case (FRD-10), the one rule only the Web can answer because it owns
+    /// the Case, the one rule only the Web can answer because it owns
     /// the editor list. An unknown, case-owned, lookup-derived or
     /// guide-card-derived path falls through to Core's
     /// NormalizeWritableField, which names each.

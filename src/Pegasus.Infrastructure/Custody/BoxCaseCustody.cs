@@ -34,7 +34,7 @@ public sealed record BoxCustodyOptions(
     /// <summary>
     /// The old system's case folders, outside the custody root, which Pegasus
     /// reads in one way only: a folder-name search for the Pre-Pegasus case
-    /// lookup (operator, 30 October 2026, R561). Nothing below it is written.
+    /// lookup. Nothing below it is written.
     /// </summary>
     public const string ProductionOldSystemRootFolderId = "3220448509";
 
@@ -442,8 +442,8 @@ internal sealed partial class BoxContentClient(
     /// What an upload of a series file's next version came to: the version
     /// (<paramref name="Upload"/>), or none, either because the file is no
     /// longer live in the folder (<see cref="BoxNextVersion.NotLive"/>) or
-    /// because Box took another version of it during the upload twice over
-    /// (<see cref="BoxNextVersion.Contended"/>; R764).
+    /// because Box took another version of it during the upload twice over.
+    /// (<see cref="BoxNextVersion.Contended"/>).
     /// </summary>
     internal sealed record BoxNextVersion(BoxUpload? Upload, bool IsContended)
     {
@@ -623,8 +623,8 @@ internal sealed partial class BoxContentClient(
     internal sealed record BoxFolderHit(string Id, string Name, DateTimeOffset? ModifiedAtUtc);
 
     /// <summary>
-    /// Box's search, confined to folders below <paramref name="ancestorFolderId"/>
-    /// (R561). The ancestor is sent as the search's own fence and checked
+    /// Box's search, confined to folders below <paramref name="ancestorFolderId"/>.
+    /// The ancestor is sent as the search's own fence and checked
     /// again on each hit's path, so a hit from anywhere else is dropped. This
     /// is the one read that does not walk to the custody root: it names a
     /// different root, and reads names only.
@@ -874,14 +874,13 @@ internal sealed partial class BoxContentClient(
     }
 
     /// <summary>
-    /// Uploads verified content as the next version of
-    /// <paramref name="fileId"/>, a file directly in the proved
-    /// <paramref name="folder"/>, keeping the file's name (operator,
-    /// 4 November 2026) unless the document's own <paramref name="fileName"/>
-    /// differs from the one the file carries after its document number: then
-    /// the version renames the file <paramref name="flatName"/>, so Box, Case
-    /// documents and the e-mail name a renamed report alike (operator,
-    /// 6 November 2026; R755). The caller's guarantees are those of
+    /// Uploads verified content as the next version of <paramref
+    /// name="fileId"/>, a file directly in the proved <paramref
+    /// name="folder"/>, keeping the file's name (operator, 4 November 2026)
+    /// unless the document's own <paramref name="fileName"/> differs from the
+    /// one the file carries after its document number: then the version renames
+    /// the file <paramref name="flatName"/>, so Box, Case documents and the
+    /// e-mail name a renamed report alike. The caller's guarantees are those of
     /// <see cref="UploadVerifiedAsync"/>.
     /// </summary>
     /// <remarks>
@@ -895,7 +894,7 @@ internal sealed partial class BoxContentClient(
     /// (<see cref="BoxNextVersion.NotLive"/>), when the caller files the
     /// content as a file of its own; and no version because a second 412 came
     /// back (<see cref="BoxNextVersion.Contended"/>), when nothing was filed
-    /// and the document stays pending for reconciliation (R764).
+    /// and the document stays pending for reconciliation.
     /// </remarks>
     internal async Task<BoxNextVersion> UploadNextVersionVerifiedAsync(
         ProvedFolder folder,
@@ -1272,8 +1271,8 @@ internal sealed partial class BoxContentClient(
     }
 
     /// <summary>
-    /// How many parts of one upload are in flight at once (operator R401,
-    /// 22 October 2026). Memory is that many parts at most.
+    /// How many parts of one upload are in flight at once. Memory is that many
+    /// parts at most.
     /// </summary>
     internal const int ConcurrentUploadParts = 2;
 
@@ -2055,9 +2054,10 @@ internal sealed partial class BoxContentClient(
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
             // Box's rate limit, with how long it asked us to wait.
-            var retryAfter = RetryAfterOf(response);
+            var throttled = new BoxThrottledException(RetryAfterOf(response));
+            RecordBoxRequestId(throttled, response);
             response.Dispose();
-            throw new BoxThrottledException(retryAfter);
+            throw throttled;
         }
         return response;
     }
@@ -2077,6 +2077,24 @@ internal sealed partial class BoxContentClient(
         return null;
     }
 
+    private const string BoxRequestIdKey = "BoxRequestId";
+
+    /// <summary>
+    /// Box's <c>box-request-id</c> for a failed answer, which Box support can
+    /// trace. A load balancer's own 504 carries none.
+    /// </summary>
+    private static void RecordBoxRequestId(HttpRequestException failure, HttpResponseMessage response)
+    {
+        if (response.Headers.TryGetValues("box-request-id", out var values)
+            && values.FirstOrDefault() is { Length: > 0 } requestId)
+        {
+            failure.Data[BoxRequestIdKey] = requestId;
+        }
+    }
+
+    /// <summary>The <c>box-request-id</c> Box's failed answer carried, or null.</summary>
+    internal static string? BoxRequestIdOf(Exception failure) => failure.Data[BoxRequestIdKey] as string;
+
     private static async Task<JsonDocument> ReadSuccessJsonAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken)
@@ -2084,10 +2102,12 @@ internal sealed partial class BoxContentClient(
         if (!response.IsSuccessStatusCode)
         {
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            throw new HttpRequestException(
+            var failure = new HttpRequestException(
                 $"Box returned {(int)response.StatusCode}; response length {body.Length}.",
                 null,
                 response.StatusCode);
+            RecordBoxRequestId(failure, response);
+            throw failure;
         }
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
@@ -2275,10 +2295,13 @@ internal sealed partial class BoxContentClient(
             : null;
 }
 
-internal sealed class BoxCaseCustody(
+internal sealed partial class BoxCaseCustody(
     IIntakeArtifactStore artifactStore,
-    BoxContentClient client) : ICaseCustody
+    BoxContentClient client,
+    ILogger<BoxCaseCustody>? logger = null) : ICaseCustody
 {
+    private readonly ILogger logger = logger ?? NullLogger<BoxCaseCustody>.Instance;
+
     private const string CaseBindingFileName = "pegasus-case-binding.json";
     private const string CreationAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
@@ -2666,6 +2689,16 @@ internal sealed class BoxCaseCustody(
     /// client accepts it only when its content is this content, so a replay
     /// verifies rather than uploads again.
     /// </summary>
+    /// <remarks>
+    /// An upload Box answers 429 or 5xx is sent again within this filing, as
+    /// holding custody's is (<see cref="BoxDocumentContentStore.RetryTransientAsync"/>),
+    /// and fails the filing only when the last attempt fails too. One
+    /// stalled request Box ends with a 504 therefore no longer leaves the Case
+    /// Not ready. When Box kept the file but lost its answer, the resend is the
+    /// 409 above, so the file is never filed twice. The lease is checked again
+    /// before each attempt, and each failed attempt is logged with its Case,
+    /// file, status, time taken and Box's request id.
+    /// </remarks>
     private async Task<CustodyDocumentVersion> RetainFileAsync(
         CaseCustodyRoot root,
         IntakeSourceCustodyReference source,
@@ -2675,9 +2708,35 @@ internal sealed class BoxCaseCustody(
     {
         var folder = await ProveRootAsync(root, cancellationToken);
         var (content, actualHash) = await ReadVerifiedSourceAsync(source, cancellationToken);
-        await RequireLeaseAsync(leaseGuard, cancellationToken);
-        var file = (await client.UploadAsync(
-            folder, fileName, content, source.MediaType, cancellationToken)).File;
+        var attempt = 0;
+        var file = (await BoxDocumentContentStore.RetryTransientAsync(
+            async token =>
+            {
+                attempt++;
+                await RequireLeaseAsync(leaseGuard, token);
+                var started = Environment.TickCount64;
+                try
+                {
+                    return await client.UploadAsync(folder, fileName, content, source.MediaType, token);
+                }
+                catch (HttpRequestException failure)
+                {
+                    LogUploadAttemptFailed(
+                        logger,
+                        root.Reference,
+                        fileName,
+                        folder.Id,
+                        attempt,
+                        BoxDocumentContentStore.MaximumAttempts,
+                        (int?)failure.StatusCode,
+                        Environment.TickCount64 - started,
+                        BoxContentClient.BoxRequestIdOf(failure) ?? "none",
+                        attempt < BoxDocumentContentStore.MaximumAttempts
+                            && BoxDocumentContentStore.IsTransientFailure(failure));
+                    throw;
+                }
+            },
+            cancellationToken)).File;
         return new(
             root.CaseId,
             file.Id,
@@ -2769,6 +2828,25 @@ internal sealed class BoxCaseCustody(
         CustodyEffectLeaseGuard? leaseGuard,
         CancellationToken cancellationToken) =>
         leaseGuard?.RequireCurrentAsync(cancellationToken) ?? Task.CompletedTask;
+
+    /// <summary>
+    /// One failed Case upload attempt, sent again or not, with what
+    /// Box support needs to trace it. The Case reference names the principal.
+    /// </summary>
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Box upload attempt {Attempt} of {MaximumAttempts} for {CaseReference} failed after {ElapsedMilliseconds} ms: {FileName} in folder {FolderId}, status {Status}, Box request id {BoxRequestId}; sent again: {SentAgain}.")]
+    private static partial void LogUploadAttemptFailed(
+        ILogger logger,
+        string caseReference,
+        string fileName,
+        string folderId,
+        int attempt,
+        int maximumAttempts,
+        int? status,
+        long elapsedMilliseconds,
+        string boxRequestId,
+        bool sentAgain);
 
 
     /// <summary>

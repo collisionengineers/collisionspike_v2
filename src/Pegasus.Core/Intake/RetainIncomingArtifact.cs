@@ -295,7 +295,7 @@ public sealed class RetainIncomingArtifact(
 
     /// <summary>
     /// Marks the retentions made until it is disposed as one batch, so those
-    /// into one folder share a single folder proof (FRD-05).
+    /// into one folder share a single folder proof.
     /// </summary>
     public IAsyncDisposable BeginBatch() => custody.BeginDocumentBatch();
 

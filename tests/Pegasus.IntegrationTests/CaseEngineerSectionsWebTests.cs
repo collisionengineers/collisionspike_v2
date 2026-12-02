@@ -61,7 +61,7 @@ public sealed class CaseEngineerSectionsWebTests
         Assert.Contains("right_rear", html, StringComparison.Ordinal);
         Assert.Contains("repairable", html, StringComparison.Ordinal);
         // The Engineer's comments are the Engineer's Comments wording block's
-        // alone, with no field of their own (R922).
+        // alone, with no field of their own.
         Assert.DoesNotContain("data-field=\"narrative.engineers_comments\"", html, StringComparison.Ordinal);
         Assert.Contains("Estimate 1", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-salvage-range", html, StringComparison.Ordinal);

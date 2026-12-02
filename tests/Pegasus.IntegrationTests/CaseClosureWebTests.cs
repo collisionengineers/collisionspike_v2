@@ -85,7 +85,7 @@ public sealed class CaseClosureWebTests
     }
 
     /// <summary>
-    /// Return to work (R157, v41 K10): a closed Case other than Created in
+    /// Return to work (v41 K10): a closed Case other than Created in
     /// error lists it in the Actions menu before Archive case. Its dialog, the
     /// Archive dialog's frame, takes the stage to return to by its stage name
     /// and a reason, and posts the Closure page's Reopen handler, which claims

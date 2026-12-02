@@ -9,7 +9,7 @@ using Pegasus.Infrastructure.Persistence.Migrations;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The temporary <c>-p</c> Case/PO suffix (operator, 4 November 2026; R656):
+/// The temporary <c>-p</c> Case/PO suffix:
 /// while the Administrator's switch is on every minted Case/PO ends in it,
 /// off it mints without, and the migration that shipped it gave every
 /// existing Case the suffix once. The suite's databases start with the switch

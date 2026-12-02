@@ -61,7 +61,7 @@ public sealed class AiJobTests
     }
 
     /// <summary>
-    /// ADR-0064: a job is how an external agent picks up work, so the
+    /// A job is how an external agent picks up work, so the
     /// Automation Actor creates any kind, as staff do; a system worker or a
     /// Principal still creates none.
     /// </summary>
@@ -160,7 +160,7 @@ public sealed class AiJobTests
     /// <summary>
     /// The client transitions stay the Automation Actor's alone; cancelling
     /// and confirming are casework that staff and the Automation Actor both
-    /// perform (ADR-0064), and a system worker or Principal performs neither.
+    /// perform, and a system worker or Principal performs neither.
     /// </summary>
     [Fact]
     public void ClientTransitionsAreAutomationOnlyAndCancelAndConfirmAreCasework()

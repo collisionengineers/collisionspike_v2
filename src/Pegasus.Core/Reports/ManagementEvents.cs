@@ -13,9 +13,9 @@ public sealed record ManagementEventPayload(
     IReadOnlyList<string> Documents, int Reports, int Recipients);
 
 /// <summary>
-/// The management event after each report or fee-note send (FRD-21,
-/// <c>MAIL-17</c>'s management-event clause; operator rulings, 15 October 2026
-/// and R205, 22 October 2026): one history row on the Case, written when the
+/// The management event after each report or fee-note send (see
+/// docs/product/reports-and-sending.md): one history row on the Case,
+/// written when the
 /// send's Sent item is observed and credited to the sender, read in Action
 /// logs. A send that ends Failed, Cancelled or Unknown is never observed Sent
 /// and records none. A fee note ends its report or goes beside it, so the

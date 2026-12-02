@@ -21,7 +21,7 @@
 <header class="page-header">
     <div class="page-title">
         @* The Case, its registration and its Principal, rather than read-only
-           boxes (operator, 11 November 2026; v51 L; R948). *@
+           boxes (v51 L). *@
         <p class="eyebrow">
             <a class="mono" asp-page="/Cases/Details" asp-route-id="@facts.CaseId">@facts.Reference</a> · <span class="mono">@registration</span>
             @if (facts.PrincipalName is { Length: > 0 } principal)
@@ -96,7 +96,7 @@
 }
 else if (facts.IsClosed)
 {
-    @* A closed Case sends no photo link (R847); links sent before it closed keep working. *@
+    @* A closed Case sends no photo link; links sent before it closed keep working. *@
     <div class="notice notice--danger" role="alert">
         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
         <span>@IssuePhotoLink.CaseCannotTakeALink</span>
@@ -104,11 +104,8 @@ else if (facts.IsClosed)
 }
 else
 {
-    @* The composer, one channel at a time (v51 L; R948): the page the Case's
-       dialog falls back to without script, and answers a refusal with. *@
-    <div class="panel pc-composer-page">
-        <div class="panel-body">
-            <partial name="_PhotoLinkComposer" model="Model" view-data="@(new ViewDataDictionary(ViewData) { ["PhotoLinkComposerOnPage"] = true })" />
-        </div>
-    </div>
+    @* The composer, one channel at a time (v51 L), in the one
+       send-e-mail dialogue's card: the page the Case's dialog falls
+       back to without script, and answers a refusal with. *@
+    <partial name="_PhotoLinkComposer" model="Model" />
 }

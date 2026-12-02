@@ -8,8 +8,8 @@ namespace Pegasus.Core.Vehicle;
 
 /// <summary>
 /// One MIAFTR (condition) entry a history check found, as the provider names
-/// it: its category, its theft status and its loss date (R1218). Any value may
-/// be absent. An entry the insurer has since removed is never carried (R743).
+/// it: its category, its theft status and its loss date. Any value may
+/// be absent. An entry the insurer has since removed is never carried.
 /// </summary>
 public sealed record VehicleWriteOffRecord(
     string? Category,
@@ -18,15 +18,15 @@ public sealed record VehicleWriteOffRecord(
 
 /// <summary>
 /// A vehicle imported from outside the EU, with the year it was first
-/// registered in the UK and its year of manufacture where known (R1218).
+/// registered in the UK and its year of manufacture where known.
 /// </summary>
 public sealed record VehicleImportRecord(int? FirstRegisteredInUkYear, int? ManufactureYear);
 
 /// <summary>
-/// A history check's answer: the vehicle was found, with its MIAFTR entries
-/// (none for a clean vehicle), whether a plate change is on record (R1217),
+/// A history check's answer: the vehicle was found, with its MIAFTR entries,
+/// (none for a clean vehicle), whether a plate change is on record,
 /// whether it was imported from outside the EU and whether it has no DVLA
-/// registration (R1218); or the provider holds no vehicle for the registration.
+/// registration; or the provider holds no vehicle for the registration.
 /// </summary>
 public sealed record VehicleHistoryCheckResult(
     bool VehicleFound,
@@ -51,7 +51,7 @@ public sealed record VehicleHistoryCheckResult(
 }
 
 /// <summary>
-/// The connected vehicle history provider: Experian (ADR-0089). A host that
+/// The connected vehicle history provider: Experian. A host that
 /// registers none offers no Run Experian check, and the Vehicle history
 /// area says Experian is not connected.
 /// </summary>
@@ -73,29 +73,28 @@ public enum VehicleHistoryCheckOutcome
     /// <summary>The Vehicle history text now holds the check's wording.</summary>
     Recorded,
 
-    /// <summary>Experian holds no vehicle for the registration; nothing was written (R748).</summary>
+    /// <summary>Experian holds no vehicle for the registration; nothing was written.</summary>
     NotFound,
 }
 
 /// <summary>
-/// The Vehicle history text a check records (operator, 20 November 2026;
-/// R1218, replacing R742's lines). It is Case data, printed by the report
+/// The Vehicle history text a check records. It is Case data, printed by the report
 /// verbatim, and carries none of Experian's guidance to look at another part
 /// of its answer.
 /// </summary>
 public static class VehicleHistoryCheckNarrative
 {
-    /// <summary>A clean vehicle (R742; the reference reports' sentence without "AutoCheck").</summary>
+    /// <summary>A clean vehicle (the reference reports' sentence without "AutoCheck").</summary>
     public const string Clean =
         "We confirm having checked this vehicle on the Experian database and there is no record of any adverse history.";
 
-    /// <summary>The lead sentence when anything was found (R1218).</summary>
+    /// <summary>The lead sentence when anything was found.</summary>
     public const string FoundLead = "According to the Experian database:";
 
-    /// <summary>A plate change on record (R1217, without Experian's guidance; R1218).</summary>
+    /// <summary>A plate change on record (without Experian's guidance).</summary>
     public const string PlateChangeLine = "There is a plate change on record.";
 
-    /// <summary>A vehicle with no DVLA registration, Experian's message 29 (R1218).</summary>
+    /// <summary>A vehicle with no DVLA registration, Experian's message 29.</summary>
     public const string NoDvlaRegistrationLine = "There is no DVLA registration for this vehicle.";
 
     private const string ImportLine = "The vehicle was imported from outside the EU.";
@@ -108,7 +107,7 @@ public static class VehicleHistoryCheckNarrative
     /// loss dated {dd/MM/yyyy}:</c>, each entry as
     /// <c>{Category} - {Theft status} - loss dated {dd/MM/yyyy}.</c> with an
     /// absent value left out; then the plate change, import and no DVLA
-    /// registration lines that apply (R1218).
+    /// registration lines that apply.
     /// </summary>
     public static string Compose(VehicleHistoryCheckResult result)
     {
@@ -215,12 +214,12 @@ public sealed record RunVehicleHistoryCheckRequest(
     string Registration);
 
 /// <summary>
-/// Run Experian check (ADR-0089): asks the connected provider about the
+/// Run Experian check: asks the connected provider about the
 /// current work's accepted registration and records the answer's wording as
-/// the work's Vehicle history, replacing what it held (R744), through the
+/// the work's Vehicle history, replacing what it held, through the
 /// same assessment save, guards and history as a staff edit. A vehicle
-/// Experian does not hold writes nothing (R748); a write-off never ticks
-/// Previous total loss (R745).
+/// Experian does not hold writes nothing; a write-off never ticks
+/// Previous total loss.
 /// </summary>
 public sealed class RunVehicleHistoryCheck(
     IEnumerable<IVehicleHistoryCheckProvider> providers,
@@ -239,6 +238,17 @@ public sealed class RunVehicleHistoryCheck(
 
     /// <summary>Whether a provider is connected, so the page offers the check only where it can run.</summary>
     public bool IsConnected => _provider is not null;
+
+    /// <summary>
+    /// The current work's accepted registration, the one the check checks:
+    /// confirmed, else the intake fact; never a suggestion. Null or blank when
+    /// the work has none, so there is nothing to check.
+    /// </summary>
+    public static string? AcceptedRegistration(CaseDataProjection data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return (data.Vehicle.Registration.Confirmed ?? data.Vehicle.Registration.Fact)?.Value;
+    }
 
     public async Task<VehicleHistoryCheckOutcome> ExecuteAsync(
         RunVehicleHistoryCheckRequest request,
@@ -261,8 +271,7 @@ public sealed class RunVehicleHistoryCheck(
         var provider = _provider ?? throw new VehicleHistoryCheckUnavailableException();
         var data = await _caseData.GetAsync(request.CaseId, CaseWorkSelector.Current, cancellationToken)
             ?? throw new KeyNotFoundException($"Case '{request.CaseId}' was not found.");
-        var accepted = (data.Vehicle.Registration.Confirmed ?? data.Vehicle.Registration.Fact)?.Value;
-        if (!string.Equals(accepted, registration, StringComparison.Ordinal))
+        if (!string.Equals(AcceptedRegistration(data), registration, StringComparison.Ordinal))
         {
             throw new AcceptedVehicleRegistrationConflictException(request.CaseId);
         }

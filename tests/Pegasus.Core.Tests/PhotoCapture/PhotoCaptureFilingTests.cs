@@ -6,8 +6,7 @@ namespace Pegasus.Core.Tests.PhotoCapture;
 /// <summary>
 /// When a batch whose record merged into a Case may record its reach: once
 /// each of its kept files (paperwork, video) has filed on that Case or its
-/// filing has ended for good, as a photograph holds its batch (operator,
-/// 10 November 2026; R844). Photographs do not hold a reach: the record's
+/// filing has ended for good, as a photograph holds its batch. Photographs do not hold a reach: the record's
 /// merge filed them.
 /// </summary>
 public sealed class PhotoCaptureFilingTests

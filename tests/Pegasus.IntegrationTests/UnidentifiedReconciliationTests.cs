@@ -127,7 +127,7 @@ public sealed class UnidentifiedReconciliationTests
         var reconciler = services.GetRequiredService<ReconcileUnidentifiedDestinations>();
 
         // Forward direction: the staff link on a still-NeedsSorting receipt
-        // resolved the item itself (FRD-22). The sweep
+        // resolved the item itself. The sweep
         // then only completes the fresh resolution's recheck watermark and
         // writes nothing.
         var resolvedToA = await store.GetByOriginAsync(UnidentifiedOrigin.Receipt(receiptId));

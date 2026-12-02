@@ -1,4 +1,4 @@
-/* Photo capture (FRD-28; R774): the list, the Send page, a link's page and
+/* Photo capture: the list, the Send page, a link's page and
    the standing link box. Linked from Pages/PhotoCapture/* and the Contacts
    edit page's Photo links tab only. */
 
@@ -29,13 +29,12 @@
 
 /* Send a photo link: who it is for and how it goes beside the link's settings. */
 .photo-link-send { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
-.photo-link-send-actions { justify-content: flex-end; }
 
 /* A link's page: facts and what they told us beside the photos and history. */
 .photo-link-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 14px; }
 .page-actions form.cluster select { width: auto; }
 
-/* One-line rows (v50 I to M; R912): a long name, firm or missing item ends in
+/* One-line rows (v50 I to M): a long name, firm or missing item ends in
    an ellipsis with the full text on hover; narrower widths drop the columns
    marked --wide, --medium and --narrow rather than scroll (#2029), and More
    shrinks to its chevron. */
@@ -47,7 +46,7 @@
 .photo-capture-clip { display: block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The link page: the status beside the registration; the Photos panel beside
-   a 320px Summary aside (v50 N, O; R913; v51 L1 to L6, R948). The Vehicle
+   a 320px Summary aside (v50 N, O; v51 L1 to L6). The Vehicle
    images record lays out its images and Summary the same way (v51 O). */
 .photo-link-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .photo-link-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; margin-top: 12px; }
@@ -57,7 +56,7 @@
 /* Website link defaults on Administration › Photo links, under the link. */
 .photo-link-defaults { border-top: 1px solid var(--line); padding-top: 4px; }
 /* A photo link setting as a row, its label left of its control and a rule
-   under it (v50 F, G; R1009): the website link's defaults, Send a photo
+   under it (v50 F, G): the website link's defaults, Send a photo
    link's settings and a contact's defaults. A row that is a fieldset floats
    its legend, which makes the legend the row's first cell instead of the
    fieldset's own rendered legend; the cells carry the row's height, since a
@@ -82,10 +81,10 @@
     .photo-capture-table .table th { white-space: normal; }
 }
 
-/* v51 Photo capture tabs (R948): Direct links' scopes and search on one
+/* v51 Photo capture tabs: Direct links' scopes and search on one
    toolbar, a row's first photographs beside its registration, and Standing
    links' directory beside its submissions. Every control in a toolbar or bar
-   shares the small control height (R913). */
+   shares the small control height. */
 .pc-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .pc-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0; }
 .pc-pill { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--muted); font: 600 12px/1 var(--font); cursor: pointer; }
@@ -133,7 +132,7 @@
     .pc-search-form input[type="search"] { flex: 1; width: auto; }
 }
 
-/* v51 link page (R948): /PhotoCapture/{id}'s one Photos panel, its inline
+/* v51 link page: /PhotoCapture/{id}'s one Photos panel, its inline
    Missing bar, numbered 4:3 tiles (the shared .gallery) and Files strip; the
    320px Summary card with what they told us and the folded History; and the
    Vehicle images record's Summary, which uses the same card (v51 A to G, O). */
@@ -179,7 +178,7 @@ a.photo-link-file:hover { border-color: var(--line-strong); text-decoration: non
 .photo-link-history-list time { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
 .image-record-body > .photo-link-layout { margin-top: 0; }
 
-/* v51 composer (R948): Send a photo link and Resend share one composer that
+/* v51 composer: Send a photo link and Resend share one composer that
    shows one channel at a time (operator, 11 November 2026; v51 L, M). The
    switch is a radio group drawn as segments; the checked one shows its own
    boxes and button by :has() without script, and photo-link-send.js keeps
@@ -202,9 +201,6 @@ a.photo-link-file:hover { border-color: var(--line-strong); text-decoration: non
 .pc-capture-options > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
 .pc-capture-options .cluster { margin-top: 8px; gap: 16px; }
 /* The page: one bounded column (v51 S1); the dialog sizes to its channel. */
-.pc-composer-page { max-width: 820px; }
-.pc-composer-page .mail-compose-form-fields { overflow: visible; margin: 0; padding: 0; }
-.pc-composer-page .photo-link-send-actions { margin-top: 12px; }
 .dialog.mail-compose-dialog.pc-composer-dialog { height: auto; max-height: calc(100vh - 32px); }
 .pc-composer-dialog .dialog-body.mail-compose-body { flex: 0 1 auto; overflow: auto; }
 @media (forced-colors: active) {

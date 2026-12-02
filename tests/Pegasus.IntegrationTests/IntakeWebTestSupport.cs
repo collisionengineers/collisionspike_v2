@@ -213,7 +213,7 @@ public sealed class IntakeWebApplicationFactory : WebApplicationFactory<Program>
                 // The startup warm-up reads in the background; a test host
                 // skips it so its own command counts stay exact.
                 ["Startup:Warmup"] = "false",
-                // Nor does it run the automatic valuation pass in the background.
+                // Nor does it run the automatic request pass in the background.
                 ["Valuation:AutomaticPassInterval"] = "00:00:00",
             };
 
@@ -319,18 +319,18 @@ public sealed class IntakeWebApplicationFactory : WebApplicationFactory<Program>
         CaseWebTestSupport.Substitute<IListCaseEstimates>(services, reads);
         CaseWebTestSupport.Substitute<ILabourRateCardStore>(services, reads);
         CaseWebTestSupport.Substitute<IUnroadworthyReasonBankStore>(services, reads);
-        CaseWebTestSupport.Substitute<IPrincipalSalvageMatrixQueries>(services, reads);
         CaseWebTestSupport.Substitute<ICaseReportSnapshotSource>(services, reads);
         CaseWebTestSupport.Substitute<ICaseReportGenerationStore>(services, reads);
         CaseWebTestSupport.Substitute<ISendToAiControl>(services, reads);
         CaseWebTestSupport.Substitute<IListCaseValuations>(services, reads);
         CaseWebTestSupport.Substitute<IListAppliedValuations>(services, reads);
+        CaseWebTestSupport.Substitute<IMarketResearchSubmissionQueries>(services, reads);
         CaseWebTestSupport.Substitute<IValuationPresetStore>(services, reads);
         CaseWebTestSupport.Substitute<IContactDirectoryQueries>(services, reads);
         CaseWebTestSupport.Substitute<ILeaseCaseForEdit>(services, reads);
         CaseWebTestSupport.Substitute<IReadImageTagVocabulary>(services, reads);
         CaseWebTestSupport.Substitute<IImageIntakeQueries>(services, reads);
-        // The photo links on a Case (FRD-28): a database-less host has none,
+        // The photo links on a Case: a database-less host has none,
         // and the Files section reads them whenever the feature is on.
         var photoCapture = new DatabaseLessPhotoCapture();
         CaseWebTestSupport.Substitute<Pegasus.Core.PhotoCapture.IPhotoCaptureQueries>(services, photoCapture);
@@ -938,7 +938,7 @@ internal static partial class IntakeWebDriver
             multipart.Add(new StringContent(declared.ToString("D")), "DeclaredCaseId");
         }
 
-        // The type chosen for the one file on its row (FRD-18, R564): the
+        // The type chosen for the one file on its row: the
         // select upload.js names for the file's place in the post.
         if (documentType is { } chosen)
         {
@@ -1065,8 +1065,8 @@ internal static partial class IntakeWebDriver
     }
 
     /// <summary>
-    /// Runs the Worker's photo capture settle once, standing in for its timer
-    /// (FRD-28). The Web host cannot resolve the settle, whose registration
+    /// Runs the Worker's photo capture settle once, standing in for its timer.
+    /// The Web host cannot resolve the settle, whose registration
     /// asks for the Worker's own processor, so the processor is handed in as
     /// the grouped-image reconcile's is.
     /// </summary>
@@ -1140,7 +1140,7 @@ internal static partial class IntakeWebDriver
             ?? throw new InvalidOperationException("The upload has no submission group.");
         var actor = ActionActor.Staff(DevelopmentOfflineIdentity.AdministratorId, [StaffRole.Administrator]);
         // The upload as its page reads it: Leave is offered only on an upload
-        // that offers it (R1092), so a fixture that does not is refused here.
+        // that offers it, so a fixture that does not is refused here.
         var state = await Pegasus.Web.Presentation.UploadGroupState.LoadAsync(
             groups,
             services.GetRequiredService<IQueuedIntakeStatusQueries>(),

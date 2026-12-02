@@ -49,7 +49,7 @@ public sealed class GroupedImageIntakeConcurrencyTests
         Assert.Equal(UnidentifiedReasonCode.NoUsableIdentification, item.ReasonCode);
         Assert.Empty(await groupStore.ListPendingImageGroupReceiptsAsync(1));
         Assert.Equal(0, await AllocationTestData.CountAsync(factory.Services, "ImageIntakes"));
-        // The group resolved Unidentified, so every member is in holding (R382).
+        // The group resolved Unidentified, so every member is in holding.
         var custody = await MemberCustodyAsync(factory, groupId);
         Assert.Equal(2, custody.Length);
         Assert.All(custody, state => Assert.Equal("confirmed", state));
@@ -59,7 +59,7 @@ public sealed class GroupedImageIntakeConcurrencyTests
     /// A group with a member that never arrives holds nothing while it is
     /// pending, a redelivery past the window included; the sweep's escape then
     /// holds every member that has a receipt before it registers the group
-    /// Unidentified (R191, R379, R382). The window is judged on the SQL
+    /// Unidentified. The window is judged on the SQL
     /// server's clock, so the group's stored receipt time is moved back rather
     /// than the application clock forward.
     /// </summary>
@@ -117,8 +117,7 @@ public sealed class GroupedImageIntakeConcurrencyTests
 
     /// <summary>
     /// The group read carries the SQL server's clock, read in the same
-    /// statement, not the application's: the factory's clock stands in 2031
-    /// (R379).
+    /// statement, not the application's: the factory's clock stands in 2031.
     /// </summary>
     [Fact]
     public async Task TheGroupReadCarriesTheSqlClockNotTheApplicationClock()

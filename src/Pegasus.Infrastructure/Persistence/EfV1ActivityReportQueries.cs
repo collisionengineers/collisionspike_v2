@@ -5,10 +5,10 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Reads each Principal's report activity from its durable facts (MI-02,
-/// MI-03, MI-05; R673): the report sends (<see cref="ReportSends"/>), each
-/// report counted once on its first send and every later send a re-send, the
-/// fee frozen in the report each first send carried, and the queues now.
+/// Reads each Principal's report activity from its durable facts: the report
+/// sends (<see cref="ReportSends"/>), each report counted once on its first
+/// send and every later send a re-send, the fee frozen in the report each first
+/// send carried, and the queues now.
 /// </summary>
 internal sealed class EfV1ActivityReportQueries(
     IDbContextFactory<PegasusDbContext> factory) : IV1ActivityReportQueries
@@ -21,7 +21,7 @@ internal sealed class EfV1ActivityReportQueries(
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
         var sends = await ReportSends.InPeriodAsync(db, fromUtc, toUtc, cancellationToken);
 
-        // MI-02: each report's fee is the one frozen in the report its first
+        // Each report's fee is the one frozen in the report its first
         // send carried (an Inspection + Audit Case's Audit carries its own
         // fee), counted in the period of that send.
         var fees = await FrozenReportSnapshot.ReadAgreedFeesAsync(
@@ -87,7 +87,7 @@ internal sealed class EfV1ActivityReportQueries(
     {
         var first = sends.Where(send => send.IsFirst).ToList();
         var resends = sends.Where(send => !send.IsFirst).ToList();
-        // MI-03: the time to each report's first send, from the instruction's
+        // The time to each report's first send, from the instruction's
         // receipt or, for an Inspection + Audit Case's Audit, from Create audit.
         var sentDurations = first
             .Where(send => send.TurnaroundStartUtc is not null)

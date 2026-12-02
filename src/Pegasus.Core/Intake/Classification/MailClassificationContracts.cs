@@ -4,10 +4,10 @@ namespace Pegasus.Core.Intake;
 
 /// <summary>
 /// What a received message is: one of four categories (operator, 27 October
-/// 2026; Pre-Pegasus case added 30 October 2026, R561). Every other message
+/// 2026; Pre-Pegasus case added 30 October 2026). Every other message
 /// has no category: linked, it is Case correspondence; unlinked, it waits in
 /// No Case Found. A message nothing has decided yet is Unclassified, not a
-/// category. Sent mail carries no category. FRD-08 owns what each one means.
+/// category. Sent mail carries no category. docs/product/mailbox.md owns what each one means.
 /// </summary>
 public enum MailCategory
 {
@@ -148,7 +148,7 @@ public sealed record MailClassificationResult(
     /// The decision for a received mail message no Principal policy classified:
     /// its sender matched no accepted route, or the route had no policy. Nothing
     /// is classified, but the message still carries a decision, so staff can
-    /// correct it and the workspace can list it (FRD-08).
+    /// correct it and the workspace can list it.
     /// </summary>
     public const string NoPolicyKey = "no_mail_classification_policy";
 
@@ -158,7 +158,7 @@ public sealed record MailClassificationResult(
 
 /// <summary>
 /// A route-owned classification policy. The applicable route is the only policy owner for
-/// message-type classification (ADR-0008), so a policy names the Principal route it serves
+/// message-type classification, so a policy names the Principal route it serves
 /// and is selected by the accepted route's Principal code.
 /// </summary>
 public interface IMailClassificationPolicy

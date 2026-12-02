@@ -37,16 +37,16 @@ public sealed record CaseFilingWorkflowFacts(
 /// The one rule for whether a receipt's retained evidence may be filed on the
 /// Case it is actively associated with. A member of staff's association — a
 /// staff link, or a destination declared on upload — files on any Case in any
-/// state (FRD-22), including a Triage Case, which has no workflow. The
+/// state, including a Triage Case, which has no workflow. The
 /// pipeline's own association files only while the Case is in a state
 /// automatic association accepts and no report has been sent
 /// (<see cref="CaseAssociationEligibility.IsFormalCaseEligible"/>), and
 /// never on a Triage Case, except where it follows a record's merge: a photo
 /// link's kept paperwork and video file wherever its record merged, as a
 /// member of staff's association does, a Triage Case or a report-sent Case
-/// included (operator, 10 November 2026; R844). An archived Case never files. No filing waits for
+/// included. An archived Case never files. No filing waits for
 /// a Case edit lease, whoever holds it: it moves the Case version under the
-/// lease like other system work (FRD-14; R727, R728).
+/// lease like other system work.
 /// </summary>
 /// <remarks>
 /// The plan, every custody step and the Case-filing replay listing all answer

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
@@ -5,23 +6,27 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Web;
 
 namespace Pegasus.Infrastructure.Brego;
 
 /// <summary>
-/// Brego's platform API as the Brego web application calls it (ADR-0084):
-/// authorizer discovery, AWS Cognito <c>USER_SRP_AUTH</c> (whose ID token
-/// names the tenant organisation and slug), browser
-/// device-approval verification, BFF session exchange, VRM vehicle lookup,
-/// point-in-time valuation, derivative option configuration, and PDF valuation
-/// report rendering. Credentials, Cognito tokens, and session cookies travel
-/// only in request bodies and headers, never in a URL or log.
+/// Brego's platform API as the Brego web application calls it:
+/// authorizer discovery; AWS Cognito sign-in by e-mailed link (custom
+/// authentication), by password (<c>USER_SRP_AUTH</c>) and token renewal from
+/// a stored refresh token, whose ID token names the tenant organisation and
+/// slug and the Cognito username; browser device approval and its e-mailed
+/// code; BFF session exchange; VRM vehicle lookup; point-in-time valuation;
+/// derivative option configuration; and PDF valuation report rendering.
+/// Passwords, links, codes, Cognito tokens and session cookies travel only in
+/// request bodies and headers, never in a URL or log.
 /// </summary>
 internal sealed class BregoClient(HttpClient http)
 {
     internal static readonly Uri LoginBaseUri = new("https://www.brego.ai/");
     internal static readonly Uri AuthorizerUri = new(LoginBaseUri, "login/api/getAuthorizer");
     internal static readonly Uri DeviceChallengeUri = new(LoginBaseUri, "login/api/brego/users/me/device-approval/challenge");
+    internal static readonly Uri DeviceVerifyUri = new(LoginBaseUri, "login/api/brego/users/me/device-approval/verify");
     internal static readonly Uri SessionsUri = new(LoginBaseUri, "login/api/brego/v1/sessions");
     internal static readonly Uri AssetsBaseUri = new("https://assets.brego.io/");
 
@@ -39,8 +44,12 @@ internal sealed class BregoClient(HttpClient http)
 
     private const string JsonMediaType = "application/json";
     private const string CognitoJsonMediaType = "application/x-amz-json-1.1";
+    private const string GetTokensFromRefreshTokenTarget = "AWSCognitoIdentityProviderService.GetTokensFromRefreshToken";
     private const string InitiateAuthTarget = "AWSCognitoIdentityProviderService.InitiateAuth";
     private const string RespondToAuthChallengeTarget = "AWSCognitoIdentityProviderService.RespondToAuthChallenge";
+    private const string CustomChallenge = "CUSTOM_CHALLENGE";
+    private const string MagicLinkSent = "MAGIC_LINK_SENT";
+    private const string LoginOrigin = "https://www.brego.ai";
     private const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/156.0.0.0";
 
     // Standard AWS Cognito 3072-bit SRP group parameters.
@@ -67,50 +76,191 @@ internal sealed class BregoClient(HttpClient http)
     internal static readonly BigInteger K = HashBigInteger(PadBytes(N), PadBytes(G));
 
     /// <summary>
-    /// Authenticates against AWS Cognito via <c>USER_SRP_AUTH</c> and either pairs
-    /// the fresh 24-hour Cognito tokens with an existing 1-year <c>brego-session</c>
-    /// cookie or, when no <c>brego-session</c> cookie is supplied, completes browser
+    /// Renews the account's 24-hour Cognito tokens from the stored Cognito
+    /// refresh token (<c>GetTokensFromRefreshToken</c>) and either pairs them
+    /// with an existing 1-year <c>brego-session</c> cookie or, when no
+    /// <c>brego-session</c> cookie is supplied, completes browser
     /// device-approval verification and exchanges the tokens at
-    /// <c>POST /login/api/brego/v1/sessions</c> for a new 1-year <c>brego-session</c> cookie.
+    /// <c>POST /login/api/brego/v1/sessions</c> for a new 1-year
+    /// <c>brego-session</c> cookie. The first refresh token is stored when an
+    /// Administrator links the account, or signs it in with its password, on
+    /// the Integrations page. The session carries forward
+    /// the refresh token Cognito answers with, or the one supplied when
+    /// Cognito does not rotate it. When Brego answers that the device needs
+    /// approval, <paramref name="approveDevice"/> may approve it with the code
+    /// Brego e-mails; without it, or when it answers false, the
+    /// sign-in fails at <c>device_approval</c>.
     /// </summary>
     public async Task<BregoSession> SignInAsync(
         string email,
-        string password,
+        string refreshToken,
         TimeProvider timeProvider,
         CancellationToken cancellationToken,
-        string? existingBregoSessionCookie = null)
+        string? existingBregoSessionCookie = null,
+        Func<BregoTokens, CancellationToken, Task<bool>>? approveDevice = null)
     {
-        string region;
-        string poolName;
-        string clientId;
-        using (var authorizers = await ExchangeJsonAsync(
-            "authorizer",
-            JsonRequest(HttpMethod.Post, AuthorizerUri, new { email, application = (string?)null }),
+        var pool = await ResolvePoolAsync(email, cancellationToken);
+        BregoTokens tokens;
+        using (var refreshed = await ExchangeJsonAsync(
+            "cognito_refresh",
+            CognitoRequest(
+                pool.CognitoUri,
+                GetTokensFromRefreshTokenTarget,
+                new
+                {
+                    pool.ClientId,
+                    RefreshToken = refreshToken,
+                }),
             CallTimeout,
             cancellationToken))
         {
-            var first = authorizers.RootElement is { ValueKind: JsonValueKind.Array } array && array.GetArrayLength() > 0
-                ? array[0]
-                : (JsonElement?)null;
-            var authorizer = BregoJson.String(first, "authorizer") ?? "";
-            clientId = BregoJson.String(first, "authorizerId") ?? "";
-            var separator = authorizer.IndexOf('_');
-            if (string.IsNullOrWhiteSpace(clientId)
-                || separator <= 0
-                || separator == authorizer.Length - 1)
-            {
-                throw new BregoFailure("authorizer", null, "authorizer=absent");
-            }
-
-            region = authorizer[..separator];
-            poolName = authorizer[(separator + 1)..];
-            if (!IsSafeHostLabel(region))
-            {
-                throw new BregoFailure("authorizer", null, "authorizer=absent");
-            }
+            // The pool does not rotate refresh tokens today; if it starts
+            // to, the rotated token replaces the stored one.
+            tokens = ReadTokens(refreshed.RootElement, "cognito_refresh", pool.ClientId, refreshToken);
         }
 
-        var cognitoUri = new Uri($"https://cognito-idp.{region}.amazonaws.com/");
+        // Brego's authorizer answer stopped naming the tenant in November
+        // 2026; the ID token Cognito issues names it instead, and names the
+        // Cognito username the session cookies are keyed by.
+        var claims = ReadSessionClaims(tokens.IdToken, "cognito_refresh");
+        var expiresAt = ExpiresAt(timeProvider, tokens.ExpiresIn);
+        if (!string.IsNullOrWhiteSpace(existingBregoSessionCookie))
+        {
+            var reusedCookie = existingBregoSessionCookie.Trim();
+            return new BregoSession(
+                email,
+                tokens.RefreshToken,
+                claims.Slug,
+                claims.OrganizationId,
+                reusedCookie,
+                CookieHeader(tokens, claims.Username, reusedCookie),
+                expiresAt,
+                ReusedSessionCookie: true);
+        }
+
+        if (!await IsDeviceApprovedAsync(tokens.AccessToken, cancellationToken)
+            && (approveDevice is null || !await approveDevice(tokens, cancellationToken)))
+        {
+            throw new BregoFailure("device_approval", null, "device=challenge_required");
+        }
+
+        return await MintAsync(email, tokens, claims, expiresAt, cancellationToken);
+    }
+
+    /// <summary>
+    /// The account's Cognito user pool and app client, as Brego's
+    /// <c>getAuthorizer</c> names them for its e-mail address.
+    /// </summary>
+    public async Task<BregoPool> ResolvePoolAsync(string email, CancellationToken cancellationToken)
+    {
+        using var authorizers = await ExchangeJsonAsync(
+            "authorizer",
+            JsonRequest(HttpMethod.Post, AuthorizerUri, new { email, application = (string?)null }),
+            CallTimeout,
+            cancellationToken);
+        var first = authorizers.RootElement is { ValueKind: JsonValueKind.Array } array && array.GetArrayLength() > 0
+            ? array[0]
+            : (JsonElement?)null;
+        var authorizer = BregoJson.String(first, "authorizer") ?? "";
+        var clientId = BregoJson.String(first, "authorizerId") ?? "";
+        var separator = authorizer.IndexOf('_');
+        if (string.IsNullOrWhiteSpace(clientId)
+            || separator <= 0
+            || separator == authorizer.Length - 1)
+        {
+            throw new BregoFailure("authorizer", null, "authorizer=absent");
+        }
+
+        var region = authorizer[..separator];
+        if (!IsSafeHostLabel(region))
+        {
+            throw new BregoFailure("authorizer", null, "authorizer=absent");
+        }
+
+        return new BregoPool(
+            new Uri($"https://cognito-idp.{region}.amazonaws.com/"),
+            clientId,
+            authorizer[(separator + 1)..]);
+    }
+
+    /// <summary>
+    /// Asks Brego to e-mail a sign-in link to <paramref name="email"/>, as
+    /// Brego's login page does: a custom-authentication session answered
+    /// <c>request</c>, which Brego confirms with <c>MAGIC_LINK_SENT</c>. The
+    /// link expires 15 minutes later.
+    /// </summary>
+    public async Task RequestLinkAsync(string email, CancellationToken cancellationToken)
+    {
+        var pool = await ResolvePoolAsync(email, cancellationToken);
+        var (session, username) = await StartCustomAuthAsync(pool, email, cancellationToken);
+        using var sent = await ExchangeJsonAsync(
+            "link_request",
+            CognitoRequest(
+                pool.CognitoUri,
+                RespondToAuthChallengeTarget,
+                new
+                {
+                    ChallengeName = CustomChallenge,
+                    pool.ClientId,
+                    Session = session,
+                    ChallengeResponses = new { USERNAME = username, ANSWER = "request" },
+                    ClientMetadata = new { action = "request", origin = LoginOrigin },
+                }),
+            CallTimeout,
+            cancellationToken);
+        if (!string.Equals(
+            BregoJson.String(sent.RootElement, "ChallengeParameters", "step"),
+            MagicLinkSent,
+            StringComparison.Ordinal))
+        {
+            throw new BregoFailure("link_request", null, "step=absent");
+        }
+    }
+
+    /// <summary>
+    /// Redeems the token of an e-mailed sign-in link in a fresh
+    /// custom-authentication session for the account's Cognito tokens. The
+    /// redemption names Pegasus's device, whose approval is read next.
+    /// </summary>
+    public async Task<BregoTokens> RedeemLinkAsync(
+        string email,
+        string token,
+        CancellationToken cancellationToken)
+    {
+        var pool = await ResolvePoolAsync(email, cancellationToken);
+        var (session, username) = await StartCustomAuthAsync(pool, email, cancellationToken);
+        using var redeemed = await ExchangeJsonAsync(
+            "link_redeem",
+            CognitoRequest(
+                pool.CognitoUri,
+                RespondToAuthChallengeTarget,
+                new
+                {
+                    ChallengeName = CustomChallenge,
+                    pool.ClientId,
+                    Session = session,
+                    ChallengeResponses = new { USERNAME = username, ANSWER = token },
+                    ClientMetadata = new { action = "redeem", deviceId = DefaultDeviceId },
+                }),
+            CallTimeout,
+            cancellationToken);
+        return ReadTokens(redeemed.RootElement, "link_redeem", pool.ClientId, null);
+    }
+
+    /// <summary>
+    /// Signs the account in with its password through Cognito
+    /// <c>USER_SRP_AUTH</c> and <c>PASSWORD_VERIFIER</c>. Both exchanges are
+    /// stage <c>password</c>; a wrong password is Cognito's
+    /// <c>NotAuthorizedException</c>, a <see cref="BregoFailure"/> that is
+    /// <see cref="BregoFailure.Forbidden"/>.
+    /// </summary>
+    public async Task<BregoTokens> PasswordSignInAsync(
+        string email,
+        string password,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        var pool = await ResolvePoolAsync(email, cancellationToken);
         var (a, aPub) = GenerateEphemeralKeyPair();
 
         string userIdForSrp;
@@ -120,9 +270,9 @@ internal sealed class BregoClient(HttpClient http)
         string secretBlock;
         byte[] secretBlockBytes;
         using (var init = await ExchangeJsonAsync(
-            "cognito_init",
+            "password",
             CognitoRequest(
-                cognitoUri,
+                pool.CognitoUri,
                 InitiateAuthTarget,
                 new
                 {
@@ -132,7 +282,7 @@ internal sealed class BregoClient(HttpClient http)
                         USERNAME = email,
                         SRP_A = ToUnsignedHexLower(aPub),
                     },
-                    ClientId = clientId,
+                    pool.ClientId,
                 }),
             CallTimeout,
             cancellationToken))
@@ -150,7 +300,7 @@ internal sealed class BregoClient(HttpClient http)
                 || (bPub % N).IsZero
                 || !TryDecodeBase64(secretBlock, out secretBlockBytes))
             {
-                throw new BregoFailure("cognito_init", null, "challenge=absent");
+                throw new BregoFailure("password", null, "challenge=absent");
             }
         }
 
@@ -159,7 +309,7 @@ internal sealed class BregoClient(HttpClient http)
             CultureInfo.InvariantCulture,
             $"{now:ddd MMM} {now.Day} {now:HH:mm:ss} UTC {now.Year}");
         var signature = ComputePasswordClaimSignature(
-            poolName,
+            pool.PoolName,
             userIdForSrp,
             password,
             a,
@@ -169,19 +319,15 @@ internal sealed class BregoClient(HttpClient http)
             secretBlockBytes,
             timestamp);
 
-        string accessToken;
-        string idToken;
-        string refreshToken;
-        int expiresIn;
-        using (var verified = await ExchangeJsonAsync(
-            "cognito_verify",
+        using var verified = await ExchangeJsonAsync(
+            "password",
             CognitoRequest(
-                cognitoUri,
+                pool.CognitoUri,
                 RespondToAuthChallengeTarget,
                 new
                 {
                     ChallengeName = "PASSWORD_VERIFIER",
-                    ClientId = clientId,
+                    pool.ClientId,
                     ChallengeResponses = new
                     {
                         USERNAME = username,
@@ -191,74 +337,202 @@ internal sealed class BregoClient(HttpClient http)
                     },
                 }),
             CallTimeout,
-            cancellationToken))
-        {
-            var result = BregoJson.Get(verified.RootElement, "AuthenticationResult");
-            accessToken = BregoJson.String(result, "AccessToken") ?? "";
-            idToken = BregoJson.String(result, "IdToken") ?? "";
-            refreshToken = BregoJson.String(result, "RefreshToken") ?? "";
-            expiresIn = BregoJson.Int32(result, "ExpiresIn") is { } ttl && ttl > 0 ? ttl : 86400;
-            if (string.IsNullOrWhiteSpace(accessToken)
-                || string.IsNullOrWhiteSpace(idToken)
-                || string.IsNullOrWhiteSpace(refreshToken))
-            {
-                throw new BregoFailure("cognito_verify", null, "tokens=absent");
-            }
-        }
+            cancellationToken);
+        return ReadTokens(verified.RootElement, "password", pool.ClientId, null);
+    }
 
-        // Brego's authorizer answer stopped naming the tenant in November
-        // 2026; the ID token Cognito issues names it instead.
-        if (!TryReadTenant(idToken, out var organizationId, out var slug))
-        {
-            throw new BregoFailure("cognito_verify", null, "tenant=absent");
-        }
-
-        var expiresAt = timeProvider.GetUtcNow().AddSeconds(Math.Max(60, expiresIn - 300));
-        if (!string.IsNullOrWhiteSpace(existingBregoSessionCookie))
-        {
-            var reusedCookie = existingBregoSessionCookie.Trim();
-            var reusedCookieHeader =
-                $"CognitoIdentityServiceProvider.{clientId}.LastAuthUser={username}; " +
-                $"CognitoIdentityServiceProvider.{clientId}.{username}.accessToken={accessToken}; " +
-                $"CognitoIdentityServiceProvider.{clientId}.{username}.idToken={idToken}; " +
-                $"CognitoIdentityServiceProvider.{clientId}.{username}.refreshToken={refreshToken}; " +
-                $"brego-session={reusedCookie}";
-            return new BregoSession(
-                email,
-                password,
-                slug,
-                organizationId,
-                reusedCookie,
-                reusedCookieHeader,
-                expiresAt,
-                ReusedSessionCookie: true);
-        }
-
-        using (var challenge = await ExchangeJsonAsync(
+    /// <summary>
+    /// Whether Brego has approved Pegasus's device for the account. An
+    /// unapproved device makes Brego e-mail a six-digit code, so this is
+    /// read once before a code and once after it, never in a loop.
+    /// </summary>
+    public async Task<bool> IsDeviceApprovedAsync(string accessToken, CancellationToken cancellationToken)
+    {
+        using var challenge = await ExchangeJsonAsync(
             "device_approval",
             BootstrapRequest(DeviceChallengeUri, accessToken, new { deviceId = DefaultDeviceId }),
             CallTimeout,
-            cancellationToken))
+            cancellationToken);
+        return !string.Equals(
+            BregoJson.String(challenge.RootElement, "status"),
+            "challenge_required",
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Submits the six-digit code Brego e-mailed to approve Pegasus's device.</summary>
+    public async Task VerifyDeviceAsync(string accessToken, string code, CancellationToken cancellationToken)
+    {
+        await ExchangeBytesAsync(
+            "device_verify",
+            BootstrapRequest(DeviceVerifyUri, accessToken, new { deviceId = DefaultDeviceId, code }),
+            CallTimeout,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exchanges the account's Cognito tokens, on an approved device, at
+    /// <c>POST /login/api/brego/v1/sessions</c> for a new 1-year
+    /// <c>brego-session</c> cookie.
+    /// </summary>
+    public Task<BregoSession> MintSessionAsync(
+        string email,
+        BregoTokens tokens,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tokens);
+        return MintAsync(
+            email,
+            tokens,
+            ReadSessionClaims(tokens.IdToken, "session"),
+            ExpiresAt(timeProvider, tokens.ExpiresIn),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// The token of a pasted sign-in link, as Brego's login page reads it:
+    /// the whole link or its fragment, <c>#magic-link=&lt;token&gt;&amp;email=&lt;address&gt;</c>.
+    /// A link that names another e-mail address than the account's is
+    /// refused (<paramref name="anotherAccount"/>).
+    /// </summary>
+    internal static bool TryReadLinkToken(
+        string? link,
+        string email,
+        [NotNullWhen(true)] out string? token,
+        out bool anotherAccount)
+    {
+        token = null;
+        anotherAccount = false;
+        var text = link?.Trim() ?? "";
+        if (text.Length == 0)
         {
-            if (string.Equals(
-                BregoJson.String(challenge.RootElement, "status"),
-                "challenge_required",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                throw new BregoFailure("device_approval", null, "device=challenge_required");
-            }
+            return false;
         }
 
+        var hash = text.IndexOf('#', StringComparison.Ordinal);
+        var fields = HttpUtility.ParseQueryString(hash >= 0 ? text[(hash + 1)..] : text);
+        var found = fields["magic-link"];
+        if (string.IsNullOrWhiteSpace(found))
+        {
+            return false;
+        }
+
+        var linkEmail = fields["email"];
+        if (!string.IsNullOrWhiteSpace(linkEmail)
+            && !string.Equals(linkEmail.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            anotherAccount = true;
+            return false;
+        }
+
+        token = found;
+        return true;
+    }
+
+    /// <summary>
+    /// Opens a custom-authentication session for the account, as Brego's
+    /// login page does before both asking for a link and redeeming one.
+    /// </summary>
+    private async Task<(string Session, string Username)> StartCustomAuthAsync(
+        BregoPool pool,
+        string email,
+        CancellationToken cancellationToken)
+    {
+        using var started = await ExchangeJsonAsync(
+            "link_start",
+            CognitoRequest(
+                pool.CognitoUri,
+                InitiateAuthTarget,
+                new
+                {
+                    AuthFlow = "CUSTOM_AUTH",
+                    pool.ClientId,
+                    AuthParameters = new { USERNAME = email },
+                }),
+            CallTimeout,
+            cancellationToken);
+        var session = BregoJson.String(started.RootElement, "Session") ?? "";
+        if (!string.Equals(BregoJson.String(started.RootElement, "ChallengeName"), CustomChallenge, StringComparison.Ordinal)
+            || string.IsNullOrWhiteSpace(session))
+        {
+            throw new BregoFailure("link_start", null, "challenge=absent");
+        }
+
+        var username = BregoJson.String(started.RootElement, "ChallengeParameters", "USERNAME");
+        return (session, string.IsNullOrWhiteSpace(username) ? email : username);
+    }
+
+    /// <summary>
+    /// The tokens of a Cognito <c>AuthenticationResult</c>: the refresh token
+    /// it names, or <paramref name="keptRefreshToken"/> when it names none.
+    /// </summary>
+    private static BregoTokens ReadTokens(
+        JsonElement root,
+        string stage,
+        string clientId,
+        string? keptRefreshToken)
+    {
+        var result = BregoJson.Get(root, "AuthenticationResult");
+        var accessToken = BregoJson.String(result, "AccessToken") ?? "";
+        var idToken = BregoJson.String(result, "IdToken") ?? "";
+        var refreshToken = BregoJson.String(result, "RefreshToken") is { } issued && !string.IsNullOrWhiteSpace(issued)
+            ? issued
+            : keptRefreshToken ?? "";
+        var expiresIn = BregoJson.Int32(result, "ExpiresIn") is { } ttl && ttl > 0 ? ttl : 86400;
+        if (string.IsNullOrWhiteSpace(accessToken)
+            || string.IsNullOrWhiteSpace(idToken)
+            || string.IsNullOrWhiteSpace(refreshToken))
+        {
+            throw new BregoFailure(stage, null, "tokens=absent");
+        }
+
+        return new BregoTokens(clientId, accessToken, idToken, refreshToken, expiresIn);
+    }
+
+    /// <summary>The tenant and Cognito username the ID token names, or a failure at <paramref name="stage"/>.</summary>
+    private static SessionClaims ReadSessionClaims(string idToken, string stage)
+    {
+        var (organizationId, slug, username) = ReadIdTokenClaims(idToken);
+        if (string.IsNullOrWhiteSpace(organizationId) || !IsSafeHostLabel(slug))
+        {
+            throw new BregoFailure(stage, null, "tenant=absent");
+        }
+
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            throw new BregoFailure(stage, null, "username=absent");
+        }
+
+        return new SessionClaims(organizationId, slug, username);
+    }
+
+    private static DateTimeOffset ExpiresAt(TimeProvider timeProvider, int expiresIn) =>
+        timeProvider.GetUtcNow().AddSeconds(Math.Max(60, expiresIn - 300));
+
+    private static string CookieHeader(BregoTokens tokens, string username, string bregoSessionCookie) =>
+        $"CognitoIdentityServiceProvider.{tokens.ClientId}.LastAuthUser={username}; " +
+        $"CognitoIdentityServiceProvider.{tokens.ClientId}.{username}.accessToken={tokens.AccessToken}; " +
+        $"CognitoIdentityServiceProvider.{tokens.ClientId}.{username}.idToken={tokens.IdToken}; " +
+        $"CognitoIdentityServiceProvider.{tokens.ClientId}.{username}.refreshToken={tokens.RefreshToken}; " +
+        $"brego-session={bregoSessionCookie}";
+
+    private async Task<BregoSession> MintAsync(
+        string email,
+        BregoTokens tokens,
+        SessionClaims claims,
+        DateTimeOffset expiresAt,
+        CancellationToken cancellationToken)
+    {
         var (sessionDoc, bregoSessionCookie) = await ExchangeSessionAsync(
             BootstrapRequest(
                 SessionsUri,
-                accessToken,
+                tokens.AccessToken,
                 new
                 {
-                    accessToken,
-                    idToken,
-                    refreshToken,
-                    client = slug,
+                    accessToken = tokens.AccessToken,
+                    idToken = tokens.IdToken,
+                    refreshToken = tokens.RefreshToken,
+                    client = claims.Slug,
                     deviceId = DefaultDeviceId,
                 }),
             cancellationToken);
@@ -271,20 +545,14 @@ internal sealed class BregoClient(HttpClient http)
 
             var resolvedOrgId = BregoJson.String(sessionDoc.RootElement, "organizationId") is { Length: > 0 } orgId
                 ? orgId
-                : organizationId;
-            var cookieHeader =
-                $"CognitoIdentityServiceProvider.{clientId}.LastAuthUser={username}; " +
-                $"CognitoIdentityServiceProvider.{clientId}.{username}.accessToken={accessToken}; " +
-                $"CognitoIdentityServiceProvider.{clientId}.{username}.idToken={idToken}; " +
-                $"CognitoIdentityServiceProvider.{clientId}.{username}.refreshToken={refreshToken}; " +
-                $"brego-session={bregoSessionCookie}";
+                : claims.OrganizationId;
             return new BregoSession(
                 email,
-                password,
-                slug,
+                tokens.RefreshToken,
+                claims.Slug,
                 resolvedOrgId,
                 bregoSessionCookie,
-                cookieHeader,
+                CookieHeader(tokens, claims.Username, bregoSessionCookie),
                 expiresAt,
                 ReusedSessionCookie: false);
         }
@@ -546,7 +814,7 @@ internal sealed class BregoClient(HttpClient http)
         var u = HashBigInteger(PadBytes(aPub), PadBytes(bPub));
         if (u.IsZero)
         {
-            throw new BregoFailure("cognito_verify", null, "challenge=invalid");
+            throw new BregoFailure("password", null, "challenge=invalid");
         }
 
         var userPassHash = SHA256.HashData(Encoding.UTF8.GetBytes($"{poolName}{userIdForSrp}:{password}"));
@@ -686,39 +954,39 @@ internal sealed class BregoClient(HttpClient http)
 
     /// <summary>
     /// The tenant organisation and slug an ID token names in its
-    /// <c>organizationId</c> and <c>slug</c> claims. The token is read, not
-    /// verified: Brego verifies it at every call it is presented to, and the
-    /// slug is used only as a host label under <c>brego.ai</c>.
+    /// <c>organizationId</c> and <c>slug</c> claims, and the Cognito username
+    /// in its <c>cognito:username</c> claim; each is empty when the token does
+    /// not name it. The token is read, not verified: Brego verifies it at
+    /// every call it is presented to, and the slug is used only as a host
+    /// label under <c>brego.ai</c>.
     /// </summary>
-    internal static bool TryReadTenant(string idToken, out string organizationId, out string slug)
+    internal static (string OrganizationId, string Slug, string Username) ReadIdTokenClaims(string idToken)
     {
-        organizationId = "";
-        slug = "";
         var parts = idToken.Split('.');
         if (parts.Length != 3)
         {
-            return false;
+            return ("", "", "");
         }
 
         var payload = parts[1].Replace('-', '+').Replace('_', '/');
         payload = payload.PadRight(payload.Length + ((4 - (payload.Length % 4)) % 4), '=');
         if (!TryDecodeBase64(payload, out var bytes))
         {
-            return false;
+            return ("", "", "");
         }
 
         try
         {
             using var claims = JsonDocument.Parse(bytes);
-            organizationId = BregoJson.String(claims.RootElement, "organizationId") ?? "";
-            slug = BregoJson.String(claims.RootElement, "slug") ?? "";
+            return (
+                BregoJson.String(claims.RootElement, "organizationId") ?? "",
+                BregoJson.String(claims.RootElement, "slug") ?? "",
+                BregoJson.String(claims.RootElement, "cognito:username") ?? "");
         }
         catch (JsonException)
         {
-            return false;
+            return ("", "", "");
         }
-
-        return !string.IsNullOrWhiteSpace(organizationId) && IsSafeHostLabel(slug);
     }
 
     private static bool IsSafeHostLabel(string value)
@@ -988,9 +1256,14 @@ internal sealed class BregoClient(HttpClient http)
     }
 }
 
+/// <summary>
+/// A signed-in Brego session. It carries the Cognito refresh token it was
+/// renewed from (rotated or as supplied); its <c>ToString</c> prints none of
+/// the tokens or cookies.
+/// </summary>
 internal sealed record BregoSession(
     string Email,
-    string Password,
+    string RefreshToken,
     string Slug,
     string OrganizationId,
     string BregoSessionCookie,
@@ -998,6 +1271,12 @@ internal sealed record BregoSession(
     DateTimeOffset ExpiresAtUtc,
     bool ReusedSessionCookie = false)
 {
+    /// <summary>
+    /// The account login's generation the session was signed in under: a
+    /// session of another generation is never reused.
+    /// </summary>
+    public long Generation { get; init; }
+
     public override string ToString() => nameof(BregoSession);
 }
 
@@ -1019,3 +1298,27 @@ internal readonly record struct BregoFigures(decimal Retail, decimal Trade);
 internal sealed record BregoOptionConfiguration(
     string OptionsHash,
     IReadOnlyList<string> SelectedOptionIds);
+
+/// <summary>
+/// The account's Cognito user pool, as Brego's <c>getAuthorizer</c> names it:
+/// the regional endpoint, the app client and the pool's name (the part of the
+/// pool id after the region, which the password proof is keyed by).
+/// </summary>
+internal sealed record BregoPool(Uri CognitoUri, string ClientId, string PoolName);
+
+/// <summary>
+/// The account's Cognito tokens from one sign-in, with the app client they
+/// were issued to. Its <c>ToString</c> prints none of them.
+/// </summary>
+internal sealed record BregoTokens(
+    string ClientId,
+    string AccessToken,
+    string IdToken,
+    string RefreshToken,
+    int ExpiresIn)
+{
+    public override string ToString() => nameof(BregoTokens);
+}
+
+/// <summary>What a session is keyed by, from the ID token.</summary>
+internal readonly record struct SessionClaims(string OrganizationId, string Slug, string Username);

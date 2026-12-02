@@ -70,14 +70,14 @@
         name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)
             ? name[..^extension.Length]
             : name;
-    // A name, its .pdf included, is at most custody's bound (R895).
+    // A name, its .pdf included, is at most custody's bound.
     var stemLength = CaseReportDeliveryNaming.MaximumFileNameLength - CaseReportDeliveryNaming.Extension.Length;
 
     // A Case file the send attaches, a filed estimate (on) or an offered file
     // (off until ticked): its name opens it in the Case viewer as the Files
     // tab's View does, and Rename gives this send the name typed, the file's
     // own extension kept, posting it by occurrence; Reset goes back to the
-    // filed name (operator, 18 November 2026; R1175, R1176).
+    // filed name.
     void CaseFileRow(Guid occurrenceId, StaffMailAttachment file, string kindLabel, string rowMark, Guid? offeredId)
     {
         var name = file.FileName;
@@ -136,311 +136,242 @@
         </div>
     }
 }
-<div id="case-send-report-dialog" class="dialog-backdrop" data-dialog="case-send-report-dialog" data-dialog-carry
-     data-dialog-open-on-load="@(Model.OpenDialog == "send-report" ? "true" : null)" hidden>
-    <section class="dialog mail-compose-dialog dialog--send" role="dialog" aria-modal="true" aria-labelledby="case-send-report-dialog-title">
-        <header class="dialog-head">
-            <div>
-                <p class="eyebrow">@ReportLabels.Eyebrow(reference ?? workflow.Identity.Reference)</p>
-                <h2 id="case-send-report-dialog-title" tabindex="-1">@ReportLabels.SendReport</h2>
-            </div>
-            <button type="button" class="dialog-close" data-dialog-close aria-label="@ReportLabels.CloseDialog">
-                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
-            </button>
-        </header>
-        <div class="dialog-body mail-compose-body">
-            <form method="post" asp-page="/Cases/Details" asp-page-handler="SendReport"
-                  asp-route-id="@caseId" asp-route-section="report" class="mail-compose-form" data-send-report>
-                <input type="hidden" name="operationKey" value="@Model.SendReportOperationKey" />
-                <input type="hidden" name="editLeaseToken" value="@Model.LeaseToken" />
-                <input type="hidden" name="expectedCaseVersion" value="@workflow.Version" />
-                <input type="hidden" name="generationId" value="@generation.Id" />
-                <input type="hidden" name="expectedGenerationVersion" value="@generation.Version" />
-                <input type="hidden" name="view" value="@Model.ViewRoute" />
-                <input type="hidden" name="dispatchFingerprint" value="@Model.DeliveryRecipientSuggestions?.Fingerprint" />
-                <div class="mail-compose-form-fields">
-                    @if (lastSent is not null)
-                    {
-                        @* The Sent item already proves a report left for this
-                           work: say when and to whom before another is sent. *@
-                        <p class="muted" data-report-already-sent>@ReportLabels.AlreadySent(lastSent, lastRecipients)</p>
-                    }
-                    @if (plan is not null)
-                    {
-                        @if (plan.Stop is { } stopText)
-                        {
-                            <div class="notice notice--warning" role="status" data-report-stop>
-                                <span><strong>@(ReportLabels.Stopped).</strong> @stopText</span>
-                            </div>
-                            @* A rule's Stop refuses the send unless casework staff
-                               say why they override it. *@
-                            <div class="field">
-                                <label for="report-stop-override">@ReportLabels.OverrideReason</label>
-                                <input id="report-stop-override" name="stopOverrideReason" type="text" required data-report-stop-override />
-                            </div>
-                        }
-                        @foreach (var missing in plan.MissingCompanions)
-                        {
-                            <div class="notice notice--warning" role="status" data-report-missing-companion="@missing">
-                                <span>@ReportLabels.MissingCompanion(CaseReportDeliveryPolicy.CompanionWords(missing))</span>
-                            </div>
-                        }
-                    }
-                    <span class="lg">@Words.ReviewedRecipients</span>
-                    <div class="mail-compose-addresses">
-                        @* Operator, 4 November 2026 (R655): staff choose From
-                           among the Outgoing mailboxes, starting on the default:
-                           the mailbox the instruction email arrived in (for a
-                           staff forward held in instructions@, the mailbox that
-                           forwarded it), else the Principal's Send from. *@
-                        <div class="field mail-compose-from">
-                            <label for="report-from">@ReportLabels.From</label>
-                            <select id="report-from" name="fromMailboxId" required data-report-from>
-                                <option value=""></option>
-                                @foreach (var mailbox in Model.ReportSenders.Mailboxes)
-                                {
-                                    <option value="@mailbox.Id" selected="@(mailbox.Id == Model.ReportSenders.Default?.Mailbox.Id)">@mailbox.Address</option>
-                                }
-                            </select>
-                        </div>
-                        @* Every To or Cc box after the first To has its ×
-                           (item O; operator, 4 November 2026): a send needs a
-                           To, so the one remaining To box keeps none. *@
-                        <div class="field mail-compose-to">
-                            <span class="lbl" id="report-recipient-to-label">@ReportLabels.To</span>
-                            <div id="report-recipient-to" class="stack" data-report-recipients="toRecipients" data-report-recipients-keep-one>
-                                @foreach (var recipient in suggestedRecipients.To.DefaultIfEmpty(string.Empty))
-                                {
-                                    <span class="recip-box">
-                                        <input name="toRecipients" type="email" value="@recipient" autocomplete="email" list="report-address-book" aria-label="Report recipient" />
-                                        <button type="button" class="btn btn--small btn--icon" data-remove-report-recipient aria-label="@ReportLabels.RemoveRecipient">
-                                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
-                                        </button>
-                                    </span>
-                                }
-                            </div>
-                            <button type="button" class="btn btn--small" data-add-report-recipient="report-recipient-to" data-report-recipient-name="toRecipients">@Words.AddTo</button>
-                        </div>
-                        <div class="field mail-compose-cc">
-                            <span class="lbl" id="report-recipient-cc-label">@ReportLabels.Cc</span>
-                            <div id="report-recipient-cc" class="stack" data-report-recipients="ccRecipients">
-                                @foreach (var recipient in suggestedRecipients.Cc.DefaultIfEmpty(string.Empty))
-                                {
-                                    <span class="recip-box">
-                                        <input name="ccRecipients" type="email" value="@recipient" autocomplete="email" list="report-address-book" aria-label="Report copy recipient" />
-                                        <button type="button" class="btn btn--small btn--icon" data-remove-report-recipient aria-label="@ReportLabels.RemoveRecipient">
-                                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
-                                        </button>
-                                    </span>
-                                }
-                            </div>
-                            <button type="button" class="btn btn--small" data-add-report-recipient="report-recipient-cc" data-report-recipient-name="ccRecipients">@Words.AddCc</button>
-                        </div>
-                    </div>
-                    @* P21: the addresses this Case already knows, offered by the
-                       browser's own picker on every recipient field. *@
-                    @if (Model.ReportAddressBook.Count > 0)
-                    {
-                        <datalist id="report-address-book" data-report-address-book>
-                            @foreach (var candidate in Model.ReportAddressBook)
-                            {
-                                <option value="@candidate.Address" label="@candidate.Source"></option>
-                            }
-                        </datalist>
-                    }
-                    @if (plan is not null)
-                    {
-                        var ccHint = ReportLabels.CcHint(
-                            plan.Cc.Select(copy => copy.Source),
-                            plan.Removed.Select(removal => ReportLabels.Removal(removal.Address, removal.Reason)));
-                        if (ccHint.Length > 0)
-                        {
-                            <span class="muted" data-report-cc-hint>@ccHint</span>
-                        }
-                    }
-                    @* Item C (operator, 4 November 2026): the subject the send
-                       derives, for staff to change; what is posted is sent. *@
-                    <div class="field mail-compose-subject">
-                        <label for="report-subject">@ReportLabels.Subject</label>
-                        <input id="report-subject" name="subject" type="text" value="@Model.ReportDeliverySubject" required
-                               maxlength="@CaseReportDeliveryPolicy.MaximumSubjectLength" data-report-subject />
-                    </div>
-                    @* P23: the message is the Case report delivery template
-                       rendered for this Case; staff edit it here, and Send
-                       report sends what is submitted. *@
-                    <div class="field mail-compose-message">
-                        <label for="report-message">@ReportLabels.Message</label>
-                        <textarea id="report-message" name="coveringMessage" rows="9" required
-                                  maxlength="@Pegasus.Core.Operations.EmailTemplates.MaximumBodyLength"
-                                  data-report-message>@Model.ReportDeliveryMessage</textarea>
-                    </div>
-                    @* Items D and E: one row per attachment. The include tick
-                       follows P22's Attach rules (the report, and a companion
-                       the Principal requires, always on; the fee note and the
-                       ULA Invoice on (R1151); the rest off; the other work's
-                       report off; a filed estimate on, posting nothing; an
-                       offered Case file off, posting its occurrence). The name opens the file in the
-                       Case viewer; Rename gives this send the name typed, .pdf
-                       kept, and Reset the policy name; a Case file's Rename
-                       keeps its own extension and Reset its filed name
-                       (R1175, R1176). *@
-                    <fieldset class="field mail-compose-attachments" data-report-files>
-                        <legend>@ReportLabels.Files</legend>
-                        <div class="send-files">
-                            @foreach (var artifact in Confirmed(generation))
-                            {
-                                var kind = artifact.Kind;
-                                var attachId = "report-attach-" + kind.ToString().ToLowerInvariant();
-                                var companionRequired = plan?.RequiredCompanions.Contains(kind) == true;
-                                var always = kind == CaseReportArtifactKind.AssessmentReport || companionRequired;
-                                var name = kind == CaseReportArtifactKind.AssessmentReport
-                                    ? Model.ReportDeliveryFileName
-                                    : artifact.FileName ?? string.Empty;
-                                var label = KindLabel(kind) + (companionRequired ? " " + ReportLabels.RequiredForPrincipal : string.Empty);
-                                <div class="send-file" data-send-file="@kind" data-default-name="@name">
-                                    <span class="send-file-tick">
-                                        @if (always)
-                                        {
-                                            @* The report, and a companion the Principal requires, is
-                                               always attached: a value, not a disabled control (v36 item Z). *@
-                                            <span class="choice is-static" data-report-attach-choice="@kind" data-on="true"><span class="tick"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-check")" /></svg></span></span>
-                                            <input type="hidden" name="attach" value="@kind" />
-                                        }
-                                        else
-                                        {
-                                            <label class="choice" for="@attachId">
-                                                <input type="checkbox" id="@attachId" name="attach" value="@kind"
-                                                       checked="@(kind is CaseReportArtifactKind.FeeNote or CaseReportArtifactKind.PrincipalInvoice)"
-                                                       data-report-attach-choice="@kind" aria-label="@label" />
-                                            </label>
-                                        }
-                                    </span>
-                                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-file-text")" /></svg>
-                                    <div class="send-file-name">
-                                        <a class="send-file-open" href="@ArtifactHref(generation, artifact)" target="_blank" rel="noopener"
-                                           data-document-preview data-busy-label="@OperatorLabels.Busy.Loading" data-file-name="@name" data-no-inplace><b data-send-file-label>@name</b></a>
-                                        <span class="send-file-rename" data-send-file-rename hidden>
-                                            <input type="text" value="@Stem(name)" maxlength="@stemLength" aria-label="@ReportLabels.FileName" data-send-file-stem data-own-escape />
-                                            <span class="mono">@CaseReportDeliveryNaming.Extension</span>
-                                            <button type="button" class="btn btn--small" data-send-file-reset>@ReportLabels.Reset</button>
-                                        </span>
-                                        <small>@ReportLabels.KindAndSize(label, artifact.ContentLength)</small>
-                                    </div>
-                                    <span class="send-file-actions">
-                                        <button type="button" class="btn btn--small btn--icon" data-rename-file title="@ReportLabels.Rename" aria-label="@ReportLabels.Rename @name">
-                                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pencil")" /></svg>
-                                        </button>
-                                    </span>
-                                    <input type="hidden" name="fileName-@kind" value="" data-send-file-name />
-                                </div>
-                            }
-                            @if (plan is not null)
-                            {
-                                @foreach (var estimate in plan.FiledEstimates)
-                                {
-                                    CaseFileRow(estimate.OccurrenceId, estimate.Attachment, ReportLabels.FiledEstimate, "estimate", null);
-                                }
-                                @* R1151: each External estimate and Repair invoice the
-                                   Principal's Offer ticks list, unticked, after the
-                                   filed estimates; one those already attach is not
-                                   offered again (R1158). *@
-                                @foreach (var offered in plan.OfferedFiles)
-                                {
-                                    CaseFileRow(offered.OccurrenceId, offered.Attachment, OperatorLabels.DocumentRole(offered.Type), "offered", offered.OccurrenceId);
-                                }
-                            }
-                            @if (otherReport is not null)
-                            {
-                                <input type="hidden" name="secondExpectedGenerationVersion" value="@otherReport.Version" />
-                                @foreach (var artifact in Confirmed(otherReport))
-                                {
-                                    var kind = artifact.Kind;
-                                    var isReport = kind == CaseReportArtifactKind.AssessmentReport;
-                                    var otherId = isReport ? "report-attach-other" : "report-attach-other-" + kind.ToString().ToLowerInvariant();
-                                    var name = isReport ? Model.OtherReportDeliveryFileName! : artifact.FileName ?? string.Empty;
-                                    var label = ReportLabels.OtherWorkKind(otherWork, KindLabel(kind));
-                                    <div class="send-file" data-send-file="second-@kind" data-default-name="@name" data-report-attach-other>
-                                        <span class="send-file-tick">
-                                            <label class="choice" for="@otherId">
-                                                @if (isReport)
-                                                {
-                                                    <input type="checkbox" id="@otherId" name="secondGenerationId" value="@otherReport.Id"
-                                                           data-report-attach-other-report aria-label="@label" />
-                                                }
-                                                else
-                                                {
-                                                    <input type="checkbox" id="@otherId" name="secondAttach" value="@kind"
-                                                           data-report-attach-other-choice="@kind" aria-label="@label" />
-                                                }
-                                            </label>
-                                        </span>
-                                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-file-text")" /></svg>
-                                        <div class="send-file-name">
-                                            <a class="send-file-open" href="@ArtifactHref(otherReport, artifact)" target="_blank" rel="noopener"
-                                               data-document-preview data-busy-label="@OperatorLabels.Busy.Loading" data-file-name="@name" data-no-inplace><b data-send-file-label>@name</b></a>
-                                            <span class="send-file-rename" data-send-file-rename hidden>
-                                                <input type="text" value="@Stem(name)" maxlength="@stemLength" aria-label="@ReportLabels.FileName" data-send-file-stem data-own-escape />
-                                                <span class="mono">@CaseReportDeliveryNaming.Extension</span>
-                                                <button type="button" class="btn btn--small" data-send-file-reset>@ReportLabels.Reset</button>
-                                            </span>
-                                            <small>@ReportLabels.KindAndSize(label, artifact.ContentLength)</small>
-                                        </div>
-                                        <span class="send-file-actions">
-                                            <button type="button" class="btn btn--small btn--icon" data-rename-file title="@ReportLabels.Rename" aria-label="@ReportLabels.Rename @name">
-                                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pencil")" /></svg>
-                                            </button>
-                                        </span>
-                                        <input type="hidden" name="secondFileName-@kind" value="" data-send-file-name />
-                                    </div>
-                                }
-                            }
-                        </div>
-                    </fieldset>
-                    @if (plan is not null)
-                    {
-                        @foreach (var warning in plan.Warnings)
-                        {
-                            <span class="muted" data-report-warning>@warning</span>
-                        }
-                        @if (plan.AfterSendTasks.Count > 0)
-                        {
-                            <span class="lbl">@ReportLabels.AfterSending</span>
-                            <div class="stack" data-report-after-sending>
-                                @foreach (var task in plan.AfterSendTasks)
-                                {
-                                    <div class="fv">@task</div>
-                                }
-                            </div>
-                        }
-                        @* Each hold the Principal's rules set is ticked off as
-                           done; Core refuses the send otherwise. *@
-                        @foreach (var hold in plan.Holds)
-                        {
-                            <div class="cluster" data-report-hold-row>
-                                <span>@hold</span>
-                                <label class="choice"><input type="checkbox" name="holdsDone" value="@hold" required data-report-hold /><span>@ReportLabels.HoldDone</span></label>
-                            </div>
-                        }
-                    }
-                    @* Unticked on every open: once the Sent item is observed the
-                       Worker moves the Case's received e-mails to Deleted Items
-                       (operator, 9 November 2026; R902 to R905). *@
-                    <label class="choice"><input type="checkbox" name="deleteCaseCorrespondence" value="true" data-delete-case-correspondence /><span>@OperatorLabels.StaffMail.DeleteCaseCorrespondence</span></label>
+@{
+    Func<object?, object> beforeFields = @<text>
+        @if (lastSent is not null)
+        {
+            @* The Sent item already proves a report left for this
+               work: say when and to whom before another is sent. *@
+            <p class="muted" data-report-already-sent>@ReportLabels.AlreadySent(lastSent, lastRecipients)</p>
+        }
+        @if (plan is not null)
+        {
+            @if (plan.Stop is { } stopText)
+            {
+                <div class="notice notice--warning" role="status" data-report-stop>
+                    <span><strong>@(ReportLabels.Stopped).</strong> @stopText</span>
                 </div>
-                <footer class="mail-compose-footer">
-                    <button type="button" class="btn" data-dialog-close>@ReportLabels.Cancel</button>
-                    @if (!missingCompanion)
-                    {
-                        @* A required companion that is not generated withholds
-                           Send: the notice above says which, and its Generate
-                           offer is in the section's menu. *@
-                        <button type="submit" data-busy-label="@OperatorLabels.Busy.Sending" class="btn btn--primary">
-                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
-                            <span>@ReportLabels.SendReport</span>
-                        </button>
-                    }
-                </footer>
-            </form>
+                @* A rule's Stop refuses the send unless casework staff
+                   say why they override it. *@
+                <div class="field">
+                    <label for="report-stop-override">@ReportLabels.OverrideReason</label>
+                    <input id="report-stop-override" name="stopOverrideReason" type="text" required data-report-stop-override />
+                </div>
+            }
+            @foreach (var missing in plan.MissingCompanions)
+            {
+                <div class="notice notice--warning" role="status" data-report-missing-companion="@missing">
+                    <span>@ReportLabels.MissingCompanion(CaseReportDeliveryPolicy.CompanionWords(missing))</span>
+                </div>
+            }
+        }
+    </text>;
+    Func<object?, object> beforeAddresses = @<span class="lg">@Words.ReviewedRecipients</span>;
+    Func<object?, object> afterAddresses = @<text>
+        @if (plan is not null)
+        {
+            var ccHint = ReportLabels.CcHint(
+                plan.Cc.Select(copy => copy.Source),
+                plan.Removed.Select(removal => ReportLabels.Removal(removal.Address, removal.Reason)));
+            if (ccHint.Length > 0)
+            {
+                <span class="muted" data-report-cc-hint>@ccHint</span>
+            }
+        }
+    </text>;
+    @* Items D and E: one row per attachment. The include tick follows P22's
+       Attach rules (the report, and a companion the Principal requires,
+       always on; the fee note and the ULA Invoice on; the rest off;
+       the other work's report off; a filed estimate on, posting nothing; an
+       offered Case file off, posting its occurrence). The name opens the file
+       in the Case viewer; Rename gives this send the name typed, .pdf kept,
+       and Reset the policy name; a Case file's Rename keeps its own extension
+       and Reset its filed name. *@
+    Func<object?, object> fileRows = @<text>
+    @foreach (var artifact in Confirmed(generation))
+    {
+        var kind = artifact.Kind;
+        var attachId = "report-attach-" + kind.ToString().ToLowerInvariant();
+        var companionRequired = plan?.RequiredCompanions.Contains(kind) == true;
+        var always = kind == CaseReportArtifactKind.AssessmentReport || companionRequired;
+        var name = kind == CaseReportArtifactKind.AssessmentReport
+            ? Model.ReportDeliveryFileName
+            : artifact.FileName ?? string.Empty;
+        var label = KindLabel(kind) + (companionRequired ? " " + ReportLabels.RequiredForPrincipal : string.Empty);
+        <div class="send-file" data-send-file="@kind" data-default-name="@name">
+            <span class="send-file-tick">
+                @if (always)
+                {
+                    @* The report, and a companion the Principal requires, is
+                       always attached: a value, not a disabled control (v36 item Z). *@
+                    <span class="choice is-static" data-report-attach-choice="@kind" data-on="true"><span class="tick"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-check")" /></svg></span></span>
+                    <input type="hidden" name="attach" value="@kind" />
+                }
+                else
+                {
+                    <label class="choice" for="@attachId">
+                        <input type="checkbox" id="@attachId" name="attach" value="@kind"
+                               checked="@(kind is CaseReportArtifactKind.FeeNote or CaseReportArtifactKind.PrincipalInvoice)"
+                               data-report-attach-choice="@kind" aria-label="@label" />
+                    </label>
+                }
+            </span>
+            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-file-text")" /></svg>
+            <div class="send-file-name">
+                <a class="send-file-open" href="@ArtifactHref(generation, artifact)" target="_blank" rel="noopener"
+                   data-document-preview data-busy-label="@OperatorLabels.Busy.Loading" data-file-name="@name" data-no-inplace><b data-send-file-label>@name</b></a>
+                <span class="send-file-rename" data-send-file-rename hidden>
+                    <input type="text" value="@Stem(name)" maxlength="@stemLength" aria-label="@ReportLabels.FileName" data-send-file-stem data-own-escape />
+                    <span class="mono">@CaseReportDeliveryNaming.Extension</span>
+                    <button type="button" class="btn btn--small" data-send-file-reset>@ReportLabels.Reset</button>
+                </span>
+                <small>@ReportLabels.KindAndSize(label, artifact.ContentLength)</small>
+            </div>
+            <span class="send-file-actions">
+                <button type="button" class="btn btn--small btn--icon" data-rename-file title="@ReportLabels.Rename" aria-label="@ReportLabels.Rename @name">
+                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pencil")" /></svg>
+                </button>
+            </span>
+            <input type="hidden" name="fileName-@kind" value="" data-send-file-name />
         </div>
-    </section>
-</div>
+    }
+    @if (plan is not null)
+    {
+        @foreach (var estimate in plan.FiledEstimates)
+        {
+            CaseFileRow(estimate.OccurrenceId, estimate.Attachment, ReportLabels.FiledEstimate, "estimate", null);
+        }
+        @* Each External estimate and Repair invoice the
+           Principal's Offer ticks list, unticked, after the
+           filed estimates; one those already attach is not
+           offered again. *@
+        @foreach (var offered in plan.OfferedFiles)
+        {
+            CaseFileRow(offered.OccurrenceId, offered.Attachment, OperatorLabels.DocumentRole(offered.Type), "offered", offered.OccurrenceId);
+        }
+    }
+    @if (otherReport is not null)
+    {
+        <input type="hidden" name="secondExpectedGenerationVersion" value="@otherReport.Version" />
+        @foreach (var artifact in Confirmed(otherReport))
+        {
+            var kind = artifact.Kind;
+            var isReport = kind == CaseReportArtifactKind.AssessmentReport;
+            var otherId = isReport ? "report-attach-other" : "report-attach-other-" + kind.ToString().ToLowerInvariant();
+            var name = isReport ? Model.OtherReportDeliveryFileName! : artifact.FileName ?? string.Empty;
+            var label = ReportLabels.OtherWorkKind(otherWork, KindLabel(kind));
+            <div class="send-file" data-send-file="second-@kind" data-default-name="@name" data-report-attach-other>
+                <span class="send-file-tick">
+                    <label class="choice" for="@otherId">
+                        @if (isReport)
+                        {
+                            <input type="checkbox" id="@otherId" name="secondGenerationId" value="@otherReport.Id"
+                                   data-report-attach-other-report aria-label="@label" />
+                        }
+                        else
+                        {
+                            <input type="checkbox" id="@otherId" name="secondAttach" value="@kind"
+                                   data-report-attach-other-choice="@kind" aria-label="@label" />
+                        }
+                    </label>
+                </span>
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-file-text")" /></svg>
+                <div class="send-file-name">
+                    <a class="send-file-open" href="@ArtifactHref(otherReport, artifact)" target="_blank" rel="noopener"
+                       data-document-preview data-busy-label="@OperatorLabels.Busy.Loading" data-file-name="@name" data-no-inplace><b data-send-file-label>@name</b></a>
+                    <span class="send-file-rename" data-send-file-rename hidden>
+                        <input type="text" value="@Stem(name)" maxlength="@stemLength" aria-label="@ReportLabels.FileName" data-send-file-stem data-own-escape />
+                        <span class="mono">@CaseReportDeliveryNaming.Extension</span>
+                        <button type="button" class="btn btn--small" data-send-file-reset>@ReportLabels.Reset</button>
+                    </span>
+                    <small>@ReportLabels.KindAndSize(label, artifact.ContentLength)</small>
+                </div>
+                <span class="send-file-actions">
+                    <button type="button" class="btn btn--small btn--icon" data-rename-file title="@ReportLabels.Rename" aria-label="@ReportLabels.Rename @name">
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pencil")" /></svg>
+                    </button>
+                </span>
+                <input type="hidden" name="secondFileName-@kind" value="" data-send-file-name />
+            </div>
+        }
+    }
+    </text>;
+    Func<object?, object> afterAttachments = @<text>
+        @if (plan is not null)
+        {
+            @foreach (var warning in plan.Warnings)
+            {
+                <span class="muted" data-report-warning>@warning</span>
+            }
+            @* Each hold the Principal's rules set is ticked off as
+               done; Core refuses the send otherwise. *@
+            @foreach (var hold in plan.Holds)
+            {
+                <div class="cluster" data-report-hold-row>
+                    <span>@hold</span>
+                    <label class="choice"><input type="checkbox" name="holdsDone" value="@hold" required data-report-hold /><span>@ReportLabels.HoldDone</span></label>
+                </div>
+            }
+        }
+        @* Unticked on every open: once the Sent item is observed the
+           Worker moves the Case's received e-mails to Deleted Items.
+        *@
+        <label class="choice"><input type="checkbox" name="deleteCaseCorrespondence" value="true" data-delete-case-correspondence /><span>@OperatorLabels.StaffMail.DeleteCaseCorrespondence</span></label>
+    </text>;
+
+    // The one send-e-mail dialogue. From is a choice starting on the
+    // default: the mailbox the instruction email arrived in (for a
+    // staff forward held in instructions@, the mailbox that forwarded it),
+    // else the Principal's Send from. Every To or Cc box after the first To
+    // has its × (item O); Subject is what the send derives, for staff to
+    // change (item C); Message is the Case report delivery template (P23). A
+    // required companion that is not generated withholds Send: the notice
+    // says which, and its Generate offer is in the section's menu.
+    var composer = new MailComposerView
+    {
+        Id = "case-send-report-dialog",
+        OpenOnLoad = Model.OpenDialog == "send-report",
+        BackdropAttributes = new Dictionary<string, string?> { ["data-dialog-carry"] = null },
+        Eyebrow = ReportLabels.Eyebrow(reference ?? workflow.Identity.Reference),
+        Title = ReportLabels.SendReport,
+        Action = Url.Page("/Cases/Details", "SendReport", new { id = caseId, section = "report" })!,
+        FormAttributes = new Dictionary<string, string?> { ["data-send-report"] = null },
+        Hidden =
+        [
+            new("operationKey", Model.SendReportOperationKey),
+            new("editLeaseToken", Model.LeaseToken),
+            new("expectedCaseVersion", workflow.Version.ToString(CultureInfo.InvariantCulture)),
+            new("generationId", generation.Id.ToString("D")),
+            new("expectedGenerationVersion", generation.Version.ToString(CultureInfo.InvariantCulture)),
+            new("view", Model.ViewRoute),
+            new("dispatchFingerprint", Model.DeliveryRecipientSuggestions?.Fingerprint),
+        ],
+        BeforeFields = beforeFields,
+        FromName = "fromMailboxId",
+        FromChoices = [.. Model.ReportSenders.Mailboxes.Select(mailbox => new MailComposerSender(mailbox.Id, mailbox.Address))],
+        FromSelected = Model.ReportSenders.Default?.Mailbox.Id,
+        FromAttributes = new Dictionary<string, string?> { ["data-report-from"] = null },
+        BeforeAddresses = beforeAddresses,
+        ToName = "toRecipients",
+        To = suggestedRecipients.To,
+        CcName = "ccRecipients",
+        Cc = suggestedRecipients.Cc,
+        AddressBookId = "report-address-book",
+        AddressBook = [.. Model.ReportAddressBook.Select(candidate => new MailComposerAddress(candidate.Address, candidate.Source))],
+        AfterAddresses = afterAddresses,
+        SubjectName = "subject",
+        Subject = Model.ReportDeliverySubject,
+        SubjectMaxLength = CaseReportDeliveryPolicy.MaximumSubjectLength,
+        SubjectAttributes = new Dictionary<string, string?> { ["data-report-subject"] = null },
+        BodyName = "coveringMessage",
+        Body = Model.ReportDeliveryMessage,
+        BodyAttributes = new Dictionary<string, string?> { ["data-report-message"] = null },
+        AttachmentRows = fileRows,
+        AttachmentsLegend = ReportLabels.Files,
+        AttachmentsAttributes = new Dictionary<string, string?> { ["data-report-files"] = null },
+        AfterAttachments = afterAttachments,
+        SendLabel = ReportLabels.SendReport,
+        OffersSend = !missingCompanion,
+    };
+}
+<partial name="/Pages/Shared/_MailComposer.cshtml" model="composer" />

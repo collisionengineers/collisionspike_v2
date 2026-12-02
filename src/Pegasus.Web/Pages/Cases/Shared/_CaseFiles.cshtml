@@ -26,9 +26,8 @@
     // window, offered once one of them can be read; an image still arriving
     // brings the button with it when it confirms. Absent, never disabled.
     var hasReadableImage = Model.HasReadableImage;
-    // Send photo link beside Add evidence on an open Case (operator,
-    // 11 November 2026; v51 K; R948), as well as in the ribbon's Actions:
-    // the ribbon's own condition and page (FRD-28; R773). It navigates, so
+    // Send photo link beside Add evidence on an open Case, as well as in the
+    // ribbon's Actions: the ribbon's own condition and page. It navigates, so
     // it needs no lease and is offered reading and editing alike.
     var filesWorkflow = Model.CurrentWorkflow!;
     var canSendPhotoLink = !CaseLifecycleRules.IsTerminal(filesWorkflow.State) && filesWorkflow.Archive is null
@@ -63,7 +62,7 @@
         <div class="panel-actions">
             @* Add evidence opens Upload for this Case: the destination is
                declared before the upload and the files come straight back
-               here (FRD-18). *@
+               here. *@
             <a class="btn btn--small btn--primary" asp-page="/Upload" asp-route-caseId="@Model.CurrentWorkflow!.CaseId" data-add-evidence>
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-upload")" /></svg>
                 <span>@OperatorLabels.CaseWorkspace.AddEvidence</span>
@@ -113,7 +112,7 @@
         </div>
         <div id="case-files-correspondence" role="tabpanel" data-file-tab-panel="correspondence">
             <h3 class="tab-panel-title">@FilesLabels.CorrespondenceTab</h3>
-            <partial name="Cases/Shared/_CaseCorrespondence" model="@(new CaseCorrespondenceView(correspondenceEmails, Model.CurrentSummary!.Reference) { OpenQueryCaseId = Model.CanOpenQuery ? Model.CurrentWorkflow!.CaseId : null })" />
+            <partial name="Cases/Shared/_CaseCorrespondence" model="@(new CaseCorrespondenceView(correspondenceEmails) { OpenQueryCaseId = Model.CanOpenQuery ? Model.CurrentWorkflow!.CaseId : null })" />
         </div>
     </div>
 </section>

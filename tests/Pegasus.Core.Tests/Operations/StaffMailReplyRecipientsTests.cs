@@ -48,7 +48,7 @@ public sealed class StaffMailReplyRecipientsTests
 
     /// <summary>
     /// A staff forward held in instructions@ is answered to its original
-    /// sender (R651, R652); the same forward held in another mailbox is
+    /// sender; the same forward held in another mailbox is
     /// answered as itself.
     /// </summary>
     [Fact]
@@ -75,7 +75,7 @@ public sealed class StaffMailReplyRecipientsTests
     /// <summary>
     /// Reply all to a staff forward held in instructions@ adds the original
     /// message's To and Cc read from the forwarded header, less the mailbox
-    /// that forwarded it (R652, R653); the forward's own To is not read.
+    /// that forwarded it; the forward's own To is not read.
     /// </summary>
     [Fact]
     public void ReplyAllToAStaffForwardReadsTheForwardedToAndCc()

@@ -136,7 +136,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R118: a save sets an existing Principal's inspection mode; the same mode
+    /// A save sets an existing Principal's inspection mode; the same mode
     /// changes nothing and leaves the version, and a new one is the contact's
     /// history event with the mode before and after.
     /// </summary>
@@ -173,12 +173,15 @@ public sealed class ContactDirectoryPersistenceTests
         await using var context = await scope.ServiceProvider
             .GetRequiredService<IDbContextFactory<PegasusDbContext>>()
             .CreateDbContextAsync();
+        // The mode is the Principal's, so its version moves with the contact's;
+        // the Cases already made keep the mode they took.
+        var principal = await context.Principals
+            .Where(item => item.OrganizationId == request.OrganizationId)
+            .Select(item => new { item.InspectionMode, item.Version })
+            .SingleAsync();
         Assert.Equal(
-            PrincipalInspectionModePolicy.ImageBasedAssessmentCode,
-            await context.Principals
-                .Where(item => item.OrganizationId == request.OrganizationId)
-                .Select(item => item.InspectionMode)
-                .SingleAsync());
+            (PrincipalInspectionModePolicy.ImageBasedAssessmentCode, 1L),
+            (principal.InspectionMode, principal.Version));
         var history = await context.ActionHistory.SingleAsync(item => item.CorrelationId == changedKey);
         Assert.Equal(("contact", request.OrganizationId.ToString("D"), "contact_saved"), (history.AggregateType, history.AggregateId, history.EventKind));
         Assert.Equal(CaseInspectionMode.PhysicalAddress, HistoryRecord(history.BeforeJson).PrincipalInspectionMode);
@@ -186,7 +189,47 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R119: a contact may link an inactive Principal, and the Principal choices
+    /// A new Principal that posts no fee takes the standard one; one that
+    /// posts a fee keeps it; and a fee, a default inspection location or a
+    /// Send from mailbox is refused for any other type.
+    /// </summary>
+    [Fact]
+    public async Task ANewPrincipalTakesTheStandardFeeAndOtherTypesTakeNoCaseDefaults()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var standard = await SaveAsync(database, NewPrincipal("Standard fee principal", "CPF01") with { DefaultFee = null });
+        var agreed = await SaveAsync(database, NewPrincipal("Agreed fee principal", "CPF02") with
+        {
+            DefaultFee = 199.99m,
+            SendFromMailbox = "engineers@collisionengineers.co.uk"
+        });
+
+        Assert.Equal(PrincipalDefaultFeePolicy.Standard, standard.DefaultFee);
+        Assert.Equal(199.99m, agreed.DefaultFee);
+        Assert.Equal("engineers@collisionengineers.co.uk", agreed.SendFromMailbox);
+        await using (var scope = database.CreateAsyncScope())
+        {
+            await using var context = await scope.ServiceProvider
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>()
+                .CreateDbContextAsync();
+            var stored = await context.Principals.AsNoTracking()
+                .SingleAsync(item => item.OrganizationId == agreed.OrganizationId);
+            Assert.Equal((199.99m, "engineers@collisionengineers.co.uk", 0L), (stored.DefaultFee, stored.SendFromMailbox, stored.Version));
+        }
+
+        await Assert.ThrowsAsync<ArgumentException>(() => SaveAsync(database, NewContact(Guid.NewGuid(), 0) with { DefaultFee = 180.00m }));
+        await Assert.ThrowsAsync<ArgumentException>(() => SaveAsync(database, NewContact(Guid.NewGuid(), 0) with
+        {
+            SendFromMailbox = "engineers@collisionengineers.co.uk"
+        }));
+        await Assert.ThrowsAsync<ArgumentException>(() => SaveAsync(database, NewPrincipal("Bad send from", "CPF03") with
+        {
+            SendFromMailbox = "not an address"
+        }));
+    }
+
+    /// <summary>
+    /// A contact may link an inactive Principal, and the Principal choices
     /// offer an inactive one only to the contact that already links it.
     /// </summary>
     [Fact]
@@ -232,7 +275,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R35, R17: an intermediary is an active Claim Source with an e-mail, once
+    /// An intermediary is an active Claim Source with an e-mail, once
     /// for each active Principal it is linked to. No other contact type, and no
     /// unlinked, inactive or e-mail-less Claim Source, is one.
     /// </summary>
@@ -368,7 +411,7 @@ public sealed class ContactDirectoryPersistenceTests
         Assert.Equal(receivedAtUtc, latest.LastCaseReceivedAtUtc);
         Assert.Equal("CASE-A", latest.LastCaseReference);
         Assert.Equal("LCD01", latest.PrincipalCode);
-        // A Repairer's last Case is the latest Case that names it (FRD-04).
+        // A Repairer's last Case is the latest Case that names it.
         var listedRepairer = Assert.Single(listedRepairers);
         Assert.Equal(receivedAtUtc, listedRepairer.LastCaseReceivedAtUtc);
         Assert.Equal("CASE-C", listedRepairer.LastCaseReference);
@@ -385,11 +428,11 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R373: the role lists and the possible matches read one statement over the
+    /// The role lists and the possible matches read one statement over the
     /// organisation's own columns, never its Principals or latest Case, and the
     /// choice holds the same facts the full record holds. A role list carries, in
     /// that same statement, the codes of the Principals each contact is linked
-    /// to, which order a Case's list (R1013, R1015); a possible match does not.
+    /// to, which order a Case's list; a possible match does not.
     /// </summary>
     [Fact]
     public async Task ChoicesAreOneStatementOverTheOrganisationsOwnColumns()
@@ -466,7 +509,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R1014, R1017: a received item's Claim Source is read from the directory
+    /// A received item's Claim Source is read from the directory
     /// in one statement, and only for an item that names one or came through
     /// an intermediary. The instruction's named Claim Source comes before the
     /// sender's.
@@ -522,14 +565,14 @@ public sealed class ContactDirectoryPersistenceTests
 
         statements.Reset();
         var fromSender = await CaseDataSnapshotFactory.EstablishClaimSourceAsync(
-            context, Receipt("intermediary"), CancellationToken.None);
+            context, Receipt("intermediary"), "CSF01", null, CancellationToken.None);
         Assert.InRange(statements.Count, 0, 1);
         Assert.NotNull(fromSender);
         Assert.Equal(IntakeClaimSourceOrigin.Sender, fromSender.Origin);
         Assert.Equal(sender.OrganizationId, fromSender.ClaimSource.OrganizationId);
 
         var fromInstruction = await CaseDataSnapshotFactory.EstablishClaimSourceAsync(
-            context, Receipt("intermediary", introducer), CancellationToken.None);
+            context, Receipt("intermediary", introducer), "CSF01", null, CancellationToken.None);
         Assert.NotNull(fromInstruction);
         Assert.Equal(IntakeClaimSourceOrigin.Instruction, fromInstruction.Origin);
         Assert.Equal(named.OrganizationId, fromInstruction.ClaimSource.OrganizationId);
@@ -537,12 +580,12 @@ public sealed class ContactDirectoryPersistenceTests
         // A direct Principal's own mail names no Claim Source and reads nothing.
         statements.Reset();
         Assert.Null(await CaseDataSnapshotFactory.EstablishClaimSourceAsync(
-            context, Receipt("direct_principal"), CancellationToken.None));
+            context, Receipt("direct_principal"), "CSF01", null, CancellationToken.None));
         Assert.Empty(statements.Statements);
     }
 
     /// <summary>
-    /// R1027: a received item's Repairer is read from the directory in one
+    /// A received item's Repairer is read from the directory in one
     /// statement, and only for an item whose instruction names a repairer. An
     /// inactive Repairer of the name, and a Claim Source of it, are not taken.
     /// </summary>
@@ -585,20 +628,20 @@ public sealed class ContactDirectoryPersistenceTests
 
         statements.Reset();
         var established = await CaseDataSnapshotFactory.EstablishRepairerAsync(
-            context, Receipt(RepairerName("FILL FIXTURE BODYSHOP")), CancellationToken.None);
+            context, Receipt(RepairerName("FILL FIXTURE BODYSHOP")), "AX", null, CancellationToken.None);
         Assert.InRange(statements.Count, 0, 1);
         Assert.NotNull(established);
         Assert.Equal(named.OrganizationId, established.Repairer.OrganizationId);
 
         Assert.Null(await CaseDataSnapshotFactory.EstablishRepairerAsync(
-            context, Receipt(RepairerName("Fill fixture closed bodyshop")), CancellationToken.None));
+            context, Receipt(RepairerName("Fill fixture closed bodyshop")), "AX", null, CancellationToken.None));
         Assert.Null(await CaseDataSnapshotFactory.EstablishRepairerAsync(
-            context, Receipt(RepairerName("Fill fixture source only")), CancellationToken.None));
+            context, Receipt(RepairerName("Fill fixture source only")), "AX", null, CancellationToken.None));
 
         // An instruction that names no repairer reads nothing.
         statements.Reset();
         Assert.Null(await CaseDataSnapshotFactory.EstablishRepairerAsync(
-            context, Receipt(), CancellationToken.None));
+            context, Receipt(), "AX", null, CancellationToken.None));
         Assert.Empty(statements.Statements);
     }
 
@@ -710,8 +753,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// The removal of the Storage and Third Party Engineer types (operator,
-    /// 13 November 2026; R1049 to R1051): a Storage contact holding an address
+    /// The removal of the Storage and Third Party Engineer types: a Storage contact holding an address
     /// and a postcode becomes an inspection location with its Principal links,
     /// both types' contacts and links go, every other contact stays, and a
     /// second run finds nothing left to do.
@@ -797,7 +839,8 @@ public sealed class ContactDirectoryPersistenceTests
         code,
         CaseInspectionMode.PhysicalAddress,
         [],
-        Guid.NewGuid().ToString("N"));
+        Guid.NewGuid().ToString("N"),
+        DefaultFee: PrincipalDefaultFeePolicy.Standard);
 
     private static CaseEntity Case(
         PrincipalEntity principal,

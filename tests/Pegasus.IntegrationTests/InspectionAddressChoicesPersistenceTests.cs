@@ -64,7 +64,7 @@ public sealed class InspectionAddressChoicesPersistenceTests
 
     /// <summary>
     /// A Case offers the active reviewed inspection locations linked to its
-    /// Principal, ordered by name alone (FRD-06: reference data "may rank
+    /// Principal, ordered by name alone (docs/product/vehicle-checks-and-valuations.md: reference data "may rank
     /// suggestions but never choose an address").
     /// </summary>
     [Fact]

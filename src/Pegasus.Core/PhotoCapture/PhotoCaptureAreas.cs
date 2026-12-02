@@ -6,7 +6,7 @@ public sealed record PhotoCaptureArea(string Key, string Label, IReadOnlyList<st
 /// <summary>
 /// The app's rule for turning the zones a sender marked on the car diagram
 /// into damaged areas, ported from the capture app so the two never
-/// disagree (FRD-28; handover, 5 November 2026): touching zones, up to
+/// disagree (handover): touching zones, up to
 /// three, are one area; a gap starts a new area; a touching run of four or
 /// more splits in two; and when more than two areas remain, the closest are
 /// merged until two are left. A damage photo is tagged with its area's key,

@@ -17,7 +17,7 @@ public sealed class AssessmentReportRenderingTests
     /// tables and the settlement rows are recorded on the Case and are no
     /// part of the report. The damage carries the drawing its marks are
     /// printed on (28 September 2026). Version eight carries the FAO The
-    /// Court and statement of truth switches (2 November 2026; R610, R611).
+    /// Court and statement of truth switches.
     /// Version nine carries the impacts staff enter and the markers as
     /// positions only, and no derived impact severity or location (v46,
     /// 3 November 2026).
@@ -385,8 +385,7 @@ public sealed class AssessmentReportRenderingTests
     /// <summary>
     /// Include statement of truth off leaves out the two court declarations;
     /// the Glass's guide sentence (when it prints), the parts-price caveat
-    /// and the fee-note paragraph still print in order (operator, 2 November
-    /// 2026; R609).
+    /// and the fee-note paragraph still print in order.
     /// </summary>
     [Fact]
     public void WithoutTheStatementTheCourtDeclarationsAreLeftOutAndTheRestPrint()

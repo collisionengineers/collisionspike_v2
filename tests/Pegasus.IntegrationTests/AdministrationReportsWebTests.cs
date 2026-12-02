@@ -37,7 +37,7 @@ public sealed class AdministrationReportsWebTests
 
         // Every Inspection and Audit split sits beside its total: Engineer
         // activity's reports sent, and each measure the page's Work choice
-        // draws from on the per-Principal and month sheets (R673).
+        // draws from on the per-Principal and month sheets.
         var workbookPart = document.WorkbookPart!;
         foreach (var (sheetName, measures) in new[]
         {
@@ -94,7 +94,7 @@ public sealed class AdministrationReportsWebTests
         Assert.Contains("sort=queries&amp;dir=asc", html, StringComparison.Ordinal);
         Assert.Contains("id=\"mi01-title\"", html, StringComparison.Ordinal);
         // Reports sent splits into Inspection and Audit beside its total, and
-        // re-sends are counted on their own (R673).
+        // re-sends are counted on their own.
         Assert.Contains("Reports sent &#xB7; Inspection</th>", html, StringComparison.Ordinal);
         Assert.Contains("Reports sent &#xB7; Audit</th>", html, StringComparison.Ordinal);
         Assert.Contains(">Re-sends</th>", html, StringComparison.Ordinal);
@@ -327,7 +327,7 @@ public sealed class AdministrationReportsWebTests
     }
 
     /// <summary>
-    /// F254 (R326): with a Person chosen, the period before and the Engineer CSV
+    /// F254: with a Person chosen, the period before and the Engineer CSV
     /// read only that sender; the Engineers tab's own period read stays
     /// unfiltered because it draws the Person choices.
     /// </summary>
@@ -365,7 +365,7 @@ public sealed class AdministrationReportsWebTests
 
     /// <summary>
     /// A chosen Person with no activity is kept in the Engineers picker
-    /// wherever the account sorts, past the hundredth included (#1542, FRD-17).
+    /// wherever the account sorts, past the hundredth included (#1542).
     /// </summary>
     [Fact]
     public async Task TheEngineerPickerKeepsAChosenAccountBeyondTheHundredth()
@@ -383,7 +383,7 @@ public sealed class AdministrationReportsWebTests
     /// <summary>
     /// PERF-WEB-08: a tab runs its own reports' reads and no other tab's. The
     /// Engineers and Principals tabs also read the period just before for the
-    /// totals that show it (R156); Queues and Case list read none.
+    /// totals that show it; Queues and Case list read none.
     /// </summary>
     [Fact]
     public async Task EachTabRunsOnlyItsOwnReads()
@@ -482,7 +482,7 @@ public sealed class AdministrationReportsWebTests
         Assert.Contains("<title>Management Reports", html, StringComparison.Ordinal);
         Assert.Contains("data-case-list", html, StringComparison.Ordinal);
         Assert.Contains("value=\"case.reference\" checked=\"checked\"", html, StringComparison.Ordinal);
-        // One row per report (R673): the Case group names the row's report, its
+        // One row per report: the Case group names the row's report, its
         // first send and its re-sends; each measure is one column.
         Assert.Contains("value=\"report\" checked=\"checked\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"sent\" checked=\"checked\"", html, StringComparison.Ordinal);
@@ -547,7 +547,7 @@ public sealed class AdministrationReportsWebTests
     }
 
     /// <summary>
-    /// #1573 (FRD-17): the Case list form carries the page's period, sorts,
+    /// #1573: the Case list form carries the page's period, sorts,
     /// Work choices and Person, so a refused download redraws the page with
     /// them; its buttons post to a handler address without the query string.
     /// </summary>
@@ -780,7 +780,7 @@ public sealed class AdministrationReportsWebTests
     }
 
     /// <summary>
-    /// #1574 (FRD-17): the Work choice picks every figure Reports by Principal
+    /// #1574: the Work choice picks every figure Reports by Principal
     /// shows, the three totals and their previous-period figures included.
     /// </summary>
     [Theory]

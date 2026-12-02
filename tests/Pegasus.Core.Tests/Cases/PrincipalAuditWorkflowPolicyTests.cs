@@ -4,8 +4,7 @@ namespace Pegasus.Core.Tests.Cases;
 
 /// <summary>
 /// The Audit workflow a Principal's standalone Audits take, and the invoice
-/// Generate report also makes in the Principal's own name (operator, 17
-/// November 2026; R1138, R1147, R1148).
+/// Generate report also makes in the Principal's own name.
 /// </summary>
 public sealed class PrincipalAuditWorkflowPolicyTests
 {
@@ -37,7 +36,7 @@ public sealed class PrincipalAuditWorkflowPolicyTests
     }
 
     /// <summary>
-    /// Only a standalone Audit takes its Principal's workflow (R1138); an
+    /// Only a standalone Audit takes its Principal's workflow; an
     /// Inspection, an Inspection + Audit and a Triage Case of the same
     /// Principal keep the original engineer's report.
     /// </summary>
@@ -58,7 +57,7 @@ public sealed class PrincipalAuditWorkflowPolicyTests
 
     /// <summary>
     /// The Invoice VAT number and payment terms are kept as typed, trimmed; an
-    /// empty box is no value, which leaves the row off the invoice (R1148).
+    /// empty box is no value, which leaves the row off the invoice.
     /// </summary>
     [Fact]
     public void TheInvoiceValuesAreTrimmedAndBounded()

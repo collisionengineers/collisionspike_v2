@@ -6,23 +6,25 @@ using System.Text.Json;
 namespace Pegasus.Infrastructure.Experian;
 
 /// <summary>
-/// The one way Pegasus calls Experian's Velocity API (ADR-0089): the sign-in
+/// The one way Pegasus calls Experian's Velocity API: the sign-in
 /// with an Experian account (OAuth2 password grant), the bearer token it
 /// keeps, and <c>POST /v2/vehicle/</c>. Run Experian check and CAP's Get
 /// valuation each have a client of their own, because Experian issues its
-/// permissions per account (R1207): one client is one account and its token.
+/// permissions per account: one client is one account and its token.
 ///
 /// <para>
-/// The account is read on each query, never when the client is built; neither
-/// the credentials nor the token ever reaches a URL or log, and the
-/// registration travels in the body. A call that stops is an
-/// <see cref="ExperianFailure"/> naming its stage; a missing or unresolved
-/// setting is the account's own <see cref="InvalidOperationException"/>.
+/// The account is read on each query, never when the client is built, and
+/// the kept token is used only while the login is the one it was issued to:
+/// a replaced login signs in afresh on the next call. Neither the
+/// credentials nor the token ever reaches a URL or log, and the registration
+/// travels in the body. A call that stops is an <see cref="ExperianFailure"/>
+/// naming its stage; a login not set or a missing setting is the account's
+/// own <see cref="InvalidOperationException"/>.
 /// </para>
 /// </summary>
 public sealed class ExperianClient(
     IHttpClientFactory httpClientFactory,
-    Func<ExperianAccount> account,
+    Func<CancellationToken, Task<ExperianAccount>> account,
     TimeProvider timeProvider) : IDisposable
 {
     public const string HttpClientName = "Experian";
@@ -32,6 +34,7 @@ public sealed class ExperianClient(
 
     private readonly SemaphoreSlim tokenLock = new(1, 1);
     private string? token;
+    private long tokenGeneration;
     private DateTimeOffset tokenExpiresAtUtc;
 
     /// <summary>
@@ -43,7 +46,7 @@ public sealed class ExperianClient(
         byte[] query,
         CancellationToken cancellationToken)
     {
-        var signIn = account();
+        var signIn = await account(cancellationToken);
         var http = httpClientFactory.CreateClient(HttpClientName);
         var bearer = await TokenAsync(http, signIn, refresh: false, cancellationToken);
         var (status, body) = await QueryAsync(http, signIn, bearer, query, cancellationToken);
@@ -69,13 +72,17 @@ public sealed class ExperianClient(
         && errors.ValueKind == JsonValueKind.Object;
 
     /// <summary>Experian's message ids, as " messages=13,100", for the log; nothing else of the answer.</summary>
-    internal static string MessageIds(JsonElement root)
+    internal static string MessageIds(JsonElement root) =>
+        MessageIdList(root) is { Count: > 0 } ids ? " messages=" + string.Join(',', ids) : string.Empty;
+
+    /// <summary>Experian's top-level message ids, in the answer's order; each is digits only.</summary>
+    internal static IReadOnlyList<string> MessageIdList(JsonElement root)
     {
         if (root.ValueKind != JsonValueKind.Object
             || !root.TryGetProperty("messages", out var messages)
             || messages.ValueKind != JsonValueKind.Array)
         {
-            return string.Empty;
+            return [];
         }
 
         var ids = new List<string>();
@@ -91,12 +98,12 @@ public sealed class ExperianClient(
             }
         }
 
-        return ids.Count == 0 ? string.Empty : " messages=" + string.Join(',', ids);
+        return ids;
     }
 
     /// <summary>
-    /// The bearer token, from the in-process cache while it has a minute left,
-    /// else a fresh sign-in. Experian's gateway takes the password grant as a
+    /// The bearer token, from the in-process cache while it has a minute left
+    /// and was issued to the login's current generation, else a fresh sign-in. Experian's gateway takes the password grant as a
     /// JSON body with a <c>Grant_type</c> header.
     /// </summary>
     private async Task<string> TokenAsync(
@@ -108,7 +115,10 @@ public sealed class ExperianClient(
         await tokenLock.WaitAsync(cancellationToken);
         try
         {
-            if (!refresh && token is not null && tokenExpiresAtUtc > timeProvider.GetUtcNow().AddMinutes(1))
+            if (!refresh
+                && token is not null
+                && tokenGeneration == signIn.Generation
+                && tokenExpiresAtUtc > timeProvider.GetUtcNow().AddMinutes(1))
             {
                 return token;
             }
@@ -143,6 +153,7 @@ public sealed class ExperianClient(
                 }
 
                 token = accessToken.GetString()!;
+                tokenGeneration = signIn.Generation;
                 tokenExpiresAtUtc = timeProvider.GetUtcNow().AddSeconds(seconds);
                 return token;
             }

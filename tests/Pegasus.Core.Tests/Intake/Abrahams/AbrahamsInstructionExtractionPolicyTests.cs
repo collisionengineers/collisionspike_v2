@@ -7,7 +7,7 @@ namespace Pegasus.Core.Tests.Intake.Abrahams;
 /// <summary>
 /// Invented values in the layout of Abrahams Solicitors' letter, as the real
 /// reader projects the four originals seen (21 April, 30 October, 9 and 10
-/// November 2026; R979).
+/// November 2026).
 /// </summary>
 [Collection(ParserRegexBudgetSerialTests.Name)]
 public sealed class AbrahamsInstructionExtractionPolicyTests
@@ -34,7 +34,7 @@ public sealed class AbrahamsInstructionExtractionPolicyTests
     [Fact]
     public void TheLetterStatesNoRegistrationSoTheDraftHasNone()
     {
-        // R981: the Case is still created, and starts Not ready.
+        // The Case is still created, and starts Not ready.
         var (_, draft, _) = SelectAndExtract(Read(Letter("Our Client: Mr Ainsley Example", "Accident: 03/03/2031")));
 
         Assert.Null(draft.VehicleRegistration);

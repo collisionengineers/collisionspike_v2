@@ -29,7 +29,7 @@ internal static class AdministrationPolicyModelConfiguration
                     "CK_WorkflowConfigurations_TargetDays",
                     "[UnidentifiedTargetDays] BETWEEN 0 AND 365 AND [TriageTargetDays] BETWEEN 0 AND 365 AND [HeldTargetDays] BETWEEN 0 AND 365 AND [ReviewTargetDays] BETWEEN 0 AND 365 AND [AiDraftTargetDays] BETWEEN 0 AND 365");
                 // Send starts on one of the two modes, with one of the
-                // lifetimes a link may have: no new numbers (R813, R817).
+                // lifetimes a link may have: no new numbers.
                 table.HasCheckConstraint(
                     "CK_WorkflowConfigurations_PhotoLinkStartMode",
                     $"[PhotoLinkStartMode] IN ({PhotoCaptureCodes.SqlList(PhotoCaptureCodes.Modes)})");

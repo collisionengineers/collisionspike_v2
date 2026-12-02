@@ -22,18 +22,17 @@ public enum CaseDataSourceKind
     PrincipalSetting,
 
     /// <summary>
-    /// Stated by the instructing Principal over the Principal API. FRD-23 already
-    /// names the Principal API as a field provenance in its own right, distinct
-    /// from extraction and from staff entry.
+    /// Stated by the instructing Principal over the Principal API. It is
+    /// a field provenance in its own right, distinct from extraction and from
+    /// staff entry.
     /// </summary>
     PrincipalApi,
 
     /// <summary>
     /// Typed by the sender on a photo link and written into an empty field
-    /// when the capture settled (FRD-28; operator, 9 November 2026). Shown
-    /// with the source tag "Photo link"; never replaces a value already there
-    /// except a mileage that is the DVSA estimate (operator, 10 November 2026;
-    /// R843).
+    /// when the capture settled. Shown with the source tag "Photo link"; never
+    /// replaces a value already there except a mileage that is the DVSA
+    /// estimate.
     /// </summary>
     PhotoLink
 }
@@ -72,7 +71,7 @@ public sealed record CaseField<T>(
 
     /// <summary>
     /// Staff emptied the box: the field has no value, and the extracted or
-    /// looked-up value behind it is neither shown nor used (R1077).
+    /// looked-up value behind it is neither shown nor used.
     /// </summary>
     public bool Cleared { get; init; }
 }
@@ -175,7 +174,7 @@ public sealed record CaseCompletenessProjection(
     /// <summary>
     /// While the instruction is incomplete, the required instruction items the
     /// Case's data still lacks, by their field labels: the gate names every
-    /// required item that is still missing (FRD-13).
+    /// required item that is still missing.
     /// </summary>
     public IReadOnlyList<string> MissingInstructionItems { get; init; } = [];
 

@@ -150,25 +150,73 @@ public sealed record RetainedMailCursorPage(
     bool HasMore,
     bool HasUnretainedHistory);
 
+/// <param name="IsHeldInBox">
+/// Its intake asset's custody is confirmed in Box, so a Word file has a PDF
+/// rendering to view; false where it has no asset or none yet.
+/// </param>
 public sealed record RetainedMailAttachment(
     string FileName,
     string MediaType,
     long ContentLength,
     bool IsSearchable = false,
-    Guid? IntakeAssetId = null);
+    Guid? IntakeAssetId = null,
+    bool IsHeldInBox = false);
 
+/// <summary>
+/// One kept message of the conversation, in the same mailbox and from any of
+/// its folders: <paramref name="Folder"/> tells a Sent message from a received one.
+/// </summary>
 public sealed record RetainedMailThreadEntry(
     Guid Id,
     string? SenderDisplayName,
     string? SenderAddress,
     string? Subject,
-    DateTimeOffset ReceivedAtUtc);
+    DateTimeOffset ReceivedAtUtc,
+    MailFolderScope Folder);
+
+/// <summary>Where a message of the conversation came from.</summary>
+public enum RetainedMailDirection
+{
+    Received,
+    Sent,
+    Quoted
+}
+
+/// <summary>
+/// One message of the conversation the dialogue stacks: a kept message, or one
+/// quoted inside a kept message that Pegasus does not keep (<paramref name="Id"/> null).
+/// </summary>
+/// <param name="SenderAddress">For a staff forward, the original sender's address.</param>
+/// <param name="ForwardedByAddress">The forwarding member of staff's address; null otherwise.</param>
+/// <param name="ReceivedAtUtc">When a kept message was received; null for a quoted one.</param>
+/// <param name="QuotedSentLocal">A quoted message's sent time where its header can be read, in no zone.</param>
+/// <param name="QuotedSentText">A quoted message's sent date as its header wrote it.</param>
+/// <param name="Text">That sender's own words, without the quoted history or a header block.</param>
+/// <param name="OffersAsSent">Whether the dialogue offers the message as it was sent.</param>
+/// <param name="AsSentVersion">The kept original's content hash when it offers it; null when not or not known.</param>
+public sealed record RetainedMailConversationMessage(
+    Guid? Id,
+    RetainedMailDirection Direction,
+    string? SenderDisplayName,
+    string? SenderAddress,
+    string? ForwardedByAddress,
+    IReadOnlyList<string> ToAddresses,
+    IReadOnlyList<string> CcAddresses,
+    DateTimeOffset? ReceivedAtUtc,
+    DateTime? QuotedSentLocal,
+    string? QuotedSentText,
+    string Text,
+    IReadOnlyList<RetainedMailAttachment> Attachments,
+    Guid? IntakeReceiptId,
+    bool OffersAsSent = false,
+    string? AsSentVersion = null);
 
 /// <summary>
 /// One retained message in full. <paramref name="BodyPlainText"/> is the cleaned
 /// whole body; <paramref name="FreshBodyPlainText"/> is what its sender wrote,
 /// without the history quoted beneath it
-/// (<see cref="StaffForwardBodyCleaner.FreshBody"/>).
+/// (<see cref="StaffForwardBodyCleaner.FreshBody"/>). <paramref name="Conversation"/>
+/// is the whole conversation, oldest first, when it was asked for; null when not.
 /// </summary>
 public sealed record RetainedMailDetail(
     RetainedMailSummary Summary,
@@ -185,7 +233,8 @@ public sealed record RetainedMailDetail(
     string? InternetMessageId,
     string? ConversationId,
     MailClassificationDossier? Classification = null,
-    string? FreshBodyPlainText = null);
+    string? FreshBodyPlainText = null,
+    IReadOnlyList<RetainedMailConversationMessage>? Conversation = null);
 
 /// <summary>
 /// What the Inbox preview pane renders of one message: its summary, the
@@ -417,7 +466,7 @@ public sealed class CorrectRetainedMailClassification(
         return result.Dossier;
     }
 
-    // Raised after the correction committed (FRD-12): the Case's engineer
+    // Raised after the correction committed: the Case's engineer
     // learns a query entered their Case, or that a message on it is now a
     // cancellation, as they would had it been linked that way.
     private async Task NotifyAsync(
@@ -514,10 +563,16 @@ public interface IRetainedMailQueries
         IReadOnlyList<MailWorkspaceScope> scopes,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// One retained message in full. With <paramref name="withConversation"/> the
+    /// detail also carries the whole conversation the dialogue stacks; without it
+    /// the conversation is not read.
+    /// </summary>
     Task<RetainedMailDetail?> GetAsync(
         Guid id,
         CancellationToken cancellationToken,
-        string? searchTerm = null);
+        string? searchTerm = null,
+        bool withConversation = false);
 
     /// <summary>
     /// The preview pane's read: the attachments, the classification decision and
@@ -553,6 +608,14 @@ public interface IRetainedMailQueries
         Guid id,
         CancellationToken cancellationToken) =>
         (await GetAsync(id, cancellationToken))?.Summary.IntakeReceiptId;
+
+    /// <summary>
+    /// What is known of a kept message's original (<see cref="GetMailAsSent"/>),
+    /// without loading its body; null when the message is not kept.
+    /// </summary>
+    Task<RetainedMailOriginal?> GetOriginalAsync(
+        Guid id,
+        CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RetainedMailMailbox>> ListMailboxesAsync(
         CancellationToken cancellationToken);
@@ -771,12 +834,20 @@ public sealed class GetRetainedMail(
         ActionActor actor,
         Guid messageId,
         CancellationToken cancellationToken = default)
-        => await ExecuteAsync(actor, messageId, searchTerm: null, cancellationToken);
+        => await ExecuteAsync(actor, messageId, searchTerm: null, withConversation: false, cancellationToken);
 
     public async Task<RetainedMailDetail?> ExecuteAsync(
         ActionActor actor,
         Guid messageId,
         string? searchTerm,
+        CancellationToken cancellationToken = default)
+        => await ExecuteAsync(actor, messageId, searchTerm, withConversation: false, cancellationToken);
+
+    public async Task<RetainedMailDetail?> ExecuteAsync(
+        ActionActor actor,
+        Guid messageId,
+        string? searchTerm,
+        bool withConversation,
         CancellationToken cancellationToken = default)
     {
         StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
@@ -793,7 +864,8 @@ public sealed class GetRetainedMail(
         var detail = await queries.GetAsync(
             messageId,
             cancellationToken,
-            normalizedSearchTerm);
+            normalizedSearchTerm,
+            withConversation);
         return await CompleteAsync(detail, cancellationToken);
     }
 
@@ -956,14 +1028,12 @@ public sealed class GetRetainedMailFreshness(
     /// current.
     /// </summary>
     /// <remarks>
-    /// PROVISIONAL. Graph change notifications are the primary wake; the recovery
-    /// poll (run by <c>PendingWorkRecoveryFunction</c> on every fifth minute) runs
-    /// every five minutes, so fifteen minutes is three consecutive missed recovery
-    /// ticks — long enough that a single slow or skipped run never shows a chip,
-    /// short enough that a stopped Worker is visible within a quarter of an hour.
-    /// No operator statement fixes this number; it is recorded
-    /// as open in docs/open-decisions.md and moves when observed behaviour, not
-    /// taste, says it should.
+    /// Fifteen minutes, as docs/product/mailbox.md states. Graph change
+    /// notifications are the primary wake; the recovery poll (run by
+    /// <c>PendingWorkRecoveryFunction</c> on every fifth minute) runs every five
+    /// minutes, so fifteen minutes is three consecutive missed recovery ticks —
+    /// long enough that a single slow or skipped run never shows a chip, short
+    /// enough that a stopped Worker is visible within a quarter of an hour.
     /// </remarks>
     public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(15);
 

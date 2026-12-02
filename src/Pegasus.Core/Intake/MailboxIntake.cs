@@ -67,6 +67,8 @@ public static class MailboxMessageIdentity
 /// in hand exactly once, at poll time. <c>BodyPlainText</c> is retained with the
 /// rest: the alternative is re-reading the artifact on every view, which on a
 /// workstation with no Worker running means the viewer is blank.
+/// <c>HasHtmlBody</c> is whether the original has an HTML part, so it can be
+/// shown as it was sent; null where the MIME could not be read.
 /// </remarks>
 public sealed record RetainedMailboxMessageMetadata(
     string FolderIdentity,
@@ -81,7 +83,8 @@ public sealed record RetainedMailboxMessageMetadata(
     string? Subject,
     string? BodyPlainText,
     IReadOnlyList<RetainedMailboxAttachment> Attachments,
-    bool IsRead);
+    bool IsRead,
+    bool? HasHtmlBody = null);
 
 public sealed record ApprovedInboxMessage(
     string ImmutableMessageId,
@@ -680,8 +683,8 @@ public sealed class PollApprovedInbox(
             exception is OperationCanceledException
             || IntakeExceptionPolicy.IsRecoverable(exception))
         {
-            // A poll that was cut off is a failed poll, visible on its mailbox
-            // (FRD-26; R1107). When the caller cancelled, which is the Worker's
+            // A poll that was cut off is a failed poll, visible on its mailbox.
+            // When the caller cancelled, which is the Worker's
             // budget or the Worker stopping, no release can run under its token,
             // so that release has its own short budget.
             var callerCancelled = cancellationToken.IsCancellationRequested;
@@ -1062,9 +1065,9 @@ public sealed class PollApprovedInbox(
     /// The Inbox copy of the mailbox's own reply: a message whose sender is the
     /// receiving approved mailbox itself, as when staff put desk@ in To or Cc
     /// of desk@'s answer. It is not handed to intake; the Sent copy is the
-    /// record (operator, 2 November 2026, R582, R587). The rule keys on the
+    /// record. The rule keys on the
     /// receiving mailbox alone, so a staff forward from one approved mailbox
-    /// into another is unaffected (R586).
+    /// into another is unaffected.
     /// </summary>
     private static bool IsOwnReplyCopy(ApprovedInboxPollLease lease, ApprovedInboxMessage message) =>
         message.RetainedMetadata?.SenderAddress is { } sender

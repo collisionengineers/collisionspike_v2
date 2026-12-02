@@ -17,7 +17,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// Tier-4 caller-equivalent evidence for the Automation Actor's Case
-/// lifecycle, report and document acts (ADR-0064, phase 2): real HTTP against
+/// lifecycle, report and document acts (phase 2): real HTTP against
 /// the gated /mcp surface and real LocalDB persistence, each act attributed to
 /// the Automation actor and read back through the staff readers.
 /// </summary>
@@ -600,7 +600,7 @@ public sealed class AutomationCaseLifecycleIngressTests
     }
 
     /// <summary>
-    /// set_type (operator, 22 October 2026; R204): the tool names the types the
+    /// set_type: the tool names the types the
     /// Core lets staff choose, a malformed call claims nothing, and the change
     /// is recorded on the timeline as the Automation actor's under the
     /// one-command lease, which is released.
@@ -681,8 +681,7 @@ public sealed class AutomationCaseLifecycleIngressTests
 
     /// <summary>
     /// The garage authorisation milestone of a Garage authorisation and
-    /// invoice Audit, end to end (operator, 17 November 2026; R1141 to R1144,
-    /// R1159, R1161): the Case is Not ready until a confirmed External
+    /// invoice Audit, end to end: the Case is Not ready until a confirmed External
     /// estimate is filed, the Engineer marks the garage authorised with no
     /// reason, the Case then waits Not ready with its Engineer for the repair
     /// invoice, and a confirmed Repair invoice returns it to With Engineer.
@@ -702,7 +701,7 @@ public sealed class AutomationCaseLifecycleIngressTests
         var engineerId = await SeedEngineerAsync(mcpFactory, "garage-engineer");
 
         // With its registration and mileage recorded, only the garage's
-        // estimate keeps the Case Not ready (R1141).
+        // estimate keeps the Case Not ready.
         using (var details = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_case_update_details", new
         {
             caseId,
@@ -741,7 +740,7 @@ public sealed class AutomationCaseLifecycleIngressTests
         }
 
         // The upload moves the Case itself, within the one version an upload
-        // takes, and the sweep finds nothing left to do (R1196).
+        // takes, and the sweep finds nothing left to do.
         var beforeEstimate = await GetWorkflowVersionAsync(mcpFactory, caseId);
         await AddGarageDocumentAsync(mcpFactory, client, token, caseId, 4, "ExternalEstimate", "garage-estimate.pdf");
         Assert.Equal(CaseLifecycleState.Review, await StateAsync(mcpFactory, caseId));
@@ -774,7 +773,7 @@ public sealed class AutomationCaseLifecycleIngressTests
         }
 
         // Mark done: no reason from the caller, and the Case waits Not ready,
-        // keeping its Engineer, chased for the repair invoice (R1142, R1144).
+        // keeping its Engineer, chased for the repair invoice.
         Assert.Equal(
             nameof(CaseLifecycleState.NotReady),
             await GarageActionAsync(mcpFactory, client, token, caseId, 6, "authorise_garage", "mcp:garage-authorise"));
@@ -802,7 +801,7 @@ public sealed class AutomationCaseLifecycleIngressTests
         Assert.Equal(0, await ReconcileGarageWaitsAsync(mcpFactory));
 
         // Undo takes a reason and returns the waiting Case to With Engineer,
-        // keeping an Engineer whose account is enabled (R1142, R1159).
+        // keeping an Engineer whose account is enabled.
         using (var noReason = await PostMcpAsync(client, token, ToolCallPayload(8, "pegasus_case_action", new
         {
             caseId,
@@ -828,7 +827,7 @@ public sealed class AutomationCaseLifecycleIngressTests
         }
 
         // Authorised again, the Case waits until a confirmed Repair invoice
-        // is filed, then returns to With Engineer with its Engineer (R1144).
+        // is filed, then returns to With Engineer with its Engineer.
         Assert.Equal(
             nameof(CaseLifecycleState.NotReady),
             await GarageActionAsync(
@@ -871,7 +870,7 @@ public sealed class AutomationCaseLifecycleIngressTests
     /// <summary>
     /// A waiting Case returns to With Engineer in the same save that records
     /// a waiving Outcome, inside an edit session too, and a Repair invoice
-    /// that arrives by any other route is left to the sweep (R1143, R1196).
+    /// that arrives by any other route is left to the sweep.
     /// </summary>
     [Fact]
     public async Task AWaivingOutcomeEndsTheWaitInItsOwnSaveAndTheSweepMovesEveryOtherRoute()
@@ -941,7 +940,7 @@ public sealed class AutomationCaseLifecycleIngressTests
     /// Readiness is not applied to a held Case, so Release Hold applies what
     /// was filed while it was held: a garage Audit whose External estimate
     /// arrived on hold enters Review on release, not Not ready with nothing
-    /// missing (R1197).
+    /// missing.
     /// </summary>
     [Fact]
     public async Task ReleaseHoldMovesACaseWhoseRequirementsWereMetWhileItWasHeld()
@@ -976,7 +975,7 @@ public sealed class AutomationCaseLifecycleIngressTests
             nameof(Pegasus.Core.Tasks.CaseDueWorkState.Stopped),
             (await db.CaseDueWork.AsNoTracking().SingleAsync(row => row.CaseId == caseId)).State);
         // The release is its own line, and the move a line of its own after
-        // it, in the words the sweep uses (R1165, R1197).
+        // it, in the words the sweep uses.
         var released = await db.CaseWorkflowEvents.AsNoTracking()
             .SingleAsync(row => row.CaseId == caseId && row.EventType == "case_hold_released");
         var completed = await db.CaseWorkflowEvents.AsNoTracking()
@@ -1062,7 +1061,7 @@ public sealed class AutomationCaseLifecycleIngressTests
     }
 
     /// <summary>
-    /// The Case page's half of the milestone (R1142): the Next action is
+    /// The Case page's half of the milestone: the Next action is
     /// Authorise garage with one Mark done button that posts with no reason,
     /// the waiting Case names its Repair invoice, and the Actions menu's Undo
     /// garage authorisation posts its reason.

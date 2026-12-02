@@ -6,7 +6,7 @@ namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
 /// The upload review shows an uploaded image at once, from the bytes intake
-/// holds (operator, 28 October 2026, R463): the staged copy before processing,
+/// holds: the staged copy before processing,
 /// the retained source after it, each re-verified against its recorded hash.
 /// </summary>
 public sealed class ReadUploadedImageTests
@@ -188,6 +188,9 @@ public sealed class ReadUploadedImageTests
             Guid stagedReceiptId, string contentHash, Stream content, long contentLength,
             DateTimeOffset firstSeenAtUtc, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<ReadOnlyMemory<byte>?> ReadByHashAsync(string contentHash, CancellationToken cancellationToken) =>
+            Task.FromResult<ReadOnlyMemory<byte>?>(null);
 
         public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken)
         {

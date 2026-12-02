@@ -5,12 +5,11 @@ using static Pegasus.Core.Tests.PhotoCapture.PhotoCaptureTestData;
 namespace Pegasus.Core.Tests.PhotoCapture;
 
 /// <summary>
-/// The staff changes to a standing photo link (FRD-28 Standing photo links;
-/// R774, R780) have one owner: a contact gets one link and the website one,
+/// The staff changes to a standing photo link (docs/product/photo-capture.md Standing photo links) have one owner: a contact gets one link and the website one,
 /// each with the defaults a new link takes; every change needs the contacts
 /// right; a change over a stale read is the store's typed refusal. A link
-/// whose contact is deactivated starts nothing and a retired one never again
-/// (R796); the website's address is the one the Administrator typed (R797).
+/// whose contact is deactivated starts nothing and a retired one never again;
+/// the website's address is the one the Administrator typed.
 /// </summary>
 public sealed class StandingPhotoLinkAdministrationTests
 {
@@ -85,8 +84,7 @@ public sealed class StandingPhotoLinkAdministrationTests
 
     /// <summary>
     /// Every change hands the store who made it, the form's operation key and
-    /// the time, which its history event records (FRD-04; operator,
-    /// 10 November 2026; R846); a change with no key is refused before any write.
+    /// the time, which its history event records (docs/product/contacts-and-access.md); a change with no key is refused before any write.
     /// </summary>
     [Fact]
     public async Task EveryChangeCarriesItsActorKeyAndTimeAndNeedsAKey()
@@ -340,7 +338,7 @@ public sealed class StandingPhotoLinkAdministrationTests
 
         public int Writes { get; private set; }
 
-        /// <summary>Who made each write, under which key and when, as the store's history event records it (R846).</summary>
+        /// <summary>Who made each write, under which key and when, as the store's history event records it.</summary>
         public List<StandingPhotoLinkChange> Changes { get; } = [];
 
         public Task<StandingPhotoLink?> FindBySlugAsync(string slug, CancellationToken cancellationToken) =>

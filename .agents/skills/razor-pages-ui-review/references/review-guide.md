@@ -50,7 +50,7 @@ Use only the sections relevant to the change.
 - Has explanatory copy appeared on the page? Labels and captions only.
 - Does the coverage audit list every live control and fact, and are the drops restored or recorded as deliberate?
 - Do labels match the live `.cshtml` strings and `OperatorLabels`, with CONTEXT.md overriding where they conflict?
-- Is every FRD-changing choice a lettered sign-off item, and is every settled item dated?
+- Is every choice that changes an area doc rule a lettered sign-off item, and is every settled item dated?
 - Does the self-check report zero fails and no console errors, and are the three-width screenshots present for every state the notes cite?
 
 ## Stage 2 conformance

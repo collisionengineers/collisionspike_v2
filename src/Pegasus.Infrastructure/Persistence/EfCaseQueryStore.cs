@@ -49,9 +49,9 @@ public sealed class EfCaseQueryStore(
         // values, confirmed or fact, as the gate reads them
         // (CaseInstructionCompleteness.VehicleGate); the report is the
         // current one CurrentAuditReports names. A value staff emptied is not
-        // recorded, whatever fact stands behind it (R1077).
+        // recorded, whatever fact stands behind it.
         // A Garage authorisation and invoice Audit's own facts ride the same
-        // statement (R1141, R1144): its authorisation, a waiving Outcome and
+        // statement: its authorisation, a waiving Outcome and
         // its confirmed External estimate and Repair invoice.
         var estimates = CaseGarage.Confirmed(context, DocumentSemanticRole.ExternalEstimate);
         var invoices = CaseGarage.Confirmed(context, DocumentSemanticRole.RepairInvoice);
@@ -140,8 +140,8 @@ public sealed class EfCaseQueryStore(
 
     /// <summary>
     /// One Case's accident circumstances: the value staff confirmed, else the
-    /// extracted one, else the instruction draft's (R1112); none where staff
-    /// emptied the box (R1077). Only the Search preview shows them, so the
+    /// extracted one, else the instruction draft's; none where staff
+    /// emptied the box. Only the Search preview shows them, so the
     /// shared search rows leave them out.
     /// </summary>
     async Task<string?> ICaseCircumstancesQueries.GetAsync(Guid caseId, CancellationToken cancellationToken)
@@ -440,7 +440,8 @@ public sealed class EfCaseQueryStore(
             .Where(item => item.Id == query.CaseId)
             .Select(item => new
             {
-                Documents = context.Set<CaseDocumentEntity>().Count(document => document.CaseId == query.CaseId),
+                Documents = context.Set<CaseDocumentEntity>().Count(document =>
+                    document.CaseId == query.CaseId && document.CustodySubfolder == null),
                 History = timeline.Count(),
                 OpenTasks = context.Set<CaseTaskEntity>()
                     .Count(task => task.CaseId == query.CaseId && task.State == openTaskState)
@@ -547,8 +548,7 @@ public sealed class EfCaseQueryStore(
         var frame = CreateSectionFrame(
             summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken));
         // The Next action's cancellation row reads the linked mail's current
-        // classification on every render (FRD-13 "Cancellation messages"),
-        // and only while the Case can show one.
+        // classification on every render, and only while the Case can show one.
         return (
             frame,
             CaseCancellationNotice.Applies(frame.Workflow)
@@ -643,30 +643,60 @@ public sealed class EfCaseQueryStore(
     /// <summary>
     /// The Notes body has its own read so a mounted section does not materialize
     /// documents, correspondence or other Case bodies merely to show history.
-    /// Actor names are deliberately resolved in Core, where the actor policy
+    /// Both tabs' totals are one command, then each tab's page is one. Actor
+    /// names are deliberately resolved in Core, where the actor policy
     /// already lives.
     /// </summary>
-    public async Task<IReadOnlyList<CaseHistoryEntry>> ListHistoryAsync(
+    public async Task<CaseTimeline> ListTimelineAsync(
         Guid caseId,
+        int notesPage,
+        int historyPage,
         CancellationToken cancellationToken)
     {
+        const string note = AddCaseNote.EventType;
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var entities = await TimelineRows(context, caseId)
+        var notes = context.CaseWorkflowEvents.Where(item => item.CaseId == caseId && item.EventType == note);
+        var history = TimelineRows(context, caseId).Where(item => item.EventType != note);
+        var totals = await context.Cases
+            .AsNoTracking()
+            .Where(item => item.Id == caseId)
+            .Select(item => new { Notes = notes.Count(), History = history.Count() })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (totals is null)
+        {
+            return new(CaseTimelinePage.Empty, CaseTimelinePage.Empty);
+        }
+
+        return new(
+            await TimelinePageAsync(notes, totals.Notes, notesPage, cancellationToken),
+            await TimelinePageAsync(history, totals.History, historyPage, cancellationToken));
+    }
+
+    private static async Task<CaseTimelinePage> TimelinePageAsync(
+        IQueryable<CaseWorkflowEventEntity> rows,
+        int total,
+        int requestedPage,
+        CancellationToken cancellationToken)
+    {
+        var page = CaseTimelinePage.Clamp(requestedPage, total);
+        if (total == 0)
+        {
+            return new([], 0, page);
+        }
+
+        var entities = await rows
             .AsNoTracking()
             .OrderByDescending(item => item.OccurredAtUtc)
             .ThenByDescending(item => item.Id)
-            .Take(200)
+            .Skip((page - 1) * CaseTimelinePage.Size)
+            .Take(CaseTimelinePage.Size)
             .ToArrayAsync(cancellationToken);
-        return entities
-            .Select(MapHistoryEntry)
-            .OrderByDescending(item => item.OccurredAtUtc)
-            .ThenByDescending(item => item.EntryId)
-            .ToArray();
+        return new(entities.Select(MapHistoryEntry).ToArray(), total, page);
     }
 
     /// <summary>
     /// The Case's timeline: every workflow event but a Case save that a later
-    /// save of the same session carried on (R466, operator, 28 October 2026).
+    /// save of the same session carried on.
     /// The saves of one session record the version the session opened at,
     /// and the latest of them lists every field the session changed, so the
     /// session shows once. No two sessions open at one version, so a save
@@ -848,8 +878,8 @@ public sealed class EfCaseQueryStore(
         };
 
     /// <summary>
-    /// The request to edit as the page sees it: only one addressed to the live holder stands
-    /// (FRD-14 §Take over); a request the holder has moved on from is nobody's.
+    /// The request to edit as the page sees it: only one addressed to the live holder stands;
+    /// a request the holder has moved on from is nobody's.
     /// </summary>
     private static CaseEditRequestSnapshot? ResolveStandingRequest(CaseWorkflowEntity workflow, DateTimeOffset now)
     {
@@ -899,7 +929,7 @@ public sealed class EfCaseQueryStore(
     }
 
     /// <summary>
-    /// The Case's correspondence (FRD-20 § Case correspondence view): every
+    /// The Case's correspondence: every
     /// retained email whose receipt is currently linked to the Case, whatever
     /// its classification - the email the Case was created from, polled mail
     /// associated later, and uploaded .eml files - and every Sent item of a
@@ -924,11 +954,10 @@ public sealed class EfCaseQueryStore(
     }
 
     /// <summary>
-    /// The Sent items the Sent-evidence poll retained for sends whose
-    /// observed Sent item they are, where the send named this Case: a general
+    /// The Sent items the Sent-evidence poll retained for sends whose observed
+    /// Sent item they are, where the send named this Case: a general
     /// correspondence or Triage send by its context, a report send by its
-    /// generation's Case (FRD-21 "links it to the Case named at send time").
-    /// </summary>
+    /// generation's Case. </summary>
     private static async Task<IReadOnlyList<CaseCorrespondenceEmail>> ReadSentCorrespondenceAsync(
         PegasusDbContext context,
         Guid caseId,
@@ -1347,8 +1376,8 @@ public sealed class EfCaseQueryStore(
     /// <summary>
     /// Every Case with a Case workflow. Each fact reads the Case's accepted
     /// value, as the Case's own sections read it: staff's (none where staff
-    /// emptied the box, R1077), else the extracted or looked-up one; the
-    /// instruction draft answers only where the Case holds neither (R1112).
+    /// emptied the box), else the extracted or looked-up one; the
+    /// instruction draft answers only where the Case holds neither.
     /// </summary>
     private static IQueryable<SearchRow> SearchRows(PegasusDbContext context) =>
         from workflow in context.CaseWorkflows.AsNoTracking()
@@ -1450,9 +1479,11 @@ public sealed class EfCaseQueryStore(
         Guid caseId,
         CancellationToken cancellationToken)
     {
+        // The Case's own documents: what is kept in a subfolder is listed only
+        // in the space it belongs to.
         var documentEntities = await context.Set<CaseDocumentEntity>()
             .AsNoTracking()
-            .Where(item => item.CaseId == caseId)
+            .Where(item => item.CaseId == caseId && item.CustodySubfolder == null)
             .OrderBy(item => item.Id)
             .Take(500)
             .ToArrayAsync(cancellationToken);
@@ -1478,7 +1509,8 @@ public sealed class EfCaseQueryStore(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var query = context.Set<DocumentOccurrenceEntity>()
             .AsNoTracking()
-            .Where(item => item.CaseId == caseId);
+            .Where(item => item.CaseId == caseId)
+            .OfCaseDocuments(context);
         if (afterId is { } id)
         {
             var afterValue = afterRecordedAtUtc!.Value;
@@ -1626,7 +1658,7 @@ public sealed class EfCaseQueryStore(
         item.RecognisedEstimateProvider);
 
     /// <summary>
-    /// The keyset-paged sibling of <see cref="ListHistoryAsync"/>:
+    /// The keyset-paged read of the whole timeline, notes included:
     /// newest event first, then entry id.
     /// </summary>
     public async Task<IReadOnlyList<CaseHistoryEntry>> ListHistoryByCursorAsync(
@@ -1911,8 +1943,8 @@ public sealed class EfCaseQueryStore(
     }
 
     /// <summary>
-    /// A staff member or the Automation Actor: both perform casework
-    /// (ADR-0064), so an approval, archive or link either recorded reads back.
+    /// A staff member or the Automation Actor: both perform casework,
+    /// so an approval, archive or link either recorded reads back.
     /// </summary>
     private static ActionActor MapStaffActor(string kind, string subjectId, string rolesJson)
     {

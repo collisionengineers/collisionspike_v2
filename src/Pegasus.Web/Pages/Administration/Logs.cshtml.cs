@@ -54,7 +54,7 @@ public sealed class LogsModel(
     private readonly Dictionary<Guid, string> _caseReferences = [];
     private readonly Dictionary<Guid, AiJobReference> _aiJobReferences = [];
     private IReadOnlyDictionary<Guid, string> _staffNames = new Dictionary<Guid, string>();
-    /// <summary>The period pickers, in London office time (R532), as on Management Reports.</summary>
+    /// <summary>The period pickers, in London office time, as on Management Reports.</summary>
     [BindProperty(SupportsGet = true)] public DateTime? From { get; set; }
     [BindProperty(SupportsGet = true)] public DateTime? To { get; set; }
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
@@ -245,9 +245,9 @@ public sealed class LogsModel(
 
     /// <summary>
     /// Runs one drawer action. The form is checked first: a missing key or
-    /// version is an expired form, never a changed item (FRD-17 keeps
-    /// validation and conflict distinct). The action answers null when it ran,
-    /// or the sentence to show when it ran and did not succeed.
+    /// version is an expired form, never a changed item. The action answers
+    /// null when it ran, or the sentence to show when it ran and did not
+    /// succeed.
     /// </summary>
     private async Task<IActionResult> ExecuteIntakeActionAsync(
         Guid receiptId,
@@ -296,7 +296,7 @@ public sealed class LogsModel(
     /// <summary>
     /// The page's sentence for a refused drawer action, or null for a fault
     /// that is not a refusal. Each store refusal has its own sentence, chosen
-    /// by its type; the store's own text never reaches the page (R542, R543).
+    /// by its type; the store's own text never reaches the page.
     /// </summary>
     private static string? IntakeActionRefusal(Exception exception) => exception switch
     {
@@ -490,7 +490,10 @@ public sealed class LogsModel(
 
     private static bool IsCaseReference(ActionLogRow row) =>
         string.Equals(row.Area, "Case", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(row.Area, "automation_mcp", StringComparison.Ordinal)
+        // A connector call is recorded in the Automation Actor's area, or in
+        // Pegasus Desktop's when it was made for a member of staff.
+        || row.Area is Pegasus.Web.Mcp.AutomationMcpAuditor.AutomationAggregateType
+            or Pegasus.Web.Mcp.AutomationClientRegistry.DesktopAggregateType
         && row.Operation is
             "pegasus_case_get"
             or "pegasus_edit_begin"
@@ -505,6 +508,7 @@ public sealed class LogsModel(
             or "pegasus_glass_session_act"
             or "pegasus_glass_catalogue_search"
             or "pegasus_glass_position_act"
+            or "pegasus_market_research_submit"
             or "pegasus_document_add"
             or "pegasus_document_download"
             or "pegasus_document_download_batch"

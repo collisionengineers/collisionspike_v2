@@ -168,7 +168,7 @@ public sealed class EfCaseAcceptanceStore(
 
         var acceptedAtUtc = timeProvider?.GetUtcNow() ?? TimeProvider.System.GetUtcNow();
         // Acceptance carries no registration to allocation, so the standing
-        // Private customer record is refused here (R581).
+        // Private customer record is refused here.
         var allocatedIdentity = await CaseIdentityAllocator.AllocateAsync(
             context, principal, request.CaseType, registration: null, acceptedAtUtc, cancellationToken);
 
@@ -186,7 +186,7 @@ public sealed class EfCaseAcceptanceStore(
 
         // Two decisions can produce a case, and they are the two the business
         // recognises: a definitive instruction, which processing allocates
-        // automatically, and material a person has sorted (INT-26). Anything
+        // automatically, and material a person has sorted. Anything
         // else - unreadable, unsupported, an image registration - is
         // refused here, so the fail-closed boundary does not depend on which
         // caller asked.
@@ -236,7 +236,7 @@ public sealed class EfCaseAcceptanceStore(
             Reference = allocatedIdentity.Reference,
             AuditReference = null,
             Type = CaseTypeCodes.ToCode(request.CaseType),
-            // A standalone Audit takes its Principal's Audit workflow now and keeps it (R1138).
+            // A standalone Audit takes its Principal's Audit workflow now and keeps it.
             AuditWorkflow = PrincipalAuditWorkflowPolicy.ToCode(PrincipalAuditWorkflowPolicy.ForNewCase(
                 request.CaseType, PrincipalAuditWorkflowPolicy.Parse(principal.AuditWorkflow))),
             CustodyState = ToCode(CaseCustodyState.Pending),
@@ -278,15 +278,21 @@ public sealed class EfCaseAcceptanceStore(
             await OriginalReportPrefillWriter.ApplyAsync(
                 context, caseId, null, declaredAuditVerdict, acceptedAtUtc, cancellationToken);
         }
+        // The instruction's text is read once for both contact types, which
+        // are linked to the Principal the Case is made for.
+        var instructionText = await CaseDataSnapshotFactory.ReadInstructionTextAsync(
+            context, receipt, cancellationToken);
         var dataSnapshot = CaseDataSnapshotFactory.Create(
             caseEntity,
             receipt,
             request,
             acceptedAtUtc,
-            await CaseDataSnapshotFactory.EstablishClaimSourceAsync(context, receipt, cancellationToken),
-            await CaseDataSnapshotFactory.EstablishRepairerAsync(context, receipt, cancellationToken));
+            await CaseDataSnapshotFactory.EstablishClaimSourceAsync(
+                context, receipt, principal.Code, instructionText, cancellationToken),
+            await CaseDataSnapshotFactory.EstablishRepairerAsync(
+                context, receipt, principal.Code, instructionText, cancellationToken));
         // The mileage the original report states fills the accepted data's
-        // empty mileage before the gate reads it (R930).
+        // empty mileage before the gate reads it.
         if (standaloneAuditEvidence is not null)
         {
             OriginalReportPrefillWriter.FillMileage(
@@ -296,13 +302,21 @@ public sealed class EfCaseAcceptanceStore(
                 standaloneAuditEvidence.OriginalReportAsset.FileName);
         }
         // A new Case with no mileage is created Not ready on every route, the
-        // automatic one included (R759), and so is one with no registration,
-        // which the automatic route's waiver does not cover (R1081): the
+        // automatic one included, and so is one with no registration,
+        // which the automatic route's waiver does not cover: the
         // accepted data answers it, not the command. A lookup, a staff edit
-        // or the original report's stated mileage (R930) that fills the
+        // or the original report's stated mileage that fills the
         // mileage moves the Case on once it has its registration.
+        // A Case without its claimant name or claim number starts with its
+        // instruction incomplete on every route, the automatic one included,
+        // and the Case names the field as missing. The accepted data
+        // answers it, as it does the vehicle gate.
+        var completeness = CaseInstructionCompleteness.MissingClaimFacts(dataSnapshot, principal).Count > 0
+            ? request.Completeness with { InstructionComplete = false }
+            : request.Completeness;
+        caseEntity.InstructionComplete = completeness.InstructionComplete;
         var completenessEvaluation = CaseCompletenessPolicy.Evaluate(
-            request.Completeness,
+            completeness,
             workflowConfiguration,
             CaseInstructionCompleteness.VehicleGate(dataSnapshot, null, CaseGarage.ForNewCase(caseEntity)));
         var initialState = completenessEvaluation.SatisfiesPolicy
@@ -362,10 +376,9 @@ public sealed class EfCaseAcceptanceStore(
 
         // The accepted instruction's registration is a Fact on the snapshot
         // above, so the DVLA/MOT lookup is due now rather than on the Worker's
-        // next reconciliation sweep (FRD-06 D34). Enqueued in the
-        // acceptance transaction so it cannot outlive a rolled-back
-        // acceptance; published by AcceptIntake after the commit. Looked-up
-        // values remain suggestions.
+        // next reconciliation sweep. Enqueued in the acceptance transaction so
+        // it cannot outlive a rolled-back acceptance; published by AcceptIntake
+        // after the commit. Looked-up values remain suggestions.
         Guid? vehicleLookupWorkId = null;
         if (vehicleLookupAvailability?.RequestsEnabled == true)
         {
@@ -385,11 +398,10 @@ public sealed class EfCaseAcceptanceStore(
             }
         }
 
-        // The Case's one automatic Glass's valuation is requested here too,
-        // beside its vehicle lookup, while the Administrator's switch is on
-        // (R545, R546). The Web host runs it once the registration and mileage
-        // are accepted.
-        await EfAutomaticGuideValuationStore.EnqueueForCaseAsync(
+        // The Case's automatic requests are recorded here too, beside its
+        // vehicle lookup, one for each Administrator switch that is on. The Web
+        // host runs each once the facts it asks about are accepted.
+        await EfAutomaticRequestStore.EnqueueForCaseAsync(
             context, caseId, caseEntity, acceptedAtUtc, cancellationToken);
 
         receipt.ManualAssociation = new()

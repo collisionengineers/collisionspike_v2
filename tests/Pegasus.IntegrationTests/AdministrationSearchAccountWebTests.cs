@@ -188,6 +188,8 @@ public sealed class AdministrationSearchAccountWebTests
         Assert.Equal(StaffRoleNames.Administrator, typeof(AiJobsModel).GetCustomAttribute<AuthorizeAttribute>()?.Policy);
         Assert.Equal(StaffRoleNames.Administrator, typeof(ReportsModel).GetCustomAttribute<AuthorizeAttribute>()?.Policy);
         Assert.Equal(StaffRoleNames.Administrator, typeof(PhotoLinksModel).GetCustomAttribute<AuthorizeAttribute>()?.Policy);
+        Assert.Equal(StaffRoleNames.Administrator, typeof(IntegrationsModel).GetCustomAttribute<AuthorizeAttribute>()?.Policy);
+        Assert.Equal(StaffRoleNames.Administrator, typeof(ClassifierModel).GetCustomAttribute<AuthorizeAttribute>()?.Policy);
     }
 
     [Theory]
@@ -197,6 +199,7 @@ public sealed class AdministrationSearchAccountWebTests
     [InlineData("/Administration/AiJobs")]
     [InlineData("/Administration/Reports")]
     [InlineData("/Administration/PhotoLinks")]
+    [InlineData("/Administration/Classifier")]
     public async Task NewAdministrationRoutesForbidNonAdministrators(string route)
     {
         using var factory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
@@ -345,7 +348,7 @@ public sealed class AdministrationSearchAccountWebTests
         // An AI job's recorded aggregate is the job, so the Reference column
         // alone would print a bare identifier. It resolves to the record the
         // job names, which is what makes this view the readable AI history
-        // behind the Work Centre's AI jobs (FRD-27 § AI Job List).
+        // behind the Work Centre's AI jobs.
         Assert.Contains($"/Unidentified/{subjectId:D}", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(">U777</a>", html, StringComparison.Ordinal);
         Assert.DoesNotContain(jobId.ToString("D"), html, StringComparison.OrdinalIgnoreCase);
@@ -412,7 +415,7 @@ public sealed class AdministrationSearchAccountWebTests
         Assert.Contains("Choose a valid page.", html, StringComparison.Ordinal);
         Assert.DoesNotContain(OperatorLabels.IntakeLog.PeriodInvalid, html, StringComparison.Ordinal);
 
-        // A period that ends before it starts reads the Management Reports sentence (R438).
+        // A period that ends before it starts reads the Management Reports sentence.
         var reversed = await client.GetStringAsync(
             "/Administration/Logs?From=2026-09-10T12%3A00&To=2026-09-10T11%3A00");
         Assert.Contains(OperatorLabels.IntakeLog.PeriodInvalid, reversed, StringComparison.Ordinal);
@@ -682,7 +685,7 @@ public sealed class AdministrationSearchAccountWebTests
     /// Minutes are the smallest unit the log is filtered and read by: storage
     /// keeps its sub-second precision, but neither the period pickers nor the
     /// Time column show seconds, and a minute-only value still binds. The
-    /// pickers are London office time, as the Time column is (R532).
+    /// pickers are London office time, as the Time column is.
     /// </summary>
     [Fact]
     public async Task TheActionLogPeriodPickersAndTimeColumnStopAtMinutes()
@@ -1001,7 +1004,7 @@ public sealed class AdministrationSearchAccountWebTests
             + "Agreed fees,Agreed fees · Inspection,Agreed fees · Audit\r\n",
             csv,
             StringComparison.Ordinal);
-        // R673: the report counts once, at its first send; the second send is a
+        // The report counts once, at its first send; the second send is a
         // re-send, and the fee frozen in the report counts once. An Inspection
         // Case's report, re-send and fee are all Inspection.
         Assert.Contains("QDOS,1,1,0,1,1,0,150.00,150.00,0.00\r\n", csv, StringComparison.Ordinal);
@@ -1150,7 +1153,7 @@ public sealed class AdministrationSearchAccountWebTests
         // Held is now, so it is on the Queues tab.
         var queuesTab = await client.GetStringAsync($"/Administration/Reports?tab=queues&from={fromParam}&to={toParam}");
         Assert.Contains(OperatorLabels.OfficeTime(heldAt), queuesTab, StringComparison.Ordinal);
-        // R673: the time to the report's first send.
+        // The time to the report's first send.
         Assert.Contains("4 days", html, StringComparison.Ordinal);
         Assert.DoesNotContain("missing origin", html, StringComparison.OrdinalIgnoreCase);
 

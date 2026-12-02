@@ -18,7 +18,7 @@ internal sealed record DocumentActionToolResult(
     string OperationKey);
 
 /// <summary>
-/// Automation Actor document acts (FRD-10, ADR-0064): what a member of staff
+/// Automation Actor document acts: what a member of staff
 /// does to a Case's filed documents and images on the Case page — tag and
 /// untag an image, put it in the report or take it out, mark the Audit's
 /// original report, change a document's type, remove a document, retry failed

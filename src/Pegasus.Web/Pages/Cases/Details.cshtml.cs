@@ -70,7 +70,6 @@ public sealed partial class DetailsModel(
     IEnumerable<IEstimateDocumentParser> estimateParsers,
     IRepairSpecificationSnapshotStore specificationSnapshots,
     IUnroadworthyReasonBankStore unroadworthyReasonBank,
-    IPrincipalSalvageMatrixQueries principalSalvageMatrices,
     ICaseAssetPreparationQueries caseAssetPreparationQueries,
     CaseEditLeases leases,
     CaseEditRequestWatch editRequestWatch,
@@ -89,6 +88,7 @@ public sealed partial class DetailsModel(
     IFetchGuideValuation fetchGuideValuation,
     IListValuationPresets listValuationPresets,
     IListAppliedValuations listAppliedValuations,
+    ListCaseMarketResearch listMarketResearch,
     Pegasus.Core.Vehicle.RunVehicleHistoryCheck runVehicleHistoryCheck,
     ILogger<DetailsModel> logger,
     IGetCaseKind getCaseKind,
@@ -183,6 +183,22 @@ public sealed partial class DetailsModel(
     /// </remarks>
     [BindProperty(SupportsGet = true, Name = "section")]
     public string? SectionFilter { get; set; }
+
+    /// <summary>
+    /// The page of each Notes section tab the address asks for. Text,
+    /// so an address that is not a number reads page one rather than
+    /// failing the page.
+    /// </summary>
+    [BindProperty(SupportsGet = true, Name = "notesPage")]
+    public string? NotesPageFilter { get; set; }
+
+    [BindProperty(SupportsGet = true, Name = "historyPage")]
+    public string? HistoryPageFilter { get; set; }
+
+    private static int TimelinePage(string? value) =>
+        int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var page)
+            ? Math.Max(1, page)
+            : 1;
 
     public string Section
     {
@@ -287,7 +303,7 @@ public sealed partial class DetailsModel(
                 : null;
             var requirements = new List<CaseRequirement>();
             // A failed document storage holds the Case Not ready whatever else
-            // it has, so it is the first requirement and Files clears it (R929).
+            // it has, so it is the first requirement and Files clears it.
             if (Case.Frame.CustodyState == CaseCustodyState.Failed)
             {
                 requirements.Add(new(
@@ -301,13 +317,13 @@ public sealed partial class DetailsModel(
                 requirements.Add(new(Labels.OriginalReportMissing, "Audit", null, "files"));
             }
             // The instruction row names the items still missing, by their field
-            // labels, in place of the chase reason (FRD-13; operator, 2 November 2026).
+            // labels, in place of the chase reason.
             var missingInstructionItems = data.Completeness.MissingInstructionItems;
-            // No registration (R1081) or no mileage (R759) is cleared on the
-            // Vehicle section, where the Registration and Mileage boxes are;
-            // a Garage authorisation and invoice Audit's External estimate
-            // and Repair invoice on Files, where they are filed (R1141,
-            // R1144); Instructions and Images on the overview.
+            // No registration or no mileage is cleared on the Vehicle section,
+            // where the Registration and Mileage boxes are; a Garage
+            // authorisation and invoice Audit's External estimate and Repair
+            // invoice on Files, where they are filed; Instructions and Images
+            // on the overview.
             requirements.AddRange(data.Completeness.Evaluation.MissingRequirements
                 .Select(requirement => new CaseRequirement(
                     Pegasus.Web.Presentation.OperatorLabels.RequirementIncomplete(requirement),
@@ -403,7 +419,7 @@ public sealed partial class DetailsModel(
         {
             assessment = value;
             // The Engineer's Value is read once where the Assessment arrives;
-            // every reader on the page shares this one reading (R366).
+            // every reader on the page shares this one reading.
             EngineerValue = EngineerValueOf(value);
         }
     }
@@ -490,7 +506,7 @@ public sealed partial class DetailsModel(
 
     /// <summary>
     /// Whether this host has Experian connected: the Vehicle history area offers
-    /// Run Experian check, else says Experian is not connected (ADR-0089).
+    /// Run Experian check, else says Experian is not connected.
     /// </summary>
     public bool ExperianConnected => runVehicleHistoryCheck.IsConnected;
 
@@ -782,9 +798,6 @@ public sealed partial class DetailsModel(
         });
         var cards = reads.Start(token => labourRateCards.ListAsync(actor, token));
         var bankWordings = reads.Start(unroadworthyReasonBank.ListAsync);
-        var salvageMatrix = CanEditEngineering
-            ? reads.Start(token => principalSalvageMatrices.GetForCaseAsync(id, token))
-            : null;
         var reportInputs = reads.Start(token => reportSnapshotSource.GetAsync(id, actor, work, reuse, token));
         var currentGeneration = reads.Start(token =>
             reportGenerations.GetCurrentAsync(actor, id, work, token));
@@ -803,7 +816,6 @@ public sealed partial class DetailsModel(
         LabourRateCards = await cards;
         ApplyEstimateSelection(estimate);
         UnroadworthyReasonWordings = [.. (await bankWordings).Select(item => item.Text)];
-        PrincipalSalvageMatrix = salvageMatrix is null ? null : await salvageMatrix;
         var inputs = await reportInputs;
         snapshotSignOffEngineers = inputs?.Readiness.EligibleSignOffEngineers;
         if (inputs is not null && canOpen)
@@ -1009,7 +1021,13 @@ public sealed partial class DetailsModel(
                     ApplyAssessmentAccess(actor, ValuationSection.Frame.Workflow);
                     break;
                 case "notes":
-                    NotesSection = await getCaseNotesSection.ExecuteAsync(new(id, actor), cancellationToken);
+                    NotesSection = await getCaseNotesSection.ExecuteAsync(
+                        new(
+                            id,
+                            actor,
+                            NotesPage: TimelinePage(NotesPageFilter),
+                            HistoryPage: TimelinePage(HistoryPageFilter)),
+                        cancellationToken);
                     if (NotesSection is null)
                     {
                         return FragmentNotFound();
@@ -1108,7 +1126,9 @@ public sealed partial class DetailsModel(
             // The roster read by the Tasks body depends on it, and the extras
             // below name the same colleague once they have run.
             ColleagueIsEditing: Case.ActiveEditLease is { } lease
-                && !CaseEditAuthority.IsHolder(lease.HolderKind, lease.Holder, actor));
+                && !CaseEditAuthority.IsHolder(lease.HolderKind, lease.Holder, actor),
+            NotesPage: TimelinePage(NotesPageFilter),
+            HistoryPage: TimelinePage(HistoryPageFilter));
         var rendered = LazySectionViews.Keys.Where(key => !SectionIsDeferred(key)).ToHashSet(StringComparer.Ordinal);
         using var reads = new Pegasus.Web.Presentation.BoundedReads(cancellationToken);
         var vehicle = rendered.Contains("vehicle")
@@ -1137,6 +1157,9 @@ public sealed partial class DetailsModel(
         var preparations = reads.Start(token => caseAssetPreparationQueries.ListForCaseAsync(id, token));
         var valuationReads = rendered.Contains("valuation")
             ? reads.Start(token => ReadValuationSectionAsync(id, actor, work, token))
+            : null;
+        var marketResearch = rendered.Contains("valuation")
+            ? reads.Start(token => listMarketResearch.ExecuteAsync(id, token))
             : null;
         await reads.WhenAllAsync();
 
@@ -1176,6 +1199,10 @@ public sealed partial class DetailsModel(
         if (valuationReads is not null)
         {
             ApplyValuationSection(await valuationReads);
+        }
+        if (marketResearch is not null)
+        {
+            MarketResearchSubmissions = await marketResearch;
         }
     }
 
@@ -1316,7 +1343,7 @@ public sealed partial class DetailsModel(
         CancellationToken cancellationToken) =>
         HeartbeatLeaseAsync(leases, id, editLeaseToken, cancellationToken);
 
-    /// <summary>Ask to edit: the request to the member of staff holding the lease (FRD-14, R550).</summary>
+    /// <summary>Ask to edit: the request to the member of staff holding the lease.</summary>
     public Task<IActionResult> OnPostRequestEditAsync(
         Guid id,
         long expectedVersion,
@@ -1325,7 +1352,7 @@ public sealed partial class DetailsModel(
         CancellationToken cancellationToken) =>
         RequestEditAsync(leases, id, expectedVersion, operationKey, () => RedirectToSection(id, section), cancellationToken);
 
-    /// <summary>The holder's Accept or Deny, or the requester's withdrawal (R553).</summary>
+    /// <summary>The holder's Accept or Deny, or the requester's withdrawal.</summary>
     public Task<IActionResult> OnPostAnswerEditRequestAsync(
         Guid id,
         Guid requestId,
@@ -1335,7 +1362,7 @@ public sealed partial class DetailsModel(
         CancellationToken cancellationToken) =>
         AnswerEditRequestAsync(leases, id, requestId, answer, editLeaseToken, () => RedirectToSection(id, section), cancellationToken);
 
-    /// <summary>The long poll the editing and the waiting page hold on the Case's lease and request (R551).</summary>
+    /// <summary>The long poll the editing and the waiting page hold on the Case's lease and request.</summary>
     public Task<IActionResult> OnPostWatchEditRequestAsync(
         Guid id,
         string? stamp,
@@ -1357,7 +1384,7 @@ public sealed partial class DetailsModel(
             cancellationToken);
 
     /// <summary>
-    /// The release a page sends as its operator leaves the Case by a link (FRD-14). It is not an
+    /// The release a page sends as its operator leaves the Case by a link. It is not an
     /// operator action and has no page to return to: it answers 204 whether or not a lease was
     /// still there to release, and it reads and writes no TempData, because the page the operator
     /// is heading to is loading at the same moment and owns that cookie. Antiforgery is validated
@@ -1441,8 +1468,8 @@ public sealed partial class DetailsModel(
         string? section,
         CancellationToken cancellationToken)
     {
-        // A commit made by the page script is answered with the parts it swaps
-        // (FRD-16); every other post is answered by the redirect it always was.
+        // A commit made by the page script is answered with the parts it swaps;
+        // every other post is answered by the redirect it always was.
         if (IsScriptRequest)
         {
             AnswerInPlace();
@@ -1526,7 +1553,7 @@ public sealed partial class DetailsModel(
                 // not an Engineer field.
                 var vehicleIdentityFields = assessmentFields.Where(field => EditorLabels.Vehicle.ContainsKey(field.Key))
                     .ToDictionary(field => field.Key, field => field.Value, StringComparer.Ordinal);
-                // D4/FRD-12: an image preparation is not an engineering field.
+                // D4: an image preparation is not an engineering field.
                 // Cropping, rotating and ordering the Case's own photographs is
                 // offered wherever the Case edit lease is held, so it is gated
                 // on the record being editable at all rather than on assessment
@@ -1649,11 +1676,11 @@ public sealed partial class DetailsModel(
                 // A directory organisation is copied onto the Case as it is
                 // linked — its identity, its version and its own name and
                 // address — so a later directory edit never rewrites this
-                // Case (FRD-04). Every save carries the select back, so the
+                // Case. Every save carries the select back, so the
                 // link the Case already holds is not linked again: it keeps
                 // the copy it has, whether or not the record is still active,
-                // and the name and address posted are the Case's own
-                // (operator, 12 November 2026, R1022). Without a link the
+                // and the name and address posted are the Case's own.
+                // Without a link the
                 // Case keeps the extracted or keyed text, and the member of
                 // staff saving it is its confirmation.
                 var linkKept = CaseDetailsSaveRules.KeepsRepairerLink(persisted?.Repairer, repairerDirectoryId);
@@ -1701,7 +1728,7 @@ public sealed partial class DetailsModel(
                 {
                     Work = work,
                     // Save as you go: the session's lease is kept and its
-                    // next token issued inside the save (R770).
+                    // next token issued inside the save.
                     ContinuesSession = true,
                     Valuation = guideValuations.Count == 0 && adoption is null && valuationFields.Count == 0
                         ? null
@@ -1792,7 +1819,7 @@ public sealed partial class DetailsModel(
             "Case saved.",
             // Save as you go (operator, 29 September 2026): every save is a
             // commit of the open edit session and the page keeps editing. The
-            // save keeps the lease and issues its next token itself (R770);
+            // save keeps the lease and issues its next token itself;
             // the reclaim stays for a replay that handed no lease back. Done
             // releases it.
             caseId => RedirectToSection(caseId, section, savedEstimate),
@@ -1857,8 +1884,8 @@ public sealed partial class DetailsModel(
 
     /// <summary>
     /// What every section command on the record requires before it touches
-    /// the case: an authorized actor, an assessment this command may open
-    /// (never a read-only one; R1095), a live form, and an edit lease unless
+    /// the case: an authorized actor, an assessment this command may open,
+    /// (never a read-only one), a live form, and an edit lease unless
     /// the command claims one for itself. Only the section the refusal lands on
     /// differs between the Report, Valuation and Files commands, so the
     /// checks themselves are written once.
@@ -2055,10 +2082,10 @@ public sealed partial class DetailsModel(
         .ToHashSet(StringComparer.Ordinal);
 
     /// <summary>
-    /// What a refused Case save tells staff (FRD-16; operator, 17 November
-    /// 2026, R1118): Core's own sentence for the value it refused, with the
-    /// field's label in front when the sentence names no field. A lost lease
-    /// or a changed Case gives none here and keeps the shared sentence.
+    /// What a refused Case save tells staff: Core's own sentence for the value
+    /// it refused, with the field's label in front when the sentence names no
+    /// field. A lost lease or a changed Case gives none here and keeps the
+    /// shared sentence.
     /// </summary>
     private static string SaveRefusalMessage(Exception exception)
     {
@@ -2088,7 +2115,7 @@ public sealed partial class DetailsModel(
 
     /// <summary>
     /// The refusal for a value the server could not read into its box, such
-    /// as 1e5 in Mileage: "Mileage is invalid." (R1118). A value inside a
+    /// as 1e5 in Mileage: "Mileage is invalid.". A value inside a
     /// composite row has no label of its own and keeps the general sentence.
     /// </summary>
     private string UnreadableValueMessage()
@@ -2165,7 +2192,7 @@ public sealed partial class DetailsModel(
         var viewerStaffId = Pegasus.Core.Notifications.StaffNotificationPolicy.StaffId(inputs.Actor);
 
         // The sign-off list is the one the report snapshot already read this
-        // request (R276); it is read here only when no snapshot ran, and then
+        // request; it is read here only when no snapshot ran, and then
         // beside the roster and name reads, which do not depend on it.
         using var reads = new Pegasus.Web.Presentation.BoundedReads(cancellationToken);
         var fallbackProfiles = !inputs.AssessmentCanOpen && inputs.SnapshotSignOffEngineers is null

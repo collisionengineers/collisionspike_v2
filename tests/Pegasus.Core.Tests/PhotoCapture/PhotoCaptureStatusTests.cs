@@ -120,8 +120,7 @@ public sealed class PhotoCaptureStatusTests
 
     /// <summary>
     /// Once its Case is archived a live link is dead: it reads Expired, is due
-    /// no reminder and takes nothing more, whatever it held (operator,
-    /// 9 November 2026; R793). A cancelled one stays Cancelled.
+    /// no reminder and takes nothing more, whatever it held. A cancelled one stays Cancelled.
     /// </summary>
     [Fact]
     public void ALinkWhoseCaseIsArchivedReadsExpiredAndIsDueNothing()
@@ -142,7 +141,7 @@ public sealed class PhotoCaptureStatusTests
 
     /// <summary>
     /// A standing or website capture reads Uploading while photos it received
-    /// are still to settle, and Received once they have (v51 Q; R948).
+    /// are still to settle, and Received once they have (v51 Q).
     /// </summary>
     [Fact]
     public void PhotosAreUploadingUntilTheSettleAfterTheLastOne()
@@ -155,7 +154,7 @@ public sealed class PhotoCaptureStatusTests
             Capture(PhotoCaptureOrigin.StandingStaff, acceptedItemCount: 4, lastItemAtUtc: Now.AddMinutes(2), settledAtUtc: Now.AddMinutes(1))));
     }
 
-    /// <summary>The Direct links tab's scopes (v51 N; R948).</summary>
+    /// <summary>The Direct links tab's scopes (v51 N).</summary>
     [Theory]
     [InlineData(PhotoCaptureState.Opened, false, true, true, false, false, false)]
     [InlineData(PhotoCaptureState.SentNotOpened, true, true, true, true, false, false)]

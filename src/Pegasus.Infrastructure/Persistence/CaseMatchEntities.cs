@@ -110,7 +110,7 @@ internal static class CaseMatchIndexProjector
         }
 
         // Every Principal's Cases are indexed, so a declared instruction from
-        // a Principal with no instruction profile is matched too (R1055).
+        // a Principal with no instruction profile is matched too.
         var policy = DeclaredCaseMatchPolicy.For(policies, principal);
 
         var keys = policy.DeriveIndexKeys(new(

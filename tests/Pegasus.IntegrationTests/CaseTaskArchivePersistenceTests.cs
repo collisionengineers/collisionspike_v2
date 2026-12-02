@@ -202,7 +202,7 @@ public sealed class CaseTaskArchivePersistenceTests
     }
 
     /// <summary>
-    /// A1-07 (R249): the quick detail asks whether any task is open with one
+    /// A1-07: the quick detail asks whether any task is open with one
     /// exists read; only an Open task answers yes.
     /// </summary>
     [Fact]
@@ -293,6 +293,26 @@ public sealed class CaseTaskArchivePersistenceTests
         var archived = await harness.ArchiveCase.ExecuteAsync(request, default);
 
         Assert.NotNull(archived.Archive);
+    }
+
+    /// <summary>
+    /// The automatic requests settle themselves on a closed Case, so one still waiting, the Experian check among them, never
+    /// holds up the Case's archive.
+    /// </summary>
+    [Fact]
+    public async Task ArchiveIsNotHeldByAWaitingAutomaticRequest()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var request = await PrepareArchiveRequestAsync(harness, "automatic-requests");
+        foreach (var kind in EfAutomaticRequestStore.WorkKinds)
+        {
+            _ = await harness.AddExternalWorkAsync(harness.TaskCaseId, "pending", kind);
+        }
+
+        var archived = await harness.ArchiveCase.ExecuteAsync(request, default);
+
+        Assert.NotNull(archived.Archive);
+        Assert.Contains(ExternalWorkKinds.VehicleHistoryCheck, EfAutomaticRequestStore.WorkKinds);
     }
 
     [Fact]

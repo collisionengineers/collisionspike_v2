@@ -7,7 +7,7 @@ namespace Pegasus.Core.Tests.PhotoCapture;
 
 /// <summary>
 /// What the sender types is recorded, and a standing capture is routed on it
-/// again each time until its first photo (FRD-28 "Registration"): a
+/// again each time until its first photo (docs/product/photo-capture.md "Registration"): a
 /// registration or accident date changed before then is routed on, not just
 /// stored. A link sent from a Case keeps its Case's registration.
 /// </summary>

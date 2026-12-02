@@ -37,8 +37,8 @@ namespace Pegasus.Web.Pages.Cases;
 /// its fragment and selection, Compare and the snapshots, its own
 /// commands (edit line, scaling, restore, duplicate, discard, set current,
 /// import, Send to AI) and the Glass's session controls. Moved out of
-/// Details.cshtml.cs unchanged so the section has its own file
-/// (#1730, R1112).
+/// Details.cshtml.cs unchanged so the section has its own file.
+/// (#1730).
 /// </summary>
 public sealed partial class DetailsModel
 {
@@ -694,7 +694,7 @@ public sealed partial class DetailsModel
         if (string.Equals(estimate, "new", StringComparison.OrdinalIgnoreCase))
         {
             EditingNewEstimate = true;
-            // A new spec starts on the Standard labour-rate card (FRD-25).
+            // A new spec starts on the Standard labour-rate card.
             var card = LabourRateCardAdministration.ForNewSpecification(LabourRateCards);
             EditorDetails = new EstimateDetails(
                 Name: Labels.CaseWorkspace.EngineerSections.NewEstimate,
@@ -1526,13 +1526,20 @@ public sealed partial class DetailsModel
     /// rendering it where the provider was. Shared with the provider's return;
     /// a command posted from the Case returns to the view it was posted from.
     /// </summary>
-    public static PartialViewResult GlassReturn(PageModel page, Guid caseId, string? view = null)
+    public static PartialViewResult GlassReturn(
+        PageModel page, Guid caseId, string? view = null, string? caseLine = null)
     {
         ArgumentNullException.ThrowIfNull(page);
         page.Response.Headers.CacheControl = "no-store";
+        // The window's own card, saying it is returning. The Case line is
+        // repeated only where the window that waited already read it.
         return page.Partial(
             "_GlassReturn",
-            page.Url.Page("/Cases/Details", new { id = caseId, section = "estimate", view })!);
+            new Pegasus.Web.Pages.Integrations.Glass.GlassWaitingView(GlassLabels.Returning, caseLine)
+            {
+                ReturnUrl = page.Url.Page("/Cases/Details", new { id = caseId, section = "estimate", view })!,
+                KeepOpen = false,
+            });
     }
 
     private PartialViewResult GlassReturn(Guid id) => GlassReturn(this, id, ReturnView);
@@ -1559,7 +1566,7 @@ public sealed partial class DetailsModel
     /// that is not open at the provider.
     /// </summary>
     public static IActionResult ReportGlassSession(
-        PageModel page, GlassRepairEstimateSession session, string refusal)
+        PageModel page, GlassRepairEstimateSession session, string refusal, string? caseLine = null)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(session);
@@ -1569,10 +1576,11 @@ public sealed partial class DetailsModel
             // Never opened at the provider and never settled: nothing to
             // report but the refusal the command carries.
             page.TempData["CaseError"] = refusal;
-            return GlassReturn(page, session.CaseId);
+            return GlassReturn(page, session.CaseId, caseLine: caseLine);
         }
 
-        return ReportSessionOutcome(session, page.TempData, () => GlassReturn(page, session.CaseId));
+        return ReportSessionOutcome(
+            session, page.TempData, () => GlassReturn(page, session.CaseId, caseLine: caseLine));
     }
 
     public async Task<IActionResult> OnPostCloseGlassAsync(
@@ -2071,7 +2079,7 @@ public sealed partial class DetailsModel
         // its stored name and type, not the dropped file's. The bytes are
         // the dropped file's, which the import parses now, so this does not
         // wait for the Worker to have read the stored copy.
-        var sourceIdentity = $"estimate-import:{operationKey}";
+        var sourceIdentity = FiledEstimateTypePolicy.ImportDropIdentityPrefix + operationKey;
         var reusable = CaseFiles.Live(documents)
             .Where(file => file.Version.ContentLength == fileBytes.LongLength
                 && string.Equals(file.Version.Sha256, uploadedSha256, StringComparison.OrdinalIgnoreCase)
@@ -2398,7 +2406,7 @@ public sealed partial class DetailsModel
     /// <summary>
     /// What an import reports about the spec it returned. A staff import makes
     /// the spec it creates the one in use; a same-file replay returns the spec
-    /// that file already made and leaves the spec in use as it was (FRD-25), so
+    /// that file already made and leaves the spec in use as it was, so
     /// the message states which of the two happened rather than claiming use.
     /// </summary>
     private async Task<string> ImportedMessageAsync(Guid caseId, Guid estimateId, CancellationToken cancellationToken)

@@ -7,7 +7,7 @@ namespace Pegasus.Core.Tests.PhotoCapture;
 
 /// <summary>
 /// "Send customer a link" on a quick link sent from a Case hands the same
-/// capture on (R798): what the firm typed is recorded, the staff phone gets a
+/// capture on: what the firm typed is recorded, the staff phone gets a
 /// Session token before the customer's Handoff token is written, and nothing
 /// stored is rewritten, so the firm's Opened stands. Only a live quick Case
 /// link that names who it is for is handed on.

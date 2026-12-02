@@ -1,39 +1,37 @@
-# Pegasus Principal API (API-01), OpenAPI 3.1.
-#
-# This file describes the implemented contract; it does not define it.
-# Behaviour was read from src/Pegasus.Web/PrincipalApi and
-# src/Pegasus.Core/PrincipalApi on 2026-11-13. Contract intent is owned by
-# docs/frd/frd-09-principal-and-intermediary-routes.md.
-#
-# Any OpenAPI 3.1 viewer (Swagger UI, Redoc) renders it.
 openapi: 3.1.0
 
 info:
   title: Pegasus Principal API
   version: v1
-  summary: Submit an instruction to Pegasus and read back what became of it.
+  summary: Submit instructions to Collision Engineers and read back their outcomes.
   description: |
-    A server-to-server HTTP API for an instructing party (a **Principal**) to
-    submit one instruction, with its files, and to read the outcome of its own
-    submissions. It is **create-only**: it never reads, links to or changes an
-    existing Case, and it offers no Case search.
+    A server-to-server HTTP API for an instructing organisation (a **Principal**)
+    to submit new instructions, with supporting files, to Collision Engineers and
+    to poll for the allocated Case reference.
 
-    ## How it works
+    This API is **create-only**: it never modifies or adds files to an existing
+    Case, and it offers no Case search. To supply missing details, additional
+    documents, or a late original report after a Case has been created, send them
+    through your normal correspondence channel with Collision Engineers, quoting
+    `caseReference`.
 
-    1. **Submit.** `POST /api/principal/v1/submissions` with a JSON instruction
-       and any files inline as base64. Pegasus answers `201` as soon as the
-       submission is durably received. That answer says nothing about
-       processing.
-    2. **Processing.** Pegasus processes the submission asynchronously, through
-       the same intake path as an emailed instruction.
-    3. **Read the result.** `GET /api/principal/v1/submissions/{id}` returns the
-       processing `status`, the intake `decision` and, once one exists, the
-       `caseReference` of the Case/PO that was created.
+    ## Quick start
+
+    1. **Submit (`POST /api/principal/v1/submissions`).** Send a JSON instruction
+       with any supporting files base64-encoded inline. The API responds `201` as
+       soon as the submission is stored and returns a `submissionId`.
+    2. **Poll (`GET /api/principal/v1/submissions/{id}`).** Processing runs
+       asynchronously. Poll every 5 to 15 seconds while `status` is `Received` or
+       `Processing`, and stop once `status` reaches `Complete` or `Failed`.
+    3. **Store `caseReference`.** When `status` is `Complete` and `decision` is
+       `CaseCreated`, `caseReference` holds Collision Engineers' reference for
+       the Case.
 
     ```bash
+    # 1. Submit an instruction
     curl -X POST "$PEGASUS_ORIGIN/api/principal/v1/submissions" \
-      -H "Authorization: Bearer $PEGASUS_KEY" \
-      -H "Idempotency-Key: order-2026-000123" \
+      -H "Authorization: Bearer $PEGASUS_API_KEY" \
+      -H "Idempotency-Key: inst-2026-000123" \
       -H "Content-Type: application/json" \
       -d '{
             "caseType": "inspection",
@@ -41,181 +39,174 @@ info:
             "claimant": { "name": "Jane Example" },
             "vehicle": { "registration": "AB12 CDE" }
           }'
+
+    # 2. Read the outcome
+    curl "$PEGASUS_ORIGIN/api/principal/v1/submissions/6f1c2b1e-8f2a-4d0b-9a55-3c8f1d2e4a77" \
+      -H "Authorization: Bearer $PEGASUS_API_KEY"
     ```
-
-    ## Availability
-
-    The API exists only on a host where the `Features:PrincipalApi` setting is
-    on. Where it is off, every path under `/api/principal/v1` answers `404`
-    with no body, exactly as if the API did not exist.
 
     ## Authentication
 
-    Send `Authorization: Bearer pgs_<key id>_<secret>`.
-
-    * Collision Engineers issues one credential per Principal. The secret is
-      shown once, at issue or reset, and Pegasus keeps only a one-way hash of
-      it. Resetting a credential stops the previous secret working at once.
-    * The secret is 64 characters: `pgs_`, a 16-character key id, `_`, then 43
-      random characters (base64url).
-    * The credential decides which Principal a submission belongs to, and a
-      Principal can read only its own submissions.
-    * A staff cookie is never accepted here, and a Principal secret is never
-      accepted anywhere else.
+    Send `Authorization: Bearer <api_key>` on every request using the API key
+    issued to your organisation by Collision Engineers.
 
     | Credential state | Submit (`POST`) | Read (`GET`) |
     | --- | --- | --- |
     | Active | Allowed | Allowed |
-    | Paused | `403`, refused before the body is read | Allowed |
-    | Revoked, unknown, or Principal inactive | `401` | `401` |
+    | Paused | `403` | Allowed |
+    | Invalid, revoked, or account inactive | `401` | `401` |
 
     ## Idempotency
 
-    Every `POST` needs an `Idempotency-Key` header: at most 200 characters,
-    trimmed, and unique **per Principal**. It is what makes a retry safe: a
-    request that timed out can be sent again with the same key and returns the
-    original receipt instead of creating a second submission. Use a value your
-    own system already holds once per instruction, such as your claim number or
-    order id.
+    Send a unique `Idempotency-Key` header (trimmed, 1 to 200 characters) for
+    each new instruction — for example a UUID or your system's unique instruction
+    ID. Reuse the same key **only** when retrying that exact submission.
 
-    | Same key, and… | Answer |
+    Idempotency keys do not expire. Avoid using a bare `claimNumber` if the same
+    claim could ever be instructed more than once (for example a `triage` request
+    followed later by a full `inspection`, or a re-instruction after a closed
+    Case), because sending a different payload under a previously used key
+    returns `409`.
+
+    | `Idempotency-Key` usage | Response |
     | --- | --- |
-    | no earlier submission used it | `201`, a new submission |
-    | the request body is byte-for-byte the same | `200`, the same receipt with `replayed: true` |
-    | the request body differs | `409`, nothing new is retained |
+    | Unused key | `201`, new submission stored |
+    | Previously used key with byte-identical request body | `200`, original receipt with `replayed: true` (no `Location` header) |
+    | Previously used key with a different request body | `409`, nothing new stored |
 
-    Bodies are compared as the exact bytes received. Re-serialising the same
-    JSON with different whitespace or key order is a different body. Resend
-    the stored bytes when retrying.
+    Replay matching compares the exact raw request bytes received. Re-serialising
+    the same JSON with different key ordering or whitespace produces different
+    bytes and returns `409`. Retain and resend the exact request bytes when
+    retrying after a timeout, `500` or `503`.
 
-    A `503` means the submission could not be retained. Retry with the same
-    key. Until a body has been retained, a retry is compared on what it
-    declares rather than on its bytes, so a retry after a `503` may resend
-    its files.
+    ## Instruction types (`caseType`)
 
-    ## Case types
-
-    | `caseType` | Case type | Notes |
+    | `caseType` | Meaning | Notes |
     | --- | --- | --- |
-    | `inspection` | Inspection | The ordinary instruction. |
-    | `audit` | Audit | Requires `originalReportVerdict`. The original report may be sent as `originalReport`, or arrive later. |
-    | `auditreport` | Inspection and Audit | Collision Engineers inspects, then audits its own report. Carries no verdict and no original report. |
-    | `triage` | Triage | Opens a Triage record instead of a Case. The result's `caseReference` is the Triage's `t.` reference. |
+    | `inspection` | Vehicle inspection | Carries no `originalReportVerdict` and no `originalReport`. |
+    | `audit` | Engineering audit of another firm's report | Requires `originalReportVerdict` (`repairable` or `total-loss`). The report being audited may be attached as `originalReport`, or sent later. |
+    | `auditreport` | Inspection and audit | Collision Engineers inspects the vehicle and audits its own report. Carries no `originalReportVerdict` and no `originalReport`. |
+    | `triage` | Triage assessment | Initial triage assessment. Carries no `originalReportVerdict` and no `originalReport`. |
 
-    `originalReport` and `originalReportVerdict` are refused with `400` for
-    every type but `audit`.
+    `originalReport` and `originalReportVerdict` are refused with `400` on every
+    `caseType` other than `audit`. Values are matched case-insensitively;
+    lowercase is canonical.
 
-    Values are matched case-insensitively; the lower-case form is canonical.
+    ## Required and optional fields
 
-    ## What a submission must contain
-
-    Only `caseType` is required by the request format. Whether Pegasus can
-    allocate a reference depends on what you declare:
-
-    | Declared | Effect |
+    | Field group | Requirement |
     | --- | --- |
-    | `claimNumber`, `claimant.name` and `vehicle.registration` | These identify the claim. If any is missing the submission is still accepted (`201`), but processing ends with `decision: NeedsSorting` and no reference, and staff sort it by hand. |
-    | `vehicle.registration` (for `triage`) | A Triage is opened from the registration. Without it the material is kept for staff rather than opening a Triage. |
-    | Vehicle make and model, mileage, incident date and circumstances, inspection location | Required detail. Anything missing leaves the Case **Not ready** until it is supplied. |
-    | Every other field | Optional detail, recorded when given. |
+    | `caseType`, `vehicle.registration` | **Required.** Omitting either returns `400` and nothing is stored. |
+    | `claimNumber`, `claimant.name`, `vehicle.make`, `vehicle.model`, `vehicle.mileage`, `incident.dateOfIncident`, `incident.circumstances`, `inspection.location` | **Recommended.** If omitted, the Case is still created and given a `caseReference`, but work waits until the missing details are supplied. |
+    | All other fields and `files` | **Optional.** Recorded when supplied; an instruction with zero files is accepted for every `caseType`. |
 
-    Pegasus does not read values back out of your files. Every value you state
-    is recorded on the Case as declared by the Principal over this API, except
-    `notes`, which becomes a note on the Case's timeline. A `repairer` or
-    `claimSource` whose name is one of Collision Engineers' own Repairer or
-    Claim Source contacts, ignoring capitals, is linked to that contact; a
-    repairer name and address that match no contact are still recorded, and a
-    claim source that matches none is not.
+    Fields are recorded from your JSON payload rather than extracted from
+    attached documents. The sole exception is an `audit`'s `originalReport`,
+    which is read to populate original-report details and, when `vehicle.mileage`
+    is omitted, the vehicle's mileage (never overwriting a value you declared).
 
-    ## Existing work is never changed
+    ## Duplicate instruction protection
 
-    Pegasus checks the declared claim number, vehicle registration, claimant and
-    incident date against the Principal's existing Cases, for every Principal. If they match one Case
-    or several, the submission is still received (`201`), but processing ends in
-    `status: Failed` with `failureCode: principal_existing_case_match`. No Case
-    or PO is allocated and the existing Case is untouched.
+    During processing, declared `claimNumber`, `vehicle.registration`,
+    `claimant.name` and `incident.dateOfIncident` values are checked against your
+    existing Cases. If they match an existing Case, the `POST` still returns
+    `201`, and asynchronous processing finishes with `status: Failed` and
+    `failureCode: principal_existing_case_match`. No duplicate Case is created
+    and existing Cases remain untouched.
 
     ## Limits
 
     | Limit | Value | Refusal |
     | --- | --- | --- |
-    | Request body, base64 included | 42 MiB (44,040,192 bytes) | `413` |
-    | Files per submission | 20 | `413` |
-    | One file, decoded | 10 MiB (10,485,760 bytes) | `413` |
-    | All files together, decoded | 30 MiB (31,457,280 bytes) | `413` |
-    | Idempotency key | 200 characters | `400` |
-    | Requests | 60 per minute, per calling IP address, across both endpoints | `429` |
+    | Total HTTP request body (including base64) | 42 MiB (44,040,192 bytes) | `413` |
+    | Total files per submission (`files` plus `originalReport`) | 20 | `413` |
+    | Single file size (decoded bytes) | 10 MiB (10,485,760 bytes) | `413` |
+    | Combined file size (decoded bytes across all files) | 30 MiB (31,457,280 bytes) | `413` |
+    | `Idempotency-Key` length (after trimming) | 200 characters | `400` |
+    | Rate limit (shared across `POST` and `GET`) | 60 requests / minute per calling egress IP | `429` |
 
-    Field lengths are given on each field below.
+    ## JSON conventions and normalisation
 
-    ## Requests and responses
+    * **Content-Type:** `application/json` (an optional `charset` parameter such
+      as `utf-8` is accepted).
+    * **Strict JSON:** Property names are matched case-insensitively, unknown
+      properties are ignored, duplicate properties in the same object are refused
+      (`400` on `body`), numbers must be JSON numbers rather than strings (`400`
+      on `body`), and comments or trailing commas are not permitted.
+    * **Nulls and blank strings:** Any optional property may be omitted or sent
+      as `null`. On string fields, empty or whitespace-only values are treated as
+      absent.
+    * **Whitespace and length limits:** Single-line text fields are trimmed and
+      internal runs of whitespace collapse to a single space. Multi-line fields
+      (`claimant.address`, `repairer.address`, `incident.circumstances`, `notes`)
+      preserve line breaks, collapse spaces within each line to one space,
+      collapse multiple consecutive blank lines to a single blank line, and drop
+      leading or trailing blank lines. Character limits (`maxLength`) apply after
+      whitespace normalisation, except on `vehicle.registration` where the
+      20-character limit applies before spaces are stripped.
+    * **Dates and timestamps:** Dates are `YYYY-MM-DD`. Response timestamps are
+      UTC in ISO 8601 format.
+    * **Responses:** Responses use camelCase property names, string enumerations,
+      and explicit `null` values (fields are never omitted).
 
-    * Requests must be JSON (`application/json`; a `charset` parameter is fine).
-      Property names are matched case-insensitively. Members the contract does
-      not name are ignored, not refused. Comments and trailing commas are not
-      allowed.
-    * Dates are `YYYY-MM-DD`.
-    * Responses use camelCase names. Enumerations are strings. A field with no
-      value is present as `null`, never omitted.
-    * Times are UTC, in ISO 8601.
+    ## Error handling
 
-    ## Errors
-
-    Refusals from the API itself are RFC 9457 problem documents
-    (`application/problem+json`):
+    Every response under `/api/principal/` is JSON (`application/json` or
+    `application/problem+json`), never an HTML page or a redirect. Errors use RFC
+    9457 problem documents:
 
     ```json
-    { "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+    {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
       "title": "The value cannot exceed 100 characters. (Parameter 'claimNumber')",
       "status": 400,
-      "field": "claimNumber" }
+      "field": "claimNumber"
+    }
     ```
 
-    Branch on the HTTP status and, when present, `field`. `title` is written for
-    people and its wording may change. `field` names the offending path in the
-    request (`vehicle.mileage`, `files[1].contentBase64`). It is present for
-    every field failure, and absent when the refusal is about the request
-    rather than one field, such as a missing `Idempotency-Key`.
+    Branch on the HTTP `status` code and, when present, `field`. Do not parse
+    `title`, which is human-readable diagnostic text and may change. `field`
+    identifies the offending request path (for example `vehicle.mileage`,
+    `files[1].contentBase64`, or `body`) and is omitted when the error applies to
+    the request as a whole (such as a missing `Idempotency-Key`).
 
-    `404` (API off), `413` (raised by the web server) and `429` may carry no
-    body. Treat the status code as the answer. A `500` is an unexpected fault;
-    retry with the same key.
+    * **`404` / `405`:** Unknown paths under `/api/principal/` return `404`;
+      unsupported HTTP methods return `405` with an `Allow` header.
+    * **`400` / `408` transport errors:** Truncated bodies (shorter than
+      `Content-Length`), invalid chunked encoding, or slow uploads return a `400`
+      or `408` problem document.
+    * **`413`:** A `413` raised at the web-server layer before reading a >42 MiB
+      body may carry an empty body, and closing the connection early can surface
+      as a connection reset if the client continues streaming; check payload
+      sizes before sending.
+    * **`429`:** Returns a `429` problem document with `Retry-After` (seconds).
+      Space out polling so combined `POST` and `GET` traffic from your egress IP
+      stays within 60 requests per minute.
+    * **`500` / `503`:** For `POST`, retry the exact same bytes with the same
+      `Idempotency-Key`. For `GET`, repeat the request.
 
-    ## Reading a result
+    ## Reading a submission result
 
-    | `status` | Meaning |
-    | --- | --- |
-    | `Received` | Durably received and waiting to be picked up. |
-    | `Processing` | Being processed. A transient fault that has a retry scheduled stays `Processing`, and `failureCode` may name it. |
-    | `Complete` | Processing finished. Read `decision`. |
-    | `Failed` | Processing ended without a Case. `failureCode` says why. |
+    Submissions remain readable via `GET /api/principal/v1/submissions/{id}`
+    with an Active or Paused credential.
 
-    `Complete` and `Failed` stay as they are unless a member of staff asks
-    Pegasus to evaluate the submission again, which returns it to `Received`.
+    | `status` | Meaning | Caller action |
+    | --- | --- | --- |
+    | `Received` | Stored and queued for processing. | Poll again in 5–15 s. |
+    | `Processing` | Processing is in progress (or awaiting an automatic transient retry). | Poll again in 5–15 s. |
+    | `Complete` | Processing finished. When `decision` is `CaseCreated` and `caseReference` is populated, store `caseReference`. | Stop polling. If `caseReference` is `null`, contact Collision Engineers. |
+    | `Failed` | Processing ended without creating a Case; inspect `failureCode`. | Stop polling. If `failureCode` is `principal_existing_case_match`, a Case already exists for those details; for any other code, contact Collision Engineers. |
 
-    | `decision` | Meaning |
-    | --- | --- |
-    | `CaseCreated` | The instruction was definitive and a Case/PO is allocated. `caseReference` carries it. A `CaseCreated` decision with no `caseReference` and an `allocationFailure` means allocation was attempted and failed. |
-    | `NeedsSorting` | Kept for staff to sort by hand, for example because the claim is not identified. |
-    | `Unsupported`, `OcrRequired`, `TechnicalFailure`, `ImageIntakeRegistered` | Other intake outcomes, part of the shared intake vocabulary. |
-
-    `decision`, `allocationFailure` and `failureCode` are `null` until intake has
-    something to report. `failureCode` is an open vocabulary: tolerate values you
-    do not recognise.
-
-    `caseReference` is the Pegasus Case/PO reference (for example
-    `QDOS26024-p`). Audit references carry an `a.` prefix and Triage references
-    a `t.` prefix. While Collision Engineers' reference setting is on, every
-    reference ends in `-p` (`a.QDOS26158-p`); treat the reference as an opaque
-    string.
+    Always treat `caseReference` as an opaque string (do not parse or validate
+    its format).
 
 servers:
   - url: https://pegasus-prod-web-252ow37gij.azurewebsites.net
-    description: Production (Azure App Service)
+    description: Production
 
 tags:
   - name: Submissions
-    description: Submit an instruction and read the outcome of your own submissions.
+    description: Submit an instruction and read the outcome of your submissions.
 
 security:
   - PrincipalCredential: []
@@ -227,14 +218,9 @@ paths:
       operationId: createSubmission
       summary: Submit an instruction
       description: |
-        Declares one instruction, with any files inline, and returns a receipt
-        the moment it is durably received. Processing follows separately: read
-        it with `GET /api/principal/v1/submissions/{id}`.
-
-        Checks run in this order, and the first to fail answers:
-        rate limit, credential, content type, paused credential,
-        `Idempotency-Key`, body size, request body, then the instruction and
-        files.
+        Submits one instruction, with optional supporting files base64-encoded
+        inline, and returns a receipt as soon as the submission is stored. Poll
+        `GET /api/principal/v1/submissions/{id}` for the asynchronous outcome.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -245,7 +231,7 @@ paths:
               $ref: '#/components/schemas/SubmissionRequest'
             examples:
               minimalInspection:
-                summary: Inspection, identity fields only
+                summary: Inspection, required and core fields only
                 value:
                   caseType: inspection
                   claimNumber: CLM-2026-000123
@@ -254,7 +240,7 @@ paths:
                   vehicle:
                     registration: AB12CDE
               fullInspection:
-                summary: Inspection with every field and two files
+                summary: Inspection with all fields and two files
                 value:
                   caseType: inspection
                   claimNumber: CLM-2026-000123
@@ -289,14 +275,14 @@ paths:
                       EX2 2BB
                   claimSource: Example Introducer
                   vatStatus: Not VAT registered
-                  notes: Claimant available after 5pm.
+                  notes: Policyholder available after 5pm.
                   files:
                     - fileName: instruction.pdf
-                      contentBase64: <base64-encoded PDF bytes>
+                      contentBase64: JVBERi0=
                     - fileName: front-left.jpg
-                      contentBase64: <base64-encoded JPEG bytes>
+                      contentBase64: /9j/4AAQSkZJRg==
               audit:
-                summary: Audit with the original report attached
+                summary: Audit with original report attached
                 value:
                   caseType: audit
                   originalReportVerdict: total-loss
@@ -307,7 +293,7 @@ paths:
                     registration: AB12CDE
                   originalReport:
                     fileName: original-report.pdf
-                    contentBase64: <base64-encoded PDF bytes>
+                    contentBase64: JVBERi0=
               triage:
                 summary: Triage request
                 value:
@@ -320,11 +306,10 @@ paths:
       responses:
         '201':
           description: |
-            Durably received as a new submission. Processing has not started
-            from the caller's point of view.
+            Stored as a new submission. Asynchronous processing has been queued.
           headers:
             Location:
-              description: Path of the new submission's result.
+              description: Relative path of the new submission's result resource.
               schema:
                 type: string
                 examples:
@@ -343,9 +328,9 @@ paths:
                     replayed: false
         '200':
           description: |
-            A replay: the same `Idempotency-Key` with a byte-identical body.
-            The original receipt is returned with `replayed: true`, and nothing
-            new is retained.
+            Idempotent replay: the same `Idempotency-Key` was sent with a
+            byte-identical body. Returns the original receipt with
+            `replayed: true` and stores nothing new.
           content:
             application/json:
               schema:
@@ -365,7 +350,11 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
-          $ref: '#/components/responses/ApiOff'
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
         '409':
           $ref: '#/components/responses/Conflict'
         '413':
@@ -385,24 +374,23 @@ paths:
       operationId: getSubmission
       summary: Read a submission's result
       description: |
-        Returns the receipt details and the current processing outcome of one
-        of your own submissions. It is one read of Pegasus's own record and can
-        be called repeatedly. A paused credential may still read.
+        Returns the receipt details and current processing outcome of one of your
+        submissions. Safe to poll repeatedly; a paused credential may still read.
 
-        A submission that does not exist and one that belongs to another
-        Principal are indistinguishable: both are `404`.
+        A submission ID that does not exist and one belonging to another
+        organisation both return `404`.
       parameters:
         - $ref: '#/components/parameters/SubmissionId'
       responses:
         '200':
-          description: The submission and its current outcome.
+          description: The submission and its current processing outcome.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SubmissionResult'
               examples:
                 received:
-                  summary: Received, not yet processed
+                  summary: Received, queued for processing
                   value:
                     submissionId: 6f1c2b1e-8f2a-4d0b-9a55-3c8f1d2e4a77
                     receivedAtUtc: '2026-09-29T10:15:30.1234567+00:00'
@@ -422,18 +410,7 @@ paths:
                     decision: CaseCreated
                     allocationFailure: null
                     failureCode: null
-                    caseReference: QDOS26024-p
-                needsSorting:
-                  summary: Complete, kept for staff (claim not identified)
-                  value:
-                    submissionId: 8d3a5c0e-1b7f-4e62-8c19-0a4b6e9d2f31
-                    receivedAtUtc: '2026-09-29T11:02:11.0000000+00:00'
-                    principalReference: null
-                    status: Complete
-                    decision: NeedsSorting
-                    allocationFailure: null
-                    failureCode: null
-                    caseReference: null
+                    caseReference: EXM26024
                 existingCase:
                   summary: Failed, matches an existing Case
                   value:
@@ -449,9 +426,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: |
-            No such submission for this Principal, or the API is not enabled on
-            this host. The two can be told apart by the body: a missing
-            submission has a problem document, a disabled API has none.
+            No submission with this `id` exists for your account, or `id` is not
+            a valid UUID.
           content:
             application/problem+json:
               schema:
@@ -460,19 +436,19 @@ paths:
                 type: https://tools.ietf.org/html/rfc9110#section-15.5.5
                 title: The submission was not found.
                 status: 404
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
 components:
   securitySchemes:
     PrincipalCredential:
       type: http
       scheme: bearer
-      bearerFormat: pgs_<key id>_<secret>
-      description: |
-        The Principal credential issued by Collision Engineers, in the form
-        `pgs_<16-character key id>_<43-character secret>`. It authenticates
-        the calling Principal and nothing else.
+      description: API key issued to your organisation by Collision Engineers.
 
   parameters:
     IdempotencyKey:
@@ -480,21 +456,22 @@ components:
       in: header
       required: true
       description: |
-        Names this submission so a retry cannot create a second one. Trimmed,
-        at most 200 characters, and unique per Principal. Your own claim number
-        or order id is a good value. Reusing a key with a
-        byte-identical body is a replay (`200`); with a different body it is
-        refused (`409`). A missing or over-long key is `400`.
+        Unique identifier for this submission (trimmed, 1 to 200 characters,
+        permanent). Send a fresh ID for each new instruction (such as a UUID or
+        your system's instruction ID) and reuse it only when retrying that exact
+        request. Reusing a key with a byte-identical body returns `200`; reusing
+        it with a different body returns `409`; a missing, blank or
+        >200-character key returns `400`.
       schema:
         type: string
         minLength: 1
         maxLength: 200
-      example: order-2026-000123
+      example: inst-2026-000123
     SubmissionId:
       name: id
       in: path
       required: true
-      description: The `submissionId` from the receipt.
+      description: The `submissionId` returned in the submission receipt.
       schema:
         type: string
         format: uuid
@@ -504,191 +481,203 @@ components:
     SubmissionRequest:
       type: object
       description: |
-        The instruction a Principal declares. Every value is stated by the
-        Principal; none is read out of a file. Members not listed here are
-        ignored. Text is trimmed, and an empty or blank value counts as absent.
-      required: [caseType]
+        Instruction payload. Fields are taken from this JSON object rather than
+        extracted from attached files, except that an `audit`'s `originalReport`
+        is read to populate original-report details and, when `vehicle.mileage`
+        is omitted, the vehicle's mileage. Unknown properties are ignored, each
+        property may appear at most once per object, and optional properties may
+        be omitted or `null` (blank strings count as absent).
+      required: [caseType, vehicle]
       properties:
         claimNumber:
-          type: string
+          type: [string, 'null']
           maxLength: 100
           description: |
-            The Principal's claim number. Identifies the claim. Echoed back as
-            `principalReference`.
+            Your claim reference. Echoed back on receipts and results as
+            `principalReference`. Single-line whitespace is normalised.
           examples: [CLM-2026-000123]
         caseType:
           type: string
           enum: [inspection, audit, auditreport, triage]
           description: |
-            What is being instructed. Matched case-insensitively. Required. See
-            the case types table in the overview.
+            Instruction type (`inspection`, `audit`, `auditreport` or `triage`),
+            matched case-insensitively. Required.
         originalReportVerdict:
-          type: string
-          enum: [repairable, total-loss]
+          type: [string, 'null']
+          enum: [repairable, total-loss, null]
           description: |
-            The outcome of the original report being audited. **Required for
-            `audit`** and refused for every other `caseType`. Matched
-            case-insensitively. It records the assessment on the Case.
+            Verdict of the third-party report being audited (`repairable` or
+            `total-loss`, matched case-insensitively). **Required when `caseType`
+            is `audit`**, and refused (`400`) for all other case types.
         claimant:
-          $ref: '#/components/schemas/Claimant'
+          oneOf:
+            - $ref: '#/components/schemas/Claimant'
+            - type: 'null'
         vehicle:
           $ref: '#/components/schemas/Vehicle'
         incident:
-          $ref: '#/components/schemas/Incident'
+          oneOf:
+            - $ref: '#/components/schemas/Incident'
+            - type: 'null'
         inspection:
-          $ref: '#/components/schemas/Inspection'
+          oneOf:
+            - $ref: '#/components/schemas/Inspection'
+            - type: 'null'
         repairer:
-          $ref: '#/components/schemas/Repairer'
+          oneOf:
+            - $ref: '#/components/schemas/Repairer'
+            - type: 'null'
         claimSource:
-          type: string
+          type: [string, 'null']
           maxLength: 300
           description: |
-            The claim source (introducer) the work came through. When the name
-            is one of Collision Engineers' Claim Source contacts, ignoring
-            capitals, the Case is linked to it; otherwise it is not recorded.
-            Runs of whitespace are collapsed.
+            Optional introducer or claim source name. Single-line whitespace is
+            normalised.
           examples: [Example Introducer]
         vatStatus:
-          type: string
+          type: [string, 'null']
           maxLength: 100
-          description: Free-text VAT status.
+          description: Optional VAT status. Single-line whitespace is normalised.
           examples: [Not VAT registered]
         notes:
-          type: string
+          type: [string, 'null']
           maxLength: 2000
           description: |
-            A free-text note from the Principal. It is added to the Case's
-            timeline in the Principal's name once the Case exists, whether
-            Pegasus creates it automatically or a member of staff creates it
-            from a submission kept for sorting. A submission that creates no
-            Case adds no note, and a `triage` request's note is not added to
-            the Triage.
-            Line breaks are kept; blank lines and runs of spaces collapse.
+            Optional free-text note for Collision Engineers. Multi-line
+            whitespace is normalised.
         files:
-          type: array
+          type: [array, 'null']
           maxItems: 20
           description: |
-            Zero or more files, sent inline. An instruction with no files is
-            accepted for every case type, `audit` included. Limits, counting
-            `originalReport`: 20 files, 10 MiB each and 30 MiB together (both
-            decoded), and 42 MiB for the whole request.
+            Zero or more supporting files (documents, images, videos) encoded as
+            base64. Attach supporting material here without role tags, and place
+            only an `audit`'s third-party report in `originalReport`. Combined
+            limits across `files` and `originalReport`: at most 20 files, 10 MiB
+            per file decoded, 30 MiB total decoded, and 42 MiB total HTTP request
+            body.
           items:
             $ref: '#/components/schemas/SubmissionFile'
         originalReport:
-          allOf:
+          oneOf:
             - $ref: '#/components/schemas/SubmissionFile'
+            - type: 'null'
           description: |
-            Optional, and only for `audit`: the original report it audits. It
-            may instead arrive later. Refused with `400` for every other
-            `caseType`.
+            Optional, and permitted only when `caseType` is `audit`: the
+            third-party engineering report to be audited. May also be sent later.
+            Refused with `400` on any other `caseType`.
 
     Claimant:
       type: object
-      description: The claimant. `name` identifies the claim.
+      description: Policyholder or claimant details.
       properties:
         name:
-          type: string
+          type: [string, 'null']
           maxLength: 300
-          description: Full name. Runs of whitespace are collapsed to one space.
+          description: Full name. Single-line whitespace is normalised.
           examples: [Jane Example]
         contactNumber:
-          type: string
+          type: [string, 'null']
           maxLength: 100
-          description: Telephone number.
+          description: Telephone number. Single-line whitespace is normalised.
         address:
-          type: string
+          type: [string, 'null']
           maxLength: 1000
-          description: Postal address. Line breaks are kept; blank lines and runs of spaces collapse.
+          description: Postal address. Multi-line whitespace is normalised.
 
     Vehicle:
       type: object
-      description: The vehicle. `registration` identifies the claim.
+      description: Subject vehicle details. `registration` is required.
+      required: [registration]
       properties:
         registration:
           type: string
+          minLength: 1
           maxLength: 20
           description: |
-            Registration mark. Letters, digits and spaces only. Spaces are
-            removed and letters are upper-cased, so `ab12 cde` is stored as
-            `AB12CDE`. The 20-character limit applies before spaces are removed.
+            Vehicle registration mark. Required. Must contain ASCII letters
+            (`A`–`Z`), digits (`0`–`9`) and spaces only (no hyphens or other
+            punctuation). Spaces are stripped and letters upper-cased on storage
+            (for example `ab12 cde` becomes `AB12CDE`). The 20-character limit
+            applies before spaces are removed.
           examples: [AB12CDE]
         make:
-          type: string
+          type: [string, 'null']
           maxLength: 100
-          description: Make. Runs of whitespace are collapsed.
+          description: Vehicle make. Single-line whitespace is normalised.
           examples: [Ford]
         model:
-          type: string
+          type: [string, 'null']
           maxLength: 100
-          description: Model. Runs of whitespace are collapsed.
+          description: Vehicle model. Single-line whitespace is normalised.
           examples: [Focus]
         mileage:
-          type: integer
+          type: [integer, 'null']
           format: int64
           minimum: 0
-          description: Odometer reading. Not negative.
+          description: |
+            Odometer reading as a non-negative JSON integer (strings are refused).
+            Supply `mileageUnit` alongside `mileage`; if `mileageUnit` is omitted,
+            no unit is assumed.
           examples: [48210]
         mileageUnit:
-          type: string
+          type: [string, 'null']
           description: |
-            Unit of `mileage`: `miles` or `kilometres`, matched
-            case-insensitively. `mile`, `mi`, `kilometre`, `kilometer`,
-            `kilometers` and `km` are read as the same two and stored as
-            `miles` or `kilometres`. Anything else is refused with `400`.
-          examples: [miles]
+            Odometer unit: `miles` or `kilometres` (matched case-insensitively;
+            `mile`, `mi`, `kilometre`, `kilometer`, `kilometers` and `km` are
+            also accepted and stored as `miles` or `kilometres`). Any other value
+            returns `400`.
+          examples: [miles, kilometres]
 
     Repairer:
       type: object
-      description: |
-        The repairer holding the vehicle. A `name` that is one of Collision
-        Engineers' Repairer contacts, ignoring capitals, links the Case to that
-        contact; the name and address are recorded either way.
+      description: Repairer or vehicle-holding organisation.
       properties:
         name:
-          type: string
+          type: [string, 'null']
           maxLength: 300
-          description: Repairer name. Runs of whitespace are collapsed.
+          description: Repairer name. Single-line whitespace is normalised.
           examples: [Example Garage]
         address:
-          type: string
+          type: [string, 'null']
           maxLength: 1000
-          description: Repairer address. Line breaks are kept; blank lines and runs of spaces collapse.
+          description: Repairer postal address. Multi-line whitespace is normalised.
 
     Incident:
       type: object
-      description: The incident the claim arises from.
+      description: Incident details.
       properties:
         dateOfIncident:
-          type: string
+          type: [string, 'null']
           format: date
-          description: Date of the incident, `YYYY-MM-DD`.
+          description: Date of the incident (`YYYY-MM-DD`).
           examples: ['2026-09-14']
         circumstances:
-          type: string
+          type: [string, 'null']
           maxLength: 2000
-          description: How the accident happened. Line breaks are kept; blank lines and runs of spaces collapse.
+          description: Description of how the incident occurred. Multi-line whitespace is normalised.
 
     Inspection:
       type: object
-      description: Where and when the inspection is wanted.
+      description: Requested inspection date and location.
       properties:
         dateRequested:
-          type: string
+          type: [string, 'null']
           format: date
-          description: Requested inspection date, `YYYY-MM-DD`.
+          description: Requested inspection date (`YYYY-MM-DD`).
           examples: ['2026-10-02']
         location:
-          type: string
+          type: [string, 'null']
           maxLength: 1000
-          description: Inspection address. Line breaks and runs of whitespace collapse to single spaces.
+          description: |
+            Physical inspection address, where applicable. Line breaks and runs
+            of whitespace collapse to single spaces.
 
     SubmissionFile:
       type: object
       description: |
-        One file sent inline. Pegasus retains it as an attachment of the
-        submission and types it by its extension, as it does a file sent any
-        other way. A file that cannot be read is refused with `400` and the
-        whole submission is not retained.
+        One file encoded inline as base64. Files are typed by their file-name
+        extension and verified before the submission is stored; an unsupported or
+        unreadable file refuses the entire submission with `400`.
       required: [fileName, contentBase64]
       properties:
         fileName:
@@ -696,62 +685,62 @@ components:
           minLength: 1
           maxLength: 260
           description: |
-            A leaf name with no directory part, for example `report.pdf`. Its
-            extension, compared case-insensitively, decides the file type:
+            Leaf file name (1 to 260 characters) with no path separators (`/` or
+            `\`), no colon (`:`), no control characters, and not `.` or `..` (for
+            example `report.pdf`). The extension, matched case-insensitively,
+            determines the file type:
 
-            | Extension | Read as | Checked |
+            | Extension | Media type | Verification |
             | --- | --- | --- |
-            | `.pdf` | `application/pdf` | opened by the intake reader |
-            | `.docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | opened by the intake reader |
-            | `.doc` | `application/msword` | opened by the intake reader |
-            | `.msg` | `application/vnd.ms-outlook` | opened by the intake reader |
-            | `.eml` | `message/rfc822` | opened by the intake reader |
-            | `.jpg`, `.jpeg` | `image/jpeg` | JPEG header |
-            | `.png` | `image/png` | PNG header |
-            | `.mp4` | `video/mp4` | MP4 header |
-            | `.mov` | `video/quicktime` | QuickTime header |
+            | `.pdf` | `application/pdf` | Document structure verified |
+            | `.docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | Document structure verified |
+            | `.doc` | `application/msword` | Document structure verified |
+            | `.msg` | `application/vnd.ms-outlook` | Message structure verified |
+            | `.eml` | `message/rfc822` | Message structure verified |
+            | `.jpg`, `.jpeg` | `image/jpeg` | JPEG header signature |
+            | `.png` | `image/png` | PNG header signature |
+            | `.mp4` | `video/mp4` | MP4 header signature |
+            | `.mov` | `video/quicktime` | QuickTime header signature |
 
-            Any other extension is refused.
+            Any other extension is refused with `400`.
         contentBase64:
           type: string
           contentEncoding: base64
           minLength: 1
           maxLength: 13981016
           description: |
-            The file's bytes, base64-encoded (standard alphabet, RFC 4648 §4,
-            with padding). Must not be empty. At most 10 MiB (10,485,760 bytes)
-            once decoded.
+            Standard RFC 4648 §4 base64-encoded file bytes (with padding). Must
+            not be empty, and must decode to at most 10 MiB (10,485,760 bytes).
 
     SubmissionReceipt:
       type: object
       description: |
-        Returned the moment the submission is durably received, before any
-        processing.
+        Returned as soon as the submission is stored, before asynchronous
+        processing runs.
       required: [submissionId, receivedAtUtc, principalReference, replayed]
       properties:
         submissionId:
           type: string
           format: uuid
-          description: Identifies the submission. Use it to read the result.
+          description: Unique submission identifier. Pass to `GET /api/principal/v1/submissions/{id}`.
         receivedAtUtc:
           type: string
           format: date-time
-          description: |
-            When Pegasus received the submission. This is the Case's Received
-            date, which is its instruction date.
+          description: UTC timestamp when the submission was received.
         principalReference:
           type: [string, 'null']
-          description: The submitted `claimNumber` (trimmed), or `null` if none was given.
+          description: Your submitted `claimNumber` (normalised), or `null` if omitted.
         replayed:
           type: boolean
           description: |
-            `false` for a new submission. `true` when the same
-            `Idempotency-Key` and body were sent before.
+            `false` when newly stored (`201`); `true` when returning the original
+            receipt for a byte-identical retry (`200`).
+
     SubmissionResult:
       type: object
       description: |
-        A submission and its current outcome. All fields are always present;
-        those without a value are `null`.
+        Current processing status and outcome of a submission. Every property is
+        always present; unset properties are `null`.
       required:
         - submissionId
         - receivedAtUtc
@@ -770,88 +759,83 @@ components:
           format: date-time
         principalReference:
           type: [string, 'null']
-          description: The submitted `claimNumber`, or `null` if none was given.
+          description: Your submitted `claimNumber` (normalised), or `null` if omitted.
         status:
           type: string
           enum: [Received, Processing, Complete, Failed]
           description: |
-            Where processing stands. `Complete` and `Failed` stay as they are
-            unless staff ask Pegasus to evaluate the submission again. See
-            "Reading a result" in the overview.
+            Current processing state (`Received`, `Processing`, `Complete` or
+            `Failed`). Poll until `Complete` or `Failed`.
         decision:
           type: [string, 'null']
           enum: [CaseCreated, NeedsSorting, Unsupported, OcrRequired, TechnicalFailure, ImageIntakeRegistered, null]
           description: |
-            What intake decided once it had processed the submission, or `null`
-            before that. See "Reading a result" in the overview.
+            Outcome decision once evaluated, or `null` before completion.
+            `CaseCreated` indicates the submission was accepted; tolerate
+            additional enum values defensively.
         allocationFailure:
           type: [string, 'null']
           enum: [PrincipalUnavailable, ConcurrencyConflict, CaseTypeUnavailable, Unexpected, null]
           description: |
-            Why allocating the Case/PO failed, when an allocation was attempted
-            and failed. Otherwise `null`.
+            Populated only if reference allocation encountered an error while
+            `decision` is `CaseCreated` and `caseReference` is `null`; otherwise
+            `null`.
         failureCode:
           type: [string, 'null']
           description: |
-            A stable code for why processing failed or is being retried, or
-            `null`. An open vocabulary, so tolerate unknown values. Known
-            values:
-
-            | Code | Meaning |
-            | --- | --- |
-            | `principal_existing_case_match` | The declared facts match existing Case work, which this API never changes. Final. |
-            | `principal_submission_unreadable` | The retained submission could not be read back. |
-            | `invalid_intake_data` | The retained input was invalid. Final. |
-            | `staged_artifact_integrity_failure` | The retained bytes failed their integrity check. Final. |
-            | `source_identity_conflict` | The submission's identity conflicted with an existing one. Final. |
-            | `artifact_retention_failure` | A transient storage fault. Retried up to five times, then final. |
-            | `intake_processing_failure` | A transient processing fault. Retried up to five times, then final. |
-            | `unexpected_intake_processing_failure` | An unexpected processing fault. Final. |
-            | `queue_poisoned` | Processing was attempted repeatedly without completing. Final. |
-            | `reevaluation_pending` | Staff asked Pegasus to evaluate the submission again; it is waiting to be processed. |
+            Machine-readable reason code when processing failed or scheduled an
+            automatic retry, otherwise `null`. Open vocabulary — tolerate
+            unrecognised values. `principal_existing_case_match` indicates a
+            matching Case already exists for your organisation (do not retry as a
+            new submission); contact Collision Engineers if `status` reaches
+            `Failed` with any other code.
           examples: [principal_existing_case_match]
         caseReference:
           type: [string, 'null']
           description: |
-            The Case/PO reference once processing allocated one, otherwise
-            `null`. For `triage`, the Triage's `t.` reference. Audit references
-            carry an `a.` prefix. Every reference ends in `-p` while Collision
-            Engineers' reference setting is on.
-          examples: [QDOS26024-p]
+            Collision Engineers' reference for the Case once allocated, otherwise
+            `null`. Treat `caseReference` as an opaque string without parsing its
+            format.
+          examples: [EXM26024]
 
     Problem:
       type: object
       description: |
-        An RFC 9457 problem document, served as `application/problem+json`.
-        Other members may be present.
+        RFC 9457 problem details document (`application/problem+json`). Additional
+        extension members may be present.
       required: [title, status]
       properties:
         type:
           type: string
           format: uri-reference
-          description: A URI naming the kind of problem. Defaults to the RFC 9110 section for the status.
+          description: URI identifying the problem category (defaults to the RFC 9110 section for `status`).
         title:
           type: string
-          description: A message for people. Its wording may change; do not parse it.
+          description: Human-readable summary. Wording may change; do not parse it.
         status:
           type: integer
-          description: The HTTP status code.
+          description: HTTP status code.
         field:
           type: string
           description: |
-            The path in the request that is at fault, when one is known, for
-            example `claimant.name`, `files[0].fileName` or `body` when the
-            JSON itself is unreadable.
+            JSON path of the offending request field when applicable (for example
+            `claimant.name`, `files[0].fileName`, or `body` for JSON-level
+            errors).
       additionalProperties: true
 
   headers:
+    Allow:
+      description: Comma-separated HTTP methods supported by the target resource.
+      schema:
+        type: string
+        examples: [POST, GET]
     RetryAfter:
-      description: Seconds to wait before retrying.
+      description: Seconds to wait before sending another request.
       schema:
         type: integer
         examples: [60]
     WwwAuthenticate:
-      description: The authentication challenge.
+      description: HTTP Bearer authentication challenge.
       schema:
         type: string
         examples: ['Bearer realm="pegasus-principal-api"']
@@ -859,30 +843,38 @@ components:
   responses:
     BadRequest:
       description: |
-        The request could not be accepted, and nothing was retained. The
-        `title` says why and `field` names the path when one is known.
+        The request was invalid and nothing was stored. `field` names the
+        offending path when the failure is tied to a specific field or the JSON
+        body.
 
         | Cause | `field` |
         | --- | --- |
-        | The body is not JSON, is empty, or a date or number is malformed | `body` |
-        | A string is longer than its limit, or `vehicle.registration` holds other than letters, digits and spaces | the field, for example `claimNumber` |
+        | Body is empty, malformed JSON, has comments/trailing commas, has a malformed date/number, sends a number as a string, or repeats a property name | `body` |
+        | `caseType` is missing or not `inspection`, `audit`, `auditreport` or `triage` | `caseType` |
+        | `vehicle.registration` is missing, blank, over 20 characters, or contains characters other than ASCII letters, digits and spaces | `vehicle.registration` |
+        | A text field exceeds its `maxLength` | the field path, e.g. `claimNumber` |
         | `vehicle.mileage` is negative | `vehicle.mileage` |
-        | `vehicle.mileageUnit` is not miles or kilometres | `vehicle.mileageUnit` |
-        | `originalReport` supplied on any type but `audit` | `originalReport` |
-        | `originalReportVerdict` missing on an `audit`, or supplied on any other type | `originalReportVerdict` |
-        | `caseType` missing or not one of the four values | `caseType` |
-        | `originalReportVerdict` not `repairable` or `total-loss` | `originalReportVerdict` |
-        | `Idempotency-Key` missing, blank or over 200 characters | absent |
-        | A file name is missing, has a directory part, is over 260 characters or has an extension not in the list | `files[n].fileName`, `originalReport.fileName` |
-        | A file's content is missing or not valid base64 | `files[n].contentBase64`, `originalReport.contentBase64` |
-        | A file's content does not match its extension, or cannot be read | `files[n]`, `originalReport` |
+        | `vehicle.mileageUnit` is not a supported miles/kilometres spelling | `vehicle.mileageUnit` |
+        | `originalReport` is supplied when `caseType` is not `audit` | `originalReport` |
+        | `originalReportVerdict` is missing on `audit`, supplied on another `caseType`, or not `repairable` / `total-loss` | `originalReportVerdict` |
+        | `Idempotency-Key` header is missing, blank or over 200 characters | *(omitted)* |
+        | File name is missing, over 260 characters, contains `/`, `\`, `:` or a control character, is `.` or `..`, or has an unsupported extension | `files[n].fileName`, `originalReport.fileName` |
+        | File content is missing or invalid base64 | `files[n].contentBase64`, `originalReport.contentBase64` |
+        | File bytes do not match the extension's format or cannot be read | `files[n]`, `originalReport` |
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
           examples:
+            missingRegistration:
+              summary: Missing vehicle registration
+              value:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                title: The vehicle registration is required.
+                status: 400
+                field: vehicle.registration
             fieldTooLong:
-              summary: A field is over its limit
+              summary: Field exceeds maximum length
               value:
                 type: https://tools.ietf.org/html/rfc9110#section-15.5.1
                 title: The value cannot exceed 100 characters. (Parameter 'claimNumber')
@@ -903,7 +895,7 @@ components:
                 status: 400
                 field: originalReportVerdict
             unreadableFile:
-              summary: File does not match its extension
+              summary: File content does not match extension
               value:
                 type: https://tools.ietf.org/html/rfc9110#section-15.5.1
                 title: The file content does not match its file type.
@@ -911,10 +903,8 @@ components:
                 field: files[0]
     Unauthorized:
       description: |
-        The credential is missing, malformed, unknown, has the wrong secret, is
-        revoked, or its Principal is inactive. Each refusal is recorded as a
-        security event that names the key id when one was well-formed, and never
-        the secret.
+        The `Authorization` header is missing, malformed, unknown, uses the wrong
+        secret, is revoked, or belongs to an inactive account.
       headers:
         WWW-Authenticate:
           $ref: '#/components/headers/WwwAuthenticate'
@@ -928,9 +918,9 @@ components:
             status: 401
     Forbidden:
       description: |
-        Authenticated, but the credential is **paused**. Submissions are
-        refused, before the body is read, until it is resumed. Reads still
-        work. Recorded as a security event.
+        Authenticated, but the credential is currently **paused**. New
+        submissions (`POST`) are refused before reading the request body until
+        the credential is resumed; result reads (`GET`) remain available.
       content:
         application/problem+json:
           schema:
@@ -939,13 +929,43 @@ components:
             type: https://tools.ietf.org/html/rfc9110#section-15.5.4
             title: The principal credential is paused; submissions are refused until it is resumed.
             status: 403
-    ApiOff:
-      description: |
-        The Principal API is not enabled on this host. The response has no body.
+    NotFound:
+      description: The requested path or resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.5
+            title: Not Found
+            status: 404
+    MethodNotAllowed:
+      description: The HTTP method is not supported on this path; see the `Allow` header.
+      headers:
+        Allow:
+          $ref: '#/components/headers/Allow'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.6
+            title: Method Not Allowed
+            status: 405
+    RequestTimeout:
+      description: The request body was not received completely within the server's read timeout.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.9
+            title: Request Timeout
+            status: 408
     Conflict:
       description: |
-        The `Idempotency-Key` was already used with a different body. Nothing
-        new was retained.
+        The `Idempotency-Key` was already used with a different request body.
+        Nothing new was stored.
       content:
         application/problem+json:
           schema:
@@ -956,9 +976,11 @@ components:
             status: 409
     PayloadTooLarge:
       description: |
-        A limit was exceeded: the request body over 42 MiB, more than 20 files,
-        a file over 10 MiB decoded, or the files together over 30 MiB decoded.
-        The body may be empty when the web server raises it.
+        An envelope limit was exceeded: request body over 42 MiB, more than 20
+        files (including `originalReport`), a single file over 10 MiB decoded, or
+        all files over 30 MiB decoded. When raised by the web server before
+        reading a >42 MiB request body, the response body may be empty and the
+        connection closed early.
       content:
         application/problem+json:
           schema:
@@ -968,7 +990,7 @@ components:
             title: The submission exceeds the envelope limit.
             status: 413
     UnsupportedMediaType:
-      description: The request `Content-Type` is not JSON.
+      description: The request `Content-Type` header is not `application/json`.
       content:
         application/problem+json:
           schema:
@@ -979,21 +1001,37 @@ components:
             status: 415
     TooManyRequests:
       description: |
-        More than 60 requests in a minute from this calling address, counted
-        across both endpoints. The window is fixed and nothing is queued. The
-        response has no body.
+        More than 60 requests in one minute from this calling egress IP address
+        (counted across both `POST` and `GET`). Fixed window; excess requests are
+        not queued.
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Too Many Requests
+            status: 429
     InternalError:
       description: |
-        An unexpected fault. Whether the submission was retained is unknown:
-        retry with the same `Idempotency-Key`, which returns the original
-        receipt if it was.
+        Unexpected server error. For a submission (`POST`), whether the payload
+        was stored is unknown: retry the exact same bytes with the same
+        `Idempotency-Key`, which returns the original receipt if it was stored.
+        For a result read (`GET`), repeat the request.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.6.1
+            title: An error occurred while processing your request.
+            status: 500
     RetentionFailed:
       description: |
-        The submission could not be retained. Nothing is lost by retrying: send
-        the same request with the same `Idempotency-Key`.
+        Temporary storage fault prevented the submission from being saved. Retry
+        the exact same request with the same `Idempotency-Key`.
       content:
         application/problem+json:
           schema:

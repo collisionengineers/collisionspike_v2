@@ -1,5 +1,3 @@
-using Pegasus.Core.Address;
-using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Reports;
@@ -78,144 +76,6 @@ public sealed class OrganizationAdministrationTests
     }
 
     [Fact]
-    public void NormalizeDefaultInspectionLocationClearsAddressFieldsForImageBasedAssessment()
-    {
-        var request = new UpdatePrincipalDefaultInspectionLocationRequest(
-            Administrator,
-            Guid.NewGuid(),
-            3,
-            "  op-key  ",
-            InspectionAddressEvidenceKind.ImageBasedAssessment,
-            Label: "Should be cleared",
-            Address: "Should be cleared",
-            Postcode: "Should be cleared",
-            SourceKind: "directory",
-            SourceRecordId: Guid.NewGuid(),
-            SourceVersion: 5,
-            ExpectedContactVersion: 3);
-
-        var normalized = OrganizationAdministrationPolicy.Normalize(request);
-
-        Assert.Equal("op-key", normalized.OperationKey);
-        Assert.Null(normalized.Label);
-        Assert.Null(normalized.Address);
-        Assert.Null(normalized.Postcode);
-        Assert.Null(normalized.SourceKind);
-        Assert.Null(normalized.SourceRecordId);
-        Assert.Null(normalized.SourceVersion);
-    }
-
-    [Fact]
-    public void NormalizeDefaultInspectionLocationTrimsAPhysicalAddressAndPostcode()
-    {
-        var request = new UpdatePrincipalDefaultInspectionLocationRequest(
-            Administrator,
-            Guid.NewGuid(),
-            0,
-            "op-key",
-            InspectionAddressEvidenceKind.PhysicalAddress,
-            Label: "Yard",
-            Address: "  1 Test Street  ",
-            Postcode: "  TE1 1ST  ",
-            SourceKind: "manual",
-            SourceRecordId: null,
-            SourceVersion: null,
-            ExpectedContactVersion: 0);
-
-        var normalized = OrganizationAdministrationPolicy.Normalize(request);
-
-        Assert.Equal("1 Test Street", normalized.Address);
-        Assert.Equal("TE1 1ST", normalized.Postcode);
-    }
-
-    [Fact]
-    public void NormalizeDefaultInspectionLocationRequiresAnAddressForAPhysicalChoice()
-    {
-        var request = new UpdatePrincipalDefaultInspectionLocationRequest(
-            Administrator,
-            Guid.NewGuid(),
-            0,
-            "op-key",
-            InspectionAddressEvidenceKind.PhysicalAddress,
-            Label: null,
-            Address: "   ",
-            Postcode: null,
-            SourceKind: null,
-            SourceRecordId: null,
-            SourceVersion: null,
-            ExpectedContactVersion: 0);
-
-        Assert.Throws<ArgumentException>(() => OrganizationAdministrationPolicy.Normalize(request));
-    }
-
-    [Fact]
-    public void NormalizeDefaultInspectionLocationRejectsAnUndefinedKind()
-    {
-        var request = new UpdatePrincipalDefaultInspectionLocationRequest(
-            Administrator,
-            Guid.NewGuid(),
-            0,
-            "op-key",
-            (InspectionAddressEvidenceKind)99,
-            null, null, null, null, null, null,
-            0);
-
-        Assert.Throws<ArgumentOutOfRangeException>(() => OrganizationAdministrationPolicy.Normalize(request));
-    }
-
-    [Fact]
-    public async Task UpdatePrincipalDefaultInspectionLocationDeniesNonAdministratorBeforePersistence()
-    {
-        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]);
-        var store = new RecordingStore();
-        var command = new UpdatePrincipalDefaultInspectionLocation(store);
-
-        await Assert.ThrowsAsync<StaffAuthorizationException>(() =>
-            command.ExecuteAsync(
-                new(
-                    actor,
-                    Guid.NewGuid(),
-                    0,
-                    "op-key",
-                    InspectionAddressEvidenceKind.ImageBasedAssessment,
-                    null, null, null, null, null, null,
-                    0),
-                default));
-
-        Assert.Empty(store.DefaultInspectionLocationUpdates);
-    }
-
-    [Fact]
-    public async Task UpdatePrincipalDefaultInspectionLocationNormalizesInputBeforeCallingPersistencePort()
-    {
-        var store = new RecordingStore();
-        var command = new UpdatePrincipalDefaultInspectionLocation(store);
-        var principalId = Guid.NewGuid();
-
-        await command.ExecuteAsync(
-            new(
-                Administrator,
-                principalId,
-                2,
-                "  op-key  ",
-                InspectionAddressEvidenceKind.PhysicalAddress,
-                "Yard",
-                "  1 Test Street  ",
-                "  TE1 1ST  ",
-                "manual",
-                null,
-                null,
-                2),
-            default);
-
-        var request = Assert.Single(store.DefaultInspectionLocationUpdates);
-        Assert.Equal(principalId, request.PrincipalId);
-        Assert.Equal("op-key", request.OperationKey);
-        Assert.Equal("1 Test Street", request.Address);
-        Assert.Equal("TE1 1ST", request.Postcode);
-    }
-
-    [Fact]
     public void ReplacementPolicyLinksSuccessorWithoutMutatingOriginalIdentity()
     {
         var predecessor = new Principal(
@@ -253,22 +113,6 @@ public sealed class OrganizationAdministrationTests
     }
 
     [Fact]
-    public void ASuccessorInheritsItsPredecessorsSalvageMatrix()
-    {
-        var predecessor = Principal(version: 3) with { SalvageMatrix = Matrix(2m) };
-
-        var replacement = OrganizationAdministrationPolicy.PlanPrincipalReplacement(
-            predecessor,
-            3,
-            Guid.NewGuid(),
-            "NEXT",
-            codeAlreadyExists: false);
-
-        Assert.Equal(Matrix(2m), replacement.Successor.SalvageMatrix);
-        Assert.Equal(Matrix(2m), replacement.Predecessor.SalvageMatrix);
-    }
-
-    [Fact]
     public void ASuccessorInheritsItsPredecessorsDefaultFee()
     {
         var predecessor = Principal(version: 3) with { DefaultFee = 210.00m };
@@ -283,7 +127,29 @@ public sealed class OrganizationAdministrationTests
         Assert.Equal(210.00m, replacement.Successor.DefaultFee);
     }
 
-    /// <summary>R1006: a successor code prints the fee note VAT number its predecessor did.</summary>
+    /// <summary>A successor code starts on the predecessor's Send from and Report images.</summary>
+    [Fact]
+    public void ASuccessorInheritsItsPredecessorsSendFromAndReportImages()
+    {
+        var predecessor = Principal(version: 3) with
+        {
+            SendFromMailbox = "engineers@collisionengineers.co.uk",
+            ReportImages = false
+        };
+
+        var replacement = OrganizationAdministrationPolicy.PlanPrincipalReplacement(
+            predecessor,
+            3,
+            Guid.NewGuid(),
+            "NEXT",
+            codeAlreadyExists: false);
+
+        Assert.Equal("engineers@collisionengineers.co.uk", replacement.Successor.SendFromMailbox);
+        Assert.False(replacement.Successor.ReportImages);
+        Assert.False(replacement.Predecessor.ReportImages);
+    }
+
+    /// <summary>A successor code prints the fee note VAT number its predecessor did.</summary>
     [Fact]
     public void ASuccessorInheritsItsPredecessorsFeeNoteVatNumber()
     {
@@ -303,7 +169,7 @@ public sealed class OrganizationAdministrationTests
     /// <summary>
     /// The fee note VAT number is saved with the report settings, kept as
     /// typed, and moves the version only when it changes. An empty box and
-    /// the standard number are both the standard number (R1006, R1007).
+    /// the standard number are both the standard number.
     /// </summary>
     [Fact]
     public void TheFeeNoteVatNumberChangesWithTheReportSettings()
@@ -314,7 +180,7 @@ public sealed class OrganizationAdministrationTests
         var updated = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             current,
             expectedVersion: 3,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: null,
             feeNoteVatNumber: "  GB 123 4567 89 ");
 
@@ -324,14 +190,14 @@ public sealed class OrganizationAdministrationTests
         Assert.Equal(4, OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             updated,
             expectedVersion: 4,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: null,
             feeNoteVatNumber: "GB 123 4567 89").Version);
 
         var cleared = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             updated,
             expectedVersion: 4,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: null,
             feeNoteVatNumber: "   ");
         Assert.Null(cleared.FeeNoteVatNumber);
@@ -340,14 +206,14 @@ public sealed class OrganizationAdministrationTests
         var standard = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             current,
             expectedVersion: 3,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: null,
             feeNoteVatNumber: AssessmentReportContract.VatNumber);
         Assert.Null(standard.FeeNoteVatNumber);
         Assert.Equal(3, standard.Version);
     }
 
-    /// <summary>R1007: at most 20 characters, so the fee note's footer stays one line.</summary>
+    /// <summary>At most 20 characters, so the fee note's footer stays one line.</summary>
     [Fact]
     public void AFeeNoteVatNumberOverTwentyCharactersIsRefused()
     {
@@ -359,13 +225,13 @@ public sealed class OrganizationAdministrationTests
             OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
                 Principal(version: 3),
                 expectedVersion: 3,
-                defaultFee: PrincipalDefaultFeePolicy.Standard,
+                reportImages: true,
                 reportNames: null,
                 feeNoteVatNumber: longest + "7"));
     }
 
     /// <summary>
-    /// R1138, R1147: a successor code keeps the Audit workflow its
+    /// A successor code keeps the Audit workflow its
     /// predecessor's Audits took, and its own invoice with what it prints.
     /// </summary>
     [Fact]
@@ -395,7 +261,7 @@ public sealed class OrganizationAdministrationTests
     /// <summary>
     /// The Audit workflow and the Principal's own invoice, with its VAT number
     /// and payment terms, are saved with the report settings and move the
-    /// version only when one of them changes (R1138, R1147, R1148).
+    /// version only when one of them changes.
     /// </summary>
     [Fact]
     public void TheAuditWorkflowAndTheInvoiceChangeWithTheReportSettings()
@@ -407,7 +273,7 @@ public sealed class OrganizationAdministrationTests
         var updated = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             current,
             expectedVersion: 3,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: null,
             auditWorkflow: AuditWorkflowKind.GarageAuthorisationAndInvoice,
             principalInvoice: PrincipalInvoiceKind.UlaInvoice,
@@ -423,7 +289,7 @@ public sealed class OrganizationAdministrationTests
         var unchanged = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             updated,
             expectedVersion: 4,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: null,
             auditWorkflow: AuditWorkflowKind.GarageAuthorisationAndInvoice,
             principalInvoice: PrincipalInvoiceKind.UlaInvoice,
@@ -434,7 +300,7 @@ public sealed class OrganizationAdministrationTests
         var cleared = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             updated,
             expectedVersion: 4,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: null,
             auditWorkflow: AuditWorkflowKind.GarageAuthorisationAndInvoice,
             principalInvoice: PrincipalInvoiceKind.UlaInvoice,
@@ -445,7 +311,7 @@ public sealed class OrganizationAdministrationTests
         Assert.Equal(5, cleared.Version);
     }
 
-    /// <summary>R1148: the Invoice VAT number has at most 20 characters and the payment terms 100.</summary>
+    /// <summary>The Invoice VAT number has at most 20 characters and the payment terms 100.</summary>
     [Fact]
     public void AnInvoiceVatNumberOrPaymentTermsOverTheirLengthIsRefused()
     {
@@ -453,52 +319,54 @@ public sealed class OrganizationAdministrationTests
             OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
                 Principal(version: 3),
                 expectedVersion: 3,
-                defaultFee: PrincipalDefaultFeePolicy.Standard,
+                reportImages: true,
                 reportNames: null,
                 invoiceVatNumber: new string('7', PrincipalInvoicePolicy.MaximumVatNumberLength + 1)));
         Assert.Throws<ArgumentException>(() =>
             OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
                 Principal(version: 3),
                 expectedVersion: 3,
-                defaultFee: PrincipalDefaultFeePolicy.Standard,
+                reportImages: true,
                 reportNames: null,
                 invoicePaymentTerms: new string('t', PrincipalInvoicePolicy.MaximumPaymentTermsLength + 1)));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
                 Principal(version: 3),
                 expectedVersion: 3,
-                defaultFee: PrincipalDefaultFeePolicy.Standard,
+                reportImages: true,
                 reportNames: null,
                 auditWorkflow: (AuditWorkflowKind)99));
     }
 
     /// <summary>
-    /// The default fee is saved with the report settings and moves the
-    /// version only when it changes.
+    /// Report images is saved with the report settings and moves the version
+    /// only when it changes; the default fee is the contact's Save's.
     /// </summary>
     [Fact]
-    public void TheDefaultFeeChangesWithTheReportSettings()
+    public void ReportImagesChangesWithTheReportSettings()
     {
         var current = Principal(version: 3);
+        Assert.True(current.ReportImages);
 
         var updated = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             current,
             expectedVersion: 3,
-            defaultFee: 200.00m,
+            reportImages: false,
             reportNames: null);
 
-        Assert.Equal(200.00m, updated.DefaultFee);
+        Assert.False(updated.ReportImages);
+        Assert.Equal(current.DefaultFee, updated.DefaultFee);
         Assert.Equal(4, updated.Version);
         Assert.Equal(4, OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             updated,
             expectedVersion: 4,
-            defaultFee: 200m,
+            reportImages: false,
             reportNames: null).Version);
     }
 
     /// <summary>
     /// The report names are saved with the report settings, normalized, and
-    /// move the version only when they change (R740).
+    /// move the version only when they change.
     /// </summary>
     [Fact]
     public void TheReportNamesChangeWithTheReportSettings()
@@ -508,7 +376,7 @@ public sealed class OrganizationAdministrationTests
         var updated = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             current,
             expectedVersion: 3,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: new(null, null, " {REG}_{CASE REF}_AUDIT ", ""));
 
         Assert.Equal(new Pegasus.Core.Reports.PrincipalReportNames(null, null, "{REG}_{CASE REF}_AUDIT", null), updated.ReportNames);
@@ -516,115 +384,26 @@ public sealed class OrganizationAdministrationTests
         Assert.Equal(4, OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             updated,
             expectedVersion: 4,
-            defaultFee: current.DefaultFee,
+            reportImages: true,
             reportNames: updated.ReportNames).Version);
         Assert.Throws<Pegasus.Core.Reports.ReportNamesException>(() =>
             OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
                 updated,
                 expectedVersion: 4,
-                defaultFee: current.DefaultFee,
+                reportImages: true,
                 reportNames: new("{ref}", null, null, null)));
     }
 
-    /// <summary>
-    /// The default fee is required: more than £0, in whole pence, the
-    /// agreed fee's own rule.
-    /// </summary>
-    [Theory]
-    [InlineData("0")]
-    [InlineData("-1")]
-    [InlineData("180.005")]
-    public void ADefaultFeeTheAgreedFeeWouldRefuseIsRefused(string fee)
+    [Fact]
+    public void TheReportSettingsRequestCarriesReportImagesThroughNormalize()
     {
-        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
         var request = new UpdatePrincipalReportSettingsRequest(
-            Guid.NewGuid(), 1, actor, "fee-op", null,
-            decimal.Parse(fee, System.Globalization.CultureInfo.InvariantCulture), 1);
+            Guid.NewGuid(), 1, Administrator, " settings-op ", null, false, 1);
 
-        Assert.ThrowsAny<ArgumentException>(() => OrganizationAdministrationPolicy.Normalize(request));
-        Assert.ThrowsAny<ArgumentException>(() =>
-            OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
-                Principal(version: 3),
-                expectedVersion: 3,
-                defaultFee: request.DefaultFee,
-                reportNames: null));
-    }
+        var normalized = OrganizationAdministrationPolicy.Normalize(request);
 
-    [Fact]
-    public void TheSalvageMatrixChangesInPlaceAndMovesTheVersionOnlyWhenChanged()
-    {
-        var current = Principal(version: 3);
-
-        var set = OrganizationAdministrationPolicy.PlanPrincipalSalvageMatrixUpdate(current, 3, Matrix(2m));
-        Assert.Equal(Matrix(2m), set.SalvageMatrix);
-        Assert.Equal(4, set.Version);
-        Assert.Equal(current.Code, set.Code);
-        Assert.Equal(current.ReportSending, set.ReportSending);
-
-        var unchanged = OrganizationAdministrationPolicy.PlanPrincipalSalvageMatrixUpdate(set, 4, Matrix(2m));
-        Assert.Equal(4, unchanged.Version);
-
-        var cleared = OrganizationAdministrationPolicy.PlanPrincipalSalvageMatrixUpdate(set, 4, null);
-        Assert.Null(cleared.SalvageMatrix);
-        Assert.Equal(5, cleared.Version);
-    }
-
-    [Fact]
-    public void TheSalvageMatrixRefusesAStaleVersionAndADisabledPrincipal()
-    {
-        Assert.Equal(
-            OrganizationAdministrationError.StaleVersion,
-            Assert.Throws<OrganizationAdministrationException>(() =>
-                OrganizationAdministrationPolicy.PlanPrincipalSalvageMatrixUpdate(
-                    Principal(version: 4), 3, Matrix(2m))).Error);
-        Assert.Equal(
-            OrganizationAdministrationError.PrincipalInactive,
-            Assert.Throws<OrganizationAdministrationException>(() =>
-                OrganizationAdministrationPolicy.PlanPrincipalSalvageMatrixUpdate(
-                    Principal(version: 3) with { IsActive = false }, 3, Matrix(2m))).Error);
-    }
-
-    [Fact]
-    public async Task UpdatePrincipalSalvageMatrixNormalizesBeforeCallingPersistence()
-    {
-        var store = new RecordingStore();
-        var command = new UpdatePrincipalSalvageMatrix(store);
-        var unsorted = new SalvageMatrix(
-        [
-            new("N", 1000.01m, 2500m, 4m),
-            new("N", 0.01m, 1000m, 0m)
-        ]);
-
-        await command.ExecuteAsync(
-            new(Guid.NewGuid(), 2, Administrator, " salvage-op ", unsorted, 5),
-            default);
-
-        var request = Assert.Single(store.SalvageMatrixUpdates);
-        Assert.Equal("salvage-op", request.OperationKey);
-        Assert.Equal(0.01m, request.SalvageMatrix!.Bands[0].From);
-        Assert.Equal(1000.01m, request.SalvageMatrix.Bands[1].From);
-        Assert.Equal(5, request.ExpectedContactVersion);
-    }
-
-    [Fact]
-    public async Task UpdatePrincipalSalvageMatrixRefusesBeforePersistence()
-    {
-        var store = new RecordingStore();
-        var command = new UpdatePrincipalSalvageMatrix(store);
-        var overlapping = new SalvageMatrix(
-        [
-            new("S", 0.01m, 1000m, 0m),
-            new("S", 1000m, 2500m, 2m)
-        ]);
-
-        await Assert.ThrowsAsync<StaffAuthorizationException>(() => command.ExecuteAsync(
-            new(Guid.NewGuid(), 0, ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]), "denied", Matrix(2m), 0),
-            default));
-        await Assert.ThrowsAsync<SalvageMatrixException>(() => command.ExecuteAsync(
-            new(Guid.NewGuid(), 0, Administrator, "overlap", overlapping, 0),
-            default));
-
-        Assert.Empty(store.SalvageMatrixUpdates);
+        Assert.False(normalized.ReportImages);
+        Assert.Equal("settings-op", normalized.OperationKey);
     }
 
     [Fact]
@@ -670,9 +449,11 @@ public sealed class OrganizationAdministrationTests
         var updated = OrganizationAdministrationPolicy.PlanPrincipalReportSendingUpdate(
             Principal(version: 3),
             3,
-            PrincipalReportSendingRules.Default with { Cc = [" one@example.com ", "", "ONE@example.com"] });
+            new PrincipalReportSendingRules(
+                [new(ReportSendingActionKind.Cc, [" one@example.com ", "", "ONE@example.com"])],
+                []));
 
-        Assert.Equal("one@example.com", Assert.Single(updated.ReportSending.Cc));
+        Assert.Equal("one@example.com", Assert.Single(Assert.Single(updated.ReportSending.EveryCase).Addresses!));
     }
 
     [Fact]
@@ -712,7 +493,7 @@ public sealed class OrganizationAdministrationTests
 
         var request = Assert.Single(store.ReportSendingUpdates);
         Assert.Equal("sending-op", request.OperationKey);
-        Assert.Equal("one@example.com", Assert.Single(request.Rules.SendTo));
+        Assert.Equal("one@example.com", Assert.Single(Assert.Single(request.Rules.EveryCase).Addresses!));
         Assert.Equal(5, request.ExpectedContactVersion);
     }
 
@@ -744,10 +525,10 @@ public sealed class OrganizationAdministrationTests
         var updated = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             current,
             expectedVersion: 3,
-            defaultFee: 215.00m,
+            reportImages: false,
             reportNames: null);
 
-        Assert.Equal(215.00m, updated.DefaultFee);
+        Assert.False(updated.ReportImages);
         Assert.Equal(4, updated.Version);
         Assert.Equal(current.Id, updated.Id);
         Assert.Equal(current.Code, updated.Code);
@@ -767,14 +548,14 @@ public sealed class OrganizationAdministrationTests
         var updated = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             current,
             expectedVersion: 3,
-            defaultFee: PrincipalDefaultFeePolicy.Standard,
+            reportImages: true,
             reportNames: null);
 
         Assert.Equal(3, updated.Version);
     }
 
     /// <summary>
-    /// R539: a code outside the principal code rule is refused against the
+    /// A code outside the principal code rule is refused against the
     /// field the caller names, so the page can say which rule it failed.
     /// </summary>
     [Fact]
@@ -798,7 +579,7 @@ public sealed class OrganizationAdministrationTests
         var updated = OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
             current,
             expectedVersion: 3,
-            defaultFee: 215.00m,
+            reportImages: false,
             reportNames: null);
 
         Assert.Equal("Always copy the fleet manager.", updated.NotesOnEveryCase);
@@ -812,7 +593,7 @@ public sealed class OrganizationAdministrationTests
             OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
                 Principal(version: 4),
                 expectedVersion: 3,
-                defaultFee: PrincipalDefaultFeePolicy.Standard,
+                reportImages: true,
                 reportNames: null));
 
         Assert.Equal(OrganizationAdministrationError.StaleVersion, error.Error);
@@ -829,17 +610,14 @@ public sealed class OrganizationAdministrationTests
             OrganizationAdministrationPolicy.PlanPrincipalReportSettingsUpdate(
                 Principal(version: 3) with { IsActive = false },
                 expectedVersion: 3,
-                defaultFee: PrincipalDefaultFeePolicy.Standard,
+                reportImages: true,
                 reportNames: null));
 
         Assert.Equal(OrganizationAdministrationError.PrincipalInactive, error.Error);
     }
 
     private static PrincipalReportSendingRules SendingRules(string sendTo) =>
-        PrincipalReportSendingRules.Default with { SendTo = [sendTo] };
-
-    private static SalvageMatrix Matrix(decimal percentage) =>
-        SalvageMatrix.Normalize([new("S", 0.01m, 9999999.99m, percentage)])!;
+        new([new(ReportSendingActionKind.SendTo, [sendTo])], []);
 
     private static Principal Principal(long version) => new(
         Guid.NewGuid(),
@@ -874,7 +652,7 @@ public sealed class OrganizationAdministrationTests
                 request.ExpectedVersion + 1,
                 CaseInspectionMode.PhysicalAddress,
                 PrincipalReportSendingRules.Default,
-                DefaultFee: request.DefaultFee));
+                ReportImages: request.ReportImages));
         }
 
         public List<UpdatePrincipalReportSendingRequest> ReportSendingUpdates { get; } = [];
@@ -895,55 +673,6 @@ public sealed class OrganizationAdministrationTests
                 request.ExpectedVersion + 1,
                 CaseInspectionMode.PhysicalAddress,
                 request.Rules));
-        }
-
-        public List<UpdatePrincipalSalvageMatrixRequest> SalvageMatrixUpdates { get; } = [];
-
-        public Task<Principal> UpdatePrincipalSalvageMatrixAsync(
-            UpdatePrincipalSalvageMatrixRequest request,
-            CancellationToken cancellationToken)
-        {
-            SalvageMatrixUpdates.Add(request);
-            return Task.FromResult(new Principal(
-                request.PrincipalId,
-                Guid.NewGuid(),
-                "QDOS",
-                Guid.NewGuid(),
-                null,
-                null,
-                true,
-                request.ExpectedVersion + 1,
-                CaseInspectionMode.PhysicalAddress,
-                PrincipalReportSendingRules.Default,
-                SalvageMatrix: request.SalvageMatrix));
-        }
-
-        public List<UpdatePrincipalDefaultInspectionLocationRequest> DefaultInspectionLocationUpdates
-        { get; } = [];
-
-        public Task<PrincipalAdministrationSummary> UpdatePrincipalDefaultInspectionLocationAsync(
-            UpdatePrincipalDefaultInspectionLocationRequest request,
-            CancellationToken cancellationToken)
-        {
-            DefaultInspectionLocationUpdates.Add(request);
-            return Task.FromResult(new PrincipalAdministrationSummary(
-                request.PrincipalId,
-                Guid.NewGuid(),
-                "QDOS",
-                Guid.NewGuid(),
-                null,
-                null,
-                true,
-                request.ExpectedVersion + 1,
-                0,
-                CaseInspectionMode.PhysicalAddress,
-                PrincipalReportSendingRules.Default,
-                request.Label,
-                request.Address,
-                request.Postcode,
-                request.SourceKind,
-                request.SourceRecordId,
-                request.SourceVersion));
         }
 
         public Task<Principal> ReplacePrincipalAsync(

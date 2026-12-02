@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace Pegasus.Infrastructure.Cazana;
 
 /// <summary>
-/// Cazana Companion's own API as the Companion portal calls it (ADR-0079):
+/// Cazana Companion's own API as the Companion portal calls it:
 /// the guest sign-in that exchanges the account for a branch JWT, the one
 /// metered lookup, and the unmetered reads and PDF service the Companion
 /// Report is built from. The account, onboarding token and JWT travel only in

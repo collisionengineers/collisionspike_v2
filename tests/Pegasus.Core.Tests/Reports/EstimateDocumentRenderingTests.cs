@@ -56,7 +56,7 @@ public sealed class EstimateDocumentRenderingTests
     }
 
     /// <summary>
-    /// The EVA example's figures (R751): with no discounts each category
+    /// The EVA example's figures: with no discounts each category
     /// prints as the totals do, labour as its panel and paint parts each
     /// rounded, and every discount is nought.
     /// </summary>
@@ -85,7 +85,7 @@ public sealed class EstimateDocumentRenderingTests
     /// <summary>
     /// Each discount box is what the category's discounts took off it, the
     /// overall discount's share included, so the categories less the Total
-    /// Disc are the printed Net to the penny (R751).
+    /// Disc are the printed Net to the penny.
     /// </summary>
     [Fact]
     public void TheBreakdownsDiscountsReconcileToThePrintedNet()

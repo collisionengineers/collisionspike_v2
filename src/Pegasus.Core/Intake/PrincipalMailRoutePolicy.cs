@@ -16,24 +16,24 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
 
     /// <summary>
     /// The approved mailbox staff forward Principal mail into from desk@,
-    /// info@ and engineers@ (R586); a staff forward it holds is answered as
-    /// though the original had arrived directly (R651, R652).
+    /// info@ and engineers@; a staff forward it holds is answered as
+    /// though the original had arrived directly.
     /// </summary>
     public const string StaffForwardMailboxAddress = "instructions@" + StaffTransportDomain;
 
     /// <summary>
-    /// The hosted test instance's own mailbox (R693), never approved on
+    /// The hosted test instance's own mailbox, never approved on
     /// production. Staff forward into it as they do into instructions@, and
     /// the Delete case correspondence tidy treats a forward it holds the same
-    /// way (operator, 11 November 2026; R956). It is answered as itself:
-    /// R651 names instructions@ alone.
+    /// way. It is answered as itself:
+    /// the ruling names instructions@ alone.
     /// </summary>
     public const string TestInstanceMailboxAddress = "pegasustest@" + StaffTransportDomain;
 
     /// <summary>
     /// Whether the mailbox at <paramref name="address"/> is one staff forward
     /// received mail into, so that the original of a forward it holds goes
-    /// with the forward when a Case's correspondence is tidied (R917, R956).
+    /// with the forward when a Case's correspondence is tidied.
     /// </summary>
     public static bool HoldsStaffForwards(string? address) =>
         string.Equals(address?.Trim(), StaffForwardMailboxAddress, StringComparison.OrdinalIgnoreCase)
@@ -126,7 +126,7 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
     /// already holds — the transport sender and the forwarded header inside
     /// the retained body. The rule lives here, beside the one it mirrors,
     /// so the two cannot drift; the route decision stays authoritative and
-    /// supersedes this the moment it exists (MAIL-009).
+    /// supersedes this the moment it exists.
     ///
     /// Fails closed. Anything that is not unambiguously a staff forward
     /// carrying a single external original sender yields null, so the
@@ -351,7 +351,7 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
                 effectiveSender);
         }
 
-        // ADR-0008 decision 9: a sender that is both a direct identity and an
+        // A sender that is both a direct identity and an
         // intermediary is ambiguous and fails closed (operator, 16 October 2026).
         if (matchesDirectIdentity && matchesIntermediary)
         {
@@ -380,8 +380,8 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
     /// <summary>
     /// The original sender of a staff forward. A forwarded-message header in
     /// the forward's body names it; an e-mail the forwarded message carried
-    /// as an attachment is then just an attachment, not a second original
-    /// (operator, 6 November 2026, R718). Without such a header, the e-mail
+    /// as an attachment is then just an attachment, not a second original.
+    /// Without such a header, the e-mail
     /// staff attached is the original.
     /// </summary>
     private static MailRouteIdentity[] OriginalIdentities(

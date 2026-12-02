@@ -74,7 +74,7 @@ function Get-PegasusMigrationClass {
         .DESCRIPTION
         Returns Class, one of Additive, NonAdditive or Undetermined, and
         Operations, the operations that made it other than additive in the
-        order Up first runs them (engineering#migrations, R605, R761; #1845).
+        order Up first runs them (engineering#migrations; #1845).
         Only Up is read: a Down routinely drops what its Up added, and a
         forward-only Down throws. Comments and string literals are blanked
         first, so SQL text and a commented-out call are never read as an
@@ -88,12 +88,12 @@ function Get-PegasusMigrationClass {
 
     # Adds a table, column, index, key, constraint, sequence, schema or rows.
     # DropIndex is here too: a DropIndex and CreateIndex pair that swaps an
-    # index for its filtered form is additive (R432).
+    # index for its filtered form is additive.
     $additive = @(
         'AddCheckConstraint', 'AddColumn', 'AddForeignKey', 'AddPrimaryKey', 'AddUniqueConstraint',
         'CreateIndex', 'CreateSequence', 'CreateTable', 'DropIndex', 'EnsureSchema', 'InsertData')
     # Drops, renames or may narrow: an AlterColumn's name cannot tell a
-    # narrowing from a widening (R761).
+    # narrowing from a widening.
     $nonAdditive = @(
         'AlterColumn', 'DropCheckConstraint', 'DropColumn', 'DropForeignKey', 'DropPrimaryKey',
         'DropSchema', 'DropSequence', 'DropTable', 'DropUniqueConstraint',
@@ -166,7 +166,7 @@ function Test-PegasusArtifactManifest {
         Checks the schema-3 manifest identity, that exactly the Web ZIP, Worker
         ZIP, classifier ZIP and this workstation's migration bundle are present
         with matching size and SHA-256, that each ZIP has its required root
-        entries, and that a Linux migration bundle is executable. Never shells out (ADR-0049: no
+        entries, and that a Linux migration bundle is executable. Never shells out (no
         image tooling is part of the release).
     #>
     param([Parameter(Mandatory)][string] $Path)
@@ -265,7 +265,7 @@ function Test-PegasusArtifactManifest {
     }
 
     Assert-ZipRoot -ArchivePath (Join-Path $manifestDirectory 'worker.zip') -RequiredRoot '.azurefunctions/'
-    # ADR-0049: web.zip is a framework-dependent ReadyToRun publish that App Service runs
+    # Web.zip is a framework-dependent ReadyToRun publish that App Service runs
     # from package on the platform DOTNETCORE|10.0 stack; the entry assembly and
     # its runtimeconfig must sit at the zip root.
     Assert-ZipRootFile -ArchivePath (Join-Path $manifestDirectory 'web.zip') -RequiredFile 'Pegasus.Web.dll'
@@ -335,28 +335,60 @@ function Get-PegasusProvisionRequiredKeys {
         'AZURE_KEY_VAULT_NAME',
         'GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI',
         'GITHUB_PROBLEM_REPORT_REPOSITORY',
-        'GLASS_VALUATION_USERNAME_SECRET_URI',
-        'GLASS_VALUATION_PASSWORD_SECRET_URI',
         'GLASS_AUTOMATION_USERNAME_SECRET_URI',
         'GLASS_AUTOMATION_PASSWORD_SECRET_URI',
-        'CAZANA_COMPANION_EMAIL_SECRET_URI',
-        'CAZANA_COMPANION_PASSWORD_SECRET_URI',
-        'BREGO_VALUATION_EMAIL_SECRET_URI',
-        'BREGO_VALUATION_PASSWORD_SECRET_URI',
         'EXPERIAN_BASE_URI',
         'EXPERIAN_TOKEN_URI',
-        'EXPERIAN_HISTORY_CLIENT_ID_SECRET_URI',
-        'EXPERIAN_HISTORY_CLIENT_SECRET_SECRET_URI',
-        'EXPERIAN_HISTORY_USERNAME_SECRET_URI',
-        'EXPERIAN_HISTORY_PASSWORD_SECRET_URI',
-        'EXPERIAN_CAP_CLIENT_ID_SECRET_URI',
-        'EXPERIAN_CAP_CLIENT_SECRET_SECRET_URI',
-        'EXPERIAN_CAP_USERNAME_SECRET_URI',
-        'EXPERIAN_CAP_PASSWORD_SECRET_URI',
         'ANTHROPIC_API_KEY_SECRET_URI',
         'AUTOMATION_MCP_SIGNING_CERTIFICATE_SECRET_URIS',
         'AUTOMATION_MCP_ENCRYPTION_CERTIFICATE_SECRET_URIS'
     )
+}
+
+function Get-PegasusWebRequiredKeys {
+    <#
+        .SYNOPSIS
+        The configuration keys the Web host refuses to start without under the
+        Production runtime profile, read from the text of
+        src/Pegasus.Web/Program.cs.
+
+        .DESCRIPTION
+        Program.cs is the one owner of the list: the loop whose body throws
+        "<key> is required for the Production runtime profile.". The release
+        route reads it at the live SHA to learn which settings the serving
+        package cannot start without (#2165). An empty result means the
+        loop was not found; the caller refuses instead of assuming none.
+    #>
+    param([Parameter(Mandatory)][AllowEmptyString()][string] $ProgramText)
+    $loop = [regex]::Match($ProgramText,
+        'foreach\s*\(\s*var\s+key\s+in\s+new\[\]\s*\{(?<keys>[^{}]*)\}\s*\)[\s\S]{0,300}?is required for the Production runtime profile')
+    if (-not $loop.Success) { return @() }
+    $keys = [regex]::Replace($loop.Groups['keys'].Value, '(?m)//.*$', '')
+    return @([regex]::Matches($keys, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+}
+
+function Get-PegasusWebAppSettings {
+    <#
+        .SYNOPSIS
+        The Web App's app settings as infra/modules/platform.bicep declares
+        them: setting name to the value expression as written.
+
+        .DESCRIPTION
+        Read from the webApp resource alone, so a name the Worker also carries
+        is the Web App's entry. A configuration key A:B is the setting A__B.
+        An empty result means the resource or its settings were not found.
+    #>
+    param([Parameter(Mandatory)][AllowEmptyString()][string] $TemplateText)
+    $settings = [ordered]@{}
+    $start = [regex]::Match($TemplateText, '(?m)^resource webApp\b')
+    if (-not $start.Success) { return $settings }
+    $rest = $TemplateText.Substring($start.Index + $start.Length)
+    $next = [regex]::Match($rest, '(?m)^resource\s')
+    $resource = if ($next.Success) { $rest.Substring(0, $next.Index) } else { $rest }
+    foreach ($entry in [regex]::Matches($resource, "(?m)^[ \t]*\{[ \t]*name:[ \t]*'([^']+)'[ \t]*,?[ \t]*value:[ \t]*(.*\S)[ \t]*\}[ \t]*\r?$")) {
+        $settings[$entry.Groups[1].Value] = $entry.Groups[2].Value
+    }
+    return $settings
 }
 
 function Get-PegasusPathComparison {
@@ -1293,8 +1325,8 @@ function Get-PegasusDatabaseConnectionString {
 #
 # An operator-supplied, ignored KEY=VALUE file that opts a DevelopmentOffline
 # run into real vendor integrations (live DVLA/DVSA, Box custody, Glass's,
-# Graph mail with parity, OCR on production's Document Intelligence account)
-# and password sign-in. Its values reach only the Web and
+# Graph mail with parity, OCR on production's Document Intelligence account,
+# the live classifier's runs from its storage account) and password sign-in. Its values reach only the Web and
 # Worker process environments; the run manifest records the derived boolean
 # flags and never a value. The lifecycle owns the keys named in
 # Get-PegasusReservedLocalSettingKeys.
@@ -1302,7 +1334,7 @@ function Get-PegasusDatabaseConnectionString {
 $script:PegasusLocalSettingsFileName = 'local.settings.env'
 
 $script:PegasusLocalSettingsHostPrefixes = @{
-    Web = @('Features__', 'Box__', 'Glass__', 'Cazana__', 'Brego__', 'Experian__', 'Graph__', 'GitHub__', 'DevelopmentOffline__', 'AutomationMcp__', 'PhotoCapture__')
+    Web = @('Features__', 'Box__', 'Glass__', 'Experian__', 'Graph__', 'GitHub__', 'DevelopmentOffline__', 'AutomationMcp__', 'PhotoCapture__', 'ClassifierRuns__')
     Worker = @('Features__', 'Box__', 'Dvla__', 'Dvsa__', 'Graph__', 'DocumentIntelligence__')
 }
 
@@ -1314,6 +1346,7 @@ $script:PegasusLiveIntegrationFlagKeys = [ordered]@{
     experian = 'Features__LiveExperian'
     graphMail = 'Features__LiveGraphMail'
     ocr = 'Features__LiveOcr'
+    classifierRuns = 'Features__LiveClassifierRuns'
     passwordSignIn = 'Features__PasswordSignIn'
     automationMcp = 'Features__AutomationMcp'
     principalApi = 'Features__PrincipalApi'
@@ -1323,11 +1356,11 @@ $script:PegasusLiveIntegrationFlagKeys = [ordered]@{
 # The hosted test instance's host
 # ---------------------------------------------------------------------------
 #
-# ADR-0088 has one hosted test instance, on one operator-owned Linux/WSL
+# The hosted test instance is one instance, on one operator-owned Linux/WSL
 # machine, reached at one Tailscale origin. The origin names the machine: only
 # the Tailscale node that owns the name can serve it, so the lifecycle and the
 # production copy accept that origin alone and refuse to run the instance on
-# any other machine (R694). Moving the instance is an operator decision that
+# any other machine. Moving the instance is an operator decision that
 # changes this constant, the Tailscale name and the operations record together.
 
 $script:PegasusTestInstanceOrigin = 'https://cemattypc-1.tail432b53.ts.net/'
@@ -1404,21 +1437,102 @@ function Assert-PegasusTestInstanceHost {
     <#
         .SYNOPSIS
         Throws unless this machine is the hosted test instance's host: Linux,
-        with the Tailscale node that owns the instance's origin (R694). The
+        with the Tailscale node that owns the instance's origin. The
         caller names what it refused to do.
     #>
     param([Parameter(Mandatory)][string]$Operation)
 
     $origin = $script:PegasusTestInstanceOrigin
     if (-not (Get-PegasusPlatform).IsLinux) {
-        throw "$Operation runs only on the hosted test instance's Linux/WSL host, the Tailscale node that owns $origin (ADR-0088, R694). This machine is $((Get-PegasusPlatform).Kind)."
+        throw "$Operation runs only on the hosted test instance's Linux/WSL host, the Tailscale node that owns $origin. This machine is $((Get-PegasusPlatform).Kind)."
     }
     $nodeName = Get-PegasusTailscaleNodeName
     if ($null -eq $nodeName) {
-        throw "$Operation runs only on the hosted test instance's host, the Tailscale node that owns $origin (ADR-0088, R694). This machine's Tailscale node name could not be read (tailscale status --json)."
+        throw "$Operation runs only on the hosted test instance's host, the Tailscale node that owns $origin. This machine's Tailscale node name could not be read (tailscale status --json)."
     }
     if (-not (Test-PegasusTestInstanceHost -NodeName $nodeName)) {
-        throw "$Operation runs only on the hosted test instance's host, the Tailscale node that owns $origin (ADR-0088, R694). This machine is the Tailscale node $nodeName; stop here."
+        throw "$Operation runs only on the hosted test instance's host, the Tailscale node that owns $origin. This machine is the Tailscale node $nodeName; stop here."
+    }
+}
+
+function Test-PegasusOnTestInstanceHost {
+    <#
+        .SYNOPSIS
+        Whether this machine is the hosted test instance's host: Linux, with the
+        Tailscale node that owns the instance's origin. Never throws.
+    #>
+    return (Get-PegasusPlatform).IsLinux -and
+        (Test-PegasusTestInstanceHost -NodeName ([string](Get-PegasusTailscaleNodeName)))
+}
+
+# The test instance's classifier timer runs the ignored dist/ in the primary
+# checkout (classifier-local-run.md), so a move of the checkout leaves it on
+# whatever was last built (#2206). A build is identified by the Git tree of the
+# classifier's folder, written beside the output once the build succeeds.
+$script:PegasusClassifierRelativePath = 'src/pegasus-classifier-agent'
+
+function Get-PegasusClassifierRoot {
+    param([Parameter(Mandatory)][string]$RepositoryRoot)
+    return Join-Path $RepositoryRoot $script:PegasusClassifierRelativePath
+}
+
+function Get-PegasusClassifierBuildStampPath {
+    param([Parameter(Mandatory)][string]$ClassifierRoot)
+    return Join-Path $ClassifierRoot 'dist/.source-tree'
+}
+
+function Get-PegasusClassifierSourceTree {
+    <#
+        .SYNOPSIS
+        The Git tree hash of the classifier's folder at HEAD: it changes exactly
+        when the classifier's source, tests, package files or tsconfigs change.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Git,
+        [Parameter(Mandatory)][string]$RepositoryRoot
+    )
+
+    $output = @(& $Git -C $RepositoryRoot rev-parse --verify "HEAD:$($script:PegasusClassifierRelativePath)" 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $output.Count -ne 1 -or ([string]$output[0]).Trim() -notmatch '^[0-9a-f]{40}$') {
+        throw "The classifier folder's tree could not be read at HEAD ($($script:PegasusClassifierRelativePath))."
+    }
+    return ([string]$output[0]).Trim()
+}
+
+function Get-PegasusClassifierBuildState {
+    <#
+        .SYNOPSIS
+        Whether the classifier's dist/ was built from a given source tree:
+        'current', 'stale' (built from another tree) or 'not built'. Pure apart
+        from reading the stamp, so the test exercises it.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$ClassifierRoot,
+        [Parameter(Mandatory)][string]$SourceTree
+    )
+
+    $stampPath = Get-PegasusClassifierBuildStampPath -ClassifierRoot $ClassifierRoot
+    $built = $null
+    if ([System.IO.File]::Exists($stampPath) -and
+        [System.IO.File]::Exists((Join-Path $ClassifierRoot 'dist/cli.js'))) {
+        $built = ([System.IO.File]::ReadAllText($stampPath)).Trim()
+        if ($built.Length -eq 0) { $built = $null }
+    }
+    $state = if ($null -eq $built) { 'not built' }
+        elseif ($built.Equals($SourceTree, [StringComparison]::OrdinalIgnoreCase)) { 'current' }
+        else { 'stale' }
+    return [pscustomobject][ordered]@{
+        SourceTree = $SourceTree
+        BuiltTree = $built
+        State = $state
+    }
+}
+
+function Format-PegasusClassifierBuildState {
+    param([Parameter(Mandatory)][object]$BuildState)
+    switch ([string]$BuildState.State) {
+        'stale' { return "stale (built $(([string]$BuildState.BuiltTree).Substring(0, [Math]::Min(9, ([string]$BuildState.BuiltTree).Length))) / checkout $(([string]$BuildState.SourceTree).Substring(0, 9)))" }
+        default { return [string]$BuildState.State }
     }
 }
 

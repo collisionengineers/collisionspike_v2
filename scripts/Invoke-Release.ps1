@@ -6,31 +6,32 @@ preflights, builds and prints the approval request, then an approved run
 that promotes, deploys and prints the record.
 
 .DESCRIPTION
-The default run writes nothing to GitLab or Azure. It fetches both remote
-heads, lists the candidate range and its merge requests, reads the deployed
-state and the live migration head, says which route the candidate needs and
-whether provisioning is needed, builds the exact-SHA artifacts in a detached
-worktree, validates them, and prints the one approval request.
+The default run writes nothing to GitHub or Azure. It fetches both remote
+heads, lists the candidate range and the pull requests merged into dev in it,
+reads the deployed state and the live migration head, says which route the
+candidate needs and whether provisioning is needed, builds the exact-SHA
+artifacts in a detached worktree, validates them, and prints the one approval
+request.
 
 -Execute is the approved run. Its parameters are the words of the approval:
 the exact SHA, the manifest SHA-256, the version, the route, whether to
 provision and, for a destructive route, the old serving Web source SHA. It
 reads the hosted test instance to prove it is serving the approved SHA, runs
 the one route to a passing full smoke, then promotes main to the SHA the
-estate now serves and tags it v<version> in one leased push (R682, R688),
+estate now serves and tags it v<version> in one leased push,
 copies the azd environment back to the primary checkout, retains the
 artifacts and prints the record skeleton for docs/operations.md.
 
-Releases are Semantic Versions from 1.0.0 (R686). The live version is the
+Releases are Semantic Versions from 1.0.0. The live version is the
 highest v* tag on main; the read-only run proposes the next one from the
-range (R687) and builds it unless -Version says otherwise; the approved run
+range and builds it unless -Version says otherwise; the approved run
 refuses a version that is not one step above the live one, or not the one
 the manifest was built with.
 
 A destructive run that failed after containment is resumed with the same
 -Execute line: the script reads where it is (Web Stopped and the migration
 head) and continues forward. It never contains twice and never starts old
-bytes after SQL began (ADR-0046).
+bytes after SQL began.
 
 .EXAMPLE
 pwsh ./scripts/Invoke-Release.ps1
@@ -75,11 +76,6 @@ param(
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string] $ApprovedOldWebSourceSha,
 
-    # Normal route only: the release adds or changes WEBSITE_WARMUP_PATH or
-    # WEBSITE_WARMUP_STATUSES, so the package deploys before provisioning.
-    [Parameter(ParameterSetName = 'Execute')]
-    [switch] $WarmupSettingsChange,
-
     # Promote the exact SHA and stop: no build, no Azure write.
     [Parameter(Mandatory, ParameterSetName = 'PromoteOnly')]
     [switch] $PromoteOnly,
@@ -89,8 +85,8 @@ param(
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string] $ApprovedReleaseSha,
 
-    # The Semantic Version the release carries (R686). The read-only run
-    # proposes one from the live tag and the range (R687) and builds it unless
+    # The Semantic Version the release carries. The read-only run
+    # proposes one from the live tag and the range and builds it unless
     # given here; the approved run names the one the approval granted, one
     # step above the live version and the one the manifest was built with.
     [Parameter(ParameterSetName = 'Prepare')]
@@ -124,15 +120,13 @@ $workerApp = 'pegasus-prod-worker-252ow37gij'
 $classifierApp = 'pegasus-prod-classifier-252ow37gij'
 $keyVault = 'pegasusprodkv252ow37g'
 $webStack = 'DOTNETCORE|10.0'
-$gitLabProject = 'collisionengineers-group/pegasus'
-# The project as an API path: its path, URL-encoded, names it.
-$gitLabProjectApi = "projects/$([uri]::EscapeDataString($gitLabProject))"
+$gitHubRepository = 'collisionengineers/pegasus'
 
 $RepositoryRoot = (Resolve-Path -LiteralPath $RepositoryRoot).Path
 . (Join-Path $RepositoryRoot 'scripts/PegasusPlatform.ps1')
 $migrationBundle = Get-PegasusMigrationBundle
-# The hosted test instance (ADR-0088) runs dev; a deployable candidate is the
-# SHA it is serving, read the way the Web App is (R684). The origin is the
+# The hosted test instance runs dev; a deployable candidate is the
+# SHA it is serving, read the way the Web App is. The origin is the
 # platform script's, the one the instance's own lifecycle refuses to leave.
 $testInstanceOrigin = Get-PegasusTestInstanceOrigin
 
@@ -233,8 +227,8 @@ function Get-WebVersion {
 }
 
 function Assert-TestInstanceServes {
-    # "Vetted on the test server" is the instance serving the candidate SHA
-    # (R684): read over the tailnet, never assumed. The operator's approval
+    # "Vetted on the test server" is the instance serving the candidate SHA:
+    # read over the tailnet, never assumed. The operator's approval
     # message stays the acceptance; this proves it saw the same bytes.
     param([Parameter(Mandatory)][string] $Sha)
     $version = Get-WebVersion -Origin $testInstanceOrigin
@@ -248,8 +242,8 @@ function Assert-TestInstanceServes {
 # --- Version ---------------------------------------------------------------------
 
 function Get-LiveVersion {
-    # Releases are Semantic Versions (R686) and main carries each release's
-    # tag (R688), so the live version is the highest v<MAJOR.MINOR.PATCH> tag
+    # Releases are Semantic Versions and main carries each release's
+    # tag, so the live version is the highest v<MAJOR.MINOR.PATCH> tag
     # merged into origin/main. Null until the first one.
     $versions = @(Invoke-Git -Arguments @('tag', '--list', 'v*', '--merged', 'origin/main') |
         ForEach-Object { if ($_ -match '^v(\d+\.\d+\.\d+)$') { [version]$Matches[1] } })
@@ -267,11 +261,11 @@ function Get-NextVersions {
 }
 
 function Assert-VersionStep {
-    # R686, R687: the first Semantic Version is 1.0.0; after it a release is
+    # The first Semantic Version is 1.0.0; after it a release is
     # exactly one step above the live version. Returns the step.
     param([version] $Live, [Parameter(Mandatory)][string] $Candidate)
     if ($null -eq $Live) {
-        if ($Candidate -ne '1.0.0') { throw "No v* tag on main: the first Semantic Version is 1.0.0, not $Candidate (R686)." }
+        if ($Candidate -ne '1.0.0') { throw "No v* tag on main: the first Semantic Version is 1.0.0, not $Candidate." }
         return 'first'
     }
     $next = Get-NextVersions -Live $Live
@@ -280,13 +274,13 @@ function Assert-VersionStep {
 }
 
 function Get-ProposedVersion {
-    # R687: PATCH when every merge request in the range closes only type:bug
+    # PATCH when every pull request in the range closes only type:bug
     # issues, MAJOR when the route is destructive, MINOR otherwise. The route
     # is classified after the preflight, so a range that adds a migration is
     # proposed both ways. A proposal: the approval names the version.
     param([version] $Live, [Parameter(Mandatory)][bool] $BugFixesOnly, [Parameter(Mandatory)][string] $BugFixesReason, [Parameter(Mandatory)][bool] $AddsMigration)
     if ($null -eq $Live) {
-        return [pscustomobject]@{ Version = '1.0.0'; Step = 'first'; Reason = 'no v* tag on main, so the first Semantic Version is 1.0.0 (R686)'; Alternative = '' }
+        return [pscustomobject]@{ Version = '1.0.0'; Step = 'first'; Reason = 'no v* tag on main, so the first Semantic Version is 1.0.0'; Alternative = '' }
     }
     $next = Get-NextVersions -Live $Live
     $step = if ($BugFixesOnly) { 'PATCH' } else { 'MINOR' }
@@ -303,7 +297,7 @@ function Get-RemoteTagSha {
 }
 
 function New-ReleaseTag {
-    # The release's annotated tag in the primary checkout (R688); an existing
+    # The release's annotated tag in the primary checkout; an existing
     # local tag must already point at the released SHA.
     param([Parameter(Mandatory)][string] $Sha)
     $name = "v$Version"
@@ -473,7 +467,7 @@ function Get-AzdEnvironmentHash {
 function Get-RetainedAzdEnvironmentHash {
     # The hash the previous release retained beside its artifacts; null when
     # no release has retained one yet. Folders are release-<version>-<sha8>
-    # from 1.0.0 (R686) and release-<n>-<sha8> before it; the newest Semantic
+    # from 1.0.0 and release-<n>-<sha8> before it; the newest Semantic
     # Version comes first, then the highest counter.
     $retained = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'artifacts/releases') -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^release-(\d+\.\d+\.\d+|\d+)-[0-9a-f]{8}$' } |
@@ -537,6 +531,32 @@ function Assert-AzdEnvironmentComplete {
         throw "The classifier Function App exists but PEGASUS_CLASSIFIER_ACTIVATION is '$($Values['PEGASUS_CLASSIFIER_ACTIVATION'])', not 'approved': a provision would delete $classifierApp. Set it in the primary checkout and run again."
     }
     Write-Host "azd environment: complete ($($required.Count) required keys present)."
+}
+
+function Get-LostStartupSettings {
+    # #2165: the Web App settings the live package cannot start under
+    # once the candidate's template is provisioned. A key the Web host
+    # requires at start-up at the live SHA (Program.cs, the Production loop)
+    # whose setting the live template sets and the candidate's does not; and
+    # a warm-up path or status the candidate adds or changes, which the live
+    # package cannot answer. Provisioning first would restart the live
+    # package onto settings it stops on (Release 5.2.0), and deploying first
+    # would start the new package without its own, so the normal route stops
+    # the site for both. A file that cannot be read is a refusal, never "none".
+    param([Parameter(Mandatory)][string] $LiveSha, [Parameter(Mandatory)][string] $CandidateSha)
+    if ($LiveSha -ceq $CandidateSha) { return @() }
+    $program = (Invoke-Git -Failure "Unable to read src/Pegasus.Web/Program.cs at $LiveSha." -Arguments @('show', "${LiveSha}:src/Pegasus.Web/Program.cs")) -join "`n"
+    $required = @(Get-PegasusWebRequiredKeys -ProgramText $program)
+    if ($required.Count -eq 0) { throw "The Production required keys could not be read from src/Pegasus.Web/Program.cs at $LiveSha." }
+    $template = 'infra/modules/platform.bicep'
+    $live = Get-PegasusWebAppSettings -TemplateText ((Invoke-Git -Failure "Unable to read $template at $LiveSha." -Arguments @('show', "${LiveSha}:$template")) -join "`n")
+    $candidate = Get-PegasusWebAppSettings -TemplateText ((Invoke-Git -Failure "Unable to read $template at $CandidateSha." -Arguments @('show', "${CandidateSha}:$template")) -join "`n")
+    if ($live.Count -eq 0 -or $candidate.Count -eq 0) { throw "The Web App settings could not be read from $template at $LiveSha and $CandidateSha." }
+    $lost = @($required | ForEach-Object { $_.Replace(':', '__') } | Where-Object { $live.Contains($_) -and -not $candidate.Contains($_) })
+    foreach ($name in 'WEBSITE_WARMUP_PATH', 'WEBSITE_WARMUP_STATUSES') {
+        if ($candidate.Contains($name) -and [string]$live[$name] -cne [string]$candidate[$name]) { $lost += $name }
+    }
+    return $lost
 }
 
 function Copy-AzdEnvironment {
@@ -765,24 +785,10 @@ function Invoke-Migration {
         Glass__EstimatorBaseUri = $values['GLASS_ESTIMATOR_BASE_URI']
         Glass__CallbackBaseUri = $webOrigin
         Glass__RepairProfileId = $values['GLASS_REPAIR_PROFILE_ID']
-        Glass__ValuationAccount__Username = $placeholder
-        Glass__ValuationAccount__Password = $placeholder
         Glass__AutomationAccount__Username = $placeholder
         Glass__AutomationAccount__Password = $placeholder
-        Cazana__CompanionAccount__Email = $placeholder
-        Cazana__CompanionAccount__Password = $placeholder
-        Brego__ValuationAccount__Email = $placeholder
-        Brego__ValuationAccount__Password = $placeholder
         Experian__BaseUri = $placeholder
         Experian__TokenUri = $placeholder
-        Experian__HistoryAccount__ClientId = $placeholder
-        Experian__HistoryAccount__ClientSecret = $placeholder
-        Experian__HistoryAccount__Username = $placeholder
-        Experian__HistoryAccount__Password = $placeholder
-        Experian__CapAccount__ClientId = $placeholder
-        Experian__CapAccount__ClientSecret = $placeholder
-        Experian__CapAccount__Username = $placeholder
-        Experian__CapAccount__Password = $placeholder
         GitHub__ProblemReports__Token = $placeholder
         GitHub__ProblemReports__Repository = $values['GITHUB_PROBLEM_REPORT_REPOSITORY']
     }
@@ -790,7 +796,7 @@ function Invoke-Migration {
         [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
     }
 
-    # R605: the restore point is read and recorded before the first SQL
+    # The restore point is read and recorded before the first SQL
     # statement; it is the input to the runbook's point-in-time restore.
     $sqlServer = [string]$values['AZURE_SQL_SERVER_FQDN'] -replace '\.database\.windows\.net$', ''
     $earliestRestore = (@(Invoke-Az -Failure 'Reading the database restore point failed. Nothing starts.' -Arguments @(
@@ -831,7 +837,7 @@ function Invoke-Promotion {
     # atomic push; dev must still be at it; no tag, nothing was deployed.
     # After the smoke (-AfterSmoke): main alone moves to the SHA the estate
     # now serves and the annotated tag v<version> goes with it in one atomic
-    # push (R682, R688); dev must contain it, and may have moved on during
+    # push; dev must contain it, and may have moved on during
     # the release.
     param([Parameter(Mandatory)][string] $Sha, [switch] $AfterSmoke)
     Invoke-Git -Arguments @('fetch', 'origin', '--prune') | Out-Null
@@ -883,10 +889,10 @@ function Invoke-Promotion {
 }
 
 function Assert-DevStillAt {
-    # R567: the approval named dev's head; a moved head needs a fresh message.
+    # The approval named dev's head; a moved head needs a fresh message.
     # A resumed run is the exception: the estate is part way through the
-    # approved SHA, dev may have taken a later merge meanwhile (its protection
-    # allows it), and the only way forward is the same SHA, so dev need only
+    # approved SHA, dev may have taken a later merge meanwhile (the rulesets
+    # allow it), and the only way forward is the same SHA, so dev need only
     # still contain it.
     param([Parameter(Mandatory)][string] $Sha, [switch] $Resumed)
     Invoke-Git -Arguments @('fetch', 'origin', '--prune') | Out-Null
@@ -917,148 +923,161 @@ function Test-ReleaseResumed {
 
 # --- Default run: preflight, build, approval request -------------------------------
 
-function Invoke-GitLabGet {
-    # One read-only GET of the project's API through glab, parsed. glab's own
-    # standard error (a notice included) is kept out of the JSON, and a
-    # failed call throws with what glab said. A list arrives as its items.
-    param([Parameter(Mandatory)][string] $Path, [switch] $Paginate)
-    $arguments = @('api', "$gitLabProjectApi/$Path")
-    if ($Paginate) { $arguments += '--paginate' }
-    $output = @(& glab @arguments 2>&1)
-    $exitCode = $LASTEXITCODE
-    $body = @($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { "$_" }) -join "`n"
-    if ($exitCode -ne 0) {
-        $detail = @($output | ForEach-Object { "$_" }) -join ' '
-        throw "glab api $Path failed: $detail"
-    }
-    $parsed = $null
-    try { $parsed = $body | ConvertFrom-Json -NoEnumerate }
-    catch { throw "glab api $Path did not answer JSON." }
-    return $parsed
-}
-
-function Get-AccessLevels {
-    # A protected branch's or tag's access levels as GitLab names them.
-    param([object] $Item, [Parameter(Mandatory)][string] $Name)
-    $property = $Item.PSObject.Properties[$Name]
-    if ($null -eq $property -or $null -eq $property.Value) { return 'none' }
-    $levels = @(@($property.Value) | ForEach-Object {
-        $description = $_.PSObject.Properties['access_level_description']
-        if ($null -ne $description -and $description.Value) { [string]$description.Value } else { "level $($_.access_level)" }
-    })
-    return $(if ($levels.Count -gt 0) { $levels -join ', ' } else { 'none' })
-}
-
 function Read-Protection {
-    # R691: dev and main are protected branches and v* a protected tag, as the
-    # runbook's "Branch and tag protection" specifies. The preflight reads them
-    # back and warns; it never writes one.
-    $branches = @()
-    $tags = @()
-    try {
-        $branches = @(Invoke-GitLabGet -Path 'protected_branches' -Paginate)
-        $tags = @(Invoke-GitLabGet -Path 'protected_tags' -Paginate)
-    }
-    catch { Write-Host "Warning: protection could not be read back from ${gitLabProject}: $($_.Exception.Message)" }
-    if ($branches.Count -eq 0) { Write-Host "Warning: no protected branch read back from $gitLabProject (R691)." }
-    foreach ($branch in $branches) {
-        $forcePush = if ($branch.PSObject.Properties['allow_force_push'] -and $branch.allow_force_push) { 'allowed' } else { 'no' }
-        Write-Host "protected branch $($branch.name): push $(Get-AccessLevels $branch 'push_access_levels'); merge $(Get-AccessLevels $branch 'merge_access_levels'); force-push $forcePush"
-    }
-    foreach ($tag in $tags) { Write-Host "protected tag $($tag.name): create $(Get-AccessLevels $tag 'create_access_levels')" }
+    # Dev and main carry rulesets whose specification is the runbook's
+    # "Branch and tag protection". The preflight reads them back and warns;
+    # it never writes one.
+    $json = (& gh api "repos/$gitHubRepository/rulesets" 2>&1) -join "`n"
+    $rulesets = @()
+    if ($LASTEXITCODE -eq 0) { try { $rulesets = @($json | ConvertFrom-Json) } catch { $rulesets = @() } }
+    if ($rulesets.Count -eq 0) { Write-Host "Warning: no ruleset read back from $gitHubRepository." }
+    foreach ($ruleset in $rulesets) { Write-Host "ruleset $($ruleset.name): $($ruleset.target), $($ruleset.enforcement)" }
     foreach ($name in 'dev', 'main') {
-        if (@($branches | Where-Object { [string]$_.name -ceq $name }).Count -eq 0) {
-            Write-Host "Warning: $name is not a protected branch (R691)."
+        if (@($rulesets | Where-Object { [string]$_.name -ceq $name -and [string]$_.enforcement -ceq 'active' }).Count -eq 0) {
+            Write-Host "Warning: $name has no active ruleset named $name."
         }
     }
+}
+
+function Get-CheckValue {
+    param([Parameter(Mandatory)][object] $Check, [Parameter(Mandatory)][string[]] $Names)
+    foreach ($name in $Names) {
+        $property = $Check.PSObject.Properties[$name]
+        if ($null -ne $property -and -not [string]::IsNullOrWhiteSpace([string]$property.Value)) { return [string]$property.Value }
+    }
+    return ''
+}
+
+function Get-CheckTime {
+    # ConvertFrom-Json turns gh's ISO timestamps into DateTime values. A check
+    # run still queued or running is the newest attempt of its name whatever
+    # its times say: a re-run's queued attempt has no start yet, and must not
+    # lose to the finished attempt it replaces.
+    param([Parameter(Mandatory)][object] $Check)
+    $status = Get-CheckValue -Check $Check -Names @('status')
+    if ($status -and $status -cne 'COMPLETED') { return [datetimeoffset]::MaxValue }
+    foreach ($name in 'startedAt', 'completedAt', 'createdAt') {
+        $property = $Check.PSObject.Properties[$name]
+        if ($null -eq $property -or $null -eq $property.Value) { continue }
+        if ($property.Value -is [datetime]) { return [datetimeoffset]::new(([datetime]$property.Value).ToUniversalTime()) }
+        $parsed = [datetimeoffset]::MinValue
+        if ([datetimeoffset]::TryParse([string]$property.Value, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$parsed)) { return $parsed }
+    }
+    return [datetimeoffset]::MinValue
+}
+
+function Select-CurrentChecks {
+    # A pull request's rollup keeps every run its head ever had: a run that a
+    # later push or a re-run superseded stays in it, cancelled or failed. Each
+    # workflow is judged by its latest run, and within that run each check by
+    # its latest attempt; a commit status by its latest report. A latest run
+    # that is not green still counts, so nothing is waived.
+    param([object[]] $Checks)
+    $latestRun = @{}
+    foreach ($check in @($Checks)) {
+        $workflow = Get-CheckValue -Check $check -Names @('workflowName')
+        $url = Get-CheckValue -Check $check -Names @('detailsUrl')
+        if ($workflow -and $url -match '/actions/runs/(\d+)') {
+            $run = [long]$Matches[1]
+            if (-not $latestRun.ContainsKey($workflow) -or $run -gt $latestRun[$workflow]) { $latestRun[$workflow] = $run }
+        }
+    }
+    $current = [ordered]@{}
+    foreach ($check in @($Checks)) {
+        $workflow = Get-CheckValue -Check $check -Names @('workflowName')
+        $url = Get-CheckValue -Check $check -Names @('detailsUrl')
+        if ($workflow -and $url -match '/actions/runs/(\d+)') {
+            if ([long]$Matches[1] -ne $latestRun[$workflow]) { continue }
+            $key = "run:$workflow/$(Get-CheckValue -Check $check -Names @('name'))"
+        }
+        else {
+            $key = "other:$(Get-CheckValue -Check $check -Names @('name', 'context'))"
+        }
+        if (-not $current.Contains($key) -or (Get-CheckTime -Check $check) -gt (Get-CheckTime -Check $current[$key])) {
+            $current[$key] = $check
+        }
+    }
+    return @($current.Values)
 }
 
 function Read-CandidateChecks {
-    # The push-to-dev pipeline on the candidate is its exact-head evidence
-    # (R683); the merge requests in the range and their head pipelines are
-    # listed with it, and what they close decides the proposed version step
-    # (R687). A pipeline that is not green is counted and never waived (R691):
-    # the read-only run reports it and the approved run refuses before any
-    # write.
+    # The push-to-dev run on the candidate is its exact-head evidence;
+    # the pull requests merged into dev in the range and their checks are
+    # listed with it, and what they close decides the proposed version step.
+    # A run that is not green is counted and never waived:
+    # the read-only run reports it and the approved run refuses before
+    # any write.
     param([Parameter(Mandatory)][string] $MainSha, [Parameter(Mandatory)][string] $DevSha)
-    # The newest repository-check pipeline a push to dev ran on the candidate.
-    $devPipeline = $null
-    try { $devPipeline = @(Invoke-GitLabGet -Path "pipelines?ref=dev&sha=$DevSha&source=push&name=repository-check" -Paginate) | Select-Object -First 1 }
-    catch { $devPipeline = $null }
-    if ($null -eq $devPipeline) { Write-Host "No repository-check pipeline found for $DevSha on dev: the candidate waits (R691)."; $notGreen = 1 }
-    elseif ([string]$devPipeline.status -cne 'success') { Write-Host "The dev pipeline for $DevSha is $($devPipeline.status): $($devPipeline.web_url)"; $notGreen = 1 }
-    else { Write-Host "dev pipeline for ${DevSha}: success ($($devPipeline.web_url))"; $notGreen = 0 }
+    $runsJson = (& gh run list --repo $gitHubRepository --workflow repository-check --branch dev --commit $devSha --json 'status,conclusion,url' 2>&1) -join "`n"
+    $devRun = $null
+    if ($LASTEXITCODE -eq 0) { try { $devRun = @($runsJson | ConvertFrom-Json) | Select-Object -First 1 } catch { $devRun = $null } }
+    if ($null -eq $devRun) { Write-Host "No repository-check run found for $devSha on dev: the candidate waits."; $notGreen = 1 }
+    elseif ([string]$devRun.conclusion -cne 'success') { Write-Host "The dev run for $devSha is $($devRun.status)/$($devRun.conclusion): $($devRun.url)"; $notGreen = 1 }
+    else { Write-Host "dev run for ${devSha}: success ($($devRun.url))"; $notGreen = 0 }
     Write-Host ''
-    Write-Host '--- Merge requests in the range ---'
-    # A GitLab merge reads "Merge !<iid> from <branch>" (the project's merge
-    # commit template). A merge before 15 November 2026 reads "Merge pull
-    # request #<n> from ...": that pull request was on GitHub and can no
-    # longer be read from anywhere.
-    $requestNumbers = [System.Collections.Generic.List[int]]::new()
-    $gitHubMerges = [System.Collections.Generic.List[object]]::new()
-    foreach ($subject in @(Invoke-Git -Arguments @('log', '--merges', '--format=%s', "$MainSha..$DevSha"))) {
-        if ($subject -match '^Merge !(\d+) from ') { if (-not $requestNumbers.Contains([int]$Matches[1])) { $requestNumbers.Add([int]$Matches[1]) } }
-        elseif ($subject -match '^Merge pull request #(\d+) from ') { $gitHubMerges.Add([pscustomobject]@{ Number = [int]$Matches[1]; Subject = $subject }) }
-    }
-    $requestNumbers.Sort()
-    # R687: what the merge requests close decides the proposed version step.
-    # GitLab acts on a closing reference only in a merge request into the
-    # default branch, and these target dev, so the description's own
-    # "Closes #N" lines are read as well as any the API links (R470).
-    # R1062: a GitHub-era merge in the range cannot be read, so the range
-    # cannot show that every change closes only type:bug issues; such a range
-    # is never proposed as PATCH on that basis and falls to MINOR, as a merge
-    # request closing no bug does.
-    $bugFixesOnly = $requestNumbers.Count -gt 0 -and $gitHubMerges.Count -eq 0
-    $bugFixesReason = if ($gitHubMerges.Count -gt 0) { "#$($gitHubMerges[0].Number) is a GitHub pull request merge, which can no longer be read" }
-        elseif ($bugFixesOnly) { 'every merge request in the range closes only type:bug issues' }
-        else { 'the range has no merge request' }
-    foreach ($number in $requestNumbers) {
-        try {
-            $request = Invoke-GitLabGet -Path "merge_requests/$number"
-            $linked = @(Invoke-GitLabGet -Path "merge_requests/$number/closes_issues" -Paginate)
+    Write-Host '--- Pull requests merged into dev in the range ---'
+    # The pull requests counted are the ones merged into dev itself.
+    # GitHub is asked which pull request each commit on dev's own line is the
+    # merge of, so no merge subject is read (#2189): a merge titled by hand is
+    # found, and the members of a combined pull request, merged inside its
+    # branch, are judged through it and not apart from it. The answer also
+    # lists open pull requests that merely contain the commit; only the one
+    # merged as that commit is kept.
+    $pullNumbers = @()
+    foreach ($commit in @(Invoke-Git -Arguments @('rev-list', '--first-parent', "$mainSha..$devSha") | ForEach-Object { "$_".Trim() } | Where-Object { $_ })) {
+        $json = (& gh api "repos/$gitHubRepository/commits/$commit/pulls" 2>&1) -join "`n"
+        if ($LASTEXITCODE -ne 0) { throw "gh could not read the pull requests of ${commit}: $json" }
+        foreach ($pull in @($json | ConvertFrom-Json)) {
+            $merged = $pull.PSObject.Properties['merged_at']
+            $mergeCommit = $pull.PSObject.Properties['merge_commit_sha']
+            if ($null -ne $merged -and $null -ne $merged.Value -and $null -ne $mergeCommit -and [string]$mergeCommit.Value -ceq $commit) { $pullNumbers += [int]$pull.number }
         }
-        catch { Write-Host "!$number : glab could not read it ($($_.Exception.Message))"; $notGreen++; continue }
-        $closing = @($linked | ForEach-Object { [int]$_.iid })
-        $descriptionProperty = $request.PSObject.Properties['description']
-        if ($null -ne $descriptionProperty -and -not [string]::IsNullOrWhiteSpace([string]$descriptionProperty.Value)) {
-            $closing += @([regex]::Matches([string]$descriptionProperty.Value, '(?i)\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s*:?\s+#(\d+)\b') |
+    }
+    $pullNumbers = @($pullNumbers | Sort-Object -Unique)
+    # What the pull requests close decides the proposed version step.
+    # GitHub links a closing reference only on a pull request into the default
+    # branch, and these target dev, so the body's own "Closes #N" lines are
+    # read as well as any linked reference.
+    $bugFixesOnly = $pullNumbers.Count -gt 0
+    $bugFixesReason = if ($bugFixesOnly) { 'every pull request in the range closes only type:bug issues' } else { 'the range has no merged pull request' }
+    foreach ($number in $pullNumbers) {
+        $json = (& gh pr view $number --repo $gitHubRepository --json 'number,title,state,body,statusCheckRollup,closingIssuesReferences' 2>&1) -join "`n"
+        if ($LASTEXITCODE -ne 0) { Write-Host "#$number : gh could not read it ($json)"; $notGreen++; continue }
+        $pull = $json | ConvertFrom-Json
+        $closingProperty = $pull.PSObject.Properties['closingIssuesReferences']
+        $closing = @(if ($null -ne $closingProperty) { @($closingProperty.Value) | ForEach-Object { [int]$_.number } })
+        $bodyProperty = $pull.PSObject.Properties['body']
+        if ($null -ne $bodyProperty -and -not [string]::IsNullOrWhiteSpace([string]$bodyProperty.Value)) {
+            $closing += @([regex]::Matches([string]$bodyProperty.Value, '(?i)\b(?:close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s*:?\s+#(\d+)\b') |
                 ForEach-Object { [int]$_.Groups[1].Value })
         }
         $closing = @($closing | Sort-Object -Unique)
-        if ($closing.Count -eq 0 -and $bugFixesOnly) { $bugFixesOnly = $false; $bugFixesReason = "!$number closes no issue" }
+        if ($closing.Count -eq 0 -and $bugFixesOnly) { $bugFixesOnly = $false; $bugFixesReason = "#$number closes no issue" }
         foreach ($issue in $closing) {
-            try { $issueRead = Invoke-GitLabGet -Path "issues/$issue" }
-            catch { throw "glab could not read issue #${issue}: $($_.Exception.Message)" }
-            $labelsProperty = $issueRead.PSObject.Properties['labels']
-            $typeLabels = @(if ($null -ne $labelsProperty) { @($labelsProperty.Value) | ForEach-Object { [string]$_ } | Where-Object { $_ -like 'type:*' } })
+            $labelsJson = (& gh issue view $issue --repo $gitHubRepository --json 'labels' 2>&1) -join "`n"
+            if ($LASTEXITCODE -ne 0) { throw "gh could not read issue #${issue}: $labelsJson" }
+            $typeLabels = @(($labelsJson | ConvertFrom-Json).labels | ForEach-Object { [string]$_.name } | Where-Object { $_ -like 'type:*' })
             if ($bugFixesOnly -and ($typeLabels -join ',') -cne 'type:bug') {
                 $bugFixesOnly = $false
-                $bugFixesReason = "!$number closes #$issue ($(if ($typeLabels.Count -gt 0) { $typeLabels -join ', ' } else { 'no type label' }))"
+                $bugFixesReason = "#$number closes #$issue ($(if ($typeLabels.Count -gt 0) { $typeLabels -join ', ' } else { 'no type label' }))"
             }
         }
-        # The head pipeline is the merge request's latest, so a pipeline a
-        # later push or a re-run superseded is not judged (R924). One that is
-        # not green still counts, so nothing is waived (R691); a merge request
-        # with no pipeline at all (merged past protection by the operator, or
-        # before CI ran) is not green either.
-        $pipelineProperty = $request.PSObject.Properties['head_pipeline']
-        $pipeline = if ($null -ne $pipelineProperty) { $pipelineProperty.Value } else { $null }
-        if ($null -eq $pipeline) {
-            $notGreen++
-            Write-Host "!$number $($request.title): no head pipeline (not green)"
-        }
-        else {
-            if ([string]$pipeline.status -cne 'success') { $notGreen++ }
-            Write-Host "!$number $($request.title): head pipeline $($pipeline.id) $($pipeline.status) ($($pipeline.web_url))"
-        }
+        $checks = @(Select-CurrentChecks -Checks @($pull.statusCheckRollup))
+        # A check run carries a conclusion; a commit status carries a state.
+        $failing = @($checks | Where-Object {
+            $verdict = ''
+            foreach ($name in 'conclusion', 'state') {
+                $property = $_.PSObject.Properties[$name]
+                if ($null -ne $property -and -not [string]::IsNullOrWhiteSpace([string]$property.Value)) { $verdict = [string]$property.Value; break }
+            }
+            $verdict -notin @('SUCCESS', 'SKIPPED', 'NEUTRAL')
+        })
+        # A pull request that reports no check at all (merged past the ruleset
+        # by the bypass actor, or before it existed) is not green either.
+        if ($checks.Count -eq 0 -or $failing.Count -gt 0) { $notGreen++ }
+        Write-Host ("#{0} {1}: {2} checks, {3} not successful{4}" -f $pull.number, $pull.title, $checks.Count, $failing.Count, $(if ($checks.Count -eq 0) { ' (no check reported: not green)' } else { '' }))
     }
-    if ($gitHubMerges.Count -gt 0) {
-        Write-Host ''
-        Write-Host '--- GitHub pull request merges in the range (not readable; not evidence) ---'
-        foreach ($merge in $gitHubMerges) { Write-Host "#$($merge.Number) $($merge.Subject)" }
-    }
-    if ($notGreen -gt 0) { Write-Host "$notGreen pipeline(s) are not green: the candidate waits; nothing is waived (R691)." }
+    if ($notGreen -gt 0) { Write-Host "$notGreen run(s) are not green: the candidate waits; nothing is waived." }
     return [pscustomobject]@{ NotGreen = $notGreen; BugFixesOnly = $bugFixesOnly; BugFixesReason = $bugFixesReason }
 }
 
@@ -1138,8 +1157,8 @@ function Invoke-Preflight {
         Assert-TestInstanceServes -Sha $devSha
     }
 
-    # The live version is the tag on main (R686, R688); the proposal is a
-    # proposal, the approval names the version (R687).
+    # The live version is the tag on main; the proposal is a
+    # proposal, the approval names the version.
     Write-Host ''
     Write-Host '--- Version ---'
     $live = Get-LiveVersion
@@ -1174,11 +1193,16 @@ function Invoke-Preflight {
         elseif ($retained.Hash -cne $envHash) { "the azd environment changed since $($retained.Release)" }
         else { "no infra path changed and the azd environment equals $($retained.Release)'s" }
     Write-Host "Provision: $(if ($provisionNeeded) { 'needed' } else { 'not needed' }) ($reason)"
+    $lostSettings = @(if ($deployable.Count -gt 0) { Get-LostStartupSettings -LiveSha $mainSha -CandidateSha $devSha })
+    if ($lostSettings.Count -gt 0) {
+        Write-Host "Web App settings: the candidate's template drops or changes $($lostSettings -join ', '), which the live package cannot start under. The normal route stops the Web App, deploys the package to the stopped site, provisions and starts it."
+    }
 
     return [pscustomobject]@{
         MainSha = $mainSha; DevSha = $devSha; Route = $route; PromotionOnly = ($deployable.Count -eq 0)
         ProvisionNeeded = $provisionNeeded; ServingSha = $servingSha; Head = $head; CandidateIdentity = $candidateIdentity
         ClassifierPresent = $classifierPresent; LiveVersion = $live; BuildVersion = $buildVersion; Proposal = $proposal; NotGreen = $checks.NotGreen
+        LostStartupSettings = $lostSettings
     }
 }
 
@@ -1241,6 +1265,9 @@ function Write-ApprovalRequest {
     Write-Host "  Migration          head $($Preflight.Head) -> $($Build.MigrationIdentity)"
     Write-Host "  Route              $($Preflight.Route)"
     Write-Host "  Provision          $(if ($Preflight.ProvisionNeeded) { 'yes' } else { 'no' })"
+    if ($Preflight.LostStartupSettings.Count -gt 0) {
+        Write-Host "  Web App stopped    on the normal route, for the package deploy and provision: the template drops or changes $($Preflight.LostStartupSettings -join ', '), which the live package cannot start under"
+    }
     Write-Host "  Targets            $webApp, $workerApp$(if ($Preflight.ClassifierPresent) { ", $classifierApp" }), SQL pegasus-prod-sql-252ow37gij/pegasus"
     Write-Host "  Old Web SHA        $($Preflight.ServingSha) (destructive route only; the approval names it and a window)"
     Write-Host ''
@@ -1266,21 +1293,45 @@ function Invoke-NormalRoute {
     }
     # The Worker is expected live and approved, as before any normal release:
     # a census disabled on purpose is refused, not quietly re-enabled.
-    if ($WarmupSettingsChange) {
-        # The previous package cannot answer a new warm-up path or status, so
-        # the platform would keep failing its start after provision: deploy
-        # first, read the exact release back, then provision and read it back
-        # again.
-        if (-not $Provision) { throw '-WarmupSettingsChange needs -Provision: the warm-up setting is provisioned.' }
-        Publish-Web -PackagePath $WebPackagePath -Restart $true
-        Wait-PegasusExpectedWebSite -ExpectedSourceRevision $ApprovedReleaseSha -ExpectedVersion $Version
+    #
+    # #2165: settings change only when the release provisions. When
+    # the template then drops or changes a setting the live package cannot
+    # start under, neither order of provision and deploy is safe on a running
+    # site, so the site is stopped, takes the package and the settings, and is
+    # started. A run resumed with the site
+    # already Stopped continues from there; one that finds the release already
+    # serving has nothing left to protect and takes the ordinary order.
+    $lostSettings = @()
+    if ($Provision) {
+        $lostSettings = @(Get-LostStartupSettings -LiveSha (@(Invoke-Git -Arguments @('rev-parse', 'origin/main'))[0].Trim()) -CandidateSha $ApprovedReleaseSha)
+    }
+    $serving = Get-WebVersion
+    $servingRelease = $null -ne $serving -and [string]$serving.sourceSha -ceq $ApprovedReleaseSha
+    if ($lostSettings.Count -gt 0 -and -not $servingRelease) {
+        if ([string](Get-WebSite).state -ceq 'Stopped') {
+            Write-Host 'Resuming: the Web App is already Stopped; it is not stopped again.'
+        }
+        else {
+            Write-Host "The template drops or changes $($lostSettings -join ', '), which the live package cannot start under: stopping the Web App for the package deploy and provision."
+            Invoke-Az -Failure "Unable to stop $webApp." -Arguments @('webapp', 'stop', '--subscription', $subscriptionId, '--resource-group', $resourceGroup, '--name', $webApp, '--output', 'none') | Out-Null
+            Wait-WebStopped
+            Write-Host 'Web App read back Stopped and unserved.'
+            Set-RecordValue 'Web stopped' ("for the package deploy and provision at $([DateTimeOffset]::UtcNow.ToString('HH:mm:ss'))Z ($($lostSettings -join ', '))")
+        }
+        # The package goes on first, as on the destructive route: a start,
+        # however caused, then runs the release and never the live package
+        # under settings it stops on.
+        Publish-Web -PackagePath $WebPackagePath -Restart $false
+        if ([string](Get-WebSite).state -cne 'Stopped') { throw 'The Web App did not remain Stopped after the package deployment.' }
         Invoke-Provision -Root $Root -ExpectedLiveWorkerActivation 'approved-live-worker'
+        Invoke-Az -Failure 'Web App start failed.' -Arguments @('webapp', 'start', '--subscription', $subscriptionId, '--resource-group', $resourceGroup, '--name', $webApp, '--output', 'none') | Out-Null
         Wait-PegasusExpectedWebSite -ExpectedSourceRevision $ApprovedReleaseSha -ExpectedVersion $Version
     }
     else {
         if ($Provision) {
             # Provision may restart the site onto the previous package; on this
-            # route that package runs against a compatible schema.
+            # route that package runs against a compatible schema and, with no
+            # setting it requires dropped, compatible settings.
             Invoke-Provision -Root $Root -ExpectedLiveWorkerActivation 'approved-live-worker'
         }
         else {
@@ -1297,7 +1348,7 @@ function Invoke-NormalRoute {
 }
 
 function Invoke-DestructiveRoute {
-    # ADR-0046: the classifier, the Worker and the old Web are stopped and
+    # The classifier, the Worker and the old Web are stopped and
     # read back before SQL; after SQL, recovery is forward only. A run that
     # stopped part way is resumed from where the estate is, never from the
     # beginning.
@@ -1339,8 +1390,8 @@ function Invoke-DestructiveRoute {
 
     if ($stage -eq 'contain') {
         Set-WorkerCensus -Value 'true'
-        # Proves every function is disabled before the new package is staged
-        # (ADR-0046: staged with all functions disabled, not activated).
+        # Proves every function is disabled before the new package is staged.
+        # (staged with all functions disabled, not activated).
         Invoke-WorkerSmoke -Root $Root -Activation 'disabled'
         Publish-FunctionApp -Name $workerApp -PackagePath $workerPackagePath -Label 'Worker'
         # The classifier is a client of the Web App: it stops first.
@@ -1418,7 +1469,7 @@ function Complete-Release {
 
 function Write-Record {
     Write-Host ''
-    Write-Host "=== Record for docs/operations.md (at most 15 lines; owed items become issues) ==="
+    Write-Host "=== Record for docs/operations.md: it replaces the previous release record, which moves to docs/operations-history.md as one row (at most 15 lines; owed items become issues) ==="
     Write-Host "## Release $Version - $([DateTimeOffset]::UtcNow.ToString('d MMMM yyyy')) (deployment live)"
     Write-Host ''
     Write-Host "Release $Version deployed <what>. $Route route; <migration or 'no migration'>; <outage or 'no outage'>."
@@ -1445,14 +1496,14 @@ switch ($PSCmdlet.ParameterSetName) {
     }
     'PromoteOnly' {
         Invoke-Promotion -Sha $ApprovedReleaseSha
-        Write-Host 'Promotion only: no build, no Azure write. Record the promotion in docs/operations.md in one line.'
+        Write-Host 'Promotion only: no build, no Azure write. Record the promotion as one row in docs/operations-history.md; the release record in docs/operations.md stays.'
     }
     'Execute' {
         $account = Invoke-AzJson -Failure 'az account show failed.' -Arguments @('account', 'show', '--query', '{subscription:id,tenant:tenantId}')
         if ([string]$account.subscription -ne $subscriptionId -or [string]$account.tenant -ne $tenantId) {
             throw "The Azure CLI account is $($account.subscription)/$($account.tenant), not the fixed target."
         }
-        # R686, R687: the approved version is one step above the live one, or
+        # The approved version is one step above the live one, or
         # 1.0.0 before any tag; a resumed run after the promotion finds its own
         # tag live. Read before anything else.
         Invoke-Git -Arguments @('fetch', 'origin', '--prune') | Out-Null
@@ -1493,7 +1544,7 @@ switch ($PSCmdlet.ParameterSetName) {
         $webPackageSha256 = [string]@($manifest.artifacts | Where-Object name -eq 'web.zip')[0].sha256
         Set-RecordValue 'Packages' ("manifest $($actualManifestSha256.ToUpperInvariant()); " + (@($manifest.artifacts | ForEach-Object { "$($_.name) $($_.sha256)" }) -join '; '))
 
-        # R567 and R684: the approval named dev's head, and the instance must
+        # The approval named dev's head, and the instance must
         # be serving it; both are read before any write. A resumed run (the
         # Web App Stopped by the destructive route, or already serving the
         # release) proved both before its first write; dev may have taken a
@@ -1503,11 +1554,11 @@ switch ($PSCmdlet.ParameterSetName) {
         Assert-DevStillAt -Sha $ApprovedReleaseSha -Resumed:$resumed
         if ($resumed) { Write-Host "Resuming: the estate is part way through $ApprovedReleaseSha; the test instance was read before the first write and is not read again." }
         else { Assert-TestInstanceServes -Sha $ApprovedReleaseSha }
-        # R683, R691: the candidate's push-to-dev pipeline and every merge
-        # request in the range are read again here; one that is not green is a
-        # refusal, never a waiver.
+        # The candidate's push-to-dev run and every pull request in
+        # the range are read again here; one that is not green is a refusal,
+        # never a waiver.
         $checks = Read-CandidateChecks -MainSha (@(Invoke-Git -Arguments @('rev-parse', 'origin/main'))[0].Trim()) -DevSha $ApprovedReleaseSha
-        if ($checks.NotGreen -gt 0) { throw "$($checks.NotGreen) pipeline(s) on the candidate are not green: the candidate waits; nothing is waived (R691)." }
+        if ($checks.NotGreen -gt 0) { throw "$($checks.NotGreen) run(s) on the candidate are not green: the candidate waits; nothing is waived." }
         # The same completeness the preflight required, on the refreshed copy,
         # before any write (#1931).
         Assert-AzdEnvironmentComplete -Values (Get-AzdValues -Root $root) -Sha $ApprovedReleaseSha -ClassifierPresent (Test-ClassifierPresent)
@@ -1530,8 +1581,8 @@ switch ($PSCmdlet.ParameterSetName) {
         else {
             Invoke-DestructiveRoute -Root $root -Manifest $manifest -WebPackagePath $webPackagePath -WebPackageSha256 $webPackageSha256
         }
-        # main records what is live: it moves only now, after the full smoke
-        # (R682). A failed release has left it at the SHA still serving.
+        # main records what is live: it moves only now, after the full smoke.
+        # A failed release has left it at the SHA still serving.
         Invoke-Promotion -Sha $ApprovedReleaseSha -AfterSmoke
         Complete-Release -Root $root
         Write-Record

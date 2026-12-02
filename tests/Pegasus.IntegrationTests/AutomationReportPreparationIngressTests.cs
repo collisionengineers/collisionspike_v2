@@ -11,7 +11,7 @@ using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Caller evidence for the Automation Actor's report preparation (ADR-0064):
+/// Caller evidence for the Automation Actor's report preparation:
 /// the report's wording blocks and each image's crop, rotation, order and
 /// page of its own, read as the Case page reads them and written through the
 /// staff Case save over the gated /mcp host.
@@ -170,7 +170,7 @@ public sealed class AutomationReportPreparationIngressTests
             blocks = new[] { new { key = "nature", text = "The vehicle was struck from behind while stationary." } },
         })))
         {
-            // The tool's caller has no page, so it reads the refusal without the page's last sentence (R893).
+            // The tool's caller has no page, so it reads the refusal without the page's last sentence.
             var refusal = await ReadErrorTextAsync(refused);
             Assert.Contains(Pegasus.Web.Presentation.ReportWordingEdits.Unavailable, refusal, StringComparison.Ordinal);
             Assert.DoesNotContain("still on the page", refusal, StringComparison.Ordinal);

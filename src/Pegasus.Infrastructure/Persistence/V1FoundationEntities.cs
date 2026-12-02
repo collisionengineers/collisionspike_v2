@@ -15,11 +15,31 @@ internal sealed class UserExternalCredentialEntity : IApplicationManagedConcurre
     public Guid ConcurrencyToken { get; set; }
 }
 
+/// <summary>
+/// One integration's login: its values protected with the
+/// Web host's key ring under the row's <see cref="Generation"/>, never in
+/// plain text. An empty <see cref="ProtectedLogin"/> is a login not set.
+/// </summary>
+internal sealed class IntegrationLoginEntity : IApplicationManagedConcurrencyToken
+{
+    public required string Id { get; set; }
+    public required string ProtectedLogin { get; set; }
+
+    /// <summary>A Brego sign-in that waits for the code Brego e-mailed, protected under its own purpose until it expires.</summary>
+    public string? ProtectedPendingLink { get; set; }
+    public DateTimeOffset? PendingLinkExpiresAtUtc { get; set; }
+    public long Generation { get; set; }
+    public required string UpdatedBy { get; set; }
+    public DateTimeOffset UpdatedAtUtc { get; set; }
+    public long Version { get; set; }
+    public Guid ConcurrencyToken { get; set; }
+}
+
 internal sealed class StaffMailSendOperationEntity : IApplicationManagedConcurrencyToken
 {
     public Guid Id { get; set; }
 
-    /// <summary>Who sent it: a member of staff or the Automation Actor (ADR-0064).</summary>
+    /// <summary>Who sent it: a member of staff or the Automation Actor.</summary>
     public Pegasus.Core.Identity.ActorKind ActorKind { get; set; }
     public required string ActorSubjectId { get; set; }
     public Guid MailboxId { get; set; }
@@ -70,7 +90,7 @@ internal sealed class StaffMailSendOperationEntity : IApplicationManagedConcurre
     public string? ReportDispatchJson { get; set; }
 
     /// <summary>
-    /// The tidy of the answered instruction after a confirmed report send (ADR-0071):
+    /// The tidy of the answered instruction after a confirmed report send:
     /// null while due, then Moved, AlreadyMoved, MessageMissing or Failed (the third
     /// failed attempt).
     /// </summary>
@@ -80,14 +100,14 @@ internal sealed class StaffMailSendOperationEntity : IApplicationManagedConcurre
     public string? InstructionMoveFailureCode { get; set; }
 
     /// <summary>
-    /// The send's Delete case correspondence tick (ADR-0071, R902): once the Sent item is
+    /// The send's Delete case correspondence tick: once the Sent item is
     /// observed, the Worker moves the Case's received e-mails to Deleted Items.
     /// </summary>
     public bool TidiesCaseCorrespondence { get; set; }
 
     /// <summary>
-    /// The tidy of the Case's received e-mails after a ticked send is confirmed
-    /// (ADR-0071, R902): null while due, then Done, or Failed (the third failed run).
+    /// The tidy of the Case's received e-mails after a ticked send is confirmed:
+    /// null while due, then Done, or Failed (the third failed run).
     /// </summary>
     public string? CorrespondenceMoveState { get; set; }
     public int CorrespondenceMoveAttempts { get; set; }
@@ -115,7 +135,7 @@ internal sealed class ValuationPresetEntity : IApplicationManagedConcurrencyToke
     public Guid ConcurrencyToken { get; set; }
 }
 
-/// <summary>A shared Case list column preset (MI-04). Removal is soft and frees the name.</summary>
+/// <summary>A shared Case list column preset. Removal is soft and frees the name.</summary>
 internal sealed class CaseListPresetEntity : IApplicationManagedConcurrencyToken
 {
     public Guid Id { get; set; }

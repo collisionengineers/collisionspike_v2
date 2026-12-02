@@ -553,8 +553,8 @@ public sealed class PollApprovedInboxTests
 
     /// <summary>
     /// The Inbox copy of the mailbox's own reply (staff put the mailbox in To or
-    /// Cc of its own answer) is not intake: the Sent copy is the record
-    /// (operator, 2 November 2026, R582, R587). It is neither passed on nor
+    /// Cc of its own answer) is not intake: the Sent copy is the record.
+    /// It is neither passed on nor
     /// retained, and the cursor moves past it like a pre-boundary message.
     /// </summary>
     [Fact]
@@ -584,8 +584,8 @@ public sealed class PollApprovedInboxTests
     }
 
     /// <summary>
-    /// The rule keys on the receiving mailbox alone (R587): a message one approved
-    /// mailbox sends into another, the staff forward of R586, is still intake.
+    /// The rule keys on the receiving mailbox alone: a message one approved
+    /// mailbox sends into another, the staff forward, is still intake.
     /// </summary>
     [Fact]
     public async Task AMessageFromOneApprovedMailboxIntoAnotherIsStillIntake()
@@ -1426,6 +1426,9 @@ public sealed class PollApprovedInboxTests
 
             return Task.FromResult(key);
         }
+
+        public Task<ReadOnlyMemory<byte>?> ReadByHashAsync(string contentHash, CancellationToken cancellationToken) =>
+            Task.FromResult<ReadOnlyMemory<byte>?>(null);
 
         public Task<ReadOnlyMemory<byte>?> ReadAsync(
             string storageKey,

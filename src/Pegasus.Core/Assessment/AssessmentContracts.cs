@@ -100,9 +100,8 @@ public static class AssessmentVocabulary
     public const string ReportIncludeUnrelatedDamage = "report.include_unrelated_damage";
 
     /// <summary>
-    /// The two report choices that are on until recorded off (operator,
-    /// 2 November 2026; R610, R611): the "FAO The Court" line above the
-    /// report's addressee, and the statement of truth.
+    /// The two report choices that are on until recorded off: the "FAO The
+    /// Court" line above the report's addressee, and the statement of truth.
     /// </summary>
     public const string ReportFaoTheCourt = "report.fao_the_court";
     public const string ReportIncludeStatementOfTruth = "report.include_statement_of_truth";
@@ -168,7 +167,7 @@ public static class AssessmentVocabulary
 
     /// <summary>
     /// The value <see cref="DamageMarkers"/> accepts, as its reader enforces it, with the plan's
-    /// orientation and where staff mark damage on it (operator, 10 November 2026; R901): the
+    /// orientation and where staff mark damage on it: the
     /// landmarks are the drawings' outlines (<see cref="DamagePlanGeometry"/>) on the unit plan.
     /// </summary>
     public static string DamageMarkersFormat { get; } =
@@ -261,7 +260,7 @@ public static class AssessmentVocabulary
     /// <summary>
     /// The report's Retail and Trade values: the chosen guide card's figures
     /// (operator, 8 October 2026), and whether that card is AI market research,
-    /// which carries no Trade (R311). The Case save writes them from the card a
+    /// which carries no Trade. The Case save writes them from the card a
     /// calculation is chosen against
     /// (<see cref="ValuationPolicy.ReportValues"/>); no field save types or
     /// clears one.
@@ -347,8 +346,9 @@ public static class EstimateLineCodes
 /// 50%, <c>SP</c> spot-repair, <c>II</c> inner surface (a repair of an
 /// existing panel; operator reading, 5 October 2026), and for plastic
 /// <c>K1R</c>, <c>K1N</c> and <c>K1G</c> raw or primed parts (new),
-/// <c>K2</c> surface spraying (repair), and plastic level 5, which the sheet
-/// prints as <c>B</c> (adjacent panel blend). A pair or printed level outside
+/// <c>K2</c> surface spraying (repair), <c>K3</c> spraying repair up to 15%
+/// (repair), <c>SP</c> spot-repair (repair), and plastic level 5,
+/// which the sheet prints as <c>B</c> (adjacent panel blend). A pair or printed level outside
 /// the table is unknown, and each reader refuses the document.
 /// </summary>
 public static class GlassPaintLevels
@@ -367,9 +367,14 @@ public static class GlassPaintLevels
         new("K", 3, "K1N", "paint_new"),
         new("K", 4, "K1G", "paint_new"),
         new("K", 0, "K2", "paint_repair"),
+        // Plastic level 1 prints K3, spraying repair up to 15%.
+        new("K", 1, "K3", "paint_repair"),
         // Two export pairs print the same code (B): a sheet's printed B is
         // read through the first entry, and both pairs land as a blend.
         new("K", 5, "B", "paint_blend"),
+        // Plastic spot-repair prints SP like metal's B 6; a sheet's
+        // printed SP reads through the metal entry, and both are a repair.
+        new("K", 6, "SP", "paint_repair"),
     ];
 
     /// <summary>The line type of an export's paint level, or null when the pair is not in the table.</summary>
@@ -511,8 +516,8 @@ public sealed record AssessmentFieldValue(
 
 /// <summary>
 /// The case-owned fields the assessment surface reads without owning:
-/// current accepted values from the case-data projection, single-owner per
-/// ADR-0031 / FRD-10 (docs/frd/frd-10-mcp-automation-and-actor-boundary.md).
+/// current accepted values from the case-data projection, single-owner (see
+/// docs/product/automation.md).
 /// </summary>
 public sealed record AssessmentCaseOwnedData(
     string? Registration,
@@ -531,7 +536,7 @@ public sealed record AssessmentCaseOwnedData(
     // (operator, 24 September 2026); every Case has one.
     DateOnly ReceivedDate,
     // What Inspect at holds: a place, or the words Image Based Assessment.
-    // Every Case's inspection type is Image Based Assessment (R1078), so no
+    // Every Case's inspection type is Image Based Assessment, so no
     // type travels with it.
     string? InspectionAddress,
     // Appended, never inserted. The Inspection date is the date the report
@@ -541,14 +546,14 @@ public sealed record AssessmentCaseOwnedData(
     DateOnly? InspectionDate,
     string? ClaimantName,
     string? ClaimNumber,
-    // A one-off Case for a private customer (R574): the report and fee note
+    // A one-off Case for a private customer: the report and fee note
     // are addressed to the claimant at this address, and the claim number
-    // plays no part in readiness or Your Ref (R576, R578).
+    // plays no part in readiness or Your Ref.
     string? ClaimantAddress = null,
     bool PrivateCustomer = false);
 
 /// <summary>
-/// One named blocker (FRD-13). <paramref name="Field"/> is the one recorded
+/// One named blocker. <paramref name="Field"/> is the one recorded
 /// fact the blocker names: an <see cref="AssessmentVocabulary"/> path, or a
 /// <see cref="Pegasus.Core.Cases.CaseDataFieldNames"/> name for a Case fact.
 /// It is null when the blocker names other material (the sign-off account,

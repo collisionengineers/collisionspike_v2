@@ -427,7 +427,7 @@ public sealed partial class QdosTriageIntegrationTests
         var page = await pageResponse.Content.ReadAsStringAsync();
         Assert.Contains("data-triage-correspondence=\"TriageOutcomeReply\"", page, StringComparison.Ordinal);
         Assert.Contains(
-            $"<h2 id=\"triage-compose-title\" tabindex=\"-1\">{Pegasus.Web.Presentation.OperatorLabels.Triage.ReplyWithFinding}</h2>",
+            $"<h2 id=\"triage-compose-dialog-title\" tabindex=\"-1\">{Pegasus.Web.Presentation.OperatorLabels.Triage.ReplyWithFinding}</h2>",
             page,
             StringComparison.Ordinal);
         Assert.DoesNotContain(">Send chaser</span>", page, StringComparison.Ordinal);
@@ -479,7 +479,7 @@ public sealed partial class QdosTriageIntegrationTests
     }
 
     /// <summary>
-    /// Delete case correspondence (operator, 9 November 2026; R902 to R905):
+    /// Delete case correspondence:
     /// Reply with finding offers the tick, unticked, and a ticked reply
     /// carries it to the send.
     /// </summary>
@@ -531,8 +531,7 @@ public sealed partial class QdosTriageIntegrationTests
 
     /// <summary>
     /// A refused Reply with finding comes back with the Delete case
-    /// correspondence tick clear, though it was posted ticked (operator,
-    /// 11 November 2026; R960).
+    /// correspondence tick clear, though it was posted ticked.
     /// </summary>
     [Fact]
     public async Task ARefusedReplyWithFindingComesBackWithTheDeleteCaseCorrespondenceTickClear()
@@ -569,7 +568,7 @@ public sealed partial class QdosTriageIntegrationTests
     }
 
     /// <summary>
-    /// The chaser never offers Delete case correspondence (R904), and a
+    /// The chaser never offers Delete case correspondence, and a
     /// chaser posted with the tick does not carry it to the send.
     /// </summary>
     [Fact]
@@ -959,9 +958,8 @@ public sealed partial class QdosTriageIntegrationTests
 
     /// <summary>
     /// A staff forward held in instructions@ is answered as though it had
-    /// arrived in the mailbox that forwarded it (operator, 3 November 2026;
-    /// R651, R652): From starts on that mailbox, which staff may change
-    /// (R655), and the reply still names the forwarded message it answers.
+    /// arrived in the mailbox that forwarded it: From starts on that mailbox, which staff may change
+    /// and the reply still names the forwarded message it answers.
     /// </summary>
     [Fact]
     public async Task AStaffForwardedTriageIsAnsweredFromTheMailboxThatForwardedIt()
@@ -989,7 +987,7 @@ public sealed partial class QdosTriageIntegrationTests
             var html = await page.Content.ReadAsStringAsync();
             Assert.Matches(
                 new Regex(
-                    $"<select id=\"triage-reply-from\" name=\"fromMailboxId\"[^>]*>.*?<option value=\"{forwarderId:D}\" selected=\"selected\">{Regex.Escape(forwarder)}</option>",
+                    $"<select id=\"triage-compose-dialog-from\" name=\"fromMailboxId\"[^>]*>.*?<option value=\"{forwarderId:D}\" selected=\"selected\">{Regex.Escape(forwarder)}</option>",
                     RegexOptions.Singleline | RegexOptions.CultureInvariant),
                 html);
         }
@@ -1104,7 +1102,7 @@ public sealed partial class QdosTriageIntegrationTests
     /// A reply whose provider answer is ambiguous (a Graph server error or a
     /// timeout, which the engine records Unknown and throws) lands back on
     /// the record with "The send result is not yet known." and its Unknown
-    /// latest send, never on the error page (R1069).
+    /// latest send, never on the error page.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -1160,8 +1158,7 @@ public sealed partial class QdosTriageIntegrationTests
     }
 
     /// <summary>
-    /// An Unknown reply does not block another, as on the Inbox reply (R1070,
-    /// R1122): a replay under its key sends nothing again, and the record
+    /// An Unknown reply does not block another, as on the Inbox reply: a replay under its key sends nothing again, and the record
     /// shows its Unknown status and offers the composer under a new key,
     /// whose send goes out.
     /// </summary>
@@ -1641,8 +1638,8 @@ public sealed partial class QdosTriageIntegrationTests
             inner.CountManyAsync(scopes, cancellationToken);
 
         public Task<RetainedMailDetail?> GetAsync(
-            Guid id, CancellationToken cancellationToken, string? searchTerm = null) =>
-            inner.GetAsync(id, cancellationToken, searchTerm);
+            Guid id, CancellationToken cancellationToken, string? searchTerm = null, bool withConversation = false) =>
+            inner.GetAsync(id, cancellationToken, searchTerm, withConversation);
 
         public Task<RetainedMailPreview?> GetPreviewAsync(
             Guid id, RetainedMailSummary? summary, CancellationToken cancellationToken) =>
@@ -1661,6 +1658,9 @@ public sealed partial class QdosTriageIntegrationTests
 
         public Task<Guid?> FindReceiptIdAsync(Guid id, CancellationToken cancellationToken) =>
             inner.FindReceiptIdAsync(id, cancellationToken);
+
+        public Task<RetainedMailOriginal?> GetOriginalAsync(Guid id, CancellationToken cancellationToken) =>
+            inner.GetOriginalAsync(id, cancellationToken);
 
         public Task<IReadOnlyList<RetainedMailMailbox>> ListMailboxesAsync(
             CancellationToken cancellationToken) =>
@@ -1804,7 +1804,7 @@ public sealed partial class QdosTriageIntegrationTests
             throw new NotSupportedException();
         }
 
-        /// <summary>An Unknown send does not hold the message: staff may send again (R1122).</summary>
+        /// <summary>An Unknown send does not hold the message: staff may send again.</summary>
         private static bool IsActive(StaffMailState state) =>
             state is not StaffMailState.Sent
                 and not StaffMailState.Failed

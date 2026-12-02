@@ -432,8 +432,21 @@ public sealed class EstimateTests
         Assert.True(RepairSpecificationPolicy.BecomesCurrentWhenCreated(User));
         Assert.True(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
             ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator])));
-        // An AI draft only proposes (FRD-25): it waits for Use repair spec.
+        // An AI draft only proposes: it waits for Use repair spec.
         Assert.False(RepairSpecificationPolicy.BecomesCurrentWhenCreated(Client));
+
+        // So does what the assistant in Pegasus Desktop files under a member of
+        // staff's name: an AI draft, and an import marked to await use.
+        Assert.True(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
+            Engineer, RepairSpecificationSourceRoute.Manual, awaitsUse: false));
+        Assert.True(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
+            Engineer, RepairSpecificationSourceRoute.Json, awaitsUse: false));
+        Assert.False(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
+            Engineer, RepairSpecificationSourceRoute.AiDraft, awaitsUse: false));
+        Assert.False(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
+            User, RepairSpecificationSourceRoute.Json, awaitsUse: true));
+        Assert.False(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
+            Client, RepairSpecificationSourceRoute.AiDraft, awaitsUse: false));
     }
 
     [Fact]
@@ -444,6 +457,45 @@ public sealed class EstimateTests
 
         Assert.Same(standard, LabourRateCardAdministration.ForNewSpecification([prestige, standard]));
         Assert.Null(LabourRateCardAdministration.ForNewSpecification([]));
+    }
+
+    /// <summary>
+    /// An imported spec starts on the rate its document prints: the
+    /// card that is that rate, Standard first; else a card plus the 15 %
+    /// uplift to the penny; else Custom. No usable rate is Standard.
+    /// </summary>
+    [Theory]
+    [InlineData("standard", "83.28", "Standard", false, null)]
+    [InlineData("prestige", "103.06", "Prestige/Aluminium", false, null)]
+    [InlineData("standard uplift", "95.77", "Standard", true, null)]
+    [InlineData("prestige uplift", "118.52", "Prestige/Aluminium", true, null)]
+    [InlineData("custom", "90.00", null, false, "90.00")]
+    [InlineData("unprinted", null, "Standard", false, null)]
+    [InlineData("zero", "0", "Standard", false, null)]
+    [InlineData("sub-penny", "83.281", "Standard", false, null)]
+    public void AnImportedSpecificationStartsOnTheRateItsDocumentPrints(
+        string row, string? printed, string? card, bool uplift, string? custom)
+    {
+        Assert.NotNull(row);
+        var standard = new LabourRateCard(Guid.NewGuid(), LabourRateCardAdministration.Standard, 83.28m, 3);
+        var prestige = new LabourRateCard(Guid.NewGuid(), LabourRateCardAdministration.PrestigeAluminium, 103.06m, 1);
+
+        var picked = LabourRateCardAdministration.ForImportedSpecification(
+            [prestige, standard], printed is null ? null : decimal.Parse(printed, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.Equal(card, picked.Card?.Name);
+        Assert.Equal(uplift, picked.RegionalUplift);
+        Assert.Equal(custom is null ? (decimal?)null : decimal.Parse(custom, System.Globalization.CultureInfo.InvariantCulture), picked.CustomRate);
+    }
+
+    [Fact]
+    public void AnImportedSpecificationIsCustomWhenNoCardIsSetUp()
+    {
+        var picked = LabourRateCardAdministration.ForImportedSpecification([], 103.06m);
+
+        Assert.Null(picked.Card);
+        Assert.Equal(103.06m, picked.CustomRate);
+        Assert.Null(LabourRateCardAdministration.ForImportedSpecification([], null).Card);
     }
 
     [Theory]
@@ -880,7 +932,7 @@ public sealed class EstimateTests
     }
 
     /// <summary>
-    /// R&amp;I lines are on no report list (R608); retyping one as a
+    /// R&amp;I lines are on no report list; retyping one as a
     /// work-unit Specialist line with the same hours and no price moves no
     /// money: its hours stay priced panel labour at the one rate.
     /// </summary>

@@ -66,12 +66,11 @@ internal sealed class EfCaseArtifactCustody(
     }
 
     /// <summary>
-    /// Files the next version of a Case image that is already filed (FRD-28
-    /// Routing and filing). The occurrence keeps its identity and names the
-    /// new version, so its tags, report place and preparation carry on; the
-    /// bytes go into Box as the next version of the image's own file (R664);
-    /// a version left pending is filed by reconciliation, which finds it
-    /// through the occurrence like any other.
+    /// Files the next version of a Case image that is already filed. The
+    /// occurrence keeps its identity and names the new version, so its tags,
+    /// report place and preparation carry on; the bytes go into Box as the next
+    /// version of the image's own file; a version left pending is filed by
+    /// reconciliation, which finds it through the occurrence like any other.
     /// </summary>
     public async Task<CaseArtifactCustodyResult> RetainNextVersionAsync(
         CaseArtifactVersionRequest request,
@@ -248,8 +247,8 @@ internal sealed class EfCaseArtifactCustody(
         var occurrence = recorded.Occurrence!;
         // A document is filed in its own folder; the Audit's a. folder may
         // not exist yet, and reconciliation files the document once it does.
-        var auditFolder = string.Equals(document.CustodyFolder, CaseCustodyFolders.Audit, StringComparison.Ordinal);
-        var folderRoot = CaseCustodyFolders.RootOf(caseEntity, document.CustodyFolder);
+        var auditFolder = CaseCustodyFolders.IsAudit(document);
+        var folderRoot = CaseCustodyFolders.RootOf(caseEntity, document);
         if (string.IsNullOrWhiteSpace(folderRoot))
         {
             return Pending(version, occurrence.Id, auditFolder ? "audit_custody_pending" : "case_custody_pending");
@@ -296,7 +295,7 @@ internal sealed class EfCaseArtifactCustody(
         {
             // Box took another version of the series file during the upload
             // twice over, so nothing was filed: the version stays pending for
-            // reconciliation and the caller is answered Pending, not refused (R764).
+            // reconciliation and the caller is answered Pending, not refused.
             return Pending(version, occurrence.Id, auditFolder ? "audit_custody_pending" : "case_custody_pending");
         }
         if (documentContentStore is BoxDocumentContentStore
@@ -314,7 +313,7 @@ internal sealed class EfCaseArtifactCustody(
                 version,
                 occurrence,
                 pendingContentStorageKey,
-                auditFolder,
+                document,
                 capturedRoot,
                 write,
                 token),
@@ -554,15 +553,14 @@ internal sealed class EfCaseArtifactCustody(
 
     /// <summary>
     /// The Box file a version is filed into as its next version. A later
-    /// version of the same document goes on the document's own file, the one
-    /// a confirmed earlier version of it was filed into (R664; a Case image's
-    /// full-size original, FRD-28). A document of a series goes on the newest
-    /// filed version of another document of the same series in the same Case
-    /// folder (operator, 4 November 2026). Null when the document is in no
-    /// series or none of it is filed yet, and null when a newer version of
-    /// the series, filed or still pending, was recorded after this one, so a
-    /// file filed late never becomes the current version over a newer one
-    /// (R765).
+    /// version of the same document goes on the document's own file, the one a
+    /// confirmed earlier version of it was filed into (a Case image's full-size
+    /// original). A document of a series goes on the newest filed
+    /// version of another document of the same series in the same Case folder
+    /// (operator, 4 November 2026). Null when the document is in no series or
+    /// none of it is filed yet, and null when a newer version of the series,
+    /// filed or still pending, was recorded after this one, so a file filed
+    /// late never becomes the current version over a newer one.
     /// </summary>
     internal static async Task<string?> SeriesBoxFileIdAsync(
         PegasusDbContext db,
@@ -598,6 +596,7 @@ internal sealed class EfCaseArtifactCustody(
             where other.CaseId == document.CaseId
                 && other.SeriesIdentity == document.SeriesIdentity
                 && other.CustodyFolder == document.CustodyFolder
+                && other.CustodySubfolder == document.CustodySubfolder
                 && other.Id != document.Id
                 && !item.IsLogicallyRemoved
             select item;
@@ -627,7 +626,7 @@ internal sealed class EfCaseArtifactCustody(
         DocumentVersionEntity version,
         DocumentOccurrenceEntity occurrence,
         string pendingContentStorageKey,
-        bool auditFolder,
+        CaseDocumentEntity document,
         string capturedRoot,
         DocumentContentWriteResult write,
         CancellationToken cancellationToken)
@@ -646,14 +645,15 @@ internal sealed class EfCaseArtifactCustody(
         var promotionTargetCurrent = !filing.IsAutomaticPromotion
             || await IntakePromotionTarget.IsCurrentAsync(
                 db, caseId, filing.AutomaticPromotionReceiptId!.Value, cancellationToken);
+        // The Case still keeps the document's folder where the bytes were written.
+        var caseAtRoot = db.Cases
+            .Where(caseValue => caseValue.Id == caseId)
+            .Where(CaseCustodyFolders.RootIs(document, capturedRoot));
         var changed = await db.Set<DocumentVersionEntity>()
             .Where(value => value.Id == version.Id
                 && value.CustodyStatus == DocumentCustodyStatus.Pending
                 && value.PendingContentStorageKey == pendingContentStorageKey
-                && db.Cases.Any(caseValue => caseValue.Id == caseId
-                    && (auditFolder
-                        ? caseValue.AuditCustodyRemoteId == capturedRoot
-                        : caseValue.CustodyRootRemoteId == capturedRoot))
+                && caseAtRoot.Any()
                 && promotionTargetCurrent)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(value => value.BoxFileId, write.RemoteId)
@@ -690,7 +690,7 @@ internal sealed class EfCaseArtifactCustody(
                 filing.ExpectedCaseVersion, timeProvider.GetUtcNow(), cancellationToken);
         }
         // A garage Audit's External estimate or Repair invoice, an upload's
-        // declared type say, moves the Case as it is filed (R1196).
+        // declared type say, moves the Case as it is filed.
         if (occurrence.SemanticRole is DocumentSemanticRole.ExternalEstimate or DocumentSemanticRole.RepairInvoice)
         {
             await EfCaseWorkflowStore.EndGarageWaitOnFilingAsync(
@@ -1027,8 +1027,8 @@ internal sealed class EfCaseArtifactCustody(
 
     /// <summary>
     /// Marks the Case's images complete once its photographs are confirmed in
-    /// Case custody, and re-evaluates readiness from the stored facts
-    /// (FRD-13): a Not ready Case with nothing else missing moves to Review.
+    /// Case custody, and re-evaluates readiness from the stored facts:
+    /// a Not ready Case with nothing else missing moves to Review.
     /// The caller owns the Case version and the history line.
     /// </summary>
     internal static async Task<(CaseCompleteness Before, CaseCompleteness After, CaseCompletenessEvaluation Evaluation)>
@@ -1038,7 +1038,7 @@ internal sealed class EfCaseArtifactCustody(
             DateTimeOffset nowUtc,
             CancellationToken cancellationToken)
     {
-        // With its fields: readiness reads the Case's mileage (R759).
+        // With its fields: readiness reads the Case's mileage.
         var snapshot = await EfCaseDataStore.SnapshotQuery(db, tracking: true)
             .SingleOrDefaultAsync(item => item.WorkId == workflow.CaseId, cancellationToken)
             ?? throw new InvalidDataException("The associated Case has no data snapshot.");
@@ -1154,7 +1154,7 @@ internal sealed class EfCaseArtifactCustody(
                 null);
         }
         // One receipt's holding retention is one batch, so the holding folder is
-        // proved once for the batch (FRD-05). The name is not looked for first:
+        // proved once for the batch. The name is not looked for first:
         // a file that already holds it is Box's 409, and the upload accepts it
         // only once it has read those bytes back and found them the same.
         var store = (BoxDocumentContentStore)documentContentStore;
@@ -1496,9 +1496,7 @@ public sealed partial class ReconcilePendingArtifactCustody
             : NoCustodyBatch.Instance;
         foreach (var candidate in candidates)
         {
-            var auditFolder = string.Equals(
-                candidate.Document.CustodyFolder, CaseCustodyFolders.Audit, StringComparison.Ordinal);
-            var folderRoot = CaseCustodyFolders.RootOf(candidate.Case, candidate.Document.CustodyFolder);
+            var folderRoot = CaseCustodyFolders.RootOf(candidate.Case, candidate.Document);
             if (string.IsNullOrWhiteSpace(folderRoot))
             {
                 await RecordAttemptAsync(candidate.Version.Id, RetainedOutcome, "CaseRootUnavailable");
@@ -1539,7 +1537,7 @@ public sealed partial class ReconcilePendingArtifactCustody
                     address, bytes, candidate.Version.Sha256, cancellationToken);
                 if (write.Disposition == DocumentContentWriteDisposition.Deferred)
                 {
-                    // Nothing was filed; the next sweep tries again (R764).
+                    // Nothing was filed; the next sweep tries again.
                     await RecordAttemptAsync(candidate.Version.Id, RetainedOutcome, "SeriesFileContended");
                     retained++;
                     continue;
@@ -1565,14 +1563,15 @@ public sealed partial class ReconcilePendingArtifactCustody
                     retained++;
                     continue;
                 }
+                // The Case still keeps the document's folder where the bytes were written.
+                var caseAtRoot = update.Cases
+                    .Where(caseValue => caseValue.Id == candidate.Case.Id)
+                    .Where(CaseCustodyFolders.RootIs(candidate.Document, folderRoot));
                 var changed = await update.Set<DocumentVersionEntity>()
                     .Where(value => value.Id == candidate.Version.Id
                         && value.CustodyStatus == DocumentCustodyStatus.Pending
                         && value.PendingContentStorageKey == candidate.Version.PendingContentStorageKey
-                        && update.Cases.Any(caseValue => caseValue.Id == candidate.Case.Id
-                            && (auditFolder
-                                ? caseValue.AuditCustodyRemoteId == folderRoot
-                                : caseValue.CustodyRootRemoteId == folderRoot)))
+                        && caseAtRoot.Any())
                     .ExecuteUpdateAsync(setters => setters
                         .SetProperty(value => value.BoxFileId, write.RemoteId)
                         .SetProperty(value => value.BoxVersionId, write.BoxVersionId)

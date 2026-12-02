@@ -299,12 +299,12 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
-    /// #1800 (R572): the report's wording blocks travel with a commit only when the
+    /// #1800: the report's wording blocks travel with a commit only when the
     /// Engineer changed them. Rows drawn before the report stopped projecting would
     /// otherwise make the Save re-read a report that cannot be projected and refuse a
     /// commit that never touched the wording. A commit and the closing tab's beacon
     /// both drop unchanged rows, and a landed commit makes what it sent the panel's
-    /// baseline. #1814 (R891): wording the Case refused because its report is not
+    /// baseline. #1814: wording the Case refused because its report is not
     /// ready, known by the sentence the panel carries, does not travel again as it
     /// stands, so the saves after it land; and wording a commit left out is not
     /// marked sent when that commit lands, so its section keeps it on screen.
@@ -347,7 +347,7 @@ public sealed class CaseWorkspaceScriptContractTests
             StringComparison.Ordinal);
         Assert.Contains("landed: function (sent) { landed = sent; refused = null; },", script, StringComparison.Ordinal);
         Assert.Contains("refused: function (sent) { refused = sent; }", script, StringComparison.Ordinal);
-        // #2043 (R894): the page offers refused wording again itself, once for each refused
+        // #2043: the page offers refused wording again itself, once for each refused
         // wording, when a catch up shows the Case drawing its wording blocks again.
         Assert.Contains(
             "if (refused === null || refused !== state() || refused === offered) { return false; }",
@@ -376,7 +376,7 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
-    /// A Word document's View (R949, R950): the Case viewer and the Triage Case's
+    /// A Word document's View: the Case viewer and the Triage Case's
     /// Evidence viewer fetch the PDF rendering through the one shared fetch, which
     /// comes back for a rendering still being made, and each viewer's Download
     /// stays the row's own file.
@@ -417,7 +417,7 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
-    /// Roadmap Lane H (FRD-16): the server answers a commit with the parts the script
+    /// Roadmap Lane H: the server answers a commit with the parts the script
     /// redraws after one, so a root the script gains and the answer never draws would
     /// silently stop updating. The script keeps the sections and the viewer, and every
     /// other root it names must be drawn by the answer's partials. Every input it
@@ -497,7 +497,7 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
-    /// Issues 1463, 1496 and 1497 (FRD-16, R888): a jump lands in one scroll made at
+    /// Issues 1463, 1496 and 1497: a jump lands in one scroll made at
     /// once, the section under the section row or its marked field centred when the
     /// field lies deeper, and never by <c>scrollIntoView</c>, which would glide and
     /// back the page up into the section before. It settles again as each section
@@ -592,7 +592,7 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
-    /// Requests to edit (R550–R557, 30 October 2026): the asking page claims the Case only when
+    /// Requests to edit: the asking page claims the Case only when
     /// the long poll says its request was accepted and the viewer now holds the lease, never
     /// because it saw the Case free; the holder's Accept waits for a change not yet sent to land;
     /// the asking page withdraws its request as it goes; and Escape does not close the popup.
@@ -633,9 +633,9 @@ public sealed class CaseWorkspaceScriptContractTests
 
     /// <summary>
     /// The valuation calculator keeps what the Save records nowhere (operator, 11 November
-    /// 2026): an Other row ticked and still short of its name or amount (R934) and every control
-    /// while no card is chosen (R936) are put back into a section drawn afresh, so a tick no
-    /// longer disappears a second after it is made. Typing into a row ticks it (R935), a row
+    /// 2026): an Other row ticked and still short of its name or amount and every control
+    /// while no card is chosen are put back into a section drawn afresh, so a tick no
+    /// longer disappears a second after it is made. Typing into a row ticks it, a row
     /// still being typed asks for no figure, and the Previous total loss tick box, which is no
     /// field of the Case form, never stands as a change not yet sent.
     /// </summary>
@@ -676,8 +676,7 @@ public sealed class CaseWorkspaceScriptContractTests
     /// <summary>
     /// Taking a snapshot of a Case video updates Files, notices, ribbon and Case
     /// version in place while keeping the video viewer open at its playback
-    /// timestamp so several frames can be captured in one pass (operator,
-    /// 11 November 2026; R964).
+    /// timestamp so several frames can be captured in one pass.
     /// </summary>
     [Fact]
     public void TakingAVideoSnapshotUpdatesFilesAndVersionWhileKeepingTheViewerOpen()
@@ -708,8 +707,8 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
-    /// A choice that only says the value will be typed is not a value
-    /// (operator, 12 November 2026, R1020). Picking Manual entry at Inspect at,
+    /// A choice that only says the value will be typed is not a value.
+    /// Picking Manual entry at Inspect at,
     /// or a Custom labour rate, used to commit a save that changed nothing;
     /// the redraw after it drew the choice the record matched, so the pick
     /// jumped back. The commit passes a typed choice by, the choice left

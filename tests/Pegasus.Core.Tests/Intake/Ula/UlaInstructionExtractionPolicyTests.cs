@@ -5,10 +5,10 @@ using Pegasus.Core.Tests.Support;
 namespace Pegasus.Core.Tests.Intake.Ula;
 
 /// <summary>
-/// United Legal Assistance's instruction letter (R1145): the main story of the
+/// United Legal Assistance's instruction letter: the main story of the
 /// sample letter of 29 September 2026 as the Word reader returns it, tabs and
 /// trailing spaces included. Every letter matching the ULA signature is a
-/// standalone Audit (R1138, R1155).
+/// standalone Audit.
 /// </summary>
 [Collection(ParserRegexBudgetSerialTests.Name)]
 public sealed class UlaInstructionExtractionPolicyTests
@@ -69,7 +69,7 @@ public sealed class UlaInstructionExtractionPolicyTests
         Assert.Null(draft.InspectionDate);
         Assert.Null(draft.VehicleMileage);
 
-        // The repairer reaches the Case's own repairer facts (R1027).
+        // The repairer reaches the Case's own repairer facts.
         Assert.Equal(CaseDataFieldNames.RepairerName, Field(result, "Repairer name").ToCaseDataFieldName());
         Assert.Equal(CaseDataFieldNames.RepairerAddress, Field(result, "Repairer address").ToCaseDataFieldName());
     }

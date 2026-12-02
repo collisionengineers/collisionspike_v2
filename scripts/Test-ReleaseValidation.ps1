@@ -34,6 +34,9 @@ $ErrorActionPreference = 'Stop'
 $productionSmoke = Join-Path $PSScriptRoot 'Invoke-ProductionSmoke.ps1'
 $deploymentPlan = Join-Path $PSScriptRoot 'Test-AzureDeploymentPlan.ps1'
 $expectedSettingNames = @(Get-PegasusWorkerDisabledSettingNames)
+# The fixture pull request's merge commit on dev, set once the fixture has
+# merged it; New-Estate hands it to the fake gh.
+$script:fixturePullMergeSha = ''
 $approvedSubscription = 'e6076573-23a5-46a8-acef-7e22d264e5db'
 $root = Join-Path ([IO.Path]::GetTempPath()) "pegasus-release-validation-$([guid]::NewGuid().ToString('N'))"
 
@@ -96,40 +99,12 @@ function New-ValidPreProvisionEnvironment {
         GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI =
             'https://pegasusprodkv252ow37g.vault.azure.net/secrets/problem-report-token/version-one'
         GITHUB_PROBLEM_REPORT_REPOSITORY = 'example/private-problem-reports'
-        GLASS_VALUATION_USERNAME_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/glass-valuation-username/version-one'
-        GLASS_VALUATION_PASSWORD_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/glass-valuation-password/version-one'
         GLASS_AUTOMATION_USERNAME_SECRET_URI =
             'https://pegasusprodkv252ow37g.vault.azure.net/secrets/glass-automation-username/version-one'
         GLASS_AUTOMATION_PASSWORD_SECRET_URI =
             'https://pegasusprodkv252ow37g.vault.azure.net/secrets/glass-automation-password/version-one'
-        CAZANA_COMPANION_EMAIL_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/cazana-companion-email/version-one'
-        CAZANA_COMPANION_PASSWORD_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/cazana-companion-password/version-one'
-        BREGO_VALUATION_EMAIL_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/brego-valuation-email/version-one'
-        BREGO_VALUATION_PASSWORD_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/brego-valuation-password/version-one'
         EXPERIAN_BASE_URI = 'https://sandbox-uk-api.experian.com/ukci/automotive'
         EXPERIAN_TOKEN_URI = 'https://sandbox-uk-api.experian.com/oauth2/v1/token'
-        EXPERIAN_HISTORY_CLIENT_ID_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/experian-history-client-id/version-one'
-        EXPERIAN_HISTORY_CLIENT_SECRET_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/experian-history-client-secret/version-one'
-        EXPERIAN_HISTORY_USERNAME_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/experian-history-username/version-one'
-        EXPERIAN_HISTORY_PASSWORD_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/experian-history-password/version-one'
-        EXPERIAN_CAP_CLIENT_ID_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/experian-cap-client-id/version-one'
-        EXPERIAN_CAP_CLIENT_SECRET_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/experian-cap-client-secret/version-one'
-        EXPERIAN_CAP_USERNAME_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/experian-cap-username/version-one'
-        EXPERIAN_CAP_PASSWORD_SECRET_URI =
-            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/experian-cap-password/version-one'
         ANTHROPIC_API_KEY_SECRET_URI =
             'https://pegasusprodkv252ow37g.vault.azure.net/secrets/anthropic-api-key/version-one'
         AUTOMATION_MCP_SIGNING_CERTIFICATE_SECRET_URIS =
@@ -176,7 +151,7 @@ exit 0
 
 $releaseScript = Join-Path $PSScriptRoot 'Invoke-Release.ps1'
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-# The fixture release steps from the live v1.0.0 tag to 1.1.0 (R686, R687).
+# The fixture release steps from the live v1.0.0 tag to 1.1.0.
 $releaseVersion = '1.1.0'
 $liveVersion = '1.0.0'
 $releaseWebOrigin = 'https://pegasus-prod-web-252ow37gij.azurewebsites.net/'
@@ -225,29 +200,35 @@ function New-Estate {
         [bool] $ClassifierPresent = $true,
         [string] $ClassifierState = 'Running',
         [bool] $StickyServing = $false,
-        # What the hosted test instance serves; the candidate unless a case says otherwise (R684).
+        # What the hosted test instance serves; the candidate unless a case says otherwise.
         [string] $InstanceSourceSha = '',
         # What the Web App reports before the release; the release version once it serves the candidate.
         [string] $WebVersion = $liveVersion,
-        # The one merge request's closing issue and its labels (R687).
-        [bool] $RequestClosesIssue = $true,
+        # The one pull request's closing issue and its labels.
+        [bool] $PullClosesIssue = $true,
         [string[]] $IssueLabels = @('type:feature'),
-        # The push-to-dev pipeline's status (R683), empty for none; the merge
-        # request's pipelines, oldest first, the last its head pipeline (R924);
-        # and the protected branches glab reads back (R691).
-        [string] $DevPipelineStatus = 'success',
-        [AllowEmptyCollection()][string[]] $MergeRequestPipelines = @('success'),
-        [AllowEmptyCollection()][string[]] $ProtectedBranches = @('dev', 'main'),
+        # The push-to-dev run's conclusion, whether the pull request reports
+        # any check, and the rulesets gh reads back.
+        [string] $DevRunConclusion = 'success',
+        [bool] $PullHasChecks = $true,
+        # The pull request's rollup as gh returns it, when a case needs more than one green check.
+        [string] $PullChecksJson = '',
+        [string[]] $Rulesets = @('dev', 'main', 'release tags'),
+        # The commit on dev that GitHub reports as the one pull request's merge;
+        # empty until the fixture has merged it.
+        [string] $PullMergeSha = $script:fixturePullMergeSha,
         [Parameter(Mandatory)][string] $NewSha
     )
     return [ordered]@{
         web = [ordered]@{ state = $WebState; serving = $WebServing; sourceSha = $WebSourceSha; deployedSha = $WebSourceSha; version = $WebVersion; releaseVersion = $releaseVersion; stickyServing = $StickyServing }
         instance = [ordered]@{ sourceSha = $(if ($InstanceSourceSha) { $InstanceSourceSha } else { $NewSha }) }
-        requestClosesIssue = $RequestClosesIssue
+        pullClosesIssue = $PullClosesIssue
+        pullHasChecks = $PullHasChecks
+        pullChecksJson = $PullChecksJson
+        pullMergeSha = $PullMergeSha
         issueLabels = @($IssueLabels)
-        devPipelineStatus = $DevPipelineStatus
-        mergeRequestPipelines = @($MergeRequestPipelines)
-        protectedBranches = @($ProtectedBranches)
+        devRunConclusion = $DevRunConclusion
+        rulesets = @($Rulesets)
         worker = [ordered]@{ state = $WorkerState; disabled = $WorkerDisabled }
         classifier = [ordered]@{ present = $ClassifierPresent; state = $ClassifierState }
         newSha = $NewSha
@@ -259,8 +240,7 @@ function Write-FakeReleaseCli {
         The stateful fakes. `az` answers reads from the estate file and
         rewrites it on stop, start, deploy and census writes; its HTTP probes
         (`az rest`) answer from the same file. `azd` reads and rewrites the
-        environment fixture. `glab` answers the protection, the push-to-dev
-        pipeline and one merge request from the estate file. Every call
+        environment fixture. `gh` answers one green pull request. Every call
         is appended to the arguments file with its command name first.
     #>
     param([Parameter(Mandatory)][string] $Directory)
@@ -286,7 +266,7 @@ if ($joined.Contains('bicep build')) { Get-Content -Raw -LiteralPath $env:PEGASU
 if ($joined.StartsWith('rest ')) {
     $url = Get-Argument '--url'
     if ($url.StartsWith('https://cemattypc-1.tail432b53.ts.net/')) {
-        # The test instance answers its version from its own state (R684).
+        # The test instance answers its version from its own state.
         if ($url.EndsWith('/diagnostics/version')) { @{ sourceSha = $state.instance.sourceSha; version = '0.0.0-dev' } | ConvertTo-Json -Compress; exit 0 }
         [Console]::Error.WriteLine('Not found'); exit 1
     }
@@ -302,7 +282,7 @@ if ($joined.StartsWith('rest ')) {
     }
     '{"value":[]}'; exit 0
 }
-# The restore point the migration records before SQL (R605).
+# The restore point the migration records before SQL.
 if ($joined.StartsWith('sql db show')) { '2026-11-01T00:00:00+00:00'; exit 0 }
 if ($joined.StartsWith('webapp show')) {
     $siteHost = "$web.azurewebsites.net"
@@ -376,56 +356,34 @@ if ($joined.StartsWith('provision')) {
 }
 [Console]::Error.WriteLine("fake azd: unhandled call: $joined"); exit 2
 '@
-    Set-Content -LiteralPath (Join-Path $Directory 'glab.ps1') -Encoding ascii -Value @'
+    Set-Content -LiteralPath (Join-Path $Directory 'gh.ps1') -Encoding ascii -Value @'
 param([Parameter(ValueFromRemainingArguments)][string[]] $Arguments)
-Add-Content -LiteralPath $env:PEGASUS_TEST_AZ_ARGUMENTS_PATH -Value "glab $($Arguments -join ' ')"
+Add-Content -LiteralPath $env:PEGASUS_TEST_AZ_ARGUMENTS_PATH -Value "gh $($Arguments -join ' ')"
 $state = Get-Content -Raw -LiteralPath $env:PEGASUS_TEST_RELEASE_STATE_PATH | ConvertFrom-Json
-function Fail([string] $Reason) { [Console]::Error.WriteLine("fake glab: $Reason"); exit 2 }
-# `glab api <path>` with flags in any order: the path is the one argument that
-# is neither `api` nor a flag, and its query is read by name.
-$paths = @($Arguments | Where-Object { $_ -cne 'api' -and -not $_.StartsWith('-') })
-if ($Arguments -notcontains 'api' -or $paths.Count -ne 1) { Fail "unhandled call: $($Arguments -join ' ')" }
-$project = 'projects/collisionengineers-group%2Fpegasus/'
-if (-not $paths[0].StartsWith($project)) { Fail "not the project: $($paths[0])" }
-$parts = $paths[0].Substring($project.Length).Split('?', 2)
-$endpoint = $parts[0]
-$query = @{}
-if ($parts.Count -gt 1) { foreach ($pair in $parts[1].Split('&')) { $nameValue = $pair.Split('=', 2); $query[$nameValue[0]] = [uri]::UnescapeDataString($(if ($nameValue.Count -gt 1) { $nameValue[1] } else { '' })) } }
-function Get-Level([int] $Level) { @{ access_level = $Level; access_level_description = $(if ($Level -eq 0) { 'No one' } else { 'Maintainers' }) } }
-# The protection the estate names (R691), as the live project holds it.
-if ($endpoint -ceq 'protected_branches') {
-    $branches = @(@($state.protectedBranches) | ForEach-Object {
-        $push = if ($_ -eq 'dev') { 0 } else { 40 }
-        $merge = if ($_ -eq 'dev') { 40 } else { 0 }
-        [ordered]@{ name = $_; push_access_levels = @(Get-Level $push); merge_access_levels = @(Get-Level $merge); allow_force_push = $false }
-    })
-    ConvertTo-Json -InputObject $branches -Compress -Depth 5; exit 0
-}
-if ($endpoint -ceq 'protected_tags') { ConvertTo-Json -InputObject @([ordered]@{ name = 'v*'; create_access_levels = @(Get-Level 40) }) -Compress -Depth 5; exit 0 }
-# The push-to-dev repository-check pipeline with the estate's status (R683);
-# any other query finds none, so a wrong filter reads as a waiting candidate.
-if ($endpoint -ceq 'pipelines') {
-    if ($state.devPipelineStatus -and $query['ref'] -ceq 'dev' -and $query['source'] -ceq 'push' -and $query['name'] -ceq 'repository-check' -and $query['sha'] -match '^[0-9a-f]{40}$') {
-        ConvertTo-Json -InputObject @([ordered]@{ id = 1; status = $state.devPipelineStatus; source = 'push'; ref = 'dev'; sha = $query['sha']; name = 'repository-check'; web_url = 'https://example.test/pipelines/1' }) -Compress -Depth 3
-    }
-    else { '[]' }
+# The push-to-dev run with the estate's conclusion, the rulesets the
+# estate names, one green pull request closing issue 7 when the estate
+# says so, whose labels the estate holds.
+if ($Arguments[0] -eq 'run') { "[{`"status`":`"completed`",`"conclusion`":`"$($state.devRunConclusion)`",`"url`":`"https://example.test/runs/1`"}]"; exit 0 }
+# GitHub's answer for one commit: the pull request merged as that
+# commit, beside an open one that merely contains it and is not counted.
+if ($Arguments[0] -eq 'api' -and $Arguments[1] -match '/commits/([0-9a-f]{40})/pulls$') {
+    $commit = $Matches[1]
+    $pulls = @(@{ number = 9; merged_at = $null; merge_commit_sha = 'f' * 40 })
+    if ($state.pullMergeSha -and $commit -ceq [string]$state.pullMergeSha) { $pulls += @{ number = 1; merged_at = '2026-11-25T09:00:00Z'; merge_commit_sha = $commit } }
+    $pulls | ConvertTo-Json -Compress -AsArray -Depth 3
     exit 0
 }
-# One merge request, closing issue 7 when the estate says so. A merge request
-# into dev links no closing issue (GitLab acts on the default branch alone);
-# its description says what it closes. Its head pipeline is the newest of the
-# estate's pipelines, oldest first, as GitLab reports it (R924).
-if ($endpoint -match '^merge_requests/(\d+)/closes_issues$') { '[]'; exit 0 }
-if ($endpoint -match '^merge_requests/(\d+)$') {
-    $pipelines = @($state.mergeRequestPipelines)
-    $head = if ($pipelines.Count -gt 0) { [ordered]@{ id = 99 + $pipelines.Count; status = $pipelines[-1]; web_url = "https://example.test/pipelines/$(99 + $pipelines.Count)" } } else { $null }
-    $description = if ($state.requestClosesIssue) { 'Summary. Closes #7' } else { 'Summary.' }
-    [ordered]@{ iid = [int]$Matches[1]; title = 'fixture'; state = 'merged'; description = $description; source_branch = 'fixture/change'; target_branch = 'dev'; web_url = "https://example.test/merge_requests/$($Matches[1])"; head_pipeline = $head; labels = @() } | ConvertTo-Json -Compress -Depth 4
+if ($Arguments[0] -eq 'api') {
+    @(@($state.rulesets) | ForEach-Object { @{ name = $_; target = $(if ($_ -like '*tags*') { 'tag' } else { 'branch' }); enforcement = 'active' } }) | ConvertTo-Json -Compress -AsArray -Depth 3
     exit 0
 }
-# The closing issue's labels, which the estate holds (R687).
-if ($endpoint -match '^issues/(\d+)$') { ConvertTo-Json -InputObject ([ordered]@{ iid = [int]$Matches[1]; labels = @(@($state.issueLabels)) }) -Compress -Depth 3; exit 0 }
-Fail "unhandled call: $($Arguments -join ' ')"
+if ($Arguments[0] -eq 'issue') { @{ labels = @(@($state.issueLabels) | ForEach-Object { @{ name = $_ } }) } | ConvertTo-Json -Compress -Depth 4; exit 0 }
+# A pull request into dev carries no linked closing reference (GitHub links
+# them on the default branch alone); its body says what it closes.
+$body = if ($state.pullClosesIssue) { 'Summary. Closes #7' } else { 'Summary.' }
+$checks = if ($state.pullChecksJson) { $state.pullChecksJson } elseif ($state.pullHasChecks) { '[{"name":"unit","conclusion":"SUCCESS"}]' } else { '[]' }
+"{`"number`":1,`"title`":`"fixture`",`"state`":`"MERGED`",`"body`":`"$body`",`"statusCheckRollup`":$checks,`"closingIssuesReferences`":[]}"
+exit 0
 '@
 }
 
@@ -433,7 +391,7 @@ function New-FixtureRepository {
     <#
         A small repository standing in for the checkout: the release scripts,
         the infrastructure the plan check reads, the migrations folder, and a
-        placeholder for src/Pegasus.Web. main is the first commit; dev adds one
+        placeholder and the real Program.cs for src/Pegasus.Web. main is the first commit; dev adds one
         documentation file. A bare clone is origin.
     #>
     param([Parameter(Mandatory)][string] $Directory)
@@ -463,6 +421,9 @@ exit $LASTEXITCODE
     Copy-Item -LiteralPath (Join-Path $repositoryRoot 'azure.yaml') -Destination (Join-Path $seed 'azure.yaml')
     New-Item -ItemType Directory -Force -Path (Join-Path $seed 'src/Pegasus.Web') | Out-Null
     Set-Content -LiteralPath (Join-Path $seed 'src/Pegasus.Web/placeholder.txt') -Value 'fixture' -Encoding ascii
+    # The Web host's own Production required keys, which the normal route
+    # reads at the live SHA beside the template.
+    Copy-Item -LiteralPath (Join-Path $repositoryRoot 'src/Pegasus.Web/Program.cs') -Destination (Join-Path $seed 'src/Pegasus.Web/Program.cs')
     Set-Content -LiteralPath (Join-Path $seed '.gitignore') -Value @('artifacts/', '.azure/') -Encoding ascii
     $git = @('-c', 'user.name=fixture', '-c', 'user.email=fixture@example.test', '-c', 'commit.gpgsign=false')
     & git -C $seed init --quiet -b main
@@ -481,8 +442,8 @@ exit $LASTEXITCODE
     & git clone --quiet $bare $work
     & git -C $work checkout --quiet dev
     if ($LASTEXITCODE -ne 0) { throw 'Unable to build the fixture repository.' }
-    # The release script tags in this checkout as the operator's identity does
-    # (R688); the fixture's identity stands in for it.
+    # The release script tags in this checkout as the operator's identity does;
+    # the fixture's identity stands in for it.
     & git -C $work config user.name 'fixture'
     & git -C $work config user.email 'fixture@example.test'
     & git -C $work config commit.gpgsign false
@@ -843,15 +804,9 @@ try {
     # --- Test-AzureDeploymentPlan.ps1 -Mode PreProvision ---------------------
 
     foreach ($key in 'BOX_HOLDING_FOLDER_ID', 'GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI',
-        'GITHUB_PROBLEM_REPORT_REPOSITORY', 'GLASS_VALUATION_USERNAME_SECRET_URI',
-        'GLASS_VALUATION_PASSWORD_SECRET_URI', 'GLASS_AUTOMATION_USERNAME_SECRET_URI',
-        'GLASS_AUTOMATION_PASSWORD_SECRET_URI', 'CAZANA_COMPANION_EMAIL_SECRET_URI',
-        'CAZANA_COMPANION_PASSWORD_SECRET_URI', 'BREGO_VALUATION_EMAIL_SECRET_URI',
-        'BREGO_VALUATION_PASSWORD_SECRET_URI', 'EXPERIAN_BASE_URI', 'EXPERIAN_TOKEN_URI',
-        'EXPERIAN_HISTORY_CLIENT_ID_SECRET_URI', 'EXPERIAN_HISTORY_CLIENT_SECRET_SECRET_URI',
-        'EXPERIAN_HISTORY_USERNAME_SECRET_URI', 'EXPERIAN_HISTORY_PASSWORD_SECRET_URI',
-        'EXPERIAN_CAP_CLIENT_ID_SECRET_URI', 'EXPERIAN_CAP_CLIENT_SECRET_SECRET_URI',
-        'EXPERIAN_CAP_USERNAME_SECRET_URI', 'EXPERIAN_CAP_PASSWORD_SECRET_URI', 'ANTHROPIC_API_KEY_SECRET_URI',
+        'GITHUB_PROBLEM_REPORT_REPOSITORY', 'GLASS_AUTOMATION_USERNAME_SECRET_URI',
+        'GLASS_AUTOMATION_PASSWORD_SECRET_URI', 'EXPERIAN_BASE_URI', 'EXPERIAN_TOKEN_URI',
+        'ANTHROPIC_API_KEY_SECRET_URI',
         'AUTOMATION_MCP_SIGNING_CERTIFICATE_SECRET_URIS',
         'AUTOMATION_MCP_ENCRYPTION_CERTIFICATE_SECRET_URIS') {
         foreach ($value in @($null, '', '   ')) {
@@ -866,14 +821,7 @@ try {
     }
 
     foreach ($key in 'GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI',
-        'GLASS_VALUATION_USERNAME_SECRET_URI', 'GLASS_VALUATION_PASSWORD_SECRET_URI',
         'GLASS_AUTOMATION_USERNAME_SECRET_URI', 'GLASS_AUTOMATION_PASSWORD_SECRET_URI',
-        'CAZANA_COMPANION_EMAIL_SECRET_URI', 'CAZANA_COMPANION_PASSWORD_SECRET_URI',
-        'BREGO_VALUATION_EMAIL_SECRET_URI', 'BREGO_VALUATION_PASSWORD_SECRET_URI',
-        'EXPERIAN_HISTORY_CLIENT_ID_SECRET_URI', 'EXPERIAN_HISTORY_CLIENT_SECRET_SECRET_URI',
-        'EXPERIAN_HISTORY_USERNAME_SECRET_URI', 'EXPERIAN_HISTORY_PASSWORD_SECRET_URI',
-        'EXPERIAN_CAP_CLIENT_ID_SECRET_URI', 'EXPERIAN_CAP_CLIENT_SECRET_SECRET_URI',
-        'EXPERIAN_CAP_USERNAME_SECRET_URI', 'EXPERIAN_CAP_PASSWORD_SECRET_URI',
         'ANTHROPIC_API_KEY_SECRET_URI') {
         foreach ($value in @(
             'http://pegasusprodkv252ow37g.vault.azure.net/secrets/a-secret/version-one',
@@ -939,25 +887,25 @@ try {
     $case = 'Preflight only'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Route: promotion-only')) $case 'did not classify a documentation-only range as promotion only.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Live version: none (no v* tag on main); the Web App reports 0.1.0-alpha.1')) $case 'did not report the absent tag (R686).' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Live version: none (no v* tag on main); the Web App reports 0.1.0-alpha.1')) $case 'did not report the absent tag.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Version: none; a promotion-only range deploys nothing')) $case 'proposed a version for a promotion-only range.' $result.Diagnostic
     Assert-True ($result.Output.Contains("Migration head: $identity; candidate identity: $identity")) $case 'did not compare the head with the candidate identity.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Provision: needed (no retained release')) $case 'did not say provision is needed without a retained baseline.' $result.Diagnostic
-    Assert-True ($result.Output.Contains("dev pipeline for $($releaseSha): success")) $case 'did not read the push-to-dev pipeline (R683).' $result.Diagnostic
-    Assert-True ($result.Output.Contains('protected branch dev: push No one; merge Maintainers; force-push no') -and $result.Output.Contains('protected branch main: push Maintainers; merge No one; force-push no') -and $result.Output.Contains('protected tag v*: create Maintainers')) $case 'did not read the protection back (R691).' $result.Diagnostic
-    Assert-True (-not $result.Output.Contains('is not a protected branch')) $case 'warned about protection the estate holds.' $result.Diagnostic
+    Assert-True ($result.Output.Contains("dev run for $($releaseSha): success")) $case 'did not read the push-to-dev run.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('ruleset dev: branch, active') -and $result.Output.Contains('ruleset main: branch, active') -and $result.Output.Contains('ruleset release tags: tag, active')) $case 'did not read the rulesets back.' $result.Diagnostic
+    Assert-True (-not $result.Output.Contains('has no active ruleset')) $case 'warned about a ruleset the estate holds.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns ($writes + @('az rest*cemattypc-1*'))
     Assert-True ((& git -C $fixture.Bare rev-parse main).Trim() -eq $fixture.MainSha) $case 'moved main.' $result.Diagnostic
 
-    # R691: missing protection is a warning in the read-only run, which still writes nothing.
-    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $releaseSha -WebVersion '0.1.0-alpha.1' -ProtectedBranches @('dev')) -MigrationHead $identity
-    $case = 'Preflight without protection on main'
+    # A missing ruleset is a warning in the read-only run, which still writes nothing.
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $releaseSha -WebVersion '0.1.0-alpha.1' -Rulesets @('dev')) -MigrationHead $identity
+    $case = 'Preflight without a ruleset on main'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass: the preflight warns and writes nothing.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Warning: main is not a protected branch (R691)')) $case 'did not warn about the missing protection.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('protected branch dev: push No one')) $case 'did not read the dev protection back.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Warning: main has no active ruleset named main')) $case 'did not warn about the missing ruleset.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('ruleset dev: branch, active')) $case 'did not read the dev ruleset back.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
-    # main carries the first Semantic Version's tag (R686, R688): every
+    # main carries the first Semantic Version's tag: every
     # release after it is one step above the tag.
     & git -C $fixture.Work @($fixture.Git) tag -a -m 'Release 1.0.0' "v$liveVersion" $fixture.MainSha
     & git -C $fixture.Work push --quiet origin "refs/tags/v$liveVersion"
@@ -971,7 +919,7 @@ try {
     Assert-NoCall -Result $result -Case $case -Patterns $writes
     Assert-True ((& git -C $fixture.Bare rev-parse main).Trim() -eq $fixture.MainSha) $case 'promoted before refusing.' $result.Diagnostic
 
-    # R687: the approved version is one step above the live tag, and the one
+    # The approved version is one step above the live tag, and the one
     # the manifest was built with; both are read before any write.
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Estate (New-Estate -NewSha $releaseSha) -MigrationHead $identity `
         -Arguments @('-Execute', '-Version', '1.3.0', '-Route', 'Normal', '-ApprovedReleaseSha', $releaseSha, '-ApprovedManifestSha256', $artifacts.ManifestSha256)
@@ -1016,7 +964,7 @@ try {
     # The fresh destructive run: it reads the test instance, disables, stages,
     # stops in order, reads the containment back and reaches the migration
     # gate; the fixture bundle cannot run, so it stops there with nothing
-    # deployed or started, and main has not moved: it moves after the smoke (R682).
+    # deployed or started, and main has not moved: it moves after the smoke.
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments ($executeDestructive + @('-ApprovedOldWebSourceSha', $oldWebSha)) `
         -Estate (New-Estate -NewSha $releaseSha) -MigrationHead 'old'
     $case = 'Destructive route, fresh run'
@@ -1035,7 +983,7 @@ try {
     Assert-True ((Get-CallCount $result.Calls 'az functionapp deployment source config-zip*') -eq 1) $case 'staged the Worker package more than once.' $result.Diagnostic
     # The environment is also read before any write (#1931); the migration gate's read is the last.
     Assert-True ((Get-LastCallIndex $result.Calls 'azd env get-values*') -gt (Get-CallIndex $result.Calls 'az rest*/health/live*')) $case 'reached the migration gate before the containment read-back.' $result.Diagnostic
-    # R605: the restore point is read after containment and before the bundle, and the record names it.
+    # The restore point is read after containment and before the bundle, and the record names it.
     Assert-True ((Get-CallIndex $result.Calls 'az sql db show*') -gt (Get-CallIndex $result.Calls 'az rest*/health/live*')) $case 'did not read the restore point after the containment read-back.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Restore point recorded:') -and $result.Output.Contains('earliestRestoreDate 2026-11-01T00:00:00+00:00')) $case 'did not record the restore point before SQL.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns @('az webapp deploy*', 'az webapp start*', 'az functionapp start*', 'azd provision*')
@@ -1116,7 +1064,9 @@ try {
     Assert-True ($result.Output.Contains('WEBSITE_RUN_FROM_PACKAGE')) $case 'did not reach the full smoke.' $result.Diagnostic
     Assert-Order -Result $result -Case $case -Patterns @('azd env set PEGASUS_WEB_ACTIVATION approved*', 'azd provision*', 'az webapp deploy*--restart true*')
     Assert-True ((Get-CallCount $result.Calls 'azd provision*') -eq 1) $case 'provisioned other than once.' $result.Diagnostic
-    Assert-NoCall -Result $result -Case $case -Patterns @('*--no-state*')
+    # A template that drops no setting the live package requires keeps
+    # the ordinary order, and the site is never stopped.
+    Assert-NoCall -Result $result -Case $case -Patterns @('*--no-state*', 'az webapp stop*', 'az webapp start*')
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments $executeNormal -Estate (New-Estate -NewSha $releaseSha -ClassifierPresent $false) -MigrationHead $identity
     $case = 'Normal route without a classifier'
@@ -1132,7 +1082,7 @@ try {
     Assert-True ($result.Output.Contains('applying the additive migration first')) $case 'did not reach the migration.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns @('az webapp deploy*', 'az functionapp deployment source config-zip*', 'azd provision*', 'azd env set*')
 
-    # The instance is not serving the candidate: nothing is written (R684).
+    # The instance is not serving the candidate: nothing is written.
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments $executeNormal -Estate (New-Estate -NewSha $releaseSha -InstanceSourceSha ('d' * 40)) -MigrationHead $identity
     $case = 'Test instance serving another SHA'
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
@@ -1140,12 +1090,12 @@ try {
     Assert-NoCall -Result $result -Case $case -Patterns $writes
     Assert-True ((& git -C $fixture.Bare rev-parse main).Trim() -eq $fixture.MainSha) $case 'moved main.' $result.Diagnostic
 
-    # R691: a candidate whose push-to-dev pipeline is not green is refused
-    # before any write; nothing is waived.
-    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments $executeNormal -Estate (New-Estate -NewSha $releaseSha -DevPipelineStatus 'failed') -MigrationHead $identity
-    $case = 'Candidate without a green dev pipeline'
+    # A candidate whose push-to-dev run is not green is refused before
+    # any write; nothing is waived.
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments $executeNormal -Estate (New-Estate -NewSha $releaseSha -DevRunConclusion 'failure') -MigrationHead $identity
+    $case = 'Candidate without a green dev run'
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('the candidate waits; nothing is waived (R691)')) $case 'did not refuse the non-green candidate.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('the candidate waits; nothing is waived')) $case 'did not refuse the non-green candidate.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
     Assert-True ((& git -C $fixture.Bare rev-parse main).Trim() -eq $fixture.MainSha) $case 'moved main.' $result.Diagnostic
 
@@ -1206,7 +1156,7 @@ try {
     Assert-True ((& git -C $fixture.Bare rev-parse main).Trim() -eq $fixture.MainSha) $case 'promoted main before the smoke passed.' $result.Diagnostic
 
     # The smoke passes: main moves to the released SHA and the tag goes with
-    # it in one push, after the smoke and not before (R682, R688); dev is not
+    # it in one push, after the smoke and not before; dev is not
     # pushed. Last of the cases on this worktree, because a completed release
     # removes it; dev is put back at the approved SHA first, and main and the
     # tag are put back after for the proposal cases.
@@ -1275,56 +1225,89 @@ try {
     & git -C $fixture.Work tag -d "v$releaseVersion" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Unable to put the fixture refs back after the resumed promotion.' }
 
-    # --- The version proposal (R686, R687) on a deployable range ---------------
-    # dev gains a merge request that changes src/; main stays tagged v1.0.0.
-    # The proposal reads what the merge request closes and the issue's type
-    # labels; the approval names the version, so -Version overrides.
+    # --- The version proposal on a deployable range ---------------
+    # dev gains a merged pull request that changes src/; main stays tagged
+    # v1.0.0. The proposal reads what the pull request closes and the issue's
+    # type labels; the approval names the version, so -Version overrides.
     & git -C $fixture.Work @($fixture.Git) checkout --quiet -b fixture/change
     Set-Content -LiteralPath (Join-Path $fixture.Work 'src/Pegasus.Web/placeholder.txt') -Value 'changed' -Encoding ascii
     & git -C $fixture.Work @($fixture.Git) add -A
     & git -C $fixture.Work @($fixture.Git) commit --quiet -m 'feat: change'
+    # The pull request is a combined one: its branch holds a member's
+    # merge, titled as combine-prs titles it, and the merge into dev carries a
+    # subject written by hand, not GitHub's default (#2189). The preflight
+    # reads neither subject: it asks GitHub for the commit on dev's own line.
+    & git -C $fixture.Work @($fixture.Git) checkout --quiet -b fixture/member
+    Set-Content -LiteralPath (Join-Path $fixture.Work 'src/Pegasus.Web/member.txt') -Value 'member' -Encoding ascii
+    & git -C $fixture.Work @($fixture.Git) add -A
+    & git -C $fixture.Work @($fixture.Git) commit --quiet -m 'feat: member'
+    & git -C $fixture.Work @($fixture.Git) checkout --quiet fixture/change
+    & git -C $fixture.Work @($fixture.Git) merge --quiet --no-ff -m 'Merge PR #2 (fixture/member) into fixture/change' fixture/member
     & git -C $fixture.Work @($fixture.Git) checkout --quiet dev
-    & git -C $fixture.Work @($fixture.Git) merge --quiet --no-ff -m 'Merge !1 from fixture/change' fixture/change
+    & git -C $fixture.Work @($fixture.Git) merge --quiet --no-ff -m 'Merge PR #1 (fixture/change) into dev' fixture/change
     & git -C $fixture.Work push --quiet origin dev
-    if ($LASTEXITCODE -ne 0) { throw 'Unable to merge the fixture merge request.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to merge the fixture pull request.' }
     $proposalSha = (& git -C $fixture.Work rev-parse HEAD).Trim()
+    $script:fixturePullMergeSha = $proposalSha
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha) -MigrationHead $identity
     $case = 'Proposal for a feature'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
     Assert-True ($result.Output.Contains("Live version: $liveVersion (tag v$liveVersion on main); the Web App reports $liveVersion")) $case 'did not read the live tag.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Proposed: 1.1.0 (MINOR: !1 closes #7 (type:feature))')) $case 'did not propose a MINOR step for a feature.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Proposed: 1.1.0 (MINOR: #1 closes #7 (type:feature))')) $case 'did not propose a MINOR step for a feature.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Build version: 1.1.0 (proposed')) $case 'did not build the proposal.' $result.Diagnostic
-    Assert-True ($result.Calls.Contains('glab api projects/collisionengineers-group%2Fpegasus/issues/7')) $case 'did not read the closing issue.' $result.Diagnostic
-    Assert-NoCall -Result $result -Case $case -Patterns $writes
+    Assert-True ($result.Calls.Contains('gh issue view 7 --repo collisionengineers/pegasus --json labels')) $case 'did not read the closing issue.' $result.Diagnostic
+    Assert-True ($result.Calls.Contains("gh api repos/collisionengineers/pegasus/commits/$proposalSha/pulls")) $case 'did not ask GitHub for the pull request merged as the commit on dev.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('#1 fixture: 1 checks, 0 not successful')) $case 'did not list the pull request merged into dev under a subject written by hand (#2189).' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns ($writes + @('gh pr view 2 *', 'gh pr view 9 *'))
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -IssueLabels @('type:bug')) -MigrationHead $identity
     $case = 'Proposal for bug fixes only'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Proposed: 1.0.1 (PATCH: every merge request in the range closes only type:bug issues)')) $case 'did not propose a PATCH step.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Proposed: 1.0.1 (PATCH: every pull request in the range closes only type:bug issues)')) $case 'did not propose a PATCH step.' $result.Diagnostic
 
-    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -RequestClosesIssue $false) -MigrationHead $identity
-    $case = 'Proposal when a merge request closes nothing'
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -PullClosesIssue $false) -MigrationHead $identity
+    $case = 'Proposal when a pull request closes nothing'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Proposed: 1.1.0 (MINOR: !1 closes no issue)')) $case 'did not propose a MINOR step.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Proposed: 1.1.0 (MINOR: #1 closes no issue)')) $case 'did not propose a MINOR step.' $result.Diagnostic
 
-    # R691: a merge request with no pipeline at all is not green.
-    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -MergeRequestPipelines @()) -MigrationHead $identity
-    $case = 'Preflight with a merge request without a pipeline'
-    Assert-True ($result.Output.Contains('!1 fixture: no head pipeline (not green)')) $case 'did not count the merge request without a pipeline.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('1 pipeline(s) are not green: the candidate waits; nothing is waived (R691)')) $case 'did not report the candidate as waiting.' $result.Diagnostic
+    # A pull request that reports no check at all is not green.
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -PullHasChecks $false) -MigrationHead $identity
+    $case = 'Preflight with a pull request reporting no check'
+    Assert-True ($result.Output.Contains('#1 fixture: 0 checks, 0 not successful (no check reported: not green)')) $case 'did not count the check-less pull request.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('1 run(s) are not green: the candidate waits; nothing is waived')) $case 'did not report the candidate as waiting.' $result.Diagnostic
 
-    # R924: a pipeline that a later one superseded is not judged; the head
-    # pipeline, the merge request's latest, is.
-    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -MergeRequestPipelines @('failed', 'success')) -MigrationHead $identity
-    $case = 'Preflight with a superseded failed pipeline on a merge request'
-    Assert-True ($result.Output.Contains('!1 fixture: head pipeline 101 success')) $case 'did not judge the head pipeline.' $result.Diagnostic
-    Assert-True (-not $result.Output.Contains('pipeline(s) are not green')) $case 'reported the candidate as waiting.' $result.Diagnostic
+    # A run that a later run superseded is not judged; the latest run is.
+    $runA = 'https://github.com/o/r/actions/runs/100/job/1'
+    $runB = 'https://github.com/o/r/actions/runs/101/job/2'
+    $superseded = (@(
+        @{ name = 'changes'; conclusion = 'CANCELLED'; workflowName = 'repository-check'; detailsUrl = $runA; startedAt = '2026-11-10T02:42:47Z' },
+        @{ name = 'sql-integration-result'; conclusion = 'FAILURE'; workflowName = 'repository-check'; detailsUrl = $runA; startedAt = '2026-11-10T02:42:48Z' },
+        @{ name = 'changes'; conclusion = 'SUCCESS'; workflowName = 'repository-check'; detailsUrl = $runB; startedAt = '2026-11-10T02:43:02Z' },
+        @{ name = 'sql-integration-result'; conclusion = 'SUCCESS'; workflowName = 'repository-check'; detailsUrl = $runB; startedAt = '2026-11-10T03:10:00Z' }
+    ) | ConvertTo-Json -Compress -AsArray)
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -PullChecksJson $superseded) -MigrationHead $identity
+    $case = 'Preflight with a superseded run on a pull request'
+    Assert-True ($result.Output.Contains('#1 fixture: 2 checks, 0 not successful')) $case 'judged the superseded run.' $result.Diagnostic
+    Assert-True (-not $result.Output.Contains('run(s) are not green')) $case 'reported the candidate as waiting.' $result.Diagnostic
 
-    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -MergeRequestPipelines @('success', 'failed')) -MigrationHead $identity
-    $case = 'Preflight with a failed head pipeline on a merge request'
-    Assert-True ($result.Output.Contains('!1 fixture: head pipeline 101 failed')) $case 'did not report the failed head pipeline.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('1 pipeline(s) are not green: the candidate waits; nothing is waived (R691)')) $case 'did not report the candidate as waiting.' $result.Diagnostic
+    $failedLatest = (@(
+        @{ name = 'unit'; conclusion = 'SUCCESS'; workflowName = 'repository-check'; detailsUrl = $runA; startedAt = '2026-11-10T02:42:47Z' },
+        @{ name = 'unit'; conclusion = 'FAILURE'; workflowName = 'repository-check'; detailsUrl = $runB; startedAt = '2026-11-10T02:43:02Z' }
+    ) | ConvertTo-Json -Compress -AsArray)
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -PullChecksJson $failedLatest) -MigrationHead $identity
+    $case = 'Preflight with a failed latest run on a pull request'
+    Assert-True ($result.Output.Contains('#1 fixture: 1 checks, 1 not successful')) $case 'did not count the failed latest run.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('1 run(s) are not green: the candidate waits; nothing is waived')) $case 'did not report the candidate as waiting.' $result.Diagnostic
+
+    $queuedRerun = (@(
+        @{ name = 'unit'; status = 'COMPLETED'; conclusion = 'SUCCESS'; workflowName = 'repository-check'; detailsUrl = $runB; startedAt = '2026-11-10T02:43:02Z' },
+        @{ name = 'unit'; status = 'QUEUED'; conclusion = ''; workflowName = 'repository-check'; detailsUrl = $runB; startedAt = '0001-01-01T00:00:00Z' }
+    ) | ConvertTo-Json -Compress -AsArray)
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $proposalSha -PullChecksJson $queuedRerun) -MigrationHead $identity
+    $case = 'Preflight with a re-run still queued on a pull request'
+    Assert-True ($result.Output.Contains('#1 fixture: 1 checks, 1 not successful')) $case 'passed on the finished attempt the re-run replaces.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('1 run(s) are not green: the candidate waits; nothing is waived')) $case 'did not report the candidate as waiting.' $result.Diagnostic
 
     # #1931: a deployable candidate's approval is given on a complete azd
     # environment; the read-only run refuses before the version and the
@@ -1351,6 +1334,7 @@ try {
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly', '-Version', '2.0.0') -Estate (New-Estate -NewSha $proposalSha) -MigrationHead $identity
     $case = 'Preflight with a given version'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
+    Assert-True (-not $result.Output.Contains('Web App settings:')) $case 'reported a dropped setting on a range that drops none.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Build version: 2.0.0 (MAJOR, given)')) $case 'did not take the given version.' $result.Diagnostic
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly', '-Version', '1.2.0') -Estate (New-Estate -NewSha $proposalSha) -MigrationHead $identity
@@ -1358,27 +1342,58 @@ try {
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
     Assert-True ($result.Output.Contains("1.2.0 is not one step above the live v$liveVersion")) $case 'did not refuse the version.' $result.Diagnostic
 
-    # R1062: a GitHub-era merge in the range cannot be read. It is listed
-    # under its own heading, fails nothing,
-    # and is no evidence for the version step, so a range whose one readable
-    # merge request closes only bugs is still not proposed as PATCH.
-    & git -C $fixture.Work @($fixture.Git) checkout --quiet -b fixture/github-era
-    Set-Content -LiteralPath (Join-Path $fixture.Work 'src/Pegasus.Web/github-era.txt') -Value 'older' -Encoding ascii
-    & git -C $fixture.Work @($fixture.Git) add -A
-    & git -C $fixture.Work @($fixture.Git) commit --quiet -m 'fix: older'
-    & git -C $fixture.Work @($fixture.Git) checkout --quiet dev
-    & git -C $fixture.Work @($fixture.Git) merge --quiet --no-ff -m 'Merge pull request #2120 from collisionengineers/github-era' fixture/github-era
+    # --- A template that drops a setting the live package requires (#2165) ---
+    # dev gains a commit whose template no longer sets one of the settings the
+    # package on main requires at start-up. Provisioning first would restart
+    # that package onto settings it stops on (Release 5.2.0), so the read-only
+    # run names the setting and the approved run stops the Web App, puts the
+    # package on the stopped site, provisions and starts it.
+    $fixtureTemplatePath = Join-Path $fixture.Work 'infra/modules/platform.bicep'
+    $fixtureTemplate = Get-Content -Raw -LiteralPath $fixtureTemplatePath
+    $fixtureSettings = Get-PegasusWebAppSettings -TemplateText $fixtureTemplate
+    $droppedSetting = @(Get-PegasusWebRequiredKeys -ProgramText (Get-Content -Raw -LiteralPath (Join-Path $fixture.Work 'src/Pegasus.Web/Program.cs')) |
+        ForEach-Object { $_.Replace(':', '__') } | Where-Object { $fixtureSettings.Contains($_) })[-1]
+    $droppedLine = [regex]::new("(?m)^[^\r\n]*name: '$([regex]::Escape($droppedSetting))'[^\r\n]*\r?\n").Match($fixtureTemplate, $fixtureTemplate.IndexOf('resource webApp', [StringComparison]::Ordinal))
+    if (-not $droppedLine.Success) { throw "The fixture template has no $droppedSetting line to drop." }
+    Set-Content -LiteralPath $fixtureTemplatePath -Value $fixtureTemplate.Remove($droppedLine.Index, $droppedLine.Length) -NoNewline
+    & git -C $fixture.Work @($fixture.Git) commit --quiet -am 'infra: drop a required Web App setting'
     & git -C $fixture.Work push --quiet origin dev
-    if ($LASTEXITCODE -ne 0) { throw 'Unable to merge the fixture GitHub-era pull request.' }
-    $gitHubEraSha = (& git -C $fixture.Work rev-parse HEAD).Trim()
-    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $gitHubEraSha -IssueLabels @('type:bug')) -MigrationHead $identity
-    $case = 'Preflight with a GitHub-era merge in the range'
-    Assert-True ($result.ExitCode -eq 0) $case 'should pass: the unreadable merge fails nothing.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('--- GitHub pull request merges in the range (not readable; not evidence) --- #2120 Merge pull request #2120 from collisionengineers/github-era')) $case 'did not list the GitHub-era merge under its heading.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('!1 fixture: head pipeline 100 success')) $case 'did not read the merge request beside it.' $result.Diagnostic
-    Assert-True (-not $result.Output.Contains('pipeline(s) are not green')) $case 'counted the GitHub-era merge as not green.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Proposed: 1.1.0 (MINOR: #2120 is a GitHub pull request merge, which can no longer be read)')) $case 'proposed PATCH on evidence the range cannot give.' $result.Diagnostic
-    Assert-NoCall -Result $result -Case $case -Patterns @('glab*merge_requests/2120*')
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to push the fixture commit that drops a setting.' }
+    $lostSha = (& git -C $fixture.Work rev-parse HEAD).Trim()
+
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -Estate (New-Estate -NewSha $lostSha) -MigrationHead $identity
+    $case = 'Preflight with a template that drops a required setting'
+    Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
+    Assert-True ($result.Output.Contains("Web App settings: the candidate's template drops or changes $droppedSetting, which the live package cannot start under")) $case 'did not name the dropped setting.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Provision: needed (the range touches infra/modules/platform.bicep')) $case 'did not say provision is needed.' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns $writes
+
+    $lostWorktree = Join-Path (Split-Path -Parent $fixture.Work) "pegasus-worktrees/release-$($lostSha.Substring(0, 8))"
+    & git -C $fixture.Work worktree add --quiet --detach $lostWorktree $lostSha
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to add the fixture worktree for the dropped setting.' }
+    Copy-Item -Recurse -LiteralPath (Join-Path $fixture.Work '.azure') -Destination (Join-Path $lostWorktree '.azure')
+    $lostArtifacts = New-FixtureArtifacts -Worktree $lostWorktree -Sha $lostSha
+    $executeLost = @('-Execute', '-Version', $releaseVersion, '-Route', 'Normal', '-ApprovedReleaseSha', $lostSha, '-ApprovedManifestSha256', $lostArtifacts.ManifestSha256, '-Provision')
+
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments $executeLost -Estate (New-Estate -NewSha $lostSha) -MigrationHead $lostArtifacts.MigrationIdentity
+    $case = 'Normal route with provision and a dropped required setting'
+    Assert-True ($result.ExitCode -ne 0) $case 'should stop at the full smoke run-from-package read.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('WEBSITE_RUN_FROM_PACKAGE')) $case 'did not reach the full smoke.' $result.Diagnostic
+    Assert-True ($result.Output.Contains("The template drops or changes $droppedSetting, which the live package cannot start under: stopping the Web App")) $case 'did not say why the Web App is stopped.' $result.Diagnostic
+    Assert-Order -Result $result -Case $case -Patterns @('az webapp stop*', 'az rest*/health/live*', 'az webapp deploy*--restart false*', 'azd provision*', 'az webapp start*', 'az functionapp deployment source config-zip*')
+    Assert-True ((Get-CallCount $result.Calls 'azd provision*') -eq 1) $case 'provisioned other than once.' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns @('az webapp deploy*--restart true*', '*--no-state*')
+    Assert-True ($result.Estate.web.state -eq 'Running' -and $result.Estate.web.sourceSha -eq $lostSha) $case 'did not leave the Web App Running at the release.' $result.Diagnostic
+
+    # The same line run again with the site already Stopped (the first run
+    # failed after the stop): it is not stopped again, and the run goes on.
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments $executeLost -Estate (New-Estate -NewSha $lostSha -WebState 'Stopped' -WebServing $false) -MigrationHead $lostArtifacts.MigrationIdentity
+    $case = 'Normal route resumed with the Web App stopped for a dropped setting'
+    Assert-True ($result.Output.Contains('WEBSITE_RUN_FROM_PACKAGE')) $case 'did not reach the full smoke.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Resuming: the Web App is already Stopped; it is not stopped again.')) $case 'did not report the resumed stop.' $result.Diagnostic
+    Assert-Order -Result $result -Case $case -Patterns @('az webapp deploy*--restart false*', 'azd provision*', 'az webapp start*')
+    Assert-NoCall -Result $result -Case $case -Patterns @('az webapp stop*', 'az webapp deploy*--restart true*')
+    Assert-True ($result.Estate.web.state -eq 'Running' -and $result.Estate.web.sourceSha -eq $lostSha) $case 'did not leave the Web App Running at the release.' $result.Diagnostic
 
     # A completed release removes its worktree itself (Complete-Release).
     if (Test-Path -LiteralPath $worktree) { & git -C $fixture.Work worktree remove --force $worktree }

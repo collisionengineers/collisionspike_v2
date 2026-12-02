@@ -163,7 +163,7 @@ public sealed class CaseMatchIntegrationTests
     }
 
     /// <summary>
-    /// A registration staff emptied links no mail (R1077, R1121): the
+    /// A registration staff emptied links no mail: the
     /// instruction's registration behind the clear is not a candidate, so a
     /// message naming it finds no Case by it.
     /// </summary>
@@ -581,7 +581,7 @@ public sealed class CaseMatchIntegrationTests
     /// #1831: two messages of one conversation arrive together. The sibling's
     /// own pass reads the thread before the other's Case commits and links
     /// nothing; the sweep links it once the thread holds the Case, within two
-    /// hours of its processing (R884), and a later pass changes nothing.
+    /// hours of its processing, and a later pass changes nothing.
     /// </summary>
     [Fact]
     public async Task ASiblingProcessedBeforeItsThreadCaseCommitsIsLinkedByTheSweep()
@@ -771,7 +771,7 @@ public sealed class CaseMatchIntegrationTests
 
     /// <summary>
     /// A message that names no registration of its own has the one the
-    /// photographs inside its PDF read (operator, 28 October 2026, R474): it
+    /// photographs inside its PDF read: it
     /// links to the Case carrying that registration, and the write re-reads
     /// the evidence with the same read. With no read it links nothing and
     /// waits in No Case Found.
@@ -869,11 +869,11 @@ public sealed class CaseMatchIntegrationTests
     }
 
     /// <summary>
-    /// R469 (operator, 28 October 2026): a reply into a thread that holds a
+    /// A reply into a thread that holds a
     /// Triage links to the Triage as a reply links to a Case, whether the
     /// thread's earlier message opened the Triage or stands linked to it. The
     /// reply carries no registration, the shape that once reached the write and
-    /// threw because a Triage Case has no workflow row (#1676, R468).
+    /// threw because a Triage Case has no workflow row (#1676).
     /// </summary>
     [Theory]
     [InlineData("origin")]

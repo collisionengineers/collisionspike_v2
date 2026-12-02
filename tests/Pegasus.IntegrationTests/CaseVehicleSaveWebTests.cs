@@ -202,7 +202,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
         var saveCommands = counter.Count;
         var saveDescription = counter.Describe();
         // The save keeps the session's lease and issues its next token in its own
-        // transaction (R770): no claim follows it, so no lease operation is written
+        // transaction: no claim follows it, so no lease operation is written
         // and the Case's workflow row is locked once, by the save.
         var leaseOperationWrites = counter.CountContaining("INSERT", "[CaseEditLeaseOperations]");
         var workflowLocks = counter.CountContaining("[CaseWorkflows] WITH (UPDLOCK");
@@ -232,11 +232,14 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// reference data the page reads is already kept: the labour-rate cards,
     /// the unroadworthy bank, the sign-off list, the Claim Source list, the
     /// Repairer list and the Send to AI switch (six statements) are no longer
-    /// sent, so 37 - 6 = 31. It is a ceiling; if a reference read still runs,
-    /// the failure's <see cref="SqlStatementCounter.Describe"/> output in CI
-    /// names it and corrects this figure.
+    /// sent, so 37 - 6 = 31. The Valuation section, drawn in an edit session,
+    /// reads the Case's market research submissions in one statement when it
+    /// has none (issue 2166, 27 November 2026): 31 + 1 = 32. It is a ceiling;
+    /// if a reference read still runs, the failure's
+    /// <see cref="SqlStatementCounter.Describe"/> output in CI names it and
+    /// corrects this figure.
     /// </summary>
-    private const int CasePageCommands = 31;
+    private const int CasePageCommands = 32;
 
     /// <summary>
     /// #1950: a read-only open of a Case sends no reference read once the first
@@ -281,10 +284,12 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
 
     /// <summary>
     /// A ceiling set by arithmetic, not measured: the edit-session figure
-    /// (<see cref="CasePageCommands"/>, 31), less the Claim Source and Repairer
-    /// lists the read-only page does not read (29), plus one for the signature
-    /// read the fixture's sign-off Engineer adds to a cold page (30). The first
-    /// CI run's <see cref="SqlStatementCounter.Describe"/> output corrects it.
+    /// (<see cref="CasePageCommands"/>, 32), less the Claim Source and Repairer
+    /// lists the read-only page does not read (30), less the market research
+    /// submissions of the Valuation section it does not draw until it is
+    /// reached (29), plus one for the signature read the fixture's sign-off
+    /// Engineer adds to a cold page (30). The first CI run's
+    /// <see cref="SqlStatementCounter.Describe"/> output corrects it.
     /// </summary>
     private const int ReadOnlyCasePageCommands = 30;
 
@@ -295,7 +300,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// with the rows would show; the open after them reads it kept. The second
     /// three are linked to the Case's Principal, read in that same statement,
     /// and are drawn first under its code with the others under their own
-    /// heading (R1015, R1016).
+    /// heading.
     /// </summary>
     [Fact]
     public async Task TheCasePageInAnEditSessionReadsTheSameForThreeRepairersAndSix()
@@ -436,7 +441,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// 27 before #1951 (B3-04 brought it from 30 to 26, and the R466 note's
+    /// 27 before #1951 (B3-04 brought it from 30 to 26, and the note's
     /// session read made it 27). The measured POST has no script header, so
     /// it is the save and what used to follow it. Now the committed save
     /// projects its answer from the rows it tracks, so its three post-commit
@@ -444,7 +449,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// fixture posts no estimate, so there is no estimate re-read) are gone:
     /// -3. Core passes the sign-off Engineers in, a kept list (#1950), so the
     /// store no longer reads them under its lock: -1. The save keeps the
-    /// session's lease and issues its next token itself (R770), so the reclaim
+    /// session's lease and issues its next token itself, so the reclaim
     /// that followed (the page's workflow read, the claim transaction's lock,
     /// its workflow read, two lease-operation replay probes and its write) is
     /// gone: -6. 27 - 3 - 1 - 6 = 17. It is a ceiling; the failure's
@@ -456,7 +461,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// <summary>
     /// What a spec tab, New repair spec or Compare switch costs in SQL commands
     /// in an edit session. The script fetches the Repair Spec fragment alone
-    /// (R304) on the narrow section frame, so the count is a ceiling well under
+    /// on the narrow section frame, so the count is a ceiling well under
     /// the Case page's (13 against 38 for the same request through the full
     /// page), and that request is measured beside it. A failure lists every
     /// command sent.
@@ -514,7 +519,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     private const int EstimateFragmentCommands = 13;
 
     /// <summary>
-    /// Roadmap Lane H (FRD-16): a commit the page script posts is answered with
+    /// Roadmap Lane H: a commit the page script posts is answered with
     /// the parts it swaps, not with a redirect to the whole page. Three commits
     /// walk the real stores the way the script does: each carries the version,
     /// lease and operation key the answer before it returned, so an answer that
@@ -547,7 +552,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
         var firstDescription = counter.Describe();
         var firstSnapshotReads = counter.CountContaining("FROM [CaseDataSnapshots]");
         Assert.Equal(HttpStatusCode.OK, first.Status);
-        // The save kept the lease and issued its next token (R770); the answer carries that one.
+        // The save kept the lease and issued its next token; the answer carries that one.
         Assert.NotEqual(InputValue(editing, "editLeaseToken"), SaveFormValue(first.Body, "editLeaseToken"));
         Assert.True(
             firstSnapshotReads <= 3,
@@ -628,7 +633,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     private const int CommitAnswerCommands = 26;
 
     /// <summary>
-    /// R770: a save keeps the session's lease and issues its next token, so the token
+    /// A save keeps the session's lease and issues its next token, so the token
     /// it was made under is spent. A commit that still sends that token, at the
     /// version the save answered, is refused as a lost lease is: the refused shape
     /// with the shared refusal as its notice, and nothing is written to the Case.
@@ -684,8 +689,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// A save refused for one field's value says which (#2111; operator, 17
-    /// November 2026, R1118): Core's own sentence for a registration it will
+    /// A save refused for one field's value says which (#2111): Core's own sentence for a registration it will
     /// not take, and "Mileage is invalid." for a number the server cannot
     /// read. Neither points at the lease, and nothing lands.
     /// </summary>
@@ -769,8 +773,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
 
     /// <summary>
     /// A mileage with no stated unit is in miles: the page shows Miles and
-    /// the save records no unit of staff's, since nobody chose one (operator,
-    /// 16 November 2026, R1080; #2109).
+    /// the save records no unit of staff's, since nobody chose one (#2109).
     /// </summary>
     [Fact]
     public async Task ATypedMileageIsInMilesAndRecordsNoUnitOfStaffs()
@@ -825,7 +828,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
         Assert.Equal(42000L, data!.Vehicle.Mileage.Confirmed?.Value);
         Assert.Equal("kilometres", data.Vehicle.MileageUnit.Confirmed?.Value);
 
-        // Back to Miles is back to the default: staff's unit goes (R1080).
+        // Back to Miles is back to the default: staff's unit goes.
         await SaveMileageAsync(client, caseId, "42000", "Changed the odometer unit back to miles.", "miles");
 
         await using var after = factory.Services.CreateAsyncScope();
@@ -902,7 +905,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Blank means blank (R1077): emptying a looked-up make on the Case page
+    /// Blank means blank: emptying a looked-up make on the Case page
     /// leaves the box empty after the save and on every later read, and
     /// saving the page again keeps it empty.
     /// </summary>
@@ -1223,7 +1226,7 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
         ("storageLocation", InputValue(html, "storageLocation"))
     ];
 
-    private static async Task ClaimLeaseAsync(HttpClient client, Guid caseId, string html)
+    internal static async Task ClaimLeaseAsync(HttpClient client, Guid caseId, string html)
     {
         using var claim = await client.PostAsync(
             $"/Cases/{caseId:D}?handler=ClaimLease",

@@ -52,7 +52,7 @@ public sealed record GraphApprovedMailboxOptions(Uri BaseUri)
 /// directory permission, only the Exchange RBAC mail scope (runbook "admitting a new
 /// mailbox"), so a directory lookup the tenant refuses falls back to the address itself:
 /// the mail endpoints resolve it for every mailbox in that scope, and the address is then
-/// the stored provider coordinate (ADR-0024). A 404 (address not in the tenant) or any
+/// the stored provider coordinate. A 404 (address not in the tenant) or any
 /// other transport/authorization failure resolves to null: the caller fails closed either
 /// way, and never learns which one happened.
 /// </summary>
@@ -353,8 +353,8 @@ internal sealed class GraphMailClient(
     internal const int MaximumMessagesByInternetMessageId = 10;
 
     /// <summary>
-    /// The messages of the mailbox carrying one Message-ID, across its folders
-    /// (R975). Graph holds the header value with its angle brackets, so a
+    /// The messages of the mailbox carrying one Message-ID, across its folders.
+    /// Graph holds the header value with its angle brackets, so a
     /// reply identity retained without them is given them; a quote in the
     /// value is doubled for the filter.
     /// </summary>
@@ -639,7 +639,7 @@ internal sealed class GraphMailClient(
     }
 
     /// <summary>
-    /// Graph's message search over one mailbox (R561): <c>$search</c> cannot be
+    /// Graph's message search over one mailbox: <c>$search</c> cannot be
     /// combined with <c>$filter</c> or <c>$orderby</c>, so the URI carries the
     /// quoted term, the header fields and the cap only.
     /// </summary>
@@ -1117,7 +1117,8 @@ internal sealed class GraphApprovedInboxSource(
                 string.IsNullOrWhiteSpace(display.Subject) ? null : display.Subject,
                 string.IsNullOrWhiteSpace(display.Body) ? null : display.Body,
                 display.Attachments ?? [],
-                item.IsRead);
+                item.IsRead,
+                display.HasHtmlBody);
         }
         catch (FormatException)
         {
@@ -1173,8 +1174,14 @@ internal sealed class GraphApprovedInboxSource(
         && !value.Any(character => char.IsControl(character) || char.IsWhiteSpace(character));
 }
 
-internal sealed class GraphApprovedSentSource(GraphMailClient client) : IApprovedSentSource
+/// <param name="artifacts">Keeps each discovered Sent item's MIME under its content hash.</param>
+internal sealed partial class GraphApprovedSentSource(
+    GraphMailClient client,
+    IIntakeArtifactStore artifacts,
+    ILogger<GraphApprovedSentSource>? logger = null) : IApprovedSentSource
 {
+    private readonly ILogger log = (ILogger?)logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
     public async Task<ApprovedSentPage> ReadAsync(
         ApprovedSentPollLease lease,
         int maximumItems,
@@ -1344,6 +1351,7 @@ internal sealed class GraphApprovedSentSource(GraphMailClient client) : IApprove
                 attachmentHashes.Add(Convert.ToHexString(
                     SHA256.HashData(bytes.GetBuffer().AsSpan(0, (int)bytes.Length))));
             }
+            await KeepOriginalAsync(sourceHash, mime, cancellationToken);
             return new(
                 Occurrence(lease.MailboxId, item.Id),
                 sourceHash,
@@ -1381,6 +1389,26 @@ internal sealed class GraphApprovedSentSource(GraphMailClient client) : IApprove
             return Malformed(lease.MailboxId, lease.SentFolderIdentity, item, sourceHash, "graph_sent_mime_invalid", nextCursor);
         }
     }
+
+    /// <summary>
+    /// Keeps the Sent item's original so the e-mail can be shown as it was sent.
+    /// A failure does not fail the poll: the e-mail then has no
+    /// formatted view.
+    /// </summary>
+    private async Task KeepOriginalAsync(string sourceHash, byte[] mime, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await artifacts.StoreAsync(sourceHash, mime, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogOriginalNotKept(log, sourceHash, exception);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The original of Sent item {SourceHash} was not kept; it has no formatted view.")]
+    private static partial void LogOriginalNotKept(ILogger logger, string sourceHash, Exception exception);
 
     private static string[] HeaderValues(MimeMessage message, string name) =>
         message.Headers
@@ -1438,7 +1466,7 @@ internal sealed record GraphDeltaPage(
     IReadOnlyList<GraphDeltaItem> Items, Uri NextUri, bool HasNextPage);
 internal sealed record GraphFolderPage(IReadOnlyList<GraphDeltaItem> Items, Uri? NextUri);
 
-/// <summary>One header a Graph message search returned (R561).</summary>
+/// <summary>One header a Graph message search returned.</summary>
 internal sealed record GraphSearchHit(
     string Id,
     string? Subject,

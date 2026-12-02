@@ -4,7 +4,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// R1013, R1015, R1016: a Case's Claim Source and Repairer lists draw the
+/// A Case's Claim Source and Repairer lists draw the
 /// contacts linked to its Principal first, under that Principal's code, then
 /// the others under their own heading; with none linked the list is plain.
 /// </summary>

@@ -516,7 +516,11 @@ public sealed class EfRepairSpecificationStore(
             // The document's VIN fills the work's empty VIN (operator,
             // 7 October 2026), as system work after the import.
             await GlassVinFillWriter.ApplyAsync(
-                context, workflow, workId, request.Vin, $"{request.OperationKey}:vin", now, cancellationToken);
+                context, workflow, workId, request.Vin, $"{request.OperationKey}:vin",
+                request.Source.Route == RepairSpecificationSourceRoute.Glasses
+                    ? GlassVinFillWriter.GlassReason
+                    : GlassVinFillWriter.EstimateReason,
+                now, cancellationToken);
         }
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -642,7 +646,8 @@ public sealed class EfRepairSpecificationStore(
         // the import lands on a spec that was not (operator, 25 September and
         // 6 October 2026; v38 P3).
         if ((existing is null || (importedOnto && !entity.IsCurrent))
-            && RepairSpecificationPolicy.BecomesCurrentWhenCreated(request.Actor))
+            && RepairSpecificationPolicy.BecomesCurrentWhenCreated(
+                request.Actor, request.Source.Route, request.AwaitsUse))
         {
             replacedCurrent = await MakeCurrentAsync(context, workId, entity, cancellationToken);
         }
@@ -1018,7 +1023,7 @@ public sealed class EfRepairSpecificationStore(
         // rather than reading back as an unrecorded status. The four
         // applicable flags are written only for a hand-made override: their
         // presence is what "the operator chose these categories" means. A
-        // restored version frozen as Unknown is recorded as Registered (R199).
+        // restored version frozen as Unknown is recorded as Registered.
         var vat = details.VatPolicy.Standing();
         entity.RepairerVatStatus = vat.RepairerStatus.ToString();
         entity.LabourVatApplicable = Applicable(vat, EstimateVatCategories.Labour);

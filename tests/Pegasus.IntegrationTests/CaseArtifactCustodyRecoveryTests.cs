@@ -807,7 +807,7 @@ public sealed class CaseArtifactCustodyRecoveryTests
 
     /// <summary>
     /// Reconciliation never files an older version of a series over a newer
-    /// one still pending: the older is filed as a file of its own (R765). The
+    /// one still pending: the older is filed as a file of its own. The
     /// newer is then filed into the newest filed file of its series, which is
     /// by now the older one's own, since the sweep files the oldest first.
     /// </summary>
@@ -873,7 +873,7 @@ public sealed class CaseArtifactCustodyRecoveryTests
     /// <summary>
     /// A series file that took another version during the upload twice over
     /// files nothing: the member of staff is answered Pending and the version
-    /// stays pending with its pending copy (R764). A sweep that meets the same
+    /// stays pending with its pending copy. A sweep that meets the same
     /// leaves it pending and says why; a later sweep files it into the series
     /// file.
     /// </summary>
@@ -1086,7 +1086,7 @@ public sealed class CaseArtifactCustodyRecoveryTests
 
     /// <summary>
     /// A guide valuation's report is filed while the Engineer who pressed Get
-    /// valuation still holds the Case open with the figures unsaved (ADR-0060):
+    /// valuation still holds the Case open with the figures unsaved:
     /// it must leave their version and lease standing so their Save still
     /// lands, and a second filing of the same report files nothing new.
     /// </summary>
@@ -1221,7 +1221,7 @@ public sealed class CaseArtifactCustodyRecoveryTests
     /// <summary>
     /// A member of staff who takes the Case's edit lease while an automatic
     /// filing writes its bytes does not hold it back: the version is
-    /// confirmed in the same call and the lease stands (R728; FRD-22).
+    /// confirmed in the same call and the lease stands.
     /// </summary>
     [Fact]
     public async Task ALeaseTakenMidFilingDoesNotHoldItBack()
@@ -1260,10 +1260,10 @@ public sealed class CaseArtifactCustodyRecoveryTests
 
     /// <summary>
     /// A photo link's photographs complete the Case's images when its capture
-    /// settles, never as the first one files (R781): the filing plan keeps
+    /// settles, never as the first one files: the filing plan keeps
     /// the hold-back its request asked for, so the confirmed photograph
     /// leaves the images incomplete. The same filing without the hold-back
-    /// completes them (FRD-13).
+    /// completes them.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -2044,11 +2044,11 @@ public sealed class CaseArtifactCustodyRecoveryTests
     }
 
     /// <summary>
-    /// A full-size original is the next version of its photo's own Case image
-    /// (FRD-28 Routing and filing): one document, two versions, the one
+    /// A full-size original is the next version of its photo's own Case image:
+    /// (docs/product/photo-capture.md Routing and filing): one document, two versions, the one
     /// occurrence now naming the original, with its tags and report place
-    /// untouched; Box takes the bytes as the next version of the photo's file
-    /// (R664). The same bytes again answer the version they made, and
+    /// untouched; Box takes the bytes as the next version of the photo's file.
+    /// The same bytes again answer the version they made, and
     /// different bytes over an image that already has a later version are
     /// refused.
     /// </summary>
@@ -2726,6 +2726,8 @@ public sealed class CaseArtifactCustodyRecoveryTests
         public Task<StagedArtifactInventoryItem> StageAsync(Guid stagedReceiptId, string contentHash,
             Stream content, long contentLength, DateTimeOffset firstSeenAtUtc,
             CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ReadOnlyMemory<byte>?> ReadByHashAsync(string contentHash, CancellationToken cancellationToken) =>
+            Task.FromResult<ReadOnlyMemory<byte>?>(null);
         public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken)
         {
             ReadCount++;
@@ -2843,6 +2845,8 @@ public sealed class CaseArtifactCustodyRecoveryTests
             return new(storageKey, contentHash, contentLength, firstSeenAtUtc,
                 StagedArtifactDisposition.Pending, string.Empty);
         }
+        public Task<ReadOnlyMemory<byte>?> ReadByHashAsync(string contentHash, CancellationToken cancellationToken) =>
+            Task.FromResult<ReadOnlyMemory<byte>?>(null);
         public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken) =>
             Task.FromResult(values.TryGetValue(storageKey, out var content)
                 ? (ReadOnlyMemory<byte>?)content
@@ -2940,6 +2944,8 @@ public sealed class CaseArtifactCustodyRecoveryTests
             return new(storageKey, contentHash, contentLength, firstSeenAtUtc,
                 StagedArtifactDisposition.Pending, string.Empty);
         }
+        public Task<ReadOnlyMemory<byte>?> ReadByHashAsync(string contentHash, CancellationToken cancellationToken) =>
+            Task.FromResult<ReadOnlyMemory<byte>?>(null);
         public Task<ReadOnlyMemory<byte>?> ReadAsync(
             string storageKey, CancellationToken cancellationToken) =>
             Task.FromResult<ReadOnlyMemory<byte>?>(null);

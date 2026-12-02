@@ -8,7 +8,7 @@ using Pegasus.Web.Mcp;
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// ADR-0087 decision 3: <see cref="AutomationToolScopes"/>
+/// <see cref="AutomationToolScopes"/>
 /// is the one declaration of a tool's scope, read by the call gate and the
 /// tools/list filter. Every registered tool has a row, every row is a registered tool,
 /// every gate names the tool it guards, and a token lists exactly the tools
@@ -71,6 +71,7 @@ public sealed partial class AutomationToolScopeTableTests
     {
         string[] mailTools =
         [
+            "pegasus_classifier_run_record",
             "pegasus_mail_action",
             "pegasus_mail_attachment_text",
             "pegasus_mail_correct_classification",
@@ -85,7 +86,8 @@ public sealed partial class AutomationToolScopeTableTests
         ];
         Assert.Equal(mailTools, Listed(AutomationMcp.MailScope));
         var casesAndDocuments = Listed(AutomationMcp.CasesScope, AutomationMcp.DocumentsScope);
-        Assert.Equal(27, casesAndDocuments.Length);
+        Assert.Equal(28, casesAndDocuments.Length);
+        Assert.Contains("pegasus_session_get", casesAndDocuments);
         Assert.Contains("pegasus_edit_begin", casesAndDocuments);
         var intakeTools = Listed(AutomationMcp.IntakeScope);
         Assert.Contains("pegasus_edit_begin", intakeTools);
@@ -93,12 +95,14 @@ public sealed partial class AutomationToolScopeTableTests
         Assert.Contains("pegasus_image_intake_action", intakeTools);
         Assert.Contains("pegasus_upload_group_action", intakeTools);
         Assert.Contains("pegasus_unidentified_action", intakeTools);
-        Assert.Equal(10, Listed(AutomationMcp.AssessmentScope).Length);
+        var assessmentTools = Listed(AutomationMcp.AssessmentScope);
+        Assert.Equal(11, assessmentTools.Length);
+        Assert.Contains("pegasus_market_research_submit", assessmentTools);
         // The Automation's own Glass's sessions are their own scope, so a
-        // grant can hold casework without acting in Glass's (R1179).
+        // grant can hold casework without acting in Glass's.
         Assert.Equal(GlassTools, Listed(AutomationMcp.GlassScope));
-        Assert.DoesNotContain("pegasus_glass_session_act", Listed(AutomationMcp.AssessmentScope));
-        Assert.DoesNotContain("pegasus_glass_position_act", Listed(AutomationMcp.AssessmentScope));
+        Assert.DoesNotContain("pegasus_glass_session_act", assessmentTools);
+        Assert.DoesNotContain("pegasus_glass_position_act", assessmentTools);
         Assert.Equal(AutomationToolScopes.Tools.Order(StringComparer.Ordinal).ToArray(), Listed([.. AutomationMcp.Scopes]));
         Assert.Empty(Listed());
     }

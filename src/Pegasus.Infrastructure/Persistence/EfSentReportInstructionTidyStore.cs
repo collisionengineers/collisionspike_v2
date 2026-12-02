@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// The send journal's record of the instruction tidy after a confirmed report
-/// send (ADR-0071). A row is due while its tidy state is unset and it has had
+/// send. A row is due while its tidy state is unset and it has had
 /// fewer than <see cref="TidySentReportInstructions.MaximumAttempts"/> attempts.
 /// </summary>
 internal sealed class EfSentReportInstructionTidyStore(
@@ -23,7 +23,7 @@ internal sealed class EfSentReportInstructionTidyStore(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         // A mailbox an Administrator has withdrawn is never written to, nor is one
         // that is not enabled, as a production copy leaves every mailbox on the
-        // test instance (R916, R627, R693; operator, 11 November 2026, R961).
+        // test instance.
         var approvedState = ApprovedMailboxState.Approved.ToString();
         var rows = await db.Set<StaffMailSendOperationEntity>().AsNoTracking()
             .Where(operation => operation.Purpose == StaffMailPurpose.CaseReport

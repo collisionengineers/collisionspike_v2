@@ -91,6 +91,25 @@ public enum GuideValuationNotValuedReason
     /// number (operator, 10 October 2026).
     /// </summary>
     NoVehicleData,
+
+    /// <summary>
+    /// The vehicle's mileage is above what the source values at: CAP's
+    /// message 108 through Experian.
+    /// </summary>
+    MileageTooHigh,
+
+    /// <summary>
+    /// The vehicle's mileage is below what the source values at: CAP's
+    /// message 109 through Experian.
+    /// </summary>
+    MileageTooLow,
+
+    /// <summary>
+    /// The source answered without a valuation and gave no more specific
+    /// reason: CAP's message 107 through Experian, or any other answer
+    /// without CAP's figures.
+    /// </summary>
+    Declined,
 }
 
 /// <summary>
@@ -110,8 +129,8 @@ public sealed class GuideValuationNotValuedException(
 
 /// <summary>
 /// The source has already answered for this Case, month, registration and
-/// mileage, or is answering now, so it is not asked again (R900, 10 November
-/// 2026). Nothing is fetched and nothing is charged.
+/// mileage, or is answering now, so it is not asked again. Nothing is fetched
+/// and nothing is charged.
 /// </summary>
 public sealed class GuideValuationAlreadyFetchedException(ValuationSource source)
     : InvalidOperationException($"{source} has already been asked for this Case.")
@@ -122,7 +141,7 @@ public sealed class GuideValuationAlreadyFetchedException(ValuationSource source
 /// <summary>
 /// One paid ask of a guide provider: the Case, the source, the guide month it
 /// values and the registration and mileage it values at. A source is asked
-/// once per key; a corrected registration or mileage is a new key (R900).
+/// once per key; a corrected registration or mileage is a new key.
 /// </summary>
 public sealed record GuideValuationFetchKey(
     Guid CaseId,
@@ -134,7 +153,7 @@ public sealed record GuideValuationFetchKey(
 
 /// <summary>
 /// The record of each guide provider ask, so a source is never asked twice
-/// for one key (R900). A claim is taken before the provider is asked; it is
+/// for one key. A claim is taken before the provider is asked; it is
 /// marked answered when figures come back and released when none do, so only
 /// an answer with figures uses the ask. A claim that is neither (its host
 /// stopped mid-ask) lapses at its expiry.
@@ -175,7 +194,7 @@ public static class GuideValuationFetchPolicy
     /// <summary>
     /// The key a request asks for. A later month is valued today and filled
     /// as the current month, so it is the current month's ask, and so is every
-    /// ask of a source valued only as it stands today (R1203); the
+    /// ask of a source valued only as it stands today; the
     /// registration is compared without spacing or case.
     /// </summary>
     public static GuideValuationFetchKey Key(
@@ -220,7 +239,7 @@ public sealed record FetchGuideValuationRequest(
 /// figures. The figures fill the source's card, where the Engineer reads,
 /// corrects and saves them; the save is the one route to a record, so a
 /// fetched figure and a typed one are the same record. Each source is asked
-/// once per Case, guide month, registration and mileage (R900).
+/// once per Case, guide month, registration and mileage.
 /// </summary>
 public interface IFetchGuideValuation
 {
@@ -306,7 +325,7 @@ public sealed class FetchGuideValuation(
 
         var mileageUnit = Accepted(data.Vehicle.MileageUnit)?.Value;
 
-        // A paid ask is made once per key (R900): the claim is taken before
+        // A paid ask is made once per key: the claim is taken before
         // the provider is asked, so two presses at once ask it once.
         var now = _timeProvider.GetUtcNow();
         var key = GuideValuationFetchPolicy.Key(

@@ -5,7 +5,7 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Core.Tests.Lifecycle;
 
 /// <summary>
-/// Return to Review runs only from With Engineer and Report sent (FRD-13). A
+/// Return to Review runs only from With Engineer and Report sent. A
 /// Not ready Case reaches Review by itself when every required item is present.
 /// </summary>
 public sealed class ReturnCaseToReviewTests

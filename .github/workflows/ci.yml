@@ -1,0 +1,439 @@
+name: repository-check
+
+# dev is what the hosted test instance runs and what a release deploys, so a
+# push to dev needs every lane green on the merged tree: that run is the
+# exact-head evidence the release preflight reads. A lane that has
+# already passed on its identical input tree is not run again:
+# the run then reports it skipped, which counts as passed, and names the run
+# that passed it. main receives the
+# same SHA once the release's smoke has passed, so a push to main runs
+# the history guard alone; its lanes already ran on dev. A pull request into
+# main is only the dev -> main promotion: its head is dev, whose push run
+# already tests that SHA, and the release lands it by pushing main, never by
+# merging the pull request, so it runs nothing.
+on:
+  pull_request:
+    branches-ignore: [main]
+    # `edited` too: the migration class guard reads the body, so a body edit
+    # re-runs it (#1845). The run is whole, not the guard alone, because
+    # a lane skipped on the edit reports as passed over the head's verdict; a
+    # lane is skipped there only where it has already passed on its identical input tree,
+    # and one that failed has no marker and runs again.
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+  # The changes job looks up the lanes' markers in the artifact list.
+  actions: read
+
+# One live run per pull request: a newer head cancels the superseded run
+# instead of letting both finish (two ~15-minute runs started 2m15s apart on
+# task/eng-028-multi-estimate-editor both ran to completion). A push to dev or
+# main is never cancelled and never replaced while queued: the dev run is the
+# release-route evidence, so each pushed SHA has a group of its own (DELIV-043,
+# #2145).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    # Path detection only: no application code runs here, so this job is not
+    # Linux-development evidence (docs/runbook.md "Supported platform").
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      unit: ${{ steps.detect.outputs.unit }}
+      sql: ${{ steps.detect.outputs.sql }}
+      infrastructure: ${{ steps.detect.outputs.infrastructure }}
+      classifier: ${{ steps.detect.outputs.classifier }}
+      migrations: ${{ steps.detect.outputs.migrations }}
+      code_tree: ${{ steps.detect.outputs.code_tree }}
+      infrastructure_tree: ${{ steps.detect.outputs.infrastructure_tree }}
+      classifier_tree: ${{ steps.detect.outputs.classifier_tree }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Only the push-to-main history guard needs history. A full clone of
+          # this repository takes about 2.5 minutes and every heavy lane waits
+          # on this job, so a pull request checks out one commit and reads its
+          # changed files from the API instead, and a push to dev, which runs
+          # every lane whatever changed, checks out one commit too.
+          fetch-depth: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '0' || '1' }}
+      - name: Require main history to be contained in dev
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          git fetch --no-tags origin refs/heads/dev:refs/remotes/origin/dev
+          ./scripts/Test-MainBranchHistory.ps1 -Before $env:BEFORE_SHA -Head $env:HEAD_SHA -ReleaseBranch origin/dev
+      - name: Detect which lanes the changed paths need
+        id: detect
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The changed paths: the API lists a pull request's files against the
+          # merge base. A list that cannot be trusted (an API failure, the
+          # 3,000-path cap) needs every lane, and so does a push to dev, which
+          # reads no list.
+          $all = $true
+          $files = @()
+          if ('${{ github.event_name }}' -eq 'push' -and '${{ github.ref }}' -eq 'refs/heads/main') {
+            # main receives a SHA dev already ran: the guard above
+            # is this push's whole check.
+            foreach ($lane in 'unit', 'sql', 'infrastructure', 'classifier') { "$lane=false" >> $env:GITHUB_OUTPUT }
+            Write-Host 'Lanes: none (a push to main is guarded, not re-run; its lanes ran on dev).'
+            exit 0
+          }
+          if ('${{ github.event_name }}' -eq 'pull_request') {
+            $files = @(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --paginate --jq '.[].filename')
+            if ($LASTEXITCODE -eq 0 -and $files.Count -eq [int]'${{ github.event.pull_request.changed_files }}') { $all = $false }
+          }
+          # A push to dev keeps $all: the merged tree is the release candidate
+          # and the exact-head evidence the preflight reads, so every
+          # lane is needed on it whatever the last push alone touched.
+          $plan = ./scripts/Get-CiLanePlan.ps1 -AllLanes:$all -ChangedFiles $files
+          "migrations=$($plan.migrations)" >> $env:GITHUB_OUTPUT
+          "code_tree=$($plan.code_tree)" >> $env:GITHUB_OUTPUT
+          "infrastructure_tree=$($plan.infrastructure_tree)" >> $env:GITHUB_OUTPUT
+          "classifier_tree=$($plan.classifier_tree)" >> $env:GITHUB_OUTPUT
+          Write-Host "Lanes needed: code=$($plan.code) infrastructure=$($plan.infrastructure) classifier=$($plan.classifier) ($($files.Count) changed paths$(if ($all) { '; no trusted list, so every lane is needed' }))."
+          # A lane that has already
+          # passed on its identical input tree is not run again. Each lane
+          # hashes only the tracked paths its own predicate selects from HEAD
+          # (the merge result for a pull request, the pushed commit for dev),
+          # uploads a marker named for itself and that digest when it passes
+          # (.github/actions/lane-passed), and a marker found here turns the
+          # lane off: a docs-only follow-up commit, a stacked pull request
+          # merged into its base, a body edit and a push to dev after a merge
+          # repeat nothing whose inputs did not change. A lane that failed, or
+          # never ran, has no marker and runs. A lookup that fails runs the
+          # lane. The infrastructure lane always runs while the pull request
+          # changes a migration: its class guard reads the body, not the tree.
+          $lanes = [ordered]@{
+            unit           = @{ needed = $plan.code;           tree = $plan.code_tree }
+            sql            = @{ needed = $plan.code;           tree = $plan.code_tree }
+            infrastructure = @{ needed = $plan.infrastructure; tree = $plan.infrastructure_tree }
+            classifier     = @{ needed = $plan.classifier;     tree = $plan.classifier_tree }
+          }
+          foreach ($lane in @($lanes.Keys)) {
+            if (-not $lanes[$lane].needed -or ($lane -eq 'infrastructure' -and $plan.migrations)) { continue }
+            $laneTree = $lanes[$lane].tree
+            $run = gh api "repos/${{ github.repository }}/actions/artifacts?name=green-$lane-$laneTree&per_page=1" --jq '.artifacts[] | select(.expired | not) | .workflow_run.id'
+            if ($LASTEXITCODE -eq 0 -and $run) {
+              $lanes[$lane].needed = $false
+              Write-Host "Lane ${lane}: already green on input tree $laneTree in run $run; not run again."
+            }
+          }
+          # A failed lookup has run its lane; it must not fail this step, whose
+          # exit code is the last native command's.
+          $global:LASTEXITCODE = 0
+          foreach ($lane in $lanes.Keys) { "$lane=$($lanes[$lane].needed.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT }
+          $running = @($lanes.Keys | Where-Object { $lanes[$_].needed })
+          Write-Host "Lanes to run (code=$($plan.code_tree), infrastructure=$($plan.infrastructure_tree), classifier=$($plan.classifier_tree)): $(if ($running.Count -gt 0) { $running -join ', ' } else { 'none' })."
+
+  invariants:
+    # The cheap invariant checks, in one runner rather than three. They gate
+    # every heavy lane (DELIV-043): a broken link used to buy ~85 runner-minutes
+    # of tests whose verdict could not change the outcome. A lane skipped
+    # because a cheap check failed is not green.
+    #
+    # One job with conditional steps, not three jobs with conditions: a skipped
+    # job skips its dependents, so gating these as jobs would take every heavy
+    # lane down with them. Each step keeps its own name, so each verdict is
+    # still read individually.
+    #
+    # Linux, like every lane: the Azure estate is Linux and no check runs on
+    # Windows alone, so the documentation link check resolves case-sensitively.
+    #
+    # It follows `changes` so every lane reads one verdict order, but must not
+    # inherit its verdict: without `!cancelled()`, a failed path detection would
+    # take the link check down with it and no change set would get the one
+    # check all of them run.
+    needs: [changes]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Documentation links
+        # The one check every change set runs, including change sets that touch
+        # no build-relevant path.
+        shell: pwsh
+        run: ./scripts/Test-DocumentationLinks.ps1
+      - name: Platform script tests
+        # Test-PegasusPlatform.ps1 dot-sources PegasusPlatform.ps1, the helpers
+        # the release and local-run scripts share, including the Linux launcher
+        # handover and process-group stop (#2093). Seconds to run, so it runs
+        # on every change set rather than behind a path flag.
+        shell: pwsh
+        run: ./scripts/Test-PegasusPlatform.ps1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Principal-reference generator tests
+        # The generator and its tests share one scripts-owned component; no
+        # application caller or production import is implied.
+        shell: pwsh
+        run: python -m unittest discover -s scripts/reference_data/tests -p 'test_*.py'
+      - name: Skill and helper script tests
+        # The helper-script and frontmatter tests (PyYAML pinned for the
+        # frontmatter parse) and the corpus-holding skill's own test. Chained,
+        # not separate lines: pwsh reports only the last command's exit code.
+        shell: pwsh
+        run: >
+          python -m pip install --disable-pip-version-check PyYAML==6.0.3 &&
+          python -m unittest discover -s scripts/skill_scripts/tests -p 'test_*.py' &&
+          ./.agents/skills/pegasus-corpus-holding/scripts/Test-ExportMailboxToCorpusHolding.ps1
+
+  infrastructure:
+    # Local mode checks committed fail-closed invariants and compiles Bicep.
+    # It does not authenticate, read Azure state, run azd or deploy anything.
+    # Linux, the platform the release deploys to. The measured run
+    # (3 November 2026) was green at 90 s against 113-129 s on Windows.
+    needs: [changes, invariants]
+    if: needs.changes.outputs.infrastructure == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Migration class declaration
+        # A changed migration is classified from the operations its Up runs:
+        # an additive one passes; one that drops, renames or narrows passes
+        # only when the body's "## Migration" section declares it non-additive
+        # and names the destructive route; raw SQL passes only when that
+        # section declares its class (docs/engineering.md "Migrations"). The body reaches the script through the environment,
+        # never interpolated into it. A push to dev has no body, so the step
+        # skips there; the release preflight still classifies the range.
+        if: github.event_name == 'pull_request' && needs.changes.outputs.migrations != ''
+        shell: pwsh
+        env:
+          MIGRATIONS: ${{ needs.changes.outputs.migrations }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: ./scripts/Test-MigrationClass.ps1 -MigrationPaths ($env:MIGRATIONS -split ' ') -PullRequestBody $env:PR_BODY
+      - name: Release validation behaviour tests
+        # Runs the Worker smoke, the PreProvision validation and the release
+        # route against a fake Azure CLI and a fixture repository: what they
+        # refuse before a live write, the order of the containment writes, and
+        # which exact target they bind to.
+        shell: pwsh
+        run: ./scripts/Test-ReleaseValidation.ps1
+      - name: Validate infrastructure plan locally
+        shell: pwsh
+        run: ./scripts/Test-AzureDeploymentPlan.ps1 -Mode Local
+      - uses: ./.github/actions/lane-passed
+        with:
+          lane: infrastructure
+          tree: ${{ needs.changes.outputs.infrastructure_tree }}
+
+  classifier:
+    # The classifier agent is a Node Functions app; it typechecks, compiles
+    # and runs its unit tests (node:test, no model call) here and nowhere
+    # else. Gated on its own path flag: it costs about a minute and reads
+    # nothing the .NET lanes build.
+    needs: [changes, invariants]
+    if: needs.changes.outputs.classifier == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/pegasus-classifier-agent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/pegasus-classifier-agent/package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Test
+        run: npm test
+      - uses: ./.github/actions/lane-passed
+        with:
+          lane: classifier
+          tree: ${{ needs.changes.outputs.classifier_tree }}
+
+  unit:
+    # Both projects run whole and unfiltered. Core's Category=Corpus theories
+    # read the private reference pack and skip themselves with a stated reason
+    # when PEGASUS_REFERENCE_PACK_ROOT is absent, so no filter is needed here
+    # and the skips are visible in the run, not hidden by a filter.
+    #
+    # Linux, the platform Web and Worker deploy to. The measured run
+    # (3 November 2026) was green at 209 s against 246-308 s on Windows.
+    needs: [changes, invariants]
+    if: needs.changes.outputs.unit == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/dotnet-build
+      - name: Test
+        shell: pwsh
+        # Chained, not two lines: pwsh reports only the last command's exit
+        # code, so a failing first project would otherwise pass the step.
+        run: >
+          dotnet test ./tests/Pegasus.Core.Tests/Pegasus.Core.Tests.csproj --configuration Release --no-build &&
+          dotnet test ./tests/Pegasus.ArchitectureTests/Pegasus.ArchitectureTests.csproj --configuration Release --no-build
+      - uses: ./.github/actions/lane-passed
+        with:
+          lane: unit
+          tree: ${{ needs.changes.outputs.code_tree }}
+
+  sql-integration:
+    # All integration tests except the separately scoped corpus tests.
+    # Two levels of overlap, because neither alone is enough on a four-vCPU
+    # runner: test classes run in parallel within a shard, capped by
+    # tests/Pegasus.IntegrationTests/xunit.runner.json, and the shards divide
+    # whole classes across six runners. Allow setup/build plus the longest shard
+    # and evidence upload: the 2026-09-09 run exhausted a 30-minute job budget.
+    #
+    # Linux with a SQL Server container. LocalDB exists only on Windows; the
+    # container is the runbook's Linux route, reached through the
+    # PEGASUS_TEST_SQL_* variables the harness already reads. The password is
+    # not a secret: the container listens on the runner's own loopback and is
+    # discarded with the job. The measured run (3 November 2026) was green
+    # with shards of 576-726 s against 772-1477 s on Windows.
+    needs: [changes, invariants]
+    if: needs.changes.outputs.sql == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # One shard's failure must not hide another shard's coverage report.
+      fail-fast: false
+      matrix:
+        # The shard count is set here; the partition verification and the
+        # duration refresh below name the same number.
+        shard: [1, 2, 3, 4, 5, 6]
+    services:
+      mssql:
+        # The digest scripts/PegasusPlatform.ps1 pins for local development.
+        image: mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: Pegasus-Test-${{ github.run_id }}
+        ports:
+          - 1433:1433
+        # The shell inside the container expands the password; the runner
+        # passes the string through as it is.
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P $MSSQL_SA_PASSWORD -C -b -l 5 -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 12
+    env:
+      PEGASUS_TEST_SQL_DATASOURCE: 127.0.0.1,1433
+      PEGASUS_TEST_SQL_USER: sa
+      PEGASUS_TEST_SQL_PASSWORD: Pegasus-Test-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/dotnet-build
+      - name: Allow the shard's web hosts their file watchers
+        # Every test web host watches its configuration files, one inotify
+        # instance each. `ubuntu-latest` became Ubuntu 26.04 between 13 and 22
+        # November 2026 and allows a user 128, which a shard exhausts: 280 of
+        # 807 tests failed on "the configured user limit (128) on the number
+        # of inotify instances" in the first run after the return (#2171).
+        run: sudo sysctl -w fs.inotify.max_user_instances=8192
+      - name: Test
+        shell: pwsh
+        run: >
+          ./scripts/Invoke-TestShard.ps1
+          -Project ./tests/Pegasus.IntegrationTests/Pegasus.IntegrationTests.csproj
+          -Filter "Category!=Corpus"
+          -Shard ${{ matrix.shard }} -ShardCount ${{ strategy.job-total }}
+      - name: Retain what this shard enumerated and ran
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-shard-${{ matrix.shard }}
+          path: artifacts/test-shards/
+          if-no-files-found: error
+      # The template conformance test renders the four sample jobs; only the
+      # shard that ran it holds them, so the others have nothing to keep.
+      - name: Retain the reports rendered against the template
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rendered-reports-${{ matrix.shard }}
+          path: tests/Pegasus.IntegrationTests/bin/Release/net10.0/rendered-reports/
+          if-no-files-found: ignore
+
+  sql-integration-result:
+    # One check with one name for the six shards and their coverage, so the
+    # dev ruleset can require it (runbook, "Branch and tag protection"): a
+    # path-skipped matrix reports a single skipped `sql-integration` and never
+    # the shard names, and a required shard name then waits for ever. Green
+    # when the lane passed or was skipped; red when a shard or the coverage
+    # failed or was cancelled.
+    needs: [sql-integration, sql-integration-coverage]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail when a shard or the coverage did not pass
+        shell: pwsh
+        run: |
+          $results = @{ 'sql-integration' = '${{ needs.sql-integration.result }}'; 'sql-integration-coverage' = '${{ needs.sql-integration-coverage.result }}' }
+          $results.GetEnumerator() | ForEach-Object { Write-Host "$($_.Key): $($_.Value)" }
+          if ($results.Values | Where-Object { $_ -notin @('success', 'skipped') }) { exit 1 }
+
+  sql-integration-coverage:
+    # Proves the shards reassemble into exactly the tests the lane's filter
+    # selects. It matters more now than the count alone: `dotnet test` exits 0
+    # when a filter matches nothing, so a shard that quietly ran none of its
+    # assigned tests would otherwise pass.
+    needs: [changes, sql-integration]
+    # `always()` so a failing shard still gets its coverage reported, but never
+    # when the lane was path-skipped or skipped because a cheap invariant failed
+    # upstream (there are no artifacts to verify then).
+    if: always() && needs.changes.outputs.sql == 'true' && needs.sql-integration.result != 'skipped' && needs.sql-integration.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: test-shard-*
+          merge-multiple: true
+          path: artifacts/test-shards
+      - name: Every enumerated test ran in exactly one shard
+        shell: pwsh
+        run: ./scripts/Invoke-TestShard.ps1 -VerifyPartition -ShardCount 6
+      - name: Report shard balance and refresh the duration table
+        # The shards are dealt from scripts/test-shard-durations.json, which only
+        # stays right if someone refreshes it. Every complete run measures the
+        # real per-shard test time and offers the refreshed table as an
+        # artifact, so a stale table shows up as a ratio in this log rather than
+        # as one shard quietly setting the critical path again.
+        if: needs.sql-integration.result == 'success'
+        shell: pwsh
+        run: >
+          ./scripts/Update-TestShardDurations.ps1
+          -ArtifactRoot artifacts/test-shards -ShardCount 6
+          -Path artifacts/test-shard-durations.json
+      - name: Retain the refreshed duration table
+        if: needs.sql-integration.result == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-shard-durations
+          path: artifacts/test-shard-durations.json
+      # The SQL lane's marker: every shard passed and, above, the partition
+      # was verified. It is written here, not in sql-integration-result, which
+      # has no checkout to read the local action from.
+      - uses: ./.github/actions/lane-passed
+        if: needs.sql-integration.result == 'success'
+        with:
+          lane: sql
+          tree: ${{ needs.changes.outputs.code_tree }}

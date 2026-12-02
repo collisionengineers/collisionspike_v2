@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using Pegasus.Core.Assessment;
@@ -27,8 +28,8 @@ public interface IGenerateCaseReport
 
     /// <summary>
     /// One custody batch for the artifacts generated until it is disposed: the
-    /// report and its fee note prove the Case folder once between them
-    /// (FRD-05, #1952). Opened in the flow that awaits both generations, so it
+    /// report and its fee note prove the Case folder once between them.
+    /// (#1952). Opened in the flow that awaits both generations, so it
     /// reaches each filing. A fake that files nothing has nothing to batch.
     /// </summary>
     IAsyncDisposable BeginBatch() => NoCustodyBatch.Instance;
@@ -57,8 +58,8 @@ public enum CaseReportArtifactKind
     /// The Principal's own invoice to its client for the repair cost the
     /// report assessed, in the Principal's name (the ULA Invoice): a companion
     /// of the confirmed report rendered from the same frozen snapshot, as the
-    /// fee note is, and only for a Repairable or Contract repair outcome
-    /// (R1147, R1162). Last, because other code orders by this enum's value.
+    /// fee note is, and only for a Repairable or Contract repair outcome.
+    /// Last, because other code orders by this enum's value.
     /// </summary>
     PrincipalInvoice,
 }
@@ -90,8 +91,7 @@ public enum CaseReportGenerationState
 }
 
 /// <summary>
-/// The five independent report output choices (v3 § Report; operator,
-/// 2 November 2026; R610, R611). They select what the generated report says;
+/// The five independent report output choices (v3 § Report). They select what the generated report says;
 /// none of them deletes evidence. The first three are off until recorded on;
 /// the court line and the statement of truth are on until recorded off.
 /// </summary>
@@ -239,7 +239,7 @@ public sealed record CaseReportGenerationSnapshot(
     /// <summary>
     /// The name the report is filed under, its extension included: the
     /// Principal's name for this report, or the standard name, as the work's
-    /// sends stood when it was frozen (R740). Frozen so a retried filing
+    /// sends stood when it was frozen. Frozen so a retried filing
     /// names the same file. Null only on a snapshot frozen before report
     /// names, whose report keeps the renderer's name it was first filed under.
     /// </summary>
@@ -248,7 +248,7 @@ public sealed record CaseReportGenerationSnapshot(
     /// <summary>
     /// The guide of the valuation card <see cref="AppliedValuationId"/>'s
     /// calculation was based on, as the report was frozen: the guide the
-    /// Original report card names beside the Engineer's Value (R666, R898).
+    /// Original report card names beside the Engineer's Value.
     /// Null for a typed value, and on a snapshot frozen before the guide was
     /// kept, where only <see cref="Guides"/> holds it.
     /// </summary>
@@ -679,8 +679,8 @@ public sealed record CaseReportReadinessInput(
     AppliedValuation? AppliedValuation,
     IReadOnlyList<CaseAssetPreparation> Preparations,
     IReadOnlyDictionary<Guid, DocumentVersion> ConfirmedImageSources,
-    // What a Garage authorisation and invoice Audit's report waits for
-    // (R1151); none on any other Case.
+    // What a Garage authorisation and invoice Audit's report waits for;
+    // none on any other Case.
     CaseGarageFacts Garage = default);
 
 public sealed record CaseReportReadinessResult(
@@ -754,9 +754,9 @@ public static class CaseReportReadiness
 
     /// <summary>
     /// A Garage authorisation and invoice Audit whose garage is not yet
-    /// authorised (operator, 17 November 2026; R1142, R1151). No Case section
+    /// authorised. No Case section
     /// clears it: the Next action's Mark done does, so it links none. Its
-    /// words and the Repair invoice blocker's are the operator's (R1164).
+    /// words and the Repair invoice blocker's are the operator's.
     /// </summary>
     public static readonly AssessmentReadinessItem GarageAuthorisationMissing = new(
         GarageAuthorisationRequirement, "Case record",
@@ -764,7 +764,7 @@ public static class CaseReportReadiness
         "Mark done");
 
     /// <summary>
-    /// Such an Audit with no confirmed Repair invoice among its files (R1151).
+    /// Such an Audit with no confirmed Repair invoice among its files.
     /// Files clears it.
     /// </summary>
     public static readonly AssessmentReadinessItem RepairInvoiceMissing = new(
@@ -825,7 +825,7 @@ public static class CaseReportReadiness
         Require(input.AssignedEngineerId is not null, AssignedEngineerMissing);
         // A Garage authorisation and invoice Audit's report waits for the
         // garage's authorisation and the repairer's invoice, unless its
-        // Outcome is a total loss or cash in lieu (R1143, R1151).
+        // Outcome is a total loss or cash in lieu.
         if (input.Garage is { Applies: true, Waived: false })
         {
             Require(input.Garage.Authorised, GarageAuthorisationMissing);
@@ -994,12 +994,7 @@ public sealed class GenerateCaseReport(
     /// </summary>
     public static Guid? FeeNoteTargetOf(CaseReportArtifactKind requested, CaseReportGenerationRecord? generation) =>
         requested == CaseReportArtifactKind.AssessmentReport
-        && generation is { State: CaseReportGenerationState.Confirmed }
-        && generation.Artifacts.Any(artifact => artifact is
-        {
-            Kind: CaseReportArtifactKind.AssessmentReport,
-            Status: CaseReportArtifactStatus.Confirmed,
-        })
+        && HasConfirmedReport(generation)
         && !generation.Artifacts.Any(artifact => artifact is
         {
             Kind: CaseReportArtifactKind.FeeNote,
@@ -1014,18 +1009,13 @@ public sealed class GenerateCaseReport(
     /// pairs the fee note: the report's own, when the generation is Confirmed
     /// with a Confirmed report artifact, its frozen report has an invoice to
     /// make (<see cref="UlaInvoiceCalculation.IsDue"/>: a Total loss and a
-    /// Cash in lieu have none, R1143), and it has no Confirmed invoice yet;
-    /// null otherwise, and for any other kind (R1147).
+    /// Cash in lieu have none), and it has no Confirmed invoice yet;
+    /// null otherwise, and for any other kind.
     /// </summary>
     public static Guid? PrincipalInvoiceTargetOf(
         CaseReportArtifactKind requested, CaseReportGenerationRecord? generation) =>
         requested == CaseReportArtifactKind.AssessmentReport
-        && generation is { State: CaseReportGenerationState.Confirmed }
-        && generation.Artifacts.Any(artifact => artifact is
-        {
-            Kind: CaseReportArtifactKind.AssessmentReport,
-            Status: CaseReportArtifactStatus.Confirmed,
-        })
+        && HasConfirmedReport(generation)
         && !generation.Artifacts.Any(artifact => artifact is
         {
             Kind: CaseReportArtifactKind.PrincipalInvoice,
@@ -1034,6 +1024,19 @@ public sealed class GenerateCaseReport(
         && UlaInvoiceCalculation.IsDue(generation.Snapshot.Report)
             ? generation.Id
             : null;
+
+    /// <summary>
+    /// Whether <paramref name="generation"/> is Confirmed with a Confirmed
+    /// report artifact: the generation every companion a report request goes
+    /// on to make is made for.
+    /// </summary>
+    internal static bool HasConfirmedReport([NotNullWhen(true)] CaseReportGenerationRecord? generation) =>
+        generation is { State: CaseReportGenerationState.Confirmed }
+        && generation.Artifacts.Any(artifact => artifact is
+        {
+            Kind: CaseReportArtifactKind.AssessmentReport,
+            Status: CaseReportArtifactStatus.Confirmed,
+        });
 
     public async Task<CaseReportGenerationResult> ExecuteAsync(
         GenerateCaseReportRequest request, CancellationToken cancellationToken)

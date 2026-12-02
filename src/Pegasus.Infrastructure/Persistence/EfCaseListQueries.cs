@@ -11,7 +11,7 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Reads the Case list (MI-04). The filtered Cases are read once; every read
+/// Reads the Case list. The filtered Cases are read once; every read
 /// beyond them is limited to those Cases' ids, sent as one parameter, and runs
 /// only when a chosen column needs it.
 /// </summary>
@@ -213,7 +213,7 @@ internal sealed class EfCaseListQueries(IDbContextFactory<PegasusDbContext> cont
     }
 
     /// <summary>
-    /// Each work's report sends (<see cref="ReportSendPolicy"/>, R673): its
+    /// Each work's report sends (<see cref="ReportSendPolicy"/>): its
     /// first send, who made it and the generation it carried, and how many
     /// re-sends followed. A send that carried both works' reports is a send of
     /// each.
@@ -248,7 +248,11 @@ internal sealed class EfCaseListQueries(IDbContextFactory<PegasusDbContext> cont
         var occurrences =
             from occurrence in db.Set<DocumentOccurrenceEntity>().AsNoTracking()
             join version in db.Set<DocumentVersionEntity>().AsNoTracking() on occurrence.VersionId equals version.Id
-            where !version.IsLogicallyRemoved && EF.Parameter(caseIds).Contains(occurrence.CaseId)
+            where !version.IsLogicallyRemoved
+                && EF.Parameter(caseIds).Contains(occurrence.CaseId)
+                // The Case's own documents: none kept in a subfolder.
+                && !db.Set<CaseDocumentEntity>().Any(document =>
+                    document.Id == occurrence.DocumentId && document.CustodySubfolder != null)
             select occurrence;
         var openTask = nameof(CaseTaskState.Open);
         var sent = db.Set<StaffMailSendOperationEntity>().AsNoTracking()
@@ -286,7 +290,7 @@ internal sealed class EfCaseListQueries(IDbContextFactory<PegasusDbContext> cont
                 .ToListAsync(cancellationToken))
             .ToDictionary(item => (item.Figure, item.CaseId), item => item);
 
-        // MI-01's queries: CaseQueries rows that are open or Done, not withdrawn
+        // The queries: CaseQueries rows that are open or Done, not withdrawn
         // (operator, 27 October 2026).
         var withdrawn = nameof(CaseQueryClosure.Withdrawn);
         var queries = await db.CaseQueries.AsNoTracking()

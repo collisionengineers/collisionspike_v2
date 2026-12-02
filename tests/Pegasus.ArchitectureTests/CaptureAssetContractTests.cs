@@ -6,11 +6,11 @@ using Pegasus.Web.Pages.Capture;
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// The photo capture app (FRD-28) is served under a Content Security Policy
+/// The photo capture app is served under a Content Security Policy
 /// that admits no inline script or style, so its assets and the pages that
 /// embed them carry none: an inline handler, a style attribute or a
 /// <c>javascript:</c> URL would be refused by the browser and break the app
-/// silently. No browser automation exists to catch that (ADR-0050), so the
+/// silently. No browser automation exists to catch that, so the
 /// text is held to the rule here.
 /// </summary>
 public sealed partial class CaptureAssetContractTests
@@ -134,7 +134,7 @@ public sealed partial class CaptureAssetContractTests
         Assert.Equal(CaptureLimits.VideoBytes, Bound(VideoConstant(), script, "VIDEOMAX"));
     }
 
-    /// <summary>A link that dies while the app is open says what the page an unavailable link gets says (R789).</summary>
+    /// <summary>A link that dies while the app is open says what the page an unavailable link gets says.</summary>
     [Fact]
     public void TheAppsUnavailableScreenSaysTheUnavailablePagesTwoLines()
     {
@@ -147,7 +147,7 @@ public sealed partial class CaptureAssetContractTests
     /// <summary>
     /// The done page keeps the handover's sentence for a link sent from a Case
     /// or sent on to a customer, and says to enter the same registration where
-    /// the capture was started from a standing or website link (R809).
+    /// the capture was started from a standing or website link.
     /// </summary>
     [Fact]
     public void TheDonePageHoldsBothForgotSomethingSentences()
@@ -160,7 +160,7 @@ public sealed partial class CaptureAssetContractTests
 
     /// <summary>
     /// Video can always come from the camera roll, so its input never forces
-    /// the camera; Record sets the camera on it for that one press (R984).
+    /// the camera; Record sets the camera on it for that one press.
     /// </summary>
     [Fact]
     public void TheVideoInputNeverForcesTheCamera()
@@ -175,8 +175,7 @@ public sealed partial class CaptureAssetContractTests
 
     /// <summary>
     /// Until it has a video, the walk-around video's row offers Record, which
-    /// opens the camera, and Choose, which leaves the phone's own picker
-    /// (R984, R985).
+    /// opens the camera, and Choose, which leaves the phone's own picker.
     /// </summary>
     [Fact]
     public void TheVideoRowOffersRecordAndChoose()
@@ -191,7 +190,7 @@ public sealed partial class CaptureAssetContractTests
             StringComparison.Ordinal);
     }
 
-    /// <summary>A file the phone cannot read has its own sentence, never the one for no signal (R983).</summary>
+    /// <summary>A file the phone cannot read has its own sentence, never the one for no signal.</summary>
     [Fact]
     public void TheAppSaysWhenThePhoneCannotReadAFile()
     {
@@ -204,7 +203,7 @@ public sealed partial class CaptureAssetContractTests
     /// <summary>
     /// A file is read a request's worth at a time, so a video is never read
     /// whole: the browser's own digest, which takes the whole file in one
-    /// buffer, is not used (R983).
+    /// buffer, is not used.
     /// </summary>
     [Fact]
     public void TheAppNeverReadsAFileWhole()

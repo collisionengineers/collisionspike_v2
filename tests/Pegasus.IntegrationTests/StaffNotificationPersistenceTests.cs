@@ -47,7 +47,7 @@ public sealed class StaffNotificationPersistenceTests
     }
 
     /// <summary>
-    /// The unread figure is kept per person for 30 seconds (R409): a repeat
+    /// The unread figure is kept per person for 30 seconds: a repeat
     /// read sends no command, and each write Web makes to the person's rows
     /// evicts it, so the next read counts again.
     /// </summary>
@@ -90,7 +90,7 @@ public sealed class StaffNotificationPersistenceTests
     }
 
     /// <summary>
-    /// The kept figure lasts 30 seconds and no longer (R409): a row raised by
+    /// The kept figure lasts 30 seconds and no longer: a row raised by
     /// another writer (the Worker) shows once the lifetime ends and the count is
     /// read again. The cache's own clock is advanced, so nothing is slept.
     /// </summary>

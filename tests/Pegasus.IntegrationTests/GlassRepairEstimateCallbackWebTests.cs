@@ -917,7 +917,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
     /// The staff member left edit mode while Glass's was open, so the launch's
     /// edit authority is spent. Nobody holds the Case, so the return takes a
     /// fresh lease for the returning staff member and lands the estimate as
-    /// the repair spec in use (FRD-25).
+    /// the repair spec in use.
     /// </summary>
     [Fact]
     public async Task AReturnWhoseLaunchLeaseEndedTakesAFreshLeaseAndLandsTheSpecInUse()
@@ -1119,7 +1119,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
         Assert.Contains("Confirm external closure again", refreshed, StringComparison.Ordinal);
         var fresh = FormFor(refreshed, "CloseGlass");
         Assert.Equal(current.Version.ToString(CultureInfo.InvariantCulture), fresh["expectedSessionVersion"]);
-        // The Close dialog's press is the confirmation (R674): the redrawn
+        // The Close dialog's press is the confirmation: the redrawn
         // form carries it with the session's current version.
         Assert.Equal("true", fresh["externalSessionClosed"]);
         fresh["reason"] = staleClose["reason"];
@@ -1152,9 +1152,22 @@ public sealed class GlassRepairEstimateCallbackWebTests
     internal static async Task AssertHandsBackToTheEstimateSectionAsync(HttpResponseMessage response, Guid caseId)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
         Assert.Contains(
-            $"data-glass-return=\"/Cases/{caseId:D}?section=estimate\"",
-            await response.Content.ReadAsStringAsync(),
+            $"data-glass-return=\"/Cases/{caseId:D}?section=estimate\"", html, StringComparison.Ordinal);
+        // v52 H: the window's own card in the navless frame, saying it is
+        // returning, with no link; a browser without script is reloaded there.
+        Assert.Contains("class=\"external-shell\"", html, StringComparison.Ordinal);
+        Assert.Contains(
+            Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.Returning,
+            WebUtility.HtmlDecode(html),
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.KeepOpen, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<a ", html, StringComparison.Ordinal);
+        Assert.Contains(
+            $"<noscript><meta http-equiv=\"refresh\" content=\"0;url=/Cases/{caseId:D}?section=estimate\" /></noscript>",
+            html,
             StringComparison.Ordinal);
     }
 

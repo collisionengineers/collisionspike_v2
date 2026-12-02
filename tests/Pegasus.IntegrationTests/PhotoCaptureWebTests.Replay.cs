@@ -11,7 +11,7 @@ namespace Pegasus.IntegrationTests;
 /// refresh, or Back and send) act once: no second capture, no second
 /// token, no second message, and no error page. The link was shown to the
 /// first post only, since only its digest is kept; a repeated text is refused
-/// with "This text was already sent." (FRD-28 The photo link text), and any
+/// with "This text was already sent." (docs/product/photo-capture.md The photo link text), and any
 /// other repeat goes to the link's page, or back to where the composer was
 /// asked from.
 /// </summary>

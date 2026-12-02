@@ -212,7 +212,7 @@ public sealed class CaseSectionQueryValidationTests
     /// <summary>
     /// Where no Assign form can render (a Held or closed Case, a colleague
     /// editing) an open, unassigned task needs no roster; a task that names an
-    /// assignee still reads it for the name (R364).
+    /// assignee still reads it for the name.
     /// </summary>
     [Theory]
     [InlineData("held", CaseLifecycleState.Held, false, false, 0)]
@@ -402,8 +402,9 @@ public sealed class CaseSectionQueryValidationTests
         public Task<CasePageFrameData?> GetPageFrameAsync(Guid caseId, CaseWorkSelector work, CancellationToken cancellationToken) =>
             PageFrame?.Invoke() ?? throw new NotSupportedException();
 
-        public Task<IReadOnlyList<CaseHistoryEntry>> ListHistoryAsync(Guid caseId, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<CaseHistoryEntry>>([]);
+        public Task<CaseTimeline> ListTimelineAsync(
+            Guid caseId, int notesPage, int historyPage, CancellationToken cancellationToken) =>
+            Task.FromResult(new CaseTimeline(CaseTimelinePage.Empty, CaseTimelinePage.Empty));
 
         public Task<IReadOnlyList<CaseQueryItem>> ListCaseQueriesAsync(Guid caseId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CaseQueryItem>>([]);

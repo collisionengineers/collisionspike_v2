@@ -9,11 +9,11 @@ namespace Pegasus.Core.AiWork;
 
 /// <summary>
 /// Policy for the AI job ledger. Staff and the Automation Actor create any
-/// kind, and both cancel and confirm (ADR-0064: a job is how an external agent
+/// kind, and both cancel and confirm (a job is how an external agent
 /// picks up work, so creating one is casework). The Automation Actor is the
 /// only actor that takes, progresses, completes, fails or releases. A Taken
 /// job whose lease has lapsed reads as
-/// Queued regardless of the job's own expiry (ADR-0035: taken jobs expire
+/// Queued regardless of the job's own expiry (taken jobs expire
 /// back to Queued), and a Queued job past its own expiry reads as Expired,
 /// so no timer is needed for either rule.
 /// </summary>
@@ -88,11 +88,21 @@ public static class AiJobPolicy
         };
 
     /// <summary>
-    /// FRD-27: a Market Research job goes Taken → Completed once its files
+    /// A Market Research job goes Taken → Completed once its files
     /// are retained, with no Draft ready step. Only a live claim completes.
     /// </summary>
     public static bool IsLegalMarketResearchCompletion(AiJobState effectiveState) =>
         effectiveState == AiJobState.Taken;
+
+    /// <summary>
+    /// A submission of market research from Pegasus Desktop completes the
+    /// request waiting on its Case, whether a client has taken it or not.
+    /// It is the one way a queued job is
+    /// completed, and no transition a client asks for reaches it.
+    /// </summary>
+    public static bool IsAnsweredByMarketResearchSubmission(AiJobKind kind, AiJobState effectiveState) =>
+        kind == AiJobKind.MarketResearch
+        && effectiveState is AiJobState.Queued or AiJobState.Taken;
 
     public static void ValidateNew(NewAiJob job)
     {
@@ -231,8 +241,8 @@ public static class AiJobPolicy
     }
 
     /// <summary>
-    /// What one Unidentified-resolution job is asked to do. FRD-27 gives this
-    /// kind "the U reference only" as its input, so the direction is fixed
+    /// What one Unidentified-resolution job is asked to do. This
+    /// kind takes "the U reference only" as its input, so the direction is fixed
     /// rather than typed: it is the job's payload, never operator copy.
     /// </summary>
     public const string UnidentifiedResolutionInstruction =
@@ -240,7 +250,7 @@ public static class AiJobPolicy
 
     /// <summary>
     /// A Query response job answers a retained post-report query that is
-    /// linked to its Case (FRD-27); any other message is not its source.
+    /// linked to its Case; any other message is not its source.
     /// </summary>
     public static bool IsQueryResponseSource(Intake.RetainedMailDetail detail)
     {
@@ -303,7 +313,7 @@ public static class AiJobPolicy
     /// <summary>
     /// Whether <paramref name="job"/> is, as of <paramref name="now"/>, a
     /// Draft ready reply to <paramref name="messageId"/> on
-    /// <paramref name="caseId"/> with text to offer the composer (FRD-27: a
+    /// <paramref name="caseId"/> with text to offer the composer (a
     /// drafted reply is text offered to the composer). A job with no text, on
     /// another Case or for another message prefills nothing.
     /// </summary>
@@ -326,7 +336,7 @@ public static class AiJobPolicy
         Lifecycle.CaseLifecycleRules.ReportIsSent(workflow);
 
     /// <summary>
-    /// FRD-27: a Draft ready Query response or queue pass is completed by hand
+    /// A Draft ready Query response or queue pass is completed by hand
     /// (Work Centre **Complete job**, or the Automation Actor's confirm); an
     /// Estimate and an Unidentified resolution close through their record's
     /// own act.
@@ -674,7 +684,7 @@ public sealed class ConfirmAiJob(IAiJobStore store) : IConfirmAiJob
     /// <summary>
     /// The Work Centre's Complete job and the Automation Actor's Confirm close
     /// only a job that completes by hand; the others complete through their
-    /// record's own act (FRD-27).
+    /// record's own act.
     /// </summary>
     public async Task<AiJobRecord> ExecuteByHandAsync(
         ConfirmAiJobCommand command,
@@ -736,7 +746,7 @@ public sealed class CompleteMarketResearchAiJob(
             throw new InvalidOperationException(
                 "Only the Automation Actor completes market research jobs.");
         }
-        ValuationPolicy.ValidateAutomationMarketResearch(new(
+        ValuationPolicy.ValidateMarketResearch(new(
             ValuationSource.AiMarketResearch,
             command.RecordedDate,
             command.RecordedTime,

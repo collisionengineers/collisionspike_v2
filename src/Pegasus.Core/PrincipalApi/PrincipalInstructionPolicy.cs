@@ -27,13 +27,19 @@ public static class PrincipalInstructionPolicy
     public const string SourceMediaType = "application/json";
 
     /// <summary>
+    /// The failure code of a retained source whose submission cannot be read:
+    /// its body no longer parses, or no retained submission is bound to it.
+    /// </summary>
+    public const string UnreadableSubmissionFailureCode = "principal_submission_unreadable";
+
+    /// <summary>
     /// The source label the declared original report is retained under. It is a
     /// fixed name rather than an ordinal so that the Audit evidence can find the
     /// report without a second record of which file it was.
     /// </summary>
     public const string OriginalReportSourceLabel = "principal-original-report";
 
-    /// <summary>The review-field labels of a named repairer (R1027).</summary>
+    /// <summary>The review-field labels of a named repairer.</summary>
     public const string RepairerNameField = "Repairer name";
     public const string RepairerAddressField = "Repairer address";
 

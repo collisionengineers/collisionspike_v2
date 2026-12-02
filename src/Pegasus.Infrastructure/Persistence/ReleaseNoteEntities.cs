@@ -3,9 +3,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// One release note (FRD-12 What's new; FRD-17 Release notes). Written and
-/// published by an Administrator in the application; a published row never
-/// changes again.
+/// One release note. Written and published by an Administrator in the
+/// application; a published row never changes again.
 /// </summary>
 internal sealed class ReleaseNoteEntity
 {

@@ -5,8 +5,8 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Web.Pages.Administration;
 
 /// <summary>
-/// The former AI jobs address. The list is on the Automation &amp; AI page
-/// (R467), so this route redirects there, keeping the page asked for.
+/// The former AI jobs address. The list is on the Automation &amp; AI page,
+/// so this route redirects there, keeping the page asked for.
 /// </summary>
 [Authorize(Policy = StaffRoleNames.Administrator)]
 public sealed class AiJobsModel : AdministrationPageModel, Pegasus.Web.Presentation.IShellFreeGet

@@ -23,7 +23,7 @@ public sealed class ProductionBoxCustodyTests
         """;
 
     /// <summary>
-    /// The old-system folder search (R561) is Box's search fenced to the
+    /// The old-system folder search is Box's search fenced to the
     /// configured old-system folder: a hit from any other ancestry or of any
     /// other type is dropped, names only come back, and without the folder
     /// configured the answer is Unavailable with no request made.
@@ -569,6 +569,88 @@ public sealed class ProductionBoxCustodyTests
     }
 
     /// <summary>
+    /// An upload Box answers 429 or 5xx is sent again within the same
+    /// filing, as holding custody's is. One stalled request that Box ends with
+    /// a 504 now files the document instead of failing the Case.
+    /// </summary>
+    [Theory]
+    [InlineData("gateway-timeout", HttpStatusCode.GatewayTimeout, 1)]
+    [InlineData("unavailable-twice", HttpStatusCode.ServiceUnavailable, 2)]
+    [InlineData("throttled", HttpStatusCode.TooManyRequests, 1)]
+    public async Task AnUploadBoxFailsForNowIsSentAgainAndFiled(
+        string failure,
+        HttpStatusCode status,
+        int failedAnswers)
+    {
+        var box = new StatefulBox();
+        var log = new CustodyLog();
+        var bytes = Encoding.UTF8.GetBytes($"photo sheet image, {failure}");
+        var custody = new BoxCaseCustody(new MemoryArtifactStore(bytes), CreateClient(box), log);
+        var root = await custody.CreateCaseRootAsync(
+            Guid.NewGuid(), "QDOS31001", "0123456789ABCDEFGHJKMNPQRS", "case-create", default);
+        box.FailUploads = (failedAnswers, status);
+        var before = box.Requests.Count;
+
+        var retained = await custody.RetainAcceptedIntakeAttachmentAsync(
+            root, StalledPhoto(bytes), 21, "attachment-retain", default);
+
+        Assert.NotEmpty(retained.RemoteId);
+        Assert.Equal(bytes, box.ContentAt("QDOS31001/021 page-11-image-4.jpg"));
+        Assert.Equal(failedAnswers + 1, box.Requests.Skip(before).Count(IsDirectUpload));
+        // Each failed attempt is logged with what Box support needs to trace it.
+        var warnings = log.Warnings();
+        Assert.Equal(failedAnswers, warnings.Length);
+        Assert.All(warnings, message =>
+        {
+            Assert.Contains("for QDOS31001", message, StringComparison.Ordinal);
+            Assert.Contains("021 page-11-image-4.jpg", message, StringComparison.Ordinal);
+            Assert.Contains($"status {(int)status},", message, StringComparison.Ordinal);
+            Assert.Contains("Box request id upload-not-taken;", message, StringComparison.Ordinal);
+            Assert.EndsWith("sent again: True.", message, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>
+    /// The resend is bounded. When Box fails every attempt, the filing
+    /// fails after <see cref="BoxDocumentContentStore.MaximumAttempts"/>
+    /// uploads, as before. An answer that is not "later", such as a 403, is
+    /// the failure at once. Nothing is filed either way.
+    /// </summary>
+    [Theory]
+    [InlineData("gateway-timeout-every-time", HttpStatusCode.GatewayTimeout, BoxDocumentContentStore.MaximumAttempts)]
+    [InlineData("forbidden", HttpStatusCode.Forbidden, 1)]
+    public async Task AnUploadBoxKeepsFailingIsRaisedAfterTheAttemptsItsAnswerAllows(
+        string failure,
+        HttpStatusCode status,
+        int uploads)
+    {
+        var box = new StatefulBox();
+        var log = new CustodyLog();
+        var bytes = Encoding.UTF8.GetBytes($"photo sheet image, {failure}");
+        var custody = new BoxCaseCustody(new MemoryArtifactStore(bytes), CreateClient(box), log);
+        var root = await custody.CreateCaseRootAsync(
+            Guid.NewGuid(), "QDOS31001", "0123456789ABCDEFGHJKMNPQRS", "case-create", default);
+        box.FailUploads = (BoxDocumentContentStore.MaximumAttempts + 1, status);
+        var before = box.Requests.Count;
+
+        var raised = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            custody.RetainAcceptedIntakeAttachmentAsync(
+                root, StalledPhoto(bytes), 21, "attachment-retain", default));
+
+        Assert.Equal(status, raised.StatusCode);
+        Assert.Equal(uploads, box.Requests.Skip(before).Count(IsDirectUpload));
+        Assert.False(box.PathExists("QDOS31001/021 page-11-image-4.jpg"));
+        var warnings = log.Warnings();
+        Assert.Equal(uploads, warnings.Length);
+        Assert.All(warnings[..^1], message => Assert.EndsWith("sent again: True.", message, StringComparison.Ordinal));
+        Assert.EndsWith("sent again: False.", warnings[^1], StringComparison.Ordinal);
+        Assert.Contains($"attempt {uploads} of {BoxDocumentContentStore.MaximumAttempts}", warnings[^1], StringComparison.Ordinal);
+    }
+
+    private static IntakeSourceCustodyReference StalledPhoto(byte[] bytes) => new(
+        Guid.NewGuid(), "page-11-image-4.jpg", "image/jpeg", Sha256(bytes), "source", bytes.Length);
+
+    /// <summary>
     /// A folder the database records is proved to be the Case's own by one
     /// read: named for the Case, directly under the approved root, not in the
     /// trash. Anything else is refused, and the read memory forgets the folder.
@@ -764,7 +846,7 @@ public sealed class ProductionBoxCustodyTests
     /// file is read again and the content goes up once more in a session of
     /// its own. A second 412 aborts that session too and answers Deferred:
     /// nothing is filed, the earlier version stays current and the document
-    /// stays pending (R764).
+    /// stays pending.
     /// </summary>
     [Theory]
     [InlineData(1)]
@@ -1338,12 +1420,54 @@ public sealed class ProductionBoxCustodyTests
         var lostResponseRoot = await lostResponseCustody.CreateCaseRootAsync(
             caseId, "QDOS31001", "23456789ABCDEFGHJKMNPQRS01", "lost-source-root", default);
         lostSourceResponse.LoseNextFileUploadResponseForName = "001 instruction.eml";
-        await Assert.ThrowsAsync<HttpRequestException>(() =>
-            lostResponseCustody.RetainAcceptedIntakeSourceAsync(
-                lostResponseRoot, source, "lost-source", default));
+        // Box kept the source but lost its answer. The resend meets the
+        // name holding the same bytes, so the one call files it, and only once.
+        var uploadsBefore = lostSourceResponse.Requests.Count(IsDirectUpload);
         var reconciledSource = await lostResponseCustody.RetainAcceptedIntakeSourceAsync(
             lostResponseRoot, source, "lost-source", default);
         Assert.NotEmpty(reconciledSource.RemoteId);
+        Assert.Equal(2, lostSourceResponse.Requests.Count(IsDirectUpload) - uploadsBefore);
+        Assert.Equal(sourceBytes, lostSourceResponse.ContentAt("QDOS31001/001 instruction.eml"));
+    }
+
+    /// <summary>
+    /// A Case's folder has one subfolder, <c>market-research</c>. It is
+    /// made once and found again by the next call, and what is addressed to
+    /// it is filed in it and not in the Case's folder.
+    /// </summary>
+    [Fact]
+    public async Task TheMarketResearchSubfolderIsMadeOnceInTheCaseFolderAndHoldsWhatIsFiledInIt()
+    {
+        var box = new StatefulBox();
+        var custody = new BoxCaseCustody(new EmptyArtifactStore(), CreateClient(box));
+        var caseId = Guid.Parse("10213243-5465-7687-98a9-bacbdcedfe0f");
+        var root = await custody.CreateCaseRootAsync(
+            caseId, "QDOS31001", "0123456789ABCDEFGHJKMNPQRS", "case-create", default);
+        var documents = new BoxDocumentContentStore(CreateClient(box));
+
+        var subfolder = await documents.EnsureCaseSubfolderAsync(root.RemoteId, "market-research", default);
+        var again = await documents.EnsureCaseSubfolderAsync(root.RemoteId, "market-research", default);
+
+        Assert.Equal(subfolder, again);
+        Assert.NotEqual(root.RemoteId, subfolder);
+        Assert.True(box.PathExists("QDOS31001/market-research"));
+
+        var pack = Encoding.UTF8.GetBytes("advert evidence pack");
+        var screenshot = Encoding.UTF8.GetBytes("advert screenshot");
+        using (documents.BeginFolderProofBatch())
+        {
+            await documents.StoreVersionAsync(
+                Address(caseId, subfolder, 4, 1, "evidence-pack.pdf"), pack, Sha256(pack), default);
+            await documents.StoreVersionAsync(
+                Address(caseId, subfolder, 5, 1, "advert-1.jpg"), screenshot, Sha256(screenshot), default);
+        }
+
+        Assert.True(box.PathExists("QDOS31001/market-research/004 evidence-pack.pdf"));
+        Assert.True(box.PathExists("QDOS31001/market-research/005 advert-1.jpg"));
+        Assert.False(box.PathExists("QDOS31001/004 evidence-pack.pdf"));
+        Assert.False(box.PathExists("QDOS31001/005 advert-1.jpg"));
+        Assert.Equal(pack, box.ContentAt("QDOS31001/market-research/004 evidence-pack.pdf"));
+        Assert.Equal(0, box.DeleteCount);
     }
 
     [Fact]
@@ -1717,7 +1841,7 @@ public sealed class ProductionBoxCustodyTests
     /// A Case the <c>-p</c> migration rewrote keeps its Box folders by id; the
     /// Worker's pass renames the Case folder and its Audit folder to the new
     /// reference, after which the folder proves as the Case's own again, and
-    /// a second pass renames nothing (operator, 4 November 2026; R656).
+    /// a second pass renames nothing.
     /// </summary>
     [Fact]
     public async Task TheSuffixPassRenamesTheCaseAndAuditFoldersOnce()
@@ -1873,6 +1997,9 @@ public sealed class ProductionBoxCustodyTests
         Justification = "Box's upload Digest header and file sha1 are SHA-1; the test computes what Box does.")]
     private static byte[] Sha1(ReadOnlySpan<byte> content) => SHA1.HashData(content);
 
+    private static bool IsDirectUpload(string request) =>
+        request.StartsWith("POST /api/2.0/files/content", StringComparison.Ordinal);
+
     private static bool IsPartUpload(string request) =>
         request.StartsWith("PUT /api/2.0/files/upload_sessions/", StringComparison.Ordinal);
 
@@ -1925,6 +2052,8 @@ public sealed class ProductionBoxCustodyTests
     {
         public Task<string> StoreAsync(string contentHash, ReadOnlyMemory<byte> content, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<StagedArtifactInventoryItem> StageAsync(Guid stagedReceiptId, string contentHash, Stream content, long contentLength, DateTimeOffset firstSeenAtUtc, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ReadOnlyMemory<byte>?> ReadByHashAsync(string contentHash, CancellationToken cancellationToken) =>
+            Task.FromResult<ReadOnlyMemory<byte>?>(null);
         public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken) => Task.FromResult<ReadOnlyMemory<byte>?>(null);
     }
 
@@ -1935,6 +2064,9 @@ public sealed class ProductionBoxCustodyTests
 
         public Task<StagedArtifactInventoryItem> StageAsync(Guid stagedReceiptId, string contentHash, Stream value, long contentLength, DateTimeOffset firstSeenAtUtc, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<ReadOnlyMemory<byte>?> ReadByHashAsync(string contentHash, CancellationToken cancellationToken) =>
+            Task.FromResult<ReadOnlyMemory<byte>?>(null);
 
         public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken) =>
             Task.FromResult<ReadOnlyMemory<byte>?>(content);
@@ -1971,6 +2103,27 @@ public sealed class ProductionBoxCustodyTests
     }
 
     /// <summary>The level of every entry the client logs.</summary>
+    private sealed class CustodyLog : ILogger<BoxCaseCustody>
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Message)> entries = new();
+
+        public string[] Warnings() =>
+            [.. entries.Where(entry => entry.Level == LogLevel.Warning).Select(entry => entry.Message)];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            entries.Enqueue((logLevel, formatter(state, exception)));
+    }
+
     private sealed class RecordingLogger : ILogger<BoxContentClient>
     {
         public System.Collections.Concurrent.ConcurrentQueue<LogLevel> Levels { get; } = new();
@@ -2019,6 +2172,9 @@ public sealed class ProductionBoxCustodyTests
 
         /// <summary>When set, the next upload is refused with a 409 carrying this Box error code.</summary>
         public string? NextUploadConflictCode { get; set; }
+
+        /// <summary>When set, the next <c>Count</c> direct uploads are answered with <c>Status</c>, and Box request id <c>upload-not-taken</c>, and nothing is taken.</summary>
+        public (int Count, HttpStatusCode Status)? FailUploads { get; set; }
 
         /// <summary>The part size Box names when it opens an upload session (8 MiB, as Box does for these sizes).</summary>
         public long PartSize { get; } = 8 * 1024 * 1024;
@@ -2231,6 +2387,13 @@ public sealed class ProductionBoxCustodyTests
                     .ReadAsByteArrayAsync().GetAwaiter().GetResult();
                 var mediaType = multipart.First(part => part.Headers.ContentDisposition?.Name?.Trim('"') == "file")
                     .Headers.ContentType?.MediaType;
+                if (FailUploads is { } failing)
+                {
+                    FailUploads = failing.Count > 1 ? (failing.Count - 1, failing.Status) : null;
+                    var refused = new HttpResponseMessage(failing.Status) { Content = new StringContent("upload not taken") };
+                    refused.Headers.TryAddWithoutValidation("box-request-id", "upload-not-taken");
+                    return refused;
+                }
                 if (NextUploadConflictCode is { } conflictCode)
                 {
                     NextUploadConflictCode = null;

@@ -1,6 +1,6 @@
 ---
 name: razor-html-mockup-conversion
-description: Run Stage 2 for Pegasus. Convert an approved vNN HTML mockup and its page planning decisions into the live Razor Pages application, with FRD and ADR updates in the same delivery and side-by-side conformance evidence. Use when a mockup round has been approved and the implementation, conversion or Stage 2 is asked for; not for building or reviewing the mockup itself.
+description: Run Stage 2 for Pegasus. Convert an approved vNN HTML mockup and its page planning decisions into the live Razor Pages application, with area doc updates (docs/product/…) in the same delivery and side-by-side conformance evidence. Use when a mockup round has been approved and the implementation, conversion or Stage 2 is asked for; not for building or reviewing the mockup itself.
 ---
 
 # Razor HTML mockup conversion
@@ -17,8 +17,9 @@ takes from the round and how it closes it.
   each outcome, and the deliberate departures from live.
 - Every `pages/**/how-it-should-work.md`: the numbered rules are the
   specification; the "Where this lands" tables say which pages change; the
-  "Documentation impact" lines become FRD, ADR and CONTEXT.md edits in the same
-  delivery, not later.
+  "Documentation impact" lines become edits to the owning area docs under
+  `docs/product/` (and `docs/architecture.md` or `CONTEXT.md` where they own
+  the fact) in the same delivery, not later.
 - The `how-it-works.md` source tables name the owning files per layer.
 
 Plan the work from these, page by page, front end and back end together. When
@@ -63,8 +64,10 @@ a second stylesheet. Keep the frame rules the notes state as numbers.
 ## Close-out
 
 - The planning folder stays in
-  [pegasus-design-archive](https://gitlab.com/collisionengineers-group/pegasus-design-archive).
+  [pegasus-design-archive](https://github.com/collisionengineers/pegasus-design-archive).
   At close-out its README states it is historical reference and that current
-  behaviour is owned by the PRDs, FRDs and ADRs, as v26's does.
-- The FRD and ADR edits from "Documentation impact" land before or with the
-  code, and the docs index routes to them.
+  behaviour is owned by the area docs under `docs/product/`.
+- The area doc edits from "Documentation impact" land before or with the
+  code, and the docs index routes to them. Operator decisions the round
+  settled are stated in those docs, and the operator's words are quoted in
+  the PR body.

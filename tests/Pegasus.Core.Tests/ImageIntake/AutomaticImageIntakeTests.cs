@@ -338,8 +338,7 @@ public sealed class AutomaticImageIntakeTests
     {
         // A PDF with a text layer is filed as a file; the photographs inside
         // are still vehicle images, so they are read and the one registration
-        // they name offers the Case to staff (operator, 28 October 2026,
-        // R472, R473). The file itself never registers or becomes Unidentified.
+        // they name offers the Case to staff. The file itself never registers or becomes Unidentified.
         var pdf = Asset("1_Images-V1.pdf", "application/pdf", IntakeAssetKind.Source, IntakeAssetDisposition.Source);
         var photograph = Asset(
             "page-1-image-2.jpg", "image/jpeg", IntakeAssetKind.EmbeddedImage,
@@ -369,7 +368,7 @@ public sealed class AutomaticImageIntakeTests
     public async Task AFiledPdfInAMultiFileBatchIsLeftToTheGroupsRule()
     {
         // A batch decides by its image members; a non-image member is never
-        // scanned for a registration (FRD-19), text layer or not.
+        // scanned for a registration, text layer or not.
         var pdf = Asset("1_Images-V1.pdf", "application/pdf", IntakeAssetKind.Source, IntakeAssetDisposition.Source);
         var photograph = Asset(
             "page-1-image-2.jpg", "image/jpeg", IntakeAssetKind.EmbeddedImage,
@@ -390,8 +389,7 @@ public sealed class AutomaticImageIntakeTests
     [InlineData(IntakeSourceChannel.ManualUpload, true)]
     public async Task AFiledPdfIsReadOnlyAsAnUndeclaredManualUpload(IntakeSourceChannel channel, bool declared)
     {
-        // Mail reads its photographs before mail linking, not here (R474,
-        // R733), and a declared destination needs no identification (FRD-18).
+        // Mail reads its photographs before mail linking, not here, and a declared destination needs no identification.
         var pdf = Asset("1_Images-V1.pdf", "application/pdf", IntakeAssetKind.Source, IntakeAssetDisposition.Source);
         var photograph = Asset(
             "page-1-image-2.jpg", "image/jpeg", IntakeAssetKind.EmbeddedImage,
@@ -414,9 +412,8 @@ public sealed class AutomaticImageIntakeTests
     public async Task AMailedPdfsPhotographsAndThoseBesideItAreReadForMailLinking()
     {
         // An e-mail carrying a PDF is filed as a file; the plate the
-        // photographs inside the PDF read is a mail-linking signal (operator,
-        // 28 October 2026, R474), and so is the plate of a photograph attached
-        // beside it (6 November 2026, R733). Every read is recorded, and the
+        // photographs inside the PDF read is a mail-linking signal, and so is the plate of a photograph attached
+        // beside it. Every read is recorded, and the
         // read itself registers, links and holds nothing.
         var email = Asset("vehicle-images.eml", "message/rfc822", IntakeAssetKind.Source, IntakeAssetDisposition.Source);
         var pdf = Asset("1_Images-V1.pdf", "application/pdf", IntakeAssetKind.Attachment, IntakeAssetDisposition.Attachment);
@@ -454,8 +451,8 @@ public sealed class AutomaticImageIntakeTests
     [Fact]
     public async Task AMailedWordDocumentsPhotographsAreReadForMailLinking()
     {
-        // A set of photographs is saved as a .docx as readily as a PDF
-        // (operator, 11 November 2026, R940). The e-mail carrying it is filed
+        // A set of photographs is saved as a .docx as readily as a PDF.
+        // The e-mail carrying it is filed
         // as a file, and the plate the photographs inside the Word document
         // read is a mail-linking signal as a PDF's is. A Word picture has no
         // page, which is what once kept it out of the read.
@@ -486,7 +483,7 @@ public sealed class AutomaticImageIntakeTests
     [Fact]
     public async Task APhotographBesideAMailedPdfThatReadsAnotherPlateLeavesNoRegistration()
     {
-        // The beside photograph joins the PDF's in the one agreement (R733):
+        // The beside photograph joins the PDF's in the one agreement:
         // two plates disagree, so mail linking has no registration from them.
         var email = Asset("vehicle-images.eml", "message/rfc822", IntakeAssetKind.Source, IntakeAssetDisposition.Source);
         var pdf = Asset("1_Images-V1.pdf", "application/pdf", IntakeAssetKind.Attachment, IntakeAssetDisposition.Attachment);
@@ -515,9 +512,8 @@ public sealed class AutomaticImageIntakeTests
     public async Task ATriageRequestThatOpenedNoTriageHasItsPhotographsReadAndRecordedOnly()
     {
         // The Worker reads a Triage request's photographs once Triage opening
-        // has run and records the reads for the classifier agent (operator,
-        // 6 November 2026, R734). The read opens no Triage, links nothing and
-        // gives mail linking nothing: the request stays in No Case Found (R588).
+        // has run and records the reads for the classifier agent. The read opens no Triage, links nothing and
+        // gives mail linking nothing: the request stays in No Case Found.
         var harness = PhotosOnlyMail(TriageRequest());
         harness.Engine.Enqueue(Suggested("SH65HTL", 0.95));
 
@@ -559,7 +555,7 @@ public sealed class AutomaticImageIntakeTests
         // An e-mail that carries photographs instead of a PDF and that the
         // pipeline classified has them read like a filed e-mail's, and the
         // plate they agree on is a mail-linking signal (operator, 6 November
-        // 2026, R733, "Also photos-only mail"). Image automation leaves it.
+        // 2026, "Also photos-only mail"). Image automation leaves it.
         var harness = PhotosOnlyMail(MailClassificationResult.Classified(
             MailCategory.Cancellation, [], "The mailbox classifier identified a cancellation.", "test", 1));
         harness.Engine.Enqueue(Suggested("SH65HTL", 0.95));
@@ -618,7 +614,7 @@ public sealed class AutomaticImageIntakeTests
     {
         // No readable plate, or plates that disagree, give mail linking no
         // registration, so the e-mail waits in No Case Found as before. The
-        // Upload page reads in image automation (R473), and an e-mail that is
+        // Upload page reads in image automation, and an e-mail that is
         // not filed as a file is image automation's own route.
         var pdf = Asset("1_Images-V1.pdf", "application/pdf", IntakeAssetKind.Source, IntakeAssetDisposition.Source);
         var photographs = TwoPdfPhotographs
@@ -643,7 +639,7 @@ public sealed class AutomaticImageIntakeTests
         Assert.Empty(harness.AssociationStore.Requests);
     }
 
-    /// <summary>The whole-source signal a PDF with a readable text layer carries (R296).</summary>
+    /// <summary>The whole-source signal a PDF with a readable text layer carries.</summary>
     private static IntakeEvidence FiledDocument() => new(
         IntakeEvidenceSource.SystemDefault,
         IntakeEvidenceStrength.Strong,
@@ -711,7 +707,7 @@ public sealed class AutomaticImageIntakeTests
     [Fact]
     public async Task PdfWithATaxiPlateReadBesideTheRegistrationRegistersTheRegistration()
     {
-        // Issue 1681 (operator, 28 October 2026, R461): a read that is digits
+        // Issue 1681: a read that is digits
         // alone is never a registration, so the taxi plate does not conflict.
         var pdf = Asset("images.pdf", "application/pdf", IntakeAssetKind.Source, IntakeAssetDisposition.Source);
         var firstPhoto = Asset(
@@ -962,7 +958,7 @@ public sealed class AutomaticImageIntakeTests
     /// Principal and the typed date, which the group's own count does not
     /// see, so its group registers its record and never associates in the
     /// same pass, even with one eligible Case; the record pairs by the typed
-    /// date afterwards (operator, 9 November 2026; R791).
+    /// date afterwards.
     /// </summary>
     [Fact]
     public async Task APhotoLinkGroupWithOneEligibleCaseRegistersAndDoesNotAssociate()
@@ -1040,7 +1036,7 @@ public sealed class AutomaticImageIntakeTests
         // Both members read the same registration, but the group holds two
         // raw candidates for it — one an exact match, one a one-character-
         // longer fuzzy match. Past its wait the group hands off to
-        // ImageIntake however many Cases carry its read (R880). A member-level candidate
+        // ImageIntake however many Cases carry its read. A member-level candidate
         // search would, on its own, resolve the ambiguity by exact match and
         // associate — that must never overrule the group decision.
         var harness = new GroupHarness(
@@ -1316,7 +1312,7 @@ public sealed class AutomaticImageIntakeTests
 
     /// <summary>
     /// A vehicle-capture document is images for an existing Case, never new
-    /// work (operator, 2 November 2026, R585): with no Case holding its printed
+    /// work: with no Case holding its printed
     /// registration nothing registers, the e-mail stays No Case Found with its
     /// photographs, and no plate read is attempted. A staff forward of the same
     /// document takes this same path, so a second Image Intake for the
@@ -1344,8 +1340,7 @@ public sealed class AutomaticImageIntakeTests
     /// Through the queued caller, on its first pass and on a completed
     /// redelivery, a capture e-mail whose printed registration no Case holds
     /// gets no Image intake, no Case and no Unidentified item: it stays
-    /// image-only and NeedsSorting, waiting in No Case Found (operator,
-    /// 4 November 2026, R663; FRD-02 EXT-17). The plain photograph e-mail the
+    /// image-only and NeedsSorting, waiting in No Case Found (docs/product/intake.md). The plain photograph e-mail the
     /// same caller processes next is still registered Unidentified.
     /// </summary>
     [Theory]
@@ -1740,6 +1735,9 @@ public sealed class AutomaticImageIntakeTests
             CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<ReadOnlyMemory<byte>?> ReadByHashAsync(string contentHash, CancellationToken cancellationToken) =>
+            Task.FromResult<ReadOnlyMemory<byte>?>(null);
+
         public Task<ReadOnlyMemory<byte>?> ReadAsync(
             string storageKey,
             CancellationToken cancellationToken) =>
@@ -1988,7 +1986,7 @@ public sealed class AutomaticImageIntakeTests
     /// The sweep escapes only a replay that left its group pending, once the
     /// group's window has closed on the store's reading the replay's
     /// automation took, and its escape then holds every member before
-    /// registering the group (R191, R379, R382). It reads neither the group
+    /// registering the group. It reads neither the group
     /// nor the receipt again, and of the members only one the automation did
     /// not read.
     /// </summary>
@@ -2082,7 +2080,7 @@ public sealed class AutomaticImageIntakeTests
     /// <summary>
     /// A group that resolves Unidentified hands back every member receipt its
     /// pass read, and the hold owner holds each of them once from that list,
-    /// with no further group or member read (R382).
+    /// with no further group or member read.
     /// </summary>
     [Fact]
     public async Task AResolvedGroupHoldsEveryMemberFromWhatTheAutomationLoaded()
@@ -2108,7 +2106,7 @@ public sealed class AutomaticImageIntakeTests
     }
 
     /// <summary>
-    /// A photo link's group is never Unidentified (FRD-28): handed to the
+    /// A photo link's group is never Unidentified: handed to the
     /// hold owner it holds nothing and registers nothing.
     /// </summary>
     [Fact]
@@ -2133,7 +2131,7 @@ public sealed class AutomaticImageIntakeTests
     /// <summary>
     /// A photo link's group still pending past its window is re-driven by the
     /// sweep, pass after pass, and never escapes to Unidentified: nothing is
-    /// held or registered and no member is read for an escape (FRD-28).
+    /// held or registered and no member is read for an escape.
     /// </summary>
     [Fact]
     public async Task APhotoLinkGroupPastItsWindowIsReDrivenAndNeverEscapes()
@@ -2217,7 +2215,7 @@ public sealed class AutomaticImageIntakeTests
     /// after the group's window has closed, is scheduled for retry and holds
     /// nothing. The group is read by the redelivery's discard check and by
     /// the automation, and not again once the automation reports the group
-    /// pending: the escape is the sweep's (R382, criterion 7).
+    /// pending: the escape is the sweep's (criterion 7).
     /// </summary>
     [Fact]
     public async Task AGroupPendingRedeliveryPastTheWindowHoldsNothing()

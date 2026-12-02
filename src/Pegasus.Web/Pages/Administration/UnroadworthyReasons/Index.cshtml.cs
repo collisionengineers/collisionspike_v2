@@ -8,7 +8,7 @@ namespace Pegasus.Web.Pages.Administration.UnroadworthyReasons;
 
 /// <summary>
 /// Maintains the unroadworthy reason bank: the wordings every Case offers an
-/// Engineer (operator, 11 November 2026; R952 to R954). A Case copies the
+/// Engineer. A Case copies the
 /// wording it inserts, so rewording or removing one here never reaches a
 /// reason already recorded.
 /// </summary>

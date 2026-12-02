@@ -8,7 +8,7 @@ namespace Pegasus.Core.Documents;
 /// The reader resolves custody/cache addresses internally; callers never supply storage keys.
 /// <paramref name="Seekable"/> asks for content read only in the ranges a
 /// byte-range request seeks to, from a cache copy verified when it was
-/// published (a video preview; FRD-05). A reader that cannot serve ranges
+/// published (a video preview). A reader that cannot serve ranges
 /// returns verified content as for any other read.
 /// </summary>
 public sealed record ReadLogicalDocumentVersionRequest(
@@ -99,19 +99,19 @@ public enum DocumentSemanticRole
     /// <summary>
     /// An estimate Collision Engineers produced: a Glass's session's XML
     /// export, calculation sheet and rejected export (operator, 22 October
-    /// 2026), or one staff type so (operator, 17 November 2026; R1139).
+    /// 2026), or one staff type so.
     /// </summary>
     CeEstimate,
 
     /// <summary>
     /// A repairer's or another provider's estimate: the estimate import's
-    /// stored file, in any format, or one staff type so (R1139).
+    /// stored file, in any format, or one staff type so.
     /// </summary>
     ExternalEstimate,
 
     /// <summary>
     /// The repairer's invoice for the repair, typed by staff or the
-    /// Automation Actor (R1139, R1140).
+    /// Automation Actor.
     /// </summary>
     RepairInvoice,
 
@@ -406,7 +406,7 @@ public sealed record RecordRecognisedOriginalReport(
     string OperationKey);
 
 /// <summary>
-/// The Case side of recognising a filed original report (FRD-16): which of a
+/// The Case side of recognising a filed original report: which of a
 /// receipt's files are on a Case that awaits its report, and the recording
 /// of the one recognised, as the system, under the same rules as a staff Mark.
 /// </summary>
@@ -511,6 +511,22 @@ public interface IDocumentContentStore
             expectedSha256,
             expectedLength,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// The folder named <paramref name="name"/> inside a Case's folder, made
+    /// when it is not there yet and found when it is; its identity is the
+    /// root of every address filed in it. A store that keeps content by
+    /// version and has no folders makes nothing and names the place.
+    /// </summary>
+    Task<string> EnsureCaseSubfolderAsync(
+        string caseRootRemoteId,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(caseRootRemoteId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        return Task.FromResult($"{caseRootRemoteId}/{name}");
     }
 }
 
@@ -681,7 +697,7 @@ public enum DocumentContentWriteDisposition
     /// The store could not file the bytes now and created nothing, so the
     /// result carries no identities; the version stays pending for
     /// reconciliation. Box answers it when the series file took another
-    /// version during the upload twice over (R764).
+    /// version during the upload twice over.
     /// </summary>
     Deferred
 }

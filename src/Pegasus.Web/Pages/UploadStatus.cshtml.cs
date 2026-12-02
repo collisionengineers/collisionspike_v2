@@ -146,7 +146,7 @@ public sealed class UploadStatusModel(
     }
 
     /// <summary>
-    /// Leave undecided. Where Leave declines the image match (R1092) the
+    /// Leave undecided. Where Leave declines the image match the
     /// decline is recorded; anywhere else nothing is written and the post
     /// returns to Upload, as the plain link the page then shows does.
     /// </summary>
@@ -177,7 +177,7 @@ public sealed class UploadStatusModel(
                     : null;
                 var awaitsDecision = AwaitsDecision(status, outcome);
                 ImageMatchLeaveFile[] files = [LeaveFile(outcome, receipt)];
-                // An upload already left is answered as done (R1130).
+                // An upload already left is answered as done.
                 if (group.ImageMatchDeclined is not null || ImageMatchLeave.IsOffered(awaitsDecision, files))
                 {
                     await declineImageMatch.ExecuteAsync(group.Id, awaitsDecision, files, actor, cancellationToken);

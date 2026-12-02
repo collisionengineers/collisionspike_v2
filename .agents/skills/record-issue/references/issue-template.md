@@ -20,8 +20,9 @@ the problem. For a task or decision, state the current behaviour instead.
 
 ## Expected
 
-What should happen, or the question to settle. Cite the owner if known
-(FRD/ADR/capability ID), or say "not covered by an FRD" if that is the case.
+What should happen, or the question to settle. Cite the owning doc if known
+(the area doc under `docs/product/`, or `docs/architecture.md`), or say "not
+covered by the docs" if that is the case.
 
 ## Where in the code
 
@@ -33,7 +34,7 @@ Paths and names, in backticks, only as far as a quick look got:
 One or two sentences a reviewer can tick: the observable outcome, not the
 implementation.
 
-Raised from <MR !N / session on <date> / Case <ref> / operator remark>.
+Raised from <PR #N / session on <date> / Case <ref> / operator remark>.
 ```
 
 Labels: one `type:*` the repo already has. `type:bug` for behaviour that

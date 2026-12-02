@@ -28,8 +28,8 @@ public enum IntakeWorkState
 /// so the Worker links the file there and runs no identification.
 /// </param>
 /// <param name="DeclaredDocumentType">
-/// The type the member of staff chose for the file on that upload (R564),
-/// carried the same way; null when none was chosen (R565).
+/// The type the member of staff chose for the file on that upload,
+/// carried the same way; null when none was chosen.
 /// </param>
 public sealed record IntakeStagedReceipt(
     Guid Id,
@@ -531,7 +531,7 @@ public sealed class ReceiveIntake(
     /// <summary>
     /// A replay of the same upload receipt must carry the same decision: the
     /// same token presented for a different Case, or with a different type
-    /// for the file (R564), is a second, different submission, and is
+    /// for the file, is a second, different submission, and is
     /// refused like different bytes under one identity.
     /// </summary>
     private static void RequireSameDeclaredDestination(
@@ -552,7 +552,7 @@ public sealed class ReceiveIntake(
     /// anything else is a malformed submission, refused before staging. A
     /// photo link's file declares its type by its kind whether or not its
     /// capture has a Case yet, so its paperwork and video file as Other when
-    /// they reach one (FRD-28; operator, 9 November 2026, R803).
+    /// they reach one.
     /// </summary>
     internal static void RequireDeclaredDocumentType(
         IntakeSourceChannel channel,
@@ -644,7 +644,7 @@ public sealed class ReceiveIntake(
             nameof(source.SourceIdentity.ExternalReceiptToken));
         ValidateLength(operationKey, MaximumOperationKeyLength, nameof(operationKey));
         RequireDeclaredDocumentType(source.SourceIdentity.Channel, source.DeclaredCaseId, source.DeclaredDocumentType);
-        // The streamed path is the staff upload's and the photo link's (FRD-28):
+        // The streamed path is the staff upload's and the photo link's:
         // both hand over one file whose bytes stay out of Web memory.
         if (source.SourceIdentity.Channel is not (IntakeSourceChannel.ManualUpload or IntakeSourceChannel.PhotoCapture))
         {
@@ -835,8 +835,7 @@ public sealed class ProcessQueuedIntake(
     private const string SystemActor = "system-worker:intake-processing";
 
     /// <summary>
-    /// The reason a staff upload's declared-destination link records (FRD-18
-    /// Add evidence); a photo link's names its own decider
+    /// The reason a staff upload's declared-destination link records; a photo link's names its own decider
     /// (<see cref="PhotoCapture.PhotoCaptureIntakeRules.DeclaredDestinationReason"/>).
     /// </summary>
     internal const string DeclaredDestinationReason = "Destination declared by staff on upload.";
@@ -954,7 +953,7 @@ public sealed class ProcessQueuedIntake(
             {
                 // A redelivery holds nothing while the group is pending, as
                 // the first pass does: the sweep's escape holds its members,
-                // from what this pass read, if the window closes first (R382).
+                // from what this pass read, if the window closes first.
                 return new(QueuedIntakeProcessingOutcome.RetryScheduled, replayImageOutcome);
             }
             completedReceipt = await RetainHoldingIfRequiredAsync(
@@ -1282,7 +1281,7 @@ public sealed class ProcessQueuedIntake(
         // link above recorded — is never registered: it was deferred to this
         // caller precisely so the link could be tried first. Only images
         // become Unidentified; anything else waits where it arrived, and so
-        // does a capture e-mail no Case holds (R663).
+        // does a capture e-mail no Case holds.
         if (registerUnidentified is not null
             && !imageOutcome.WaitsInNoCaseFound
             && ProcessIntake.IsDeferredForAutomation(receipt)
@@ -1308,7 +1307,7 @@ public sealed class ProcessQueuedIntake(
 
     /// <summary>
     /// Records the Case the uploading member of staff declared before the
-    /// upload (Add evidence on a Case page, FRD-18) as their association, in
+    /// upload (Add evidence on a Case page) as their association, in
     /// their name, so the evidence files onto that Case like any staff link.
     /// Only a receipt with no association of its own is linked; a later staff
     /// decision, a missing Case or an archived one leaves the receipt
@@ -1328,11 +1327,11 @@ public sealed class ProcessQueuedIntake(
             return false;
         }
 
-        // A member of staff declared the Case on upload (FRD-18); a photo
+        // A member of staff declared the Case on upload; a photo
         // link's capture declared it when HQ issued the link for the Case, the
         // decision of the member of staff who sent it, or when its typed
         // registration routed to the one eligible Case, the routing's system
-        // work (FRD-28; R790). The capture is read once, here, to tell which.
+        // work. The capture is read once, here, to tell which.
         ActionActor decider;
         var reason = DeclaredDestinationReason;
         if (IntakeActorIdentity.TryParseStaff(stagedReceipt.Actor, out var staffSubjectId)
@@ -1496,7 +1495,7 @@ public sealed class ProcessQueuedIntake(
         IntakeArtifactIntegrityException => "staged_artifact_integrity_failure",
         InvalidDataException => "invalid_intake_data",
         IntakeSourceIdentityConflictException => "source_identity_conflict",
-        // API-01's existing-Case rejection is a property of the submitted
+        // The Principal API's existing-Case rejection is a property of the submitted
         // facts, not a fault: a redelivery would reach the same conclusion, so
         // it fails on the first attempt under its own code with no backoff.
         PrincipalExistingCaseMatchException => PrincipalExistingCaseMatchException.FailureCode,
@@ -1532,11 +1531,11 @@ public sealed class ProcessQueuedIntake(
             return TriageCreationOutcome.NotQualifying;
         }
 
-        // R195 (operator, 22 October 2026): a request in reply form opens the
+        // A request in reply form opens the
         // Triage unless the thread already holds a Case or Triage; a reply
         // into such a thread is that thread's correspondence. One the
         // association above already linked to a Case, or to the thread's
-        // Triage (R469), is that Case's, with no read.
+        // Triage, is that Case's, with no read.
         var replyForm = receipt.MailClassificationDecision is { IsReplyContext: true };
         if (replyForm && receipt.CurrentCaseId is not null)
         {
@@ -1792,9 +1791,10 @@ public sealed class ReconcileStagedArtifacts(
 
 public sealed class ResolveIntake(
     IIntakeMutationStore store,
+    IIntakeReceiptQueries receiptQueries,
     TimeProvider timeProvider)
 {
-    public Task<IntakeReceipt> ExecuteAsync(
+    public async Task<IntakeReceipt> ExecuteAsync(
         ResolveIntakeRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -1816,7 +1816,9 @@ public sealed class ResolveIntake(
                 nameof(request));
         }
 
-        return store.ResolveAsync(request, timeProvider.GetUtcNow(), cancellationToken);
+        await IntakeCommandValidation.RequireSortableAsync(
+            receiptQueries, request.ReceiptId, request.Actor, cancellationToken);
+        return await store.ResolveAsync(request, timeProvider.GetUtcNow(), cancellationToken);
     }
 }
 
@@ -1849,17 +1851,17 @@ public sealed class ReevaluateIntake(
 /// through <see cref="ReconcileUnidentifiedDestinations"/>. Filing the linked
 /// material on the Case continues in the Worker: the link enqueues the
 /// receipt's staged work, whose replay files through
-/// <see cref="PromoteAssociatedIntakeCaseEvidence"/> (FRD-22, FRD-02). The
+/// <see cref="PromoteAssociatedIntakeCaseEvidence"/>. The
 /// request never touches Box or the intake assets.
 /// </summary>
 public sealed class LinkIntake(
     IIntakeMutationStore store,
+    IIntakeReceiptQueries receiptQueries,
     IImageIntakeCasePairing casePairing,
     TimeProvider timeProvider,
     ICaseStaffNotifier? caseNotifier = null,
     IIntakeWorkStore? workStore = null,
     IIntakeWorkEnqueuer? workEnqueuer = null,
-    IIntakeReceiptQueries? receiptQueries = null,
     ReconcileUnidentifiedDestinations? unidentifiedDestinations = null) : ILinkIntake
 {
     public async Task ExecuteAsync(
@@ -1877,6 +1879,8 @@ public sealed class LinkIntake(
             request.CaseId,
             request.ExpectedCaseVersion,
             request.EditLeaseToken);
+        await IntakeCommandValidation.RequireSortableAsync(
+            receiptQueries, request.ReceiptId, request.Actor, cancellationToken);
         await store.LinkAsync(request, timeProvider.GetUtcNow(), cancellationToken);
         if (caseNotifier is not null)
         {
@@ -1911,7 +1915,7 @@ public sealed class LinkIntake(
     /// </summary>
     private async Task ResolveUnidentifiedAsync(Guid receiptId, CancellationToken cancellationToken)
     {
-        if (receiptQueries is null || unidentifiedDestinations is null)
+        if (unidentifiedDestinations is null)
         {
             return;
         }
@@ -1960,9 +1964,10 @@ public sealed class LinkIntake(
 
 public sealed class ReverseIntakeLink(
     IIntakeMutationStore store,
+    IIntakeReceiptQueries receiptQueries,
     TimeProvider timeProvider) : IReverseIntakeLink
 {
-    public Task ExecuteAsync(
+    public async Task ExecuteAsync(
         ReverseIntakeLinkRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -1977,12 +1982,31 @@ public sealed class ReverseIntakeLink(
             request.CaseId,
             request.ExpectedCaseVersion,
             request.EditLeaseToken);
-        return store.ReverseLinkAsync(request, timeProvider.GetUtcNow(), cancellationToken);
+        await IntakeCommandValidation.RequireSortableAsync(
+            receiptQueries, request.ReceiptId, request.Actor, cancellationToken);
+        await store.ReverseLinkAsync(request, timeProvider.GetUtcNow(), cancellationToken);
     }
 }
 
 internal static class IntakeCommandValidation
 {
+    /// <summary>
+    /// Reads the receipt a staff act names and refuses the act when the
+    /// receipt may not be sorted by hand (<see cref="IntakeChannelPolicy"/>). A receipt that does not exist is left to the store, which
+    /// refuses it as it always has.
+    /// </summary>
+    public static async Task RequireSortableAsync(
+        IIntakeReceiptQueries receiptQueries,
+        Guid receiptId,
+        ActionActor actor,
+        CancellationToken cancellationToken)
+    {
+        if (await receiptQueries.GetAsync(receiptId, cancellationToken) is { } receipt)
+        {
+            IntakeChannelPolicy.RequireSortableBy(actor, receipt.SourceIdentity);
+        }
+    }
+
     public static void RequireStaffMutation(
         Guid receiptId,
         long expectedVersion,

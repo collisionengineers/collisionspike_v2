@@ -115,18 +115,18 @@ internal sealed record IntakeSubmitToolResult(
 
 /// <summary>
 /// Automation Actor intake tools. The queue list and durable intake receipt
-/// submission (MCP-03) are the same Core intake list query and submission the
+/// submission are the same Core intake list query and submission the
 /// staff app composes; a submission is an immutable source occurrence on the
 /// dedicated automation channel, and custody begins only at an authenticated
-/// accepted submission. The staff intake acts (ADR-0064, FRD-02): read one
+/// accepted submission. The staff intake acts: read one
 /// received item, turn it into a Case (Create case from a received item),
 /// retry a failed allocation, settle the inspection address, open the Triage
-/// from an item classified, or corrected to, Triage request (R223), register
+/// from an item classified, or corrected to, Triage request, register
 /// its images as an Image Intake record, and create a Case directly. Each calls
 /// the same Core commands as the staff Create case page, the message's Open the
 /// Triage and Register images, and the Action Logs retry, under
 /// <c>automation.intake</c>, with the resolved Automation identity. A settled
-/// address names the Automation actor as its settler (ADR-0064), never a
+/// address names the Automation actor as its settler, never a
 /// member of staff.
 /// </summary>
 [McpServerToolType]
@@ -259,7 +259,9 @@ internal sealed class IntakeMcpTools(
                         safeMediaType,
                         content,
                         timeProvider.GetUtcNow(),
-                        $"automation:{context.ClientId}",
+                        context.IntakeSubmitter,
+                        // The channel is the route the source arrived by, the
+                        // connector, whoever submitted it.
                         new(IntakeSourceChannel.Automation, normalizedToken)),
                     normalizedKey,
                     cancellationToken);
@@ -377,7 +379,7 @@ internal sealed class IntakeMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("One staff intake act on a received item. accept turns the item into a Case, as Create case on a received item does: the reviewed draft is recorded (the draft fields named here replace the item's; an omitted field keeps its value and an empty string clears it), then the Case is allocated for principalCode (default: the Principal the item established, pegasus_intake_get's establishedPrincipalCode) and caseType (default: the classified type; Audit only for an item classified as an Audit). It is refused while an identity-critical field is missing. An unsettled inspection address does not refuse it: the Case then starts Not ready with Inspection address among its missing instruction items (a Principal that inspects by images needs none). resolve_inspection_address settles the address as the Create case page does: omit inspectionAddress to accept the suggested address, or give it to correct the suggestion (both need addressSuggestionFingerprint from pegasus_intake_get); where nothing was suggested, give inspectionAddress to supply it, with no fingerprint. Image Based Assessment is never typed. The settlement is recorded as the Automation actor's and advances the item version by one. allocate retries a failed allocation with a reason, naming the attempt it retries. open_triage opens the Triage Case from an item classified, or corrected to, Triage request, as Open the Triage on its message does, for vehicleRegistration, which it requires; it is refused where the message does not offer Open the Triage. register_images registers the item's images as an Image Intake record (staff label Vehicle images) under vehicleRegistration, with a reason, as Register images on its message does; it is refused where the message does not offer Register images. Each needs the item version from pegasus_intake_get; the result names the allocation status and, once allocated, the Case, or the opened Triage Case, or the registered Image Intake record, or the settled address and the item's new version.")]
+    [Description("One staff intake act on a received item. accept turns the item into a Case, as Create case on a received item does: the reviewed draft is recorded (the draft fields named here replace the item's; an omitted field keeps its value and an empty string clears it), then the Case is allocated for principalCode (default: the Principal the item established, pegasus_intake_get's establishedPrincipalCode) and caseType (default: the classified type; Audit only for an item classified as an Audit). It is refused while the vehicle registration is missing. A missing claimant name or claim number does not refuse it, nor does an unsettled inspection address: the Case then starts Not ready with them among its missing instruction items (a Principal that inspects by images needs none). resolve_inspection_address settles the address as the Create case page does: omit inspectionAddress to accept the suggested address, or give it to correct the suggestion (both need addressSuggestionFingerprint from pegasus_intake_get); where nothing was suggested, give inspectionAddress to supply it, with no fingerprint. Image Based Assessment is never typed. The settlement is recorded as the Automation actor's and advances the item version by one. allocate retries a failed allocation with a reason, naming the attempt it retries. open_triage opens the Triage Case from an item classified, or corrected to, Triage request, as Open the Triage on its message does, for vehicleRegistration, which it requires; it is refused where the message does not offer Open the Triage. register_images registers the item's images as an Image Intake record (staff label Vehicle images) under vehicleRegistration, with a reason, as Register images on its message does; it is refused where the message does not offer Register images. Each needs the item version from pegasus_intake_get; the result names the allocation status and, once allocated, the Case, or the opened Triage Case, or the registered Image Intake record, or the settled address and the item's new version.")]
     public async Task<IntakeActionToolResult> ActAsync(
         [Description(ReceiptIdDescription)] Guid receiptId,
         [Description("accept, resolve_inspection_address, allocate, open_triage or register_images.")] string action,
@@ -404,7 +406,7 @@ internal sealed class IntakeMcpTools(
             "pegasus_intake_action",
             AutomationMcpAuditor.Resource(receiptId),
             operationKey,
-            (context, key) => AutomationMcpErrors.IntakeRefusalsAsync("pegasus_intake_get", async () =>
+            (context, key) => AutomationMcpErrors.IntakeRefusalsAsync("pegasus_intake_get", () => SortingRefusalAsync(async () =>
             {
                 var parsed = action?.Trim() switch
                 {
@@ -573,8 +575,21 @@ internal sealed class IntakeMcpTools(
                     InspectionAddressState: null,
                     InspectionAddressResolvedValue: null,
                     key);
-            }),
+            })),
             cancellationToken);
+    }
+
+    /// <summary>Core's refusal to sort a Principal API submission, returned in its own words.</summary>
+    private static async Task<TResult> SortingRefusalAsync<TResult>(Func<Task<TResult>> action)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (PrincipalSubmissionNotSortableException exception)
+        {
+            throw new McpException(exception.Message);
+        }
     }
 
     [McpServerTool(
@@ -585,7 +600,7 @@ internal sealed class IntakeMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Creates a Case directly from entered facts, as the staff New case does, with no received item or source document. An Inspection, Audit or Inspection and Audit Case needs the identity-critical facts (claimant, claim number, registration and the rest the staff form asks for); a Triage Case takes only its Principal and the vehicle registration. A one-off Case for a private customer (privateCustomer true, no principalCode) is an Inspection, Audit or Inspection and Audit Case: it needs the claimant's name and the registration, takes claimantAddress and no claim number, and its Case/PO is the registration (a.-prefixed for an Audit). An Audit created here starts with its original report missing until a filed document is recorded as the report. A Case reference is allocated once and never reused. Requires a mcp:-prefixed operation key; replaying the same key with the same facts returns the same Case.")]
+    [Description("Creates a Case directly from entered facts, as the staff New case does, with no received item or source document. An Inspection, Audit or Inspection and Audit Case needs the vehicle registration; a missing claimant name or claim number does not refuse it, and the Case starts Not ready with them among its missing instruction items. A Triage Case takes only its Principal and the vehicle registration. A one-off Case for a private customer (privateCustomer true, no principalCode) is an Inspection, Audit or Inspection and Audit Case: it needs the claimant's name and the registration, takes claimantAddress and no claim number, and its Case/PO is the registration (a.-prefixed for an Audit). An Audit created here starts with its original report missing until a filed document is recorded as the report. A Case reference is allocated once and never reused. Requires a mcp:-prefixed operation key; replaying the same key with the same facts returns the same Case.")]
     public async Task<CaseCreateToolResult> CreateCaseAsync(
         [Description("Inspection, Audit, InspectionAndAudit or Triage.")] string caseType,
         [Description(AutomationToolText.OperationKey)] string operationKey,
@@ -616,7 +631,7 @@ internal sealed class IntakeMcpTools(
                     caseType,
                     "caseType must be Inspection, Audit, InspectionAndAudit or Triage.");
                 // A one-off for a private customer names no Principal and is
-                // never a Triage (R574, R577); every other Case names one.
+                // never a Triage; every other Case names one.
                 if (privateCustomer == !string.IsNullOrWhiteSpace(principalCode))
                 {
                     throw new McpException("Give principalCode for a Principal's Case, or privateCustomer true for a one-off Case, not both.");
@@ -726,12 +741,12 @@ internal sealed class IntakeMcpTools(
         var current = receipt.InstructionDraft
             ?? new InstructionDraft(null, null, null, null, null, null, null, null, null, null);
         // Omitted, the Principal is the one the item established: the draft's
-        // suggestion, else its accepted mail route's (R966).
+        // suggestion, else its accepted mail route's.
         var principal = RequirePrincipalCode(principalCode ?? EstablishedIntakePrincipal.CodeFor(receipt));
         var principalIsImageBased = await principalInspectionModes.GetForPrincipalAsync(principal, cancellationToken)
             == CaseInspectionMode.ImageBasedAssessment;
         var resolution = await caseCreation.AddressResolutionAsync(receipt, cancellationToken);
-        // An unsettled address does not refuse the Case (R965): it starts Not
+        // An unsettled address does not refuse the Case: it starts Not
         // ready, with Inspection address among its missing instruction items.
         var addressSettled = InspectionAddressResolutionPolicy.SatisfiesCaseCreation(resolution.State, principalIsImageBased);
 
@@ -811,6 +826,10 @@ internal sealed class IntakeMcpTools(
             throw new McpException("This item already has a case.");
         }
 
+        // Settling the address writes the item's draft, which no act may do to
+        // a Principal API submission; the store has no Core use case
+        // of its own, so the rule is asked here.
+        IntakeChannelPolicy.RequireSortableBy(actor, receipt.SourceIdentity);
         var resolution = await caseCreation.AddressResolutionAsync(receipt, cancellationToken);
         var address = string.IsNullOrWhiteSpace(inspectionAddress) ? null : inspectionAddress.Trim();
         var suggested = resolution.Evaluation.Suggestion is not null;
@@ -850,8 +869,7 @@ internal sealed class IntakeMcpTools(
     }
 
     /// <summary>
-    /// Open the Triage on a received item as the message page runs it (R223:
-    /// a correction to Triage request opens nothing by itself). The offer is
+    /// Open the Triage on a received item as the message page runs it (a correction to Triage request opens nothing by itself). The offer is
     /// checked there, so an item whose Triage is open is refused as on the
     /// page; only then is the refusal read as a replay of the same key, which
     /// returns the Triage Case it opened.

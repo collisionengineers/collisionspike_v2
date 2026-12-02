@@ -10,7 +10,7 @@ namespace Pegasus.Infrastructure.Intake;
 /// <summary>
 /// The legacy Word (<c>.doc</c>) and Outlook item (<c>.msg</c>) branches of the
 /// intake reader, backed by the CollisionDocNet-derived compound-file readers
-/// integrated under ADR-0025. Extraction is passive: no macro, OLE, script, or
+/// integrated here. Extraction is passive: no macro, OLE, script, or
 /// external content is ever opened, and an unreadable container falls back to
 /// the retained-for-review outcome instead of failing intake.
 /// </summary>

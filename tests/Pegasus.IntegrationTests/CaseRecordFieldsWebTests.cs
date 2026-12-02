@@ -123,9 +123,8 @@ public sealed class CaseRecordFieldsWebTests
     /// <summary>
     /// Every save carries the Repairer select back. The link the Case already
     /// holds is not linked again: the copy the Case took keeps its version
-    /// whatever the directory record says now (FRD-04), and the name and
-    /// address typed are saved as the Case's own (operator, 12 November 2026,
-    /// R1022).
+    /// whatever the directory record says now, and the name and
+    /// address typed are saved as the Case's own.
     /// </summary>
     [Fact]
     public async Task TheRepairerLinkTheCaseHoldsIsCarriedBackAndNotCopiedAgain()
@@ -171,8 +170,7 @@ public sealed class CaseRecordFieldsWebTests
     /// <summary>
     /// A linked Repairer whose directory record is no longer active is still
     /// this Case's link. The select draws it as its own option, so a save
-    /// carries it back; it used to draw Not linked, and any save unlinked it
-    /// (R1022).
+    /// carries it back; it used to draw Not linked, and any save unlinked it.
     /// </summary>
     [Fact]
     public async Task ARepairerLinkNoLongerActiveKeepsItsOptionAndSurvivesASave()
@@ -212,8 +210,7 @@ public sealed class CaseRecordFieldsWebTests
     }
 
     /// <summary>
-    /// The Due cell carries Overdue by the Work Centre's one rule (CASE-17,
-    /// R307, R308): the persisted due instant at or before now, on an open
+    /// The Due cell carries Overdue by the Work Centre's one rule: the persisted due instant at or before now, on an open
     /// Case only. The host clock is fixed at the instant the rows are
     /// measured from, so "at" is exact.
     /// </summary>
@@ -391,8 +388,8 @@ public sealed class CaseRecordFieldsWebTests
     /// <summary>
     /// Report wording's settings hold all five report switches, and Valuation
     /// none (operator, 2 November 2026; v45). FAO The Court and Include
-    /// statement of truth are ticked on a Case that never recorded them
-    /// (R610, R611). Unticking them posts their hidden "false" alone, which
+    /// statement of truth are ticked on a Case that never recorded them.
+    /// Unticking them posts their hidden "false" alone, which
     /// the save records.
     /// </summary>
     [Fact]
@@ -443,7 +440,7 @@ public sealed class CaseRecordFieldsWebTests
 
     /// <summary>
     /// Once a Case records FAO The Court and Include statement of truth as
-    /// "false" their ticks in Report wording's settings open unticked (R611).
+    /// "false" their ticks in Report wording's settings open unticked.
     /// </summary>
     [Fact]
     public async Task TheCourtAndStatementSwitchesOpenUntickedOnceRecordedOff()
@@ -620,9 +617,6 @@ public sealed class CaseRecordFieldsWebTests
 
         var settlement = SectionHtml(await workspace.GetWorkspaceAsync(), "settlement");
 
-        // A Principal without a salvage matrix hands the Salvage value nothing.
-        Assert.Contains("data-salvage-matrix=\"\"", settlement, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-salvage-matrix=\"[", settlement, StringComparison.Ordinal);
         Assert.DoesNotContain("awaiting review", settlement, StringComparison.Ordinal);
         var outcome = Regex.Match(
             settlement,
@@ -638,52 +632,6 @@ public sealed class CaseRecordFieldsWebTests
                     + "<span class=\"dl\">[^<]*<span class=\"src-tag src-tag--ai\" data-provenance-word=\"AI\">AI</span></span>",
                 RegexOptions.Singleline),
             settlement);
-    }
-
-    /// <summary>
-    /// The Principal's salvage matrix (29 September 2026) is handed to the
-    /// Salvage value while it edits, with whether the value the box opens
-    /// with still follows it (Core's SalvageMatrix.Follows); reading, nothing
-    /// is handed over.
-    /// </summary>
-    [Fact]
-    public async Task ThePrincipalsSalvageMatrixIsHandedToTheSalvageValueWhileItEdits()
-    {
-        var store = new RecordingCaseDetailsStore
-        {
-            State = CaseLifecycleState.ReportPreparation,
-            CaseState = CaseLifecycleState.ReportPreparation
-        };
-        var ports = new RecordGapPorts(store);
-        ports.Staff(AssessmentVocabulary.Outcome, "total_loss");
-        ports.Staff(AssessmentVocabulary.SalvageCategory, "S");
-        ports.Staff(AssessmentVocabulary.ValueEngineer, "2000.00");
-        ports.Staff(AssessmentVocabulary.SalvageValue, "45.00");
-        var matrix = SalvageMatrix.Normalize(
-        [
-            new("S", 0.01m, 1000m, 0m),
-            new("S", 1000.01m, 9999999.99m, 2m)
-        ]);
-        void Register(IServiceCollection services)
-        {
-            ports.Register(services);
-            Substitute<IPrincipalSalvageMatrixQueries>(services, new FixedSalvageMatrix(matrix));
-        }
-
-        using (var workspace = await EnterEditModeAsync(store, Register))
-        {
-            var settlement = SectionHtml(await workspace.GetWorkspaceAsync(), "settlement");
-            var share = Regex.Match(settlement, "<div class=\"salvage-share\"[^>]*>", RegexOptions.Singleline).Value;
-            Assert.Equal(
-                """[{"category":"S","from":0.01,"to":1000,"percentage":0},{"category":"S","from":1000.01,"to":9999999.99,"percentage":2}]""",
-                WebUtility.HtmlDecode(Regex.Match(share, "data-salvage-matrix=\"(?<json>[^\"]*)\"").Groups["json"].Value));
-            // 45.00 is not the matrix's 40.00, so it is the Engineer's own.
-            Assert.Contains("data-salvage-matrix-follows=\"false\"", share, StringComparison.Ordinal);
-        }
-
-        var reading = SectionHtml(await ReadCaseAsync(store, Register), "settlement");
-        Assert.Contains("data-salvage-matrix=\"\"", reading, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-salvage-matrix=\"[", reading, StringComparison.Ordinal);
     }
 
     private static readonly DateTimeOffset DueClock = new(2031, 5, 6, 10, 30, 0, TimeSpan.Zero);
@@ -705,12 +653,6 @@ public sealed class CaseRecordFieldsWebTests
     private sealed class FixedClock(DateTimeOffset utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;
-    }
-
-    private sealed class FixedSalvageMatrix(SalvageMatrix? matrix) : IPrincipalSalvageMatrixQueries
-    {
-        public Task<SalvageMatrix?> GetForCaseAsync(Guid caseId, CancellationToken cancellationToken) =>
-            Task.FromResult(matrix);
     }
 
     [Theory]
@@ -879,7 +821,7 @@ public sealed class CaseRecordFieldsWebTests
         // something else; here the Case holds a physical address of its own.
         Assert.Contains("data-inspection-principal-default hidden", panel, StringComparison.Ordinal);
         // Every Case's Inspection type is Image Based Assessment, a place at
-        // Inspect at included (R1078).
+        // Inspect at included.
         Assert.Contains("Image Based Assessment", InspectionTypeCell(panel), StringComparison.Ordinal);
         Assert.DoesNotContain("Physical address", panel, StringComparison.Ordinal);
         Assert.DoesNotContain("status--navy", AddressCell(panel), StringComparison.Ordinal);

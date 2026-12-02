@@ -74,18 +74,29 @@
         && reportAlreadyConfirmed
         && feeNoteArtifact?.Status != CaseReportArtifactStatus.Confirmed;
     // The Principal's own invoice follows the fee note the same way, when
-    // Core pairs one with this generation (R1147); it has no control of its own.
+    // Core pairs one with this generation; it has no control of its own.
     var principalInvoiceArtifact = generation?.Artifacts
         .FirstOrDefault(artifact => artifact.Kind == CaseReportArtifactKind.PrincipalInvoice);
     var principalInvoiceOutstanding = canGenerateCompanion
         && reportAlreadyConfirmed
         && GenerateCaseReport.PrincipalInvoiceTargetOf(CaseReportArtifactKind.AssessmentReport, generation) is not null;
+    // It then makes each companion Send report would require, so it is
+    // offered again while one of those is not generated.
+    var repairSpecArtifact = generation?.Artifacts.FirstOrDefault(artifact =>
+        artifact.Kind == CaseReportArtifactKind.RepairSpecification);
+    var imagePackArtifact = generation?.Artifacts.FirstOrDefault(artifact =>
+        artifact.Kind == CaseReportArtifactKind.ImagePack);
+    var frozenImageCount = generation?.Snapshot.Images.Count ?? 0;
+    var companionOutstanding = canGenerateCompanion
+        && reportAlreadyConfirmed
+        && CaseReportActs.RequiredCompanionKinds(Model.DeliveryDispatchPlan?.MissingCompanions ?? [], frozenImageCount).Count > 0;
     var canGenerate = canClaimGeneration
         && (reportRetryArtifact is not null
             || feeNoteOutstanding
             || principalInvoiceOutstanding
+            || companionOutstanding
             || !reportAlreadyConfirmed && draftCondition is null);
-    var reportOperationKey = (feeNoteOutstanding || principalInvoiceOutstanding ? reportArtifact : reportRetryArtifact)?.OperationKey
+    var reportOperationKey = (feeNoteOutstanding || principalInvoiceOutstanding || companionOutstanding ? reportArtifact : reportRetryArtifact)?.OperationKey
         ?? Model.GenerateReportOperationKey;
     // Only a retry of this generation's fee note reuses its key; a new
     // generation's fee note is a new operation.
@@ -93,6 +104,11 @@
         ?? Model.GenerateFeeNoteOperationKey;
     var principalInvoiceOperationKey = (principalInvoiceOutstanding ? principalInvoiceArtifact : null)?.OperationKey
         ?? Model.GeneratePrincipalInvoiceOperationKey;
+    // The companions Generate report makes follow the same rule.
+    var reportImagePackOperationKey = (companionOutstanding ? imagePackArtifact : null)?.OperationKey
+        ?? Model.GenerateImagePackOperationKey;
+    var reportRepairSpecOperationKey = (companionOutstanding ? repairSpecArtifact : null)?.OperationKey
+        ?? Model.GenerateRepairSpecOperationKey;
     // What the preview card opens: the stored report, and a separate fee
     // note once it is confirmed (the Fee tab's own rule).
     var cardReport = reportArtifact is { Filing: CaseReportArtifactFiling.Stored } ? reportArtifact : null;
@@ -114,11 +130,6 @@
     // sent again (operator, 6 October 2026); the dialog is offered only to
     // the lease-holding session (v48 item H). Model.CanSendReport is the one
     // answer the head, the aside's step and the dialog read.
-    var repairSpecArtifact = generation?.Artifacts.FirstOrDefault(artifact =>
-        artifact.Kind == CaseReportArtifactKind.RepairSpecification);
-    var imagePackArtifact = generation?.Artifacts.FirstOrDefault(artifact =>
-        artifact.Kind == CaseReportArtifactKind.ImagePack);
-    var frozenImageCount = generation?.Snapshot.Images.Count ?? 0;
     var canGenerateRepairSpec = canGenerateCompanion
         && repairSpecArtifact?.Status != CaseReportArtifactStatus.Confirmed;
     var canGenerateImagePack = canGenerateCompanion
@@ -162,6 +173,8 @@
                     <input type="hidden" name="operationKey" value="@reportOperationKey" />
                     <input type="hidden" name="feeNoteOperationKey" value="@feeNoteOperationKey" />
                     <input type="hidden" name="principalInvoiceOperationKey" value="@principalInvoiceOperationKey" />
+                    <input type="hidden" name="imagePackOperationKey" value="@reportImagePackOperationKey" />
+                    <input type="hidden" name="repairSpecOperationKey" value="@reportRepairSpecOperationKey" />
                     @if (leaseForReport)
                     {
                         <input type="hidden" name="editLeaseToken" value="@Model.LeaseToken" />
@@ -373,7 +386,7 @@
            guide sentence in its print place (v45 D, I). While the report
            cannot be projected the settings hold the five switches alone
            (v45 B). The panel carries the sentence a wording change is refused
-           with meanwhile, so the page's script knows that refusal (R891). *@
+           with meanwhile, so the page's script knows that refusal. *@
         <div class="sub-panel wording" data-report-wording data-wording-refusal="@ReportWordingEdits.UnavailableOnPage">
             <h3>@WordingLabels.PanelTitle<span class="rt">@WordingLabels.InPrintOrder</span></h3>
             <div class="wording-settings" data-wording-settings>
@@ -533,7 +546,7 @@
             };
 
     // Whether a report content switch is on, as the Case records it: the
-    // court line and the statement until recorded off (R611).
+    // court line and the statement until recorded off.
     private bool SwitchOn(string path) =>
         CaseReportContentSwitches.IsOn(path, Model.AssessmentEditorValue(path));
 
@@ -632,7 +645,7 @@
             {
                 var path = AssessmentVocabulary.ReportValuationCommentaryText;
                 <label class="sr-only" for="@(id)-text">@WordingLabels.Wording</label>
-                @* The cell a readiness blocker's link lands on (FRD-13). *@
+                @* The cell a readiness blocker's link lands on. *@
                 <div data-field="@path">
                     @if (Model.CanEditAssessmentField(path))
                     {

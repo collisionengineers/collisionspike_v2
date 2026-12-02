@@ -239,7 +239,7 @@ public sealed class EfApprovedMailboxStore(
             {
                 // The identities belong to the address. A Disabled row saved under
                 // another address carries only what was resolved for it, which is
-                // nothing until it is approved (R528).
+                // nothing until it is approved.
                 entity.MailboxIdentity = request.MailboxIdentity;
                 entity.InboxFolderIdentity = request.InboxFolderIdentity;
                 entity.SentFolderIdentity = request.SentFolderIdentity;
@@ -354,7 +354,7 @@ public sealed class EfApprovedMailboxStore(
 
     /// <summary>
     /// A Used-for edit on an Approved mailbox starts a fresh cycle only for the
-    /// route it switches on, at the time of the edit (FRD-26, ADR-0024 §2, R529).
+    /// route it switches on, at the time of the edit.
     /// The route left as it was keeps its cursor, boundary and activation, and
     /// the generation stays: staff sends and their Sent evidence are fenced to
     /// it, and a switched-off Outgoing route already refuses to send.
@@ -392,7 +392,7 @@ public sealed class EfApprovedMailboxStore(
                 context.ApprovedInboxPollStates.Add(inboxState);
             }
             inboxState.ActivatedAtUtc = activatedAtUtc;
-            // A wipe cutoff is never lowered (FRD-26).
+            // A wipe cutoff is never lowered.
             if (inboxState.StartBoundaryUtc < nowUtc)
             {
                 inboxState.StartBoundaryUtc = nowUtc;

@@ -9,6 +9,7 @@ using Pegasus.Core.Cases;
 using Pegasus.Core.Documents;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
+using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Reports;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Custody;
@@ -39,6 +40,9 @@ internal sealed class EfDocumentCustodyStore(
     internal const string OriginalReportRecordedEventKind = "original_report_recorded";
     /// <summary>The history word for a document's type changed to anything but Audit report.</summary>
     internal const string DocumentTypeSetEventKind = "case_document_type_set";
+
+    /// <summary>What a recognised Audatex estimate recorded on its Case.</summary>
+    internal const string EstimateReadEventKind = "estimate_read";
     private const string DocumentTypePolicyVersion = "document-type-v1";
     /// <summary>The two history words an image tag writes on the case.</summary>
     internal const string ImageTaggedEventKind = "case_image_tagged";
@@ -102,7 +106,7 @@ internal sealed class EfDocumentCustodyStore(
             await context.SaveChangesAsync(cancellationToken);
             // A garage Audit's External estimate or Repair invoice moves the
             // Case in the same save, within the one version an upload takes,
-            // as an image's completion does (R1196).
+            // as an image's completion does.
             if (EndsGarageWait(command.SemanticRole)
                 && await EfCaseWorkflowStore.EndGarageWaitAsync(
                     context, workflow, command.Actor, beforeVersion, now, cancellationToken))
@@ -165,7 +169,7 @@ internal sealed class EfDocumentCustodyStore(
         }
 
         var workflow = await RequireWorkflowAsync(context, command.CaseId, cancellationToken);
-        // Case filing neither waits on nor breaks a live edit lease (R727, R964).
+        // Case filing neither waits on nor breaks a live edit lease.
         CaseMutationGuard.RequireOpen(workflow, command.Actor);
 
         var sourceVideo = await (
@@ -293,7 +297,7 @@ internal sealed class EfDocumentCustodyStore(
     /// Marks the Case's images complete once a confirmed JPEG or PNG image is
     /// added, snapshotted or retyped on the Case, through the one completion
     /// owner, so readiness is re-evaluated and an eligible Not ready Case moves
-    /// to Review, and records the completion as every other one is (FRD-13, R964).
+    /// to Review, and records the completion as every other one is.
     /// </summary>
     private static async Task CompleteAddedImageIfNeededAsync(
         PegasusDbContext context,
@@ -415,9 +419,11 @@ internal sealed class EfDocumentCustodyStore(
                 version.BoxFileId,
                 version.BoxVersionId,
                 document.CustodyFolder,
+                document.CustodySubfolder,
                 caseEntity.Reference,
                 caseEntity.CustodyRootRemoteId,
-                caseEntity.AuditCustodyRemoteId
+                caseEntity.AuditCustodyRemoteId,
+                caseEntity.MarketResearchCustodyRemoteId
             })
             .ToDictionaryAsync(row => row.OccurrenceId, cancellationToken);
 
@@ -444,7 +450,12 @@ internal sealed class EfDocumentCustodyStore(
                 new ManagedDocumentContentAddress(
                     query.CaseId,
                     row.Reference,
-                    CaseCustodyFolders.RootOf(row.CustodyFolder, row.CustodyRootRemoteId, row.AuditCustodyRemoteId),
+                    CaseCustodyFolders.RootOf(
+                        row.CustodyFolder,
+                        row.CustodySubfolder,
+                        row.CustodyRootRemoteId,
+                        row.AuditCustodyRemoteId,
+                        row.MarketResearchCustodyRemoteId),
                     row.OccurrenceId,
                     row.Ordinal,
                     row.DocumentId,
@@ -512,7 +523,13 @@ internal sealed class EfDocumentCustodyStore(
         await using var context = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var caseIdentity = await context.Set<CaseEntity>()
             .Where(value => value.Id == query.CaseId)
-            .Select(value => new { value.Reference, value.CustodyRootRemoteId, value.AuditCustodyRemoteId })
+            .Select(value => new
+            {
+                value.Reference,
+                value.CustodyRootRemoteId,
+                value.AuditCustodyRemoteId,
+                value.MarketResearchCustodyRemoteId
+            })
             .SingleOrDefaultAsync(cancellationToken);
         if (caseIdentity is null)
         {
@@ -537,6 +554,10 @@ internal sealed class EfDocumentCustodyStore(
                 Folder = context.Set<CaseDocumentEntity>()
                     .Where(document => document.Id == occurrence.DocumentId)
                     .Select(document => document.CustodyFolder)
+                    .First(),
+                Subfolder = context.Set<CaseDocumentEntity>()
+                    .Where(document => document.Id == occurrence.DocumentId)
+                    .Select(document => document.CustodySubfolder)
                     .First()
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -573,7 +594,11 @@ internal sealed class EfDocumentCustodyStore(
                 query.CaseId,
                 caseIdentity.Reference,
                 CaseCustodyFolders.RootOf(
-                    item.Folder, caseIdentity.CustodyRootRemoteId, caseIdentity.AuditCustodyRemoteId),
+                    item.Folder,
+                    item.Subfolder,
+                    caseIdentity.CustodyRootRemoteId,
+                    caseIdentity.AuditCustodyRemoteId,
+                    caseIdentity.MarketResearchCustodyRemoteId),
                 item.Occurrence,
                 item.Version),
             item.Version.Sha256,
@@ -920,7 +945,7 @@ internal sealed class EfDocumentCustodyStore(
             cancellationToken);
 
     /// <summary>
-    /// A document's type changed on Mark as original report's path (R204): the
+    /// A document's type changed on Mark as original report's path: the
     /// workflow lock, the replay by operation key, the Case's guards, the
     /// version and the timeline row. A change to Audit report is Mark's own
     /// recording; a change to or from Image saves as a tag does, so a current
@@ -1034,7 +1059,7 @@ internal sealed class EfDocumentCustodyStore(
             && !workflow.Case.ImagesComplete)
         {
             // The completion is its own Case change, after the type's, so
-            // each history row has its own version (R997).
+            // each history row has its own version.
             var completionBeforeVersion = workflow.Version;
             CaseMutationGuard.Advance(workflow);
             await CompleteAddedImageIfNeededAsync(
@@ -1056,7 +1081,7 @@ internal sealed class EfDocumentCustodyStore(
             await SaveStalingChangedReportImagesAsync(
                 context, command.CaseId, reportImagesBefore, now, cancellationToken);
         }
-        // The move is its own Case change, after the type's (R997, R1196).
+        // The move is its own Case change, after the type's.
         if (EndsGarageWait(command.NewRole)
             && await EfCaseWorkflowStore.EndGarageWaitAsync(
                 context, workflow, command.Actor, null, now, cancellationToken))
@@ -1066,7 +1091,149 @@ internal sealed class EfDocumentCustodyStore(
         await transaction.CommitAsync(cancellationToken);
     }
 
-    /// <summary>The two types whose filing can end a Garage authorisation and invoice Audit's wait (R1141, R1144).</summary>
+    /// <summary>
+    /// Records what a newly recognised Audatex estimate states on the Case it
+    /// is filed on (<see cref="IEstimateRecognitionCandidates.RecordReadingAsync"/>),
+    /// as system work that leaves whoever is editing their lease: the type
+    /// its header gives each of its files there that nobody typed
+    /// (<see cref="FiledEstimateTypePolicy"/>), and the Case's empty mileage,
+    /// on one history line, and its empty VIN, on the line every
+    /// filled VIN records. A Garage authorisation and invoice Audit
+    /// the new type ends the wait of is moved by the Worker's garage sweep,
+    /// as for every route but staff's own acts. The operation is the
+    /// version's, so it records once.
+    /// </summary>
+    internal static async Task RecordEstimateReadingOnceAsync(
+        IDbContextFactory<PegasusDbContext> dbContextFactory,
+        TimeProvider timeProvider,
+        EstimateRecognitionCandidate candidate,
+        FiledEstimateReading reading,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        ArgumentNullException.ThrowIfNull(reading);
+        var actor = ActionActor.SystemWorker(RecogniseFiledEstimates.ActorId);
+        var operationKey = $"estimate-read:{candidate.VersionId:N}";
+        var requestHash = CaseOperationReplay.Hash(JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
+            candidate.CaseId,
+            candidate.VersionId,
+            operationKey
+        }));
+
+        await using var context = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
+        await EfCaseWorkflowStore.AcquireWorkflowMutationLockAsync(context, candidate.CaseId, cancellationToken);
+        if (await CaseOperationReplay.FindAsync(
+                context, candidate.CaseId, operationKey, requestHash, cancellationToken))
+        {
+            return;
+        }
+
+        // A closed or archived Case, and a Triage Case, are not changed.
+        var authority = await CaseMutationGuard.LoadAsync(context, candidate.CaseId, cancellationToken);
+        if (authority?.Workflow is not { } workflow
+            || workflow.ArchivedAtUtc is not null
+            || CaseLifecycleRules.IsTerminal(LifecycleStateOf(workflow)))
+        {
+            return;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        if (authority.SystemWorkYields(now))
+        {
+            throw new IntakeDependencyUnavailableException(
+                "Estimate recognition is waiting for the Case editor.");
+        }
+
+        var version = await context.Set<DocumentVersionEntity>()
+            .SingleOrDefaultAsync(item => item.Id == candidate.VersionId, cancellationToken);
+        if (version is not { IsCurrent: true, IsLogicallyRemoved: false, CustodyStatus: DocumentCustodyStatus.Confirmed })
+        {
+            return;
+        }
+
+        var beforeVersion = workflow.Version;
+        var retyped = new List<(Guid Id, DocumentSemanticRole Before)>();
+        if (reading.HeaderType is { } headerType)
+        {
+            var caseKey = candidate.CaseId.ToString("D");
+            var occurrences = await context.Set<DocumentOccurrenceEntity>()
+                .Where(item => item.CaseId == candidate.CaseId && item.VersionId == version.Id)
+                .OrderBy(item => item.Ordinal)
+                .ToListAsync(cancellationToken);
+            foreach (var occurrence in occurrences.Where(item => item.SemanticRole != headerType))
+            {
+                // A Change type by staff or the Automation Actor names the
+                // occurrence in its history row.
+                var occurrenceKey = occurrence.Id.ToString("D");
+                var typeChanged = await context.ActionHistory.AnyAsync(
+                    item => item.AggregateType == "case"
+                        && item.AggregateId == caseKey
+                        && item.EventKind == DocumentTypeSetEventKind
+                        && item.AfterJson != null
+                        && item.AfterJson.Contains(occurrenceKey),
+                    cancellationToken);
+                if (FiledEstimateTypePolicy.MayType(
+                        occurrence.Source, occurrence.SemanticRole, occurrence.SourceOccurrenceIdentity, typeChanged))
+                {
+                    retyped.Add((occurrence.Id, occurrence.SemanticRole));
+                    occurrence.SemanticRole = headerType;
+                }
+            }
+        }
+
+        var workId = await CaseWorkScope.CurrentIdAsync(context, workflow.CaseId, cancellationToken);
+        var filled = await FillMileageAsync(
+            context, workflow, workId, reading.Mileage,
+            snapshot => OriginalReportPrefillWriter.FillMileage(
+                snapshot, reading.Mileage, reading.MileageUnit, version.Id.ToString("D"), version.FileName,
+                FiledEstimateReading.MileagePolicyKey, FiledEstimateReading.MileagePolicyVersion),
+            now, cancellationToken);
+        if (retyped.Count > 0 || filled.Count > 0)
+        {
+            CaseMutationGuard.Advance(workflow);
+            CaseMutationHistory.Add(
+                context,
+                workflow,
+                actor,
+                operationKey,
+                FiledEstimateReading.HistoryLine(version.FileName),
+                EstimateReadEventKind,
+                requestHash,
+                beforeVersion,
+                workflow.Version,
+                JsonSerializer.Serialize(new
+                {
+                    Documents = retyped.Select(item => new { item.Id, SemanticRole = item.Before.ToString() }),
+                    Fields = filled.ToDictionary(item => item.Key, _ => (string?)null)
+                }),
+                JsonSerializer.Serialize(new
+                {
+                    Documents = retyped.Select(item => new { item.Id, SemanticRole = reading.HeaderType.ToString() }),
+                    Fields = filled
+                }),
+                "filed-estimate-reading-v1",
+                now);
+            // A Save prepared before the fill keeps the mileage it filled
+            // (EfVehicleLookupWorkStore.FilledCaseDataSinceAsync).
+            context.CaseWorkflowEvents.Local.Single(item =>
+                item.CaseId == workflow.CaseId
+                && item.OperationKey == operationKey).ResultJson = JsonSerializer.Serialize(new
+                {
+                    Facts = filled.Keys.ToArray()
+                });
+        }
+
+        await GlassVinFillWriter.ApplyAsync(
+            context, workflow, workId, reading.Vin, $"{operationKey}:vin", GlassVinFillWriter.EstimateReason,
+            now, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>The two types whose filing can end a Garage authorisation and invoice Audit's wait.</summary>
     private static bool EndsGarageWait(DocumentSemanticRole role) =>
         role is DocumentSemanticRole.ExternalEstimate or DocumentSemanticRole.RepairInvoice;
 
@@ -1114,7 +1281,7 @@ internal sealed class EfDocumentCustodyStore(
                 now,
                 cancellationToken))
             .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
-        // The history lists the mileage it filled beside the cells, empty before (R930).
+        // The history lists the mileage it filled beside the cells, empty before.
         foreach (var (fieldName, value) in await FillReportMileageAsync(
                      context, workflow, workId, version, markedReading, now, cancellationToken))
         {
@@ -1168,22 +1335,41 @@ internal sealed class EfDocumentCustodyStore(
 
     /// <summary>
     /// Fills the work's empty mileage from the mileage the recorded report
-    /// states (R930), and returns the fields filled. A Not ready Case whose own
-    /// work it filled has its readiness re-checked, as a lookup's mileage does
-    /// (R759): the mileage was empty before, so the Case moves to Review by
+    /// states, and returns the fields filled. A Not ready Case whose own
+    /// work it filled has its readiness re-checked, as a lookup's mileage does:
+    /// the mileage was empty before, so the Case moves to Review by
     /// itself when nothing else is missing. Only a Not ready Case is
-    /// re-checked, so a Case past it is never sent back (R631).
+    /// re-checked, so a Case past it is never sent back.
     /// </summary>
-    private static async Task<Dictionary<string, string>> FillReportMileageAsync(
+    private static Task<Dictionary<string, string>> FillReportMileageAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         Guid workId,
         DocumentVersionEntity version,
         OriginalReportReading? reading,
         DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        FillMileageAsync(
+            context, workflow, workId, reading?.Mileage,
+            snapshot => OriginalReportPrefillWriter.FillMileage(
+                snapshot, reading, version.Id.ToString("D"), version.FileName),
+            now, cancellationToken);
+
+    /// <summary>
+    /// The fill <paramref name="fill"/> makes on the work's snapshot when the
+    /// document states a <paramref name="reading"/>, with the Not ready
+    /// re-check <see cref="FillReportMileageAsync"/> describes.
+    /// </summary>
+    private static async Task<Dictionary<string, string>> FillMileageAsync(
+        PegasusDbContext context,
+        CaseWorkflowEntity workflow,
+        Guid workId,
+        long? reading,
+        Func<CaseDataSnapshotEntity, Dictionary<string, string>> fill,
+        DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        if (reading is not { Mileage: not null })
+        if (reading is null)
         {
             return new Dictionary<string, string>();
         }
@@ -1196,13 +1382,12 @@ internal sealed class EfDocumentCustodyStore(
             return new Dictionary<string, string>();
         }
 
-        var filled = OriginalReportPrefillWriter.FillMileage(
-            snapshot, reading, version.Id.ToString("D"), version.FileName);
+        var filled = fill(snapshot);
         if (filled.Count > 0
             && workId == workflow.CaseId
             && workflow.State == nameof(CaseLifecycleState.NotReady))
         {
-            // The mileage is a required instruction item as well (FRD-13).
+            // The mileage is a required instruction item as well.
             CaseInstructionCompleteness.CompleteIfPresent(snapshot);
             await CaseInstructionCompleteness.ApplyReadinessAsync(
                 context, workflow, snapshot, now, cancellationToken);
@@ -1742,9 +1927,9 @@ internal sealed class EfDocumentCustodyStore(
 
     /// <summary>
     /// The type an add filed <paramref name="occurrence"/> with. A later change
-    /// of type, or a Mark, keeps the type it replaced in its history, so the
-    /// first of those for the occurrence holds it; with none, the type is the
-    /// one filed. Read on every replayed add, so a replay naming the type a
+    /// of type, a Mark, or a filed estimate's reading keeps the type it
+    /// replaced in its history, so the first of those for the occurrence
+    /// holds it; with none, the type is the one filed. Read on every replayed add, so a replay naming the type a
     /// later change gave the occurrence still conflicts.
     /// </summary>
     private static async Task<DocumentSemanticRole> FiledRoleAsync(
@@ -1758,7 +1943,8 @@ internal sealed class EfDocumentCustodyStore(
             .Where(item => item.AggregateType == "case"
                 && item.AggregateId == caseId
                 && (item.EventKind == DocumentTypeSetEventKind
-                    || item.EventKind == OriginalReportRecordedEventKind)
+                    || item.EventKind == OriginalReportRecordedEventKind
+                    || item.EventKind == EstimateReadEventKind)
                 && item.BeforeJson != null
                 && item.BeforeJson.Contains(occurrenceId))
             .OrderBy(item => item.OccurredAtUtc)
@@ -1766,11 +1952,18 @@ internal sealed class EfDocumentCustodyStore(
             .ToListAsync(cancellationToken);
         foreach (var before in changes)
         {
-            if (JsonSerializer.Deserialize<RoleHistoryValue>(before) is { } value
-                && value.Id == occurrence.Id
-                && Enum.TryParse<DocumentSemanticRole>(value.SemanticRole, out var filed))
+            if (JsonSerializer.Deserialize<RoleHistoryValue>(before) is not { } change)
             {
-                return filed;
+                continue;
+            }
+
+            foreach (var value in change.Documents ?? [change])
+            {
+                if (value.Id == occurrence.Id
+                    && Enum.TryParse<DocumentSemanticRole>(value.SemanticRole, out var filed))
+                {
+                    return filed;
+                }
             }
         }
 
@@ -1884,6 +2077,32 @@ internal sealed class EfDocumentCustodyStore(
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
+        var staged = await StageAddAsync(
+            context, workflow, command, contentHash, now, subfolder: null, newDocumentOrdinal: null, cancellationToken);
+        return staged.Written(await contentStore.StoreVersionAsync(
+            staged.Address, command.Content, contentHash, cancellationToken));
+    }
+
+    /// <summary>
+    /// The rows of a document add, tracked and not yet saved, with the address
+    /// its bytes go to: <see cref="PrepareAddAsync"/> without the write, for a
+    /// caller that files several documents in one transaction and writes
+    /// their bytes together. Such a caller numbers its new documents itself
+    /// (<paramref name="newDocumentOrdinal"/>), since the next number is read
+    /// from what is saved. A document kept in a
+    /// <paramref name="subfolder"/> is not one of the Case's own documents,
+    /// so it is no source of the report and marks none stale.
+    /// </summary>
+    internal static async Task<StagedDocumentAdd> StageAddAsync(
+        PegasusDbContext context,
+        CaseWorkflowEntity workflow,
+        AddCaseDocumentCommand command,
+        string contentHash,
+        DateTimeOffset now,
+        string? subfolder,
+        int? newDocumentOrdinal,
+        CancellationToken cancellationToken)
+    {
         var document = await context.Set<CaseDocumentEntity>()
             .SingleOrDefaultAsync(
                 value => value.CaseId == command.CaseId
@@ -1895,8 +2114,10 @@ internal sealed class EfDocumentCustodyStore(
             {
                 Id = Guid.NewGuid(),
                 CaseId = command.CaseId,
-                Ordinal = await NextDocumentOrdinalAsync(context, command.CaseId, cancellationToken),
-                SourceOccurrenceIdentity = command.SourceOccurrenceIdentity
+                Ordinal = newDocumentOrdinal
+                    ?? await NextDocumentOrdinalAsync(context, command.CaseId, cancellationToken),
+                SourceOccurrenceIdentity = command.SourceOccurrenceIdentity,
+                CustodySubfolder = subfolder
             };
             context.Add(document);
         }
@@ -1938,24 +2159,40 @@ internal sealed class EfDocumentCustodyStore(
         };
         context.Add(version);
         context.Add(occurrence);
-        await EfCaseReportGenerationStore.SourceDocumentChangedAsync(
-            context, command.CaseId, command.OperationKey, now, cancellationToken);
-        var contentWrite = await contentStore.StoreVersionAsync(
+        if (document.CustodySubfolder is null)
+        {
+            await EfCaseReportGenerationStore.SourceDocumentChangedAsync(
+                context, command.CaseId, command.OperationKey, now, cancellationToken);
+        }
+
+        return new(
+            occurrence,
+            version,
             Address(
                 command.CaseId,
                 workflow.Case.Reference,
-                CaseCustodyFolders.RootOf(workflow.Case, document.CustodyFolder),
+                CaseCustodyFolders.RootOf(workflow.Case, document),
                 occurrence,
-                version),
-            command.Content,
-            contentHash,
-            cancellationToken);
-        version.BoxFileId = contentWrite.RemoteId;
-        version.BoxVersionId = contentWrite.BoxVersionId;
-        return new(
-            new(ToOccurrence(occurrence), ToVersion(version), false),
-            version,
-            contentWrite);
+                version));
+    }
+
+    /// <summary>A document add whose rows are staged and whose bytes are not yet written.</summary>
+    internal sealed record StagedDocumentAdd(
+        DocumentOccurrenceEntity Occurrence,
+        DocumentVersionEntity Version,
+        ManagedDocumentContentAddress Address)
+    {
+        /// <summary>Records where the store filed the bytes.</summary>
+        public PendingDocumentAdd Written(DocumentContentWriteResult contentWrite)
+        {
+            ArgumentNullException.ThrowIfNull(contentWrite);
+            Version.BoxFileId = contentWrite.RemoteId;
+            Version.BoxVersionId = contentWrite.BoxVersionId;
+            return new(
+                new(ToOccurrence(Occurrence), ToVersion(Version), false),
+                Version,
+                contentWrite);
+        }
     }
 
     internal sealed record PendingDocumentAdd(
@@ -2057,6 +2294,13 @@ internal sealed class EfDocumentCustodyStore(
         string Name,
         string Colour);
 
-    /// <summary>The occurrence and type a change of type or a Mark writes as its before value.</summary>
-    private sealed record RoleHistoryValue(Guid Id, string? SemanticRole);
+    /// <summary>
+    /// The occurrence and type a change of type or a Mark writes as its before
+    /// value; a filed estimate's reading writes each it retyped in
+    /// <see cref="Documents"/>.
+    /// </summary>
+    private sealed record RoleHistoryValue(
+        Guid Id,
+        string? SemanticRole,
+        IReadOnlyList<RoleHistoryValue>? Documents = null);
 }

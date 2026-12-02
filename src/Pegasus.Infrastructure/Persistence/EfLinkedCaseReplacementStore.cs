@@ -29,6 +29,22 @@ public sealed class EfLinkedCaseReplacementStore(
             findCommitted: token => FindReplayAsync(request, requestHash, token));
     }
 
+    public async Task<Pegasus.Core.Intake.IntakeSourceChannel?> GetOriginChannelAsync(
+        Guid caseId,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var principalApiCode = EfIntakeReceiptStore.ToCode(Pegasus.Core.Intake.IntakeSourceChannel.PrincipalApi);
+        var fromPrincipalApi = await (
+            from @case in context.Cases.AsNoTracking()
+            where @case.Id == caseId
+            join receipt in context.Set<IntakeReceiptEntity>().AsNoTracking()
+                on @case.OriginIntakeReceiptId equals receipt.Id
+            select receipt.SourceChannel == principalApiCode)
+            .SingleOrDefaultAsync(cancellationToken);
+        return fromPrincipalApi ? Pegasus.Core.Intake.IntakeSourceChannel.PrincipalApi : null;
+    }
+
     private async Task<CaseAcceptanceOutcome> CreateOnceAsync(
         CreateLinkedReplacementRequest request,
         string requestHash,
@@ -86,7 +102,7 @@ public sealed class EfLinkedCaseReplacementStore(
         // same prefix; it never carries an Audit report reference of its own.
         var now = timeProvider.GetUtcNow();
         // Correct principal carries no registration to allocation, so the
-        // standing Private customer record is refused here (R581).
+        // standing Private customer record is refused here.
         var allocatedIdentity = await CaseIdentityAllocator.AllocateAsync(
             context,
             replacementPrincipal,
@@ -115,7 +131,7 @@ public sealed class EfLinkedCaseReplacementStore(
             AuditReference = null,
             Type = original.Case.Type,
             // The replacement is a new Case of the corrected Principal, so a
-            // standalone Audit takes that Principal's Audit workflow (R1138).
+            // standalone Audit takes that Principal's Audit workflow.
             AuditWorkflow = PrincipalAuditWorkflowPolicy.ToCode(PrincipalAuditWorkflowPolicy.ForNewCase(
                 CaseTypeCodes.Parse(original.Case.Type),
                 PrincipalAuditWorkflowPolicy.Parse(replacementPrincipal.AuditWorkflow))),

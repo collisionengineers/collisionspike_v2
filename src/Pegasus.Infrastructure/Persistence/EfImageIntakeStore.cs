@@ -347,7 +347,7 @@ public sealed class EfImageIntakeStore(
         foreach (var receipt in receipts)
         {
             // A photo link's batch registers whole, its paperwork and video
-            // with its photographs (FRD-28), so the record's folder holds
+            // with its photographs, so the record's folder holds
             // everything the sender sent and the fold files all of it.
             if (receipt.Decision != EfIntakeReceiptStore.ToCode(IntakeDecision.NeedsSorting)
                 || (receipt.SourceChannel != photoCaptureChannel
@@ -1573,7 +1573,7 @@ public sealed class EfImageIntakeStore(
 
     /// <summary>
     /// What pairing reads from a record's group in one read: its expected
-    /// member count, and the accident date a photo link's sender typed (R791).
+    /// member count, and the accident date a photo link's sender typed.
     /// A record with no group is a lone image with no date.
     /// </summary>
     internal static async Task<(int ExpectedMemberCount, DateOnly? DeclaredIncidentDate)> GroupFactsAsync(

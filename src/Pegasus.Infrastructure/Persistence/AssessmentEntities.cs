@@ -130,7 +130,7 @@ internal sealed class CaseRepairSpecificationSnapshotEntity
     public bool SentOnReport { get; set; }
 }
 
-/// <summary>One wording in the unroadworthy reason bank (v28 P15; R952).</summary>
+/// <summary>One wording in the unroadworthy reason bank (v28 P15).</summary>
 internal sealed class UnroadworthyReasonEntity
 {
     public Guid Id { get; set; }
@@ -178,16 +178,71 @@ internal sealed class CaseValuationEntity
 }
 
 /// <summary>
+/// One submission of market research from Pegasus Desktop (issue 2166): who
+/// sent it and when, which way it came, the month and proposed value of its
+/// card, and the research record as it was sent. A row is written once and
+/// never changed; <see cref="OperationKey"/> replays it on its Case.
+/// </summary>
+internal sealed class MarketResearchSubmissionEntity
+{
+    public Guid Id { get; set; }
+    public Guid CaseId { get; set; }
+    public required string OperationKey { get; set; }
+    public required string InputHash { get; set; }
+    public required string SubmittedBy { get; set; }
+    public DateTimeOffset SubmittedAtUtc { get; set; }
+    public required string Review { get; set; }
+    public DateOnly GuideMonth { get; set; }
+    public decimal ProposedValue { get; set; }
+    public required string RecordJson { get; set; }
+    public Guid ValuationId { get; set; }
+
+    /// <summary>The market research request the submission completed, when one was waiting.</summary>
+    public Guid? ClosedAiJobId { get; set; }
+}
+
+/// <summary>
+/// One file of a submission, as the Case document it was filed as. A
+/// screenshot names the advert it shows.
+/// </summary>
+internal sealed class MarketResearchSubmissionFileEntity
+{
+    public Guid Id { get; set; }
+    public Guid SubmissionId { get; set; }
+    public int Position { get; set; }
+    public required string Kind { get; set; }
+    public int? AdvertNumber { get; set; }
+    public Guid OccurrenceId { get; set; }
+    public Guid VersionId { get; set; }
+}
+
+/// <summary>
 /// One Administrator switch, mirroring the Automation client kill-switch
-/// pattern: Send to AI and the automatic Glass's valuation (R546) on the
+/// pattern: Send to AI and the automatic Glass's valuation on the
 /// Automation &amp; AI settings panel, and the temporary Case/PO suffix on
-/// Configuration (R656).
+/// Configuration.
 /// </summary>
 internal sealed class SendToAiControlEntity
 {
     public const string SingletonId = "send-to-ai";
     public const string AutomaticGuideValuationId = "automatic-guide-valuation";
+    public const string AutomaticBregoValuationId = "automatic-guide-valuation-brego";
+    public const string AutomaticCazanaValuationId = "automatic-guide-valuation-cazana";
+    public const string AutomaticCapValuationId = "automatic-guide-valuation-cap";
+    public const string AutomaticVehicleHistoryCheckId = "automatic-vehicle-history-check";
     public const string CaseReferenceSuffixId = "case-reference-suffix";
+
+    /// <summary>
+    /// The state a switch with no row is in: on for Send to AI, the automatic
+    /// Glass's valuation and the Case/PO suffix; off for the four automatic
+    /// switches added on 26 November 2026, each ask being paid or metered.
+    /// No row is seeded for any of them.
+    /// </summary>
+    public static bool DefaultEnabled(string id) => id is not (
+        AutomaticBregoValuationId
+        or AutomaticCazanaValuationId
+        or AutomaticCapValuationId
+        or AutomaticVehicleHistoryCheckId);
 
     public required string Id { get; set; }
     public bool Enabled { get; set; }
@@ -195,7 +250,7 @@ internal sealed class SendToAiControlEntity
 }
 
 /// <summary>
-/// One AI job on the pull-based ledger (AI-10, ADR-0035). Creation is
+/// One AI job on the pull-based ledger. Creation is
 /// idempotent per operation key; transitions are optimistic on Version.
 /// A subject that is a Case is correlated to it by SubjectId; no foreign
 /// key, because the subject may also be an Unidentified item or the queue.

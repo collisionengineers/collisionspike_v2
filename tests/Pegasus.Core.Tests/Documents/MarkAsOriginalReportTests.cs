@@ -72,8 +72,8 @@ public sealed class MarkAsOriginalReportTests
     }
 
     /// <summary>
-    /// A Garage authorisation and invoice Audit has no original report
-    /// (operator, 17 November 2026; R1138): none is missing, none awaits
+    /// A Garage authorisation and invoice Audit has no original report:
+    /// none is missing, none awaits
     /// recognition and none may be marked.
     /// </summary>
     [Fact]

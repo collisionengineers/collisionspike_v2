@@ -49,7 +49,7 @@
                     <partial name="Shared/_StatusChip" model="@OperatorLabels.AutomationAdmin.SwitchState(registration.IsEnabled)" />
                 </div>
                 <div class="panel-body">
-                    @* One client is registered per deployment (ADR-0011). The
+                    @* One client is registered per deployment. The
                        job counts are the AI jobs panel's own, below. *@
                     <div class="fact-grid">
                         @* The client's name and its identifier are one fact when
@@ -114,10 +114,6 @@
                             <input asp-for="SendToAiEnabled" type="checkbox" />
                             <span>@OperatorLabels.AutomationAdmin.SendToAi</span>
                         </label>
-                        <label class="choice">
-                            <input asp-for="AutomaticGlassValuationEnabled" type="checkbox" />
-                            <span>@OperatorLabels.AutomationAdmin.AutomaticGlassValuation</span>
-                        </label>
                         <div class="cluster admin-actions-end">
                             <button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Saving">
                                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-save")" /></svg>
@@ -138,7 +134,7 @@
             </section>
         }
 
-        @* The AI job ledger in pages (FRD-27), with its live counters, which
+        @* The AI job ledger in pages, with its live counters, which
            every deployment carries. *@
         <section class="panel" aria-labelledby="ai-jobs-panel-title">
             <div class="panel-head">

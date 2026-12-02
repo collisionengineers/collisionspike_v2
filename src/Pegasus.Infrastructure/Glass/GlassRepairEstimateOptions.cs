@@ -41,9 +41,11 @@ public sealed record GlassRepairEstimateOptions(
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// The pause between two requests to Glass's editor, a browser's pace
-    /// (ADR-0091). <c>Glass:EditorPauseMilliseconds</c> changes it, and a
-    /// test host sets it to nothing.
+    /// The pause between two requests to Glass's editor and to the estimator
+    /// when Pegasus reads a calculation sheet from it
+    /// (<see cref="GlassCalculationSheetClient"/>), a browser's pace.
+    /// <c>Glass:EditorPauseMilliseconds</c> changes it, and a test host sets it
+    /// to nothing.
     /// </summary>
     public TimeSpan EditorPause { get; init; } = GlassEditorClient.DefaultPause;
 

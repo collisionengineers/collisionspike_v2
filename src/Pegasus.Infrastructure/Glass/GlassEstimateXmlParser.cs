@@ -99,10 +99,12 @@ public sealed record GlassEstimateExport(
 /// <c>TotalAmountPaint</c> the sum of the paint prices. A <c>Paint_Part</c>
 /// row's line type is its paint level, not its repair kind, and so is a
 /// <c>Free_Paint</c> row's (special table metal and plastic, user defined
-/// paint; R1209): <see cref="GlassPaintLevels"/> maps the row's
+/// paint): <see cref="GlassPaintLevels"/> maps the row's
 /// <c>PaintMatKind</c> and <c>PaintLevel</c>, the same table the calculation
 /// PDF reader maps its printed level with. Every other <c>Paint_*</c> row is
-/// paint preparation, the six the exports have shown and any not seen yet,
+/// paint preparation, the six the exports have shown, among them
+/// <c>Paint_PreparationSpotMainWork</c>, the preparation Glass's adds beside a
+/// spot-repair (<c>SP</c>) row, and any not seen yet,
 /// and <c>PaintMatExtraAppl</c> is the sheet's printed <c>Z</c> flag, noted
 /// as markup material.
 /// </para>
@@ -114,7 +116,7 @@ public sealed record GlassEstimateExport(
 /// which are already net of the deduction; the guide figures and Glass's own
 /// <c>Reason</c> sentence are its note, as for any changed guide value. A kind
 /// the table does not know is an Other line with its price and hours, noted
-/// "Printed operation: kind." in the calculation PDF reader's words (R1209),
+/// "Printed operation: kind." in the calculation PDF reader's words,
 /// so one unfamiliar position never loses the estimate.
 /// </para>
 ///
@@ -143,10 +145,13 @@ public sealed record GlassEstimateExport(
 /// <c>Result</c> are returned as <see cref="ParsedEstimate.SourceTotals"/> and
 /// never reconciled against the rows: Pegasus costs the estimate from its own
 /// rows at its own rate, discounts and VAT categories. The import stores none
-/// of them. A discount, surcharge, small-material, sourcing, disposal or
-/// environmental-fee value the <c>Rate</c> or <c>Result</c> block prints as
-/// anything but zero changes no line and no total; it is noted on the first
-/// line that has room, so the staff member sees that Glass's applied it.
+/// of them. <c>Rate/LabourRate/PanelBeater</c> is returned as
+/// <see cref="ParsedEstimate.LabourRate"/> only to pick the labour-rate card a
+/// new spec starts on. A discount, surcharge, small-material,
+/// sourcing, disposal or environmental-fee value the <c>Rate</c> or
+/// <c>Result</c> block prints as anything but zero changes no line and no
+/// total; it is noted on the first line that has room, so the staff member
+/// sees that Glass's applied it.
 /// </para>
 ///
 /// <para><b>Zero positions.</b> An ERE calculation saved before any damage was
@@ -329,7 +334,7 @@ public sealed class GlassEstimateXmlParser : IEstimateDocumentParser
         return new GlassEstimateExport(
             new ParsedEstimate(
                 SourceVersion(root, calculation), lines, ProviderName, RepairSpecificationSourceRoute.Glasses, totals,
-                identity.Vin),
+                identity.Vin, LabourRate: ReadPanelRate(calculation)),
             identity,
             ReadAttachment(root));
     }
@@ -612,6 +617,22 @@ public sealed class GlassEstimateXmlParser : IEstimateDocumentParser
             Vat: Vat(inclusive),
             Gross: Money(inclusive?.Element("GrandTotal"), 0, "gross total"));
     }
+
+    /// <summary>
+    /// <c>Rate/LabourRate/PanelBeater</c>, the panel labour rate per hour, as
+    /// printed. It only picks the labour-rate card a new spec starts on,
+    /// so an absent, unreadable or non-positive rate is none and
+    /// never refuses the export.
+    /// </summary>
+    private static decimal? ReadPanelRate(XElement calculation) =>
+        decimal.TryParse(
+            Text(calculation.Element("Rate")?.Element("LabourRate")?.Element("PanelBeater")),
+            NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture,
+            out var rate)
+        && rate > 0m
+            ? rate
+            : null;
 
     /// <summary>
     /// A discount, surcharge, small-material, sourcing, disposal or

@@ -42,7 +42,7 @@
         && state is CaseLifecycleState.ReportPreparation or CaseLifecycleState.ReportSent;
     var canReturnToEngineer = mayAct && state == CaseLifecycleState.ReportSent;
     // Undo garage authorisation, on a Garage authorisation and invoice Audit
-    // whose garage is authorised (operator, 17 November 2026; R1142): Core's
+    // whose garage is authorised: Core's
     // own offer rule, which reads only whether the Case is one and is authorised.
     var canUndoGarageAuthorisation = mayActOnCaseData
         && GarageAuthorisationPolicy.CanUndo(
@@ -61,9 +61,9 @@
     var canUnlinkEvidence = mayActOnCaseData && workflow.ReportSentEvidence is not null
         && state is not CaseLifecycleState.Held && !isClosed;
     // Send chaser is offered on any open Case (operator, 5 October 2026). It
-    // navigates to the composer, so it needs no lease.
+    // opens its composer in the e-mail dialogue, so it needs no lease.
     var canSendChaser = Model.StaffMailAvailable && !isClosed && workflow.Archive is null;
-    // Send photo link opens its composer (FRD-28; R773; v51 M) on the same open
+    // Send photo link opens its composer (v51 M) on the same open
     // Cases as Send chaser; Copy link needs no mailbox, and it is absent
     // while photo capture is not composed.
     var canSendPhotoLink = !isClosed && workflow.Archive is null
@@ -178,7 +178,7 @@
                 <input type="hidden" name="editLeaseToken" value="@Model.LeaseToken" />
             </form>
             @* Script beacons this as the operator leaves the Case by a
-               link, so leaving ends edit mode (FRD-14). *@
+               link, so leaving ends edit mode. *@
             <form method="post" asp-page-handler="ReleaseLeaseBeacon" data-case-release-beacon
                   data-case-id="@summary.CaseId" hidden>
                 <input type="hidden" name="id" value="@summary.CaseId" />
@@ -207,9 +207,9 @@
                never taken over. Both views offer Edit (operator, 2 October
                2026), a Report sent Case included (operator, 11 October 2026).
                A lease the Automation Actor holds is taken over at once, since
-               nobody can be asked (ADR-0075); a member of staff's lease is
+               nobody can be asked; a member of staff's lease is
                taken over only by the one who asked and was not answered in
-               time, as Take over anyway (R552, 30 October 2026). The operation
+               time, as Take over anyway. The operation
                rotates the token and records the prior holder. *@
             var takingOverStaff = Model.ColleagueIsEditing
                 && details.ActiveEditLease?.HolderKind == Pegasus.Core.Identity.ActorKind.Staff;
@@ -232,14 +232,14 @@
         else if (Model.ViewerEditRequestIsPending && Model.EditAuthorityHolder is { } askedHolder)
         {
             @* The viewer asked the member of staff holding the lease and the
-               answer window is open (R550, R552): the ribbon says so and
+               answer window is open: the ribbon says so and
                offers nothing until the holder answers or the window closes. *@
             <span class="status status--amber status--plain" data-edit-request-waiting>@Frame.WaitingFor(EditModeDisplay.HolderName(askedHolder))</span>
         }
         else if (Model.ViewerMayAskToEdit)
         {
             @* A member of staff holds the lease: the second editor asks
-               instead of seizing it (R550, 30 October 2026). A denial says so
+               instead of seizing it. A denial says so
                beside the offer to ask again. *@
             @if (Model.ViewerEditRequest is { Answer: CaseEditRequestAnswer.Declined } && Model.EditAuthorityHolder is { } declinedBy)
             {
@@ -259,7 +259,7 @@
         }
         @if (editing || Model.ViewerEditRequest is not null)
         {
-            @* The long poll on the Case's lease and request (R551): the
+            @* The long poll on the Case's lease and request: the
                holder's page learns of a request within a second, the asking
                page of its answer. *@
             var drawnRequest = Model.ViewerEditRequest switch
@@ -356,7 +356,7 @@
                 }
                 @if (Model.CanReturnToWork)
                 {
-                    @* Return to work on a closed Case (R157, v41 K10), before Archive. *@
+                    @* Return to work on a closed Case (v41 K10), before Archive. *@
                     <button type="button" class="btn" data-dialog-open="case-return-to-work-dialog">
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-chevron-left")" /></svg>
                         <span>@Frame.ReturnToWork</span>
@@ -390,7 +390,9 @@
                 }
                 @if (canSendChaser)
                 {
-                    <a class="btn" asp-page="/Cases/Chaser" asp-route-id="@summary.CaseId" data-send-chaser>
+                    @* Opens its composer in the e-mail dialogue over the Case;
+                       without script the link is the composer's page. *@
+                    <a class="btn" asp-page="/Cases/Chaser" asp-route-id="@summary.CaseId" data-send-chaser data-mail-compose-open>
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
                         <span>@Frame.SendChaser</span>
                     </a>
@@ -398,7 +400,7 @@
                 @if (canSendPhotoLink)
                 {
                     @* Opens the composer as a dialog over the Case, and returns here
-                       with its notice (operator, 11 November 2026; v51 M; R948);
+                       with its notice (v51 M);
                        without script it is the Send page. *@
                     <a class="btn" asp-page="/PhotoCapture/Send" asp-route-caseId="@summary.CaseId" asp-route-returnUrl="@Pegasus.Core.Notifications.StaffNotificationPolicy.CaseRoute(summary.CaseId)" data-send-photo-link data-photo-link-composer>
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-camera")" /></svg>
@@ -424,10 +426,15 @@
                                 <span>@Frame.PlaceOnHold</span>
                             </button>
                         }
-                        <button type="button" class="btn" data-dialog-open="case-correct-principal-dialog">
-                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
-                            <span>@Frame.CorrectPrincipal</span>
-                        </button>
+                        @* Not offered on a Case that came in through the Principal API.
+                        *@
+                        @if (Pegasus.Core.Cases.CorrectPrincipalPolicy.IsOffered(details.Data?.Origin.Channel))
+                        {
+                            <button type="button" class="btn" data-dialog-open="case-correct-principal-dialog">
+                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
+                                <span>@Frame.CorrectPrincipal</span>
+                            </button>
+                        }
                     }
                     @if (offersCreateAudit)
                     {

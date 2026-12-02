@@ -5,7 +5,7 @@ using TaskLabels = Pegasus.Web.Presentation.CaseWorkspaceLabels.Tasks;
 namespace Pegasus.Web.Pages.Cases;
 
 /// <summary>
-/// The Tasks dialog (FRD-16, CASE-20): complete, cancel, assign and add a Case task from the
+/// The Tasks dialog: complete, cancel, assign and add a Case task from the
 /// Case record, in and out of an edit session (operator, 13 October 2026). In a session each
 /// action runs under the session's lease, which is claimed again so the session carries on
 /// (save as you go, 29 September 2026); outside one each claims the Case's lease for that

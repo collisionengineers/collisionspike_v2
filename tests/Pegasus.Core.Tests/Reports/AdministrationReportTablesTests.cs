@@ -43,7 +43,7 @@ public sealed class AdministrationReportTablesTests
         Assert.Equal(["alex", 4, 5, 3, 2, 1, "30h"], engineerSheet.Rows.Single());
 
         // MI-02: each total sits beside its Inspection and Audit split; a
-        // re-send is counted on its own, never as another report sent (R673).
+        // re-send is counted on its own, never as another report sent.
         var byPrincipal = sheets[1];
         Assert.Equal(
             [

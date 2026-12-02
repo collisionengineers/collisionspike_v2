@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The one owner of how a store opens its transaction (ADR-0074): read
+/// The one owner of how a store opens its transaction: read
 /// committed by default, serializable only where the store names it.
 /// </summary>
 internal static class PegasusTransactions

@@ -21,12 +21,12 @@ namespace Pegasus.ArchitectureTests;
 /// The one-minute recovery timer also runs the due-work sweep and the approved-inbox
 /// recovery on every fifth minute, so they use its warm instance, and the pending-wake
 /// poll on the other minutes. Every minute ends with the sent-report instruction tidy
-/// and the sent-mail correspondence tidy (operator, 12 November 2026; R986). Each test
+/// and the sent-mail correspondence tidy. Each test
 /// names the ports the steps read first, so the order of the steps is the order of the calls.
 /// A step that throws never stops the others, and after all have run it fails the
 /// invocation, so the failed request reaches the exception alert. With guided photo
 /// capture on, the photo capture settle runs on every minute straight after the
-/// dispatch (operator, 10 November 2026; R838).
+/// dispatch.
 /// </summary>
 public sealed class PendingWorkRecoveryFunctionTests
 {
@@ -389,8 +389,8 @@ public sealed class PendingWorkRecoveryFunctionTests
 
     /// <summary>
     /// The settle runs on every minute, straight after the dispatch and before
-    /// the minute's other jobs, so a Case moves within about a minute of Send
-    /// (R838). An idle settle reads the owed bells, the reaches and the waiting
+    /// the minute's other jobs, so a Case moves within about a minute of Send.
+    /// An idle settle reads the owed bells, the reaches and the waiting
     /// captures, and nothing more.
     /// </summary>
     [Theory]

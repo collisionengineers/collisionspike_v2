@@ -23,8 +23,8 @@
     var primary = Model.PrimaryAct;
     // After the follow-up act and where the photos are, More holds the rest:
     // Resend or Log call when not the primary, Extend's lifetimes, and Cancel
-    // link last after a separator; with one act it is that act's own button
-    // (v50 N; R912, R913; operator, 11 November 2026; v51 D; R948).
+    // link last after a separator; with one act it is that act's own button.
+    // (v50 N; v51 D).
     var moreResend = Model.OffersResend && primary != Labels.Resend;
     var moreLogCall = Model.OffersLogCall && primary != Labels.LogCall;
     var moreCount = (moreResend ? 1 : 0) + (moreLogCall ? 1 : 0) + (Model.OffersExtend ? CaptureLimits.LifetimeDays.Count : 0) + (Model.OffersCancel ? 1 : 0);
@@ -40,7 +40,7 @@
     <div class="page-actions">
         @if (primary == Labels.Resend)
         {
-            @* Resend opens the composer (R914, R915); the wrapper marks the trigger. *@
+            @* Resend opens the composer; the wrapper marks the trigger. *@
             <span class="photo-link-resend" data-photo-link-resend>
                 <a class="btn btn--primary" href="@Model.ResendHref" data-photo-link-composer>
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
@@ -105,7 +105,7 @@
                         {
                             <div class="menu-sep"></div>
                         }
-                        @* Extend by any of the three lifetimes (R817), one click each. *@
+                        @* Extend by any of the three lifetimes, one click each. *@
                         <div class="menu-label" aria-hidden="true">@Labels.Extend</div>
                         @foreach (var days in CaptureLimits.LifetimeDays)
                         {
@@ -146,7 +146,7 @@
 @* Main column: one Photos panel, the photographs as tiles that open the
    evidence viewer in place and the paperwork and video under them; aside:
    one 320px Summary of the link's facts, what they told us and its folded
-   history (operator, 11 November 2026; v51 A to G; R948). *@
+   history (v51 A to G). *@
 <div class="photo-link-layout">
     <div class="stack">
         <section class="panel photo-link-photos" aria-labelledby="photo-link-photos-title" data-photo-link-photos>
@@ -159,7 +159,7 @@
                 @if (photos.Count > 0)
                 {
                     @* The filters work in the browser only, so without script they
-                       stay hidden and every photo shows (v51 B; R948). *@
+                       stay hidden and every photo shows (v51 B). *@
                     <div class="pc-pills" role="group" aria-label="@Labels.FilterPhotos" data-photo-filters hidden>
                         <button type="button" class="pc-pill" aria-pressed="true" data-photo-filter="all"><span>@Labels.All</span><span class="pc-pill-count">@photos.Count</span></button>
                         @foreach (var (key, label) in Labels.PhotoFilters)
@@ -175,7 +175,7 @@
             </div>
             @if (Model.ShowsMissing)
             {
-                @* One line on a Direct link, an area's stages gathered (v51 C; R948). *@
+                @* One line on a Direct link, an area's stages gathered (v51 C). *@
                 <div class="photo-link-missing-bar" data-photo-link-missing>
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
                     <p><strong>@Labels.MissingLead</strong> @Labels.MissingSummary(Model.Row.MissingItems)</p>
@@ -204,7 +204,7 @@
                                         <span class="photo-link-tile-number" aria-hidden="true">@photo.Number</span>
                                         @if (photo.Stage is { } stage)
                                         {
-                                            @* The caption names the stage too; the badge is for the eye (v51 B; R1010). *@
+                                            @* The caption names the stage too; the badge is for the eye (v51 B). *@
                                             <span class="photo-link-tile-stage" aria-hidden="true">@stage</span>
                                         }
                                     </span>
@@ -217,7 +217,7 @@
             }
             @if (Model.Files.Count > 0)
             {
-                @* Paperwork and video open where staff can read them (R807). *@
+                @* Paperwork and video open where staff can read them. *@
                 <div class="photo-link-files" data-photo-link-files>
                     <span class="section-label">@Labels.Files</span>
                     @foreach (var file in Model.Files)
@@ -358,7 +358,7 @@
 
             <partial name="Shared/_PhotoCaptureDetails" model="capture" />
 
-            @* Key milestones only, folded at the foot of the card (v51 G; R948). *@
+            @* Key milestones only, folded at the foot of the card (v51 G). *@
             <details class="photo-link-history" data-photo-link-history>
                 <summary>
                     <span>@Labels.Counted(Labels.History, Model.History.Count)</span>

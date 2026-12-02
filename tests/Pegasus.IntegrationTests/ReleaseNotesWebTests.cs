@@ -12,7 +12,7 @@ using static Pegasus.IntegrationTests.CaseWebTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Release notes (FRD-12 What's new, FRD-17 Release notes, ADR-0054), driven
+/// Release notes (docs/product/work-centre.md What's new, docs/product/administration.md Release notes), driven
 /// through the real pages, Core and the EF store over the seeded LocalDB: an
 /// Administrator writes and publishes; everyone sees the newest published
 /// note once, until they press Got it; nobody else can write.
@@ -390,7 +390,7 @@ public sealed partial class ReleaseNotesWebTests
     /// <summary>
     /// The Administrator's list pages its notes at 50, newest change first,
     /// with Previous and Next; no page reads a note's body or more than a page
-    /// and one row (#1542, R418).
+    /// and one row (#1542).
     /// </summary>
     [Fact]
     public async Task TheAdministratorsListPagesTheNotesAndReadsNoBody()

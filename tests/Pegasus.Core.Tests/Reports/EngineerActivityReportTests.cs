@@ -37,7 +37,7 @@ public sealed class EngineerActivityReportTests
     /// <summary>
     /// Item J: Automation's sends are a row of their own, named as every
     /// surface names Automation, so the report's Reports sent and Re-sends
-    /// cover every send (R673). Person narrows to one staff member and the
+    /// cover every send. Person narrows to one staff member and the
     /// Automation row leaves.
     /// </summary>
     [Fact]

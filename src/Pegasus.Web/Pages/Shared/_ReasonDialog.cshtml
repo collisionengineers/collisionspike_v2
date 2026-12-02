@@ -20,7 +20,7 @@
     var reasonMaxLength = ViewData["DialogReasonMaxLength"] as int? ?? 500;
     var reason = ViewData["DialogReason"] as string ?? string.Empty;
     // Supplied where the action names a Case (the Inbox's Link to Case and
-    // Change linked Case, v44 R632): the Case / PO picker's option list URL;
+    // Change linked Case, v44): the Case / PO picker's option list URL;
     // the picker is then the dialog's first field. Absent otherwise.
     var casePickerUrl = ViewData["DialogCasePickerUrl"] as string;
     // Supplied where the action takes a choice as well as its reason (the

@@ -9,8 +9,7 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Work Centre's Open tasks read against SQL Server (FRD-15, operator,
-/// 6 October 2026): every open task with its Case and the creation the task
+/// The Work Centre's Open tasks read against SQL Server (docs/product/work-centre.md): every open task with its Case and the creation the task
 /// stores, the instant its <c>case_task_created</c> history records, written by
 /// the real task store;
 /// completed and cancelled tasks are not read; and the Work Centre's one row
@@ -95,10 +94,10 @@ public sealed class OpenCaseTasksPersistenceTests
 
     /// <summary>
     /// The Work Centre's task and query rows read the Case's vehicle as the
-    /// Case's own sections read it (R1112): a make and model only the vehicle
+    /// Case's own sections read it: a make and model only the vehicle
     /// lookup recorded show; staff's value wins over the looked-up one; and a
     /// model staff emptied shows nothing, neither the looked-up one nor the
-    /// instruction draft's (R1077).
+    /// instruction draft's.
     /// </summary>
     [Fact]
     public async Task TaskAndQueryRowsReadTheCasesAcceptedVehicle()

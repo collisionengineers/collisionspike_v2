@@ -4,8 +4,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Cases;
 
 /// <summary>
-/// API-04 (FRD-09, FRD-04 § Principals administration): one
-/// Principal API credential per Principal. The clear secret exists only in
+/// One Principal API credential per Principal. The clear secret exists only in
 /// the outcome of the issue/reset command; the store keeps a one-way
 /// verifier and nothing here ever carries it.
 /// </summary>

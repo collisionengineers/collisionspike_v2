@@ -37,8 +37,8 @@ internal static class ScanPageClassifier
 
     /// <summary>
     /// The near-white share at or above which a full-page raster is a document
-    /// page. Calibrated on the local corpus (artifacts/0110-scan-page-classifier,
-    /// ADR-0061): every scanned document page measured 0.76 or more, every
+    /// page. Calibrated on the local corpus (artifacts/0110-scan-page-classifier):
+    /// every scanned document page measured 0.76 or more, every
     /// vehicle photograph filling a page 0.04 or less, and nothing fell between.
     /// The threshold is the midpoint of that gap, so each kind has the same
     /// margin for a darker scan or a brighter photograph.

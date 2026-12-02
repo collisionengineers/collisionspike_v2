@@ -9,9 +9,9 @@ internal sealed record WorkCentreDismissToolResult(
     string? OperationKey);
 
 /// <summary>
-/// Work Centre Dismiss for the Automation Actor (FRD-15, ADR-0064): the same
+/// Work Centre Dismiss for the Automation Actor: the same
 /// Core command as the row's Dismiss, under <c>automation.cases</c>. Core takes
-/// no key, so a caller's key only labels the call's audit row (R1042).
+/// no key, so a caller's key only labels the call's audit row.
 /// </summary>
 [McpServerToolType]
 internal sealed class WorkCentreMcpTools(

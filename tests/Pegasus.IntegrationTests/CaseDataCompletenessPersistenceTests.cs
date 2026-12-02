@@ -68,7 +68,7 @@ public sealed class CaseDataCompletenessPersistenceTests
     [Fact]
     public async Task AnAcceptedCaseWithNoMileageIsNotReadyUntilItsMileageIsRecorded()
     {
-        // R759: no mileage keeps a Case out of Review on every route, the
+        // No mileage keeps a Case out of Review on every route, the
         // definitive instruction's included; the requirement names it, and a
         // saved mileage moves the Case on by itself.
         await using var harness = await CaseDataHarness.CreateAsync(mileage: null);
@@ -107,7 +107,7 @@ public sealed class CaseDataCompletenessPersistenceTests
     [Fact]
     public async Task AnAcceptedCaseWithNoRegistrationStaysNotReadyWithItsMileageUntilARegistrationIsEntered()
     {
-        // R1081: an instruction read without a registration creates its Case
+        // An instruction read without a registration creates its Case
         // Not ready even with its mileage, and the requirement names the
         // registration; a saved mileage alone does not move it, and the saved
         // registration moves it on by itself.
@@ -173,7 +173,7 @@ public sealed class CaseDataCompletenessPersistenceTests
     [Fact]
     public async Task ANotReadyCaseWhoseExtractedMileageStaffEmptiedStaysNotReadyAndNamesIt()
     {
-        // R1077 with R759 and R1081: a mileage staff emptied is no mileage,
+        // A mileage staff emptied is no mileage,
         // whatever the instruction said, so the Case waits for one as well as
         // for its registration.
         await using var harness = await CaseDataHarness.CreateAsync(registered: false);
@@ -211,7 +211,7 @@ public sealed class CaseDataCompletenessPersistenceTests
     [Fact]
     public async Task ACaseInReviewIsNeverSentBackForItsRegistration()
     {
-        // The gate stands only on the way in (R1081, as R631): a Review Case
+        // The gate stands only on the way in: a Review Case
         // with no registration recorded stays in Review when it is saved.
         await using var harness = await CaseDataHarness.CreateAsync();
         await using (var context = await harness.Factory.CreateDbContextAsync())
@@ -246,7 +246,7 @@ public sealed class CaseDataCompletenessPersistenceTests
     [Fact]
     public async Task ACaseInReviewIsNeverSentBackForItsMileage()
     {
-        // The gate stands only on the way in (R759, as R631): a Review Case
+        // The gate stands only on the way in: a Review Case
         // whose mileage is not recorded stays in Review when it is saved.
         await using var harness = await CaseDataHarness.CreateAsync();
         await using (var context = await harness.Factory.CreateDbContextAsync())
@@ -395,7 +395,7 @@ public sealed class CaseDataCompletenessPersistenceTests
     [Fact]
     public void TheClaimSourceAnInstructionNamedIsCopiedOntoTheCaseAsAStaffChoiceIs()
     {
-        // R1014, R1017: the record's identity, version, name and contact, as
+        // The record's identity, version, name and contact, as
         // confirmed rows a later edit replaces or clears, sourced to the
         // instruction line that named it.
         var field = new InstructionReviewField(
@@ -427,7 +427,7 @@ public sealed class CaseDataCompletenessPersistenceTests
         Assert.Equal(contact.OrganizationId.ToString("D"), Confirmed(CaseDataFieldNames.ClaimSourceId));
         Assert.Equal("4", Confirmed(CaseDataFieldNames.ClaimSourceVersion));
         Assert.Equal("Fleet Route Solutions", Confirmed(CaseDataFieldNames.ClaimSourceName));
-        // A Claim Source record holds no contact name to copy (R1047).
+        // A Claim Source record holds no contact name to copy.
         Assert.DoesNotContain(snapshot.Fields, item => item.FieldName == CaseDataFieldNames.ClaimSourceContactName);
         Assert.Equal("0113 000 0002", Confirmed(CaseDataFieldNames.ClaimSourceContactTelephone));
         Assert.Equal("desk@fleet-route.example", Confirmed(CaseDataFieldNames.ClaimSourceContactEmailAddress));
@@ -481,7 +481,7 @@ public sealed class CaseDataCompletenessPersistenceTests
     [Fact]
     public void TheRepairerAnInstructionNamedIsLinkedOnTheCaseAsAStaffChoiceIs()
     {
-        // R1027: the record's identity, version and name, as confirmed rows a
+        // The record's identity, version and name, as confirmed rows a
         // later edit replaces or clears, sourced to the instruction line that
         // named it. The address stays the one the instruction gave.
         var name = new InstructionReviewField(
@@ -541,7 +541,7 @@ public sealed class CaseDataCompletenessPersistenceTests
     }
 
     /// <summary>
-    /// R1053: a repairer and a claim source a Principal stated over the
+    /// A repairer and a claim source a Principal stated over the
     /// Principal API are linked the way an instruction's are, recorded with
     /// the Principal API provenance every other declared value has.
     /// </summary>
@@ -622,6 +622,70 @@ public sealed class CaseDataCompletenessPersistenceTests
             DateTimeOffset.UtcNow,
             claimSource,
             repairer);
+    }
+
+    /// <summary>
+    /// An instruction whose attachment text names one active Repairer
+    /// linked to the Case's Principal creates its Case holding that Repairer,
+    /// sourced to the instruction's text. An inactive linked Repairer and an
+    /// unlinked one named in the same text are not counted.
+    /// </summary>
+    [Fact]
+    public async Task AnAttachmentNamingALinkedRepairerCreatesTheCaseHoldingIt()
+    {
+        var linkedId = Guid.NewGuid();
+        await using var harness = await CaseDataHarness.CreateAsync(
+            beforeAcceptance: async (seed, receiptId) =>
+            {
+                var qdos = await SeededPrincipals.QdosAsync(seed);
+                var inactiveId = Guid.NewGuid();
+                var unlinkedId = Guid.NewGuid();
+                seed.Organizations.AddRange(
+                    new OrganizationEntity
+                    {
+                        Id = linkedId, Name = "Text Fill Fixture Quayside Coachworks", Role = "repairer", Active = true, Version = 0
+                    },
+                    new OrganizationEntity
+                    {
+                        Id = inactiveId, Name = "Text Fill Fixture Moorland Garage", Role = "repairer", Active = false, Version = 0
+                    },
+                    new OrganizationEntity
+                    {
+                        Id = unlinkedId, Name = "Text Fill Fixture Harbour Motors", Role = "repairer", Active = true, Version = 0
+                    });
+                seed.Add(new ContactPrincipalLinkEntity { PrincipalId = qdos.Id, OrganizationId = linkedId });
+                seed.Add(new ContactPrincipalLinkEntity { PrincipalId = qdos.Id, OrganizationId = inactiveId });
+                seed.IntakeSearchDocuments.AddRange(
+                    new IntakeSearchDocumentEntity
+                    {
+                        Id = Guid.NewGuid(), IntakeReceiptId = receiptId, Ordinal = 0,
+                        SourceLabel = "message body", Text = "Please inspect the attached instruction."
+                    },
+                    new IntakeSearchDocumentEntity
+                    {
+                        Id = Guid.NewGuid(), IntakeReceiptId = receiptId, Ordinal = 1, AttachmentOrdinal = 0,
+                        SourceLabel = "attachment 1", AttachmentFileName = "instructions.pdf",
+                        Text = "The vehicle is at TEXT FILL FIXTURE QUAYSIDECOACHWORKS. It was first taken to "
+                            + "Text Fill Fixture Moorland Garage and Text Fill Fixture Harbour Motors."
+                    });
+                await seed.SaveChangesAsync();
+            });
+
+        await using var read = await harness.Factory.CreateDbContextAsync();
+        var repairerId = await read.CaseDataFields.AsNoTracking()
+            .SingleAsync(item => item.WorkId == harness.CaseId
+                && item.FieldName == CaseDataFieldNames.RepairerId
+                && item.ValueKind == CaseDataCodes.Confirmed);
+        Assert.Equal(linkedId.ToString("D"), repairerId.Value);
+        Assert.Equal(CaseDataCodes.IntakeEvidence, repairerId.SourceKind);
+        Assert.Equal("instruction text", repairerId.SourceLabel);
+        Assert.Equal(NamedInText.PolicyKey, repairerId.PolicyKey);
+        Assert.Equal(NamedInText.PolicyVersion, repairerId.PolicyVersion);
+        var repairerName = await read.CaseDataFields.AsNoTracking()
+            .SingleAsync(item => item.WorkId == harness.CaseId
+                && item.FieldName == CaseDataFieldNames.RepairerName
+                && item.ValueKind == CaseDataCodes.Confirmed);
+        Assert.Equal("Text Fill Fixture Quayside Coachworks", repairerName.Value);
     }
 
     [Fact]
@@ -797,25 +861,27 @@ public sealed class CaseDataCompletenessPersistenceTests
 
         /// <param name="mileage">
         /// The instruction's mileage; without one the Case is created Not
-        /// ready (R759).
+        /// ready.
         /// </param>
         /// <param name="registered">
         /// Whether the instruction states the registration; without one the
-        /// Case is created Not ready (R1081).
+        /// Case is created Not ready.
         /// </param>
         public static async Task<CaseDataHarness> CreateAsync(
             InspectionAddressStaffDecision addressDecision =
                 InspectionAddressStaffDecision.AcceptSuggestion,
             string? correctedAddress = null,
             long? mileage = FixtureMileage,
-            bool registered = true)
+            bool registered = true,
+            Func<PegasusDbContext, Guid, Task>? beforeAcceptance = null)
         {
             var database = await LocalDbTestDatabase.CreateAsync();
             var factory = new PooledDbContextFactory<PegasusDbContext>(
                 new DbContextOptionsBuilder<PegasusDbContext>()
                     .UseSqlServer(database.ConnectionString)
                     .Options);
-            return await OpenAsync(database, shared: null, factory, addressDecision, correctedAddress, mileage, registered);
+            return await OpenAsync(
+                database, shared: null, factory, addressDecision, correctedAddress, mileage, registered, beforeAcceptance);
         }
 
         /// <summary>The instruction's mileage in the fixture.</summary>
@@ -833,7 +899,8 @@ public sealed class CaseDataCompletenessPersistenceTests
                 InspectionAddressStaffDecision.AcceptSuggestion,
                 correctedAddress: null,
                 mileage,
-                registered: true);
+                registered: true,
+                beforeAcceptance: null);
 
         private static async Task<CaseDataHarness> OpenAsync(
             LocalDbTestDatabase database,
@@ -842,7 +909,8 @@ public sealed class CaseDataCompletenessPersistenceTests
             InspectionAddressStaffDecision addressDecision,
             string? correctedAddress,
             long? mileage,
-            bool registered)
+            bool registered,
+            Func<PegasusDbContext, Guid, Task>? beforeAcceptance)
         {
             var receiptId = Guid.NewGuid();
             try
@@ -852,6 +920,11 @@ public sealed class CaseDataCompletenessPersistenceTests
                 var staffActor = ActionActor.Staff(staffId, [StaffRole.User]);
                 var sourceHash = new string('a', 64);
                 await SeedAsync(factory, receiptId, sourceHash, mileage, registered);
+                if (beforeAcceptance is not null)
+                {
+                    await using var seedContext = await factory.CreateDbContextAsync();
+                    await beforeAcceptance(seedContext, receiptId);
+                }
 
                 var addressStore = new InspectionAddressResolutionStore(factory, timeProvider);
                 var address = await addressStore.GetAsync(receiptId, CancellationToken.None);
@@ -984,15 +1057,15 @@ public sealed class CaseDataCompletenessPersistenceTests
             var fieldsJson =
                 """{"version":1,"data":[{"name":"Claimant name","suggestedValue":"Jane Example","candidates":[{"value":"Jane Example","source":"pdf_content","sourceLabel":"instructions.pdf"}],"isDefaulted":false,"hasConflict":false},{"name":"Claim number","suggestedValue":"QDOS-123","candidates":[{"value":"QDOS-123","source":"pdf_content","sourceLabel":"instructions.pdf"}],"isDefaulted":false,"hasConflict":false},{"name":"Vehicle registration","suggestedValue":"AB12 CDE","candidates":[{"value":"AB12 CDE","source":"pdf_content","sourceLabel":"instructions.pdf"}],"isDefaulted":false,"hasConflict":false},{"name":"Inspection address","suggestedValue":"1 Test Street, London","candidates":[{"value":"1 Test Street, London","source":"pdf_content","sourceLabel":"instructions.pdf"}],"isDefaulted":false,"hasConflict":false},{"name":"Inspection date","suggestedValue":"2031-05-20","candidates":[{"value":"2031-05-20","source":"pdf_content","sourceLabel":"instructions.pdf"}],"isDefaulted":false,"hasConflict":false}]}""";
             // The draft's mileage carries its review field, as an extracted
-            // value must, with the unit it is saved beside (R759: without a
+            // value must, with the unit it is saved beside (without a
             // mileage the Case is created Not ready).
             if (mileage is { } miles)
             {
                 fieldsJson = fieldsJson[..^2]
                     + $$""",{"name":"Vehicle mileage","suggestedValue":"{{miles}} miles","candidates":[{"value":"{{miles}} miles","source":"pdf_content","sourceLabel":"instructions.pdf"}],"isDefaulted":false,"hasConflict":false}]}""";
             }
-            // An instruction read without a registration (R981) is accepted
-            // without its review field and its draft value (R1081).
+            // An instruction read without a registration is accepted
+            // without its review field and its draft value.
             if (!registered)
             {
                 fieldsJson = fieldsJson.Replace(

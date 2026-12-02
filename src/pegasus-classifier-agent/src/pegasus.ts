@@ -1,6 +1,6 @@
 // The Pegasus Automation MCP server, reached as the pegasus-automation client
 // with the automation.mail scope, and automation.intake for creating a Case from
-// a received instruction (R714) and opening a Triage from a Triage request. Tokens last ten minutes, so each request
+// a received instruction and opening a Triage from a Triage request. Tokens last ten minutes, so each request
 // carries a token refreshed shortly before it expires.
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -109,21 +109,31 @@ export interface IntakeDetail {
   caseId: string | null;
   caseReference: string | null;
   classifiedCaseType: string | null;
-  /** The Principal the item established: its draft's, else its accepted mail route's (R966). */
+  /** The Principal the item established: its draft's, else its accepted mail route's. */
   establishedPrincipalCode: string | null;
   /**
    * With none established: the one active Principal Contact the sender
-   * belongs to by the Contacts directory, which accept takes as principalCode
-   * (R969). Pegasus works it out; the model never names a Principal.
+   * belongs to by the Contacts directory, which accept takes as principalCode.
+   * Pegasus works it out; the model never names a Principal.
    */
   senderDirectoryPrincipalCode: string | null;
-  /** The firm's website form sent it: a private customer's enquiry (R972). */
+  /** The firm's website form sent it: a private customer's enquiry. */
   websiteEnquiry: boolean;
   draft: InstructionDraft | null;
   missingIdentityFields: string[];
+  /** The item's latest allocation attempt, when one was made. */
+  allocation?: IntakeAllocation | null;
   inspectionAddressState: string;
   inspectionAddressSuggestion: string | null;
   inspectionAddressSuggestionFingerprint: string | null;
+}
+
+/** A received item's latest allocation attempt, as pegasus_intake_get names it. */
+export interface IntakeAllocation {
+  attemptId: string;
+  status: string;
+  safeReason: string | null;
+  canRetry: boolean;
 }
 
 /** What pegasus_case_create answers. */
@@ -176,6 +186,77 @@ export interface MailboxSearch {
   mailboxes: { mailboxId: string; mailboxAddress: string; state: "available" | "unavailable" }[];
   isTruncated: boolean;
   state: "available" | "unavailable";
+}
+
+/** What the run did with one message, as its record in Pegasus shows it. */
+export type RunAction =
+  | "classified" | "linked" | "case_created" | "one_off_case" | "triage_opened" | "query_opened"
+  | "left" | "left_for_staff" | "deferred" | "failed" | "set_aside" | "not_reached";
+
+/** One message of a run's batch, as pegasus_classifier_run_record takes it. */
+export interface RunItem {
+  messageId: string;
+  action: RunAction;
+  /** The mail category code the run gave the message, when it gave one. */
+  category?: string;
+  /** The Case linked or created, or the Triage opened, when known. */
+  caseId?: string;
+  caseReference?: string;
+  /** The model's reason for the act. */
+  reason?: string;
+  /** Pegasus's refusal, or why the message failed. */
+  refusal?: string;
+  /** When the act was, on the classifier's clock. */
+  at?: string;
+}
+
+/** How a run was set up; sent on both stages, so a close whose open was lost still makes the run. */
+export interface RunFacts {
+  dryRun: boolean;
+  model: string;
+  batch: number;
+  scanPages: number;
+  maxBudgetUsd: number;
+  agentVersion: string;
+}
+
+/** What a run came to, sent on close. */
+export interface RunResult {
+  /** runClassifier's RunSummary outcome. */
+  outcome: string;
+  eligible: number;
+  awaitingDecision: number;
+  candidatesHidden: boolean;
+  hiddenRuns: number;
+  verdicts: number;
+  failed: number;
+  deferred: number;
+  turns: number;
+  costUsd: number;
+  durationMs: number;
+  error?: string;
+  /** The model's closing summary. */
+  summary?: string;
+  items: RunItem[];
+}
+
+// A type, not an interface, so it passes as call's arguments.
+export type RunRecord = {
+  runId: string;
+  stage: "open" | "close";
+  operationKey: string;
+  facts: RunFacts;
+  result?: RunResult;
+};
+
+/** What pegasus_classifier_run_record answers. */
+export interface RunRecorded {
+  runId: string;
+  stage: string;
+  isReplay: boolean;
+  startedAtUtc: string;
+  finishedAtUtc: string | null;
+  correlationId: string;
 }
 
 const Scope = "automation.mail automation.intake";
@@ -245,16 +326,19 @@ export class PegasusMail {
   }
 
   /**
-   * accept: Create case on the received item, as staff do (R714). principalCode
-   * is given only as pegasus_intake_get's senderDirectoryPrincipalCode (R969).
+   * accept: Create case on the received item, as staff do. principalCode
+   * is given only as pegasus_intake_get's senderDirectoryPrincipalCode.
    * resolve_inspection_address: accept Pegasus's own suggested address, no other.
    * open_triage: Open the Triage on a Triage request, with the registration read.
    */
   intakeAction(args: {
     receiptId: string;
-    action: "accept" | "resolve_inspection_address" | "open_triage";
+    action: "accept" | "allocate" | "resolve_inspection_address" | "open_triage";
     expectedReceiptVersion: number;
     operationKey: string;
+    /** allocate: the failed attempt it retries, and why. */
+    expectedAttemptId?: string;
+    reason?: string;
     principalCode?: string;
     claimantName?: string;
     claimNumber?: string;
@@ -267,8 +351,8 @@ export class PegasusMail {
 
   /**
    * A one-off Case for a private customer, as staff New case with the Private
-   * customer tick makes it (R577): the route a website enquiry takes, since a
-   * received item is never accepted for PRIVATE (R581, R972).
+   * customer tick makes it: the route a website enquiry takes, since a
+   * received item is never accepted for PRIVATE.
    */
   caseCreate(args: {
     caseType: string;
@@ -306,12 +390,12 @@ export class PegasusMail {
     return this.call("pegasus_mail_photo_registrations", { messageId });
   }
 
-  /** The read-only old-system folder search (R561): names and identities only. */
+  /** The read-only old-system folder search: names and identities only. */
   searchOldSystemFolders(query: string, pageSize: number): Promise<OldSystemFolderSearch> {
     return this.call("pegasus_old_system_folder_search", { query, pageSize });
   }
 
-  /** The read-only approved-mailbox search (R561): message headers only. */
+  /** The read-only approved-mailbox search: message headers only. */
   searchMailboxes(query: string, pageSize: number): Promise<MailboxSearch> {
     return this.call("pegasus_mail_mailbox_search", { query, pageSize });
   }
@@ -325,6 +409,14 @@ export class PegasusMail {
     operationKey: string;
   }): Promise<MailDetail> {
     return this.call("pegasus_mail_link_case", args);
+  }
+
+  /**
+   * Records the run for the Administration page. Pegasus replays a stage by
+   * its key, so a repeated open or close changes nothing.
+   */
+  recordRun(args: RunRecord): Promise<RunRecorded> {
+    return this.call("pegasus_classifier_run_record", args);
   }
 
   private async call<T>(name: string, args: Record<string, unknown>): Promise<T> {

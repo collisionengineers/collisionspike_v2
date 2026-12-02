@@ -31,7 +31,8 @@
         {
             <form method="post" asp-page="/Cases/Details" asp-page-handler="ResumeGlass"
                   asp-route-id="@caseId" asp-route-section="estimate"
-                  target="_blank" data-glass-window data-glass-slot="fetch-again">
+                  target="_blank" data-glass-window data-glass-slot="fetch-again"
+                  data-glass-starting="@Url.Page("/Integrations/Glass/Starting", new { caseId })">
                 <input type="hidden" name="operationKey" value="@Model.ResumeGlassOperationKey" />
                 <input type="hidden" name="expectedCaseVersion" value="@caseVersion" />
                 <input type="hidden" name="editLeaseToken" value="@Model.RenderLeaseToken" />
@@ -46,8 +47,7 @@
         }
         @if (Model.AsksGlassBuild && Model.GlassSpecificationId is { } outsideId)
         {
-            @* A spec made outside Pegasus asks first (operator, 18 November
-               2026; R1171). The dialog lives in this host so a controls
+            @* A spec made outside Pegasus asks first. The dialog lives in this host so a controls
                refresh brings it with the current lease. Each answer is its
                own Glass's window form, opened on its own press: Import and
                open posts with build, and Open an empty estimate is the
@@ -77,7 +77,8 @@
                         <button type="button" class="btn" data-dialog-close>@EngineerLabels.Cancel</button>
                         <form method="post" asp-page="/Cases/Details" asp-page-handler="LaunchGlass"
                               asp-route-id="@caseId" asp-route-section="estimate"
-                              target="_blank" data-glass-window data-glass-slot="launch">
+                              target="_blank" data-glass-window data-glass-slot="launch"
+                              data-glass-starting="@Url.Page("/Integrations/Glass/Starting", new { caseId })">
                             <input type="hidden" name="operationKey" value="@Model.LaunchGlassOperationKey" />
                             <input type="hidden" name="expectedCaseVersion" value="@caseVersion" />
                             <input type="hidden" name="editLeaseToken" value="@Model.RenderLeaseToken" />
@@ -87,7 +88,8 @@
                         </form>
                         <form method="post" asp-page="/Cases/Details" asp-page-handler="LaunchGlass"
                               asp-route-id="@caseId" asp-route-section="estimate" asp-route-build="true"
-                              target="_blank" data-glass-window data-glass-slot="build">
+                              target="_blank" data-glass-window data-glass-slot="build"
+                              data-glass-starting="@Url.Page("/Integrations/Glass/Starting", new { caseId })">
                             <input type="hidden" name="operationKey" value="@Model.LaunchGlassOperationKey" />
                             <input type="hidden" name="expectedCaseVersion" value="@caseVersion" />
                             <input type="hidden" name="editLeaseToken" value="@Model.RenderLeaseToken" />
@@ -103,7 +105,8 @@
         {
             <form method="post" asp-page="/Cases/Details" asp-page-handler="LaunchGlass"
                   asp-route-id="@caseId" asp-route-section="estimate"
-                  target="_blank" data-glass-window data-glass-slot="launch">
+                  target="_blank" data-glass-window data-glass-slot="launch"
+                  data-glass-starting="@Url.Page("/Integrations/Glass/Starting", new { caseId })">
                 <input type="hidden" name="operationKey" value="@Model.LaunchGlassOperationKey" />
                 <input type="hidden" name="expectedCaseVersion" value="@caseVersion" />
                 <input type="hidden" name="editLeaseToken" value="@Model.RenderLeaseToken" />
