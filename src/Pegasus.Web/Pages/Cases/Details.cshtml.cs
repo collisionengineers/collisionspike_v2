@@ -387,6 +387,7 @@ public sealed partial class DetailsModel(
         ?? ValuationSection?.Frame
         ?? NotesSection?.Frame
         ?? TasksSection?.Frame
+        ?? AlertsSection?.Frame
         ?? FilesSection?.Frame
         ?? QueriesSection?.Frame
         ?? estimateFrame;
