@@ -1,3 +1,4 @@
+using Pegasus.Core.Actors;
 using Pegasus.Core.Identity;
 
 namespace Pegasus.Core.Cases;
@@ -15,7 +16,30 @@ public sealed record AddCaseNoteRequest(
     Guid CaseId,
     ActionActor Actor,
     string OperationKey,
-    string Note);
+    string Note)
+{
+    /// <summary>Pin the note to the sidebar as it is added.</summary>
+    public bool Pin { get; init; }
+}
+
+/// <summary>Pin a Case note to the sidebar, or unpin it.</summary>
+public sealed record SetCaseNotePinRequest(
+    Guid CaseId,
+    Guid NoteId,
+    ActionActor Actor,
+    string OperationKey,
+    bool Pinned);
+
+/// <summary>A pinned Case note as the sidebar shows it, its author named.</summary>
+public sealed record CasePinnedNote(
+    Guid NoteId,
+    string Text,
+    string Actor,
+    string ActorKind,
+    DateTimeOffset PinnedAtUtc)
+{
+    public string ActorDisplayName { get; init; } = ActorDisplayNames.UnknownStaff;
+}
 
 public interface IAddCaseNote
 {
@@ -24,6 +48,13 @@ public interface IAddCaseNote
 
 public interface ICaseNoteStore
 {
+    /// <summary>Pins or unpins the note; a note already as asked records nothing.</summary>
+    Task SetPinnedAsync(
+        SetCaseNotePinRequest request,
+        Guid staffId,
+        DateTimeOffset occurredAtUtc,
+        CancellationToken cancellationToken);
+
     Task AddAsync(
         AddCaseNoteRequest request,
         DateTimeOffset occurredAtUtc,
@@ -67,6 +98,11 @@ public sealed class AddCaseNote(ICaseNoteStore store, TimeProvider timeProvider)
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(request.OperationKey);
+        if (request.Pin)
+        {
+            CaseAlertRequests.RequireStaff(request.Actor, request.CaseId, request.OperationKey);
+        }
+
         var note = request.Note?.Trim();
         if (string.IsNullOrWhiteSpace(note))
         {
@@ -82,6 +118,23 @@ public sealed class AddCaseNote(ICaseNoteStore store, TimeProvider timeProvider)
 
         return store.AddAsync(
             request with { Note = note, OperationKey = request.OperationKey.Trim() },
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+    }
+}
+
+public sealed class SetCaseNotePin(ICaseNoteStore store, TimeProvider timeProvider)
+{
+    public const string PinnedEventType = "note_pinned";
+    public const string UnpinnedEventType = "note_unpinned";
+
+    public Task ExecuteAsync(SetCaseNotePinRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var staffId = CaseAlertRequests.RequireStaff(request.Actor, request.CaseId, request.OperationKey);
+        return store.SetPinnedAsync(
+            request with { OperationKey = request.OperationKey.Trim() },
+            staffId,
             timeProvider.GetUtcNow(),
             cancellationToken);
     }

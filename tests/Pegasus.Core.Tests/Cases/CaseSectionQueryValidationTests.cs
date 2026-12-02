@@ -257,7 +257,7 @@ public sealed class CaseSectionQueryValidationTests
         var data = new CountingCaseData(Data(caseId));
         var store = new RecordingStore { PageFrame = () => Task.FromResult<CasePageFrameData?>(PageFrame(caseId)) };
 
-        var page = await new GetCasePageFrame(store, data).ExecuteAsync(
+        var page = await new GetCasePageFrame(store, data, new EmptyStaffAccounts()).ExecuteAsync(
             new(caseId, ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]), Data: supplied),
             CancellationToken.None);
 
@@ -283,7 +283,7 @@ public sealed class CaseSectionQueryValidationTests
         var data = new CountingCaseData(current);
         var store = new RecordingStore { PageFrame = () => Task.FromResult<CasePageFrameData?>(PageFrame(caseId)) };
 
-        var page = await new GetCasePageFrame(store, data).ExecuteAsync(
+        var page = await new GetCasePageFrame(store, data, new EmptyStaffAccounts()).ExecuteAsync(
             new(
                 caseId,
                 ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]),
@@ -304,7 +304,7 @@ public sealed class CaseSectionQueryValidationTests
         var data = new CountingCaseData(current);
         var store = new RecordingStore { PageFrame = () => Task.FromResult<CasePageFrameData?>(PageFrame(caseId)) };
 
-        var page = await new GetCasePageFrame(store, data).ExecuteAsync(
+        var page = await new GetCasePageFrame(store, data, new EmptyStaffAccounts()).ExecuteAsync(
             new(caseId, ActionActor.Staff(Guid.NewGuid(), [StaffRole.User])),
             CancellationToken.None);
 
