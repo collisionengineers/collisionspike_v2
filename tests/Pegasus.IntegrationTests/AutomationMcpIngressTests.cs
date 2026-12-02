@@ -567,9 +567,16 @@ public sealed class AutomationMcpIngressTests
             checkedTools++;
             var name = tool.GetProperty("name").GetString()!;
             var answerType = methods[name].ReturnType.GetGenericArguments()[0];
-            var answer = JsonSerializer.SerializeToElement(
-                McpNullAnswer.Of(answerType), answerType, AutomationMcpExtensions.ToolJson);
-            failures.AddRange(McpNullAnswer.Failures(schema, schema, answer, name));
+            try
+            {
+                var answer = JsonSerializer.SerializeToElement(
+                    McpNullAnswer.Of(answerType), answerType, AutomationMcpExtensions.ToolJson);
+                failures.AddRange(McpNullAnswer.Failures(schema, schema, answer, name));
+            }
+            catch (Exception exception)
+            {
+                failures.Add($"{name}: {exception.Message}");
+            }
         }
 
         Assert.Equal(methods.Values.Count(method =>

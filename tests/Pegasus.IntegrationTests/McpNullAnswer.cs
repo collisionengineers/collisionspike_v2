@@ -16,7 +16,9 @@ internal static class McpNullAnswer
     /// No constructor runs: an answer is a shape here, not a fact, and a
     /// constructor may refuse the placeholder values.
     /// </summary>
-    public static object Of(Type type, int depth = 0)
+    public static object Of(Type type) => Of(type, type.Name, 0);
+
+    private static object Of(Type type, string path, int depth)
     {
         if (type == typeof(string))
         {
@@ -45,9 +47,17 @@ internal static class McpNullAnswer
             var list = Array.CreateInstance(entry, depth < MaximumDepth / 2 ? 1 : 0);
             if (list.Length == 1 && Nullable.GetUnderlyingType(entry) is null)
             {
-                list.SetValue(Of(entry, depth + 1), 0);
+                list.SetValue(Of(entry, path + "[0]", depth + 1), 0);
             }
             return list;
+        }
+        if (type.IsGenericType && type.GetGenericArguments().Length == 1)
+        {
+            var set = typeof(HashSet<>).MakeGenericType(type.GetGenericArguments());
+            if (type.IsAssignableFrom(set))
+            {
+                return Activator.CreateInstance(set)!;
+            }
         }
         if (type.IsGenericType && type.GetGenericArguments().Length == 2)
         {
@@ -58,7 +68,8 @@ internal static class McpNullAnswer
             }
         }
 
-        Assert.True(depth < MaximumDepth, $"{type} nests too deeply to sample.");
+        Assert.True(depth < MaximumDepth, $"{path}: {type} nests too deeply to sample.");
+        Assert.False(type.IsAbstract || type.ContainsGenericParameters, $"{path}: {type} cannot be sampled.");
         var answer = RuntimeHelpers.GetUninitializedObject(type);
         var nullability = new NullabilityInfoContext();
         for (var level = type; level is not null && level != typeof(object); level = level.BaseType)
@@ -71,7 +82,7 @@ internal static class McpNullAnswer
                 if (field is not null
                     && nullability.Create(property).ReadState != NullabilityState.Nullable)
                 {
-                    field.SetValue(answer, Of(property.PropertyType, depth + 1));
+                    field.SetValue(answer, Of(property.PropertyType, $"{path}.{property.Name}", depth + 1));
                 }
             }
         }
