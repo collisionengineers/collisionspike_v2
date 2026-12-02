@@ -33,6 +33,7 @@ public sealed class PendingWorkRecoveryFunctionTests
     private const string IntakeDispatch = "IIntakeWorkStore.ClaimDispatchAsync";
     private const string ExternalDispatch = "IExternalWorkStore.ClaimDispatchAsync";
     private const string DueWorkSweep = "ICaseDueChaserQueries.GetDueAsync";
+    private const string SubscriptionRetirement = "IApprovedMailboxSubscriptionStore.RetireWithoutIncomingAsync";
     private const string SubscriptionMaintenance = "IApprovedMailboxSubscriptionStore.ListMaintenanceCandidatesAsync";
     private const string InboxPoll = "IApprovedIntakeMailboxes.ListPollableAsync";
     private const string InstructionTidy = "ISentReportInstructionTidyStore.ListDueAsync";
@@ -74,7 +75,7 @@ public sealed class PendingWorkRecoveryFunctionTests
         await rig.Function.RunAsync(null!, default);
 
         Assert.Equal(
-            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
+            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
             rig.Calls);
     }
 
@@ -144,7 +145,7 @@ public sealed class PendingWorkRecoveryFunctionTests
 
         Assert.Equal("sweep failed", failure.Message);
         Assert.Equal(
-            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
+            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
             rig.Calls);
         Assert.Contains(rig.Logger.Entries, entry =>
             entry.Level == LogLevel.Error
@@ -163,7 +164,7 @@ public sealed class PendingWorkRecoveryFunctionTests
 
         Assert.Equal("Graph is down", failure.Message);
         Assert.Equal(
-            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
+            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
             rig.Calls);
         Assert.Contains(rig.Logger.Entries, entry =>
             entry.Level == LogLevel.Error
@@ -186,7 +187,7 @@ public sealed class PendingWorkRecoveryFunctionTests
             first => Assert.Equal("sweep failed", first.Message),
             second => Assert.Equal("Graph is down", second.Message));
         Assert.Equal(
-            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
+            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
             rig.Calls);
     }
 
@@ -201,7 +202,7 @@ public sealed class PendingWorkRecoveryFunctionTests
             () => rig.Function.RunAsync(null!, default));
 
         Assert.Equal("queue is down", failure.Message);
-        Assert.Equal([IntakeDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy], rig.Calls);
+        Assert.Equal([IntakeDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy], rig.Calls);
         Assert.Contains(rig.Logger.Entries, entry =>
             entry.Level == LogLevel.Error
             && entry.Exception is InvalidOperationException { Message: "sweep failed" });
@@ -275,7 +276,7 @@ public sealed class PendingWorkRecoveryFunctionTests
         Assert.Contains("approved-inbox recovery", failure.Message, StringComparison.Ordinal);
         Assert.Contains("60 second budget", failure.Message, StringComparison.Ordinal);
         Assert.Equal(
-            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
+            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
             rig.Calls);
         Assert.Contains(rig.Logger.Entries, entry =>
             entry.Level == LogLevel.Warning
@@ -293,7 +294,7 @@ public sealed class PendingWorkRecoveryFunctionTests
             () => rig.Function.RunAsync(null!, default));
 
         Assert.Equal("queue is down", failure.Message);
-        Assert.Equal([IntakeDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy], rig.Calls);
+        Assert.Equal([IntakeDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy], rig.Calls);
     }
 
     [Fact]
@@ -325,7 +326,7 @@ public sealed class PendingWorkRecoveryFunctionTests
 
         Assert.Equal("tidy failed", failure.Message);
         Assert.Equal(
-            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
+            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
             rig.Calls);
         Assert.Contains(rig.Logger.Entries, entry =>
             entry.Level == LogLevel.Error
@@ -360,7 +361,7 @@ public sealed class PendingWorkRecoveryFunctionTests
 
         Assert.Equal("correspondence tidy failed", failure.Message);
         Assert.Equal(
-            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
+            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
             rig.Calls);
         Assert.Contains(rig.Logger.Entries, entry =>
             entry.Level == LogLevel.Error
@@ -383,7 +384,7 @@ public sealed class PendingWorkRecoveryFunctionTests
             first => Assert.Equal("tidy failed", first.Message),
             second => Assert.Equal("correspondence tidy failed", second.Message));
         Assert.Equal(
-            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
+            [IntakeDispatch, ExternalDispatch, DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll, InstructionTidy, CorrespondenceTidy],
             rig.Calls);
     }
 
@@ -405,7 +406,7 @@ public sealed class PendingWorkRecoveryFunctionTests
         await rig.Function.RunAsync(null!, default);
 
         string[] otherJobs = minute % 5 == 0
-            ? [DueWorkSweep, SubscriptionMaintenance, InboxPoll]
+            ? [DueWorkSweep, SubscriptionRetirement, SubscriptionMaintenance, InboxPoll]
             : [PendingWakePoll];
         Assert.Equal(
             [IntakeDispatch, ExternalDispatch, SettleOwedBells, SettleReaches, SettleWalk, .. otherJobs, InstructionTidy, CorrespondenceTidy],
