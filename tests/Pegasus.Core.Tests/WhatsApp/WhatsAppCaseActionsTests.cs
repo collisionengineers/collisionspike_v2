@@ -13,13 +13,14 @@ public sealed class WhatsAppCaseActionsTests
     private static readonly Guid MessageId = new("00000000-0000-0000-0000-0000000000f1");
     private static readonly DateTimeOffset At = new(2031, 5, 6, 10, 30, 0, TimeSpan.Zero);
     private static readonly ActionActor Staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+    private static readonly byte[] Bytes = [1, 2, 3];
 
     [Fact]
     public async Task AnImageIsFiledOnceThroughTheCasesDocumentAddAndTheOccurrenceIsKeptOnTheLink()
     {
         var links = new FakeLinks(Linked(mime: "image/jpeg"));
         var documents = new FakeAdd();
-        var filing = Filing(links, documents, new FakeStaging([1, 2, 3]));
+        var filing = Filing(links, documents, new FakeStaging(Bytes));
 
         var result = await filing.ExecuteAsync(Request(WhatsAppFileTarget.Image), CancellationToken.None);
 
@@ -31,7 +32,7 @@ public sealed class WhatsAppCaseActionsTests
         Assert.Equal("whatsapp:" + MessageId.ToString("N"), command.SourceOccurrenceIdentity);
         Assert.Equal("file-1-document", command.OperationKey);
         Assert.Equal("whatsapp-20310506-103000-000000f1.jpg", command.FileName);
-        Assert.Equal(new byte[] { 1, 2, 3 }, command.Content.ToArray());
+        Assert.Equal(Bytes, command.Content.ToArray());
         Assert.Equal(7, command.ExpectedCaseVersion);
         Assert.Equal("lease", command.EditLeaseToken);
         Assert.Equal(documents.OccurrenceId, links.Filed);
@@ -42,7 +43,7 @@ public sealed class WhatsAppCaseActionsTests
     {
         var links = new FakeLinks(Linked(mime: "application/pdf", fileName: " Quote.pdf "));
         var documents = new FakeAdd();
-        var filing = Filing(links, documents, new FakeStaging([9]));
+        var filing = Filing(links, documents, new FakeStaging(Bytes));
 
         await filing.ExecuteAsync(Request(WhatsAppFileTarget.Document), CancellationToken.None);
         var command = Assert.Single(documents.Commands);
@@ -68,13 +69,13 @@ public sealed class WhatsAppCaseActionsTests
         }
 
         Assert.Equal(WhatsAppCaseLinkError.LinkNotFound, await Refused(null, WhatsAppFileTarget.Image));
-        Assert.Equal(WhatsAppCaseLinkError.NoFileToFile, await Refused(Linked(mime: "image/png", revoked: true), WhatsAppFileTarget.Image, [1]));
-        Assert.Equal(WhatsAppCaseLinkError.NoFileToFile, await Refused(Linked(mime: null, key: null), WhatsAppFileTarget.Document, [1]));
+        Assert.Equal(WhatsAppCaseLinkError.NoFileToFile, await Refused(Linked(mime: "image/png", revoked: true), WhatsAppFileTarget.Image, Bytes));
+        Assert.Equal(WhatsAppCaseLinkError.NoFileToFile, await Refused(Linked(mime: null, key: null), WhatsAppFileTarget.Document, Bytes));
         Assert.Equal(WhatsAppCaseLinkError.NoFileToFile, await Refused(Linked(mime: "image/png"), WhatsAppFileTarget.Image, null));
-        Assert.Equal(WhatsAppCaseLinkError.NotAnImage, await Refused(Linked(mime: "application/pdf"), WhatsAppFileTarget.Image, [1]));
+        Assert.Equal(WhatsAppCaseLinkError.NotAnImage, await Refused(Linked(mime: "application/pdf"), WhatsAppFileTarget.Image, Bytes));
         Assert.Empty(documents.Commands);
 
-        var principal = Filing(new FakeLinks(Linked(mime: "image/png")), documents, new FakeStaging([1]));
+        var principal = Filing(new FakeLinks(Linked(mime: "image/png")), documents, new FakeStaging(Bytes));
         await Assert.ThrowsAsync<StaffAuthorizationException>(() => principal.ExecuteAsync(
             Request(WhatsAppFileTarget.Image) with { Actor = ActionActor.Principal(Guid.NewGuid()) }, CancellationToken.None));
         await Assert.ThrowsAsync<ArgumentException>(() => principal.ExecuteAsync(
