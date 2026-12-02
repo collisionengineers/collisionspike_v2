@@ -33,9 +33,6 @@ public sealed class WhatsAppBridgeSettings(string? bridgeToken, IEnumerable<stri
         var own = configuration.GetSection(OwnNumbersKey);
         return new(
             configuration[BridgeTokenKey],
-            own.GetChildren()
-                .Select(child => child.Value)
-                .Append(own.Value)
-                .SelectMany(value => (value ?? string.Empty).Split(',', ';')));
+            own.GetChildren().Select(child => child.Value).Append(own.Value));
     }
 }

@@ -329,6 +329,9 @@ page and its confirmation are [administration](administration.md)'s.
 
 - A WhatsApp group is named as its Pegasus contact, and people are saved as
   `<Person> (<Pegasus contact name>)`.
-- The WhatsApp number goes on the contact.
+- The WhatsApp number goes on the contact. A chat's phone number that is the
+  contact's telephone number may suggest that the chat belongs to the
+  contact, for an Administrator to confirm or dismiss; it never creates or
+  changes a contact ([WhatsApp](whatsapp.md#chat-links)).
 - A group for a person at a firm says so in its description.
 - There is no standing photo link trial with image senders.

@@ -507,6 +507,10 @@ public sealed class DocumentUploadSweepSchedule(TimeProvider timeProvider)
 public sealed class WhatsAppRetentionPurgeSchedule(TimeProvider timeProvider)
     : HourlyStepSchedule(timeProvider);
 
+/// <summary>When WhatsApp chats were last matched to contacts, as its gate.</summary>
+public sealed class WhatsAppLinkSuggestionSchedule(TimeProvider timeProvider)
+    : HourlyStepSchedule(timeProvider);
+
 /// <summary>
 /// The gate of a sweep step that runs about hourly on the minute timer; each
 /// step has its own singleton.
@@ -553,6 +557,8 @@ public sealed partial class StagedArtifactReconciliationFunction(
     DocumentUploadSweepSchedule documentUploadSweepSchedule,
     PurgeExpiredWhatsAppData purgeExpiredWhatsAppData,
     WhatsAppRetentionPurgeSchedule whatsAppRetentionPurgeSchedule,
+    SuggestWhatsAppContactLinks suggestWhatsAppContactLinks,
+    WhatsAppLinkSuggestionSchedule whatsAppLinkSuggestionSchedule,
     PrepareDocumentThumbnails prepareDocumentThumbnails,
     RecogniseFiledEstimates recogniseFiledEstimates,
     RetryDeferredOriginalReportRecognition retryDeferredOriginalReportRecognition,
@@ -620,7 +626,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
         [TimerTrigger("%IntakeStagedArtifactReconciliationSchedule%", RunOnStartup = false, UseMonitor = false)] TimerInfo timer,
         CancellationToken cancellationToken)
     {
-        // Steps 1 to 3 and 5 to 13 each run under RunStepAsync: a step that throws
+        // Steps 1 to 3 and 5 to 14 each run under RunStepAsync: a step that throws
         // is logged and the steps after it still run, then the tick fails after
         // the last step so the failed request reaches the exception alert.
         var failures = new List<ExceptionDispatchInfo>();
@@ -917,6 +923,22 @@ public sealed partial class StagedArtifactReconciliationFunction(
             }
         }, failures, cancellationToken);
 
+        // Chats are matched to the contacts their numbers and names point at and
+        // offered to staff as Suggested links, up to 500 an hour. Same existing
+        // timer trigger deliberately; this is not a new schedule. An idle run
+        // logs nothing.
+        await RunStepAsync("WhatsApp contact suggestions", async () =>
+        {
+            if (whatsAppLinkSuggestionSchedule.TryStart())
+            {
+                var added = await suggestWhatsAppContactLinks.ExecuteAsync(cancellationToken);
+                if (added > 0)
+                {
+                    LogWhatsAppContactSuggestions(logger, added);
+                }
+            }
+        }, failures, cancellationToken);
+
         // Plain gallery thumbnails of newly filed photographs, made before
         // the first view. Same existing timer trigger deliberately; this is
         // not a new schedule. It runs last, inside its own time budget, and
@@ -1195,6 +1217,11 @@ public sealed partial class StagedArtifactReconciliationFunction(
         Level = LogLevel.Information,
         Message = "Purged {Messages} WhatsApp messages and {Files} staged files past retention.")]
     private static partial void LogWhatsAppRetentionPurge(ILogger logger, int messages, int files);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Suggested {Links} WhatsApp chat links to contacts.")]
+    private static partial void LogWhatsAppContactSuggestions(ILogger logger, int links);
 
     [LoggerMessage(
         Message = "Swept abandoned document uploads: {Deleted} staged objects deleted, {Failures} failures.")]

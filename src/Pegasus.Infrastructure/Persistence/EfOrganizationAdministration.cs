@@ -576,7 +576,8 @@ public sealed class EfOrganizationAdministration(
         DateTimeOffset occurredAtUtc,
         string? reason,
         object? before,
-        object after) =>
+        object after,
+        string? policyVersion = null) =>
         context.ActionHistory.Add(new()
         {
             Id = Guid.NewGuid(),
@@ -594,7 +595,7 @@ public sealed class EfOrganizationAdministration(
             Reason = reason,
             BeforeJson = before is null ? null : SerializeObject(before),
             AfterJson = SerializeObject(after),
-            PolicyVersion = PolicyVersion
+            PolicyVersion = policyVersion ?? PolicyVersion
         });
 
     private static string SerializeObject(object value) =>

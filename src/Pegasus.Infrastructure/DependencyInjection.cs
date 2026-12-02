@@ -502,6 +502,7 @@ public static class DependencyInjection
         // The WhatsApp tables for the reader's endpoints and the hourly purge. Nothing
         // reads them where WhatsApp is not composed.
         services.AddScoped<IWhatsAppStore, EfWhatsAppStore>();
+        services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
         services.AddScoped<RaiseStaffNotification>();
         services.AddScoped<ICaseStaffNotifier, CaseStaffNotifier>();
         services.AddScoped<IMyStaffNotifications, MyStaffNotifications>();

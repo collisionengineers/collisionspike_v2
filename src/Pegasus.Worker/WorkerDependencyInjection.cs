@@ -137,6 +137,12 @@ public static class WorkerDependencyInjection
         services.AddSingleton<StaffNotificationPurgeSchedule>();
         services.AddSingleton<DocumentUploadSweepSchedule>();
         services.AddSingleton<WhatsAppRetentionPurgeSchedule>();
+        services.AddSingleton<WhatsAppLinkSuggestionSchedule>();
+        // Collision Engineers' own numbers are no evidence a chat belongs to a
+        // contact; the Web reads the same key to tell whose message it is.
+        var whatsAppOwnNumbers = configuration.GetSection("WhatsApp:OwnNumbers");
+        services.AddSingleton(new Pegasus.Core.WhatsApp.WhatsAppOwnNumbers(
+            whatsAppOwnNumbers.GetChildren().Select(child => child.Value).Append(whatsAppOwnNumbers.Value)));
         services.AddSingleton<StagedArtifactSweepCursor>();
         services.AddSingleton<Pegasus.Core.Documents.DocumentUploadSweepCursor>();
         services.AddSingleton<Pegasus.Core.Triage.TriagePairingSweepCursor>();
@@ -229,6 +235,7 @@ public static class WorkerDependencyInjection
         services.AddScoped<Pegasus.Core.Documents.RetryDeferredOriginalReportRecognition>();
         services.AddScoped<Pegasus.Core.Documents.SweepAbandonedDocumentUploads>();
         services.AddScoped<Pegasus.Core.WhatsApp.PurgeExpiredWhatsAppData>();
+        services.AddScoped<Pegasus.Core.WhatsApp.SuggestWhatsAppContactLinks>();
         services.AddScoped<ReconcileGroupedImageIntake>();
         services.AddScoped<AssociateThreadSiblings>();
         services.AddScoped<ReplayCaseFilings>();
