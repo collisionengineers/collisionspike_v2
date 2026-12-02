@@ -52,19 +52,19 @@ public sealed class RequestWhatsAppMedia(IWhatsAppMediaRequests store, TimeProvi
 /// for the chat (on or off), or nothing, so the chat follows the standing
 /// setting for linked chats.
 /// </summary>
-public sealed record WhatsAppFileCollectionChange(
+public sealed record WhatsAppChatFileIntakeChange(
     ActionActor Actor,
     Guid ChatId,
     bool? Collect,
     long ExpectedVersion,
     string OperationKey);
 
-public sealed record WhatsAppFileCollectionResult(bool? Collect, long Version, bool Replayed);
+public sealed record WhatsAppChatFileIntakeResult(bool? Collect, long Version, bool Replayed);
 
-public interface IWhatsAppFileCollection
+public interface IWhatsAppChatFileIntake
 {
-    Task<WhatsAppFileCollectionResult> SetAsync(
-        WhatsAppFileCollectionChange change,
+    Task<WhatsAppChatFileIntakeResult> SetAsync(
+        WhatsAppChatFileIntakeChange change,
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken);
 }
@@ -76,12 +76,12 @@ public interface IWhatsAppFileCollection
 /// <see cref="WhatsAppLinkException"/> with <see cref="WhatsAppLinkError.ChatNotFound"/>,
 /// <see cref="WhatsAppLinkError.StaleVersion"/> or <see cref="WhatsAppLinkError.OperationConflict"/>.
 /// </summary>
-public sealed class SetWhatsAppFileCollection(IWhatsAppFileCollection store, TimeProvider timeProvider)
+public sealed class SetWhatsAppChatFileIntake(IWhatsAppChatFileIntake store, TimeProvider timeProvider)
 {
     public const int MaximumOperationKeyLength = 100;
 
-    public Task<WhatsAppFileCollectionResult> ExecuteAsync(
-        WhatsAppFileCollectionChange change,
+    public Task<WhatsAppChatFileIntakeResult> ExecuteAsync(
+        WhatsAppChatFileIntakeChange change,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(change);

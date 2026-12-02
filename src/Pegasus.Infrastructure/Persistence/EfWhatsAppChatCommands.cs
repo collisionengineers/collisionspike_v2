@@ -11,7 +11,7 @@ namespace Pegasus.Infrastructure.Persistence;
 /// received. Each leaves its history entry in the same transaction.
 /// </summary>
 internal sealed class EfWhatsAppChatCommands(IDbContextFactory<PegasusDbContext> contextFactory)
-    : IWhatsAppMediaRequests, IWhatsAppFileCollection
+    : IWhatsAppMediaRequests, IWhatsAppChatFileIntake
 {
     private const string MessageAggregate = "whatsapp_message";
     private const string ChatAggregate = "whatsapp_chat";
@@ -99,16 +99,16 @@ internal sealed class EfWhatsAppChatCommands(IDbContextFactory<PegasusDbContext>
         return WhatsAppMediaRequestOutcome.Requested;
     }
 
-    public Task<WhatsAppFileCollectionResult> SetAsync(
-        WhatsAppFileCollectionChange change,
+    public Task<WhatsAppChatFileIntakeResult> SetAsync(
+        WhatsAppChatFileIntakeChange change,
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken) =>
         StoreConcurrencyRetry.ExecuteAsync(
             token => SetOnceAsync(change, nowUtc, token),
             cancellationToken);
 
-    private async Task<WhatsAppFileCollectionResult> SetOnceAsync(
-        WhatsAppFileCollectionChange change,
+    private async Task<WhatsAppChatFileIntakeResult> SetOnceAsync(
+        WhatsAppChatFileIntakeChange change,
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken)
     {

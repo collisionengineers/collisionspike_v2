@@ -119,7 +119,7 @@ public sealed class WhatsAppReadsTests
     {
         var requests = new RecordingCommands();
         var request = new RequestWhatsAppMedia(requests, new FixedTimeProvider(At));
-        var set = new SetWhatsAppFileCollection(requests, new FixedTimeProvider(At));
+        var set = new SetWhatsAppChatFileIntake(requests, new FixedTimeProvider(At));
         var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
         var administrator = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
         var principal = ActionActor.Principal(Guid.NewGuid());
@@ -220,10 +220,10 @@ public sealed class WhatsAppReadsTests
         public override DateTimeOffset GetUtcNow() => utcNow;
     }
 
-    private sealed class RecordingCommands : IWhatsAppMediaRequests, IWhatsAppFileCollection
+    private sealed class RecordingCommands : IWhatsAppMediaRequests, IWhatsAppChatFileIntake
     {
         public DateTimeOffset? RequestedAt { get; private set; }
-        public WhatsAppFileCollectionChange? Change { get; private set; }
+        public WhatsAppChatFileIntakeChange? Change { get; private set; }
         public DateTimeOffset? ChangedAt { get; private set; }
 
         public Task<WhatsAppMediaRequestOutcome> RequestAsync(
@@ -233,12 +233,12 @@ public sealed class WhatsAppReadsTests
             return Task.FromResult(WhatsAppMediaRequestOutcome.Requested);
         }
 
-        public Task<WhatsAppFileCollectionResult> SetAsync(
-            WhatsAppFileCollectionChange change, DateTimeOffset nowUtc, CancellationToken cancellationToken)
+        public Task<WhatsAppChatFileIntakeResult> SetAsync(
+            WhatsAppChatFileIntakeChange change, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         {
             Change = change;
             ChangedAt = nowUtc;
-            return Task.FromResult(new WhatsAppFileCollectionResult(change.Collect, change.ExpectedVersion + 1, false));
+            return Task.FromResult(new WhatsAppChatFileIntakeResult(change.Collect, change.ExpectedVersion + 1, false));
         }
     }
 
