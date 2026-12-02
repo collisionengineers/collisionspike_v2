@@ -70,14 +70,14 @@
         name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)
             ? name[..^extension.Length]
             : name;
-    // A name, its .pdf included, is at most custody's bound (R895).
+    // A name, its .pdf included, is at most custody's bound.
     var stemLength = CaseReportDeliveryNaming.MaximumFileNameLength - CaseReportDeliveryNaming.Extension.Length;
 
     // A Case file the send attaches, a filed estimate (on) or an offered file
     // (off until ticked): its name opens it in the Case viewer as the Files
     // tab's View does, and Rename gives this send the name typed, the file's
     // own extension kept, posting it by occurrence; Reset goes back to the
-    // filed name (operator, 18 November 2026; R1175, R1176).
+    // filed name.
     void CaseFileRow(Guid occurrenceId, StaffMailAttachment file, string kindLabel, string rowMark, Guid? offeredId)
     {
         var name = file.FileName;
@@ -181,12 +181,12 @@
     </text>;
     @* Items D and E: one row per attachment. The include tick follows P22's
        Attach rules (the report, and a companion the Principal requires,
-       always on; the fee note and the ULA Invoice on (R1151); the rest off;
+       always on; the fee note and the ULA Invoice on; the rest off;
        the other work's report off; a filed estimate on, posting nothing; an
        offered Case file off, posting its occurrence). The name opens the file
        in the Case viewer; Rename gives this send the name typed, .pdf kept,
        and Reset the policy name; a Case file's Rename keeps its own extension
-       and Reset its filed name (R1175, R1176). *@
+       and Reset its filed name. *@
     Func<object?, object> fileRows = @<text>
     @foreach (var artifact in Confirmed(generation))
     {
@@ -241,10 +241,10 @@
         {
             CaseFileRow(estimate.OccurrenceId, estimate.Attachment, ReportLabels.FiledEstimate, "estimate", null);
         }
-        @* R1151: each External estimate and Repair invoice the
+        @* Each External estimate and Repair invoice the
            Principal's Offer ticks list, unticked, after the
            filed estimates; one those already attach is not
-           offered again (R1158). *@
+           offered again. *@
         @foreach (var offered in plan.OfferedFiles)
         {
             CaseFileRow(offered.OccurrenceId, offered.Attachment, OperatorLabels.DocumentRole(offered.Type), "offered", offered.OccurrenceId);
@@ -314,13 +314,13 @@
             }
         }
         @* Unticked on every open: once the Sent item is observed the
-           Worker moves the Case's received e-mails to Deleted Items
-           (operator, 9 November 2026; R902 to R905). *@
+           Worker moves the Case's received e-mails to Deleted Items.
+        *@
         <label class="choice"><input type="checkbox" name="deleteCaseCorrespondence" value="true" data-delete-case-correspondence /><span>@OperatorLabels.StaffMail.DeleteCaseCorrespondence</span></label>
     </text>;
 
-    // The one send-e-mail dialogue (R1330). From is a choice starting on the
-    // default (R655): the mailbox the instruction email arrived in (for a
+    // The one send-e-mail dialogue. From is a choice starting on the
+    // default: the mailbox the instruction email arrived in (for a
     // staff forward held in instructions@, the mailbox that forwarded it),
     // else the Principal's Send from. Every To or Cc box after the first To
     // has its × (item O); Subject is what the send derives, for staff to

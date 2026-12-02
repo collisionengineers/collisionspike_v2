@@ -5,7 +5,7 @@ namespace Pegasus.Infrastructure.Email;
 
 /// <summary>
 /// Brego's sign-in mail read from the Brego account's own Inbox over the
-/// Web's existing Graph reads (26 November 2026, R1294): the address is
+/// Web's existing Graph reads: the address is
 /// resolved as the mailbox administration resolves one, the newest
 /// <see cref="NewestMessages"/> Inbox messages are listed newest first, and
 /// each received at or after the time asked for is read as MIME and matched

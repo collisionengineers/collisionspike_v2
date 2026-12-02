@@ -9,15 +9,15 @@ namespace Pegasus.Infrastructure.Brego;
 
 /// <summary>
 /// The Brego valuation account signed in by an Administrator on the
-/// Integrations page (26 November 2026, R1290, issue #2180; ADR-0084): Brego
+/// Integrations page (issue #2180): Brego
 /// e-mails a sign-in link, the pasted link is redeemed, or the saved password
 /// signs in; when Brego asks to approve Pegasus's device it e-mails a
 /// six-digit code, and the sign-in waits, protected in the login's row, until
 /// the code is entered or the access token it holds expires. A finished
 /// sign-in mints the one-year <c>brego-session</c> and is stored with the
 /// account under its next generation, which the valuation provider then
-/// renews from. Where this host can read the account's own mailbox
-/// (R1294), Refresh login does all of it from Brego's e-mail
+/// renews from. Where this host can read the account's own mailbox,
+/// Refresh login does all of it from Brego's e-mail
 /// (<see cref="BregoMailSignIn"/>), and every sign-in reads the code from the
 /// mailbox before it falls back to waiting for it. No token, password, link or
 /// code reaches an exception message, a log line or a history row.
@@ -187,7 +187,7 @@ internal sealed partial class BregoAccountLink(
     /// <summary>
     /// Finishes the sign-in on an approved device. On one Brego wants a code
     /// for, the code is read from the account's mailbox where this host can
-    /// read it (R1294); otherwise, or when it does not arrive or is refused,
+    /// read it; otherwise, or when it does not arrive or is refused,
     /// the sign-in waits for the code until its access token expires.
     /// </summary>
     private async Task<BregoLinkStep> ApproveOrWaitAsync(

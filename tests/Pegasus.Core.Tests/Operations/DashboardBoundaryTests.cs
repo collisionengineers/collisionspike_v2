@@ -76,7 +76,7 @@ public sealed class DashboardBoundaryTests
     }
 
     /// <summary>
-    /// FRD-12 § Work Centre: a needs-attention item is exactly one of the
+    /// docs/product/work-centre.md § Work Centre: a needs-attention item is exactly one of the
     /// five kinds, each read from the query that already backs its Cases tab
     /// or Operations table — never a fixture row.
     /// </summary>
@@ -142,7 +142,7 @@ public sealed class DashboardBoundaryTests
     }
 
     /// <summary>
-    /// FRD-19 (INT-32): early vehicle images paired with their Case put the
+    /// Early vehicle images paired with their Case put the
     /// Case in Needs attention, due at the pairing, so staff see it is ready.
     /// </summary>
     [Fact]
@@ -174,7 +174,7 @@ public sealed class DashboardBoundaryTests
     }
 
     /// <summary>
-    /// FRD-15 (operator, 6 October 2026): one Open tasks row per Case with an
+    /// One Open tasks row per Case with an
     /// open task, named by its oldest open task with how many more; no due
     /// instant, so always Normal; owned by that task's assignee, else its
     /// creator when staff; opening the Case at Tasks.
@@ -864,7 +864,7 @@ public sealed class DashboardBoundaryTests
     }
 
     /// <summary>
-    /// Dismiss (FRD-15) hides every row of the record that began at or before
+    /// Dismiss hides every row of the record that began at or before
     /// it, from the rows, the chips and the counts alike.
     /// </summary>
     [Fact]

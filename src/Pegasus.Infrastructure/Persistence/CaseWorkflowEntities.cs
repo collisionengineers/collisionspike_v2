@@ -13,7 +13,7 @@ internal sealed class CaseWorkflowEntity : IApplicationManagedConcurrencyToken
     public DateTimeOffset? StateEnteredAtUtc { get; set; }
     public Guid? AssignedEngineerId { get; set; }
     // When the Engineer marked the garage authorised on a Garage authorisation
-    // and invoice Audit (R1142); null until then and after Undo. Who did it is
+    // and invoice Audit; null until then and after Undo. Who did it is
     // the workflow event's actor.
     public DateTimeOffset? GarageAuthorisedAtUtc { get; set; }
     public Guid? SignOffEngineerId { get; set; }
@@ -44,7 +44,7 @@ internal sealed class CaseWorkflowEntity : IApplicationManagedConcurrencyToken
     public string? EditLeaseHolderKind { get; set; }
     public string? EditLeaseOperationKey { get; set; }
     public DateTimeOffset? EditLeaseExpiresAtUtc { get; set; }
-    // The one request to edit against the lease (FRD-14 §Take over): who asked, which holder they
+    // The one request to edit against the lease: who asked, which holder they
     // asked, and the answer; null answer while unanswered. Cleared by Done and by a claim that
     // changes the holder, never by the holder's own save, which ends and re-claims the lease.
     public Guid? EditRequestId { get; set; }
@@ -58,9 +58,9 @@ internal sealed class CaseWorkflowEntity : IApplicationManagedConcurrencyToken
 }
 
 /// <summary>
-/// One query on a Case (FRD-13 "Report sent and queries"): a tagged post-report
-/// e-mail (its receipt) or a staff-logged query (channel and details). Open
-/// while ClosedAtUtc is null. Only <see cref="CaseQueryLedger"/> writes rows.
+/// One query on a Case: a tagged post-report e-mail (its receipt) or a
+/// staff-logged query (channel and details). Open while ClosedAtUtc is null.
+/// Only <see cref="CaseQueryLedger"/> writes rows.
 /// </summary>
 internal sealed class CaseQueryEntity
 {

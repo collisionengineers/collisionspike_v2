@@ -9,8 +9,8 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.Infrastructure.Custody;
 
 /// <summary>
-/// Copies a linked Triage Case's files onto its instruction Case
-/// (<see cref="TriageCaseFilesPolicy"/>, FRD-03). Box has no copy, so each
+/// Copies a linked Triage Case's files onto its instruction Case.
+/// (<see cref="TriageCaseFilesPolicy"/>). Box has no copy, so each
 /// file is read from the Triage Case's custody, verified against its hash,
 /// and filed on the Case as a document of its own under the Case's next
 /// number, with the crop, rotation, tags and report choice the photograph

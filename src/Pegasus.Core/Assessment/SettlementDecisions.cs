@@ -5,7 +5,7 @@ namespace Pegasus.Core.Assessment;
 /// <summary>
 /// One wording an Engineer may insert into an unroadworthy reason (v28 P15).
 /// The bank is one list offered on every Case, kept from Administration and
-/// added to from a Case (operator, 11 November 2026; R952 to R954). The
+/// added to from a Case. The
 /// wordings print on the assessment report, so they are report wording rather
 /// than screen copy.
 /// </summary>
@@ -121,7 +121,7 @@ public sealed class SaveUnroadworthyReason(IUnroadworthyReasonBankStore store) :
 }
 
 /// <summary>
-/// An Administrator rewords a bank wording (operator, 11 November 2026; R953).
+/// An Administrator rewords a bank wording.
 /// A reason already recorded on a Case is its own text and does not change.
 /// </summary>
 public sealed class RewordUnroadworthyReason(IUnroadworthyReasonBankStore store)
@@ -150,7 +150,7 @@ public sealed class RewordUnroadworthyReason(IUnroadworthyReasonBankStore store)
 }
 
 /// <summary>
-/// An Administrator removes a bank wording (operator, 11 November 2026; R953).
+/// An Administrator removes a bank wording.
 /// Nothing names a wording but the bank, so the row goes.
 /// </summary>
 public sealed class RemoveUnroadworthyReason(IUnroadworthyReasonBankStore store)

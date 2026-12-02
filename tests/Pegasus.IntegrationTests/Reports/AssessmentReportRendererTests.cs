@@ -15,7 +15,7 @@ using static Pegasus.IntegrationTests.Reports.PrintedPages;
 namespace Pegasus.IntegrationTests.Reports;
 
 /// <summary>
-/// The integrated renderer (ADR-0050) against the ready fixture: the three
+/// The integrated renderer against the ready fixture: the three
 /// artifact shapes render to real pages whose text carries the accepted
 /// wording, the images stand in their slots, the provenance the port
 /// promises holds, and an input the snapshot or the renderer cannot print
@@ -306,7 +306,7 @@ public sealed partial class AssessmentReportRendererTests
 
     /// <summary>
     /// A Full page image prints alone on the image pack's first page, the
-    /// Overview as any other (R660).
+    /// Overview as any other.
     /// </summary>
     [Theory]
     [InlineData(CaseAssetReportRole.Supporting)]
@@ -382,8 +382,7 @@ public sealed partial class AssessmentReportRendererTests
     /// <summary>
     /// A Principal's own fee note VAT number, at its longest, replaces the
     /// standard one on every fee note page, in the company block and in the
-    /// footer, and on no report page; the fee note is no longer for it
-    /// (operator, 12 November 2026; R1006, R1007).
+    /// footer, and on no report page; the fee note is no longer for it.
     /// </summary>
     [Fact]
     public async Task AFeeNotePrintsItsPrincipalsVatNumberAndNeverTheStandardOne()
@@ -420,8 +419,7 @@ public sealed partial class AssessmentReportRendererTests
     /// <summary>
     /// "FAO The Court" is the first line of the report's Report For band
     /// while the switch is on; the image pack's addressee band and the fee
-    /// note's Bill To print the addressee alone (operator, 2 November 2026;
-    /// R610).
+    /// note's Bill To print the addressee alone.
     /// </summary>
     [Fact]
     public async Task FaoTheCourtPrintsOnTheReportOnly()
@@ -458,7 +456,7 @@ public sealed partial class AssessmentReportRendererTests
     /// <summary>
     /// With Include statement of truth off the last page prints no heading:
     /// the parts-price caveat and the fee-note paragraph stand at its top,
-    /// then the sign-off (operator, 2 November 2026; R609).
+    /// then the sign-off.
     /// </summary>
     [Fact]
     public async Task WithoutTheStatementTheLastPageHasNoHeadingAndKeepsTheSignOff()
@@ -659,7 +657,7 @@ public sealed partial class AssessmentReportRendererTests
     /// <summary>
     /// Page 1 carries the Overview beside the damage diagram (operator,
     /// 7 October 2026), and the image pages print it again first, then the
-    /// Close-up (R660). Full page applies to its image-page copy, never to
+    /// Close-up. Full page applies to its image-page copy, never to
     /// page 1's slot.
     /// </summary>
     [Fact]
@@ -714,7 +712,7 @@ public sealed partial class AssessmentReportRendererTests
 
     /// <summary>
     /// A report whose one image is its Overview prints that image twice: in
-    /// page 1's slot and on the image page (R660).
+    /// page 1's slot and on the image page.
     /// </summary>
     [Fact]
     public async Task ALoneOverviewPrintsOnPageOneAndOnTheImagePage()
@@ -750,7 +748,7 @@ public sealed partial class AssessmentReportRendererTests
 
     /// <summary>
     /// The Principal's fee note VAT number is projected into the snapshot, so
-    /// a generation freezes it; none, or the standard number, is none (R1006).
+    /// a generation freezes it; none, or the standard number, is none.
     /// </summary>
     [Fact]
     public void TheProjectionCarriesThePrincipalsFeeNoteVatNumber()

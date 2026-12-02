@@ -16,7 +16,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The public capture surface's refusals through the composed Web host, with
-/// no database (FRD-28 "Public surface", ADR-0090): the one unavailable card
+/// no database (docs/product/photo-capture.md "Public surface"): the one unavailable card
 /// and its headers, one answer for every dead link, a dead link's upload
 /// refused before its size is weighed, the per-IP page limit, and the whole
 /// surface absent when the feature is off. The captures and standing links a
@@ -37,7 +37,7 @@ public sealed class PhotoCaptureSecurityTests
 
     /// <summary>
     /// A random token names no capture: the page answers 404 with the card
-    /// FRD-28 words, carries the five headers FRD-28 lists and sets no cookie.
+    /// docs/product/photo-capture.md words, carries the five headers docs/product/photo-capture.md lists and sets no cookie.
     /// </summary>
     [Fact]
     public async Task AnUnknownLinkGetsTheOneUnavailableCardWithTheCaptureHeadersAndNoCookie()
@@ -67,7 +67,7 @@ public sealed class PhotoCaptureSecurityTests
 
     /// <summary>
     /// Unknown, expired, revoked, paused and a Case archived are never told
-    /// apart (R789, R793): a cancelled capture, a revoked token on a live
+    /// apart: a cancelled capture, a revoked token on a live
     /// capture, an expired capture, a live capture whose Case is archived and
     /// a paused standing link each answer the unknown token's bytes.
     /// </summary>
@@ -129,7 +129,7 @@ public sealed class PhotoCaptureSecurityTests
     }
 
     /// <summary>
-    /// Page requests are limited to 30 a minute per IP (FRD-28 limits): the
+    /// Page requests are limited to 30 a minute per IP (docs/product/photo-capture.md limits): the
     /// 31st in the minute is refused with 429 and recorded as a capture rate
     /// limit. Its own host, so no other test spends this limiter's window.
     /// </summary>
@@ -200,7 +200,7 @@ public sealed class PhotoCaptureSecurityTests
 
     /// <summary>
     /// A standing link whose contact is deactivated starts no captures and
-    /// answers like an unknown one (R796): its page is an unknown slug's
+    /// answers like an unknown one: its page is an unknown slug's
     /// bytes, and its start call is the API's 404.
     /// </summary>
     [Fact]
@@ -231,7 +231,7 @@ public sealed class PhotoCaptureSecurityTests
 
     /// <summary>
     /// A retired standing link is ended for good and answers like an unknown
-    /// one (R796): its page is an unknown slug's bytes.
+    /// one: its page is an unknown slug's bytes.
     /// </summary>
     [Fact]
     public async Task ARetiredContactsSlugAnswersLikeAnUnknownOne()

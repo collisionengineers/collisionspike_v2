@@ -69,12 +69,12 @@ public static class StaffMailCorrelationHeaders
 /// send also carries on an Inspection + Audit Case (operator, 12 October
 /// 2026); it is left out of the payload hash while absent, for the same
 /// reason. <paramref name="AiJobId"/> is the Draft ready Query response job
-/// whose draft the reply was composed on (FRD-27): a send that the provider
+/// whose draft the reply was composed on: a send that the provider
 /// accepts completes that job, as **Use repair spec** completes an Estimate
 /// job. It is left out of the payload hash while absent, for the same reason.
 /// <paramref name="TidiesCaseCorrespondence"/> is the **Delete case
 /// correspondence** tick of Send report, a query reply and the Triage
-/// outcome reply (operator, 9 November 2026; R902 to R905, ADR-0071): once
+/// outcome reply: once
 /// the Sent item is observed, the Worker moves the Case's received e-mails to
 /// Deleted Items. It is left out of the payload hash while false, for the
 /// same reason.
@@ -97,7 +97,7 @@ public sealed record StaffMailSendCommand(
 {
     /// <summary>
     /// Whether a send of this purpose and compose mode may carry the Delete
-    /// case correspondence tick (R904): a report send, a reply or reply-all to
+    /// case correspondence tick: a report send, a reply or reply-all to
     /// Case correspondence, and the Triage outcome reply. A chaser, a forward
     /// and a photo link never do.
     /// </summary>
@@ -144,14 +144,14 @@ public sealed record StaffMailOperation(
 {
     /// <summary>
     /// Why the AI draft job a reply was composed on was left as it was once
-    /// the mail had gone (FRD-27; operator, 16 October 2026). Set only on the
+    /// the mail had gone. Set only on the
     /// operation a send returns, never stored; null when the send completed
     /// the job or named none.
     /// </summary>
     public AiJobConfirmRefusal? AiJobRefusal { get; init; }
 
     /// <summary>
-    /// The file names a Case report send's e-mail carries, in order (R703).
+    /// The file names a Case report send's e-mail carries, in order.
     /// Set only on the operation a report send returns, never stored; null
     /// for every other send.
     /// </summary>

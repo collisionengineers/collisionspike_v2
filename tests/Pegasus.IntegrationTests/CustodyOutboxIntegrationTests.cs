@@ -1719,8 +1719,7 @@ public sealed class CustodyOutboxIntegrationTests
     /// photo sheet as Instructions beside the real one. A new Case's mailed
     /// attachment takes the type what it prints gives it, read from the text
     /// intake kept for it: the costing is an External estimate, the photo
-    /// sheet Other, and the letter stays the Instruction (operator,
-    /// 27 November 2026; R1336, R1337). Only a mailbox receipt keeps that
+    /// sheet Other, and the letter stays the Instruction. Only a mailbox receipt keeps that
     /// text, so the test writes the rows a mailbox receipt carries.
     /// </summary>
     [Fact]
@@ -2346,7 +2345,7 @@ public sealed class CustodyOutboxIntegrationTests
         var instruction = IntakeTestEvidence.CreateDefinitiveQdosInstructionDocument(
             claimantName: $"End To End {fixtureId}", claimNumber: $"E2E-{fixtureId}",
             // With its registration and its mileage: without either the Case
-            // would stay Not ready (R759, R1081).
+            // would stay Not ready.
             registration: "AB12CDE",
             notificationTitle: "AUDIT REPORT NOTIFICATION",
             additionalLines: ["Vehicle Mileage: 41200"]);

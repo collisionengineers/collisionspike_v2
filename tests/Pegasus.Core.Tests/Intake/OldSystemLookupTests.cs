@@ -4,7 +4,7 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
-/// The two read-only old-system lookups (operator, 30 October 2026, R561):
+/// The two read-only old-system lookups:
 /// casework authorisation, the term and cap bounds of the Deleted Items
 /// search they replace, and an Unavailable source reported as such.
 /// </summary>
@@ -86,7 +86,7 @@ public sealed class OldSystemLookupTests
         Assert.Empty(mailboxes.Items);
     }
 
-    // R592: the old-system folders are named by the firm's own Case reference,
+    // The old-system folders are named by the firm's own Case reference,
     // so a reference-shaped term keeps only the folders that name it as a
     // whole token; Box's full-text hits for anything else pass through.
     [Theory]

@@ -88,7 +88,7 @@ internal sealed class RetainedMailboxMessageEntity
 
     /// <summary>
     /// Whether the original has an HTML part, so it can be shown as it was
-    /// sent (R1277, R1279); null for a row kept before this was recorded.
+    /// sent; null for a row kept before this was recorded.
     /// </summary>
     public bool? HasHtmlBody { get; set; }
     public DateTimeOffset ReceivedAtUtc { get; set; }

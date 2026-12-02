@@ -337,7 +337,7 @@ public sealed class EfIntakeWorkStore(
         item.CompletedAtUtc = null;
         item.FailureCode = null;
         // A photo link's item learns its receipt here, under the work item's
-        // lock, so its capture can settle without a second sweep (FRD-28).
+        // lock, so its capture can settle without a second sweep.
         await EfPhotoCaptureItemProcessing.RecordIfPhotoCaptureAsync(
             context, stagedReceiptId, processedReceiptId, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);

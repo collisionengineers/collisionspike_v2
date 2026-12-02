@@ -7,19 +7,19 @@
     A migration that only adds is additive and runs on the normal release
     route; one that drops, renames, narrows or rewrites is non-additive and
     runs only on the contained destructive route (docs/engineering.md
-    "Migrations", R605). CI classifies each changed migration source from the
+    "Migrations"). CI classifies each changed migration source from the
     operations its Up method runs (Get-PegasusMigrationClass):
 
     - an additive one passes;
     - a non-additive one (a Drop, Rename or AlterColumn) passes only when the
       pull request body's "## Migration" section declares it non-additive and
-      names the destructive route, whatever else the section says (R761);
+      names the destructive route, whatever else the section says;
     - raw SQL cannot be classified by keyword, so a migration whose Up runs it
       passes only when that section declares its class: additive, or
-      non-additive with the destructive route (R761).
+      non-additive with the destructive route.
 
     The body declares the class and the route only; the window stays in the
-    release approval (R760, ADR-0046). HTML comments in the section are not a
+    release approval. HTML comments in the section are not a
     declaration, so the template's prompt declares nothing.
 
     .PARAMETER MigrationPaths
@@ -92,7 +92,7 @@ try {
                     $passed.Add("$migration non-additive ($operations), declared for the destructive route")
                 }
                 else {
-                    $failures.Add("$relativePath is non-additive: its Up runs $operations. The pull request body's ""## Migration"" section must declare it non-additive and name the destructive route, and $missing (R605, R761).")
+                    $failures.Add("$relativePath is non-additive: its Up runs $operations. The pull request body's ""## Migration"" section must declare it non-additive and name the destructive route, and $missing.")
                 }
             }
             'Undetermined' {
@@ -101,14 +101,14 @@ try {
                         $passed.Add("$migration declared non-additive ($operations) for the destructive route")
                     }
                     else {
-                        $failures.Add("$relativePath is declared non-additive but its ""## Migration"" section does not name the destructive route (R605, R761).")
+                        $failures.Add("$relativePath is declared non-additive but its ""## Migration"" section does not name the destructive route.")
                     }
                 }
                 elseif ($declaresAdditive) {
                     $passed.Add("$migration declared additive ($operations)")
                 }
                 else {
-                    $failures.Add("$relativePath runs $operations, which cannot be classified by keyword. The pull request body's ""## Migration"" section must declare its class, additive or non-additive with the destructive route, and $missing (R760, R761).")
+                    $failures.Add("$relativePath runs $operations, which cannot be classified by keyword. The pull request body's ""## Migration"" section must declare its class, additive or non-additive with the destructive route, and $missing.")
                 }
             }
         }

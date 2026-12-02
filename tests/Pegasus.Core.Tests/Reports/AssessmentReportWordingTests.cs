@@ -42,7 +42,7 @@ public sealed class AssessmentReportWordingTests
     }
 
     /// <summary>
-    /// R1006: a Principal's own fee note VAT number replaces the standard one
+    /// A Principal's own fee note VAT number replaces the standard one
     /// in the fee note's company block and footer, and nowhere on the report.
     /// </summary>
     [Fact]
@@ -211,8 +211,8 @@ public sealed class AssessmentReportWordingTests
                 AssessmentMethod = "physical",
                 LocationAddress = "1 Test Street, London",
             }));
-        // Every report since R1078 is image based and prints what Inspect at
-        // holds, a place included (R1116).
+        // Every report is image based and prints what Inspect at
+        // holds, a place included.
         Assert.Equal(
             "In accordance with your instructions received on 14/07/2026 requesting us to provide an independent accident damage report, we assessed the damage on 15/07/2026. Vehicle located at: 1 Test Street, London. Our findings are as detailed below.",
             AssessmentReportWording.Introduction(snapshot with { LocationAddress = "1 Test Street, London" }));
@@ -540,8 +540,7 @@ public sealed class AssessmentReportWordingTests
 
     /// <summary>
     /// "FAO The Court" opens the report's Report For block while the switch
-    /// is on, and the addressee prints alone when it is off (operator,
-    /// 2 November 2026; R610).
+    /// is on, and the addressee prints alone when it is off.
     /// </summary>
     [Fact]
     public void FaoTheCourtOpensTheReportForBlockOnlyWhenOn()
@@ -561,7 +560,7 @@ public sealed class AssessmentReportWordingTests
 
     /// <summary>
     /// The last page's heading is the statement's while the statement of
-    /// truth is included, and there is none when it is off (R609).
+    /// truth is included, and there is none when it is off.
     /// </summary>
     [Fact]
     public void TheStatementHeadingFollowsTheSwitch()
@@ -717,8 +716,7 @@ public sealed class AssessmentReportWordingTests
     /// <summary>
     /// A one-off Case for a private customer is addressed to the claimant at
     /// the Case's claimant address, not to the standing Private customer
-    /// record; every other Case to its Principal (operator, 31 October 2026;
-    /// R576).
+    /// record; every other Case to its Principal.
     /// </summary>
     [Fact]
     public void AOneOffIsAddressedToTheClaimantAndEveryOtherCaseToItsPrincipal()

@@ -216,7 +216,7 @@ public sealed class ImageIntakeCasePairingTests
 
     /// <summary>
     /// A photo link's record carries its sender's typed accident date, which
-    /// excludes and never matches (FRD-22; operator, 9 November 2026, R791):
+    /// excludes and never matches:
     /// a later instruction whose date contradicts it never pairs, and a date
     /// missing on either side excludes nothing.
     /// </summary>
@@ -676,7 +676,7 @@ public sealed class ImageIntakeCasePairingTests
     public async Task AMergedCaptureIntakeFillsTheCaseFromItsDocument()
     {
         // A capture PDF registered the Image intake; once it merges into the
-        // Case, the PDF's vehicle identity fills that Case (FRD-02 EXT-17).
+        // Case, the PDF's vehicle identity fills that Case.
         var receiptId = Guid.NewGuid();
         var detail = new ImageIntakeDetail(
             new ImageIntakeRecord(

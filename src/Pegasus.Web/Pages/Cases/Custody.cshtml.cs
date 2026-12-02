@@ -93,7 +93,7 @@ public sealed class CustodyModel(
             keepEditing: true);
 
     /// <summary>
-    /// Change type on a Documents row (operator, 21 October 2026; R204, R562):
+    /// Change type on a Documents row:
     /// posted at once from the row's dialog with the type and a reason, under
     /// the session's lease; Core refuses Original source, Audit report's own
     /// route, Image on a non-image file and the type the row already has.
@@ -275,7 +275,7 @@ public sealed class CustodyModel(
 
     /// <summary>
     /// Files a still JPEG or PNG frame captured from a Case video onto the
-    /// Case's Images set without requiring or breaking an edit lease (R964).
+    /// Case's Images set without requiring or breaking an edit lease.
     /// </summary>
     public async Task<IActionResult> OnPostSnapshotVideoAsync(
         Guid id,

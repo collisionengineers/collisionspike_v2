@@ -36,7 +36,7 @@ namespace Pegasus.Infrastructure.Assessment;
 /// may differ by a penny and either is accepted.
 /// The Body section's summary rate is returned as
 /// <see cref="ParsedEstimate.LabourRate"/>, null when no Body section prints;
-/// it only picks the labour-rate card a new spec starts on (R1328).
+/// it only picks the labour-rate card a new spec starts on.
 /// </summary>
 internal static class GlassEstimatePdfParser
 {

@@ -34,7 +34,7 @@ public sealed record BoxCustodyOptions(
     /// <summary>
     /// The old system's case folders, outside the custody root, which Pegasus
     /// reads in one way only: a folder-name search for the Pre-Pegasus case
-    /// lookup (operator, 30 October 2026, R561). Nothing below it is written.
+    /// lookup. Nothing below it is written.
     /// </summary>
     public const string ProductionOldSystemRootFolderId = "3220448509";
 
@@ -442,8 +442,8 @@ internal sealed partial class BoxContentClient(
     /// What an upload of a series file's next version came to: the version
     /// (<paramref name="Upload"/>), or none, either because the file is no
     /// longer live in the folder (<see cref="BoxNextVersion.NotLive"/>) or
-    /// because Box took another version of it during the upload twice over
-    /// (<see cref="BoxNextVersion.Contended"/>; R764).
+    /// because Box took another version of it during the upload twice over.
+    /// (<see cref="BoxNextVersion.Contended"/>).
     /// </summary>
     internal sealed record BoxNextVersion(BoxUpload? Upload, bool IsContended)
     {
@@ -638,15 +638,15 @@ internal sealed partial class BoxContentClient(
 
     /// <summary>
     /// Box's search for the term as an exact phrase over everything below
-    /// <paramref name="ancestorFolderId"/>, each hit answered as the job folder
-    /// it is filed in, the folder <paramref name="jobFolderDepth"/> levels
-    /// below the ancestor (R561, R1413): the saved
-    /// instruction or the report in a job's folder finds the job's folder by
-    /// the Principal's reference, which the folder's own name never carries.
-    /// The ancestor is sent as the search's own fence and checked again on
-    /// each hit's path, so a hit from anywhere else is dropped. This is the one
-    /// read that does not walk to the custody root: it names a different root,
-    /// and returns names only.
+    /// <paramref name="ancestorFolderId"/>, each hit answered as the job
+    /// folder it is filed in, the folder <paramref name="jobFolderDepth"/>
+    /// levels below the ancestor: the saved instruction or the report in a
+    /// job's folder finds the job's folder by the Principal's reference,
+    /// which the folder's own name never carries. The ancestor is sent as
+    /// the search's own fence and checked again on each hit's path, so a hit
+    /// from anywhere else is dropped. This is the one read that does not
+    /// walk to the custody root: it names a different root, and returns
+    /// names only.
     /// </summary>
     public async Task<(IReadOnlyList<BoxFolderHit> Hits, bool IsTruncated)> SearchFoldersUnderAsync(
         string ancestorFolderId,
@@ -945,14 +945,13 @@ internal sealed partial class BoxContentClient(
     }
 
     /// <summary>
-    /// Uploads verified content as the next version of
-    /// <paramref name="fileId"/>, a file directly in the proved
-    /// <paramref name="folder"/>, keeping the file's name (operator,
-    /// 4 November 2026) unless the document's own <paramref name="fileName"/>
-    /// differs from the one the file carries after its document number: then
-    /// the version renames the file <paramref name="flatName"/>, so Box, Case
-    /// documents and the e-mail name a renamed report alike (operator,
-    /// 6 November 2026; R755). The caller's guarantees are those of
+    /// Uploads verified content as the next version of <paramref
+    /// name="fileId"/>, a file directly in the proved <paramref
+    /// name="folder"/>, keeping the file's name (operator, 4 November 2026)
+    /// unless the document's own <paramref name="fileName"/> differs from the
+    /// one the file carries after its document number: then the version renames
+    /// the file <paramref name="flatName"/>, so Box, Case documents and the
+    /// e-mail name a renamed report alike. The caller's guarantees are those of
     /// <see cref="UploadVerifiedAsync"/>.
     /// </summary>
     /// <remarks>
@@ -966,7 +965,7 @@ internal sealed partial class BoxContentClient(
     /// (<see cref="BoxNextVersion.NotLive"/>), when the caller files the
     /// content as a file of its own; and no version because a second 412 came
     /// back (<see cref="BoxNextVersion.Contended"/>), when nothing was filed
-    /// and the document stays pending for reconciliation (R764).
+    /// and the document stays pending for reconciliation.
     /// </remarks>
     internal async Task<BoxNextVersion> UploadNextVersionVerifiedAsync(
         ProvedFolder folder,
@@ -1343,8 +1342,8 @@ internal sealed partial class BoxContentClient(
     }
 
     /// <summary>
-    /// How many parts of one upload are in flight at once (operator R401,
-    /// 22 October 2026). Memory is that many parts at most.
+    /// How many parts of one upload are in flight at once. Memory is that many
+    /// parts at most.
     /// </summary>
     internal const int ConcurrentUploadParts = 2;
 
@@ -2764,7 +2763,7 @@ internal sealed partial class BoxCaseCustody(
     /// <remarks>
     /// An upload Box answers 429 or 5xx is sent again within this filing, as
     /// holding custody's is (<see cref="BoxDocumentContentStore.RetryTransientAsync"/>),
-    /// and fails the filing only when the last attempt fails too (R1341). One
+    /// and fails the filing only when the last attempt fails too. One
     /// stalled request Box ends with a 504 therefore no longer leaves the Case
     /// Not ready. When Box kept the file but lost its answer, the resend is the
     /// 409 above, so the file is never filed twice. The lease is checked again
@@ -2902,7 +2901,7 @@ internal sealed partial class BoxCaseCustody(
         leaseGuard?.RequireCurrentAsync(cancellationToken) ?? Task.CompletedTask;
 
     /// <summary>
-    /// One failed Case upload attempt, sent again or not (R1341), with what
+    /// One failed Case upload attempt, sent again or not, with what
     /// Box support needs to trace it. The Case reference names the principal.
     /// </summary>
     [LoggerMessage(

@@ -8,7 +8,7 @@ namespace Pegasus.Web.Presentation;
 /// <summary>
 /// The report's wording blocks as the Case save reads them (v28 P30), for
 /// both callers of the Report section's wording: the Case page's Save and the
-/// Automation actor's wording tools (ADR-0064). The blocks compose from the
+/// Automation actor's wording tools. The blocks compose from the
 /// work's report snapshot as it would generate today; a heading, wording or
 /// order a caller submits that reads the same as the composed one is no
 /// change, so the block keeps tracking its fields. The composed sentence is
@@ -19,7 +19,7 @@ public static class ReportWordingEdits
 {
     /// <summary>
     /// What a wording save is refused with while the report cannot be
-    /// projected (operator, 10 November 2026; R892, R893). The Automation
+    /// projected. The Automation
     /// wording tools show this.
     /// </summary>
     public const string Unavailable =
@@ -27,7 +27,7 @@ public static class ReportWordingEdits
 
     /// <summary>
     /// The same refusal on the Case page, where the typed wording stays on
-    /// screen (R572, R892). The page's script knows the refusal by this
+    /// screen. The page's script knows the refusal by this
     /// sentence, which the wording panel carries.
     /// </summary>
     public const string UnavailableOnPage = Unavailable + " Your wording is still on the page.";

@@ -16,8 +16,7 @@ using static Pegasus.IntegrationTests.CaseWebTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Integrations administration page (operator, 26 November 2026; R1289,
-/// R1296): one table of the five integrations with their automatic switches
+/// The Integrations administration page: one table of the five integrations with their automatic switches
 /// and one Save, and a Settings dialog per login showing the account and when
 /// it was replaced and never a typed value.
 /// </summary>
@@ -99,11 +98,11 @@ public sealed partial class IntegrationsAdministrationWebTests
 
     /// <summary>
     /// One table of the five integrations, in every deployment, on a host that
-    /// composes none of them (R1296): each row its account, when it was
+    /// composes none of them: each row its account, when it was
     /// updated, its automatic switch, labelled for a screen reader, and a
     /// Settings button for its dialog; every dialog is hidden on a plain GET.
     /// On a fresh database the Glass's switch is on and the four added on 26
-    /// November 2026 are off (R1287). The page is listed after Unroadworthy
+    /// November 2026 are off. The page is listed after Unroadworthy
     /// reasons in the rail and the hub.
     /// </summary>
     [Fact]
@@ -207,8 +206,8 @@ public sealed partial class IntegrationsAdministrationWebTests
     }
 
     /// <summary>
-    /// R546 (29 October 2026): the automatic Glass's valuation at Case creation
-    /// is an Administrator switch, on until it is turned off; since R1289 it is
+    /// The automatic Glass's valuation at Case creation
+    /// is an Administrator switch, on until it is turned off; it is
     /// on Integrations, and the table's one Save turns it off.
     /// </summary>
     [Fact]
@@ -316,7 +315,7 @@ public sealed partial class IntegrationsAdministrationWebTests
             }
         }
 
-        // Brego's password alone is optional (R1290): no required mark, no required attribute.
+        // Brego's password alone is optional: no required mark, no required attribute.
         Assert.DoesNotContain("required", PasswordInput(Panel(html, IntegrationLogin.Brego)), StringComparison.Ordinal);
         Assert.Contains("required", PasswordInput(Panel(html, IntegrationLogin.GlassValuation)), StringComparison.Ordinal);
     }
@@ -510,7 +509,7 @@ public sealed partial class IntegrationsAdministrationWebTests
 
     /// <summary>
     /// The Brego sign-in steps are offered only where the host composes them
-    /// and the account's e-mail is saved (R1290): an action that cannot work is
+    /// and the account's e-mail is saved: an action that cannot work is
     /// absent.
     /// </summary>
     [Fact]
@@ -739,7 +738,7 @@ public sealed partial class IntegrationsAdministrationWebTests
     /// <summary>In the password sign-in, Brego offering no sign-in reads as the password refused.</summary>
     /// <summary>
     /// Refresh login is offered only where the account's e-mail is saved and
-    /// the host reads Brego's sign-in e-mail (R1294), above the fallback steps.
+    /// the host reads Brego's sign-in e-mail, above the fallback steps.
     /// </summary>
     [Fact]
     public async Task RefreshLoginIsOfferedOnlyWithTheAccountAndTheMailbox()
@@ -815,7 +814,7 @@ public sealed partial class IntegrationsAdministrationWebTests
 
     /// <summary>
     /// Saving Brego's e-mail without a password signs in from Brego's e-mail
-    /// where the host reads the mailbox (R1294), and not where it does not; a
+    /// where the host reads the mailbox, and not where it does not; a
     /// save with a password signs in with the password instead.
     /// </summary>
     [Theory]
@@ -889,7 +888,7 @@ public sealed partial class IntegrationsAdministrationWebTests
 
     /// <summary>
     /// A Brego save that leaves a sign-in waiting for its code opens Brego's
-    /// dialog on the code prompt (R1296); a save that links does not.
+    /// dialog on the code prompt; a save that links does not.
     /// </summary>
     [Theory]
     [InlineData("code", BregoLinkStep.CodeSent, true)]

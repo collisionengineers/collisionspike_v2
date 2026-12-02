@@ -454,7 +454,7 @@ public sealed class GetOperationsSnapshot(
             {
                 Item = item,
                 IsReadyForEngineerAssignment = item.EngineerId is null
-                    // A Case in Review has passed the vehicle gate (R759, R1081).
+                    // A Case in Review has passed the vehicle gate.
                     && CaseCompletenessPolicy.Evaluate(
                         new(item.InstructionComplete ?? false, item.ImagesComplete ?? false),
                         configuration,
@@ -666,7 +666,7 @@ public sealed class GetOperationsSnapshot(
         }
 
         // A With Engineer Case its Engineer holds (#1213): its Engineer's row,
-        // due at the Case's one due instant (FRD-15), undated when it has none.
+        // due at the Case's one due instant, undated when it has none.
         foreach (var assigned in inputs.WithEngineer)
         {
             items.Add(new(

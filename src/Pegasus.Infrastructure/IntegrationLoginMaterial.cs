@@ -3,10 +3,10 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure;
 
 /// <summary>
-/// One integration's login as its provider reads it on each call (R1288,
-/// ADR-0091): the decrypted values and the generation they were stored
-/// under. Server-only secret material: never serialized to a browser, MCP,
-/// history or log, and its <c>ToString</c> prints none of it.
+/// One integration's login as its provider reads it on each call: the decrypted
+/// values and the generation they were stored under. Server-only secret
+/// material: never serialized to a browser, MCP, history or log, and its
+/// <c>ToString</c> prints none of it.
 /// </summary>
 internal sealed class IntegrationLoginMaterial
 {

@@ -14,17 +14,16 @@ namespace Pegasus.Web.Mcp;
 /// instead of assuming the Automation Actor: the Core actor, the scopes the
 /// token holds, and the labels a document, an estimate, a staged upload and a
 /// submitted source carry. A call is made for the Automation Actor (one of
-/// its grants) or for a member of staff signed in from Pegasus Desktop
-/// (ADR-0092); the resolver builds the one that applies and nothing else does.
+/// its grants) or for a member of staff signed in from Pegasus Desktop;
+/// the resolver builds the one that applies and nothing else does.
 /// <para>
-/// What the assistant in Pegasus Desktop does for a member of staff is
-/// recorded under their name and marked AI (operator, 26 November 2026;
-/// R1304, R1306): the actor is the person, everywhere, and what a tool files
-/// keeps the provenance mark the Automation Actor's carries, the document
-/// source, its identity prefix, the AI-draft route and an estimate's wait for
-/// Use repair spec. Each is decided here, in one place. A field that holds
-/// one actor and nothing else (a note, an assessment value's recorder, a
-/// settled address) names the person and so carries no AI mark.
+/// What the assistant in Pegasus Desktop does for a member of staff is recorded
+/// under their name and marked AI: the actor is the person, everywhere, and
+/// what a tool files keeps the provenance mark the Automation Actor's carries,
+/// the document source, its identity prefix, the AI-draft route and an
+/// estimate's wait for Use repair spec. Each is decided here, in one place. A
+/// field that holds one actor and nothing else (a note, an assessment value's
+/// recorder, a settled address) names the person and so carries no AI mark.
 /// </para>
 /// </summary>
 internal sealed class AutomationActorContext
@@ -109,23 +108,22 @@ internal sealed class AutomationActorContext
 
     /// <summary>
     /// The provenance a document added through the connector carries, which
-    /// draws its AI tag: the Automation source, whoever the call is made for
-    /// (R1306).
+    /// draws its AI tag: the Automation source, whoever the call is made for.
     /// </summary>
     public DocumentSource DocumentSource { get; } = DocumentSource.Automation;
 
-    /// <summary>The prefix of such a document's source-occurrence identity, for either kind (R1306).</summary>
+    /// <summary>The prefix of such a document's source-occurrence identity, for either kind.</summary>
     public string SourceIdentityPrefix { get; } = "automation:";
 
     /// <summary>
     /// The route an estimate typed in through the connector lands on: an AI
-    /// draft, whoever it is recorded under (R1306).
+    /// draft, whoever it is recorded under.
     /// </summary>
     public RepairSpecificationSourceRoute EstimateRoute { get; } = RepairSpecificationSourceRoute.AiDraft;
 
     /// <summary>
     /// Whether an estimate made through the connector waits for Use repair
-    /// spec in Pegasus itself: always, for either kind (R1306). The
+    /// spec in Pegasus itself: always, for either kind. The
     /// Automation Actor's waits by its kind; a member of staff's by this mark.
     /// </summary>
     public bool EstimateAwaitsUse { get; } = true;
@@ -135,7 +133,7 @@ internal sealed class AutomationActorContext
 /// Resolves the authenticated principal of a connector call into the Core
 /// actor before any tool touches a use case: the Automation Actor for the
 /// Automation client's tokens, and the member of staff for a token issued by
-/// a Pegasus Desktop sign-in (ADR-0092, R1304). Fails closed on a missing
+/// a Pegasus Desktop sign-in. Fails closed on a missing
 /// principal, a disabled registration (the immediate kill switch, which is the
 /// Automation client's alone), a member of staff whose account could no
 /// longer sign in to Pegasus or whose security stamp has moved since the
@@ -192,7 +190,7 @@ internal sealed class AutomationActorResolver(
         }
 
         // A token that names a member of staff is never read as the
-        // Automation Actor, whatever else it carries (ADR-0092).
+        // Automation Actor, whatever else it carries.
         return DesktopPrincipal.IsDesktop(principal)
             ? await RequireStaffAsync(httpContext, principal, subject, requiredScope, cancellationToken)
             : await RequireAutomationAsync(httpContext, principal, subject, requiredScope, cancellationToken);
@@ -244,17 +242,17 @@ internal sealed class AutomationActorResolver(
     }
 
     /// <summary>
-    /// A Pegasus Desktop token acts as the member of staff it names (R1304),
+    /// A Pegasus Desktop token acts as the member of staff it names,
     /// and only while that account could still sign in to Pegasus: the read
     /// the staff cookie makes on every request (<see cref="StaffAccountReader"/>)
     /// must show it enabled, not waiting on a password change, holding exactly
     /// one staff role, and with the security stamp the token carries, so a
     /// disable, a role change, a password reset and a forced sign-out each end
-    /// the session at the next call (ADR-0092 decision 5). The role is the
+    /// the session at the next call. The role is the
     /// account's now, never one a token carries.
     /// <para>
     /// Stopping the Automation client does not stop a member of staff signed
-    /// in from Pegasus Desktop (operator, 26 November 2026; R1307): the kill
+    /// in from Pegasus Desktop: the kill
     /// switch is the Automation client's and is not read here. A sign-in ends
     /// when the account is disabled, its password is reset, an Administrator
     /// signs the person out, or after 8 hours.

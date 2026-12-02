@@ -16,9 +16,8 @@ public enum ContactRole
 /// <summary>
 /// One directory organisation as the Contacts pages, a save's receipt and its
 /// history read it. A Principal contact also carries its current Principal's
-/// Case defaults, which its Save edits (operator, 25 November 2026; R1266,
-/// R1267): the default fee, the default inspection location and the Send from
-/// mailbox.
+/// Case defaults, which its Save edits: the default fee, the default
+/// inspection location and the Send from mailbox.
 /// </summary>
 public sealed record ContactDirectoryRecord(
     Guid OrganizationId,
@@ -43,12 +42,11 @@ public sealed record ContactDirectoryRecord(
     string? DefaultInspectionPostcode = null,
     string? SendFromMailbox = null);
 
-/// <summary>One directory organisation as a choice or a possible match offers it:
-/// the facts a Case link copies and a list draws, and the codes of the Principals it is
-/// linked to, which put it first in a Case of one of them (operator, 12 November 2026;
-/// R1013, R1015). None of the Principal facts or latest Case that
-/// <see cref="ContactDirectoryRecord"/> carries for the Contacts pages, receipts and
-/// history.</summary>
+/// <summary>One directory organisation as a choice or a possible match offers it: the
+/// facts a Case link copies and a list draws, and the codes of the Principals it is
+/// linked to, which put it first in a Case of one of them. None of the Principal facts
+/// or latest Case that <see cref="ContactDirectoryRecord"/> carries for the Contacts
+/// pages, receipts and history.</summary>
 public sealed record ContactChoice(
     Guid OrganizationId,
     string Name,
@@ -83,7 +81,7 @@ public sealed record ContactDirectoryPage(
 
 /// <summary>
 /// One contact's save. For a Principal it also carries the current
-/// Principal's Case defaults (operator, 25 November 2026; R1266, R1267):
+/// Principal's Case defaults:
 /// <paramref name="PrincipalInspectionMode"/>, which applies to Cases made
 /// afterwards; <paramref name="DefaultFee"/>, required on an existing
 /// Principal and the standard fee when a new one gives none; the default
@@ -295,8 +293,7 @@ public static partial class ContactDirectoryPolicy
     /// <summary>
     /// A Principal's default inspection location for its mode: Image Based
     /// Assessment has none; a physical address may have none (no production
-    /// Principal holds one), and a label or postcode needs the address
-    /// (EXT-18/S05 item 6).
+    /// Principal holds one), and a label or postcode needs the address.
     /// </summary>
     public static (string? Label, string? Address, string? Postcode) DefaultInspectionLocation(
         CaseInspectionMode mode,

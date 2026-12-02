@@ -40,7 +40,7 @@ public sealed class EditScopeAuthorityTests
 
     /// <summary>
     /// A scope refuses only an expectation newer than the version it is checked against, as a
-    /// Case lease does; an older one is not the scope's refusal (R516, 29 October 2026).
+    /// Case lease does; an older one is not the scope's refusal.
     /// </summary>
     [Fact]
     public void OnlyANewerExpectedVersionIsRefused()
@@ -86,7 +86,7 @@ public sealed class EditScopeAuthorityTests
 
     /// <summary>
     /// A holder whose scope lapsed but whose token still matches carries on, as a Case lease's
-    /// does: nobody has claimed the record since (R515, 29 October 2026). A lapsed scope that is
+    /// does: nobody has claimed the record since. A lapsed scope that is
     /// not the presenter's, or whose token does not match, is expired.
     /// </summary>
     [Fact]
@@ -128,7 +128,7 @@ public sealed class EditScopeAuthorityTests
 
     /// <summary>
     /// Asked, the staff holder's own live scope resumes: the same token comes back and nothing is
-    /// recorded, as a Case lease resumes (R518, 29 October 2026). The Automation Actor never
+    /// recorded, as a Case lease resumes. The Automation Actor never
     /// resumes.
     /// </summary>
     [Fact]
@@ -144,7 +144,7 @@ public sealed class EditScopeAuthorityTests
     /// <summary>
     /// Take over follows the Case rule: a staff-held scope is taken over by a colleague or the
     /// Automation Actor, an Automation-held one by staff only, and a holder whose kind was never
-    /// recorded by nobody (R517, 29 October 2026).
+    /// recorded by nobody.
     /// </summary>
     [Fact]
     public void AutomationNeverTakesOverAnAutomationHolder()
@@ -164,7 +164,7 @@ public sealed class EditScopeAuthorityTests
 
     /// <summary>
     /// A replayed claim gets the scope its first claim issued while that scope is live; a lapsed
-    /// one is expired and another holder's a conflict (R519, 29 October 2026).
+    /// one is expired and another holder's a conflict.
     /// </summary>
     [Fact]
     public void AReplayedClaimReturnsOnlyTheLiveScopeItIssued()

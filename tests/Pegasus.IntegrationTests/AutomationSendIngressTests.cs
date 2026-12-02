@@ -18,8 +18,8 @@ using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Caller-equivalent evidence for the Automation Actor's outward sending
-/// (ADR-0064 phase 4): real HTTP against the gated /mcp surface and real
+/// Caller-equivalent evidence for the Automation Actor's outward sending:
+/// real HTTP against the gated /mcp surface and real
 /// LocalDB persistence. The send boundaries themselves are recorded, so each
 /// test proves the tool hands the staff command the Automation Actor and what
 /// staff would choose; the boundaries' own persistence is proved by
@@ -149,7 +149,7 @@ public sealed class AutomationSendIngressTests
         Assert.Equal(CaseWorkSelector.Current, request.Work);
         // No instruction e-mail to reply to: the report leaves the named Outgoing mailbox.
         Assert.Equal(mailbox.Id, request.FromMailboxId);
-        // Delete case correspondence was not asked for (R902 to R905).
+        // Delete case correspondence was not asked for.
         Assert.False(request.TidiesCaseCorrespondence);
 
         Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
@@ -165,7 +165,7 @@ public sealed class AutomationSendIngressTests
 
     /// <summary>
     /// deleteCaseCorrespondence is the Send report dialog's Delete case
-    /// correspondence tick (R902 to R905): the report send carries it to the
+    /// correspondence tick: the report send carries it to the
     /// staff command.
     /// </summary>
     [Fact]
@@ -206,17 +206,17 @@ public sealed class AutomationSendIngressTests
         var request = Assert.Single(sends.Requests);
         Assert.Equal(caseId, request.CaseId);
         Assert.True(request.TidiesCaseCorrespondence);
-        // No offered Case file was named (R1151), nor any Case file renamed.
+        // No offered Case file was named, nor any Case file renamed.
         Assert.Null(request.OfferedFileIds);
         Assert.Null(request.CaseFileNames);
     }
 
     /// <summary>
     /// caseDocumentIds names the offered Case files to attach, as the Send
-    /// report dialog's unticked rows do when ticked (R1151): the send carries
+    /// report dialog's unticked rows do when ticked: the send carries
     /// them to the staff command, which refuses one the plan does not offer.
     /// caseDocumentNames carries the names given the Case's files by
-    /// occurrence, a blank one dropped (R1175, R1176); a key that is not an
+    /// occurrence, a blank one dropped; a key that is not an
     /// occurrence identifier is refused before anything is sent.
     /// </summary>
     [Fact]
@@ -321,8 +321,8 @@ public sealed class AutomationSendIngressTests
 
     /// <summary>
     /// An empty attach is a choice of no companion, so the send boundary
-    /// attaches the report alone (operator, 5 November 2026, R702); the result
-    /// lists the file names the e-mail carries (R703).
+    /// attaches the report alone; the result
+    /// lists the file names the e-mail carries.
     /// </summary>
     [Fact]
     public async Task AnEmptyAttachIsTheReportAloneAndTheResultListsTheFilesSent()
@@ -426,7 +426,7 @@ public sealed class AutomationSendIngressTests
     /// <summary>
     /// A report send whose provider answer is ambiguous answers its Unknown
     /// operation and the file names the e-mail carries, as a returned Unknown
-    /// does, never "The automation action failed." (R1123).
+    /// does, never "The automation action failed.".
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -469,7 +469,7 @@ public sealed class AutomationSendIngressTests
     /// <summary>
     /// A mail send whose provider answer is ambiguous answers its Unknown
     /// operation, as a returned Unknown does, and is recorded as a call that
-    /// succeeded, never "The automation action failed." (R1123).
+    /// succeeded, never "The automation action failed.".
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -722,7 +722,7 @@ public sealed class AutomationSendIngressTests
 
     /// <summary>
     /// deleteCaseCorrespondence is taken where the composers offer Delete case
-    /// correspondence (R904): a chaser, a forward and a reply to a message
+    /// correspondence: a chaser, a forward and a reply to a message
     /// that holds no open query on the Case refuse it before anything is
     /// sent, and a reply to the message's open query carries it to the staff
     /// send command; a reply without it carries none.
@@ -821,8 +821,8 @@ public sealed class AutomationSendIngressTests
     }
 
     /// <summary>
-    /// triage_reply takes deleteCaseCorrespondence for the outcome reply alone
-    /// (R904): while the Triage's reply is still the chaser it is refused
+    /// triage_reply takes deleteCaseCorrespondence for the outcome reply alone:
+    /// while the Triage's reply is still the chaser it is refused
     /// before anything is sent.
     /// </summary>
     [Fact]
@@ -906,7 +906,7 @@ public sealed class AutomationSendIngressTests
     /// A Case that arrived by an approved mailbox: mode chaser is a reply to
     /// its instruction e-mail, by default from the mailbox it arrived in, and
     /// from the Outgoing mailbox fromMailbox names, which still answers the
-    /// instruction (operator, 4 November 2026; R655).
+    /// instruction.
     /// </summary>
     [Fact]
     public async Task AChaserRepliesToTheInstructionEmailFromTheMailboxItArrivedInOrTheOneNamed()
@@ -976,7 +976,7 @@ public sealed class AutomationSendIngressTests
 
     /// <summary>
     /// A reply leaves the send-ready Outgoing mailbox fromMailbox names, as
-    /// staff choose From (operator, 4 November 2026; R655), and still answers
+    /// staff choose From, and still answers
     /// the message held in the other mailbox.
     /// </summary>
     [Fact]

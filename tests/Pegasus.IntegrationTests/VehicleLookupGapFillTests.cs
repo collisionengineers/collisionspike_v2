@@ -168,8 +168,7 @@ public sealed class VehicleLookupGapFillTests
     /// <summary>
     /// One MOT reading gives no rate of its own, so the lookup carries it
     /// forward at the vehicle's lifetime rate and fills that as the estimate,
-    /// keeping the interval in the observation's evidence (operator, 11
-    /// November 2026; R941).
+    /// keeping the interval in the observation's evidence.
     /// </summary>
     [Fact]
     public async Task ASingleMotReadingIsCarriedForwardAtTheLifetimeRate()
@@ -273,7 +272,7 @@ public sealed class VehicleLookupGapFillTests
                 new SaveCaseWorkspaceRequest(caseId, version, Staff, $"staff-mileage-{row}", null, lease.Token)
                 {
                     // The looked-up year as the page shows it: an emptied box
-                    // would record a clear (R1077).
+                    // would record a clear.
                     Vehicle = new(
                         FixtureRegistration,
                         "RENAULT",
@@ -594,7 +593,7 @@ public sealed class VehicleLookupGapFillTests
                     lease.Token)
                 {
                     // The looked-up mileage and year as the page shows them: an
-                    // emptied box would record a clear (R1077).
+                    // emptied box would record a clear.
                     Vehicle = new(
                         CorrectedRegistration,
                         "RENAULT",
@@ -679,8 +678,7 @@ public sealed class VehicleLookupGapFillTests
             var saved = await save;
             Assert.Equal(2, saved.Version);
             // The mileage box the page showed empty before the lookup filled it
-            // posts empty: that is not staff emptying it, so the fill stands
-            // (R1077).
+            // posts empty: that is not staff emptying it, so the fill stands.
             Assert.False(saved.Data.Vehicle.Mileage.Cleared);
             Assert.NotNull(saved.Data.Vehicle.Mileage.Fact);
             Assert.Equal(0, await database.ScalarAsync<int>(
@@ -913,7 +911,7 @@ public sealed class VehicleLookupGapFillTests
     /// <summary>
     /// A Case whose instruction lacked only its vehicle make, model and mileage
     /// is complete once the lookup fills them, and with its images present it
-    /// moves from Not ready to Review on its own (FRD-13; operator, 2 November 2026).
+    /// moves from Not ready to Review on its own.
     /// </summary>
     [Fact]
     public async Task ALookupThatAnswersTheLastRequiredItemsCompletesTheInstruction()
@@ -991,7 +989,7 @@ public sealed class VehicleLookupGapFillTests
     }
 
     /// <summary>
-    /// A make staff emptied stays empty (R1077): staff retype a value to bring
+    /// A make staff emptied stays empty: staff retype a value to bring
     /// one back, and a later lookup answer does not fill it.
     /// </summary>
     [Fact]

@@ -7,10 +7,10 @@ namespace Pegasus.Web.Presentation;
 public static partial class OperatorLabels
 {
     /// <summary>
-    /// The Administration Mail classifier page (FRD-17): its runs, their
+    /// The Administration Mail classifier page: its runs, their
     /// messages and its health, on the test instance beside the live
-    /// classifier's (operator, 27 November 2026; R1318 to R1320). The words
-    /// are the ones R1320 records; the operator may change any of them.
+    /// classifier's. The words
+    /// are the operator's; the operator may change any of them.
     /// </summary>
     public static class ClassifierRuns
     {

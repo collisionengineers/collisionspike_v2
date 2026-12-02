@@ -775,7 +775,7 @@ public sealed partial class MimeKitMailAsSentRenderer : IRenderMailAsSent
 
         /// <summary>
         /// Whether the block starts one of the quoted-header shapes the
-        /// plain-text splitter reads (FRD-20): a separator line, an "On …
+        /// plain-text splitter reads: a separator line, an "On …
         /// wrote:" line, or Outlook's From, Sent and To lines, any Cc or Bcc,
         /// then Subject (<see cref="StaffForwardBodyCleaner.ForwardedHeaderPattern"/>),
         /// one field to a block. A letter heading such as "From:" over

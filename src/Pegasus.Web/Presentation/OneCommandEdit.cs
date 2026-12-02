@@ -9,8 +9,8 @@ namespace Pegasus.Web.Presentation;
 /// the authority Core names for the record (<see cref="OneCommandEditAuthority"/>), runs the
 /// command under its token and always gives it back afterwards, whatever the command answered.
 /// A failed release never changes the command's outcome: it is logged as a Warning with its
-/// type and message and no exception object, and an unreleased authority lapses by itself
-/// (FRD-14; R523, 29 October 2026). A staff write ends the authority it was made under, so the
+/// type and message and no exception object, and an unreleased authority lapses by itself.
+/// A staff write ends the authority it was made under, so the
 /// release after it finding nothing to give back is not a failure and logs nothing.
 /// </summary>
 public sealed partial class OneCommandEdit(
@@ -22,7 +22,7 @@ public sealed partial class OneCommandEdit(
     /// <summary>
     /// The live Case lease a member of staff already holds, for a connector call made for that
     /// person from Pegasus Desktop: the call resumes it, as the Case page does when its holder
-    /// opens the Case in a second tab (FRD-14, Coming back), where a one-off change made from
+    /// opens the Case in a second tab (Coming back), where a one-off change made from
     /// elsewhere in Pegasus is refused. Null for the Automation Actor, which never resumes, and
     /// for a member of staff who holds no live lease on the Case. This is the one place that
     /// decides it, built to the answer recommended to the operator, whose ruling is still owed
@@ -196,10 +196,10 @@ public sealed partial class OneCommandEdit(
         RunUnlessHeldAsync(triageCaseId, true, expectedVersion, heldToken, actor, operationKey, action, cancellationToken);
 
     /// <summary>
-    /// The same, for an Automation write to an Image Intake record under its record edit scope
-    /// (FRD-14 Record edit scopes): a presented token runs the command unchanged; with none, the
-    /// scope is claimed for that one command with a key derived from the command's, and given
-    /// back afterwards by the same release rule as a Case's authority.
+    /// The same, for an Automation write to an Image Intake record under its record edit scope:
+    /// a presented token runs the command unchanged; with none, the scope is claimed for that
+    /// one command with a key derived from the command's, and given back afterwards by the same
+    /// release rule as a Case's authority.
     /// </summary>
     public async Task<T> RunImageIntakeAsync<T>(
         Guid imageIntakeId,

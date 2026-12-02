@@ -10,7 +10,7 @@ namespace Pegasus.IntegrationTests.Reports;
 
 /// <summary>
 /// The Principal's own invoice, the ULA Invoice, rendered by the integrated
-/// renderer from the ready fixture's snapshot (R1147 to R1150): named for the
+/// renderer from the ready fixture's snapshot: named for the
 /// claim it bills, printing the issuer, the claimant, the vehicle, its rows
 /// and the report's own totals, its VAT number and terms only when the
 /// Principal has them, and refused for an outcome that has no invoice.
@@ -66,7 +66,7 @@ public sealed class UlaInvoiceRendererTests
         {
             Assert.Contains(Squeeze(expected), text, StringComparison.Ordinal);
         }
-        // The claim reference prints as Invoice No and again as Ref (R1148).
+        // The claim reference prints as Invoice No and again as Ref.
         Assert.Equal(2, text.Split(ClaimReference, StringSplitOptions.None).Length - 1);
         Assert.DoesNotContain(UlaInvoiceWording.VatNumberLead, text, StringComparison.Ordinal);
         Assert.DoesNotContain(UlaInvoiceWording.TermsLabel, text, StringComparison.Ordinal);
@@ -74,7 +74,7 @@ public sealed class UlaInvoiceRendererTests
         Assert.DoesNotContain(Squeeze(AssessmentReportWording.CompanyName), text, StringComparison.Ordinal);
     }
 
-    /// <summary>The Principal's Invoice VAT number and payment terms print when it has them (R1148).</summary>
+    /// <summary>The Principal's Invoice VAT number and payment terms print when it has them.</summary>
     [Fact]
     public async Task TheVatNumberAndTermsPrintWhenThePrincipalHasThem()
     {
@@ -91,7 +91,7 @@ public sealed class UlaInvoiceRendererTests
         Assert.Contains(Squeeze($"{UlaInvoiceWording.TermsLabel} 30 days"), text, StringComparison.Ordinal);
     }
 
-    /// <summary>A Total loss has no invoice (R1143), so the renderer refuses one.</summary>
+    /// <summary>A Total loss has no invoice, so the renderer refuses one.</summary>
     [Fact]
     public async Task ATotalLossInvoiceIsRefused()
     {

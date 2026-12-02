@@ -27,7 +27,7 @@ public sealed class AutomationMailIngressTests
     private const string MailboxAddress = "instructions@collisionengineers.co.uk";
 
     /// <summary>
-    /// The two read-only old-system lookups (R561) sit in automation.mail,
+    /// The two read-only old-system lookups sit in automation.mail,
     /// refuse a token without it, refuse a blank term before any source is
     /// asked, and report a source this host has not composed as unavailable
     /// rather than as nothing found.
@@ -539,7 +539,7 @@ public sealed class AutomationMailIngressTests
     }
 
     /// <summary>
-    /// Link to Case is the staff act on a message (FRD-20): the Automation
+    /// Link to Case is the staff act on a message: the Automation
     /// Actor reads the destinations the dialog offers and links through the
     /// same Core command, under a lease held for that one command.
     /// </summary>
@@ -673,7 +673,7 @@ public sealed class AutomationMailIngressTests
 
     /// <summary>
     /// Unlink and Change linked Case are the message page's other two link
-    /// acts (R1041): the Actor changes a linked message to another Case, the
+    /// acts: the Actor changes a linked message to another Case, the
     /// new Case read from the destinations a linked message is offered, then
     /// unlinks it, each under the linked Case's version from the message. An
     /// unlink naming a Case the message is not linked to is refused as stale.
@@ -796,7 +796,7 @@ public sealed class AutomationMailIngressTests
     }
 
     /// <summary>
-    /// Dismiss and Restore are the staff acts on a message (ADR-0064): the
+    /// Dismiss and Restore are the staff acts on a message: the
     /// Automation Actor takes a message out of the incoming scopes and brings
     /// it back, in its own name.
     /// </summary>
@@ -921,7 +921,7 @@ public sealed class AutomationMailIngressTests
 
     /// <summary>
     /// The plate reads the Worker recorded for a message's photographs, read
-    /// back without any recognition (R732 to R734): the one registration they
+    /// back without any recognition: the one registration they
     /// agree on is read, a message with no reads is none.
     /// </summary>
     [Fact]

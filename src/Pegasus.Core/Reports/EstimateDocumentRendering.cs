@@ -15,8 +15,8 @@ public static class EstimateDocumentContract
     /// </summary>
     public const string PayloadVersion = "estimate-payload-v2";
     /// <summary>
-    /// v3 (6 November 2026): the Repair Spec printout is the EVA breakdown
-    /// (R750 to R754), not the report's page.
+    /// v3 (6 November 2026): the Repair Spec printout is the EVA breakdown,
+    /// not the report's page.
     /// </summary>
     public const string TemplateVersion = "estimate-v3";
     public const int MaximumLines = AssessmentPolicy.MaximumEstimateLines;
@@ -267,8 +267,7 @@ public sealed class RenderCaseEstimateDocument(
                 var description = string.Join(" ", new[] { make, model }
                     .Where(value => !string.IsNullOrWhiteSpace(value)));
                 // The instruction's own description stands in only where staff
-                // emptied neither box: it would bring back what they cleared
-                // (R1077, R1121).
+                // emptied neither box: it would bring back what they cleared.
                 if (string.IsNullOrWhiteSpace(description))
                 {
                     description = workspace.Data.Vehicle.Make.Cleared || workspace.Data.Vehicle.Model.Cleared

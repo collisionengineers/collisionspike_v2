@@ -1023,7 +1023,7 @@ public sealed class EfRepairSpecificationStore(
         // rather than reading back as an unrecorded status. The four
         // applicable flags are written only for a hand-made override: their
         // presence is what "the operator chose these categories" means. A
-        // restored version frozen as Unknown is recorded as Registered (R199).
+        // restored version frozen as Unknown is recorded as Registered.
         var vat = details.VatPolicy.Standing();
         entity.RepairerVatStatus = vat.RepairerStatus.ToString();
         entity.LabourVatApplicable = Applicable(vat, EstimateVatCategories.Labour);

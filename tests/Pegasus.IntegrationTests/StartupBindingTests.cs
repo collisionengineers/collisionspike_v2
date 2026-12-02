@@ -128,7 +128,7 @@ public sealed class StartupBindingTests
     /// <summary>
     /// While the certificates load, the Principal API is refused with a 503
     /// problem document and its retry hint, never an empty answer: every
-    /// answer under its surface is JSON (FRD-09, R1342).
+    /// answer under its surface is JSON.
     /// </summary>
     [Fact]
     public async Task TheGateAnswersThePrincipalApiWithAProblemWhileTheCertificatesLoad()

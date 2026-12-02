@@ -27,7 +27,7 @@ public sealed record MailAsSent(MailAsSentStatus Status, string? Html, string? V
 public sealed record RetainedMailOriginal(Guid? IntakeReceiptId, string? SourceSha256, MailFolderScope Folder, bool IsStaffForward, bool? HasHtmlBody);
 
 /// <summary>
-/// One kept e-mail as it was sent (R1277, R1279, R1280): its original, read
+/// One kept e-mail as it was sent: its original, read
 /// from the receipt's source where it has one and from the kept original by
 /// its hash where it does not, rendered safe.
 /// </summary>

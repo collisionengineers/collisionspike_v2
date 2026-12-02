@@ -54,7 +54,7 @@ public sealed record PrincipalAdministrationSummary(
     public PrincipalReportSendingRules ReportSending { get; init; } =
         ReportSending ?? PrincipalReportSendingRules.Default;
 
-    /// <summary>What the Principal's reports are called; none when it names none (R740).</summary>
+    /// <summary>What the Principal's reports are called; none when it names none.</summary>
     public PrincipalReportNames ReportNames { get; init; } =
         ReportNames ?? PrincipalReportNames.None;
 }
@@ -280,10 +280,10 @@ public static class OrganizationAdministrationPolicy
     /// Report images, the report names, the fee note VAT number, the Audit
     /// workflow and the Principal's own invoice with its VAT number and
     /// payment terms change, and nothing else does. The default fee is the
-    /// contact's Save's (R1266).
+    /// contact's Save's.
     /// The code, the organization, its notes, the lineage and the allocation
     /// history are untouched. A Case already created keeps the Audit workflow
-    /// it took (R1138).
+    /// it took.
     /// </summary>
     public static Principal PlanPrincipalReportSettingsUpdate(
         Principal current,

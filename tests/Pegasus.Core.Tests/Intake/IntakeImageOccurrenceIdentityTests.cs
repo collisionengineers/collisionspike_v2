@@ -5,8 +5,7 @@ namespace Pegasus.Core.Tests.Intake;
 /// <summary>
 /// A received photograph stands on its Case under the intake asset it came
 /// from, filed by itself or folded in with a Vehicle images record, and the
-/// Case page reads the asset back from either to keep a photo link's story
-/// (FRD-28, FRD-19).
+/// Case page reads the asset back from either to keep a photo link's story.
 /// </summary>
 public sealed class IntakeImageOccurrenceIdentityTests
 {

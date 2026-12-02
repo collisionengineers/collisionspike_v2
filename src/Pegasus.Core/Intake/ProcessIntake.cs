@@ -201,7 +201,7 @@ public sealed class ProcessIntake(
         // any other upload, and the queued caller links it where they said.
         // A photo link's item has nothing to identify either: its capture
         // declared its Case, or its capture settles into a Vehicle images
-        // record (FRD-28); no principal, route, match or OCR work runs.
+        // record; no principal, route, match or OCR work runs.
         var assessment = safeSource.DeclaredCaseId is null
             && safeSource.SourceIdentity.Channel != IntakeSourceChannel.PhotoCapture
             ? await AssessAsync(
@@ -363,7 +363,7 @@ public sealed class ProcessIntake(
             .ToArray();
 
         // One receipt's holding retention is one batch sharing one folder
-        // proof, and up to four files are retained at once (FRD-05).
+        // proof, and up to four files are retained at once.
         RetainedIncomingArtifact[] retained;
         await using (retention.BeginBatch())
         {
@@ -727,7 +727,7 @@ public sealed class ProcessIntake(
     }
 
     /// <summary>
-    /// The Intake log's reason for a photo link's item (FRD-28; R805): one
+    /// The Intake log's reason for a photo link's item: one
     /// with no Case yet waits for its capture to be sent; one whose capture
     /// has its Case names who declared it, as its link to the Case does
     /// (<see cref="PhotoCapture.PhotoCaptureIntakeRules.DeclaredDestinationReason"/>).
@@ -753,12 +753,12 @@ public sealed class ProcessIntake(
 
     /// <summary>
     /// The assessment of a file whose Case a member of staff chose before
-    /// uploading it (Add evidence on a Case page, FRD-18): its bytes are read
+    /// uploading it (Add evidence on a Case page): its bytes are read
     /// and its photographs kept like any other upload, but no principal,
     /// route, match or OCR work runs, because nothing is left to identify. A
     /// file that cannot be read keeps that honest decision; its original still
     /// files on the Case. A photo link's item is assessed the same way and
-    /// gives its own reason (<paramref name="photoLinkReason"/>; FRD-28, R805),
+    /// gives its own reason (<paramref name="photoLinkReason"/>),
     /// never a staff upload's.
     /// </summary>
     private static IntakeAssessment DeclaredDestinationAssessment(IntakeSourceReadResult readResult, string? photoLinkReason)
@@ -804,8 +804,8 @@ public sealed class ProcessIntake(
     private const string PrincipalSubmissionNotFoundReason = "The submission this source belongs to was not found.";
 
     /// <summary>
-    /// The signal that keeps an incomplete read out of image automation
-    /// (ADR-0005 item 11), whichever assessment carries the read.
+    /// The signal that keeps an incomplete read out of image automation,
+    /// whichever assessment carries the read.
     /// </summary>
     private static IntakeEvidence IncompleteReadEvidence() => new(
         IntakeEvidenceSource.SystemDefault,
@@ -859,10 +859,9 @@ public sealed class ProcessIntake(
 
         if (readResult.IsIncomplete)
         {
-            // An incomplete read never enters image automation (ADR-0005 item
-            // 11). A source carrying a PDF or a Word document is a document
+            // An incomplete read never enters image automation. A source carrying a PDF or a Word document is a document
             // carrier whether or not its read completed: a PDF a limit stopped
-            // is still a PDF it carries (operator, 22 October 2026; R940).
+            // is still a PDF it carries.
             return new(
                 IntakeDecision.NeedsSorting,
                 IncompleteReadReason,
@@ -890,7 +889,7 @@ public sealed class ProcessIntake(
             // the submitted files, and no mail route or extraction policy
             // applies. A source with no retained submission binding is refused
             // rather than guessed at: a submission is accepted or rejected, never
-            // left for sorting (R1361), so it fails as an unreadable retained
+            // left for sorting, so it fails as an unreadable retained
             // submission does.
             var binding = await FindPrincipalBindingAsync(sourceIdentity, cancellationToken);
             if (binding is null)
@@ -913,7 +912,7 @@ public sealed class ProcessIntake(
             // equality against IPrincipalCaseMatchPolicy.PrincipalCode, and
             // DeclaredAssessment already stamps binding.PrincipalCode on the
             // draft as the Principal code. A Principal with no instruction
-            // profile is matched by the default policy (R1055).
+            // profile is matched by the default policy.
             var declared = binding.Instruction.Draft;
             var principalMatchDecision = await caseMatchEvaluator.ExecuteDeclaredAsync(
                 binding.PrincipalCode,
@@ -1189,7 +1188,7 @@ public sealed class ProcessIntake(
     /// <summary>
     /// The whole-source document-carrier signal, or null when the source
     /// carries no recognised report, no PDF (operator, 22 October 2026) and
-    /// no Word document (R940).
+    /// no Word document.
     /// </summary>
     private static string? NonImageDocumentSignal(
         IntakeSourceReadResult readResult,
@@ -1225,9 +1224,9 @@ public sealed class ProcessIntake(
     /// decision rather than from a separate matcher.
     /// </summary>
     /// <remarks>
-    /// FRD-03 says Triage begins when "the exact accepted route policy
-    /// classifies a Principal request as an assessment request", and ADR-0008
-    /// makes that route policy the only owner of message-type classification.
+    /// Triage begins when "the exact accepted route policy
+    /// classifies a Principal request as an assessment request" (see
+    /// docs/product/intake.md), and the route policy is the only owner of message-type classification.
     /// A second matcher asking the same question was therefore a duplicate
     /// owner, and the only implementation it ever had was the null one — so
     /// the gate downstream could never pass and no Triage was ever created
@@ -1274,7 +1273,7 @@ public sealed class ProcessIntake(
 
     /// <summary>
     /// A Principal API source is bound to the Principal whose credential
-    /// submitted it (API-01): the binding is the retained submission record,
+    /// submitted it: the binding is the retained submission record,
     /// found by the member's source identity, never inferred from the
     /// content or a sender. A source without a binding fails closed to
     /// sorting.
@@ -1287,8 +1286,8 @@ public sealed class ProcessIntake(
             : principalSubmissionBindings.FindAsync(sourceIdentity, cancellationToken);
 
     /// <summary>
-    /// The assessment for a submission whose Principal declared its instruction
-    /// (API-01). Nothing is extracted: the values are the ones the authenticated
+    /// The assessment for a submission whose Principal declared its instruction.
+    /// Nothing is extracted: the values are the ones the authenticated
     /// Principal stated, and they are recorded as review fields carrying
     /// <see cref="IntakeEvidenceSource.PrincipalDeclaration"/> so the case shows
     /// where each came from.
@@ -1322,7 +1321,7 @@ public sealed class ProcessIntake(
         // The identity-critical field, the vehicle registration, is the only
         // one that may withhold a reference; a missing claimant name or claim
         // number, like ordinary detail, leaves the case Not ready exactly as it
-        // does for an e-mail (FRD-22, R1331).
+        // does for an e-mail.
         var missingIdentity = InstructionDraftCompleteness.MissingIdentityCriticalFieldNames(draft);
         var decision = missingIdentity.Count > 0 || isTriage
             ? IntakeDecision.NeedsSorting

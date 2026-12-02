@@ -19,7 +19,7 @@ namespace Pegasus.Web.Mcp;
 /// crosses the boundary. The three edit-guard refusals name which guard
 /// refused and the current case version, so the Automation Actor can reload
 /// and reacquire rather than retry blindly; no token or other holder material
-/// crosses the boundary with them. A refused request to edit (R554) names
+/// crosses the boundary with them. A refused request to edit names
 /// why: already asked, declined or no answer.
 /// </summary>
 internal static class AutomationMcpErrors
@@ -41,7 +41,7 @@ internal static class AutomationMcpErrors
         }
         catch (StaffAuthorizationException)
         {
-            // A member of staff reads the operator's sentence (R1308); the
+            // A member of staff reads the operator's sentence; the
             // Automation Actor the one that names it.
             throw new McpException(context.IsStaff
                 ? Pegasus.Web.Presentation.OperatorLabels.DesktopSignIn.ActionNotAllowed

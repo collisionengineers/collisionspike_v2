@@ -203,7 +203,7 @@ public sealed class EfCaseReportGenerationStore(
 
         var snapshot = BuildSnapshot(request, reportInputs, readiness, projected.Snapshot, reportDate, now, operationKey);
         // The report's file name is frozen with it, read under the same lock:
-        // the Principal's name for this report as the work's sends stand (R740).
+        // the Principal's name for this report as the work's sends stand.
         var naming = await context.Cases.AsNoTracking()
             .Where(item => item.Id == request.CaseId)
             .Select(item => new
@@ -231,7 +231,7 @@ public sealed class EfCaseReportGenerationStore(
                 CaseTypeCodes.Parse(naming.Type),
                 reportInputs.WorkKind) + CaseReportDeliveryNaming.Extension,
             // The guide the Engineer's Value came from, as the Original
-            // report card names it (R666, R898).
+            // report card names it.
             EngineerValueGuide = reportInputs.EngineerValueGuide,
         };
         var profiles = await EfStaffAccountQueries.ListSignOffEngineersAsync(context, cancellationToken).ConfigureAwait(false);
@@ -1120,7 +1120,7 @@ public sealed class EfCaseReportGenerationStore(
             artifact.Kind switch
             {
                 CaseReportArtifactKind.FeeNote => "Fee note downloaded",
-                // The Principal's own invoice is named as staff know it (R1147).
+                // The Principal's own invoice is named as staff know it.
                 CaseReportArtifactKind.PrincipalInvoice => "ULA Invoice downloaded",
                 _ => "Report downloaded",
             },

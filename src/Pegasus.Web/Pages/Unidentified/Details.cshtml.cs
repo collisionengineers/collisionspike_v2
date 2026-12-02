@@ -150,7 +150,7 @@ public sealed partial class DetailsModel(
 
     /// <summary>
     /// Reply to the message the material came in (operator, 12 October 2026),
-    /// by default from the mailbox it arrived in (R655). While the item is
+    /// by default from the mailbox it arrived in. While the item is
     /// open, Request again is that same reply, so Reply is offered once the
     /// item is closed.
     /// </summary>
@@ -318,7 +318,7 @@ public sealed partial class DetailsModel(
             cancellationToken);
 
     /// <summary>
-    /// Send to AI (FRD-27): queues one Unidentified-resolution job for this
+    /// Send to AI: queues one Unidentified-resolution job for this
     /// open item. The proposal it returns is reviewed here and confirmed
     /// through the item's own actions; it never resolves the item itself.
     /// </summary>

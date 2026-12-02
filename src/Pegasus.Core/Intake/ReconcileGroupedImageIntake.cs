@@ -87,7 +87,7 @@ public sealed class ReconcileGroupedImageIntake(
                 // the escape reads neither again.
                 var result = await processQueuedIntake.ProcessAsync(stagedReceiptId.Value, cancellationToken);
                 retried++;
-                // A photo link's group never escapes to Unidentified (FRD-28):
+                // A photo link's group never escapes to Unidentified:
                 // past its window it is only re-driven, pass after pass.
                 if (result.PendingGroup is { GroupReading: { } reading } pending
                     && pending.Receipt.Decision == IntakeDecision.NeedsSorting

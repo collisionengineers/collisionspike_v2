@@ -14,14 +14,12 @@ using Labels = Pegasus.Web.Presentation.OperatorLabels.PhotoCapture;
 namespace Pegasus.Web.Pages.Administration;
 
 /// <summary>
-/// Administration › Photo links (v50 F to H; operator, 10 November 2026;
-/// R911): the one website link for private customers, which Administrators
-/// create at the address they type, pause, resume, replace, retire and set
-/// the defaults of (R797), and Send a photo link's starting values and
-/// lifetimes (R813, R817). Both came from elsewhere: the website link from the
-/// Photo capture page, Send's settings from Workflow configuration. Absent,
-/// as every photo capture page is, while photo capture is off (FRD-28 Feature
-/// off).
+/// Administration › Photo links (v50 F to H): the one website link for private
+/// customers, which Administrators create at the address they type, pause,
+/// resume, replace, retire and set the defaults of, and Send a photo link's
+/// starting values and lifetimes. Both came from elsewhere: the website link
+/// from the Photo capture page, Send's settings from Workflow configuration.
+/// Absent, as every photo capture page is, while photo capture is off.
 /// </summary>
 [Authorize(Policy = StaffRoleNames.Administrator)]
 public sealed class PhotoLinksModel(
@@ -58,18 +56,18 @@ public sealed class PhotoLinksModel(
 
     [BindProperty] public long ExpectedVersion { get; set; }
 
-    /// <summary>The form's operation key: its history event's correlation, so a form sent twice acts once (R846).</summary>
+    /// <summary>The form's operation key: its history event's correlation, so a form sent twice acts once.</summary>
     [BindProperty] public string? OperationKey { get; set; } = NewOperationKey();
 
-    /// <summary>The website link's address as the Administrator typed it, on Create and Replace (R797).</summary>
+    /// <summary>The website link's address as the Administrator typed it, on Create and Replace.</summary>
     [BindProperty] public string? WebsiteSlug { get; set; }
 
-    // The website link's defaults (R797); its mode stays guided.
+    // The website link's defaults; its mode stays guided.
     [BindProperty] public bool LinkLiveCameraOnly { get; set; }
     [BindProperty] public int LinkLifetimeDays { get; set; }
     [BindProperty] public bool LinkOriginalsInBackground { get; set; }
 
-    // Send a photo link's starting values (R813) and the lifetimes it offers (R817).
+    // Send a photo link's starting values and the lifetimes it offers.
     [BindProperty] public long WorkflowExpectedVersion { get; set; }
     [BindProperty] public string WorkflowOperationKey { get; set; } = NewOperationKey();
     [BindProperty] public PhotoCaptureMode PhotoLinkStartMode { get; set; } = PhotoCaptureMode.Guided;
@@ -83,7 +81,7 @@ public sealed class PhotoLinksModel(
     /// <summary>A refused website link change with no words of its own, shown above the page once.</summary>
     [TempData] public string? Refusal { get; set; }
 
-    /// <summary>A typed website address refused for its shape or because a link holds it, beside its box (R868).</summary>
+    /// <summary>A typed website address refused for its shape or because a link holds it, beside its box.</summary>
     [TempData] public string? WebsiteAddressRefusal { get; set; }
 
     /// <summary>Whether a refused address belongs in Replace link's dialog, which then opens on load.</summary>
@@ -142,7 +140,7 @@ public sealed class PhotoLinksModel(
         }
         catch (PhotoLinkSendSettingsRefusedException exception)
         {
-            // Each refused rule is said beside its own setting (R868); anything
+            // Each refused rule is said beside its own setting; anything
             // else Core refuses has no words of its own.
             switch (exception.Rule)
             {
@@ -197,12 +195,12 @@ public sealed class PhotoLinksModel(
 
     // The change is Core's (StandingPhotoLinkAdministration); a change made
     // over a stale read comes back as the page's refusal notice, and a typed
-    // address refused comes back beside its box (R868).
+    // address refused comes back beside its box.
     private async Task<IActionResult> ChangeWebsiteLinkAsync(string action, CancellationToken cancellationToken)
     {
         if (!TryGetActor(out var actor) || !MayManageLinks(actor)) return Forbid();
 
-        // The form's own key is a fresh GUID (R846); anything else is not the page's post.
+        // The form's own key is a fresh GUID; anything else is not the page's post.
         if (!IsOperationKeyValid(OperationKey)) return BadRequest();
 
         var operationKey = OperationKey!;

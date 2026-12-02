@@ -13,7 +13,7 @@ namespace Pegasus.Infrastructure.Persistence;
 /// sending rules and its report names, the retained instruction e-mail and the mailbox holding it,
 /// the Case's Claim Source, Repairer, type and outcome, the work whose report
 /// is being sent, the filed estimates, the files the Principal's Offer ticks
-/// may offer (R1151), and whether the vehicle is a previous job.
+/// may offer, and whether the vehicle is a previous job.
 /// </summary>
 public sealed class EfReportRecipientSuggestionQueries(
     IDbContextFactory<PegasusDbContext> contextFactory) : IReportRecipientSuggestionQueries
@@ -53,7 +53,7 @@ public sealed class EfReportRecipientSuggestionQueries(
                              ReceiptChannel = receipt == null ? null : receipt.SourceChannel,
                              ReceiptToken = receipt == null ? null : receipt.ExternalReceiptToken,
                              // The route's own effective sender only: an unresolved
-                             // sender adds no address (FRD-11), as the chaser reads it.
+                             // sender adds no address, as the chaser reads it.
                              EffectiveSender = route == null
                                  ? null
                                  : route.EffectiveSenderAddress
@@ -101,8 +101,7 @@ public sealed class EfReportRecipientSuggestionQueries(
             {
                 // A staff forward held in instructions@ is answered as
                 // though the original had arrived directly, so its Cc is
-                // the original's own, less the mailbox that forwarded it
-                // (operator, 3 November 2026; R651, R652, R653).
+                // the original's own, less the mailbox that forwarded it.
                 var cc = StaffMailAnswer.OriginalSender(
                         retained.MailboxAddress, retained.SenderAddress, row.EffectiveSender) is null
                     ? JsonSerializer.Deserialize<string[]>(retained.CcAddressesJson, RetainedJsonOptions) ?? []
@@ -147,7 +146,7 @@ public sealed class EfReportRecipientSuggestionQueries(
             && await PreviousJobAsync(context, caseId, row.PrincipalId, vehicle, cancellationToken);
 
         // The Case's External estimates and Repair invoices are read only
-        // when an action can offer them (R1151).
+        // when an action can offer them.
         var offers = rules.MayAttach(ReportSendingFile.OfferExternalEstimates)
             || rules.MayAttach(ReportSendingFile.OfferRepairInvoices);
         IReadOnlyList<OfferedCaseFile> offerable = offers

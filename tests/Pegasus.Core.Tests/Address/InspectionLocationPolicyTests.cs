@@ -5,7 +5,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Tests.Address;
 
 /// <summary>
-/// A reviewed inspection location as the writer accepts it. FRD-06: the
+/// A reviewed inspection location as the writer accepts it. docs/product/contacts-and-access.md: the
 /// pipeline keeps "a complete display address with a normalised postcode";
 /// whether an address is full is the register review's decision.
 /// </summary>

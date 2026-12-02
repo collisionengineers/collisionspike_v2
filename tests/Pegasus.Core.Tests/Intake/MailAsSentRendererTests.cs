@@ -262,7 +262,7 @@ public sealed class MailAsSentRendererTests
     /// <summary>
     /// A letter heading that opens with From and Date is the sender's own
     /// text, not a quoted message: only the four shapes the plain-text
-    /// splitter reads cut the view (FRD-20).
+    /// splitter reads cut the view.
     /// </summary>
     [Fact]
     public void LetterHeadingWithFromAndDateIsNotCut()

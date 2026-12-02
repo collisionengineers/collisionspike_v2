@@ -164,11 +164,11 @@ public sealed class CaseReportWordingWebTests
     }
 
     /// <summary>
-    /// #1800 (R572): a save the wording rows do not travel with never reads the
+    /// #1800: a save the wording rows do not travel with never reads the
     /// report, so a Total loss's salvage category lands while the report cannot
     /// yet be projected. Wording the Engineer changed meanwhile is refused, with
     /// no composed sentence to compare it with, and nothing else in that save lands.
-    /// #1814 (R891, R892): the page says so in the operator's sentence, the wording
+    /// #1814: the page says so in the operator's sentence, the wording
     /// panel carries that sentence so the page's script knows the refusal and leaves
     /// the refused wording out of the saves that follow, and such a save lands.
     /// </summary>
@@ -204,7 +204,7 @@ public sealed class CaseReportWordingWebTests
 
         AssertPrg(refused, store.CaseId);
         Assert.Single(store.Saves);
-        // The operator's sentence (R892), in the refusal and on the wording panel.
+        // The operator's sentence, in the refusal and on the wording panel.
         const string sentence =
             "The report is not ready, so its wording cannot be saved yet. Nothing in this save was stored. Your wording is still on the page.";
         var page = await workspace.GetWorkspaceAsync();

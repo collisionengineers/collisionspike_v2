@@ -188,7 +188,7 @@ internal sealed class EfIntakeLogQueries(
             attempts,
             new IntakeLogActions(
                 // Re-evaluate applies only before the file became a Case and
-                // while its Unidentified item is not closed (FRD-02): the store
+                // while its Unidentified item is not closed: the store
                 // refuses both, so the drawer does not offer them.
                 CanReevaluate: receipt.AcceptedCaseId is null && !unidentifiedClosed,
                 CanRetryAllocation: attempts.LastOrDefault()?.CanRetry == true,

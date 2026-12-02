@@ -32,12 +32,11 @@ namespace Pegasus.Worker;
 /// minute it runs one folded job, the pending-wake poll: each mailbox whose wake
 /// found it leased or not yet due is polled then, not at the next fallback poll.
 /// Every minute then ends with the sent-report instruction tidy and the
-/// sent-mail correspondence tidy (ADR-0071, R902), two jobs that were never on
-/// their own timers, so the e-mails move within about two minutes of Send
-/// (operator, 12 November 2026; R986).
+/// sent-mail correspondence tidy, two jobs that were never on
+/// their own timers, so the e-mails move within about two minutes of Send.
 /// When guided photo capture is on, every minute first runs the photo capture
 /// settle, straight after the dispatch, so a Case moves within about a minute
-/// of Send (operator, 10 November 2026; R838).
+/// of Send.
 /// </summary>
 /// <remarks>
 /// The dispatch runs first and nothing below delays it. Each folded job
@@ -107,10 +106,10 @@ public sealed partial class PendingWorkRecoveryFunction(
         {
             if (photoCaptureGate is { Enabled: true } && settlePhotoCaptures is not null)
             {
-                // A photo link's capture settles here on every minute (FRD-28):
+                // A photo link's capture settles here on every minute:
                 // once the sender has pressed Send, or the link ran out or was
                 // cancelled with photos, and every photo has filed, the Case
-                // moves within about a minute (operator, 10 November 2026; R838).
+                // moves within about a minute.
                 await RunFoldedJobAsync("photo-capture settle", RunPhotoCaptureSettleAsync, foldedFailures, cancellationToken);
             }
 
@@ -126,7 +125,7 @@ public sealed partial class PendingWorkRecoveryFunction(
 
             // The two tidies run on every minute, after the minute's other jobs:
             // a ticked send's e-mails move at the first run after its Sent item
-            // is confirmed, not at the next fifth minute (R986). With nothing
+            // is confirmed, not at the next fifth minute. With nothing
             // due each is one read of the send journal and no Graph call.
             await RunFoldedJobAsync("sent-report instruction tidy", RunInstructionTidyAsync, foldedFailures, cancellationToken);
             await RunFoldedJobAsync("sent-mail correspondence tidy", RunCorrespondenceTidyAsync, foldedFailures, cancellationToken);
@@ -719,8 +718,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
         }, failures, cancellationToken);
 
         // Links a No Case Found e-mail whose own mailbox conversation has come
-        // to hold a Case since it was processed, within two hours (R884,
-        // #1831). It runs before the Case filings so what it links files in
+        // to hold a Case since it was processed, within two hours (#1831). It runs before the Case filings so what it links files in
         // the same pass.
         await RunStepAsync("thread siblings", async () =>
         {
@@ -739,7 +737,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
 
         // Files the evidence of a receipt associated with a Case whose filing
         // waited for an editor or failed, calling the filer directly, within
-        // the bounded replay window and attempts (FRD-22, FRD-05). Same
+        // the bounded replay window and attempts. Same
         // existing timer trigger deliberately; this is not a new schedule. A
         // result line is logged only when there were candidates.
         await RunStepAsync("case filings", async () =>
@@ -759,7 +757,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
         }, failures, cancellationToken);
 
         // Records an original report recognised while an editor held its
-        // Case, once the lease has ended (R728, #1981).
+        // Case, once the lease has ended (#1981).
         await RunStepAsync("original report recordings", async () =>
         {
             var deferred = await retryDeferredOriginalReportRecognition.ExecuteAsync(50, cancellationToken);
@@ -873,7 +871,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
             }
         }, failures, cancellationToken);
 
-        // A document staged in parts lives 24 hours (R203, R100); each staged
+        // A document staged in parts lives 24 hours; each staged
         // object older than that is deleted, one listing page about hourly.
         // Same existing timer trigger deliberately; this is not a new schedule.
         // An idle run logs nothing.
@@ -967,7 +965,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
         // A Garage authorisation and invoice Audit moves on once a file or an
         // Outcome has ended its wait: into Review when its External estimate
         // is confirmed, back to With Engineer when its Repair invoice is or
-        // its Outcome needs none (R1141, R1143, R1144). One owner for every
+        // its Outcome needs none. One owner for every
         // route the file arrives by.
         await RunStepAsync(
             "garage wait reconciliation",

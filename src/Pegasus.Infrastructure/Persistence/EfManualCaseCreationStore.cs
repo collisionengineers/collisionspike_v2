@@ -57,8 +57,8 @@ public sealed class EfManualCaseCreationStore(
         // The Case number is allocated first, so the sequence row is this
         // transaction's first lock; a replay or refusal below releases it.
         // A one-off names no Principal: it belongs to the one active Principal
-        // referenced by registration, the standing Private customer record
-        // (R574); none, or more than one, is that record unavailable.
+        // referenced by registration, the standing Private customer record;
+        // none, or more than one, is that record unavailable.
         var principal = request.IsPrivateCustomer
             ? await context.Principals
                 .Include(item => item.Organization)
@@ -108,7 +108,7 @@ public sealed class EfManualCaseCreationStore(
                 context, transaction, request, principal, allocated, fingerprint, now, cancellationToken);
         }
         // An image-based Principal's Case takes its inspection mode from the
-        // Principal setting, as an accepted intake does (ADR-0018), so its
+        // Principal setting, as an accepted intake does, so its
         // address counts toward the instruction like the autofilled value.
         var imageBased = principal.InspectionMode == PrincipalInspectionModePolicy.ImageBasedAssessmentCode;
         var completeness = new CaseCompleteness(
@@ -117,8 +117,7 @@ public sealed class EfManualCaseCreationStore(
                 : request.Data, request.IsPrivateCustomer),
             ImagesComplete: false);
         var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
-        // A new Case with no registration or no mileage is created Not ready
-        // (R759, R1081).
+        // A new Case with no registration or no mileage is created Not ready.
         var evaluation = CaseCompletenessPolicy.Evaluate(
             completeness,
             configuration,
@@ -126,7 +125,7 @@ public sealed class EfManualCaseCreationStore(
                 null,
                 request.Data.VehicleRegistration,
                 request.Data.VehicleMileage,
-                // A new Garage authorisation and invoice Audit has no External estimate yet (R1141).
+                // A new Garage authorisation and invoice Audit has no External estimate yet.
                 CaseGarage.ForNewCase(request.CaseType, principal.AuditWorkflow)));
         var initialState = evaluation.SatisfiesPolicy
             ? CaseInitialState.Review
@@ -142,7 +141,7 @@ public sealed class EfManualCaseCreationStore(
             Sequence = allocated.Sequence,
             Reference = allocated.Reference,
             Type = CaseTypeCodes.ToCode(request.CaseType),
-            // A standalone Audit takes its Principal's Audit workflow now and keeps it (R1138).
+            // A standalone Audit takes its Principal's Audit workflow now and keeps it.
             AuditWorkflow = PrincipalAuditWorkflowPolicy.ToCode(PrincipalAuditWorkflowPolicy.ForNewCase(
                 request.CaseType, PrincipalAuditWorkflowPolicy.Parse(principal.AuditWorkflow))),
             InitialState = ToCode(initialState),
@@ -159,7 +158,7 @@ public sealed class EfManualCaseCreationStore(
             caseEntity, evaluation, now);
         CaseDataFieldWriter.ApplyEditableData(context, snapshot, request.Data, request.Actor, now);
         // The accepted Principal is the creator's confirmation, as on a
-        // receipt-backed staff acceptance (FRD-02): without it the match index
+        // receipt-backed staff acceptance: without it the match index
         // projected no row and the Case export named no Work Provider.
         CaseDataSnapshotFactory.AddStaffAllocatedPrincipal(
             snapshot,
@@ -237,10 +236,10 @@ public sealed class EfManualCaseCreationStore(
         });
 
         // The staff-keyed registration is confirmed above, so the DVLA/MOT
-        // lookup is due now rather than on the Worker's next
-        // reconciliation sweep (FRD-06 D34). Enqueued in this transaction so
-        // it cannot outlive a rolled-back creation; published by the use case
-        // after the commit. Looked-up values remain suggestions.
+        // lookup is due now rather than on the Worker's next reconciliation
+        // sweep. Enqueued in this transaction so it cannot outlive a
+        // rolled-back creation; published by the use case after the commit.
+        // Looked-up values remain suggestions.
         Guid? vehicleLookupWorkId = null;
         if (vehicleLookupAvailability?.RequestsEnabled == true)
         {
@@ -261,9 +260,8 @@ public sealed class EfManualCaseCreationStore(
         }
 
         // The Case's automatic requests are recorded here too, beside its
-        // vehicle lookup, one for each Administrator switch that is on (R545,
-        // R546, R1286). The Web host runs each once the facts it asks about
-        // are accepted.
+        // vehicle lookup, one for each Administrator switch that is on. The Web
+        // host runs each once the facts it asks about are accepted.
         await EfAutomaticRequestStore.EnqueueForCaseAsync(
             context, caseId, caseEntity, now, cancellationToken);
 

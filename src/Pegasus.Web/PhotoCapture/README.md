@@ -1,22 +1,9 @@
 # Photo capture app: static assets
 
-The phone app behind `/c/{token}` and `/s/{slug}`. It is the Collision Engineers
-photo app from the handover of 5 November 2026 (Base44 test build v10.34,
-`public/capture-v10.html`), converted into static assets. The operator-approved
-wording of 5 November 2026 is kept verbatim, with the sentences the operator
-added or settled on 9 November 2026: no connection (R786), the after-Send
-nudge (R787), the unavailable screen (R789), the other vehicle row (R800),
-the wordings listed in R805 and the standing link's done-page sentence (R809).
-The operator settled these on 10 November 2026: "Plus N sent earlier" under a
-review strip that has photos from an earlier visit (R862); "Accident scene
-photos", "Other vehicle photos" and the step label "Number plate" (R866); "We’ve
-created a link for …" on the hand-on screen (R872); "Sent to the customer" over
-the hand-on done screen of a link sent from a Case (R873); the Bodyshop's "A
-clear shot of the VIN plate or chassis number." (R874); and "The file is larger
-than this link accepts." when the app refuses a file for its size (R878). The
-damage step's "Could you add a few more?" opens only when a damaged area has
-fewer than 3 photos (R875), and the firm's form on a link sent from a Case
-starts with the customer's name and accident date from the Send page (R853).
+The phone app behind `/c/{token}` and `/s/{slug}`: the Collision Engineers
+photo app prototype, converted into static assets. Its operator-approved
+wording is kept verbatim; [photo capture](../../../docs/product/photo-capture.md)
+states the wording rules and when each screen and sentence appears.
 
 ## Files
 

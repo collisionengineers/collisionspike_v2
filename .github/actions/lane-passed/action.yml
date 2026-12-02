@@ -2,7 +2,7 @@ name: Record that a lane passed on this tree
 description: >
   Uploads a marker named for the lane and the tree it tested. The changes job
   looks for that name before it runs a lane, so a lane that has passed on an
-  identical tree is not run again (R1249, #2164). The step runs last in its
+  identical tree is not run again (#2164). The step runs last in its
   lane, and only when everything before it passed.
 
 inputs:

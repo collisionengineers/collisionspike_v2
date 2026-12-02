@@ -1,7 +1,7 @@
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// The three rules of R447 (22 October 2026): matching failures, chasing failures
+/// The three rules: matching failures, chasing failures
 /// and Web readiness. Each test reads the rule from the Bicep and the line it
 /// counts from the source that writes it, so renaming either breaks the test.
 /// </summary>

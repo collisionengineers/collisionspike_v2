@@ -7,8 +7,7 @@ using Pegasus.Core.Intake.Unidentified;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The upload review, through the real caller (operator, 28 October 2026,
-/// R463): an uploaded image shows its own preview at once, before and after
+/// The upload review, through the real caller: an uploaded image shows its own preview at once, before and after
 /// processing, and an image the upload left Unidentified is registered on the
 /// review itself through the act its Unidentified record runs.
 /// </summary>

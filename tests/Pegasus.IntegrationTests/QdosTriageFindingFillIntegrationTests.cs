@@ -55,7 +55,7 @@ public sealed partial class QdosTriageIntegrationTests
                 CancellationToken.None)).Token;
 
         // The link closed the Triage, which had no finding; staff reopen it,
-        // still linked, to record one (FRD-03).
+        // still linked, to record one.
         var closed = (await GetTriageAsync(factory.Services, triage.CaseId)).Record;
         Assert.Equal(TriageState.Cancelled, closed.State);
         await services.GetRequiredService<IReopenTriage>().ExecuteAsync(

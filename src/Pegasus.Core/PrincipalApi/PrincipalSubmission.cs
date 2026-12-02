@@ -7,7 +7,7 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.PrincipalApi;
 
 /// <summary>
-/// API-01 (FRD-09 § Principal API principal and contract boundary; ADR-0004):
+/// The Principal API:
 /// an authenticated Principal submits one instruction, with zero or more
 /// files inline, that is retained as one durable intake source bound to that
 /// Principal, and reads back only its own submission's receipt and result.
@@ -125,7 +125,7 @@ public interface IPrincipalSubmissionStore
 
     /// <summary>
     /// The Principal a Case belongs to, read so a result never names another
-    /// Principal's Case (FRD-09: cross-principal disclosure fails closed).
+    /// Principal's Case (cross-principal disclosure fails closed).
     /// Null when the Case does not exist.
     /// </summary>
     Task<Guid?> GetCasePrincipalIdAsync(Guid caseId, CancellationToken cancellationToken);
@@ -379,8 +379,8 @@ public sealed class GetPrincipalSubmissionResult(
 {
     /// <summary>
     /// Null when the submission does not exist or belongs to another
-    /// Principal — the two are indistinguishable to the caller (FRD-09:
-    /// cross-principal disclosure fails closed).
+    /// Principal — the two are indistinguishable to the caller (cross-principal
+    /// disclosure fails closed).
     /// </summary>
     public async Task<PrincipalSubmissionResult?> ExecuteAsync(
         PrincipalCredentialAuthentication credential,
@@ -423,13 +423,13 @@ public sealed class GetPrincipalSubmissionResult(
 
     /// <summary>
     /// The decision and Case/PO the result states. A Case is named only when it
-    /// is this Principal's own, whatever put the receipt on it (FRD-09:
-    /// cross-Principal disclosure fails closed; R1361): one primary-key read of
+    /// is this Principal's own, whatever put the receipt on it
+    /// (cross-Principal disclosure fails closed): one primary-key read of
     /// the current Case's Principal. A receipt taken off its Case names none. A
     /// Triage request opens a Triage Case rather than an accepted instruction,
     /// so its receipt names no current Case; the Triage Case's t. reference is
     /// named when it is this Principal's, and the result then reads accepted
-    /// (R1362) while the receipt itself stays as it was decided.
+    /// while the receipt itself stays as it was decided.
     /// </summary>
     private async Task<(IntakeDecision? Decision, string? CaseReference)> OutcomeAsync(
         IntakeReceipt? receipt,

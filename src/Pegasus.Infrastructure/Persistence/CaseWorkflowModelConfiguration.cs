@@ -133,8 +133,7 @@ internal static class CaseWorkflowModelConfiguration
             // mutation, so it carries no fresh version and is exempted here
             // exactly as operator_note and case_guidance_applied are. So is
             // what the two sent-mail tidies moved to Deleted Items or could
-            // not (R959), and market research submitted from Pegasus Desktop
-            // (R1314).
+            // not, and market research submitted from Pegasus Desktop.
             entity.HasIndex(item => new { item.CaseId, item.AfterVersion }).IsUnique()
                 .HasFilter(
                     "[EventType] <> 'operator_note' AND [EventType] <> 'case_guidance_applied' "

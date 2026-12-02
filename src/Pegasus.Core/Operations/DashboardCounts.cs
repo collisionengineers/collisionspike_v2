@@ -36,7 +36,7 @@ public sealed record CaseQueues(CaseStageCounts Counts, IReadOnlyList<string> Pr
 
 /// <summary>
 /// A pre-report Case its early vehicle images were paired into, which no
-/// member of staff has changed since (FRD-19, INT-32).
+/// member of staff has changed since.
 /// </summary>
 /// <param name="PairedAtUtc">When the Image-initiated Case merged into the Case.</param>
 /// <param name="ImagesRegisteredAtUtc">When the images registered as their Image-initiated Case.</param>
@@ -50,8 +50,8 @@ public sealed record PairedVehicleImagesCase(
     DateTimeOffset ImagesRegisteredAtUtc);
 
 /// <summary>
-/// One open Case task with the Case it is on and its creation (FRD-15, Open
-/// tasks). The Work Centre makes one row of each Case's open tasks.
+/// One open Case task with the Case it is on and its creation (see
+/// docs/product/work-centre.md). The Work Centre makes one row of each Case's open tasks.
 /// </summary>
 /// <param name="CreatedAtUtc">When the task was created: its creation event's instant.</param>
 /// <param name="CreatedByStaffId">The staff member the creation event records; null when its actor was not staff.</param>

@@ -1,4 +1,4 @@
-// Browser evidence for the photo capture app's own script (FRD-28; issues 2095 and 2097): a file
+// Browser evidence for the photo capture app's own script (issues 2095 and 2097): a file
 // over the single-request bound goes in parts with the right digest, a file the phone can no longer
 // read says so and frees Send, the signal sentence is kept for a server that cannot be reached, and
 // the walk-around video's Record and Choose open the camera and the gallery. Runs the production
@@ -148,14 +148,14 @@ try {
         catch (error) { failures++; results.push({ name, passed: false, error: error.message, calls: api.calls }); console.log('FAIL', name, '-', error.message); }
     };
 
-    await scenario('The video row offers Record and Choose until it has a video (2095, R984, R985)', async () => {
+    await scenario('The video row offers Record and Choose until it has a video (2095)', async () => {
         await open('extras');
         assert.deepEqual(await videoRow(), { classes: 'xrow two', buttons: ['Record', 'Choose'] });
         assert.equal(await evaluate("document.querySelector('.xrow').scrollWidth <= document.querySelector('.xrow').clientWidth"), true, 'the row overflows at 360 px');
         await screenshot('extras-360');
     });
 
-    await scenario('Record opens the camera and Choose the phone\'s own picker (2095, R984)', async () => {
+    await scenario('Record opens the camera and Choose the phone\'s own picker (2095)', async () => {
         await open('extras');
         await send('Page.setInterceptFileChooserDialog', { enabled: true });
         try {
@@ -168,7 +168,7 @@ try {
         } finally { chooser = null; await send('Page.setInterceptFileChooserDialog', { enabled: false }); }
     });
 
-    await scenario('A video over the single-request bound goes in parts, read a part at a time, with the file\'s digest (2097, R983)', async () => {
+    await scenario('A video over the single-request bound goes in parts, read a part at a time, with the file\'s digest (2097)', async () => {
         await open('extras');
         await pick('#fileVideo', await fileFor('sent.mp4', mp4));
         await until(async () => commits().length > 0, 'The commit');
@@ -189,7 +189,7 @@ try {
         assert.deepEqual({ bytes: call.bytes, type: call.type, kind: call.kind }, { bytes: pdf.length, type: 'application/pdf', kind: 'paperwork' });
     });
 
-    await scenario('A file the phone can no longer read says so, is not tried again, and leaves Send free (2097, R983)', async () => {
+    await scenario('A file the phone can no longer read says so, is not tried again, and leaves Send free (2097)', async () => {
         await open('extras');
         api.holdPartMs = 1500;
         const path = await fileFor('unreadable.mp4', mp4);
@@ -211,7 +211,7 @@ try {
         assert.equal(await evaluate(`document.body.textContent.includes(${JSON.stringify(offline)})`), false, 'the signal sentence is shown');
     });
 
-    await scenario('A server that cannot be reached keeps the signal sentence and the retry (R786)', async () => {
+    await scenario('A server that cannot be reached keeps the signal sentence and the retry', async () => {
         await open('extras');
         api.partStatus = 503;
         await pick('#fileVideo', await fileFor('waiting.mp4', mp4));

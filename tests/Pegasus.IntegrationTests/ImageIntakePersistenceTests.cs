@@ -248,8 +248,8 @@ public sealed class ImageIntakePersistenceTests
             var submissionServices = submissionScope.ServiceProvider;
             var receivedAtUtc = submissionServices.GetRequiredService<TimeProvider>().GetUtcNow();
             // A photo link's batch group, with the registration its sender
-            // typed, is seeded the way its settle writes it (FRD-28): the one
-            // non-manual group production makes (R880).
+            // typed, is seeded the way its settle writes it: the one
+            // non-manual group production makes.
             var groupStore = submissionServices.GetRequiredService<IIntakeSubmissionGroupStore>();
             var submission = submissionServices.GetRequiredService<IIntakeSubmission>();
             var groupContextFactory = submissionServices.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
@@ -311,7 +311,7 @@ public sealed class ImageIntakePersistenceTests
         var queries = services.GetRequiredService<IImageIntakeQueries>();
         // Processing the batch's last member registered the whole group once,
         // from its lowest-ordinal member, with the typed registration; it
-        // associated nothing in that pass (R880).
+        // associated nothing in that pass.
         var record = (await queries.GetByOriginReceiptAsync(memberReceiptIds[0], CancellationToken.None))!.Record;
         Assert.Equal("AB12CDE-01", record.ImageIntakeReference);
         Assert.Equal(groupId, record.SubmissionGroupId);
@@ -1547,7 +1547,7 @@ public sealed class ImageIntakePersistenceTests
             CancellationToken.None);
 
         // A manually uploaded record pairs by itself only with a Case created
-        // after it registered (FRD-19), so the Triage Case is created a minute
+        // after it registered, so the Triage Case is created a minute
         // later, as the seeded Cases of the tests above are.
         clock.Advance(TimeSpan.FromMinutes(1));
         var triage = await services.GetRequiredService<ICreateManualCase>().ExecuteAsync(

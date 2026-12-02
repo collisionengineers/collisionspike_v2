@@ -5,8 +5,8 @@ using MimeKit;
 namespace Pegasus.Infrastructure.Brego;
 
 /// <summary>
-/// Reads Brego's sign-in e-mail from the Brego account's own mailbox
-/// (26 November 2026, R1294). The mailbox is addressed by the account's
+/// Reads Brego's sign-in e-mail from the Brego account's own mailbox.
+/// The mailbox is addressed by the account's
 /// e-mail address; it is not an approved mailbox, nothing in it is taken into
 /// intake, and nothing in it is changed: messages are only listed and read.
 /// A mailbox that cannot be read answers <see langword="false"/> from
@@ -48,7 +48,7 @@ internal sealed class BregoSignInMailUnreadableException : Exception
 }
 
 /// <summary>
-/// Which messages are Brego's sign-in mail and what they carry (R1294). A
+/// Which messages are Brego's sign-in mail and what they carry. A
 /// message is Brego's only when its one From address is
 /// <c>noreply@brego.io</c>, its Subject is exactly the expected one, and the
 /// receiving server's Authentication-Results header (the topmost) says

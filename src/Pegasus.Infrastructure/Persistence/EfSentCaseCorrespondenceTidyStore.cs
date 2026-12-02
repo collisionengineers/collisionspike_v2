@@ -8,7 +8,7 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// The send journal's record of the Delete case correspondence tidy after a
-/// ticked send is confirmed (ADR-0071, R902). A row is due while its tidy state is
+/// ticked send is confirmed. A row is due while its tidy state is
 /// unset and it has had fewer than
 /// <see cref="TidySentCaseCorrespondence.MaximumAttempts"/> runs.
 /// </summary>
@@ -98,7 +98,7 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
 
         // An original Pegasus holds an Inbox copy of in the forwarding mailbox,
         // whenever it was retained, is the retained path's: it is moved by its
-        // own identity, or left because it holds another Case (R958).
+        // own identity, or left because it holds another Case.
         var inbox = EfRetainedMailboxMessageStore.ToCode(MailFolderScope.Inbox);
         var named = forwards.SelectMany(forward => forward.Named).Distinct(StringComparer.Ordinal).ToArray();
         var retained = await db.RetainedMailboxMessages.AsNoTracking()
@@ -191,9 +191,9 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
 
     /// <summary>
     /// The staff forwards among <paramref name="received"/>: held in
-    /// instructions@ or pegasustest@ (R586, R651, R956), with the address
+    /// instructions@ or pegasustest@, with the address
     /// that forwarded each and the one message it was made from, the first
-    /// identity it retained (R957), as retained and in the forms an identity
+    /// identity it retained, as retained and in the forms an identity
     /// column is compared with.
     /// </summary>
     private static StaffForward[] StaffForwards(MessageRow[] received) =>
@@ -215,17 +215,15 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
     private sealed record StaffForward(string ForwardingAddress, string Original, string[] Named);
 
     /// <summary>
-    /// The original each Collision Engineers staff forward among
-    /// <paramref name="received"/> was made from (operator, 10 November 2026;
-    /// R917): the forward is held in instructions@ (R586, R651) or, on the
-    /// test instance, pegasustest@ (11 November 2026; R956), an approved
-    /// mailbox sent it, and the message it answers is that mailbox's own
-    /// Inbox message. That is one message, the first identity the forward
-    /// retained (<c>LocalEmailDisplayReader.ReplyIdentities</c>), never the
-    /// earlier messages of its thread (R957). The original goes with the
-    /// forward whether or not it is linked to the Case; one that holds
-    /// another Case is left, since the tidy never touches another Case's
-    /// message (R958).
+    /// The original each Collision Engineers staff forward among <paramref
+    /// name="received"/> was made from: the forward is held in instructions@
+    /// or, on the test instance, pegasustest@, an approved mailbox sent it, and
+    /// the message it answers is that mailbox's own Inbox message. That is one
+    /// message, the first identity the forward retained
+    /// (<c>LocalEmailDisplayReader.ReplyIdentities</c>), never the earlier
+    /// messages of its thread. The original goes with the forward whether or
+    /// not it is linked to the Case; one that holds another Case is left, since
+    /// the tidy never touches another Case's message.
     /// </summary>
     private static async Task<List<MessageRow>> ListForwardOriginalsAsync(
         PegasusDbContext db,
@@ -291,7 +289,7 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
     /// A mailbox Pegasus may move a message in: Approved, identified and
     /// activated. One an Administrator has withdrawn is never written to, nor
     /// is one that is not enabled, as a production copy leaves every mailbox
-    /// on the test instance (operator, 10 November 2026; R916, R627).
+    /// on the test instance.
     /// </summary>
     private static bool IsWritable(MessageRow row) =>
         IsWritable(row.MailboxIdentity, row.MailboxState, row.MailboxActivatedAtUtc);

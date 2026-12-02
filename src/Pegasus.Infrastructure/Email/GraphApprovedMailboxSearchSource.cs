@@ -7,9 +7,9 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Infrastructure.Email;
 
 /// <summary>
-/// The approved-mailbox search port over Graph (R561). It asks each pollable
-/// approved mailbox, or the one named, in every folder that holds mail
-/// (R1416), and reports a mailbox the tenant has not admitted, or one that
+/// The approved-mailbox search port over Graph. It asks each pollable
+/// approved mailbox, or the one named, in every folder that holds mail,
+/// and reports a mailbox the tenant has not admitted, or one that
 /// throttled or failed, as Unavailable rather than empty. The mailboxes are
 /// asked at once. Read-only: nothing is marked read, moved or changed.
 /// </summary>

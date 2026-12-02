@@ -24,7 +24,7 @@ public sealed class PdfEstimateDocumentParser : IEstimateDocumentParser
     /// <summary>
     /// A Glass's calculation sheet read whole, with what it prints about its
     /// vehicle; any other PDF is refused. This is how a Glass's session reads
-    /// the sheet it fetched from the estimator (ADR-0062).
+    /// the sheet it fetched from the estimator.
     /// </summary>
     internal static GlassEstimateExport ReadGlassSheet(ReadOnlyMemory<byte> content)
     {

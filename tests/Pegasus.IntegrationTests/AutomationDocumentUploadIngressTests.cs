@@ -7,7 +7,7 @@ using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// R203 over real HTTP: a document too large for one argument is staged in
+/// Over real HTTP: a document too large for one argument is staged in
 /// parts and added by <c>pegasus_document_add</c>
 /// with its <c>uploadId</c>. Custody is written only by the add, with the
 /// declared SHA-256; staging writes no history row; a missing, short or

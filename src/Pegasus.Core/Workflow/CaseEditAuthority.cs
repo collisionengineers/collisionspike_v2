@@ -7,7 +7,7 @@ namespace Pegasus.Core.Workflow;
 /// present the edit lease it holds, and no staff write may have landed since the editor loaded the
 /// case. Only staff work ends a lease or replaces its token; system work moves the version under it
 /// without ending the session, and a Case save from the holder's own edit session keeps the lease
-/// and issues its next token inside the save (<see cref="WriteContinuesSession"/>, R770). A
+/// and issues its next token inside the save (<see cref="WriteContinuesSession"/>). A
 /// missing, wrong-holder, or superseded mutation is refused without overwriting newer
 /// work. The holder resumes their own lease from any window; an explicit authorised takeover by a
 /// colleague rotates it before another edit. Infrastructure supplies the persisted material
@@ -30,8 +30,8 @@ public static class CaseEditAuthority
     public static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(60);
 
     /// <summary>
-    /// How long an edit lease lasts from the claim, resume or heartbeat that last extended it
-    /// (FRD-14). The stores apply it; nothing else holds a second copy of it.
+    /// How long an edit lease lasts from the claim, resume or heartbeat that last extended it.
+    /// The stores apply it; nothing else holds a second copy of it.
     /// </summary>
     public static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(5);
 
@@ -64,7 +64,7 @@ public static class CaseEditAuthority
 
     /// <summary>
     /// The takeover of a record edit scope (an Image Intake record or a Triage Case), which keeps
-    /// the immediate takeover (R556, 30 October 2026): a staff-held scope may be taken over by a
+    /// the immediate takeover: a staff-held scope may be taken over by a
     /// colleague or by the Automation Actor (operator, 7 October 2026); a scope the Automation
     /// Actor holds, by a member of staff only (operator, 15 and 16 October 2026). A Case lease
     /// is taken over as a request makes it (<see cref="CanTakeOver"/>).
@@ -79,7 +79,7 @@ public static class CaseEditAuthority
 
     /// <summary>
     /// How long the holder of a Case lease is given to answer a request to edit before the
-    /// requester may take the lease anyway (R552, 30 October 2026). Short enough that one
+    /// requester may take the lease anyway. Short enough that one
     /// Automation tool call, waiting inside the call, outlasts it under the MCP clients' default
     /// timeout of a minute.
     /// </summary>
@@ -115,10 +115,10 @@ public static class CaseEditAuthority
         && IsHeld(leaseExpiresAtUtc, nowUtc);
 
     /// <summary>
-    /// Who may ask the holder to hand the lease over (R550, 30 October 2026): any actor with the
+    /// Who may ask the holder to hand the lease over: any actor with the
     /// casework right, staff or the Automation Actor, while a member of staff other than the
     /// caller holds the live lease. Nobody asks the Automation Actor, which has no page to answer
-    /// on: staff take its lease over at once (ADR-0075) and another Automation session is refused.
+    /// on: staff take its lease over at once and another Automation session is refused.
     /// </summary>
     public static bool CanRequest(
         ActorKind? retainedLeaseHolderKind,
@@ -165,9 +165,9 @@ public static class CaseEditAuthority
     }
 
     /// <summary>
-    /// A takeover as a request makes it (R552 and R554, 30 October 2026). A lease the Automation
-    /// Actor holds is taken over at once by a member of staff, since nobody can be asked
-    /// (ADR-0075). A lease a member of staff holds is taken over only by the member of staff who
+    /// A takeover as a request makes it. A lease the Automation
+    /// Actor holds is taken over at once by a member of staff, since nobody can be asked.
+    /// A lease a member of staff holds is taken over only by the member of staff who
     /// asked, once their request has gone unanswered through its window, while the holder they
     /// asked still holds the lease and has not answered; a declined request ends the matter. The
     /// Automation Actor asks and waits, and never takes a member of staff's lease.
@@ -253,8 +253,8 @@ public static class CaseEditAuthority
 
     /// <summary>
     /// Whether a write carries the holder's edit session on: the lease is kept and renewed and
-    /// its next token is issued inside the write, so the holder's page claims nothing after it
-    /// (operator, 8 November 2026; R770). Only a Case save from a member of staff's own edit
+    /// its next token is issued inside the write, so the holder's page claims nothing after it.
+    /// Only a Case save from a member of staff's own edit
     /// session asks for it (<paramref name="continuesSession"/>), and only while the Case stays
     /// editable: a write that leaves the Case terminal ends the lease as any other does. The
     /// Automation Actor's lease already stands across its writes with one token
@@ -345,8 +345,8 @@ public static class CaseEditAuthority
 /// How the holder of a case's edit authority is disclosed to other authorised staff. A resolved
 /// account is named; an unresolvable one is described without an identifier, because the retained
 /// holder is a subject identifier and an identifier is never operator-facing. The Automation Actor
-/// is disclosed as itself by its retained kind, never by the shape of its subject: ADR-0011
-/// requires it to stay attributable without impersonating staff, so it is never described as a
+/// is disclosed as itself by its retained kind, never by the shape of its subject: it must
+/// stay attributable without impersonating staff, so it is never described as a
 /// member of staff.
 /// </summary>
 public sealed record CaseEditAuthorityHolder(string? DisplayName, bool IsAutomation = false)
@@ -374,7 +374,7 @@ public sealed record CaseEditAuthorityHolder(string? DisplayName, bool IsAutomat
     /// subject is a staff identifier has an account to name, read through
     /// <paramref name="accountName"/>; a holder whose kind was never recorded, whose subject is
     /// not a staff identifier, or whose account name cannot be read is <see cref="Unnamed"/>, never
-    /// its identifier (R520, 29 October 2026).
+    /// its identifier.
     /// </summary>
     public static async Task<CaseEditAuthorityHolder> ResolveAsync(
         ActorKind? holderKind,
@@ -402,13 +402,13 @@ public sealed record CaseEditAuthorityHolder(string? DisplayName, bool IsAutomat
     /// <summary>
     /// The takeover history line naming this holder as the one the lease was taken over from:
     /// "Edit lease taken over from AI." for the Automation Actor (operator, 15 and 16 October
-    /// 2026), the staff account name, or <see cref="UnnamedName"/> (R520, 29 October 2026).
+    /// 2026), the staff account name, or <see cref="UnnamedName"/>.
     /// </summary>
     public string TakeOverHistoryReason => $"Edit lease taken over from {HistoryName}.";
 
     /// <summary>
-    /// The history line for a lease the holder handed to this requester at their request (R553,
-    /// 30 October 2026), under the same event type as a takeover and named by the same rule.
+    /// The history line for a lease the holder handed to this requester at their request, under
+    /// the same event type as a takeover and named by the same rule.
     /// </summary>
     public string HandOverHistoryReason => $"Edit lease handed over to {HistoryName} at their request.";
 

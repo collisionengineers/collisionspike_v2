@@ -432,11 +432,11 @@ public sealed class EstimateTests
         Assert.True(RepairSpecificationPolicy.BecomesCurrentWhenCreated(User));
         Assert.True(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
             ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator])));
-        // An AI draft only proposes (FRD-25): it waits for Use repair spec.
+        // An AI draft only proposes: it waits for Use repair spec.
         Assert.False(RepairSpecificationPolicy.BecomesCurrentWhenCreated(Client));
 
         // So does what the assistant in Pegasus Desktop files under a member of
-        // staff's name (R1306): an AI draft, and an import marked to await use.
+        // staff's name: an AI draft, and an import marked to await use.
         Assert.True(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
             Engineer, RepairSpecificationSourceRoute.Manual, awaitsUse: false));
         Assert.True(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
@@ -460,7 +460,7 @@ public sealed class EstimateTests
     }
 
     /// <summary>
-    /// An imported spec starts on the rate its document prints (R1328): the
+    /// An imported spec starts on the rate its document prints: the
     /// card that is that rate, Standard first; else a card plus the 15 %
     /// uplift to the penny; else Custom. No usable rate is Standard.
     /// </summary>
@@ -932,7 +932,7 @@ public sealed class EstimateTests
     }
 
     /// <summary>
-    /// R&amp;I lines are on no report list (R608); retyping one as a
+    /// R&amp;I lines are on no report list; retyping one as a
     /// work-unit Specialist line with the same hours and no price moves no
     /// money: its hours stay priced panel labour at the one rate.
     /// </summary>

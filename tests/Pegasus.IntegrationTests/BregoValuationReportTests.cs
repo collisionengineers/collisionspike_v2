@@ -16,7 +16,7 @@ using UglyToad.PdfPig;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Brego's Valuation Report PDF (ADR-0084): factory option configuration
+/// Brego's Valuation Report PDF: factory option configuration
 /// filtering, <c>POST /platform/api/pdf/{organizationId}</c> with
 /// <c>featuredMonthNav: "high"</c> and <c>showPdfReportImages: true</c>,
 /// automatic 14×16 broken-image repair using <c>view=front</c> and

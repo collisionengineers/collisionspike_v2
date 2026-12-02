@@ -56,7 +56,7 @@ function fixture() {
             + '<input type="hidden" name="selection.Opening" value="opening-' + state.caseVersion + '" form="case-edit-form" data-carry-forward>'
             + '</section></main><div data-case-aside></div><div data-case-dialogs></div><div data-case-viewer-host></div></div>';
     }
-    // What the server answers a commit with (FRD-16): the wrapper that confirms it, the swap roots, and the Save
+    // What the server answers a commit with: the wrapper that confirms it, the swap roots, and the Save
     // form and the valuation calculation the next commit carries forward, with no section and no viewer host.
     function answer(commit, notice) {
         return '<div data-case-notices>' + (notice || '') + '</div>'

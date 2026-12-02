@@ -31,8 +31,8 @@
         }
         <partial name="Shared/_ErrorSummary" />
 
-        @* The one website link for private customers (R797), moved here from the
-           Photo capture page (v50 F, H; R911). Save in the head saves its
+        @* The one website link for private customers, moved here from the
+           Photo capture page (v50 F, H). Save in the head saves its
            defaults, the panel's only editable fields; More holds Pause / Resume,
            Replace link and Retire link, last. *@
         <section class="panel" id="website-link" aria-labelledby="website-link-title">
@@ -51,7 +51,7 @@
                                     <input type="hidden" name="OperationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
                                     <button type="submit" class="btn" data-busy-label="@(chipLink.IsActive ? OperatorLabels.Busy.Pausing : OperatorLabels.Busy.Resuming)">
                                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(chipLink.IsActive ? "icon-pause" : "icon-play")" /></svg>
-                                        @* The website panel's own words; a contact's panel keeps "their" (R867). *@
+                                        @* The website panel's own words; a contact's panel keeps "their". *@
                                         <span>@(chipLink.IsActive ? Labels.PauseTheLink : Labels.ResumeTheLink)</span>
                                     </button>
                                 </form>
@@ -93,8 +93,8 @@
                     </form>
 
                     @* Replace gives the link the address typed here; Pegasus never makes
-                       one up (R797). A refused address reopens this dialog with its
-                       sentence beside the box (R868). *@
+                       one up. A refused address reopens this dialog with its
+                       sentence beside the box. *@
                     <div class="dialog-backdrop" data-dialog="replace-website-link" @(Model.ReplaceRefused ? Html.Raw("data-dialog-open-on-load=\"true\"") : Html.Raw("hidden"))>
                         <section class="dialog dialog--compact" role="dialog" aria-modal="true" aria-labelledby="replace-website-link-title">
                             <div class="dialog-head"><h2 id="replace-website-link-title" tabindex="-1">@Labels.ReplaceLink</h2><button type="button" class="dialog-close" data-dialog-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg></button></div>
@@ -125,7 +125,7 @@
                         </section>
                     </div>
 
-                    @* Retire ends the link for good (R796): confirmed, since it cannot be undone. *@
+                    @* Retire ends the link for good: confirmed, since it cannot be undone. *@
                     <div class="dialog-backdrop" data-dialog="retire-website-link" hidden>
                         <section class="dialog dialog--compact" role="dialog" aria-modal="true" aria-labelledby="retire-website-link-title">
                             <div class="dialog-head"><h2 id="retire-website-link-title" tabindex="-1" data-dialog-initial-focus>@Labels.RetireLink</h2><button type="button" class="dialog-close" data-dialog-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg></button></div>
@@ -140,8 +140,8 @@
                 }
                 else
                 {
-                    @* The Administrator types the website's address (R797) in its labelled box (R869);
-                       a refused address shows its sentence beside it (R868). *@
+                    @* The Administrator types the website's address in its labelled box;
+                       a refused address shows its sentence beside it. *@
                     <form method="post" asp-page-handler="CreateWebsiteLink">
                         <input type="hidden" name="OperationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
                         <div class="field">
@@ -164,9 +164,9 @@
             </div>
         </section>
 
-        @* Send a photo link's starting values (R813) and the lifetimes it offers,
-           with the one it starts on (R817), under the Send page's title, since
-           "Photo links" is this page's (v50 G; R911). *@
+        @* Send a photo link's starting values and the lifetimes it offers,
+           with the one it starts on, under the Send page's title, since
+           "Photo links" is this page's (v50 G). *@
         <section class="panel" aria-labelledby="send-settings-title" data-photo-link-settings>
             <form method="post" asp-page-handler="SaveSendSettings">
                 <input type="hidden" name="WorkflowExpectedVersion" value="@Model.WorkflowExpectedVersion" />
@@ -175,7 +175,7 @@
                     <h2 id="send-settings-title">@Labels.SendAPhotoLink</h2>
                     <div class="panel-actions"><button type="submit" class="btn btn--small btn--primary" data-busy-label="@OperatorLabels.Busy.Saving">Save</button></div>
                 </div>
-                @* Each setting is a row, its label left of its control (v50 G; R1009). *@
+                @* Each setting is a row, its label left of its control (v50 G). *@
                 <div class="panel-body">
                     <fieldset class="fieldset-plain photo-link-row">
                         <legend>@Labels.PhotoGuidance</legend>

@@ -50,7 +50,7 @@ internal static class IntakePromotionTarget
         var isStaffDecision = !string.Equals(
             association.ActorKind, nameof(ActorKind.SystemWorker), StringComparison.Ordinal);
         // A photo link's kept files linked where its record merged file as a
-        // staff association does (R844).
+        // staff association does.
         var followsRecordMerge = PhotoCaptureIntakeRules.FollowsRecordMerge(
             association.ActorKind, association.ActorSubjectId);
         var caseRow = await db.Cases.AsNoTracking()
@@ -104,7 +104,7 @@ internal static class IntakePromotionTarget
     /// <summary>
     /// Whether the Case may receive the receipt's evidence now: the
     /// association, the archive and the Case's state are read again; an edit
-    /// lease is not a reason to wait (R727, R728). The Case version is not
+    /// lease is not a reason to wait. The Case version is not
     /// read either: it only rises, so a sibling's filing never makes this one
     /// stale.
     /// </summary>

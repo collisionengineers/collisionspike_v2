@@ -6,8 +6,7 @@ namespace Pegasus.Core.Tests.Intake.ThirdPartyReports;
 /// <summary>
 /// A new Case's mailed attachment is an Instruction unless what it prints
 /// says otherwise: an Audatex costing with no assessment number is an
-/// External estimate, a photo sheet is Other (operator, 27 November 2026;
-/// R1336, R1337). The texts are the retained text of the files a.PCH26168-p
+/// External estimate, a photo sheet is Other. The texts are the retained text of the files a.PCH26168-p
 /// and its neighbours carried, cut to what the rule reads.
 /// </summary>
 [Collection(ParserRegexBudgetSerialTests.Name)]

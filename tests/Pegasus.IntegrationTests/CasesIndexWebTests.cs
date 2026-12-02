@@ -783,7 +783,7 @@ public sealed class CasesIndexWebTests
     }
 
     /// <summary>
-    /// A1-07 (R249): a selected Case whose report is sent asks whether any
+    /// A1-07: a selected Case whose report is sent asks whether any
     /// task is open with one EXISTS over its tasks, not the ordered task list
     /// and the Case-version read the list made.
     /// </summary>
@@ -905,10 +905,10 @@ public sealed class CasesIndexWebTests
     }
 
     /// <summary>
-    /// R155: a Not ready Audit kept without its original report names Original
+    /// A Not ready Audit kept without its original report names Original
     /// report missing first, as the Case page's aside lists it, ahead of its
     /// incomplete images. The queue reads whether its Audits' reports are
-    /// filed in one document query for the page (R929); selecting a Case, an
+    /// filed in one document query for the page; selecting a Case, an
     /// Audit or an Inspection, adds none.
     /// </summary>
     [Fact]
@@ -932,8 +932,8 @@ public sealed class CasesIndexWebTests
 
         Assert.Matches(CurrentWork(Pegasus.Web.Presentation.OperatorLabels.RequirementIncomplete("Images")), inspection);
         Assert.Matches(CurrentWork(Pegasus.Web.Presentation.OperatorLabels.OriginalReportMissing), audit);
-        // The Not ready queue reads what holds its Cases once for the page
-        // (R929), so neither selection adds a document read of its own.
+        // The Not ready queue reads what holds its Cases once for the page,
+        // so neither selection adds a document read of its own.
         Assert.InRange(inspectionDocumentReads, 0, 1);
         Assert.InRange(auditDocumentReads, 0, inspectionDocumentReads);
         Assert.Contains(
@@ -943,9 +943,9 @@ public sealed class CasesIndexWebTests
     }
 
     /// <summary>
-    /// R929: a Not ready Case that has its instruction and its images is held
+    /// A Not ready Case that has its instruction and its images is held
     /// by something else, and the quick detail and the Case page's aside name
-    /// it: its missing mileage (R759), or its failed document storage, which
+    /// it: its missing mileage, or its failed document storage, which
     /// comes first whatever else the Case lacks.
     /// </summary>
     [Fact]
@@ -996,7 +996,7 @@ public sealed class CasesIndexWebTests
     }
 
     /// <summary>
-    /// R1081: a Not ready Case with no registration names it, in the quick
+    /// A Not ready Case with no registration names it, in the quick
     /// detail's Current work, the Missing column and the Case page's Next
     /// action, though its mileage is recorded.
     /// </summary>
@@ -1032,9 +1032,9 @@ public sealed class CasesIndexWebTests
     }
 
     /// <summary>
-    /// R1198: the Current work of a Not ready Garage authorisation and invoice
+    /// The Current work of a Not ready Garage authorisation and invoice
     /// Audit listed outside the Not ready queue, on Queries, names its
-    /// missing External estimate as FRD-16 says, not the bare stage.
+    /// missing External estimate as docs/product/case-workspace.md says, not the bare stage.
     /// </summary>
     [Fact]
     public async Task TheQuickDetailNamesAGarageAuditsEstimateOnTheQueriesQueue()
@@ -1196,7 +1196,7 @@ public sealed class CasesIndexWebTests
             .SingleAsync(item => item.CaseId == caseId);
         workflow.Case.ImagesComplete = false;
         // The Case has its mileage, so Images is its first requirement: no
-        // mileage would be one of its own (R759).
+        // mileage would be one of its own.
         if (!await context.CaseDataFields.AnyAsync(item =>
                 item.WorkId == caseId && item.FieldName == CaseDataFieldNames.VehicleMileage))
         {

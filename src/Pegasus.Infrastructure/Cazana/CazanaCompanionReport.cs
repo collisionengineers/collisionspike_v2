@@ -9,7 +9,7 @@ using Pegasus.Core.Assessment;
 namespace Pegasus.Infrastructure.Cazana;
 
 /// <summary>
-/// Cazana's Companion Report of one Companion lookup (ADR-0079), built as
+/// Cazana's Companion Report of one Companion lookup, built as
 /// Companion builds it: the lookup's timeline, comparable listings and stock
 /// image are read over the same signed-in session, Companion's own templates
 /// are rendered with Companion's own mapping, and Cazana's PDF service turns

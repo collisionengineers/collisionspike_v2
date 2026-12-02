@@ -613,7 +613,7 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .mail-compose-status h2{font-size:14px}
 .mail-compose-status p{margin:0}
 .mail-compose-standalone{width:min(880px,100%);margin:0 auto}
-/* ---- The one send-e-mail dialogue (R1330): the Send report composer (v48), 880px, ----
+/* ---- The one send-e-mail dialogue: the Send report composer (v48), 880px, ----
    drawn by Pages/Shared/_MailComposer for every staff send, on any page. */
 .dialog.mail-compose-dialog.dialog--send{width:min(880px,calc(100vw - 32px));height:min(760px,calc(100vh - 40px))}
 .dialog--send .lg,.dialog--send .lbl{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.06em}
@@ -624,7 +624,7 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .dialog--send .field>.btn{justify-self:start;align-self:start;margin-top:4px}
 .dialog--send .choice{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;white-space:nowrap}
 .dialog--send .choice input{width:15px;height:15px;min-height:0;accent-color:var(--red)}
-/* A From that is not a choice (a forward, R655) reads at a box's height. */
+/* A From that is not a choice (a forward) reads at a box's height. */
 .dialog--send .mail-compose-from .fv{display:flex;align-items:center;min-height:var(--control);overflow-wrap:anywhere}
 /* One box per address with its × (item O). */
 .dialog--send .recip-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
@@ -998,7 +998,7 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .sub-panel{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
 .sub-panel>h3{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
 .sub-panel>h3 .rt{margin-left:auto;font-weight:400;text-transform:none;letter-spacing:0;font-size:11px}
-/* What a photo link's sender told us (Shared/_PhotoCaptureDetails, FRD-28): the
+/* What a photo link's sender told us (Shared/_PhotoCaptureDetails): the
    Case's Files, the link's page and the Vehicle images record. */
 .photo-capture-told{display:grid;gap:10px;min-width:0}
 .photo-capture-note{margin:0}
@@ -1620,7 +1620,7 @@ tbody tr[data-state="unread"] .stack > a,
 tbody tr[data-state="unread"] .stack > strong { font-weight: 800; }
 
 /* ---------------------------------------------------------------------------
-   Estimate tabs (EXT-09, Later / 1.0.0 — inactive).
+   Estimate tabs (Later / 1.0.0 — inactive).
 
    Several estimates can sit on one case: an import from an estimating service,
    the engineer's own, one recorded by automation. The strip is folder tabs
@@ -1696,7 +1696,7 @@ th a:hover { text-decoration: underline; }
    their Type and Due columns, and a Case/PO stays on one line (v41 W3) in a
    column set wide enough for one; the claim reference under it wraps inside
    that column. State, the sixth column, is set wide enough for its longest
-   chip, "With Engineer". The other six share the rest (#2073, R945 to R947). */
+   chip, "With Engineer". The other six share the rest (#2073). */
 .case-search-layout { grid-template-columns: minmax(0, 1.75fr) minmax(360px, 1fr); }
 .case-search-layout .table-wrap table { min-width: 0; table-layout: fixed; }
 .case-search-layout th, .case-search-layout td { padding: var(--sp-2) var(--sp-3); }

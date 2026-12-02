@@ -15,8 +15,8 @@
 //   folders        what search_old_system_folders may find: folder names and,
 //                  in contents, the names or text of what is filed in them; a
 //                  term matches a folder whose name contains it as a whole
-//                  token, as Pegasus matches a reference-shaped term (R592),
-//                  or whose contents contain it as a phrase (R1413),
+//                  token, as Pegasus matches a reference-shaped term, or
+//                  whose contents contain it as a phrase,
 //                  case-insensitively. Absent: the search is unavailable.
 //   cases          what search_cases may find: link destinations; a term
 //                  matches a reference, registration, claimant or claim

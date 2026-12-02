@@ -234,7 +234,7 @@ public sealed partial class ThirdPartyReportExtractionTests
 
     /// <summary>
     /// The speedo reading the narrative prints is the report's mileage, in the
-    /// Case's own unit words, so it can fill an empty Case mileage (R930).
+    /// Case's own unit words, so it can fill an empty Case mileage.
     /// </summary>
     [Fact]
     public void TheNarrativesSpeedoReadingIsTheReportsMileage()

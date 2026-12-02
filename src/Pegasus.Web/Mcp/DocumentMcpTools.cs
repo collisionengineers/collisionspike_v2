@@ -48,12 +48,12 @@ internal sealed record DocumentBatchDownloadToolResult(
     string CorrelationId);
 
 /// <summary>
-/// Automation Actor document tools (MCP-04): thin adapters over the same
+/// Automation Actor document tools: thin adapters over the same
 /// canonical case-document custody use cases as the staff app, guarded by the
 /// automation.documents scope. Retained content is provenance-labelled with
 /// the Automation document source, which the context carries for the
 /// Automation Actor and for a member of staff signed in from Pegasus Desktop
-/// alike (<see cref="AutomationActorContext.DocumentSource"/>, R1306); a
+/// alike (<see cref="AutomationActorContext.DocumentSource"/>); a
 /// mutation presents the case edit lease
 /// and expected version like any staff save, or holds the lease for its one
 /// command when none is presented. A download hands the content back as
@@ -395,7 +395,7 @@ internal sealed class DocumentMcpTools(
     }
 
     /// <summary>
-    /// A Word document is read as staff view it (R949 to R951): the PDF
+    /// A Word document is read as staff view it: the PDF
     /// rendering of the stored version, handed back as page text. Like the
     /// staff view it reads the rendering, not the document, so it records no
     /// download; the original stays at contentUrl, which does.

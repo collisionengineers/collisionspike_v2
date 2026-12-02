@@ -426,7 +426,7 @@ public sealed class CaseViewsWebTests
 
     /// <summary>
     /// Where the assessment cannot open, the sign-off list the report snapshot
-    /// already read this request is reused (efficiency A2-09, R276): the page
+    /// already read this request is reused (efficiency A2-09): the page
     /// reads it a second time only when no snapshot ran. The assigned
     /// Engineer's name is read through the cached name read (A1-04).
     /// </summary>
@@ -1251,7 +1251,7 @@ public sealed class CaseViewsWebTests
     /// Inspection report as generated: its printed repair cost, its salvage
     /// value as it was a Total loss, and its Engineer's Value with the guide
     /// its basis card came from, money as Figures draws it. The guide is the
-    /// one the snapshot froze (R666, R898): a card re-applied since names
+    /// one the snapshot froze: a card re-applied since names
     /// another guide, and the card still reads the frozen one and no
     /// valuation. The Inspection view draws no card.
     /// </summary>
@@ -1298,7 +1298,7 @@ public sealed class CaseViewsWebTests
         Assert.Contains($"<dt>{Frame.RepairCostIncVat}</dt><dd class=\"mono\" data-original-repair-cost>{gross}</dd>", card, StringComparison.Ordinal);
         Assert.Contains($"<dt>{CaseWorkspaceLabels.Settlement.SalvageValue}</dt><dd class=\"mono\" data-original-salvage-value>£1,250.00</dd>", card, StringComparison.Ordinal);
         Assert.Contains($"<dt>{Frame.EngineersValue}</dt><dd class=\"mono\" data-original-engineers-value>£5,000.00 (Cazana)</dd>", card, StringComparison.Ordinal);
-        // The settlement the Total loss report printed: pre-accident value less salvage (R730).
+        // The settlement the Total loss report printed: pre-accident value less salvage.
         Assert.Contains($"<dt>{CaseWorkspaceLabels.Settlement.RecommendedSettlement}</dt><dd class=\"mono\" data-original-settlement>£3,750.00</dd>", card, StringComparison.Ordinal);
         Assert.True(
             card.IndexOf("data-original-engineers-value", StringComparison.Ordinal)
@@ -1318,7 +1318,7 @@ public sealed class CaseViewsWebTests
         new([Pegasus.Core.Assessment.ValuationSource.Cazana, Pegasus.Core.Assessment.ValuationSource.Glasses]);
 
     /// <summary>
-    /// A snapshot frozen before the guide was kept (R898) names its guide
+    /// A snapshot frozen before the guide was kept names its guide
     /// only when its report was taken from a single guide; with two, the
     /// Engineer's Value is drawn without brackets.
     /// </summary>

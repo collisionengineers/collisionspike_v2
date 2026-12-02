@@ -13,7 +13,7 @@ internal static class CustodyModelConfiguration
                 table.HasCheckConstraint(
                     "CK_CaseDocuments_CustodyFolder",
                     "[CustodyFolder] IN (N'case', N'audit')");
-                // The Case's folder has one subfolder (R1238); the Audit's a. folder has none.
+                // The Case's folder has one subfolder; the Audit's a. folder has none.
                 table.HasCheckConstraint(
                     "CK_CaseDocuments_CustodySubfolder",
                     "[CustodySubfolder] IS NULL OR ([CustodySubfolder] = N'market-research' AND [CustodyFolder] = N'case')");

@@ -16,7 +16,7 @@ namespace Pegasus.Infrastructure.Glass;
 /// <para>
 /// <b>Why it exists.</b> Glass's publishes no export for an estimate held on
 /// an unqualified vehicle, so a placeholder session's lines can only be read
-/// from the estimator itself (ADR-0062, R1233).
+/// from the estimator itself.
 /// </para>
 ///
 /// <para>

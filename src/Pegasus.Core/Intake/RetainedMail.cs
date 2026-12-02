@@ -152,7 +152,7 @@ public sealed record RetainedMailCursorPage(
 
 /// <param name="IsHeldInBox">
 /// Its intake asset's custody is confirmed in Box, so a Word file has a PDF
-/// rendering to view (R1275); false where it has no asset or none yet.
+/// rendering to view; false where it has no asset or none yet.
 /// </param>
 public sealed record RetainedMailAttachment(
     string FileName,
@@ -192,7 +192,7 @@ public enum RetainedMailDirection
 /// <param name="QuotedSentLocal">A quoted message's sent time where its header can be read, in no zone.</param>
 /// <param name="QuotedSentText">A quoted message's sent date as its header wrote it.</param>
 /// <param name="Text">That sender's own words, without the quoted history or a header block.</param>
-/// <param name="OffersAsSent">Whether the dialogue offers the message as it was sent (R1277, R1279).</param>
+/// <param name="OffersAsSent">Whether the dialogue offers the message as it was sent.</param>
 /// <param name="AsSentVersion">The kept original's content hash when it offers it; null when not or not known.</param>
 public sealed record RetainedMailConversationMessage(
     Guid? Id,
@@ -466,7 +466,7 @@ public sealed class CorrectRetainedMailClassification(
         return result.Dossier;
     }
 
-    // Raised after the correction committed (FRD-12): the Case's engineer
+    // Raised after the correction committed: the Case's engineer
     // learns a query entered their Case, or that a message on it is now a
     // cancellation, as they would had it been linked that way.
     private async Task NotifyAsync(
@@ -1028,14 +1028,12 @@ public sealed class GetRetainedMailFreshness(
     /// current.
     /// </summary>
     /// <remarks>
-    /// PROVISIONAL. Graph change notifications are the primary wake; the recovery
-    /// poll (run by <c>PendingWorkRecoveryFunction</c> on every fifth minute) runs
-    /// every five minutes, so fifteen minutes is three consecutive missed recovery
-    /// ticks — long enough that a single slow or skipped run never shows a chip,
-    /// short enough that a stopped Worker is visible within a quarter of an hour.
-    /// No operator statement fixes this number; it is recorded
-    /// as open in docs/open-decisions.md and moves when observed behaviour, not
-    /// taste, says it should.
+    /// Fifteen minutes, as docs/product/mailbox.md states. Graph change
+    /// notifications are the primary wake; the recovery poll (run by
+    /// <c>PendingWorkRecoveryFunction</c> on every fifth minute) runs every five
+    /// minutes, so fifteen minutes is three consecutive missed recovery ticks —
+    /// long enough that a single slow or skipped run never shows a chip, short
+    /// enough that a stopped Worker is visible within a quarter of an hour.
     /// </remarks>
     public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(15);
 

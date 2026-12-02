@@ -147,8 +147,7 @@ public sealed class FetchGuideValuationTests
 
     /// <summary>
     /// A source that has answered for the Case is not asked again for the same
-    /// month, registration and mileage, so a repeated press costs nothing
-    /// (R900, 10 November 2026).
+    /// month, registration and mileage, so a repeated press costs nothing.
     /// </summary>
     [Fact]
     public async Task ASourceThatAnsweredIsNotAskedAgainForTheSameMonth()
@@ -169,7 +168,7 @@ public sealed class FetchGuideValuationTests
 
     /// <summary>
     /// The ask is once per source and guide month, and a corrected
-    /// registration or mileage allows one more (R900).
+    /// registration or mileage allows one more.
     /// </summary>
     [Theory]
     [InlineData("month")]
@@ -234,7 +233,7 @@ public sealed class FetchGuideValuationTests
 
     /// <summary>
     /// CAP is valued only as it stands today, so every ask of it is the
-    /// current month's whatever month was sent (R1203): another month is not
+    /// current month's whatever month was sent: another month is not
     /// a second ask.
     /// </summary>
     [Fact]
@@ -255,7 +254,7 @@ public sealed class FetchGuideValuationTests
 
     /// <summary>
     /// Only an answer with figures uses the ask: a provider that cannot answer
-    /// or cannot value the vehicle leaves it for the next press (R900).
+    /// or cannot value the vehicle leaves it for the next press.
     /// </summary>
     [Theory]
     [InlineData("age")]
@@ -330,7 +329,7 @@ public sealed class FetchGuideValuationTests
 
     /// <summary>
     /// A month Glass's has already answered for staff settles the automatic
-    /// request unasked, as a Case that already holds the card does (R900).
+    /// request unasked, as a Case that already holds the card does.
     /// </summary>
     [Fact]
     public async Task AnAutomaticRequestForAMonthAlreadyAskedIsSettledUnasked()
@@ -352,7 +351,7 @@ public sealed class FetchGuideValuationTests
     }
 
     /// <summary>
-    /// R465 (28 October 2026), R545 (29 October 2026): a Case's one automatic
+    /// A Case's one automatic
     /// request is Get valuation run by the system for the current work and the
     /// current London month, made as the Glass's recorder; its figures are
     /// recorded as the card a Save records, with no mileage, and the request is
@@ -435,7 +434,7 @@ public sealed class FetchGuideValuationTests
             Now));
 
     /// <summary>
-    /// A request is settled unasked when the switch is off (R546), when this
+    /// A request is settled unasked when the switch is off, when this
     /// host has no Glass's provider, and when the Case is closed or its current
     /// work already holds a Glass's card.
     /// </summary>
@@ -469,8 +468,7 @@ public sealed class FetchGuideValuationTests
     }
 
     /// <summary>
-    /// Every kind's request is settled unasked while its switch is off (R546,
-    /// R1286): a request is made only while its switch is on.
+    /// Every kind's request is settled unasked while its switch is off: a request is made only while its switch is on.
     /// </summary>
     [Theory]
     [InlineData("glass", AutomaticRequestKind.GlassesValuation)]
@@ -499,7 +497,7 @@ public sealed class FetchGuideValuationTests
     }
 
     /// <summary>
-    /// Brego, Cazana and CAP are asked as Glass's is (R1286): the source's card
+    /// Brego, Cazana and CAP are asked as Glass's is: the source's card
     /// for the current month, made as the source's own Automation recorder.
     /// </summary>
     [Theory]
@@ -532,7 +530,7 @@ public sealed class FetchGuideValuationTests
     /// <summary>
     /// A vehicle Glass's cannot value, or Glass's not answering, settles the
     /// request with nothing recorded: there is one automatic request ever, and
-    /// any later valuation is staff-started (R545).
+    /// any later valuation is staff-started.
     /// </summary>
     [Theory]
     [InlineData("age", AutomaticRequestOutcome.NotValued)]

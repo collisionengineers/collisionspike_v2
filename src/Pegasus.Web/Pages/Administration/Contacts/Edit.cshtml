@@ -13,7 +13,7 @@
     var isPrincipal = contactRole == ContactRole.Principal;
     var status = TempData["AdministrationStatus"] as string;
     // An active Principal's page is tabs, as is a contact with a Photo links
-    // tab (R774); every other contact is its one panel.
+    // tab; every other contact is its one panel.
     var activePrincipal = Model.Principal is { IsActive: true };
     var tabs = Model.Tabs;
     var tabbed = tabs.Count > 0;
@@ -136,8 +136,8 @@
                 <h3 id="contact-cases-title">@Sending.CasesSection</h3>
                 @if (isPrincipal)
                 {
-                    @* The fee a new Case agrees (R1266), and one Inspection setting: the mode, and for a
-                       physical address the default location (D4; amends R118). Without script the location
+                    @* The fee a new Case agrees, and one Inspection setting: the mode, and for a
+                       physical address the default location (D4). Without script the location
                        shows for both modes, and Image Based Assessment clears it on save. *@
                     <div class="form-grid form-grid--2">
                         <div class="field"><label class="req" for="principal-default-fee">@OperatorLabels.PrincipalAdministration.DefaultFee</label><input id="principal-default-fee" name="DefaultFee" type="number" inputmode="decimal" min="0.01" step="0.01" required value="@Model.DefaultFee?.ToString("0.00", CultureInfo.InvariantCulture)" /><span asp-validation-for="DefaultFee"></span></div>
@@ -167,7 +167,7 @@
             </section>
             @if (isPrincipal)
             {
-                @* Send from is the fallback mailbox for the Principal's Case mail (R655), so it is the contact's (v55 item E). *@
+                @* Send from is the fallback mailbox for the Principal's Case mail, so it is the contact's (v55 item E). *@
                 var sendFromChoices = Model.SendFromChoices.ToList();
                 if (!string.IsNullOrWhiteSpace(Model.SendFromMailbox) && !sendFromChoices.Contains(Model.SendFromMailbox, StringComparer.OrdinalIgnoreCase)) sendFromChoices.Add(Model.SendFromMailbox!);
                 <section class="contact-section" aria-labelledby="contact-email-title">
@@ -187,7 +187,7 @@
     {
         if (tab == EditModel.ReportGenerationTab)
         {
-            @* What the Principal's reports are called, filed and sent (R740): each box greys the standard name it stands for when empty, and the token buttons insert into the box last used. *@
+            @* What the Principal's reports are called, filed and sent: each box greys the standard name it stands for when empty, and the token buttons insert into the box last used. *@
             async Task ReportName(string key, string legend, string firstName, string? first, string resendName, string? resend)
             {
                 var firstId = $"report-name-{key}-first";
@@ -199,7 +199,7 @@
         }
         if (tab == EditModel.ReportSendingTab)
         {
-            @* Sending rules (operator, 25 November 2026; v55, R1266 to R1272): what every Case's send
+            @* Sending rules (v55): what every Case's send
                does, then the numbered rules, each "If … Then …". Nothing happens on a send unless an
                action says so. Each rule is added, edited and removed in its own dialog, opened by
                address so it works without script, and Move up / Move down save at once. *@
@@ -273,7 +273,7 @@
         }
         if (tab == EditModel.PhotoLinksTab)
         {
-            @* The contact's standing photo link (FRD-28; R774): the link and its
+            @* The contact's standing photo link: the link and its
                QR code, its saved addresses and the defaults the links it starts take. *@
             var standing = Model.StandingLink;
             <section class="panel" aria-labelledby="photo-link-standing-title">
@@ -281,7 +281,7 @@
                     <h2 id="photo-link-standing-title">@OperatorLabels.PhotoCapture.TheirStandingLink</h2>
                     @if (standing is not null)
                     {
-                        @* An inactive contact's link starts nothing, so its chip says why, paused or not (R865). *@
+                        @* An inactive contact's link starts nothing, so its chip says why, paused or not. *@
                         var chip = !standing.ContactActive
                             ? OperatorLabels.PhotoCapture.ContactInactive
                             : standing.IsActive ? OperatorLabels.PhotoCapture.Active : OperatorLabels.PhotoCapture.Paused;
@@ -326,7 +326,7 @@
                                 </div>
                             </div>
                         </div>
-                        @* Retire ends the link for good (R796): confirmed, since it cannot be undone. *@
+                        @* Retire ends the link for good: confirmed, since it cannot be undone. *@
                         <div class="dialog-backdrop" data-dialog="retire-photo-link" hidden>
                             <section class="dialog dialog--compact" role="dialog" aria-modal="true" aria-labelledby="retire-photo-link-title">
                                 <div class="dialog-head"><h2 id="retire-photo-link-title" tabindex="-1" data-dialog-initial-focus>@OperatorLabels.PhotoCapture.RetireLink</h2><button type="button" class="dialog-close" data-dialog-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg></button></div>
@@ -353,7 +353,7 @@
             </section>
             @if (standing is not null)
             {
-                @* Saved addresses (R806, R815): those taken from the contact stay
+                @* Saved addresses: those taken from the contact stay
                    read-only; the ones added here are the only ones edited or removed.
                    A form is the tab's own address (?savedAddress=), so it works
                    without script. *@
@@ -434,7 +434,7 @@
                                     <div class="field"><input name="SavedAddressName" value="@Model.SavedAddressName" placeholder="@OperatorLabels.PhotoCapture.AddressNamePlaceholder" aria-label="@OperatorLabels.PhotoCapture.AddressName" maxlength="@Pegasus.Core.Cases.ContactDirectoryPolicy.MaximumNameLength" autocomplete="off" required /></div>
                                     <div class="field"><input name="SavedAddressText" value="@Model.SavedAddressText" placeholder="@OperatorLabels.PhotoCapture.FullAddressPlaceholder" aria-label="@OperatorLabels.PhotoCapture.AddressField" maxlength="@Pegasus.Core.Cases.ContactDirectoryPolicy.MaximumAddressLength" autocomplete="off" required /></div>
                                 </div>
-                                @* A saved address with no name or no address is refused beside its form (R868). *@
+                                @* A saved address with no name or no address is refused beside its form. *@
                                 <span asp-validation-for="SavedAddressName" class="field-error"></span>
                                 <div class="button-row">
                                     <a class="btn" asp-page="Edit" asp-route-id="@Model.ContactId" asp-route-tab="@EditModel.PhotoLinksTab">Cancel</a>
@@ -501,7 +501,7 @@
         var kinds = Enum.GetValues<ReportSendingActionKind>();
         var files = Enum.GetValues<ReportSendingFile>();
         var principalCode = Model.Principal?.Code;
-        // A Claim Source or Repairer list: the contacts linked to this Principal first (R1013, R1015), then the
+        // A Claim Source or Repairer list: the contacts linked to this Principal first, then the
         // others; a chosen contact that no longer exists stays chosen under its id.
         async Task ContactPicker(string name, string label, IReadOnlyList<ContactChoice> choices, IReadOnlyList<string> chosen)
         {

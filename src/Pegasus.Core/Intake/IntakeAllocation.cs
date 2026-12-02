@@ -202,7 +202,7 @@ public sealed class PrincipalUnavailableException(string? principalCode)
 /// A route other than New case or <c>pegasus_case_create</c> named the
 /// standing Private customer Principal: receipt acceptance and Correct
 /// principal refuse it, since a one-off's reference needs the registration
-/// those routes do not carry to allocation (operator, 1 November 2026; R581).
+/// those routes do not carry to allocation.
 /// </summary>
 public sealed class OneOffCaseRouteException()
     : InvalidOperationException("A one-off case is created from New case.");
@@ -312,7 +312,7 @@ public sealed class AllocateIntake(
     /// The Principal the automatic route allocates for: the accepted mail
     /// route's Principal, or for a Principal API source the Principal its
     /// retained submission bound it to — the same binding ProcessIntake
-    /// established the instruction under (API-01).
+    /// established the instruction under.
     /// </summary>
     private static string? EstablishedPrincipalCode(
         IntakeReceipt receipt,
@@ -328,8 +328,8 @@ public sealed class AllocateIntake(
     /// </summary>
     /// <remarks>
     /// Every route that creates the Case writes it: automatic allocation and a
-    /// reasoned retry (R1054). No member of staff creates a Principal API
-    /// submission's Case (R1361). The operation key is the receipt's, so
+    /// reasoned retry. No member of staff creates a Principal API
+    /// submission's Case. The operation key is the receipt's, so
     /// whichever route succeeds writes the one note.
     /// </remarks>
     private async Task WritePrincipalNoteAsync(
@@ -382,7 +382,7 @@ public sealed class AllocateIntake(
     /// <summary>
     /// A member of staff, or the Automation Actor, creates the Case from a
     /// received item. A Principal API submission is refused: it is accepted
-    /// or rejected when it arrives (R1361).
+    /// or rejected when it arrives.
     /// </summary>
     public async Task<IntakeAllocationResult> AttemptStaffCreateAsync(
         AcceptIntakeRequest request,
@@ -638,7 +638,7 @@ public sealed class AllocateIntake(
             IntakeAllocationRecoveryDisposition.RetryAfterCorrection,
             "The selected Principal is not available. Correct it in Principal administration, then retry."),
         // The standing Private customer record is not a route for a received
-        // item (R581): the Principal is corrected and the item retried, or
+        // item: the Principal is corrected and the item retried, or
         // the one-off is created from New case and the message linked after.
         OneOffCaseRouteException oneOff => (
             IntakeAllocationFailureKind.PrincipalUnavailable,
@@ -676,7 +676,7 @@ public sealed class AllocateIntake(
     /// <summary>
     /// A staff create or retry is casework: a member of staff holding a
     /// casework role, or the Automation Actor, which holds casework without
-    /// staff roles (ADR-0064).
+    /// staff roles.
     /// </summary>
     private static void RequireCaseworkActor(ActionActor actor)
     {

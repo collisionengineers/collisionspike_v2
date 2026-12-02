@@ -1,7 +1,7 @@
 namespace Pegasus.Web.PrincipalApi;
 
 /// <summary>
-/// Fixed names for the composition-gated Principal API (API-01, ADR-0004):
+/// Fixed names for the composition-gated Principal API:
 /// one versioned machine surface, one dedicated bearer scheme that accepts a
 /// Principal credential and nothing else, and a rate-limit policy partitioned
 /// by calling address — the limiter runs before authentication, so the
@@ -14,7 +14,7 @@ public static class PrincipalApi
     public const string EndpointPolicy = "PrincipalApiEndpoint";
     public const string RateLimitPolicy = "PrincipalApi";
 
-    /// <summary>Every path the surface answers, each version included (FRD-09, R1342).</summary>
+    /// <summary>Every path the surface answers, each version included.</summary>
     public const string SurfacePath = "/api/principal";
     public const string BasePath = SurfacePath + "/v1";
     public const string SubmissionsPath = BasePath + "/submissions";

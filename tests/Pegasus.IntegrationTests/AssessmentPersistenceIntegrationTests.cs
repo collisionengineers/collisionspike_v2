@@ -115,7 +115,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests(AssessmentData
 
     /// <summary>
     /// Skip impacts is recorded only while no impact row exists (v47 items B
-    /// and D; R649): a save that would leave it ticked beside a row, complete
+    /// and D): a save that would leave it ticked beside a row, complete
     /// or not, is refused and writes nothing; unticking it with the row saves.
     /// </summary>
     [Fact]
@@ -683,7 +683,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests(AssessmentData
                 automationLease.Token,
                 new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
-                    // Not Good, which the Case already starts with (R598).
+                    // Not Good, which the Case already starts with.
                     ["vehicle.condition"] = "excellent",
                     ["damage.unrelated"] = "Kerbed nearside wheel",
                     // The findings and the valuation values are deliberately
@@ -1953,7 +1953,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests(AssessmentData
             {
                 Vehicle = new(
                     // The extracted registration as the page shows it: an
-                    // emptied box would record a clear (R1077).
+                    // emptied box would record a clear.
                     "AB12 CDE",
                     null,
                     null,
@@ -2112,7 +2112,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests(AssessmentData
     }
 
     /// <summary>
-    /// R900 (10 November 2026): a guide source is asked once per Case, month,
+    /// A guide source is asked once per Case, month,
     /// registration and mileage. Two claims at once take one; a claim that
     /// answered no figures is released for the next press; an answered key
     /// stays taken; a claim whose host stopped mid-ask lapses at its expiry;
@@ -2156,12 +2156,12 @@ public sealed partial class AssessmentPersistenceIntegrationTests(AssessmentData
     }
 
     /// <summary>
-    /// R545 and R546 (29 October 2026): Case acceptance records the Case's one
+    /// Case acceptance records the Case's one
     /// automatic Glass's valuation request beside its vehicle lookup while the
     /// Administrator's switch is on, which it is until turned off; the four
-    /// switches added on 26 November 2026 are off until turned on (R1287), so a
+    /// switches added on 26 November 2026 are off until turned on, so a
     /// fresh database records Glass's request alone. The card is
-    /// system work (FRD-14): it advances the version and leaves the editor's
+    /// system work: it advances the version and leaves the editor's
     /// lease standing, and a work that holds a Glass's card takes no second
     /// one. The request is asked once and then settled; with the switch off,
     /// creation records no request.
@@ -2256,7 +2256,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests(AssessmentData
     }
 
     /// <summary>
-    /// R1286 and R1287 (26 November 2026): Brego, Cazana, CAP and the Experian
+    /// Brego, Cazana, CAP and the Experian
     /// vehicle history check each have a switch, off until turned on. With all
     /// five on, creation records one request of each kind under its own
     /// operation key, reading every switch in one statement, and the Worker's
@@ -2886,7 +2886,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests(AssessmentData
     }
 
     /// <summary>
-    /// The assessment's own opening state under D11 (FRD-11):
+    /// The assessment's own opening state under D11:
     /// Report preparation ("With Engineer") or later. Review no longer
     /// opens the workspace, so these cases start where it does; the
     /// export-cycle assertions the tests make are unchanged by that.

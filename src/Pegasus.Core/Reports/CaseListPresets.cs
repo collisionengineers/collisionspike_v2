@@ -3,7 +3,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Reports;
 
 /// <summary>
-/// A named set of Case list columns that every Administrator shares (MI-04),
+/// A named set of Case list columns that every Administrator shares,
 /// e.g. "Invoicing". Choosing it ticks its columns; a download may still
 /// change them for that one download.
 /// </summary>

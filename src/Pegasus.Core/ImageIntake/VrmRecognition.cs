@@ -38,7 +38,7 @@ public sealed record VrmRecognitionResult(
     string? FailureReason = null);
 
 /// <summary>
-/// The in-process ADR-0019 recognition port: image bytes in, a recognition
+/// The in-process recognition port: image bytes in, a recognition
 /// result out. The engine never mutates anything, never uploads an image
 /// anywhere, and fails toward abstention rather than a guessed registration.
 /// </summary>
@@ -96,7 +96,7 @@ public static class VrmRecognitionProvisionalBar
     /// <summary>
     /// The one registration a set of recorded reads agrees on, or null when
     /// they read none or disagree: what a filed file's photographs offer the
-    /// Upload page (R473) and mail linking (R474).
+    /// Upload page and mail linking.
     /// </summary>
     public static string? SingleAcceptedRegistration(IEnumerable<ImageVrmSuggestion> suggestions) =>
         DistinctAcceptedRegistrations(suggestions) is { Length: RequiredDistinctRegistrations } registrations

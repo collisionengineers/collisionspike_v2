@@ -34,7 +34,7 @@ public enum InspectionAddressStaffDecision
     /// Enter the physical location directly, where extraction found no
     /// address evidence at all. This is not inference: nothing is derived from
     /// the source, a person states the location and their identity is retained
-    /// with it. EXT-18 prohibits inferring an address, not recording one a
+    /// with it. Inferring an address is prohibited, not recording one a
     /// person supplied.
     /// </summary>
     SupplyAddress
@@ -138,7 +138,7 @@ public static class InspectionAddressResolutionPolicy
 
     /// <summary>
     /// Who may settle an inspection address: a member of staff, or the
-    /// Automation actor, which does the casework staff do (ADR-0064, operator,
+    /// Automation actor, which does the casework staff do (operator,
     /// 7 October 2026). The settler is kept as its actor kind and subject, so
     /// an address the Automation actor settled never reads as a staff one.
     /// </summary>
@@ -195,7 +195,7 @@ public enum InspectionAddressChoiceKind
     /// by its own name between Storage location and the previous addresses
     /// (operator, 16 October 2026). Its rows are the "new
     /// <c>InspectionLocations</c> reference table read by the existing
-    /// <c>Directory</c> source kind" (R22, operator, 15 October 2026), that is
+    /// <c>Directory</c> source kind", that is
     /// <see cref="InspectionLocationSourceKind.Directory"/>. Stored by name, so
     /// its position here is free.
     /// </summary>
@@ -292,7 +292,7 @@ public interface IInspectionAddressChoicesQueries
 
     /// <summary>
     /// The active reviewed inspection locations linked to the Case's
-    /// Principal, ordered by name. FRD-06: reference data "may rank
+    /// Principal, ordered by name. Reference data "may rank
     /// suggestions but never choose an address", so the order is the name's
     /// alone and nothing is chosen.
     /// </summary>

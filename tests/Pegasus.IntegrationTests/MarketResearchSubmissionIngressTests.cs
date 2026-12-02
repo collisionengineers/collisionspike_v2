@@ -23,8 +23,7 @@ using static Pegasus.IntegrationTests.DesktopSignInTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Market research submitted from Pegasus Desktop (issue 2166; R1238, R1242
-/// to R1244, R1309 to R1315): one call files the record, the screenshots,
+/// Market research submitted from Pegasus Desktop (issue 2166): one call files the record, the screenshots,
 /// the Advert Evidence Pack and the report under the member of staff's name,
 /// writes the one research card and completes a waiting request. Each fact
 /// is driven over real HTTP with a token from the real sign-in.
@@ -239,7 +238,7 @@ public sealed class MarketResearchSubmissionIngressTests
     /// <summary>
     /// Research with no report still writes the card, and it completes the
     /// request waiting on the Case, queued or taken, with the reason the AI
-    /// job list shows (R1311, R1312). Research for the same month replaces
+    /// job list shows. Research for the same month replaces
     /// the card.
     /// </summary>
     [Theory]
@@ -337,7 +336,7 @@ public sealed class MarketResearchSubmissionIngressTests
 
     /// <summary>
     /// A submission is refused on a closed Case, whatever its disposition,
-    /// and allowed in every other state, Report sent included (R1242, R1244).
+    /// and allowed in every other state, Report sent included.
     /// A Case whose Box folder is not there yet is refused its files in the
     /// Case page's own words.
     /// </summary>

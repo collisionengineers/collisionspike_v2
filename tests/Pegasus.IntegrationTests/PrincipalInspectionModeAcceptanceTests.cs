@@ -207,7 +207,7 @@ public sealed class PrincipalInspectionModeAcceptanceTests
         CaseReportAddressTreatment treatment,
         string address) =>
         // The extracted inspection date as the page shows it: an emptied box
-        // would record a clear (R1077).
+        // would record a clear.
         new(treatment, address, null, null, FixtureInspectionDate, FixtureInspectionDate, null, null, null, null, null);
 
     private sealed class Harness : IAsyncDisposable

@@ -233,7 +233,7 @@ public sealed class CloseUnidentifiedTests
 
     /// <summary>
     /// Close with reason is casework: the Automation Actor closes in its own
-    /// name as staff do (ADR-0064); a system worker or Principal cannot.
+    /// name as staff do; a system worker or Principal cannot.
     /// </summary>
     [Fact]
     public async Task TheAutomationActorClosesWithAReasonAndOtherActorsCannot()

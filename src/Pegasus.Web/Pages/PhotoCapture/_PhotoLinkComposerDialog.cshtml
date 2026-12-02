@@ -1,17 +1,16 @@
 @model Pegasus.Web.Pages.PhotoCapture.PhotoLinkComposerPageModel
 @using Pegasus.Core.PhotoCapture
 @*
-    The composer as a dialog over the page it was asked from (operator,
-    11 November 2026; v51 M; R948): ?handler=Composer on Send a photo link or
+    The composer as a dialog over the page it was asked from (v51 M): ?handler=Composer on Send a photo link or
     Resend answers this, and photo-link-send.js puts it in the page's
     [data-dialog="photo-link-compose"] backdrop. It is the one send-e-mail
-    dialogue's card (R1330). Its form posts to the page itself, so a send
+    dialogue's card. Its form posts to the page itself, so a send
     returns to where it was asked from with its notice, and a refusal, a link
     to copy or a send not yet settled is answered by the page, with nothing
     typed lost.
 *@
 @{
-    // A closed Case sends no photo link (R847); the Case offers none, so this
+    // A closed Case sends no photo link; the Case offers none, so this
     // is drawn only when the Case closed after the page was drawn.
     var closed = Model is Pegasus.Web.Pages.PhotoCapture.SendModel { Facts.IsClosed: true };
 }

@@ -8,7 +8,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.Administration;
 
 /// <summary>
-/// Problem reports (FRD-17): every report kept, newest first, with where it
+/// Problem reports: every report kept, newest first, with where it
 /// went. Retry raises a Not sent report again; nothing here edits a report.
 /// </summary>
 [Authorize(Policy = StaffRoleNames.Administrator)]
@@ -35,7 +35,7 @@ public sealed class ProblemReportsModel(
             return Forbid();
         }
 
-        // One page of 50 with a pager (#1542, R242); a page Core refuses is not found, as AI jobs.
+        // One page of 50 with a pager (#1542); a page Core refuses is not found, as AI jobs.
         CurrentPage = pageNumber == 0 ? 1 : pageNumber;
         try { await LoadAsync(actor, cancellationToken); }
         catch (ArgumentOutOfRangeException) { return NotFound(); }
@@ -65,8 +65,8 @@ public sealed class ProblemReportsModel(
             return RedirectToPage();
         }
 
-        // Every outcome in the words the staff Send uses (R424). A removed
-        // report, or one another Retry is still sending, says nothing (R423).
+        // Every outcome in the words the staff Send uses. A removed
+        // report, or one another Retry is still sending, says nothing.
         switch (report)
         {
             case { Status: ProblemReportStatus.Sent, IssueNumber: { } number }:

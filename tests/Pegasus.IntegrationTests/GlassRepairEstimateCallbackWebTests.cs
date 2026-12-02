@@ -808,7 +808,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
     /// The staff member left edit mode while Glass's was open, so the launch's
     /// edit authority is spent. Nobody holds the Case, so the return takes a
     /// fresh lease for the returning staff member and lands the estimate as
-    /// the repair spec in use (FRD-25).
+    /// the repair spec in use.
     /// </summary>
     [Fact]
     public async Task AReturnWhoseLaunchLeaseEndedTakesAFreshLeaseAndLandsTheSpecInUse()
@@ -1010,7 +1010,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
         Assert.Contains("Confirm external closure again", refreshed, StringComparison.Ordinal);
         var fresh = FormFor(refreshed, "CloseGlass");
         Assert.Equal(current.Version.ToString(CultureInfo.InvariantCulture), fresh["expectedSessionVersion"]);
-        // The Close dialog's press is the confirmation (R674): the redrawn
+        // The Close dialog's press is the confirmation: the redrawn
         // form carries it with the session's current version.
         Assert.Equal("true", fresh["externalSessionClosed"]);
         fresh["reason"] = staleClose["reason"];

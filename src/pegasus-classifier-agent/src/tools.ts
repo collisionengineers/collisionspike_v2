@@ -13,15 +13,15 @@
 // by what is filed in them (R1413), and every folder of the approved mailboxes
 // (R1416) through Pegasus's own read-only tools, and search
 // Pegasus's Cases as the staff Link to case dialog does. create_case is staff
-// Create case on the received item (R714), for an unlinked e-mail classified
+// Create case on the received item, for an unlinked e-mail classified
 // New instruction; open_triage is staff Open the Triage on an unlinked Triage
 // request whose registration the agent read in its text or Pegasus read in
 // its photographs. Pegasus refuses either while what it needs is missing, and
 // the e-mail then waits for staff. The Principal is Pegasus's answer, never
 // the model's: the one the item established, else the one active Principal
-// Contact its sender belongs to (R966, R969). A missing inspection address
-// does not stop the Case (R965). A website enquiry becomes a private
-// customer's one-off Case, made directly and then linked (R972).
+// Contact its sender belongs to. A missing inspection address
+// does not stop the Case. A website enquiry becomes a private
+// customer's one-off Case, made directly and then linked.
 
 import { randomUUID } from "node:crypto";
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
@@ -78,8 +78,8 @@ export interface RunOutcomes {
    */
   failed: Map<string, string>;
   /**
-   * Unclassified messages left while the lookups were unavailable (R584 does
-   * not apply to mail the agent could not review): looked at again next run
+   * Unclassified messages left while the lookups were unavailable (the refusal of
+   * an Unclassified e-mail does not apply to mail the agent could not review): looked at again next run
    * with no attempt counted, so an outage never closes mail.
    */
   deferred: Set<string>;
@@ -271,7 +271,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   // The e-mails whose own mailbox search, and whose own folder search, found
   // its source unavailable this run. An Unclassified e-mail may be left without
-  // a type only when both lookups were unavailable for it (R738, R885).
+  // a type only when both lookups were unavailable for it.
   const mailboxesUnavailableFor = new Set<string>();
   const foldersUnavailableFor = new Set<string>();
 
@@ -476,7 +476,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         return text(read, true);
       }
       const { detail, expected } = read;
-      // A cancellation belongs with the Case it cancels (R1333).
+      // A cancellation belongs with the Case it cancels.
       if (args.category === "cancellation" && detail.summary.caseId == null) {
         return text("A cancellation is given only with the Case it cancels linked: link that Case first. A cancellation of a job Pegasus holds no Case for, with other mail about the job in the firm's mailboxes or an old-system folder for it, is pre-pegasus-case; otherwise it is correspondence.", true);
       }
@@ -633,7 +633,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
     { annotations: { readOnlyHint: true, openWorldHint: false } });
 
   /**
-   * No Case, no type (operator, 27 November 2026, R1332): every type but
+   * No Case, no type: every type but
    * pre-pegasus-case belongs with a Case, so a new instruction the agent cannot
    * make a Case for ends with none. Its type becomes correspondence, which
    * unlinked is No Case Found, with the agent's reason and Pegasus's refusal for
@@ -687,7 +687,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         return text(read, true);
       }
       const { detail, expected } = read;
-      // No Case, no type (R1332): a refused Case leaves the e-mail without one.
+      // No Case, no type: a refused Case leaves the e-mail without one.
       const leftForStaff = (refusal: string) => leaveWithoutType(args.messageId, args.reason, refusal);
       if (detail.summary.caseId != null) {
         return text("The e-mail already has a Case.", true);
@@ -709,7 +709,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         }
         // The Principal is the one the item established; failing that, the
         // one active Principal Contact its sender belongs to, which Pegasus
-        // worked out from the directory (R969). With neither, staff name it.
+        // worked out from the directory. With neither, staff name it.
         const senderPrincipal = intake.establishedPrincipalCode == null
           ? intake.senderDirectoryPrincipalCode ?? undefined
           : undefined;
@@ -723,7 +723,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         // Nothing is written while an identity fact stays missing: the
         // address would be settled for a Case Pegasus then refuses. Only the
         // registration is one; a missing claimant name or claim number does
-        // not refuse the Case (R1331).
+        // not refuse the Case.
         const stillMissing = (intake.missingIdentityFields ?? [])
           .filter((name) => !(name === "Vehicle registration" && fields.vehicleRegistration !== undefined));
         if (stillMissing.length > 0) {
@@ -752,7 +752,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         }
         // Pegasus's own suggested inspection address is accepted, as staff
         // accept it on Create case; the agent never supplies or corrects one.
-        // With none suggested the Case is created without it (R965).
+        // With none suggested the Case is created without it.
         if (!failedAttempt && ["Unresolved", "Suggested"].includes(intake.inspectionAddressState) && intake.inspectionAddressSuggestionFingerprint) {
           await pegasus.intakeAction({
             receiptId,
@@ -814,8 +814,8 @@ export function createClassifierTools(options: ClassifierToolOptions) {
     });
 
   /**
-   * A website enquiry's Case (R972): a private customer's one-off, which a
-   * received item is never accepted as (R581), so it is created directly, as
+   * A website enquiry's Case: a private customer's one-off, which a
+   * received item is never accepted as, so it is created directly, as
    * staff New case with the Private customer tick does, and the e-mail is
    * then linked to it. The name and the registration must be written in the
    * enquiry. Called inside create_case's own refusal handling, with its way
@@ -937,7 +937,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         found = appearsIn(registration, attachment);
       } else {
         // The body is the fresh text only: a registration in the quoted
-        // history is another message's (R1076).
+        // history is another message's.
         found = appearsIn(registration, args.source === "subject" ? candidate.detail.summary.subject : candidate.detail.freshBodyPlainText);
       }
       if (!found) {
@@ -993,7 +993,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         }
       } catch (error) {
         // As for create_case: a refused Triage leaves the e-mail for staff
-        // Open the Triage (R588), not a failed attempt to retry every run.
+        // Open the Triage, not a failed attempt to retry every run.
         verdict(args.messageId);
         act(args.messageId, { action: "left_for_staff", category: "triage-request", reason: args.reason, refusal: messageOf(error) });
         log("open triage refused", { messageId: args.messageId, error: messageOf(error) });

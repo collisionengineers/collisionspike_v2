@@ -34,7 +34,7 @@ public sealed class RjsInstructionExtractionPolicyTests
         Assert.Equal(address, Field(result, "Claimant address").SuggestedValue);
         Assert.Equal(mobile, Field(result, "Claimant mobile").SuggestedValue);
         Assert.Equal(circumstances, draft.AccidentCircumstances);
-        // R715: where the letter says the client "is available at" the address,
+        // Where the letter says the client "is available at" the address,
         // that address is the inspection address, one line per comma.
         if (text.Contains("available at", StringComparison.OrdinalIgnoreCase))
             Assert.Equal(address, Spaced(draft.InspectionAddress));

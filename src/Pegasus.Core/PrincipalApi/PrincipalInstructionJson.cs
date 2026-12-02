@@ -7,19 +7,19 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.PrincipalApi;
 
 /// <summary>
-/// The Principal API's wire schema and its one parser (API-01).
+/// The Principal API's wire schema and its one parser.
 ///
 /// It lives in Core, and there is exactly one of it, because two owners read
 /// the same bytes: the endpoint parses the incoming request, and intake parses
 /// the retained body again to recover the files as attachments. A second copy
 /// of this shape would let those two disagree about what a submission said.
 ///
-/// The request is read with <see cref="StrictOptions"/> (R1344): a number
+/// The request is read with <see cref="StrictOptions"/>: a number
 /// sent as a string and a member sent twice are refused as a bad body.
 /// <see cref="Options"/> serves everything else: the stored declaration, the
 /// retained body intake reads again (<see cref="ParseFiles"/>) and the
 /// responses. A retained body keeps the reading it was accepted under, so a
-/// submission kept before R1344 stays readable.
+/// submission kept under an earlier contract stays readable.
 /// </summary>
 public static class PrincipalInstructionJson
 {
@@ -36,7 +36,7 @@ public static class PrincipalInstructionJson
     };
 
     /// <summary>
-    /// <see cref="Options"/> for reading the request only (R1344): numbers must
+    /// <see cref="Options"/> for reading the request only: numbers must
     /// be JSON numbers and a member may appear once.
     /// </summary>
     private static readonly JsonSerializerOptions StrictOptions = new(Options)
@@ -73,8 +73,8 @@ public static class PrincipalInstructionJson
     /// Only the files, for intake recovering them from a retained body. The
     /// instruction was checked when the body was received and is read from
     /// the stored declaration, not from here. The body keeps the JSON reading
-    /// it was accepted under (<see cref="Options"/>, R1344); the file-name
-    /// rules still apply to it (R1365).
+    /// it was accepted under (<see cref="Options"/>); the file-name
+    /// rules still apply to it.
     /// </summary>
     public static IReadOnlyList<PrincipalSubmissionFile> ParseFiles(ReadOnlyMemory<byte> body) =>
         Files(Read(body, Options));
@@ -128,7 +128,7 @@ public static class PrincipalInstructionJson
         }
 
         // Only a standalone Audit audits another firm's report, so only it
-        // carries one (FRD-09 § Accepted API-01 submission contract).
+        // carries one.
         if (caseType != CaseType.Audit && body.OriginalReport is not null)
         {
             throw new PrincipalInstructionValidationException(
@@ -198,7 +198,7 @@ public static class PrincipalInstructionJson
         }
 
         // A submission is accepted or rejected at the door, never left for
-        // staff to sort (R1360): one that names no vehicle is refused here, for
+        // staff to sort: one that names no vehicle is refused here, for
         // every case type, once every other field has given its own answer.
         if (instruction.Draft.VehicleRegistration is null)
         {
@@ -226,7 +226,7 @@ public static class PrincipalInstructionJson
     /// <summary>
     /// One file, typed by its extension as every other intake route types a
     /// file it is given by name. The name is judged by explicit rules that do
-    /// not depend on the host (R1365): not blank, within the length bound, no
+    /// not depend on the host: not blank, within the length bound, no
     /// <c>/</c>, <c>\</c> or <c>:</c>, no control character, and not
     /// <c>.</c> or <c>..</c>.
     /// </summary>
@@ -294,7 +294,7 @@ public sealed record PrincipalInstructionInspectionBody(
     string? Location = null);
 
 /// <summary>
-/// API-01's request body. It has no instruction date: the time Pegasus received
+/// The Principal API's request body. It has no instruction date: the time Pegasus received
 /// the submission is the Case's Received date, which is its instruction date
 /// (operator, 24 September 2026). A member this contract does not name is
 /// ignored rather than refused (System.Text.Json's default unmapped-member

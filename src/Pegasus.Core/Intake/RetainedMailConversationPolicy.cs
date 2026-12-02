@@ -159,7 +159,7 @@ public static class RetainedMailConversationPolicy
     /// <summary>
     /// Whether a kept message offers its view as sent: a received one whose
     /// original is kept with its receipt, unless it is known to have no HTML
-    /// part; a sent one only when it is known to have one (R1279).
+    /// part; a sent one only when it is known to have one.
     /// </summary>
     private static bool OffersAsSent(KeptConversationMessage message) => message.Direction switch
     {

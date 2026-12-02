@@ -102,7 +102,7 @@ public sealed class CreateAuditPersistenceTests
     }
 
     /// <summary>
-    /// A Total loss Inspection (operator, 6 November 2026; R729): the Audit
+    /// A Total loss Inspection: the Audit
     /// keeps every guide card with its values but has no valuation Selected,
     /// no Retail, Trade or Engineer's Value and no Salvage value; the Salvage
     /// category and the Current repair spec carry over, and the Inspection is
@@ -150,8 +150,7 @@ public sealed class CreateAuditPersistenceTests
     }
 
     /// <summary>
-    /// A Repairable, Cash in lieu or Contract repair Inspection (operator,
-    /// 6 November 2026; R729): the Audit gets every repair spec and none is
+    /// A Repairable, Cash in lieu or Contract repair Inspection: the Audit gets every repair spec and none is
     /// Current, as an AI draft arrives; the valuation and the Inspection's
     /// Current spec are unchanged.
     /// </summary>

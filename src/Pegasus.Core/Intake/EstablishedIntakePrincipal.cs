@@ -5,8 +5,8 @@ namespace Pegasus.Core.Intake;
 /// answer for Open the Triage, Create case on the item and automatic
 /// allocation. An instruction draft's suggested Principal is it; with no
 /// draft, an accepted mail route's Principal is, unless the instruction
-/// profile selected for the item conflicts with that route or is ambiguous
-/// (operator, 11 November 2026; R966). A sender that matched no route
+/// profile selected for the item conflicts with that route or is ambiguous.
+/// A sender that matched no route
 /// establishes none.
 /// </summary>
 public static class EstablishedIntakePrincipal

@@ -4,7 +4,7 @@ namespace Pegasus.ArchitectureTests;
 
 /// <summary>
 /// A document is filed in its Case's folder, in the Audit's <c>a.</c> folder
-/// or in the Case folder's one subfolder (R1238), and
+/// or in the Case folder's one subfolder, and
 /// <c>CaseCustodyFolders</c> is the one place that tells which. A read, a
 /// write and the Box parent check that each chose the folder for themselves
 /// would disagree the day a folder is added, so no other source names the

@@ -10,8 +10,8 @@ using Pegasus.Infrastructure.Cazana;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Cazana as a guide valuation source through the Companion account
-/// (ADR-0079): the guest sign-in, the one metered lookup, the retail and
+/// Cazana as a guide valuation source through the Companion account:
+/// the guest sign-in, the one metered lookup, the retail and
 /// trade (<c>remarket</c>) figures, the Companion Report and VIN carried on
 /// the quote, the date a month is valued on, the credentials and JWT kept out
 /// of every URL and log, the info answer when Cazana holds no data for a
@@ -314,7 +314,7 @@ public sealed class CazanaGuideValuationProviderTests
 
     /// <summary>
     /// A login not set fails only the valuation: the card is unavailable, the
-    /// log names the login and no value, and Cazana is never asked (R1288).
+    /// log names the login and no value, and Cazana is never asked.
     /// </summary>
     [Fact]
     public async Task ALoginNotSetIsUnavailableAndNamesTheLoginNotAValue()
@@ -345,7 +345,7 @@ public sealed class CazanaGuideValuationProviderTests
 
     /// <summary>
     /// Composing and resolving the provider reads no login: it is read from
-    /// the database on each valuation (R1288), so a login not set never stops
+    /// the database on each valuation, so a login not set never stops
     /// a Case page. The composition-only database does not exist, so a read
     /// at resolution would fail this test.
     /// </summary>

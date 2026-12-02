@@ -8,8 +8,7 @@ namespace Pegasus.Core.Intake;
 /// <summary>
 /// Whether a read-only lookup reached its source. Unavailable is a source
 /// that refused, throttled or failed, or one no host has composed; a caller
-/// shows it as such and never as "nothing found" (operator, 30 October 2026,
-/// R561).
+/// shows it as such and never as "nothing found".
 /// </summary>
 public enum OldSystemLookupState
 {
@@ -124,11 +123,11 @@ public static class OldSystemLookupBounds
 }
 
 /// <summary>
-/// The old-system folders are named by the firm's own Case reference
-/// (operator, 2 November 2026, R592). When the term is itself
-/// reference-shaped, a folder the source matched by its own name is a hit only
-/// when it names that reference as a whole token; a folder found through what
-/// is filed in it is kept (R1413), and any other term keeps the source's hits
+/// The old-system folders are named by the firm's own Case reference.
+/// The source's search is a full-text match: when the term is itself
+/// reference-shaped, a folder it matched by its own name is a hit only when
+/// that name is the reference as a whole token, and a folder found through
+/// what is filed in it is kept; any other term keeps the source's hits
 /// as they are.
 /// </summary>
 public static partial class OldSystemFolderNameMatch
@@ -191,9 +190,10 @@ public static partial class OldSystemFolderNameMatch
 
 /// <summary>
 /// Searches the old system's case folders for a caseworker or the Automation
-/// actor (R561, R1413). Read-only. A reference-shaped term is searched without
-/// its a. or t. prefix, and keeps a folder matched by its own name only when
-/// that name is the reference (R592).
+/// actor. Read-only. A reference-shaped term is searched without its a. or t.
+/// prefix, and a folder it matched by its own name is kept only when that name
+/// is the reference as a whole token; a folder found through what is filed
+/// in it is kept.
 /// </summary>
 public sealed class SearchOldSystemCaseFolders(IOldSystemCaseFolderSearch source)
 {
@@ -231,7 +231,7 @@ public sealed class SearchOldSystemCaseFolders(IOldSystemCaseFolderSearch source
 
 /// <summary>
 /// Searches the approved mailboxes for a term, for a caseworker or the
-/// Automation actor (R561). Read-only; headers only.
+/// Automation actor. Read-only; headers only.
 /// </summary>
 public sealed class SearchApprovedMailboxes(IApprovedMailboxSearchSource source)
 {

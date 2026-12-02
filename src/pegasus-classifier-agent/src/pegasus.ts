@@ -1,6 +1,6 @@
 // The Pegasus Automation MCP server, reached as the pegasus-automation client
 // with the automation.mail scope, and automation.intake for creating a Case from
-// a received instruction (R714) and opening a Triage from a Triage request. Tokens last ten minutes, so each request
+// a received instruction and opening a Triage from a Triage request. Tokens last ten minutes, so each request
 // carries a token refreshed shortly before it expires.
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -109,15 +109,15 @@ export interface IntakeDetail {
   caseId: string | null;
   caseReference: string | null;
   classifiedCaseType: string | null;
-  /** The Principal the item established: its draft's, else its accepted mail route's (R966). */
+  /** The Principal the item established: its draft's, else its accepted mail route's. */
   establishedPrincipalCode: string | null;
   /**
    * With none established: the one active Principal Contact the sender
-   * belongs to by the Contacts directory, which accept takes as principalCode
-   * (R969). Pegasus works it out; the model never names a Principal.
+   * belongs to by the Contacts directory, which accept takes as principalCode.
+   * Pegasus works it out; the model never names a Principal.
    */
   senderDirectoryPrincipalCode: string | null;
-  /** The firm's website form sent it: a private customer's enquiry (R972). */
+  /** The firm's website form sent it: a private customer's enquiry. */
   websiteEnquiry: boolean;
   draft: InstructionDraft | null;
   missingIdentityFields: string[];
@@ -327,8 +327,8 @@ export class PegasusMail {
   }
 
   /**
-   * accept: Create case on the received item, as staff do (R714). principalCode
-   * is given only as pegasus_intake_get's senderDirectoryPrincipalCode (R969).
+   * accept: Create case on the received item, as staff do. principalCode
+   * is given only as pegasus_intake_get's senderDirectoryPrincipalCode.
    * resolve_inspection_address: accept Pegasus's own suggested address, no other.
    * open_triage: Open the Triage on a Triage request, with the registration read.
    */
@@ -352,8 +352,8 @@ export class PegasusMail {
 
   /**
    * A one-off Case for a private customer, as staff New case with the Private
-   * customer tick makes it (R577): the route a website enquiry takes, since a
-   * received item is never accepted for PRIVATE (R581, R972).
+   * customer tick makes it: the route a website enquiry takes, since a
+   * received item is never accepted for PRIVATE.
    */
   caseCreate(args: {
     caseType: string;
@@ -391,12 +391,12 @@ export class PegasusMail {
     return this.call("pegasus_mail_photo_registrations", { messageId });
   }
 
-  /** The read-only old-system folder search (R561): names and identities only. */
+  /** The read-only old-system folder search: names and identities only. */
   searchOldSystemFolders(query: string, pageSize: number): Promise<OldSystemFolderSearch> {
     return this.call("pegasus_old_system_folder_search", { query, pageSize });
   }
 
-  /** The read-only approved-mailbox search (R561): message headers only. */
+  /** The read-only approved-mailbox search: message headers only. */
   searchMailboxes(query: string, pageSize: number): Promise<MailboxSearch> {
     return this.call("pegasus_mail_mailbox_search", { query, pageSize });
   }

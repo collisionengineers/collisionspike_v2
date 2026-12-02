@@ -23,9 +23,9 @@ public sealed class ProductionBoxCustodyTests
         """;
 
     /// <summary>
-    /// The old-system folder search (R561, R1413) is Box's exact-phrase search
-    /// fenced to the configured old-system folder, over folders and files: each
-    /// hit is answered as the job folder it is filed in, two levels below the
+    /// The old-system folder search is Box's exact-phrase search fenced to
+    /// the configured old-system folder, over folders and files: each hit is
+    /// answered as the job folder it is filed in, two levels below the
     /// old-system folder (its Reports folder, then the job), once, in Box's
     /// order; a hit from any other ancestry, the Reports folder itself, or a
     /// file loose above the job folders is dropped; names only come back, and
@@ -590,7 +590,7 @@ public sealed class ProductionBoxCustodyTests
     }
 
     /// <summary>
-    /// R1341: an upload Box answers 429 or 5xx is sent again within the same
+    /// An upload Box answers 429 or 5xx is sent again within the same
     /// filing, as holding custody's is. One stalled request that Box ends with
     /// a 504 now files the document instead of failing the Case.
     /// </summary>
@@ -632,7 +632,7 @@ public sealed class ProductionBoxCustodyTests
     }
 
     /// <summary>
-    /// R1341: the resend is bounded. When Box fails every attempt, the filing
+    /// The resend is bounded. When Box fails every attempt, the filing
     /// fails after <see cref="BoxDocumentContentStore.MaximumAttempts"/>
     /// uploads, as before. An answer that is not "later", such as a 403, is
     /// the failure at once. Nothing is filed either way.
@@ -867,7 +867,7 @@ public sealed class ProductionBoxCustodyTests
     /// file is read again and the content goes up once more in a session of
     /// its own. A second 412 aborts that session too and answers Deferred:
     /// nothing is filed, the earlier version stays current and the document
-    /// stays pending (R764).
+    /// stays pending.
     /// </summary>
     [Theory]
     [InlineData(1)]
@@ -1441,7 +1441,7 @@ public sealed class ProductionBoxCustodyTests
         var lostResponseRoot = await lostResponseCustody.CreateCaseRootAsync(
             caseId, "QDOS31001", "23456789ABCDEFGHJKMNPQRS01", "lost-source-root", default);
         lostSourceResponse.LoseNextFileUploadResponseForName = "001 instruction.eml";
-        // Box kept the source but lost its answer. The resend (R1341) meets the
+        // Box kept the source but lost its answer. The resend meets the
         // name holding the same bytes, so the one call files it, and only once.
         var uploadsBefore = lostSourceResponse.Requests.Count(IsDirectUpload);
         var reconciledSource = await lostResponseCustody.RetainAcceptedIntakeSourceAsync(
@@ -1452,7 +1452,7 @@ public sealed class ProductionBoxCustodyTests
     }
 
     /// <summary>
-    /// R1238: a Case's folder has one subfolder, <c>market-research</c>. It is
+    /// A Case's folder has one subfolder, <c>market-research</c>. It is
     /// made once and found again by the next call, and what is addressed to
     /// it is filed in it and not in the Case's folder.
     /// </summary>
@@ -1862,7 +1862,7 @@ public sealed class ProductionBoxCustodyTests
     /// A Case the <c>-p</c> migration rewrote keeps its Box folders by id; the
     /// Worker's pass renames the Case folder and its Audit folder to the new
     /// reference, after which the folder proves as the Case's own again, and
-    /// a second pass renames nothing (operator, 4 November 2026; R656).
+    /// a second pass renames nothing.
     /// </summary>
     [Fact]
     public async Task TheSuffixPassRenamesTheCaseAndAuditFoldersOnce()

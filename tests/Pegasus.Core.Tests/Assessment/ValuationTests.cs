@@ -25,7 +25,7 @@ public sealed class ValuationTests
     }
 
     /// <summary>
-    /// CAP alone is valued only as it stands today (R1203): its card is
+    /// CAP alone is valued only as it stands today: its card is
     /// recorded for the current month whatever month was entered, and every
     /// other source's card for the month entered.
     /// </summary>
@@ -221,7 +221,7 @@ public sealed class ValuationTests
 
     /// <summary>
     /// An Engineer's Value carries its retail and trade values; an AI market
-    /// research valuation carries its retail value only (R185, R312).
+    /// research valuation carries its retail value only.
     /// </summary>
     [Fact]
     public void AnEngineersValueCarriesBothFiguresAndAiMarketResearchItsRetailAlone()

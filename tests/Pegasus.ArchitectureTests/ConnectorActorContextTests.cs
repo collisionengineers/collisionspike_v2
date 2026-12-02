@@ -8,7 +8,7 @@ namespace Pegasus.ArchitectureTests;
 
 /// <summary>
 /// What a tool reads from the resolved context instead of assuming the
-/// Automation Actor (R1304, R1306, ADR-0092): the actor, and the labels a
+/// Automation Actor: the actor, and the labels a
 /// document, an estimate, a staged upload, a submitted source and the call's
 /// own history row carry. For a member of staff signed in from Pegasus
 /// Desktop the actor is the person and what is filed keeps its AI mark.
@@ -58,7 +58,7 @@ public sealed class ConnectorActorContextTests
         Assert.Equal($"staff:{StaffId:D}", context.IntakeSubmitter);
         Assert.Equal(AutomationClientRegistry.DesktopAggregateType, context.AuditArea);
 
-        // Under their name, but marked AI (R1306).
+        // Under their name, but marked AI.
         Assert.Equal(DocumentSource.Automation, context.DocumentSource);
         Assert.Equal("automation:", context.SourceIdentityPrefix);
         Assert.Equal(RepairSpecificationSourceRoute.AiDraft, context.EstimateRoute);
@@ -72,7 +72,7 @@ public sealed class ConnectorActorContextTests
     /// <summary>
     /// No tool reaches a right only an Administrator holds, so the refusal is
     /// held here at its one translation: a member of staff reads the
-    /// operator's sentence (R1308), and the Automation Actor the sentence
+    /// operator's sentence, and the Automation Actor the sentence
     /// that names it.
     /// </summary>
     [Fact]

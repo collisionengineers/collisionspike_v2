@@ -4,11 +4,11 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Infrastructure.Custody;
 
 /// <summary>
-/// The old-system folder search port over Box (R561): an exact-phrase search
-/// of everything below the configured old-system folder, answered as the job
-/// folders the hits are filed in (R1413), names and identities only. The old
-/// system keeps its job folders one level down, in the old-system folder's
-/// own folders (Reports, Website Audatex Requests).
+/// The old-system folder search port over Box: an exact-phrase search of
+/// everything below the configured old-system folder, answered as the job
+/// folders the hits are filed in, names and identities only. The old system
+/// keeps its job folders one level down, in the old-system folder's own
+/// folders (Reports, Website Audatex Requests).
 /// Without that folder configured, or when Box refuses, throttles or fails,
 /// the answer is Unavailable rather than empty. Nothing is written.
 /// </summary>

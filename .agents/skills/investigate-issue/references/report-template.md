@@ -22,10 +22,12 @@ them). Separate **verified** facts (with the command or file read) from
 
 ### Governing requirement
 
-The FRD/ADR/capability/glossary clause that owns the behaviour, quoted or
-linked. Say whether it traces to supplied evidence or reads as an earlier
-invention; an invented rule is a candidate for deletion, not a constraint to
-design around. "None found" is a valid and important answer.
+The clause of the area doc under `docs/product/` that owns the behaviour (or
+of `docs/architecture.md` for structure, or the glossary term in
+`CONTEXT.md`), quoted or linked. Say whether it traces to supplied evidence
+or reads as an earlier invention; an invented rule is a candidate for
+deletion, not a constraint to design around. "None found" is a valid and
+important answer.
 
 ### Blast radius
 
@@ -36,7 +38,7 @@ design around. "None found" is a valid and important answer.
 | migrations / config / fixtures / docs | what else must move | — |
 
 Include data: tables, columns, stored enums, migrations and their class
-(additive or non-additive, per engineering §Migrations), retained records that
+(additive or non-additive, per `docs/engineering.md`, Migrations), retained records that
 already exist in production, what happens to them and the recovery boundary.
 
 ### Approaches

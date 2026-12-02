@@ -421,8 +421,8 @@ public sealed class PollSentEvidence(
         }
         catch (Exception exception)
         {
-            // A poll that was cut off is a failed poll, visible on its mailbox
-            // (FRD-21; R1107). When the caller cancelled, no release can run under
+            // A poll that was cut off is a failed poll, visible on its mailbox.
+            // When the caller cancelled, no release can run under
             // its token, so that release has its own short budget.
             var callerCancelled = cancellationToken.IsCancellationRequested;
             using var releaseBudget = callerCancelled
@@ -530,7 +530,7 @@ public sealed class PollSentEvidence(
         }
 
         // Every Sent item the approved mailbox holds is the Sent Items scope's
-        // row (FRD-20), written before the outcome so a refused write records
+        // row, written before the outcome so a refused write records
         // no outcome and the item is read again. Retention is a no-op for the
         // same Sent item already held; one whose identities contradict the
         // held row is quarantined rather than holding the poll.

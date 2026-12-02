@@ -472,7 +472,7 @@ public sealed class WorkCentreWebTests
             store.EngineerAssignments.Select(request => (request.OperationKey, request.EngineerId)).ToArray());
         Assert.All(store.EngineerAssignments, request => Assert.Equal(string.Empty, request.Reason));
         // Each post claimed a lease and released it after the assignment,
-        // whatever the assignment answered (R523).
+        // whatever the assignment answered.
         Assert.Equal(3, store.LeaseReleases.Count);
     }
 
@@ -745,7 +745,7 @@ public sealed class WorkCentreWebTests
     }
 
     /// <summary>
-    /// Every row ends in its own icon-only Dismiss (FRD-15, v32 item B): each
+    /// Every row ends in its own icon-only Dismiss (v32 item B): each
     /// Needs attention row whether open or not, each New cases row and each AI
     /// job; the open row repeats none. A dismissed job leaves the AI jobs tab
     /// and the only notice is its leaving.
@@ -797,7 +797,7 @@ public sealed class WorkCentreWebTests
     }
 
     /// <summary>
-    /// The Activity panel (FRD-15, v32 items C to J): four figures, each today and
+    /// The Activity panel (v32 items C to J): four figures, each today and
     /// this week, in a table under the counts, drawn even when there is no work to
     /// show, one Updated clock on the page, and a failed read that shows the
     /// notice and no figure.

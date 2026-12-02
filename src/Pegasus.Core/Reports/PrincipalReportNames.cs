@@ -4,11 +4,11 @@ using Pegasus.Core.Cases;
 namespace Pegasus.Core.Reports;
 
 /// <summary>
-/// What a Principal's reports are called, filed and sent (operator,
-/// 6 November 2026; R740): one name for an Inspection report and one for an
-/// Audit report, each for a first send and for a re-send. A name is text with
-/// the tokens <c>{REG}</c>, <c>{CASE REF}</c> and <c>{OUTCOME}</c>, in any
-/// letter case. An empty name is the standard name
+/// What a Principal's reports are called, filed and sent: one name for an
+/// Inspection report and one for an Audit report, each for a first send and
+/// for a re-send. A name is text with the tokens <c>{REG}</c>, <c>{CASE
+/// REF}</c> and <c>{OUTCOME}</c>, in any letter case. An empty name is the
+/// standard name
 /// (<see cref="CaseReportDeliveryNaming"/>).
 /// </summary>
 /// <remarks>

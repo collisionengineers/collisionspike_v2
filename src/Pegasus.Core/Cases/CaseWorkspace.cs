@@ -57,7 +57,7 @@ public static class CaseOdometer
 
     /// <summary>
     /// The unit a recorded reading is in, as a save writes it. A reading with
-    /// no stated unit is in miles (R1080); no reading has no unit; a stated
+    /// no stated unit is in miles; no reading has no unit; a stated
     /// unit that cannot be read stays as stated.
     /// </summary>
     public static string? UnitOf(long? reading, string? statedUnit) =>
@@ -68,7 +68,7 @@ public static class CaseOdometer
                 : TryParseUnit(statedUnit, out var unit) ? Format(unit) : statedUnit;
 
     /// <summary>
-    /// What a save records for a reading's unit (R1080). Miles for a reading
+    /// What a save records for a reading's unit. Miles for a reading
     /// with no stated unit is the default and never staff's choice, so the
     /// unit already standing records nothing, however it is spelt; a unit
     /// that returns to the one standing without staff's value removes that
@@ -396,10 +396,10 @@ public sealed record SaveCaseWorkspaceRequest(
     public CaseWorkSelector Work { get; init; } = CaseWorkSelector.Current;
 
     /// <summary>
-    /// The save is a commit of the holder's open edit session (FRD-16): the
+    /// The save is a commit of the holder's open edit session: the
     /// lease it is made under is kept and renewed and its next token comes back
     /// in <see cref="SaveCaseWorkspaceResult.SessionLease"/>, so the page
-    /// claims nothing after it (R770). Only the Case page's Save sets it; a
+    /// claims nothing after it. Only the Case page's Save sets it; a
     /// one-command or Automation write leaves it false.
     /// </summary>
     public bool ContinuesSession { get; init; }
@@ -461,7 +461,7 @@ public sealed record SaveCaseWorkspaceResult(
 
 /// <summary>
 /// The lease a session save kept: the next token the page sends and when the
-/// renewed lease lapses (R770).
+/// renewed lease lapses.
 /// </summary>
 public sealed record CaseSessionLease(string Token, DateTimeOffset ExpiresAtUtc);
 
@@ -530,12 +530,11 @@ public sealed class SaveCaseWorkspace(
 
 /// <summary>
 /// The account a Case save leaves in the history: "Case data saved by {name} —
-/// {changed fields}". The name is the actor the entry already carries; this
-/// builds the changed-fields part from what the store found different, so the
-/// line describes the save rather than asking the person to. A save session
-/// leaves one such line listing every field the session changed (R466,
-/// operator, 28 October 2026): <see cref="ExtendSession"/> extends the session's line
-/// by what each later save changed.
+/// {changed fields}". The name is the actor the entry already carries; this builds
+/// the changed-fields part from what the store found different, so the line describes
+/// the save rather than asking the person to. A save session leaves one such line
+/// listing every field the session changed: <see cref="ExtendSession"/> extends the
+/// session's line by what each later save changed.
 /// </summary>
 public static class CaseWorkspaceChangeSummary
 {
@@ -578,7 +577,7 @@ public static class CaseWorkspaceChangeSummary
     }
 
     /// <summary>
-    /// The session's one line (R466) once a later save of the session lands:
+    /// The session's one line once a later save of the session lands:
     /// <paramref name="session"/> is the line the session's saves left so far,
     /// and <paramref name="parts"/> what this save changed. A field already
     /// listed is not listed again; the claim source is named once, by the
@@ -992,7 +991,7 @@ public static class CaseWorkspacePolicy
     }
 
     /// <summary>
-    /// The same reconciliation for the Case's own values (R1077). An emptied
+    /// The same reconciliation for the Case's own values. An emptied
     /// box records that staff cleared it, but a box the page showed empty
     /// before system work filled it posts empty too, and that is not staff
     /// emptying it: the fill stands. A value staff typed is theirs, as on any

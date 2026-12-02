@@ -8,7 +8,7 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The Automation kill switch's one transaction (FRD-17). It runs on the
+/// The Automation kill switch's one transaction. It runs on the
 /// request's scoped context, the one OpenIddict's application manager writes
 /// through, so the caller's grant change, Stop's lease release and the history
 /// row commit once. The registration row is locked first, as the Send to AI

@@ -4,8 +4,8 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
-/// R1027: a new Case takes the Repairer its instruction names when that name
-/// is exactly one active Repairer's, ignoring capitals; otherwise (R1264) the
+/// A new Case takes the Repairer its instruction names when that name
+/// is exactly one active Repairer's, ignoring capitals; otherwise the
 /// one linked Repairer its text names; otherwise none. Synthetic names only.
 /// </summary>
 public sealed class EstablishedIntakeRepairerTests
@@ -85,7 +85,7 @@ public sealed class EstablishedIntakeRepairerTests
     }
 
     /// <summary>
-    /// R1264: otherwise the one active Repairer linked to the Case's Principal
+    /// Otherwise the one active Repairer linked to the Case's Principal
     /// that the instruction's text names, capitals and spaces ignored.
     /// </summary>
     [Theory]

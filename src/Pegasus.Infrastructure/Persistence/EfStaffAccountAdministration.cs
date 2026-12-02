@@ -870,7 +870,7 @@ public sealed class EfStaffAccountAdministration(
     /// <summary>
     /// A change another Administrator got to first (an EF concurrency conflict,
     /// or this transaction chosen as a deadlock victim) is a stale version and
-    /// asks for a reload (FRD-17); a duplicate key is a reused operation key.
+    /// asks for a reload; a duplicate key is a reused operation key.
     /// </summary>
     internal static StaffAccountAdministrationError? ConcurrencyError(Exception exception)
     {

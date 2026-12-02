@@ -35,11 +35,10 @@ public sealed partial class WorkflowConfigurationWebTests
     private static readonly string[] CardFields = ["CardIds", "CardOperationKeys", "CardVersions", "HourlyRates"];
 
     /// <summary>
-    /// One panel per concern, each with its own Save (v50 A to E; R910):
+    /// One panel per concern, each with its own Save (v50 A to E):
     /// Required before Review, Case/PO, Chasing and due targets and the
     /// labour-rate cards. The day boxes carry "days" after them rather than in
-    /// their labels, and Send a photo link's settings are not on this page
-    /// (R911).
+    /// their labels, and Send a photo link's settings are not on this page.
     /// </summary>
     [Fact]
     public async Task AdministratorSeesEditableWorkflowAndRateCardForms()
@@ -160,8 +159,7 @@ public sealed partial class WorkflowConfigurationWebTests
 
     /// <summary>
     /// The temporary Case/PO suffix switch saves from its own panel and the
-    /// page shows it as stored (operator, 4 November 2026; R656; v50 C,
-    /// R910); it is its own record, so the workflow settings' version does not
+    /// page shows it as stored (v50 C); it is its own record, so the workflow settings' version does not
     /// move. The suite's databases start with it off.
     /// </summary>
     [Fact]
@@ -192,7 +190,7 @@ public sealed partial class WorkflowConfigurationWebTests
 
     /// <summary>
     /// Saving the Case/PO panel with the switch as stored writes nothing: the
-    /// switch is set only when it changes, so no history is written (R656),
+    /// switch is set only when it changes, so no history is written,
     /// and the workflow settings are not saved at all.
     /// </summary>
     [Fact]
@@ -227,7 +225,7 @@ public sealed partial class WorkflowConfigurationWebTests
     /// <summary>
     /// A panel saved over a version another save has moved on is refused with
     /// the reload sentence and writes nothing, though the other save touched a
-    /// different panel (v50; R910).
+    /// different panel (v50).
     /// </summary>
     [Fact]
     public async Task APanelSavedOverAnotherSaveIsRefused()

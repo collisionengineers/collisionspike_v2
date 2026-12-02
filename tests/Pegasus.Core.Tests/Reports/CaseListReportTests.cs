@@ -66,7 +66,7 @@ public sealed class CaseListReportTests
         Assert.Equal([CaseListPolicy.NotApplicable, CaseListPolicy.Differs], rows.Select(row => Cell("original.agrees", row)));
     }
 
-    /// <summary>R673: an Inspection + Audit Case's Audit row is listed before Create audit, blank.</summary>
+    /// <summary>An Inspection + Audit Case's Audit row is listed before Create audit, blank.</summary>
     [Fact]
     public async Task BeforeCreateAuditTheAuditRowIsListedWithItsReportCellsBlankNotNotApplicable()
     {
@@ -271,7 +271,7 @@ public sealed class CaseListReportTests
             },
             query =>
             {
-                // The agreed fee is the one frozen in the report its first send carried (R673).
+                // The agreed fee is the one frozen in the report its first send carried.
                 Assert.Equal(CaseListFacts.Sends | CaseListFacts.SentFees, query.Needs);
                 Assert.Empty(query.ClaimFields);
                 Assert.Empty(query.AssessmentPaths);

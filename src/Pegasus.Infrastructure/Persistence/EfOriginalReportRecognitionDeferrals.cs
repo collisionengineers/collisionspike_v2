@@ -9,7 +9,7 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// Original report recordings that waited for a Case editor, kept as the
-/// receipt's own append-only intake history (R728, #1981). The n-th wait of a
+/// receipt's own append-only intake history (#1981). The n-th wait of a
 /// receipt and Case pair and its settlement share n in their operation keys,
 /// n being how many waits were settled before it, so recording a wait that is
 /// already open, or settling one twice, writes nothing. A wait is open while

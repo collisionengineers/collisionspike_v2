@@ -7,7 +7,7 @@ namespace Pegasus.Core.Intake;
 /// An uploaded image's own bytes for the upload review, read from what intake
 /// already holds: the staged copy while the file waits, and the retained
 /// source once processing has promoted it. The review shows the image at once,
-/// independent of processing and of custody (operator, 28 October 2026, R463).
+/// independent of processing and of custody.
 /// Every read re-verifies the recorded SHA-256, and only an image is answered.
 /// </summary>
 public sealed class ReadUploadedImage(

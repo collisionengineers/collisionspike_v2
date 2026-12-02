@@ -137,7 +137,7 @@ public sealed class AutomationIntakeSubmitIngressTests
             Assert.Empty(list.GetProperty("items").EnumerateArray());
         }
 
-        // Reopen and Close with reason are the staff acts too (ADR-0064).
+        // Reopen and Close with reason are the staff acts too.
         using (var response = await PostMcpAsync(client, token, ToolCallPayload(10, "pegasus_unidentified_get", new { reference })))
         {
             version = (await ReadStructuredContentAsync(response)).GetProperty("item").GetProperty("version").GetInt64();

@@ -16,11 +16,11 @@ public enum ImageIntakeAutomationWithheld
 }
 
 /// <summary>
-/// The incident date as an excluding rule, never a matching one (FRD-22): a
+/// The incident date as an excluding rule, never a matching one: a
 /// Case whose incident date differs from the accident date a photo link's
 /// sender typed is not a candidate for its photos, at the routing, at the
 /// settle and at the record's later pairing; a date missing on either side
-/// excludes nothing (operator, 9 November 2026; R776, R791).
+/// excludes nothing.
 /// </summary>
 public static class IncidentDateExclusion
 {
@@ -73,7 +73,7 @@ public sealed class ImageIntakeCasePairing(
     /// <summary>
     /// A known intake Principal is a hard scope on the candidate Cases, the
     /// way an established Principal is on the mail path
-    /// ([FRD-09](../../../docs/frd/frd-09-principal-and-intermediary-routes.md)):
+    /// (see [principals](../../../docs/product/principals.md)):
     /// only that Principal's Cases are candidates, and they are restricted
     /// BEFORE any uniqueness count. An unknown Principal leaves the full set.
     /// Within that scope a formal Case takes precedence over a Triage Case
@@ -150,7 +150,7 @@ public sealed class ImageIntakeCasePairing(
             : null;
     }
 
-    /// <summary>The Principal's scope, then the typed date's exclusion (R791).</summary>
+    /// <summary>The Principal's scope, then the typed date's exclusion.</summary>
     private static IReadOnlyList<ImageIntakeCaseCandidate> ScopedAndAdmitted(
         IReadOnlyList<ImageIntakeCaseCandidate> candidates,
         Guid? principalId,
@@ -376,7 +376,7 @@ public sealed class ImageIntakeCasePairing(
             if (captureFill is not null)
             {
                 // A capture PDF registered this Image intake: its vehicle
-                // identity fills the Case it merged into (FRD-02 EXT-17).
+                // identity fills the Case it merged into.
                 await captureFill.ExecuteAsync(targetId.Value, detail.Record.Origin.ReceiptId, cancellationToken);
             }
             return new(1, 1, 0);

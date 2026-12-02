@@ -187,7 +187,7 @@
     }
     @if (workflow.GarageAuthorisedAtUtc is not null && state is not CaseLifecycleState.Held)
     {
-        @* Undo garage authorisation takes a reason (operator, 17 November 2026; R1142). *@
+        @* Undo garage authorisation takes a reason. *@
         <partial name="Shared/_ReasonDialog" view-data="@(new ViewDataDictionary(ViewData)
         {
             ["DialogId"] = "case-undo-garage-authorisation-dialog",
@@ -249,7 +249,7 @@
 
 @if (Model.CanReturnToWork)
 {
-    @* Return to work (R157, v41 K10): the Archive dialog's frame with the
+    @* Return to work (v41 K10): the Archive dialog's frame with the
        stage to return to above the reason, posting the Closure page's Reopen
        handler, which applies the destination gates. *@
     <div id="case-return-to-work-dialog" class="dialog-backdrop" data-dialog="case-return-to-work-dialog" hidden>
@@ -338,8 +338,7 @@
                     </div>
                     @if (Model.StaffMailAvailable && closureOutcomes.Contains(CaseClosureOutcome.CollisionEngineersRejected))
                     {
-                        @* The rejection's e-mail to the Principal (operator,
-                           27 November 2026; R1321, R1322, R1325): the Case
+                        @* The rejection's e-mail to the Principal: the Case
                            closes, then the e-mail dialogue opens on the Case
                            rejection template. Script shows the tick only
                            while the outcome is the rejection; the handler
@@ -495,7 +494,7 @@
 
 @if (Model.IsEditing)
 {
-    @* A request to edit addressed to the holder (R550, R553, R557): Accept
+    @* A request to edit addressed to the holder: Accept
        hands the lease to the one asking, Deny closes the popup and editing
        carries on. It is a decision, not a notice, so it has no close
        control and Escape does nothing. Drawn while editing so the page's
@@ -538,7 +537,7 @@
     <partial name="Cases/Shared/_CaseSendReportDialog" model="Model" />
 }
 
-@* Send photo link and Resend (operator, 11 November 2026; v51 M; R948): one
+@* Send photo link and Resend (v51 M): one
    empty backdrop that photo-link-send.js fills from the pressed link's
    address with ?handler=Composer; the composer's form posts to its own page. *@
 @if (ShellRail.PhotoCaptureEnabled(Configuration))

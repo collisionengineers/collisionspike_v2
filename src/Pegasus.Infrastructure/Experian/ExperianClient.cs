@@ -6,16 +6,16 @@ using System.Text.Json;
 namespace Pegasus.Infrastructure.Experian;
 
 /// <summary>
-/// The one way Pegasus calls Experian's Velocity API (ADR-0089): the sign-in
+/// The one way Pegasus calls Experian's Velocity API: the sign-in
 /// with an Experian account (OAuth2 password grant), the bearer token it
 /// keeps, and <c>POST /v2/vehicle/</c>. Run Experian check and CAP's Get
 /// valuation each have a client of their own, because Experian issues its
-/// permissions per account (R1207): one client is one account and its token.
+/// permissions per account: one client is one account and its token.
 ///
 /// <para>
 /// The account is read on each query, never when the client is built, and
-/// the kept token is used only while the login is the one it was issued to
-/// (R1288): a replaced login signs in afresh on the next call. Neither the
+/// the kept token is used only while the login is the one it was issued to:
+/// a replaced login signs in afresh on the next call. Neither the
 /// credentials nor the token ever reaches a URL or log, and the registration
 /// travels in the body. A call that stops is an <see cref="ExperianFailure"/>
 /// naming its stage; a login not set or a missing setting is the account's

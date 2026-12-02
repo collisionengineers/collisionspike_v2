@@ -225,7 +225,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
     }
 
     /// <summary>
-    /// A removed preset frees its label (FRD-17, R530): a new preset takes the
+    /// A removed preset frees its label: a new preset takes the
     /// label under its own Id, both Ids keep their history, and the label is
     /// still unique among the presets kept. The database's unique index is
     /// filtered the same way, so the save reaches it and is not refused there.
@@ -470,7 +470,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
             Assert.Equal(engineer.SubjectId, snapshot.AcceptedBy);
             Assert.Contains("\"proposal\":3176", snapshot.SnapshotJson, StringComparison.Ordinal);
             // The calculation and its additions are written beside the snapshot
-            // in the same save (R352), so the reads open no JSON.
+            // in the same save, so the reads open no JSON.
             var calculation = await context.Set<AppliedValuationCalculationEntity>()
                 .SingleAsync(item => item.SnapshotId == snapshot.Id);
             Assert.Equal(guide.ValuationId, calculation.GuideValuationId);
@@ -542,7 +542,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
             history.Select(item => item.AcceptedEngineerValue));
         Assert.Equal(applied.Id, history[^1].Id);
 
-        // Neither read opens a snapshot's JSON (R352): with every snapshot's
+        // Neither read opens a snapshot's JSON: with every snapshot's
         // JSON blanked, the history and the recorded additions read the same.
         await using (var context = await harness.Factory.CreateDbContextAsync())
         {
@@ -578,7 +578,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
             // when it has one, recorded here by the same save.
             Vehicle = new(
                 // The extracted registration as the page shows it: an emptied
-                // box would record a clear (R1077).
+                // box would record a clear.
                 "AB12 CDE",
                 null,
                 null,

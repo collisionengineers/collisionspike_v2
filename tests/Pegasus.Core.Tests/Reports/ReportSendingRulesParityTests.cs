@@ -3,8 +3,7 @@ using Pegasus.Core.Reports;
 namespace Pegasus.Core.Tests.Reports;
 
 /// <summary>
-/// The built rules send as the fixed rules did (operator, 25 November 2026;
-/// R1267). Each representative seeded Principal's rules are restated here by
+/// The built rules send as the fixed rules did. Each representative seeded Principal's rules are restated here by
 /// hand exactly as migration <c>SendingRulesAreBuilt</c> writes them: the
 /// every-Case actions in the order Send to, Send to only, Reply all, Cc, Never
 /// cc, one Attach per file that was on, Hold, one task per reminder; each
@@ -14,8 +13,8 @@ namespace Pegasus.Core.Tests.Reports;
 /// recipients, holds, Stop, tasks and files are what the fixed rules gave for
 /// the same facts (their values are in the seed test's SopRules). The intended
 /// differences are noted where a Principal had one: "Instruction mentions" is
-/// gone (R1268), an "is not" holds on an unset fact (R1269; no seeded
-/// Principal has one), and recipients are labelled "On every Case" (R1272).
+/// gone, an "is not" holds on an unset fact (no seeded
+/// Principal has one), and recipients are labelled "On every Case".
 /// </summary>
 public sealed class ReportSendingRulesParityTests
 {
@@ -85,7 +84,7 @@ public sealed class ReportSendingRulesParityTests
 
     /// <summary>
     /// PCH's second rule was "Any of: the instruction mentions audit, the
-    /// reference prefix a, a previous job". Mentions is gone (R1268), so an
+    /// reference prefix a, a previous job". Mentions is gone, so an
     /// instruction that only says "audit" no longer keeps iRevolution out:
     /// the one intended difference among these Principals. The other two
     /// alternatives still do.
@@ -229,7 +228,7 @@ public sealed class ReportSendingRulesParityTests
             new([[Is(ReportSendingFact.ClaimSource, [RapidRental])]], [new(ReportSendingActionKind.Cc, ["Rapidlongton@gmail.com"])])
         ]);
 
-    /// <summary>PCH: its second rule's "Instruction mentions audit" alternative is dropped (R1268).</summary>
+    /// <summary>PCH: its second rule's "Instruction mentions audit" alternative is dropped.</summary>
     private static PrincipalReportSendingRules Pch => new(
         [
             new(ReportSendingActionKind.SendTo, ["SBL@connexus.co.uk"]),

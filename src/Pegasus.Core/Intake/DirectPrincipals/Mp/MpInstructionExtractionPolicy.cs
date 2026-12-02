@@ -72,7 +72,7 @@ public InstructionExtractionResult Extract(IntakeSourceReadResult readResult, In
     // states wins rank-aware conflict resolution. It never selects the policy: the
     // signature reads document text only. MP's own subjects carry no "VRM:" label
     // ("New Instruction - GJ20 XFG - Our Ref RA6459004"), so without one a sole
-    // current-format plate in the subject is read instead (R1340).
+    // current-format plate in the subject is read instead.
     private static IEnumerable<IntakeContentFragment> SubjectFacts(IntakeSourceReadResult readResult)
     {
         var subject = readResult.TransportEvidence
@@ -97,7 +97,7 @@ public InstructionExtractionResult Extract(IntakeSourceReadResult readResult, In
     // only a sole current-format plate is cut out of running text, because a model such as
     // "BMW 530E" has a suffix plate's shape. The description is MP's words either side of the
     // registration, joined with a comma; with no registration it is the parts after the first,
-    // as before (operator, 27 November 2026; R1340).
+    // as before.
     private static (string? Registration, string? Vehicle) SplitVehicleLine(string value)
     {
         var parts = PartSeparatorRegex().Split(value).Select(part => part.Trim()).ToArray();

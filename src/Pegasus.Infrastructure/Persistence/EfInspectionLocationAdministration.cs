@@ -7,8 +7,7 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// The one writer of the reviewed inspection locations: an upsert by source
-/// row, in one transaction, with the directory's receipt and history. FRD-06:
-/// the pipeline "keeps operator-confirmed rows across refreshes, and is
+/// row, in one transaction, with the directory's receipt and history. The pipeline "keeps operator-confirmed rows across refreshes, and is
 /// deterministic and auditable". A save whose review is not later than the
 /// stored row's writes nothing; a later one replaces the row's fields and its
 /// whole link set. A row a refresh leaves out is never touched.
