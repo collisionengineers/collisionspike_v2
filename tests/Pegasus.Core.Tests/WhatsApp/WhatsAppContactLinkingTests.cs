@@ -25,13 +25,13 @@ public sealed class WhatsAppContactLinkingTests
     private static readonly WhatsAppOwnNumbers Own = new("07700 900123".Split(';'));
 
     [Theory]
-    [InlineData("Oakwood Repairs Ltd", "oakwoodrepairs")]
-    [InlineData("OAKWOOD  repairs Limited", "oakwoodrepairs")]
-    [InlineData("Smith & Jones LLP", "smithjones")]
-    [InlineData("Smith and Jones", "smithjones")]
-    [InlineData("Oakwood Repairs (UK) Ltd", "oakwoodrepairsuk")]
-    [InlineData("Collision Engineers - Oakwood", "oakwood")]
-    [InlineData("Smith Engineers", "smithengineers")]
+    [InlineData("Oakwood Repairs Ltd", "OAKWOODREPAIRS")]
+    [InlineData("OAKWOOD  repairs Limited", "OAKWOODREPAIRS")]
+    [InlineData("Smith & Jones Ltd", "SMITHANDJONES")]
+    [InlineData("Smith and Jones", "SMITHANDJONES")]
+    [InlineData("Oakwood Repairs (UK) Ltd", "OAKWOODREPAIRSUK")]
+    [InlineData("Collision Engineers - Oakwood", "OAKWOOD")]
+    [InlineData("Smith Engineers", "SMITHENGINEERS")]
     [InlineData("  ", "")]
     public void ANameIsComparedByItsLettersWithoutBusinessSuffixes(string name, string key)
     {
@@ -43,9 +43,9 @@ public sealed class WhatsAppContactLinkingTests
     {
         var person = WhatsAppContactMatcher.ChatNameKeys("Paul Mandy (Oakwood Repairs)");
         Assert.Equal(2, person.Count);
-        Assert.Equal("oakwoodrepairs", person[0]);
-        Assert.Equal("paulmandyoakwoodrepairs", person[1]);
-        Assert.Equal("oakwoodrepairsuk", Assert.Single(WhatsAppContactMatcher.ChatNameKeys("Oakwood Repairs (UK) Ltd")));
+        Assert.Equal("OAKWOODREPAIRS", person[0]);
+        Assert.Equal("PAULMANDYOAKWOODREPAIRS", person[1]);
+        Assert.Equal("OAKWOODREPAIRSUK", Assert.Single(WhatsAppContactMatcher.ChatNameKeys("Oakwood Repairs (UK) Ltd")));
         Assert.Empty(WhatsAppContactMatcher.ChatNameKeys("  "));
     }
 

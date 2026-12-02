@@ -86,9 +86,11 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
      reader knows only by an `@lid` id uses the number the reader mapped it
      to);
   2. at least two group members a contact's confirmed chat also has;
-  3. a chat named as the contact, with "and", "&", Ltd, Limited, LLP, PLC
-     and "Collision Engineers" left out; for `<Person> (<contact name>)` the
-     part in brackets is tried first, then the whole name. A name two contacts share suggests neither.
+  3. a chat named as the contact, compared by the name key
+     ([contacts and access](contacts-and-access.md)) with "Collision
+     Engineers" also left out; for `<Person> (<contact name>)` the
+     part in brackets is tried first, then the whole name. A name two
+     contacts share suggests neither.
 
   Collision Engineers' own numbers are no evidence. A suggestion never makes
   or changes a contact, and no file is received from a chat until its link is

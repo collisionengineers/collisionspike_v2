@@ -279,13 +279,15 @@ own reference and history.
 At Case creation, on every route:
 
 1. **Claim Source**: the one the instruction names ("Claim source" or
-   "Introducer") when it equals an active Claim Source's name, ignoring
-   capitals; else, for mail through an intermediary, the one active Claim
-   Source linked to the route's Principal that the sender matches; else the
-   one active Claim Source linked to the Principal that the instruction's
-   subject, body or attachment text names, ignoring capitals and spaces.
-2. **Repairer**: the repairer the instruction names, matched the same way,
-   else the instruction's text; there is no sender step.
+   "Introducer") when its name key equals an active Claim Source's; else, for
+   mail through an intermediary, the one active Claim Source linked to the
+   route's Principal that the sender matches; else the one active Claim
+   Source linked to the Principal that the instruction's subject, body or
+   attachment text names, by name key
+   ([contacts-and-access](contacts-and-access.md)).
+2. **Repairer**: the repairer the instruction names, else the Introducer
+   when it is a garage held as a Repairer, else the instruction's text;
+   there is no sender step.
 
 Several matches or none leave it blank. New Cases only; no contact is ever
 created; staff can change the result. Sending rules read the contact, not
