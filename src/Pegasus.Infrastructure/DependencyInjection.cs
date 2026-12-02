@@ -1113,6 +1113,17 @@ public static class DependencyInjection
     }
 
     /// <summary>
+    /// The Worker's pass giving every non-Triage Case its case-match index
+    /// row at each start. Only the Worker calls this.
+    /// </summary>
+    public static IServiceCollection AddCaseMatchIndexBackfill(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddHostedService<CaseMatchIndexBackfill>();
+        return services;
+    }
+
+    /// <summary>
     /// Connects Experian as the vehicle history check with the
     /// Experian login that holds condition records. A host that does
     /// not call this has no provider, so the Vehicle history area says
