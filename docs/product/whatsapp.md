@@ -14,9 +14,8 @@ Case.
   are left as they are.
 - Text from every chat is kept. Images and documents are kept only from
   chats whose files are wanted (a chat with a confirmed contact link while
-  the setting for linked chats is on, or a chat staff switched on by itself),
-  of messages that stand linked to a Case, and for a file staff asked for one
-  by one.
+  the setting for linked chats is on, or a chat staff switched on by itself)
+  and of messages that stand linked to a Case.
 - A phone number may suggest that a chat belongs to a contact; staff confirm
   or dismiss the suggestion.
 - WhatsApp shows nowhere in Pegasus, and its endpoints answer 404, unless
@@ -33,10 +32,9 @@ Case.
   state, quoted reply, reactions, edits and revocations, the registrations
   the reader found in them, and per-recipient receipts for group messages.
   Each message has one provider id, so a batch sent twice stores once.
-- **Images and documents** from chats whose files are wanted (below), those of
-  messages that stand linked to a Case, and any file staff asked for, held
-  in the intake staging container by their SHA-256 until they are filed on
-  a Case or expire.
+- **Images and documents** from chats whose files are wanted (below) and those
+  of messages that stand linked to a Case, held in the intake staging
+  container by their SHA-256 until they are filed on a Case or expire.
 - **Chat–contact links**, one per chat and contact, each *Suggested*,
   *Confirmed* or *Dismissed*, with its evidence, who decided it and when.
 - **Case links**, one per message and Case while the link stands, with who
@@ -54,9 +52,8 @@ minute from one address.
 
 - `GET /api/whatsapp/state` and `POST /api/whatsapp/heartbeat` answer with the
   retention days, the chats whose files Pegasus wants and up to 100 single
-  files asked for: those staff asked for, then those of messages that stand
-  linked to a Case. A heartbeat also records the reader's report, once a minute
-  when nothing else is due.
+  files asked for, those of messages that stand linked to a Case. A heartbeat
+  also records the reader's report, once a minute when nothing else is due.
 - `POST /api/whatsapp/ingest` takes up to 250 messages and 500 directory
   items, up to 4 MiB: the directory (identities, chats, group members), the
   messages, receipts, and which files the office PC has cached. A message
@@ -68,9 +65,9 @@ minute from one address.
   key, a key too long for its column or too many items is refused whole.
 - `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
   PDF of up to 25 MiB for a message Pegasus holds, only from a chat whose
-  files are wanted or for a file asked for, and only when its content
-  matches the SHA-256 the reader names. It is kept once under its hash in the
-  intake staging container; sending it again changes nothing.
+  files are wanted or for a message that stands linked to a Case, and only
+  when its content matches the SHA-256 the reader names. It is kept once under
+  its hash in the intake staging container; sending it again changes nothing.
 
 A chat's files are wanted when a contact link to it is confirmed and the
 setting that receives photos from linked chats is on, or when staff switched
@@ -214,9 +211,9 @@ and the Automation actor.
   words or registrations hold a text, to messages that name a registration
   (read without spaces or hyphens and without regard to case, in the words of
   the message or in what it quoted; it applies with the text, not instead of
-  it), and to messages not linked to a given Case. A message also says whether its file was asked for, the Cases it
-  stands linked to (with what was filed or recorded from it), the links to
-  Cases staff ended, and whether its chat has a confirmed contact and a file
+  it), and to messages not linked to a given Case. A message also says
+  whether its link to a Case asks for its file, the Cases it stands linked to
+  (with what was filed or recorded from it), the links to Cases staff ended, and whether its chat has a confirmed contact and a file
   setting of its own.
 - A page is at most 100 messages, 50 unless asked; the next page is asked for
   by the last message's time and id. A search reads at most 100 characters.
@@ -227,11 +224,7 @@ The Automation reads and works these messages through ten tools under its
 own `automation.whatsapp` scope ([automation](automation.md#whatsapp)); none
 sends a message.
 
-Staff, and the Automation actor, can **ask for a file** the office PC has
-cached but not sent; the reader hears of it in its next state answer. Asking
-leaves a history entry and takes no operation key: asking again for a file
-already asked for answers *already requested* and writes nothing. An
-Administrator can set, for one chat, whether its files are received into
+An Administrator can set, for one chat, whether its files are received into
 Image Intake (on, off, or following the standing setting), from the version
 they read; the setting leaves a history entry and is safe to send twice with
 the same operation key.
@@ -317,12 +310,11 @@ from the contact of the chats its messages stand linked from.
   with the same Case links grouped and selected as an album, quoted replies
   linking to in-thread parents, unknown message types carrying a fallback
   label, kept files in the shared viewer (`/WhatsApp/Media/{messageId}`,
-  `NoStore`), **Request file** on cached uncollected files, members and
-  receipts in dialogs, and Case chips with unlink.
+  `NoStore`), members and receipts in dialogs, and Case chips with unlink.
 - **A Case's Files.** On a Case, a Triage Case included, **Files** has a
   **WhatsApp · N** tab. N, the count of linked messages, is one read on the
   Case page where WhatsApp is configured; the linked messages and the **All
-  from contact** feed, with linking, unlinking and **Request file**, load when
+  from contact** feed, with linking and unlinking, load when
   the tab opens. **Open in WhatsApp** opens the chat of the newest message
   shown. On a standard open, non-archived Case, linked messages also
   offer **File to Case** (under the Case's edit lease; JPEG/PNG filed to Images,

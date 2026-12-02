@@ -76,9 +76,8 @@ public sealed record WhatsAppMediaResult(WhatsAppMediaOutcome Outcome, string? S
 
 /// <summary>
 /// Keeps one file the reader sends for a message: only a kind of file staff
-/// can view, only for a chat whose files are wanted or a file asked for (by
-/// staff, or by its message's link to a Case), and only when its content is the
-/// content the reader named.
+/// can view, only for a chat whose files are wanted or a message that stands
+/// linked to a Case, and only when its content is the content the reader named.
 /// </summary>
 public sealed class StageWhatsAppMedia(
     IWhatsAppStore store,
@@ -117,7 +116,7 @@ public sealed class StageWhatsAppMedia(
             return new(WhatsAppMediaOutcome.UnknownMessage);
         }
 
-        if (!target.ChatWantsMedia && !target.FileRequested)
+        if (!target.ChatWantsMedia && !target.LinkAsksForFile)
         {
             return new(WhatsAppMediaOutcome.NotWanted);
         }

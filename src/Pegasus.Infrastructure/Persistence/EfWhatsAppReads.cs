@@ -749,7 +749,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             message.FileHash is not null || message.FileName is not null,
             message.StagedBlobKey is not null,
             message.IsMediaLocallyCachedOnHost,
-            message.MediaFetchRequested || (cases.Count > 0 && EfWhatsAppStore.LinkAsksForFile(message)),
+            cases.Count > 0 && EfWhatsAppStore.LinkAsksForFile(message),
             message.RevokedAtUtc is not null,
             message.LatestEditTimestampUtc,
             message.AckStatus,

@@ -1055,7 +1055,6 @@ builder.Services.AddScoped<Pegasus.Core.WhatsApp.LinkWhatsAppMessagesToCase>();
 builder.Services.AddScoped<Pegasus.Core.WhatsApp.UnlinkWhatsAppMessageFromCase>();
 builder.Services.AddScoped<Pegasus.Core.WhatsApp.DecideWhatsAppChatContactLink>();
 builder.Services.AddScoped<Pegasus.Core.WhatsApp.SetWhatsAppChatFileIntake>();
-builder.Services.AddScoped<Pegasus.Core.WhatsApp.RequestWhatsAppMedia>();
 builder.Services.AddScoped<Pegasus.Core.WhatsApp.FileWhatsAppMediaToCase>();
 builder.Services.AddScoped<Pegasus.Core.WhatsApp.RecordWhatsAppCaseChase>();
 builder.Services.AddScoped<Pegasus.Core.WhatsApp.OpenWhatsAppCaseQuery>();

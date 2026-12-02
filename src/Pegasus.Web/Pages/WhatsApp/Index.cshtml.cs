@@ -25,7 +25,6 @@ public sealed class IndexModel(
     UnlinkWhatsAppMessageFromCase unlinkMessage,
     DecideWhatsAppChatContactLink decideContactLink,
     SetWhatsAppChatFileIntake setFileIntake,
-    RequestWhatsAppMedia requestMedia,
     ISearchCases searchCases,
     IContactDirectoryQueries contactDirectory,
     TimeProvider clock,
@@ -468,44 +467,6 @@ public sealed class IndexModel(
         }
 
         ChatId = chatId;
-        return RedirectToCurrent();
-    }
-
-    public async Task<IActionResult> OnPostRequestMediaAsync(
-        Guid messageId,
-        CancellationToken cancellationToken)
-    {
-        if (!whatsAppBridge.IsConfigured)
-        {
-            return NotFound();
-        }
-
-        if (!TryGetActor(out var actor))
-        {
-            return Forbid();
-        }
-
-        try
-        {
-            var outcome = await requestMedia.ExecuteAsync(actor, messageId, cancellationToken);
-            if (outcome is WhatsAppMediaRequestOutcome.Requested or WhatsAppMediaRequestOutcome.AlreadyRequested)
-            {
-                StatusMessage = OperatorLabels.WhatsApp.MediaRequestOutcomeText(outcome);
-            }
-            else
-            {
-                ErrorMessage = OperatorLabels.WhatsApp.MediaRequestOutcomeText(outcome);
-            }
-        }
-        catch (ArgumentException)
-        {
-            ErrorMessage = OperatorLabels.ActionNotApplied;
-        }
-        catch (StaffAuthorizationException)
-        {
-            return Forbid();
-        }
-
         return RedirectToCurrent();
     }
 

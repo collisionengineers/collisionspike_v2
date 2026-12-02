@@ -504,18 +504,6 @@
                 }
                 else
                 {
-                    var reqBase = new WhatsAppRequestFileAction(
-                        "/WhatsApp/Index",
-                        "RequestMedia",
-                        ChatId: chat.ChatId,
-                        Scope: Model.Scope,
-                        Contact: Model.Contact,
-                        Category: Model.Category,
-                        Search: Model.Search,
-                        ChatSkip: Model.ChatSkip,
-                        BeforeUtc: Model.BeforeUtc,
-                        BeforeId: Model.BeforeId);
-
                     @foreach (var group in Model.ThreadGroups)
                     {
                         if (group.ShowDayDivider)
@@ -653,7 +641,7 @@
                                                         var pm = part.Message;
                                                         var pName = string.IsNullOrWhiteSpace(pm.FileName) ? "Image" : pm.FileName;
                                                         var pSize = Wa.FormatFileSizeMb(pm.FileSize);
-                                                        var uncachedLabel = pm.MediaFetchRequested
+                                                        var uncachedLabel = pm.LinkAsksForFile
                                                             ? Wa.WaitingForUpload
                                                             : !pm.CachedOnOfficePc
                                                                 ? Wa.NotOnOfficePc
@@ -672,24 +660,6 @@
                                                                 <span class="wa-media-row-name">@pName</span>
                                                                 <span class="wa-media-row-sub">@uncachedLabel@(!string.IsNullOrEmpty(pSize) ? $" · {pSize}" : null)</span>
                                                             </div>
-                                                            @if (pm.CachedOnOfficePc && !pm.MediaFetchRequested)
-                                                            {
-                                                                <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="RequestMedia" class="inline-form">
-                                                                    <input type="hidden" name="messageId" value="@pm.MessageId" />
-                                                                    <input type="hidden" name="chatId" value="@chat.ChatId" />
-                                                                    <input type="hidden" name="scope" value="@Model.Scope" />
-                                                                    <input type="hidden" name="contact" value="@Model.Contact" />
-                                                                    @if (!string.IsNullOrEmpty(Model.Category)) { <input type="hidden" name="category" value="@Model.Category" /> }
-                                                                    @if (!string.IsNullOrEmpty(Model.Search)) { <input type="hidden" name="search" value="@Model.Search" /> }
-                                                                    @if (Model.ChatSkip > 0) { <input type="hidden" name="chatSkip" value="@Model.ChatSkip" /> }
-                                                                    @if (Model.BeforeUtc is { } albBu && Model.BeforeId is { } albBi)
-                                                                    {
-                                                                        <input type="hidden" name="beforeUtc" value="@albBu.ToString("O")" />
-                                                                        <input type="hidden" name="beforeId" value="@albBi" />
-                                                                    }
-                                                                    <button type="submit" class="btn wa-request-btn" data-wa-request-file="@pm.MessageId" data-busy-label="@OperatorLabels.Busy.Working">@Wa.RequestFile</button>
-                                                                </form>
-                                                            }
                                                         </div>
                                                     }
                                                 </div>
@@ -703,7 +673,7 @@
                                         }
                                         else
                                         {
-                                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, hasConfirmedContact, header.AutoIngestImagesOverride, RequestFile: reqBase, QuotedSenderName: quoteTarget?.SenderName, QuotedMessageElementId: quoteTarget is not null ? $"wa-msg-{quoteTarget.MessageId}" : null))" />
+                                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, hasConfirmedContact, header.AutoIngestImagesOverride, QuotedSenderName: quoteTarget?.SenderName, QuotedMessageElementId: quoteTarget is not null ? $"wa-msg-{quoteTarget.MessageId}" : null))" />
                                         }
 
                                         @if (hasTags)
