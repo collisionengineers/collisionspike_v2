@@ -1589,7 +1589,7 @@ internal sealed class EfIntakeMutationStore(
     /// is the only candidate, and is dropped by a narrowing that has a date to
     /// compare.
     /// </summary>
-    private static async Task<MailAssociationRegistrationCandidate[]> RegistrationCandidatesAsync(
+    internal static async Task<MailAssociationRegistrationCandidate[]> RegistrationCandidatesAsync(
         PegasusDbContext context,
         string? normalizedRegistration,
         CancellationToken cancellationToken)
@@ -1709,7 +1709,7 @@ internal sealed class EfIntakeMutationStore(
     /// tail a full reference normalises to, so both the token and its tail are
     /// offered.
     /// </summary>
-    private static async Task<(Guid[] CaseIds, string[] MatchedTokens)> ClaimReferenceCaseIdsAsync(
+    internal static async Task<(Guid[] CaseIds, string[] MatchedTokens)> ClaimReferenceCaseIdsAsync(
         PegasusDbContext context,
         IReadOnlyList<string> claimTokens,
         CancellationToken cancellationToken)

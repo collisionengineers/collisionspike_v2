@@ -89,6 +89,7 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             new WhatsAppRetentionPurgeSchedule(TimeProvider.System),
             NoWhatsAppSuggestions(),
             new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
+            NoWhatsAppAssociation(),
             new PrepareDocumentThumbnails(thumbnailCandidates, new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(estimateCandidates, new UnreachableDocumentReads(), []),
             NoDeferredOriginalReports(),
@@ -424,6 +425,7 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             new WhatsAppRetentionPurgeSchedule(TimeProvider.System),
             NoWhatsAppSuggestions(),
             new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
+            NoWhatsAppAssociation(),
             new PrepareDocumentThumbnails(
                 thumbnailCandidates ?? new NoDocumentThumbnailCandidates(), new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(
@@ -465,6 +467,32 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
     /// <summary>A contact matching pass with nothing to read, so the sweep's other tests do not match chats.</summary>
     private static Pegasus.Core.WhatsApp.SuggestWhatsAppContactLinks NoWhatsAppSuggestions() =>
         new(new EmptyWhatsAppContactLinks(), Pegasus.Core.WhatsApp.WhatsAppOwnNumbers.None, TimeProvider.System);
+
+    /// <summary>A Case association pass with nothing to read, so the sweep's other tests do not link messages.</summary>
+    private static Pegasus.Core.WhatsApp.AssociateRetainedWhatsAppWithCase NoWhatsAppAssociation() =>
+        new(new EmptyWhatsAppCaseAssociations(), new Pegasus.Core.WhatsApp.WhatsAppAssociationSweepCursor(), TimeProvider.System);
+
+    private sealed class EmptyWhatsAppCaseAssociations : Pegasus.Core.WhatsApp.IWhatsAppCaseAssociationStore
+    {
+        public Task<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>> ListUnlinkedAsync(
+            Pegasus.Core.WhatsApp.WhatsAppAssociationPosition? after, int maximum, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>>([]);
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppAssociationEvidence?> ReadEvidenceAsync(
+            Guid messageId, CancellationToken cancellationToken) => throw new InvalidOperationException();
+
+        public Task<bool> LinkAutomaticallyAsync(
+            Guid messageId, Pegasus.Core.WhatsApp.WhatsAppAssociationTarget target, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppLinkMessagesResult> LinkAsync(
+            Pegasus.Core.WhatsApp.WhatsAppManualCaseLink request, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppUnlinkResult> UnlinkAsync(
+            Pegasus.Core.WhatsApp.WhatsAppManualCaseUnlink request, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+    }
 
     private sealed class EmptyWhatsAppContactLinks : Pegasus.Core.WhatsApp.IWhatsAppContactLinks
     {

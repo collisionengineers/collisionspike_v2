@@ -103,6 +103,36 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
   that it is the person at the firm. Up to 300 characters; sent blank, it
   clears.
 
+## Case links
+
+A message is linked to a Case, one link per message and Case while it
+stands, by the system or by staff. A link records who made it, why and when,
+and who ended it and why; ending one keeps the row, so the message is kept
+past retention with it and the system never links it again.
+
+- **The system** links a message that has no Case link in any state and is
+  not revoked, every minute, a few messages at a time, each pass resuming
+  where the last stopped, so a Case made after a message is still found. It
+  asks each of four signals for the Cases it points at, counting only Cases
+  that are not archived (a Triage Case counts): the message quotes a message
+  already linked to a Case; another message of the same album, or from the
+  same sender within 75 seconds, is linked to a Case; the message's own text
+  names a Case's reference or a claim reference; the message's own text
+  names exactly one vehicle registration and a Case carries it (a reference
+  that is shaped like a plate is not a registration, and a registration
+  staff cleared on a Case matches nothing). The signals that offer anything
+  are intersected, as mail is, and the message is linked only when exactly
+  one Case is left. A registration two Cases share waits for staff; the
+  chat's contact does not narrow it.
+- **Staff** link up to 100 messages to one Case in one request, or end one
+  message's link to a Case. A Case that is archived takes no link. A message
+  already on the Case is left as it is, and so is one a request linked
+  before and staff have since unlinked. Each request leaves one entry in the
+  Case's history.
+- The reasons a link records are the signals that agreed, such as
+  `quoted_reply` or `vehicle_registration`, or the staff member's reason, or
+  `staff`.
+
 ## Retention
 
 - A message not linked to a Case, and the file staged for it, are kept for

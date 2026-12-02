@@ -503,6 +503,7 @@ public static class DependencyInjection
         // reads them where WhatsApp is not composed.
         services.AddScoped<IWhatsAppStore, EfWhatsAppStore>();
         services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
+        services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
         services.AddScoped<RaiseStaffNotification>();
         services.AddScoped<ICaseStaffNotifier, CaseStaffNotifier>();
         services.AddScoped<IMyStaffNotifications, MyStaffNotifications>();
