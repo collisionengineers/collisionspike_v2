@@ -12,8 +12,8 @@ export interface ClassificationResult {
   category: string | null;
   reason: string;
   caseType: string | null;
-  /** The pipeline's predicates, with which matched; absent on a list row. */
-  predicates?: { key: string; matched: boolean; detail: string }[];
+  /** The pipeline's predicates, with which matched; null on a list row. */
+  predicates?: { key: string; matched: boolean; detail: string }[] | null;
   isReplyContext?: boolean;
 }
 
