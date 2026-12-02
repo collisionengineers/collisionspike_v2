@@ -1421,6 +1421,7 @@ internal static partial class CaseWebTestSupport
             {
                 HoldReviewOn = HoldReviewOn,
                 HoldReason = HoldReason,
+                HoldAwaitsRepairInvoice = HoldAwaitsRepairInvoice,
                 AssignedEngineerId = AssignedEngineerId,
                 ReportSentEvidence = ReportSentEvidence,
                 HasOpenQuery = HasOpenQuery,

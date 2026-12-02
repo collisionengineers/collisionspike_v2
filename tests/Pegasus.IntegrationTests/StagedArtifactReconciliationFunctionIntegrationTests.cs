@@ -626,6 +626,9 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
     private sealed class EmptyGarageWaitStore : Pegasus.Core.Lifecycle.IGarageWaitStore
     {
         public Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<bool> HoldForRepairInvoiceAsync(Guid sendOperationId, CancellationToken cancellationToken) =>
+            Task.FromResult(false);
     }
 
     private sealed class NoOriginalReportRecognitionDeferrals : IOriginalReportRecognitionDeferrals

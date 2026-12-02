@@ -1,6 +1,7 @@
 using System.Globalization;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Operations;
 using Pegasus.Core.Workflow;
 using System.Net.Mail;
@@ -208,7 +209,7 @@ public static class CaseReportDeliveryNaming
     /// A report's own name for one generation, without its extension, after
     /// <paramref name="sentCount"/> sends of its work, in the Principal's own
     /// name for this report when it has one. It names the filed copy
-    /// and the attachment alike.
+    /// and the attachment alike. An initial report takes the initial name.
     /// </summary>
     public static string ReportName(
         CaseReportGenerationSnapshot snapshot,
@@ -219,12 +220,14 @@ public static class CaseReportDeliveryNaming
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(names);
+        var initial = snapshot.Report.InitialReport;
         return ReportName(
             snapshot.CaseReference,
             snapshot.Report.Vehicle.Registration,
             OutcomeWords(snapshot.Report.Outcome),
             sentCount,
-            names.For(caseType, workKind, sentCount));
+            names.For(caseType, workKind, sentCount, initial),
+            initial);
     }
 
     /// <summary>
@@ -232,13 +235,15 @@ public static class CaseReportDeliveryNaming
     /// <paramref name="name"/> has its tokens filled; a token with no value
     /// leaves nothing and the spaces around it close up. Without one, or when
     /// every token in it is empty, the standard name applies: the reference,
-    /// the registration and the outcome, with one dot for each earlier send.
+    /// the registration and the outcome, with one dot for each earlier send;
+    /// an <paramref name="initial"/> report reads "initial report" where any
+    /// other reads "report".
     /// A character no file name can hold becomes <c>_</c>, as custody files
     /// it, so the filed copy and the attachment share one name.
     /// </summary>
     public static string ReportName(
         string caseReference, string? registration, string? outcome, int sentCount,
-        string? name = null)
+        string? name = null, bool initial = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(caseReference);
         ArgumentOutOfRangeException.ThrowIfNegative(sentCount);
@@ -264,7 +269,8 @@ public static class CaseReportDeliveryNaming
                 || reference.Contains(registrationText, StringComparison.OrdinalIgnoreCase)
                 ? null
                 : registrationText,
-            string.IsNullOrWhiteSpace(outcome) ? "report" : $"{outcome.Trim()} report",
+            string.IsNullOrWhiteSpace(outcome) ? null : outcome.Trim(),
+            initial ? "initial report" : "report",
         };
         return FileSafe(string.Join(" ", parts.Where(part => !string.IsNullOrWhiteSpace(part)))
             + new string('.', sentCount));
@@ -950,7 +956,9 @@ public sealed class ReportSendReadiness(
 /// production caller of A's staff report send and hands it one command under
 /// the caller's operation key, so the same key replays the same send. A's
 /// returned state is the outcome; an Unknown or pending result is returned as
-/// such and never retried here.
+/// such and never retried here. An initial report's accepted send puts a
+/// Garage authorisation and invoice Audit on hold for the repairer's invoice
+/// (<see cref="PlaceRepairInvoiceHold"/>).
 /// </summary>
 public sealed class SendCaseReport(
     ICaseReportGenerationStore generations,
@@ -958,7 +966,8 @@ public sealed class SendCaseReport(
     IReportRecipientSuggestionQueries recipientSuggestions,
     ResolveCaseMailSender senders,
     IStaffReportSend send,
-    TimeProvider timeProvider) : ISendCaseReport
+    TimeProvider timeProvider,
+    PlaceRepairInvoiceHold repairInvoiceHold) : ISendCaseReport
 {
     public async Task<StaffMailOperation> ExecuteAsync(
         SendCaseReportRequest request, CancellationToken cancellationToken)
@@ -989,7 +998,7 @@ public sealed class SendCaseReport(
             .ToArray();
         var facts = (await recipientSuggestions.GetAsync(request.CaseId, request.Work, cancellationToken).ConfigureAwait(false)
             ?? throw new KeyNotFoundException($"Case '{request.CaseId}' was not found."))
-            with { History = history, ConfirmedArtifacts = confirmed };
+            with { History = history, ConfirmedArtifacts = confirmed, InitialReport = generation.IsInitial };
 
         // The plan is the one reading of the Principal's rules: a rule's
         // Stop needs a stated reason, and each hold is ticked as done.
@@ -1160,6 +1169,30 @@ public sealed class SendCaseReport(
                 unknown.Operation with { AttachmentFileNames = fileNames },
                 unknown.InnerException ?? unknown);
         }
+
+        if (generation.IsInitial && operation.State is StaffMailState.Submitted or StaffMailState.Sent)
+        {
+            await HoldForRepairInvoiceAsync(operation.Id, cancellationToken).ConfigureAwait(false);
+        }
+
         return operation with { AttachmentFileNames = fileNames };
+    }
+
+    /// <summary>
+    /// The automatic hold, in the same act as the send. The e-mail has gone,
+    /// so a hold that fails never fails the send: the Sent Items poll asks
+    /// again when it observes the Sent item, and the hold, keyed by the send,
+    /// is placed once.
+    /// </summary>
+    private async Task HoldForRepairInvoiceAsync(Guid operationId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await repairInvoiceHold.ExecuteAsync(operationId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Left to the Sent Items poll, as above.
+        }
     }
 }

@@ -209,6 +209,18 @@ internal sealed class EfAssessmentReportProjectionSource(
             .OrderByDescending(valuation => valuation.AcceptedAtUtc)
             .FirstOrDefault();
 
+        // A Garage authorisation and invoice Audit's facts decide its report's
+        // readiness and whether that report is its initial one; any other
+        // Case reads nothing here.
+        var garage = await CaseGarage.ReadAsync(
+            context,
+            caseId,
+            workflow.CaseTypeCode,
+            workflow.AuditWorkflowCode,
+            workflow.GarageAuthorisedAtUtc,
+            cancellationToken);
+        var initialReport = GarageAuthorisationPolicy.MakesInitialReport(garage);
+
         // Repair costs are never typed here: the projection derives them from
         // the Current estimate (the workspace's accepted specification) through
         // EstimateTotals, and fails closed when there is none.
@@ -240,8 +252,10 @@ internal sealed class EfAssessmentReportProjectionSource(
             // The Principal's own invoice's facts, only for a Principal whose
             // setting asks for it, so every other snapshot keeps its bytes:
             // issued in the Principal's name, to the claimant as the report
-            // records them.
-            PrincipalInvoice: workflow.PrincipalInvoiceCode == PrincipalInvoicePolicy.UlaInvoiceCode
+            // records them. An initial report has none: the invoice is made
+            // with the report after the repairer's invoice.
+            PrincipalInvoice: !initialReport
+                && workflow.PrincipalInvoiceCode == PrincipalInvoicePolicy.UlaInvoiceCode
                 ? new UlaInvoiceSnapshot(
                     UlaInvoiceSnapshot.IssuerLines(
                         workflow.PrincipalName, workflow.PrincipalAddress, workflow.PrincipalPostcode),
@@ -253,7 +267,8 @@ internal sealed class EfAssessmentReportProjectionSource(
                         workspace.Assessment.CaseOwned.Make, workspace.Assessment.CaseOwned.Model),
                     workflow.PrincipalInvoiceVatNumber,
                     workflow.PrincipalInvoicePaymentTerms)
-                : null);
+                : null,
+            InitialReport: initialReport);
 
         var readiness = new CaseReportReadinessInput(
             workspace.Assessment,
@@ -264,13 +279,7 @@ internal sealed class EfAssessmentReportProjectionSource(
             latestApplied,
             preparations,
             ConfirmedImageSources(confirmed),
-            await CaseGarage.ReadAsync(
-                context,
-                caseId,
-                workflow.CaseTypeCode,
-                workflow.AuditWorkflowCode,
-                workflow.GarageAuthorisedAtUtc,
-                cancellationToken));
+            garage);
 
         if (reuse is not { CallerRechecksVersion: true })
         {

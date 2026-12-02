@@ -1797,6 +1797,20 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             "Awaiting provider clarification",
             (await harness.Store.GetAsync(harness.CaseId, default))!.HoldReason);
 
+        // A held Case may carry the repair-invoice mark, which the read maps;
+        // a Case not held may not.
+        Assert.False((await harness.Store.GetAsync(harness.CaseId, default))!.HoldAwaitsRepairInvoice);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.CaseWorkflows
+                .Where(item => item.CaseId == harness.CaseId)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.HoldAwaitsRepairInvoice, true));
+            await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => context.CaseWorkflows
+                .Where(item => item.CaseId == harness.NotReadyCaseId)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.HoldAwaitsRepairInvoice, true)));
+        }
+        Assert.True((await harness.Store.GetAsync(harness.CaseId, default))!.HoldAwaitsRepairInvoice);
+
         var reportReleaseLease = await harness.Store.ClaimAsync(
             new(harness.CaseId, reportHeld.Version, actor, "claim-report-release"),
             default);
@@ -1814,6 +1828,9 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
         Assert.Null(reportReleased.DueWork);
         Assert.Null(reportReleased.HoldReason);
         Assert.Null((await harness.Store.GetAsync(harness.CaseId, default))!.HoldReason);
+        // Release clears the mark with the hold.
+        Assert.False(reportReleased.HoldAwaitsRepairInvoice);
+        Assert.False((await harness.Store.GetAsync(harness.CaseId, default))!.HoldAwaitsRepairInvoice);
 
         var dueBeforeHold = (await harness.Store.GetAsync(harness.NotReadyCaseId, default))!.DueWork!;
         var expectedRemaining = dueBeforeHold.NextChaseAtUtc!.Value - harness.TimeProvider.GetUtcNow();

@@ -343,7 +343,10 @@ never send. EVA submission is not part of it.
   those documents and any companion the Principal requires (likewise
   `otherAttach` and the staff page). The result's `attachments` lists the
   file names the e-mail carries, in order, and the caller reports what was
-  sent from it, not from what it asked for.
+  sent from it, not from what it asked for. An accepted send of an
+  [initial report](reports-and-sending.md#the-initial-report) places the
+  Case's repair invoice hold in the caller's name, as a staff send does;
+  `pegasus_report_list` marks such a generation `initial`.
 - `deleteCaseCorrespondence` is taken where the staff composers offer the
   tick (a report send, a reply or reply all to a message holding an open
   query, the Triage outcome reply) and refused anywhere else.
@@ -915,5 +918,5 @@ Quoted exactly:
   engineer report.", "Authorise garage is not offered on this Case.",
   "Undo garage authorisation is not offered on this Case."; history reasons
   "A confirmed External estimate was filed.", "A confirmed Repair invoice
-  was filed.", "The recorded Outcome needs no repair invoice."; and the mail
+  was filed."; and the mail
   classification line "The selected ULA instruction is a standalone Audit."

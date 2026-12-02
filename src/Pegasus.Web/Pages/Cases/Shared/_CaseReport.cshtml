@@ -161,7 +161,7 @@
                    4 November 2026), while editing with the report stored. *@
                 <button type="button" class="btn btn--small btn--primary" data-dialog-open="case-send-report-dialog" data-report-send-open>
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
-                    <span>@ReportLabels.SendReport</span>
+                    <span>@ReportLabels.Send(generation is { IsInitial: true })</span>
                 </button>
             }
             @if (canGenerate)
@@ -183,7 +183,7 @@
                     <input type="hidden" name="view" value="@Model.ViewRoute" />
                     <button type="submit" data-busy-label="@OperatorLabels.Busy.Generating" data-busy-done="@OperatorLabels.Busy.Done.Generated" class="btn btn--small btn--primary">
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-file-text")" /></svg>
-                        <span>@ReportLabels.GenerateReport</span>
+                        <span>@ReportLabels.Generate(Model.NextReportIsInitial)</span>
                     </button>
                 </form>
             }
@@ -286,7 +286,7 @@
         <div class="pv" data-report-preview-card>
             <div class="pv-thumb" aria-hidden="true"></div>
             <div class="pv-meta">
-                <div class="pt" data-report-title>@Model.ReportTitle</div>
+                <div class="pt" data-report-title>@(generation is { IsInitial: true } ? Words.InitialReport : Model.ReportTitle)</div>
                 <div class="ps" data-report-status>
                     @if (auditView)
                     {

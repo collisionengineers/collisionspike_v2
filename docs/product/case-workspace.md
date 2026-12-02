@@ -106,7 +106,10 @@ the first that applies:
    own step. Held: the hold, whatever requirement is outstanding: the state
    chip's text with its review date ("Held · review on 24 Sep"), the reason
    the hold was placed with beneath it, and Release Hold, opening the
-   Actions menu's dialog (named without it while a colleague edits).
+   Actions menu's dialog (named without it while a colleague edits). The
+   [repair invoice hold](cases.md#garage-authorisation--invoice-audits)
+   also offers Upload after it, opening Upload for this Case as Add evidence
+   does, where the Repair invoice that releases it is filed.
 4. An open query: Answer query, whose control is Reply (composer opened with
    Mark query done ticked) when the oldest open query came by e-mail and
    staff mail is available, else Mark done.
@@ -115,9 +118,12 @@ the first that applies:
    one Mark done that posts at once with no dialog or reason (named without
    it while a colleague edits).
 6. Generate report until the report is stored; "Waiting for the report to
-   be stored" while it files to Box.
+   be stored" while it files to Box. It reads Generate initial report while
+   the report the Case would make next is an
+   [initial report](reports-and-sending.md#the-initial-report).
 7. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
-   audit with Send report beside it; otherwise Send report. While editing
+   audit with Send report beside it; otherwise Send report, which reads Send
+   initial report while the stored report is one. While editing
    Send report opens its dialog; reading, it jumps to Report. Where the
    Case's Claim Source withholds the Audit ([cases](cases.md#create-audit)),
    Create audit is not the step: Send report is, with one line beneath it,
@@ -149,8 +155,7 @@ the first that applies:
 - Rows run in page order, section by section, then by where the clearing
   field sits; a blocker no section clears comes last under Accounts (a link
   only for an Administrator).
-- Original report missing, External estimate incomplete and Repair invoice
-  incomplete link to Files; Vehicle registration and mileage incomplete to
+- Original report missing and External estimate incomplete link to Files; Vehicle registration and mileage incomplete to
   Vehicle; other Case requirements to Case details. A missing Overview or
   report image opens Files on Images; the fee lines open Report on Fee.
 
@@ -176,7 +181,7 @@ the first that applies:
 | Log query | Report sent | Channel (E-mail, Phone, WhatsApp, Other), details |
 | Return to Review | With Engineer, Report sent | Reason |
 | Return to Engineer | Report sent | Reason |
-| Undo garage authorisation | Authorised Garage authorisation & invoice Audit, not closed or Held | Reason |
+| Undo garage authorisation | Authorised Garage authorisation & invoice Audit, not closed or Held; a current initial report goes stale | Reason |
 | Return to work | Closed other than Created in error, not archived | Destination stage, reason |
 | Archive | Closed, not archived; greyed "Complete or cancel every open task first." while a task is open | |
 | Unlink report evidence | With Engineer with Sent evidence recorded, as Core allows ([cases](cases.md)) | Reason |
@@ -387,6 +392,10 @@ and it is read-only wherever Case facts are. Sending rules read it
   While filing it warns "The report is still being filed to Box."
 - Generate report is offered in and out of edit mode when nothing blocks;
   while something blocks the head reads "Not ready".
+- For an [initial report](reports-and-sending.md#the-initial-report) the
+  card is headed "Initial report", and Generate and Send, with the Send
+  dialog's title and button, read Generate initial report and Send initial
+  report.
 
 ### Files
 

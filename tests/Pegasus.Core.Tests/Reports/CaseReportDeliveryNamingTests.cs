@@ -470,6 +470,46 @@ public sealed class CaseReportDeliveryNamingTests
             "PK12TMZ_ QDOS26001_ final_",
             CaseReportDeliveryNaming.ReportName("QDOS26001", "PK12TMZ", null, 0, "{REG}/ {CASE REF}: final?"));
 
+    /// <summary>
+    /// An initial report's standard name reads "initial report" where any
+    /// other reads "report", the registration dropped when the reference
+    /// holds it, as the standard name drops it.
+    /// </summary>
+    [Theory]
+    [InlineData("QDOS26001", "PK12TMZ", "Repairable", "QDOS26001 PK12TMZ Repairable initial report")]
+    [InlineData("AB12CDE-p", "AB12CDE", "Repairable", "AB12CDE-p Repairable initial report")]
+    [InlineData("QDOS26001", " ", null, "QDOS26001 initial report")]
+    public void AnInitialReportsStandardNameSaysInitial(
+        string reference, string? registration, string? outcome, string expected) =>
+        Assert.Equal(
+            expected,
+            CaseReportDeliveryNaming.ReportName(reference, registration, outcome, 0, initial: true));
+
+    /// <summary>
+    /// An initial report takes the Principal's Initial name when it has one,
+    /// with the same tokens; without one, the standard initial name. Its
+    /// First send and Re-send names are the real report's.
+    /// </summary>
+    [Fact]
+    public void AnInitialReportTakesThePrincipalsInitialName()
+    {
+        var names = PchNames with { AuditInitial = "{REG}_{CASE REF}_INITIAL" };
+
+        Assert.Equal("{REG}_{CASE REF}_INITIAL", names.For(auditReport: true, resend: false, initial: true));
+        Assert.Equal("{REG}_{CASE REF}_INITIAL", names.For(CaseType.Audit, CaseWorkKind.Primary, 1, initial: true));
+        Assert.Equal("{REG}_{CASE REF}_AUDIT", names.For(CaseType.Audit, CaseWorkKind.Primary, 0));
+        Assert.Equal(
+            "AB12CDE_a.QDOS26101-p_INITIAL",
+            CaseReportDeliveryNaming.ReportName(
+                "a.QDOS26101-p", "AB12CDE", "Repairable", 0,
+                names.For(auditReport: true, resend: false, initial: true), initial: true));
+        Assert.Equal(
+            "a.QDOS26101-p AB12CDE Repairable initial report",
+            CaseReportDeliveryNaming.ReportName(
+                "a.QDOS26101-p", "AB12CDE", "Repairable", 0,
+                PchNames.For(auditReport: true, resend: false, initial: true), initial: true));
+    }
+
     [Fact]
     public void WithNoNameTheStandardNamingIsUnchanged() =>
         Assert.Equal(

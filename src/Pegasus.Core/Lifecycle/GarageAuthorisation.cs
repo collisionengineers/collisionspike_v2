@@ -1,4 +1,5 @@
 using Pegasus.Core.Cases;
+using Pegasus.Core.Operations;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Core.Lifecycle;
@@ -6,19 +7,22 @@ namespace Pegasus.Core.Lifecycle;
 /// <summary>
 /// The one owner of the garage authorisation milestone on a Garage
 /// authorisation and invoice Audit. The Engineer authorises the garage
-/// outside Pegasus and marks it done here: the Case then waits in Not ready,
-/// keeping its Engineer, for the repairer's invoice, and returns to With
-/// Engineer when a
-/// confirmed Repair invoice is filed. A total loss or cash in lieu Outcome
-/// waives both the authorisation and the invoice. The page, its handler, the
-/// Automation tool and the store all ask these rules.
+/// outside Pegasus and marks it done here; the Case stays With Engineer and
+/// its next report is the initial report. Sending that report puts the Case
+/// on hold for the repairer's invoice, and a confirmed Repair invoice
+/// releases the hold and returns the Case to With Engineer. A total loss or
+/// cash in lieu Outcome waives both the authorisation and the invoice. The
+/// page, its handler, the Automation tool and the store all ask these rules.
 /// </summary>
 public static class GarageAuthorisationPolicy
 {
     /// <summary>The history reason Mark done records; the act takes none from staff.</summary>
     public const string HistoryReason = "Garage authorised.";
 
-    /// <summary>The chase reason while the Case waits for the repairer's invoice.</summary>
+    /// <summary>
+    /// The reason of the automatic hold the initial report's send places while
+    /// the Case waits for the repairer's invoice.
+    /// </summary>
     public const string AwaitingRepairInvoice = "Awaiting repair invoice";
 
     // The two refusals and the three history reasons below are worded as
@@ -29,15 +33,17 @@ public static class GarageAuthorisationPolicy
     public const string AuthorisedEventType = "garage_authorised";
     public const string UndoneEventType = "garage_authorisation_undone";
 
-    /// <summary>The event the reconciliation records when it returns the Case to With Engineer.</summary>
+    /// <summary>
+    /// The event the reconciliation records when a confirmed Repair invoice
+    /// releases the automatic hold and returns the Case to With Engineer.
+    /// </summary>
     public const string ReturnedEventType = "garage_wait_ended";
 
     /// <summary>The event it records when the garage's estimate completes the Case's requirements.</summary>
     public const string RequirementsCompletedEventType = "garage_estimate_completed_requirements";
 
-    // The history reasons of those two events: what was filed or recorded.
+    // The history reasons of those two events: what was filed.
     public const string RepairInvoiceFiledReason = "A confirmed Repair invoice was filed.";
-    public const string OutcomeWaivedReason = "The recorded Outcome needs no repair invoice.";
     public const string ExternalEstimateFiledReason = "A confirmed External estimate was filed.";
 
     /// <summary>Whether the Case is a standalone Audit on the Garage authorisation and invoice workflow.</summary>
@@ -97,36 +103,79 @@ public static class GarageAuthorisationPolicy
     }
 
     /// <summary>
-    /// Whether marking the garage authorised leaves the Case waiting in Not
-    /// ready: it does unless a confirmed Repair invoice is already filed, in
-    /// which case there is nothing to wait for and the Case stays With
-    /// Engineer.
+    /// Whether the report such an Audit would generate next is its initial
+    /// report: the ordinary Audit report, made from the Current repair spec
+    /// once the garage is authorised and before the repairer's invoice, with
+    /// no fee note and no ULA Invoice. It is while the Outcome does not waive
+    /// the invoice, the garage is authorised, no confirmed Repair invoice is
+    /// filed and no initial report has been sent; the report after the
+    /// invoice is the real one.
     /// </summary>
-    public static bool WaitsAfterAuthorisation(CaseGarageFacts garage) => !garage.RepairInvoiceFiled;
+    public static bool MakesInitialReport(CaseGarageFacts garage) =>
+        garage is
+        {
+            Applies: true,
+            Waived: false,
+            Authorised: true,
+            RepairInvoiceFiled: false,
+            InitialReportSent: false,
+        };
 
     /// <summary>
-    /// Whether a Case waiting for its repair invoice returns to With Engineer
-    /// now: a confirmed Repair invoice is filed, the Outcome waives it,
-    /// or the authorisation was undone.
+    /// Whether an accepted send puts the Case on its automatic hold for the
+    /// repairer's invoice: the send is a Case report send of an initial
+    /// report, Submitted or observed Sent; the Case is a Garage authorisation
+    /// and invoice Audit With Engineer, not archived, with no confirmed Repair
+    /// invoice filed. A send the provider refused places no hold.
     /// </summary>
-    public static bool WaitIsOver(CaseLifecycleState state, CaseGarageFacts garage) =>
-        state == CaseLifecycleState.NotReady
-        && garage is { Applies: true, Authorised: true }
-        && (garage.RepairInvoiceFiled || garage.Waived);
+    public static bool HoldsForRepairInvoice(
+        StaffMailPurpose purpose,
+        StaffMailState sendState,
+        bool initialReport,
+        CaseLifecycleState state,
+        bool isArchived,
+        CaseGarageFacts garage) =>
+        purpose == StaffMailPurpose.CaseReport
+        && sendState is StaffMailState.Submitted or StaffMailState.Sent
+        && initialReport
+        && state == CaseLifecycleState.ReportPreparation
+        && !isArchived
+        && garage is { Applies: true, RepairInvoiceFiled: false };
+
+    /// <summary>
+    /// Whether a Case Held on its automatic hold is released by its stored
+    /// facts: a confirmed Repair invoice is filed. A hold staff placed is
+    /// never released so; staff release it.
+    /// </summary>
+    public static bool InvoiceReleasesHold(
+        CaseLifecycleState state,
+        bool holdAwaitsRepairInvoice,
+        CaseGarageFacts garage) =>
+        state == CaseLifecycleState.Held
+        && holdAwaitsRepairInvoice
+        && garage is { Applies: true, RepairInvoiceFiled: true };
 }
 
 /// <summary>
-/// Moves on the Garage authorisation and invoice Audits whose wait a stored
-/// fact has ended: a confirmed Repair invoice or a waiving Outcome returns a
-/// waiting Case to With Engineer, and a confirmed External
-/// estimate lets a complete Case into Review. The staff acts that
-/// file the fact move the Case in their own save; this sweep moves it
-/// for every other route a file or an Outcome arrives by.
+/// The waits of the Garage authorisation and invoice Audits. The initial
+/// report's accepted send puts the Case on its automatic hold; a confirmed
+/// Repair invoice releases it and returns the Case to With Engineer, and a
+/// confirmed External estimate lets a complete Case into Review. The staff
+/// acts that file the fact move the Case in their own save; the sweep moves
+/// it for every other route a file arrives by.
 /// </summary>
 public interface IGarageWaitStore
 {
     /// <summary>Reconciles up to <paramref name="limit"/> Cases and returns how many moved.</summary>
     Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Puts the Case of one report send on its automatic hold
+    /// (<see cref="GarageAuthorisationPolicy.HoldsForRepairInvoice"/>), in
+    /// the sender's name and keyed by the send, so a replay or a second caller
+    /// does nothing. Returns whether the Case was held by this call.
+    /// </summary>
+    Task<bool> HoldForRepairInvoiceAsync(Guid sendOperationId, CancellationToken cancellationToken);
 }
 
 public sealed class ReconcileGarageWaits(IGarageWaitStore store)
@@ -137,6 +186,28 @@ public sealed class ReconcileGarageWaits(IGarageWaitStore store)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
         return _store.ReconcileAsync(limit, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Puts a Garage authorisation and invoice Audit on hold for the repairer's
+/// invoice once its initial report's send is accepted. The send's callers
+/// ask it after the provider's answer (the report send) and after the Sent
+/// item is observed (the Sent Items poll); the store decides from the stored
+/// send and Case and records the hold once.
+/// </summary>
+public sealed class PlaceRepairInvoiceHold(IGarageWaitStore store)
+{
+    private readonly IGarageWaitStore _store = store ?? throw new ArgumentNullException(nameof(store));
+
+    public Task<bool> ExecuteAsync(Guid sendOperationId, CancellationToken cancellationToken)
+    {
+        if (sendOperationId == Guid.Empty)
+        {
+            throw new ArgumentException("A send operation is required.", nameof(sendOperationId));
+        }
+
+        return _store.HoldForRepairInvoiceAsync(sendOperationId, cancellationToken);
     }
 }
 

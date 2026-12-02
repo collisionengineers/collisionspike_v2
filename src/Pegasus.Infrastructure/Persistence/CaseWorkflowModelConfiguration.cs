@@ -26,6 +26,9 @@ internal static class CaseWorkflowModelConfiguration
                     "CK_CaseWorkflows_HoldReason",
                     "[HoldReason] IS NULL OR [HeldAtUtc] IS NOT NULL");
                 table.HasCheckConstraint(
+                    "CK_CaseWorkflows_HoldAwaitsRepairInvoice",
+                    "[HoldAwaitsRepairInvoice] = 0 OR [HeldAtUtc] IS NOT NULL");
+                table.HasCheckConstraint(
                     "CK_CaseWorkflows_EditRequestAnswer",
                     "[EditRequestAnswer] IS NULL OR [EditRequestAnswer] IN ('accepted', 'declined', 'withdrawn')");
                 table.HasCheckConstraint(

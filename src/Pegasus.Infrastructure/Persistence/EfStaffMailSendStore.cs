@@ -739,6 +739,7 @@ internal sealed class EfStaffMailSendStore(
         CancellationToken cancellationToken)
     {
         Guid? caseId = null;
+        var initialReport = false;
         if (entity.Purpose == StaffMailPurpose.CaseReport)
         {
             // A report of either work is sent against its Case: the
@@ -754,8 +755,10 @@ internal sealed class EfStaffMailSendStore(
             var carriedIds = carried.Select(value => value.Id).ToArray();
             var generations = await db.Set<CaseReportGenerationEntity>().AsNoTracking()
                 .Where(value => carriedIds.Contains(value.Id))
-                .Select(value => new { value.Id, value.CaseId, value.Version })
+                .Select(value => new { value.Id, value.CaseId, value.Version, value.IsInitial })
                 .ToArrayAsync(cancellationToken);
+            // An initial report's send proves no report sent.
+            initialReport = generations.Any(value => value.IsInitial);
             var cases = carried
                 .Select(wanted => generations.SingleOrDefault(value => value.Id == wanted.Id
                     && (!requireFrozenGenerationVersion || value.Version == wanted.Version))?.CaseId)
@@ -822,7 +825,8 @@ internal sealed class EfStaffMailSendStore(
         return new(
             entity.ActorSubjectId, Map(entity), entity.DraftImmutableId, attachments,
             entity.Purpose, entity.ContextId, entity.ContextVersion, caseId,
-            entity.SecondContextId);
+            entity.SecondContextId,
+            initialReport);
     }
 
     private static void RequireSystemWorker(ActionActor actor)

@@ -222,6 +222,36 @@ public sealed class AssessmentReportProjectionTests
     }
 
     /// <summary>
+    /// An initial report is marked on its snapshot and carries no invoice,
+    /// whatever the Principal's setting loaded; the mark is stored only when
+    /// set, so every other snapshot keeps the bytes it had.
+    /// </summary>
+    [Fact]
+    public void AnInitialReportIsMarkedAndCarriesNoInvoice()
+    {
+        var invoice = new UlaInvoiceSnapshot(
+            ["United Legal Assistance", "Southport PR9 0AE"], ["Alex Example"], "FORD FOCUS", "GB 1", "30 days");
+        var options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+
+        var real = AssessmentReportProjection.Project(ReadyInput() with { PrincipalInvoice = invoice }).Snapshot!;
+        var initial = AssessmentReportProjection.Project(
+            ReadyInput() with { PrincipalInvoice = invoice, InitialReport = true }).Snapshot!;
+
+        Assert.False(real.InitialReport);
+        Assert.Same(invoice, real.PrincipalInvoice);
+        Assert.True(initial.InitialReport);
+        Assert.Null(initial.PrincipalInvoice);
+        Assert.False(UlaInvoiceCalculation.IsDue(initial));
+        var realJson = System.Text.Json.JsonSerializer.Serialize(real, options);
+        Assert.DoesNotContain("initialReport", realJson, StringComparison.Ordinal);
+        Assert.Equal(realJson, System.Text.Json.JsonSerializer.Serialize(real with { InitialReport = false }, options));
+        Assert.Contains(
+            "\"initialReport\":true",
+            System.Text.Json.JsonSerializer.Serialize(initial, options),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The markers are the report's picture only: they reach the snapshot as
     /// discs and name no impact (v46).
     /// </summary>

@@ -1378,10 +1378,10 @@ public sealed partial class AssessmentReportDraftWebTests
     /// <summary>
     /// Delete case correspondence:
     /// the dialog's last row, after the holds and before the footer, is the
-    /// tick under its label, unticked on every open.
+    /// tick under its label, ticked on every open.
     /// </summary>
     [Fact]
-    public async Task TheSendReportDialogEndsWithAnUntickedDeleteCaseCorrespondence()
+    public async Task TheSendReportDialogEndsWithATickedDeleteCaseCorrespondence()
     {
         using var baseFactory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
         var caseId = Guid.NewGuid();
@@ -1398,7 +1398,7 @@ public sealed partial class AssessmentReportDraftWebTests
         var dialog = SendDialog(html);
         var tick = InputTag(dialog, "data-delete-case-correspondence");
         Assert.Equal(
-            "<input type=\"checkbox\" name=\"deleteCaseCorrespondence\" value=\"true\" data-delete-case-correspondence />",
+            "<input type=\"checkbox\" name=\"deleteCaseCorrespondence\" value=\"true\" checked=\"checked\" data-delete-case-correspondence />",
             tick);
         Assert.Single(Regex.Matches(dialog, "data-delete-case-correspondence"));
         Assert.Contains(
@@ -1667,6 +1667,131 @@ public sealed partial class AssessmentReportDraftWebTests
         // The file the Audatex tick attaches is its filed estimate row only.
         Assert.DoesNotContain(recognised.OccurrenceId.ToString("D"), form, StringComparison.Ordinal);
         Assert.Contains("<b data-send-file-label>Audatex estimate.pdf</b>", form, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// An initial report's send offers the Case's CE estimates as Files
+    /// rows drawn ticked, where no Offer file asks for them; the External
+    /// estimate no Offer file asks for is not offered.
+    /// </summary>
+    [Fact]
+    public async Task AnInitialReportsDialogOffersItsCeEstimatesTicked()
+    {
+        using var baseFactory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
+        var caseId = Guid.NewGuid();
+        var ceEstimate = new OfferedCaseFile(
+            Guid.NewGuid(),
+            Pegasus.Core.Documents.DocumentSemanticRole.CeEstimate,
+            new(Guid.NewGuid(), Guid.NewGuid(), new string('c', 64), 4096, "Authorised figures.pdf", "application/pdf"));
+        var external = new OfferedCaseFile(
+            Guid.NewGuid(),
+            Pegasus.Core.Documents.DocumentSemanticRole.ExternalEstimate,
+            new(Guid.NewGuid(), Guid.NewGuid(), new string('e', 64), 2048, "Garage estimate.pdf", "application/pdf"));
+        var facts = new ReportDispatchFacts("QDOS26001", "PK12TMZ", "Principal Ltd", EveryCase(), null)
+        {
+            OriginalSender = "handler@principal.example",
+            OfferableFiles = [ceEstimate, external]
+        };
+        using var factory = WithDispatchFacts(
+            baseFactory,
+            caseId,
+            new FakeCurrentGeneration(caseId, initial: true),
+            facts,
+            CaseReportSendHistory.None);
+        using var client = Client(factory);
+
+        var html = WebUtility.HtmlDecode(await EnterEditModeAsync(client, caseId));
+
+        var form = FormHtml(html, "SendReport");
+        Assert.Equal([ceEstimate.OccurrenceId.ToString("D")], InputValues(form, "offeredFile"));
+        var tick = InputTag(
+            RowFrom(form, $"data-report-offered-file=\"{ceEstimate.OccurrenceId:D}\""), "name=\"offeredFile\"");
+        Assert.Contains("checked=\"checked\"", tick, StringComparison.Ordinal);
+        Assert.Contains(
+            $"aria-label=\"{Pegasus.Web.Presentation.OperatorLabels.DocumentRole(Pegasus.Core.Documents.DocumentSemanticRole.CeEstimate)}\"",
+            tick,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(external.OccurrenceId.ToString("D"), form, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// An initial report is named as one where staff meet it (operator,
+    /// 2 December 2026): the Report card is headed Initial report, and the
+    /// section's Send and the Send dialog's title and submit read Send
+    /// initial report.
+    /// </summary>
+    [Fact]
+    public async Task AnInitialReportIsSentUnderItsOwnName()
+    {
+        using var baseFactory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
+        var caseId = Guid.NewGuid();
+        using var factory = WithCurrentGeneration(
+            baseFactory, caseId, new FakeCurrentGeneration(caseId, initial: true));
+        using var client = Client(factory);
+
+        var html = await EnterEditModeAsync(client, caseId);
+
+        var labels = Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.SendInitialReport;
+        var section = ReportSection(html);
+        Assert.Contains(
+            $"<div class=\"pt\" data-report-title>{Pegasus.Web.Presentation.CaseWorkspaceLabels.Report.InitialReport}</div>",
+            section,
+            StringComparison.Ordinal);
+        Assert.Matches(
+            new Regex($"data-report-send-open>.*?<span>{labels}</span>", RegexOptions.Singleline),
+            section);
+        var dialog = SendDialog(html);
+        Assert.Contains($">{labels}<", dialog, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            $">{Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.SendReport}<",
+            dialog,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The Next action names the initial report too: Generate initial report
+    /// while the report the Case would make next is one, then Send initial
+    /// report while the stored current report is one; any other report keeps
+    /// Generate report and Send report.
+    /// </summary>
+    [Fact]
+    public void TheNextActionNamesTheInitialReport()
+    {
+        var caseId = Guid.NewGuid();
+        var workflow = new Pegasus.Core.Workflow.CaseWorkflowRecord(
+            caseId,
+            new(caseId, "ULA", 2026, 1, "a.ULA26001"),
+            Pegasus.Core.Workflow.CaseLifecycleState.ReportPreparation,
+            Guid.NewGuid(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            3)
+        {
+            CaseType = CaseType.Audit,
+            AuditWorkflow = AuditWorkflowKind.GarageAuthorisationAndInvoice
+        };
+
+        Pegasus.Web.Presentation.CaseNextActionStep? Step(CaseReportGenerationRecord? report, bool nextReportIsInitial) =>
+            Pegasus.Web.Presentation.CaseNextAction.Of(
+                workflow, CaseType.Audit, null, null, [], _ => null, report, reportSent: false,
+                nextReportIsInitial: nextReportIsInitial);
+
+        Assert.Equal(
+            Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.GenerateInitialReport,
+            Step(null, nextReportIsInitial: true)?.Label);
+        Assert.Equal(
+            Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.GenerateReport,
+            Step(null, nextReportIsInitial: false)?.Label);
+        Assert.Equal(
+            Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.SendInitialReport,
+            Step(new FakeCurrentGeneration(caseId, initial: true).Record, nextReportIsInitial: false)?.Label);
+        Assert.Equal(
+            Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.SendReport,
+            Step(new FakeCurrentGeneration(caseId).Record, nextReportIsInitial: false)?.Label);
     }
 
     /// <summary>
@@ -2404,10 +2529,11 @@ public sealed partial class AssessmentReportDraftWebTests
         bool stale = false,
         CaseReportArtifactStatus? principalInvoiceStatus = null,
         string? principalInvoiceOperationKey = null,
-        UlaInvoiceSnapshot? principalInvoice = null)
+        UlaInvoiceSnapshot? principalInvoice = null,
+        bool initial = false)
         : ICaseReportGenerationStore
     {
-        private readonly CaseReportGenerationRecord record = GenerationRecord(
+        private readonly CaseReportGenerationRecord record = (GenerationRecord(
             caseId,
             feeNoteStatus,
             feeNoteOperationKey,
@@ -2422,7 +2548,7 @@ public sealed partial class AssessmentReportDraftWebTests
             principalInvoiceOperationKey,
             principalInvoice) is var generation && stale
                 ? generation with { State = CaseReportGenerationState.Stale }
-                : generation;
+                : generation) with { IsInitial = initial };
 
         public CaseReportGenerationRecord Record => record;
 

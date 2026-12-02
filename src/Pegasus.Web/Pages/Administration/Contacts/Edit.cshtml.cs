@@ -165,6 +165,7 @@ public sealed class EditModel(
     [BindProperty] public string? InspectionReportNameResend { get; set; }
     [BindProperty] public string? AuditReportNameFirst { get; set; }
     [BindProperty] public string? AuditReportNameResend { get; set; }
+    [BindProperty] public string? AuditReportNameInitial { get; set; }
     [BindProperty] public string? ReportSettingsOperationKey { get; set; } = NewOperationKey();
     [BindProperty] public string? ReportSendingOperationKey { get; set; } = NewOperationKey();
     // The Principal's stored sending rules, as the Sending rules tab draws them.
@@ -427,6 +428,7 @@ public sealed class EditModel(
             nameof(InspectionReportNameResend),
             nameof(AuditReportNameFirst),
             nameof(AuditReportNameResend),
+            nameof(AuditReportNameInitial),
             nameof(PrincipalExpectedVersion),
             nameof(ExpectedVersion),
             nameof(ReportSettingsOperationKey));
@@ -446,7 +448,8 @@ public sealed class EditModel(
                         InspectionReportNameFirst,
                         InspectionReportNameResend,
                         AuditReportNameFirst,
-                        AuditReportNameResend),
+                        AuditReportNameResend,
+                        AuditReportNameInitial),
                     FeeNoteVatNumber,
                     AuditWorkflow,
                     PrincipalInvoice,
@@ -460,11 +463,11 @@ public sealed class EditModel(
             catch (ArgumentException) { ModelState.AddModelError(string.Empty, OperatorLabels.PrincipalAdministration.SettingsNotAccepted); }
             catch (StaffAuthorizationException) { return Forbid(); }
         }
-        var typed = (ReportImages, FeeNoteVatNumber, InspectionReportNameFirst, InspectionReportNameResend, AuditReportNameFirst, AuditReportNameResend);
+        var typed = (ReportImages, FeeNoteVatNumber, InspectionReportNameFirst, InspectionReportNameResend, AuditReportNameFirst, AuditReportNameResend, AuditReportNameInitial);
         var typedInvoice = (AuditWorkflow, PrincipalInvoice, InvoiceVatNumber, InvoicePaymentTerms);
         await PopulateAsync(actor, cancellationToken);
         // What was typed stays.
-        (ReportImages, FeeNoteVatNumber, InspectionReportNameFirst, InspectionReportNameResend, AuditReportNameFirst, AuditReportNameResend) = typed;
+        (ReportImages, FeeNoteVatNumber, InspectionReportNameFirst, InspectionReportNameResend, AuditReportNameFirst, AuditReportNameResend, AuditReportNameInitial) = typed;
         (AuditWorkflow, PrincipalInvoice, InvoiceVatNumber, InvoicePaymentTerms) = typedInvoice;
         return Page();
     }
@@ -789,6 +792,7 @@ public sealed class EditModel(
         InspectionReportNameResend = Principal.ReportNames.InspectionResend;
         AuditReportNameFirst = Principal.ReportNames.AuditFirst;
         AuditReportNameResend = Principal.ReportNames.AuditResend;
+        AuditReportNameInitial = Principal.ReportNames.AuditInitial;
         CredentialVersion = Credential?.Version ?? 0;
         ReportSendingRules = Principal.ReportSending;
     }

@@ -129,9 +129,10 @@ the Contacts list.
   greyed when empty; Audit workflow (Original engineer report or Garage
   authorisation & invoice); "Principal's own invoice" (None or ULA Invoice)
   with Invoice VAT number and Invoice payment terms; Inspection report name
-  and Audit report name, each a First send and a Re-send box that shows the
-  standard name greyed when empty, with `{REG}`, `{CASE REF}` and
-  `{OUTCOME}` buttons inserting at the cursor of the box last used; and
+  and Audit report name, each a First send and a Re-send box, and the Audit
+  an Initial box after Re-send, each showing its standard name greyed when
+  empty, with `{REG}`, `{CASE REF}` and `{OUTCOME}` buttons inserting at the
+  cursor of the box last used; and
   Report carries vehicle images. Effects:
   [principals](principals.md), [reports-and-sending](reports-and-sending.md).
 - **Principal API** shows the submission endpoint and the credential's
@@ -485,6 +486,9 @@ the same way ([work-centre](work-centre.md)).
 - A report counts once in Reports sent, at the first Pegasus report e-mail
   that carried it, seen in Sent Items; one e-mail carrying both is a send of
   each. Each later send is a Re-send. Generating again changes nothing.
+- An [initial report](reports-and-sending.md#the-initial-report)'s send is
+  counted nowhere: not in Reports sent, Re-sends, fees, outcomes, sender
+  credit or turnaround. The real report after it counts as a first send.
 - A report's agreed fee and outcome are those frozen in the report its first
   send carried, in that send's period. A frozen fee that cannot be read
   fails the read, never giving a guessed figure.

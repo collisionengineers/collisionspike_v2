@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
+using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Operations;
 using Pegasus.Core.Triage;
 
@@ -190,7 +191,8 @@ public sealed class PollSentEvidence(
     IAutoLinkReportEvidence autoLinkReportEvidence,
     TimeProvider timeProvider,
     IRetainedMailboxMessageStore retainedMessages,
-    IStaffMailSendStore? staffMailSendStore = null) : IDisposable
+    IStaffMailSendStore? staffMailSendStore = null,
+    PlaceRepairInvoiceHold? repairInvoiceHold = null) : IDisposable
 {
     private static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan FailureRetryDelay = TimeSpan.FromSeconds(30);
@@ -641,7 +643,14 @@ public sealed class PollSentEvidence(
         SentEvidencePollOutcomeKind outcomeKind;
         string? failureCode = null;
         var reportEvidenceRetained = false;
-        if (exactCandidates.Length == 1
+        if (staffExecution is { InitialReport: true })
+        {
+            // An initial report's send is counted nowhere: its Sent item is
+            // neither retained nor linked as Report sent evidence, so the Case
+            // stays where it is. The send is still observed Sent below.
+            outcomeKind = SentEvidencePollOutcomeKind.Unmatched;
+        }
+        else if (exactCandidates.Length == 1
             && caseIdentities.Length == 0
             && (exactCandidates[0].RecordedResponseMessageIdentity is null
                 || string.Equals(
@@ -766,6 +775,16 @@ public sealed class PollSentEvidence(
                 provenance.SentAtUtc,
                 nowUtc,
                 cancellationToken);
+        }
+        // An initial report's send puts its garage Audit on hold for the
+        // repairer's invoice. The send's own act asked first; this covers a
+        // send that came back Unknown, or whose hold failed there, and is
+        // retried with the item. The hold is keyed by the send, so it is
+        // placed once.
+        if (staffExecution is { Purpose: StaffMailPurpose.CaseReport, InitialReport: true }
+            && repairInvoiceHold is not null)
+        {
+            await repairInvoiceHold.ExecuteAsync(staffExecution.Operation.Id, cancellationToken);
         }
         await RecordOutcomeAsync(
             lease,

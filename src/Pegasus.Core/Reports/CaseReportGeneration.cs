@@ -337,6 +337,13 @@ public sealed record CaseReportGenerationRecord(
     public Guid WorkId { get; init; }
 
     public CaseWorkKind WorkKind { get; init; }
+
+    /// <summary>
+    /// Whether this is a Garage authorisation and invoice Audit's initial
+    /// report (<see cref="AssessmentReportSnapshot.InitialReport"/>), stored
+    /// with the generation: its sends are counted nowhere.
+    /// </summary>
+    public bool IsInitial { get; init; }
 }
 
 public enum CaseReportGenerationOutcome
@@ -824,12 +831,15 @@ public static class CaseReportReadiness
 
         Require(input.AssignedEngineerId is not null, AssignedEngineerMissing);
         // A Garage authorisation and invoice Audit's report waits for the
-        // garage's authorisation and the repairer's invoice, unless its
-        // Outcome is a total loss or cash in lieu.
+        // garage's authorisation, unless its Outcome is a total loss or cash
+        // in lieu. Its first report is then the initial one; once that has
+        // been sent, the next waits for the repairer's invoice.
         if (input.Garage is { Applies: true, Waived: false })
         {
             Require(input.Garage.Authorised, GarageAuthorisationMissing);
-            Require(input.Garage.RepairInvoiceFiled, RepairInvoiceMissing);
+            Require(
+                !input.Garage.InitialReportSent || input.Garage.RepairInvoiceFiled,
+                RepairInvoiceMissing);
         }
         var signatory = CaseSignOffEngineerResolver.Resolve(
             input.PersistedSignOffEngineerId,
@@ -988,13 +998,14 @@ public sealed class GenerateCaseReport(
     /// <summary>
     /// The generation a fee note is made for once a report request has run:
     /// the report's own, when the generation is Confirmed with a Confirmed
-    /// report artifact and no Confirmed fee note yet; null otherwise, and for
-    /// any other kind. The one statement of the pairing the Case page and the
-    /// MCP tool both make.
+    /// report artifact and no Confirmed fee note yet; null otherwise, for
+    /// any other kind, and for an initial report, which has no fee note. The
+    /// one statement of the pairing the Case page and the MCP tool both make.
     /// </summary>
     public static Guid? FeeNoteTargetOf(CaseReportArtifactKind requested, CaseReportGenerationRecord? generation) =>
         requested == CaseReportArtifactKind.AssessmentReport
         && HasConfirmedReport(generation)
+        && !generation.Snapshot.Report.InitialReport
         && !generation.Artifacts.Any(artifact => artifact is
         {
             Kind: CaseReportArtifactKind.FeeNote,

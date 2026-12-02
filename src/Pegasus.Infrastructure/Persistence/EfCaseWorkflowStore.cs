@@ -728,80 +728,53 @@ public sealed partial class EfCaseWorkflowStore(
     }
 
     public Task<CaseWorkflowRecord> HoldAsync(PutCaseOnHoldRequest request, CancellationToken cancellationToken) =>
-        MutateAsync(request, "case_held", (context, workflow, now) =>
+        MutateAsync(request, CaseHeldEventType, (context, workflow, now) =>
         {
-            workflow.PreHoldState = workflow.State;
-            workflow.HeldAtUtc = now;
-            workflow.HoldReviewOn = request.ReviewOn;
-            workflow.HoldReason = request.Reason.Trim();
-            var due = workflow.DueWork;
-            if (workflow.State == nameof(CaseLifecycleState.NotReady))
-            {
-                if (due is null
-                    || due.State != nameof(CaseDueWorkState.Scheduled)
-                    || due.NextChaseAtUtc is null)
-                {
-                    throw new InvalidOperationException(
-                        "A Not ready case must have scheduled due work before it can be held.");
-                }
-
-                due.State = nameof(CaseDueWorkState.Held);
-                due.HeldAtUtc = now;
-                due.RemainingChaseIntervalTicks =
-                    CaseChaseSchedule.RemainingInterval(due.NextChaseAtUtc.Value, now).Ticks;
-                due.NextChaseAtUtc = null;
-                due.Version++;
-            }
-
-            workflow.State = nameof(CaseLifecycleState.Held);
+            PlaceHold(workflow, now, request.ReviewOn, request.Reason.Trim());
             return Task.CompletedTask;
         }, cancellationToken, refuse: workflow => CaseLifecycleRules.RequireCanBeHeld(StateOf(workflow)));
+
+    /// <summary>The event every hold records, placed by staff or automatically.</summary>
+    private const string CaseHeldEventType = "case_held";
+
+    /// <summary>
+    /// Puts the Case on hold from the state it is in, keeping that state to
+    /// return to and a Not ready Case's chase where it stood: the one body
+    /// Place on Hold and the automatic hold for the repair invoice share. The
+    /// caller has asked whether the Case may be held and records the event.
+    /// </summary>
+    private static void PlaceHold(CaseWorkflowEntity workflow, DateTimeOffset now, DateOnly? reviewOn, string reason)
+    {
+        workflow.PreHoldState = workflow.State;
+        workflow.HeldAtUtc = now;
+        workflow.HoldReviewOn = reviewOn;
+        workflow.HoldReason = reason;
+        var due = workflow.DueWork;
+        if (workflow.State == nameof(CaseLifecycleState.NotReady))
+        {
+            if (due is null
+                || due.State != nameof(CaseDueWorkState.Scheduled)
+                || due.NextChaseAtUtc is null)
+            {
+                throw new InvalidOperationException(
+                    "A Not ready case must have scheduled due work before it can be held.");
+            }
+
+            due.State = nameof(CaseDueWorkState.Held);
+            due.HeldAtUtc = now;
+            due.RemainingChaseIntervalTicks =
+                CaseChaseSchedule.RemainingInterval(due.NextChaseAtUtc.Value, now).Ticks;
+            due.NextChaseAtUtc = null;
+            due.Version++;
+        }
+
+        workflow.State = nameof(CaseLifecycleState.Held);
+    }
 
     public Task<CaseWorkflowRecord> ReleaseHoldAsync(CaseMutationRequest request, CancellationToken cancellationToken) =>
         MutateAsync(request, "case_hold_released", async (context, workflow, now) =>
         {
-            if (!Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var previousState)
-                || previousState is not (
-                    CaseLifecycleState.NotReady
-                    or CaseLifecycleState.Review
-                    or CaseLifecycleState.ReportPreparation
-                    or CaseLifecycleState.ReportSent))
-            {
-                throw new InvalidOperationException(
-                    "The case hold does not retain a valid previous lifecycle state.");
-            }
-
-            var due = workflow.DueWork;
-            if (previousState == CaseLifecycleState.NotReady)
-            {
-                if (due is null
-                    || due.State != nameof(CaseDueWorkState.Held)
-                    || due.HeldAtUtc is null
-                    || due.RemainingChaseIntervalTicks is not { } remainingTicks
-                    || remainingTicks < 0)
-                {
-                    throw new InvalidOperationException(
-                        "The held case does not retain a valid chase interval.");
-                }
-
-                due.State = nameof(CaseDueWorkState.Scheduled);
-                due.NextChaseAtUtc =
-                    CaseChaseSchedule.ResumeAt(now, TimeSpan.FromTicks(remainingTicks));
-                due.HeldAtUtc = null;
-                due.RemainingChaseIntervalTicks = null;
-                due.Version++;
-            }
-            else if (due?.State == nameof(CaseDueWorkState.Held))
-            {
-                throw new InvalidOperationException(
-                    "Held due work is inconsistent with the retained lifecycle state.");
-            }
-
-            workflow.State = previousState.ToString();
-            workflow.PreHoldState = null;
-            workflow.HeldAtUtc = null;
-            workflow.HoldReviewOn = null;
-            workflow.HoldReason = null;
+            var previousState = LiftHold(workflow, now);
             // Readiness is not applied to a held Case, so what was filed or
             // recorded while it was held is applied now: the Case moves on as
             // a Not ready Case would have. The release's own line shows the
@@ -816,6 +789,60 @@ public sealed partial class EfCaseWorkflowStore(
         refuse: workflow => CaseLifecycleRules.RequireCanBeReleased(StateOf(workflow)),
         afterEvent: (context, workflow, now) =>
             EndGarageWaitAsync(context, workflow, request.Actor, null, now, cancellationToken));
+
+    /// <summary>
+    /// Takes the Case off hold, back to the state it was held from, with a
+    /// Not ready Case's chase resumed where it stood and every hold column
+    /// cleared: the one body Release Hold and a confirmed Repair invoice's
+    /// release of the automatic hold share. Returns the state it returned to.
+    /// </summary>
+    private static CaseLifecycleState LiftHold(CaseWorkflowEntity workflow, DateTimeOffset now)
+    {
+        if (!Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var previousState)
+            || previousState is not (
+                CaseLifecycleState.NotReady
+                or CaseLifecycleState.Review
+                or CaseLifecycleState.ReportPreparation
+                or CaseLifecycleState.ReportSent))
+        {
+            throw new InvalidOperationException(
+                "The case hold does not retain a valid previous lifecycle state.");
+        }
+
+        var due = workflow.DueWork;
+        if (previousState == CaseLifecycleState.NotReady)
+        {
+            if (due is null
+                || due.State != nameof(CaseDueWorkState.Held)
+                || due.HeldAtUtc is null
+                || due.RemainingChaseIntervalTicks is not { } remainingTicks
+                || remainingTicks < 0)
+            {
+                throw new InvalidOperationException(
+                    "The held case does not retain a valid chase interval.");
+            }
+
+            due.State = nameof(CaseDueWorkState.Scheduled);
+            due.NextChaseAtUtc =
+                CaseChaseSchedule.ResumeAt(now, TimeSpan.FromTicks(remainingTicks));
+            due.HeldAtUtc = null;
+            due.RemainingChaseIntervalTicks = null;
+            due.Version++;
+        }
+        else if (due?.State == nameof(CaseDueWorkState.Held))
+        {
+            throw new InvalidOperationException(
+                "Held due work is inconsistent with the retained lifecycle state.");
+        }
+
+        workflow.State = previousState.ToString();
+        workflow.PreHoldState = null;
+        workflow.HeldAtUtc = null;
+        workflow.HoldReviewOn = null;
+        workflow.HoldReason = null;
+        workflow.HoldAwaitsRepairInvoice = false;
+        return previousState;
+    }
 
     public Task<CaseWorkflowRecord> ReturnToReviewAsync(ReturnCaseToReviewRequest request, CancellationToken cancellationToken) =>
         MutateAsync(request, "case_returned_to_review", async (context, workflow, now) =>
@@ -2553,6 +2580,7 @@ public sealed partial class EfCaseWorkflowStore(
         HeldAtUtc = entity.HeldAtUtc,
         HoldReviewOn = entity.HoldReviewOn,
         HoldReason = entity.HoldReason,
+        HoldAwaitsRepairInvoice = entity.HoldAwaitsRepairInvoice,
         StateEnteredAtUtc = entity.StateEnteredAtUtc,
         HasOpenQuery = entity.HasOpenQuery
     };

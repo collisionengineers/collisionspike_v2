@@ -675,29 +675,32 @@ public sealed class CaseReportDeliveryPersistenceTests
         new ReportSendingAction(ReportSendingActionKind.Attach, File: ReportSendingFile.OfferRepairInvoices));
 
     /// <summary>
-    /// The files the Offer ticks may offer are the Case's External
-    /// estimates and Repair invoices as the garage facts read them: not
-    /// generated, current, not removed and confirmed in custody, in the
-    /// Case's file order. The dispatch facts carry them only while the
-    /// Principal's rules can offer them.
+    /// The files a send may offer are the Case's External estimates and
+    /// Repair invoices as the garage facts read them: not generated, current,
+    /// not removed and confirmed in custody; and its CE estimates, current,
+    /// not removed and confirmed, a Glass's session's generated ones
+    /// included; in the Case's file order. The dispatch facts carry them only
+    /// while the Principal's rules can offer them.
     /// </summary>
     [Fact]
-    public async Task OnlyAConfirmedCurrentKeptExternalEstimateOrRepairInvoiceIsOfferable()
+    public async Task OnlyAConfirmedCurrentKeptExternalEstimateRepairInvoiceOrCeEstimateIsOfferable()
     {
         await using var harness = await Harness.CreateAsync(OfferingRules);
         var estimate = await harness.SeedCaseFileAsync(DocumentSemanticRole.ExternalEstimate);
         await harness.SeedCaseFileAsync(DocumentSemanticRole.Other);
-        await harness.SeedCaseFileAsync(DocumentSemanticRole.CeEstimate);
+        var typedCe = await harness.SeedCaseFileAsync(DocumentSemanticRole.CeEstimate);
         await harness.SeedCaseFileAsync(DocumentSemanticRole.ExternalEstimate, removed: true);
         await harness.SeedCaseFileAsync(DocumentSemanticRole.RepairInvoice, current: false);
         await harness.SeedCaseFileAsync(DocumentSemanticRole.RepairInvoice, custody: DocumentCustodyStatus.Pending);
         await harness.SeedCaseFileAsync(DocumentSemanticRole.ExternalEstimate, source: DocumentSource.Generated);
+        var glassCe = await harness.SeedCaseFileAsync(DocumentSemanticRole.CeEstimate, source: DocumentSource.Generated);
+        await harness.SeedCaseFileAsync(DocumentSemanticRole.CeEstimate, removed: true);
         var invoice = await harness.SeedCaseFileAsync(DocumentSemanticRole.RepairInvoice);
 
         var listed = await new EfFiledEstimateAttachmentQueries(harness.Factory)
             .ListOfferableAsync(harness.CaseId, CancellationToken.None);
 
-        Assert.Equal([estimate, invoice], listed);
+        Assert.Equal([estimate, typedCe, glassCe, invoice], listed);
         Assert.Equal(listed, (await harness.FactsAsync())!.OfferableFiles);
 
         // Rules that offer nothing do not read them.
@@ -728,12 +731,26 @@ public sealed class CaseReportDeliveryPersistenceTests
         var execution = await new EfStaffMailSendStore(harness.Factory)
             .GetExecutionAsync(harness.Staff.SubjectId, row.Id, CancellationToken.None);
         Assert.Equal(harness.CaseId, execution!.CaseId);
+        Assert.False(execution.InitialReport);
 
         var readiness = harness.Readiness();
         await readiness.RequireReadyAsync(command.Report, CancellationToken.None);
         await harness.TamperVersionAsync(invoice.Attachment.VersionId!.Value);
         await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => readiness.RequireReadyAsync(command.Report, CancellationToken.None));
+
+        // A send carrying an initial report says so to the Sent-evidence poll,
+        // which links nothing for it.
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var generation = await context.Set<CaseReportGenerationEntity>()
+                .SingleAsync(item => item.Id == row.ContextId);
+            generation.IsInitial = true;
+            await context.SaveChangesAsync();
+        }
+        var initial = await new EfStaffMailSendStore(harness.Factory)
+            .GetExecutionAsync(harness.Staff.SubjectId, row.Id, CancellationToken.None);
+        Assert.True(initial!.InitialReport);
     }
 
     /// <summary>
@@ -964,7 +981,8 @@ public sealed class CaseReportDeliveryPersistenceTests
             new EfReportRecipientSuggestionQueries(Factory),
             new ResolveCaseMailSender(new EfCaseInstructionEmailQueries(Factory), new FixedMailboxes()),
             send,
-            new FixedTimeProvider(StartUtc));
+            new FixedTimeProvider(StartUtc),
+            new PlaceRepairInvoiceHold(new EfCaseWorkflowStore(Factory, new FixedTimeProvider(StartUtc))));
 
         public async Task SetGenerationStateAsync(string state)
         {

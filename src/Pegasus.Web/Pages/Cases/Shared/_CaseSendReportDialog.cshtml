@@ -74,11 +74,12 @@
     var stemLength = CaseReportDeliveryNaming.MaximumFileNameLength - CaseReportDeliveryNaming.Extension.Length;
 
     // A Case file the send attaches, a filed estimate (on) or an offered file
-    // (off until ticked): its name opens it in the Case viewer as the Files
+    // (off until ticked, but a CE estimate an initial report's send offers,
+    // drawn ticked): its name opens it in the Case viewer as the Files
     // tab's View does, and Rename gives this send the name typed, the file's
     // own extension kept, posting it by occurrence; Reset goes back to the
     // filed name.
-    void CaseFileRow(Guid occurrenceId, StaffMailAttachment file, string kindLabel, string rowMark, Guid? offeredId)
+    void CaseFileRow(Guid occurrenceId, StaffMailAttachment file, string kindLabel, string rowMark, Guid? offeredId, bool ticked)
     {
         var name = file.FileName;
         var extension = System.IO.Path.GetExtension(name);
@@ -92,7 +93,7 @@
                 {
                     var tickId = "report-offer-" + offered.ToString("N");
                     <label class="choice" for="@tickId">
-                        <input type="checkbox" id="@tickId" name="offeredFile" value="@offered"
+                        <input type="checkbox" id="@tickId" name="offeredFile" value="@offered" checked="@ticked"
                                data-report-offered-choice aria-label="@kindLabel" />
                     </label>
                 }
@@ -239,15 +240,16 @@
     {
         @foreach (var estimate in plan.FiledEstimates)
         {
-            CaseFileRow(estimate.OccurrenceId, estimate.Attachment, ReportLabels.FiledEstimate, "estimate", null);
+            CaseFileRow(estimate.OccurrenceId, estimate.Attachment, ReportLabels.FiledEstimate, "estimate", null, false);
         }
         @* Each External estimate and Repair invoice the
-           Principal's Offer ticks list, unticked, after the
+           Principal's Offer ticks list, unticked, and on an initial
+           report's send each CE estimate, ticked, after the
            filed estimates; one those already attach is not
            offered again. *@
         @foreach (var offered in plan.OfferedFiles)
         {
-            CaseFileRow(offered.OccurrenceId, offered.Attachment, OperatorLabels.DocumentRole(offered.Type), "offered", offered.OccurrenceId);
+            CaseFileRow(offered.OccurrenceId, offered.Attachment, OperatorLabels.DocumentRole(offered.Type), "offered", offered.OccurrenceId, ReportDispatchPolicy.OffersTicked(offered));
         }
     }
     @if (otherReport is not null)
@@ -313,10 +315,10 @@
                 </div>
             }
         }
-        @* Unticked on every open: once the Sent item is observed the
+        @* Ticked on every open: once the Sent item is observed the
            Worker moves the Case's received e-mails to Deleted Items.
         *@
-        <label class="choice"><input type="checkbox" name="deleteCaseCorrespondence" value="true" data-delete-case-correspondence /><span>@OperatorLabels.StaffMail.DeleteCaseCorrespondence</span></label>
+        <label class="choice"><input type="checkbox" name="deleteCaseCorrespondence" value="true" checked="checked" data-delete-case-correspondence /><span>@OperatorLabels.StaffMail.DeleteCaseCorrespondence</span></label>
     </text>;
 
     // The one send-e-mail dialogue. From is a choice starting on the
@@ -333,7 +335,7 @@
         OpenOnLoad = Model.OpenDialog == "send-report",
         BackdropAttributes = new Dictionary<string, string?> { ["data-dialog-carry"] = null },
         Eyebrow = ReportLabels.Eyebrow(reference ?? workflow.Identity.Reference),
-        Title = ReportLabels.SendReport,
+        Title = ReportLabels.Send(generation.IsInitial),
         Action = Url.Page("/Cases/Details", "SendReport", new { id = caseId, section = "report" })!,
         FormAttributes = new Dictionary<string, string?> { ["data-send-report"] = null },
         Hidden =
@@ -370,7 +372,7 @@
         AttachmentsLegend = ReportLabels.Files,
         AttachmentsAttributes = new Dictionary<string, string?> { ["data-report-files"] = null },
         AfterAttachments = afterAttachments,
-        SendLabel = ReportLabels.SendReport,
+        SendLabel = ReportLabels.Send(generation.IsInitial),
         OffersSend = !missingCompanion,
     };
 }

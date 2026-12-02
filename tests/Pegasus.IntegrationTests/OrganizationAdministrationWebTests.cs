@@ -126,7 +126,8 @@ public sealed partial class OrganizationAdministrationWebTests
             ["PrincipalInvoice"] = nameof(PrincipalInvoiceKind.UlaInvoice),
             ["InvoiceVatNumber"] = "GB 987 6543 21",
             ["InvoicePaymentTerms"] = "30 days",
-            ["AuditReportNameFirst"] = "{REG}_{CASE REF}_AUDIT"
+            ["AuditReportNameFirst"] = "{REG}_{CASE REF}_AUDIT",
+            ["AuditReportNameInitial"] = "{REG}_{CASE REF}_INITIAL"
         };
         // The Audit workflow and the Principal's own invoice are chosen here,
         // with the two values the invoice prints;
@@ -159,7 +160,19 @@ public sealed partial class OrganizationAdministrationWebTests
         Assert.Contains("Empty: the standard number.", reportSettingsHtml, StringComparison.Ordinal);
         // Each report name greys the standard name it stands for and offers its tokens.
         Assert.Contains("placeholder=\"{CASE REF} {REG} {OUTCOME} report\"", reportSettingsHtml, StringComparison.Ordinal);
-        Assert.Contains("data-insert-placeholder=\"{CASE REF}\" data-insert-target=\"report-name-audit-first report-name-audit-resend\"", reportSettingsHtml, StringComparison.Ordinal);
+        Assert.Contains("data-insert-placeholder=\"{CASE REF}\" data-insert-target=\"report-name-audit-first report-name-audit-resend report-name-audit-initial\"", reportSettingsHtml, StringComparison.Ordinal);
+        Assert.Contains("data-insert-placeholder=\"{CASE REF}\" data-insert-target=\"report-name-inspection-first report-name-inspection-resend\"", reportSettingsHtml, StringComparison.Ordinal);
+        // The Audit report alone names its initial report, after Re-send.
+        Assert.Contains(
+            ">Initial</label><input id=\"report-name-audit-initial\" name=\"AuditReportNameInitial\"",
+            reportSettingsHtml,
+            StringComparison.Ordinal);
+        Assert.Contains("placeholder=\"{CASE REF} {REG} {OUTCOME} initial report\"", reportSettingsHtml, StringComparison.Ordinal);
+        Assert.True(
+            reportSettingsHtml.IndexOf("id=\"report-name-audit-resend\"", StringComparison.Ordinal)
+                < reportSettingsHtml.IndexOf("id=\"report-name-audit-initial\"", StringComparison.Ordinal),
+            "Initial follows Re-send.");
+        Assert.DoesNotContain("report-name-inspection-initial", reportSettingsHtml, StringComparison.Ordinal);
         using var reportSettingsPost = await client.PostAsync(
             $"{reportSettingsPath}?handler=UpdateReportSettings",
             new FormUrlEncodedContent(reportSettingsForm));
@@ -179,6 +192,14 @@ public sealed partial class OrganizationAdministrationWebTests
                 $"SELECT AuditReportNameFirst FROM Principals WHERE Id = '{principalId:D}';"));
         Assert.Contains(
             "value=\"{REG}_{CASE REF}_AUDIT\"",
+            await EditContactAsync(client, reportSettingsPath, "report-generation"),
+            StringComparison.Ordinal);
+        Assert.Equal(
+            "{REG}_{CASE REF}_INITIAL",
+            await (await factory.DatabaseAsync).ScalarAsync<string>(
+                $"SELECT AuditReportNameInitial FROM Principals WHERE Id = '{principalId:D}';"));
+        Assert.Contains(
+            "name=\"AuditReportNameInitial\" value=\"{REG}_{CASE REF}_INITIAL\"",
             await EditContactAsync(client, reportSettingsPath, "report-generation"),
             StringComparison.Ordinal);
         Assert.Equal(

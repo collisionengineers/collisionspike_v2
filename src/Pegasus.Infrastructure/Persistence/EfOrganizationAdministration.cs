@@ -305,6 +305,7 @@ public sealed class EfOrganizationAdministration(
             InspectionReportNameResend = result.ReportNames.InspectionResend,
             AuditReportNameFirst = result.ReportNames.AuditFirst,
             AuditReportNameResend = result.ReportNames.AuditResend,
+            AuditReportNameInitial = result.ReportNames.AuditInitial,
             FeeNoteVatNumber = result.FeeNoteVatNumber,
             AuditWorkflow = PrincipalAuditWorkflowPolicy.ToCode(result.AuditWorkflow),
             PrincipalInvoice = PrincipalInvoicePolicy.ToCode(result.PrincipalInvoice),
@@ -445,13 +446,14 @@ public sealed class EfOrganizationAdministration(
             entity.SendFromMailbox,
             entity.ReportImages);
 
-    /// <summary>A Principal's report names as its four columns hold them.</summary>
+    /// <summary>A Principal's report names as its five columns hold them.</summary>
     internal static PrincipalReportNames ReadReportNames(PrincipalEntity entity) =>
         new(
             entity.InspectionReportNameFirst,
             entity.InspectionReportNameResend,
             entity.AuditReportNameFirst,
-            entity.AuditReportNameResend);
+            entity.AuditReportNameResend,
+            entity.AuditReportNameInitial);
 
     private static void WriteReportNames(PrincipalEntity entity, PrincipalReportNames names)
     {
@@ -459,6 +461,7 @@ public sealed class EfOrganizationAdministration(
         entity.InspectionReportNameResend = names.InspectionResend;
         entity.AuditReportNameFirst = names.AuditFirst;
         entity.AuditReportNameResend = names.AuditResend;
+        entity.AuditReportNameInitial = names.AuditInitial;
     }
 
     /// <summary>The stored text of a principal's rules.</summary>
