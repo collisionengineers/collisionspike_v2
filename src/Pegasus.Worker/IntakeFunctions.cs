@@ -12,6 +12,7 @@ using Pegasus.Core.PhotoCapture;
 using Pegasus.Core.PrincipalApi;
 using Pegasus.Core.Reports;
 using Pegasus.Core.Tasks;
+using Pegasus.Core.WhatsApp;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Email;
 using Pegasus.Infrastructure.Transport;
@@ -502,6 +503,10 @@ public sealed class StaffNotificationPurgeSchedule(TimeProvider timeProvider)
 public sealed class DocumentUploadSweepSchedule(TimeProvider timeProvider)
     : HourlyStepSchedule(timeProvider);
 
+/// <summary>When the WhatsApp retention purge last ran, as its gate.</summary>
+public sealed class WhatsAppRetentionPurgeSchedule(TimeProvider timeProvider)
+    : HourlyStepSchedule(timeProvider);
+
 /// <summary>
 /// The gate of a sweep step that runs about hourly on the minute timer; each
 /// step has its own singleton.
@@ -546,6 +551,8 @@ public sealed partial class StagedArtifactReconciliationFunction(
     StaffNotificationPurgeSchedule staffNotificationPurgeSchedule,
     SweepAbandonedDocumentUploads sweepAbandonedDocumentUploads,
     DocumentUploadSweepSchedule documentUploadSweepSchedule,
+    PurgeExpiredWhatsAppData purgeExpiredWhatsAppData,
+    WhatsAppRetentionPurgeSchedule whatsAppRetentionPurgeSchedule,
     PrepareDocumentThumbnails prepareDocumentThumbnails,
     RecogniseFiledEstimates recogniseFiledEstimates,
     RetryDeferredOriginalReportRecognition retryDeferredOriginalReportRecognition,
@@ -613,7 +620,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
         [TimerTrigger("%IntakeStagedArtifactReconciliationSchedule%", RunOnStartup = false, UseMonitor = false)] TimerInfo timer,
         CancellationToken cancellationToken)
     {
-        // Steps 1 to 3 and 5 to 12 each run under RunStepAsync: a step that throws
+        // Steps 1 to 3 and 5 to 13 each run under RunStepAsync: a step that throws
         // is logged and the steps after it still run, then the tick fails after
         // the last step so the failed request reaches the exception alert.
         var failures = new List<ExceptionDispatchInfo>();
@@ -894,6 +901,22 @@ public sealed partial class StagedArtifactReconciliationFunction(
             }
         }, failures, cancellationToken);
 
+        // WhatsApp messages past the retention days that no Case link and no
+        // Image Intake item names are deleted, up to 500 an hour, with the staged
+        // files nothing names any more. Same existing timer trigger
+        // deliberately; this is not a new schedule. An idle run logs nothing.
+        await RunStepAsync("WhatsApp retention purge", async () =>
+        {
+            if (whatsAppRetentionPurgeSchedule.TryStart())
+            {
+                var purged = await purgeExpiredWhatsAppData.ExecuteAsync(cancellationToken);
+                if (purged.DeletedMessages > 0 || purged.DeletedFiles > 0)
+                {
+                    LogWhatsAppRetentionPurge(logger, purged.DeletedMessages, purged.DeletedFiles);
+                }
+            }
+        }, failures, cancellationToken);
+
         // Plain gallery thumbnails of newly filed photographs, made before
         // the first view. Same existing timer trigger deliberately; this is
         // not a new schedule. It runs last, inside its own time budget, and
@@ -1167,6 +1190,11 @@ public sealed partial class StagedArtifactReconciliationFunction(
         Level = LogLevel.Information,
         Message = "Purged {Purged} staff notifications past retention.")]
     private static partial void LogStaffNotificationPurge(ILogger logger, int purged);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Purged {Messages} WhatsApp messages and {Files} staged files past retention.")]
+    private static partial void LogWhatsAppRetentionPurge(ILogger logger, int messages, int files);
 
     [LoggerMessage(
         Message = "Swept abandoned document uploads: {Deleted} staged objects deleted, {Failures} failures.")]

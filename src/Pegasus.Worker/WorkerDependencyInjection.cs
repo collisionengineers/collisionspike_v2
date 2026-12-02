@@ -136,6 +136,7 @@ public static class WorkerDependencyInjection
         azureClientRegistration.AddTo(services);
         services.AddSingleton<StaffNotificationPurgeSchedule>();
         services.AddSingleton<DocumentUploadSweepSchedule>();
+        services.AddSingleton<WhatsAppRetentionPurgeSchedule>();
         services.AddSingleton<StagedArtifactSweepCursor>();
         services.AddSingleton<Pegasus.Core.Documents.DocumentUploadSweepCursor>();
         services.AddSingleton<Pegasus.Core.Triage.TriagePairingSweepCursor>();
@@ -227,6 +228,7 @@ public static class WorkerDependencyInjection
         services.AddScoped<ReconcileStagedArtifacts>();
         services.AddScoped<Pegasus.Core.Documents.RetryDeferredOriginalReportRecognition>();
         services.AddScoped<Pegasus.Core.Documents.SweepAbandonedDocumentUploads>();
+        services.AddScoped<Pegasus.Core.WhatsApp.PurgeExpiredWhatsAppData>();
         services.AddScoped<ReconcileGroupedImageIntake>();
         services.AddScoped<AssociateThreadSiblings>();
         services.AddScoped<ReplayCaseFilings>();

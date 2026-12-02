@@ -41,11 +41,45 @@ Case.
   many keys it loaded and how many records it could not decrypt or decode,
   its last report and its last accepted batch.
 
+## What the reader sends
+
+The reader presents `WhatsApp:BridgeToken` as a bearer token to four
+endpoints under `/api/whatsapp`; a refused token is a security event, the
+answer is never a redirect to sign-in, and the surface allows 120 calls a
+minute from one address.
+
+- `GET /api/whatsapp/state` and `POST /api/whatsapp/heartbeat` answer with the
+  retention days, the chats whose files Pegasus wants and the single files
+  staff asked for. A heartbeat also records the reader's report, once a minute
+  when nothing else is due.
+- `POST /api/whatsapp/ingest` takes up to 250 messages and 500 directory
+  items, up to 4 MiB: the directory (identities, chats, group members), the
+  messages, receipts, and which files the office PC has cached. A message
+  that already exists is updated, never stored twice; an edit, a reaction, a
+  delivery state or a revocation changes the stored message, and a revocation
+  or an edit time is never cleared by a later batch. A batch with a missing
+  key, a key too long for its column or too many items is refused whole.
+- `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
+  PDF of up to 25 MiB for a message Pegasus holds, only from a chat whose
+  files are wanted or for a file staff asked for, and only when its content
+  matches the SHA-256 the reader names. It is kept once under its hash in the
+  intake staging container; sending it again changes nothing.
+
+A chat's files are wanted when a contact link to it is confirmed and the
+setting that receives photos from linked chats is on, or when staff switched
+that chat on by itself; a chat switched off is never wanted.
+
+Collision Engineers' own numbers (`WhatsApp:OwnNumbers`,
+[configuration](../engineering/configuration.md)) make a message theirs
+wherever it was sent from.
+
 ## Retention
 
-- A message not linked to a Case, and the files staged for it, are kept for
+- A message not linked to a Case, and the file staged for it, are kept for
   the number of days set under Administration › Configuration, 1 to 14, 14
-  unless changed, and then deleted.
+  unless changed, and then deleted. The check runs about hourly and deletes
+  at most 500 messages at a time, with the staged files no remaining message
+  names.
 - A message linked to a Case, a message an Image Intake item was made from,
   the files filed from them, and everything in the directory are kept
   permanently.
