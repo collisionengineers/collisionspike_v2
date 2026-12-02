@@ -18,6 +18,8 @@ public sealed class CaseTaskScheduleWebTests
     [InlineData("current", null, false, null, true)]
     [InlineData("stage", "ReportSent", false, CaseLifecycleState.ReportSent, false)]
     [InlineData("stage", "Review", true, CaseLifecycleState.Review, true)]
+    [InlineData("stage:ReportSent", null, false, CaseLifecycleState.ReportSent, false)]
+    [InlineData("stage:Review", "NotReady", true, CaseLifecycleState.Review, true)]
     public void TheWhenChoiceMeansTheStageAndTheTakeoverItPosts(
         string? when,
         string? stage,
@@ -36,6 +38,8 @@ public sealed class CaseTaskScheduleWebTests
     [InlineData("stage", "PrincipalCancelled")]
     [InlineData("stage", "99")]
     [InlineData("stage", null)]
+    [InlineData("stage:Held", null)]
+    [InlineData("stage:", null)]
     [InlineData("later", null)]
     public void AChoiceTheDialogDoesNotOfferIsRefused(string when, string? stage) =>
         Assert.Throws<ArgumentException>(() => CaseTaskWhen.Parse(when, stage, false));

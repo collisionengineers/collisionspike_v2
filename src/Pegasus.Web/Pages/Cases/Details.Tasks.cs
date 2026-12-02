@@ -91,7 +91,8 @@ public sealed partial class DetailsModel
         long expectedTaskVersion,
         string operationKey,
         string? editLeaseToken,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        bool fromDialog = true) =>
         ExecuteCaseCommandUnderLeaseAsync(
             id,
             expectedVersion,
@@ -113,7 +114,9 @@ public sealed partial class DetailsModel
                 return TaskLabels.CompletedNotice;
             },
             _ => CaseCommandRefused,
-            RedirectToTasks);
+            // Complete on the Next action's take-over step returns to the Case; inside the
+            // Tasks dialog it returns to the dialog.
+            fromDialog ? RedirectToTasks : RedirectToDetails);
 
     public Task<IActionResult> OnPostCancelCaseTaskAsync(
         Guid id,
