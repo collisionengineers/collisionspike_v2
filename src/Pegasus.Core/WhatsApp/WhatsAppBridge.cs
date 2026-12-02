@@ -76,12 +76,12 @@ public static class WhatsAppBridgeHealthPolicy
 
     /// <summary>
     /// The failure the report carries, or null: records the reader could not
-    /// decrypt, then records it could not decode.
+    /// decrypt (or has no key for), then records it could not decode.
     /// </summary>
     public static string? FailureCode(WhatsAppBridgeHealthReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
-        if (report.DecryptionFailureCount > 0)
+        if (report.DecryptionFailureCount > 0 || !string.IsNullOrEmpty(report.UnresolvedKeyIdsJson))
         {
             return DecryptFailureCode;
         }
