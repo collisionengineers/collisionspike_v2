@@ -6,10 +6,15 @@ namespace Pegasus.Core.Intake;
 
 /// <summary>
 /// The vehicle registrations a message names in its free text (a subject
-/// now, a chat message later). A registration is a current, prefix or suffix
-/// UK shape, written whole or with one space or hyphen inside it, and is
-/// returned in <see cref="CaseRegistration.Normalize"/> form. Dateless shapes
-/// (one to four digits and letters) are not read from free text, where a
+/// now, a chat message later), returned in <see cref="CaseRegistration.Normalize"/>
+/// form. A registration is a current (two letters, two digits, three
+/// letters), prefix (a letter, one to three digits, three letters) or suffix
+/// (three letters, one to three digits, a letter) UK shape, written whole or
+/// with one hyphen between its two parts; a current shape may also be written
+/// with one space between them. A space is not read inside a prefix or suffix
+/// shape: in free text it matches vehicle models and ordinary words
+/// ("BMW 320D", "for 9k", "Ref 45A") far more often than a plate. Dateless
+/// shapes (one to four digits and letters) are not read either, where a
 /// reference or a house number is far more likely than a plate.
 /// </summary>
 /// <remarks>
@@ -41,11 +46,13 @@ public static partial class MessageRegistrationExtractor
         for (var index = 0; index < runs.Count && found.Count < MaximumRegistrations; index++)
         {
             var run = runs[index];
-            // The two halves of a spaced registration (AB12 CDE) are two runs
-            // with exactly one space between them.
+            // The two halves of a spaced current registration (AB12 CDE) are
+            // two runs with exactly one space between them.
             if (index + 1 < runs.Count
                 && runs[index + 1].Index == run.Index + run.Length + 1
                 && text[run.Index + run.Length] == ' '
+                && CurrentFirstHalfRegex().IsMatch(run.Value)
+                && CurrentSecondHalfRegex().IsMatch(runs[index + 1].Value)
                 && Registration(run.Value + runs[index + 1].Value, claims) is { } spaced)
             {
                 Add(spaced);
@@ -53,7 +60,8 @@ public static partial class MessageRegistrationExtractor
                 continue;
             }
 
-            if (Registration(run.Value, claims) is { } whole)
+            if (WholeRegex().IsMatch(run.Value)
+                && Registration(run.Value, claims) is { } whole)
             {
                 Add(whole);
             }
@@ -72,8 +80,7 @@ public static partial class MessageRegistrationExtractor
 
     private static string? Registration(string run, HashSet<string> claims)
     {
-        if (run.Contains('/', StringComparison.Ordinal)
-            || CaseRegistration.Normalize(run) is not { } normalized
+        if (CaseRegistration.Normalize(run) is not { } normalized
             || claims.Contains(normalized)
             || !UkRegistrationShapes.IsDatedShape(normalized))
         {
@@ -85,4 +92,13 @@ public static partial class MessageRegistrationExtractor
 
     [GeneratedRegex(@"(?<![A-Za-z0-9/\-])[A-Za-z0-9/\-]+(?![A-Za-z0-9/\-])", RegexOptions.CultureInvariant)]
     private static partial Regex RunRegex();
+
+    [GeneratedRegex(@"^(?:[A-Za-z]{2}[0-9]{2}-?[A-Za-z]{3}|[A-Za-z][0-9]{1,3}-?[A-Za-z]{3}|[A-Za-z]{3}-?[0-9]{1,3}[A-Za-z])$", RegexOptions.CultureInvariant)]
+    private static partial Regex WholeRegex();
+
+    [GeneratedRegex(@"^[A-Za-z]{2}[0-9]{2}$", RegexOptions.CultureInvariant)]
+    private static partial Regex CurrentFirstHalfRegex();
+
+    [GeneratedRegex(@"^[A-Za-z]{3}$", RegexOptions.CultureInvariant)]
+    private static partial Regex CurrentSecondHalfRegex();
 }

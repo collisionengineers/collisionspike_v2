@@ -200,8 +200,11 @@ Ambiguous, or the target is a Case the case match eliminated.
 - The subject's registration is read for every sender, so a follow-up with
   no instruction (an insurer's report forwarded under "Your Reg: …") files on
   the one Case that carries it. It is a current, prefix or suffix plate,
-  written whole or with one space or hyphen; a dateless shape, a token inside
-  a longer reference, and a token that is a Case's claim reference are not
+  written whole or with one hyphen between its two parts, and a current plate
+  may also use one space ("AB12 CDE"); a space inside a prefix or suffix plate
+  is not read, because it matches vehicle models and ordinary words ("BMW
+  320D"). A dateless shape, a token inside a longer reference, and a token
+  that is the claim reference of a Case still open to the message are not
   read. A subject naming two or more registrations names none. A
   registration two Cases share files nothing, and a thread or reply header
   that names one of them decides between them.
