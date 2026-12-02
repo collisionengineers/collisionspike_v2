@@ -59,8 +59,10 @@ $Path = [System.IO.Path]::GetFullPath($Path)
 
 # The operator-approved local-test custody root (not the production root).
 $boxRootFolderId = '425169015650'
-# The old-system case folders, read by folder name only for the classifier's
-# Pre-Pegasus lookup; the operator allowed that read here.
+# The old-system case folders: the classifier's Pre-Pegasus lookup searches
+# everything below this folder (names and file contents) for a phrase and
+# answers the job folders the hits are filed in; nothing is written. The
+# operator allowed that read here.
 $boxOldSystemRootFolderId = '3220448509'
 if ($BoxHoldingFolderId -eq $boxRootFolderId) {
     throw 'The Box holding folder must be a folder below the local-test root, not the root itself.'
