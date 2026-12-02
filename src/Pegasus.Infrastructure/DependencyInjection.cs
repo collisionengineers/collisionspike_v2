@@ -334,6 +334,7 @@ public static class DependencyInjection
         services.AddSingleton<IInstructionExtractionPolicy, PchInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, PhouseInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, QclInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, RcInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, RjsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, SblInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, SsInstructionExtractionPolicy>();

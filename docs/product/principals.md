@@ -163,6 +163,7 @@ API."
 | PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
 | QCL | qc-law.co.uk |
 | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
+| RC | reesclayton.co.uk |
 | RJS | robertjameslaw.co.uk |
 | SBL | smartbusinesslink.com |
 | SS | savasandsavage.co.uk |
@@ -333,6 +334,13 @@ in each policy.
   repairer's name fills the Case's Repairer when it is an active Repairer's;
   the Repairer "Parkhouse Bodyshop", linked to PHOUSE with the letter's
   address and postcode, exists for that.
+- **Rees Clayton Solicitors (RC).** The Word letter headed "URGENT VEHICLE
+  INSPECTION REQUIRED", known by the firm's name in it with "Our Client:",
+  gives the reference ("Our Ref:") above the address block, the client and
+  the accident date, never a registration. "Your Ref:" is never read. It
+  asks to "arrange an inspection", so it is an Inspection, and the Case
+  stays Not ready naming Vehicle registration until staff enter one
+  ([cases](cases.md)).
 - **Robert James Solicitors (RJS).** The address the client "is available
   at" is the inspection address, unless the letter names an inspection or
   vehicle location itself. A "Re:" subject on a fresh instruction means
