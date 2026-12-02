@@ -51,6 +51,7 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
         {
             ["ABRAHAMS"] = ["abrahamssolicitors.co.uk"],
             ["ALISON"] = ["alison-law.co.uk"],
+            ["ALL"] = ["ac-solicitors.co.uk"],
             ["ALS"] = ["autologistic.co.uk"],
             ["AMS"] = ["amssolicitors.co.uk"],
             ["AX"] = ["ax-uk.com"],

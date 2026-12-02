@@ -7,6 +7,7 @@ public sealed class PrincipalMailRoutePolicyTests
     [Theory]
     [InlineData("ABRAHAMS", "m.azam@abrahamssolicitors.co.uk")]
     [InlineData("ALISON", "bradford@alison-law.co.uk")]
+    [InlineData("ALL", "handler@ac-solicitors.co.uk")]
     [InlineData("ALS", "kalan@autologistic.co.uk")]
     [InlineData("AMS", "info@amssolicitors.co.uk")]
     [InlineData("AX", "instructions@ax-uk.com")]

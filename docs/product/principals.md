@@ -145,6 +145,7 @@ API."
 | --- | --- |
 | ABRAHAMS | abrahamssolicitors.co.uk |
 | ALISON | alison-law.co.uk |
+| ALL | ac-solicitors.co.uk |
 | ALS | autologistic.co.uk |
 | AMS | amssolicitors.co.uk |
 | AX | ax-uk.com |
@@ -288,6 +289,12 @@ in each policy.
   sometimes the accident date, never a registration. It still gets a Case
   automatically, which stays Not ready naming Vehicle registration until
   staff enter one ([cases](cases.md)).
+- **Alliance & Cooper Solicitors (ALL).** The e-mail body itself is the
+  instruction: an "Our Ref:" line, then "Our client:", the client's home
+  address and telephone, "Vehicle Registration:" and "Accident Date:" lines,
+  ending at "We act on behalf". It asks the engineers to "examine" the
+  vehicle, so it is an Inspection. The address and telephone are the
+  claimant's; no inspection address is read.
 - **Blackstone Legal (BLACK).** Either subject shape; "Our ref" is read after
   the signature as well as above the salutation; an undashed terminal
   registration of a dated shape is accepted.

@@ -317,6 +317,7 @@ public static class DependencyInjection
             provider.GetRequiredService<QdosInstructionExtractionPolicy>());
         services.AddSingleton<IInstructionExtractionPolicy, AbrahamsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, AlisonInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, AllInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, AlsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, AmsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, AxInstructionExtractionPolicy>();
