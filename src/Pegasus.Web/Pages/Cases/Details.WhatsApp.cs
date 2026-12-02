@@ -84,7 +84,7 @@ public sealed partial class DetailsModel
             receivedAtUtc = frame.Summary.ReceivedAtUtc;
             isArchived = frame.Workflow.Archive is not null;
             isTriage = false;
-            caseVersion = frame.Workflow.Identity.Version;
+            caseVersion = frame.Workflow.Version;
 
             if (!isArchived
                 && !string.IsNullOrWhiteSpace(renderLeaseToken)
