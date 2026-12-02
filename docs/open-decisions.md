@@ -154,9 +154,13 @@ once its answer is written into the doc that owns it.
   - Whether the audit's well-evidenced chat attributions start as confirmed
     links in production or all start as suggestions.
   - Image bursts: a gap of 75 seconds, 90 seconds of quiet before a burst
-    settles, an hour's wait for a file, at most 20 images, received JPEG
-    and PNG only; a burst whose messages share exactly one linked Case is
-    filed on it without reading a plate; the two Intake log reasons.
+    settles, at most 20 images, received JPEG and PNG only; a file not yet
+    sent is waited for up to an hour from the message's time when the
+    office PC holds it, and never less than five minutes from when Pegasus
+    kept the message, and a file that comes after its burst settled goes
+    as a submission of its own; a burst whose messages share exactly one
+    linked Case is filed on it without reading a plate; the two Intake log
+    reasons.
   - Work from a message: a file is filed to the Case once, as an image only
     when JPEG or PNG and otherwise as an Other document, shown as uploaded
     by the member of staff; one chase and one query are kept on a message's
@@ -165,15 +169,40 @@ once its answer is written into the doc that owns it.
     linked message counts, whoever linked it; two contacts of one type leave
     the party empty; empty means no record, no name and not cleared by
     staff; the source reads "WhatsApp chat contact".
-  - The reads: who may ask the office PC for a file; that only an
-    Administrator sets a chat's file collection; what Needs Case, Unread and
-    the contact filter count; and that a deleted message's file can no
-    longer be opened.
+  - The reads: that a message standing linked to a Case sends its own file
+    from any chat, whoever made the link; that only an Administrator sets a
+    chat's file collection; what Needs Case, Unread (a chat marked unread
+    on WhatsApp counts) and the contact filter count; that the chat search
+    matches any part of a phone number, a registration, and the name of a
+    suggested or confirmed contact; and that a deleted message's file can
+    no longer be opened.
+  - Case linking tries a newly kept message within a minute, before the
+    older ones, looking three minutes back from its last run.
+  - Where WhatsApp is reached: Administrators from Administration ›
+    Integrations; other staff only from a Case's Open in WhatsApp link.
+    Whether other staff need their own way in, or should not reach the
+    page at all.
+  - The Category filter offers one Business entry, which lists the chats
+    the audit called Business together with those it gave no category.
+  - A contact's own page: Link a chat offers at most 15 chats and leaves
+    out those the audit called Private or CE internal; an inactive contact
+    is offered neither Confirm nor Link a chat.
+  - The thread: one sender's messages within ten minutes on a day share
+    one heading; the office's own WhatsApp account reads "Collision
+    Engineers" and a colleague writing from their own number keeps their
+    name; a message of a type Pegasus does not show reads "System notice",
+    "Poll", "Sticker" or "Unsupported message".
+  - What is kept from the office PC beyond the text: a message's inline
+    picture only as a JPEG of at most 16 KiB (the largest seen is under
+    7 KiB), a place's words to 500 characters and its coordinates only as
+    a pair on the globe, a poll's and an event's name to 300 characters.
   - Marking a message as needing no Case or as a job from before Pegasus,
     and that marking does not change how long it is kept.
   - The Automation's WhatsApp scope: its consent sentence, and that linking,
     filing, chasing and opening a query need that scope alone.
-  - The words of the WhatsApp page and the Case's WhatsApp tab.
+  - The words of the WhatsApp page, the Case's WhatsApp tab, the WhatsApp
+    panel on Administration › Integrations and the WhatsApp panel on a
+    contact's page.
 
 ## Cases: the In hire fact and QCL's Hackney rule
 
