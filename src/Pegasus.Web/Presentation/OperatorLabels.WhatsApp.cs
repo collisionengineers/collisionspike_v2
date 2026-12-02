@@ -1,0 +1,261 @@
+using System.Globalization;
+using Pegasus.Core.Operations;
+using Pegasus.Core.WhatsApp;
+
+namespace Pegasus.Web.Presentation;
+
+public static partial class OperatorLabels
+{
+    /// <summary>
+    /// Every operator-facing label on <c>/WhatsApp</c> and Case <c>Files → WhatsApp</c> (v56).
+    /// No raw enum names, snake_case codes, JIDs or byte counts reach markup.
+    /// </summary>
+    public static class WhatsApp
+    {
+        public const string Title = "WhatsApp";
+        public const string Eyebrow = "Messages";
+        public const string TabLabel = "WhatsApp";
+        public const string ChatList = "Chat list";
+        public const string ChatThread = "Chat thread";
+        public const string View = "View";
+        public const string Contact = "Contact";
+        public const string Category = "Category";
+        public const string SearchPlaceholder = "Search chats, phones or plates";
+        public const string SelectChat = "Select a chat to view messages.";
+        public const string NoMatchingChats = "No chats match the current filters.";
+        public const string NoMessagesKept = "No messages kept for this chat.";
+        public const string NoLinkedMessages = "No WhatsApp messages linked to this Case.";
+        public const string NoContactChats = "None of this Case's contacts have a linked WhatsApp chat.";
+        public const string NoMatchingMessages = "No messages match the current filters.";
+        public const string LoadMoreChats = "Load more chats";
+        public const string LoadEarlierMessages = "Load earlier messages";
+        public const string LinkToCase = "Link to Case";
+        public const string Unlink = "Unlink";
+        public const string Clear = "Clear";
+        public const string Receipts = "Receipts";
+        public const string MessageReceipts = "Message receipts";
+        public const string Recipient = "Recipient";
+        public const string Members = "Members";
+        public const string GroupAdmin = "Group admin";
+        public const string Phone = "Phone";
+        public const string Role = "Role";
+        public const string Name = "Name";
+        public const string LinkedToCase = "Linked to Case";
+        public const string AllFromContact = "All from contact";
+        public const string AllMessages = "All messages";
+        public const string NotOnThisCase = "Not on this Case";
+        public const string SearchContactMessages = "Search contact messages";
+        public const string MessageDeleted = "Message deleted by sender";
+        public const string Edited = "Edited";
+        public const string QuotedOriginalRemoved = "Quoted message no longer kept";
+        public const string MissedVoiceCall = "Missed voice call";
+        public const string LocationShared = "Location shared";
+        public const string ContactCard = "Contact card";
+        public const string AudioNotCollected = "Audio not collected";
+        public const string ReadyToFile = "Ready to file";
+        public const string NotOnOfficePc = "Not on office PC";
+        public const string WaitingForUpload = "Waiting for upload";
+        public const string NotCollectedNoContact = "Not collected (no confirmed contact)";
+        public const string NotCollectedVideo = "Not collected (video)";
+        public const string FiledInCase = "Filed to Case";
+        public const string ChaseRecorded = "Chase recorded";
+        public const string QueryOpen = "Query";
+        public const string Suggested = "Suggested";
+        public const string NoContact = "No contact";
+        public const string DesktopClosed = "WhatsApp Desktop closed";
+        public const string ConnectionStale = "WhatsApp connection stale";
+
+        public static string RetentionLine(int days) =>
+            days == 1
+                ? "Messages with no Case link kept 1 day"
+                : string.Create(CultureInfo.InvariantCulture, $"Messages with no Case link kept {days} days");
+
+        public static string RetentionCutoff(DateTimeOffset cutoffUtc) =>
+            $"{OfficeDate(cutoffUtc)} — retention cut-off";
+
+        public static string ShowingChats(int shown, int total) =>
+            string.Create(CultureInfo.InvariantCulture, $"Showing {shown} of {total} chats");
+
+        public static string MembersCount(int count) =>
+            count == 1 ? "1 member" : string.Create(CultureInfo.InvariantCulture, $"{count} members");
+
+        public static string UnreadOnWhatsApp(int count) =>
+            string.Create(CultureInfo.InvariantCulture, $"{count} unread on WhatsApp");
+
+        public static string UnlinkedFrom(string caseReference) => $"Unlinked from {caseReference}";
+        public static string UnlinkFrom(string caseReference) => $"Unlink from {caseReference}";
+        public static string OnCase(string caseReference) => $"On {caseReference}";
+        public static string MentionsVrm(string registration) => $"Mentions {registration}";
+        public static string MentionsVrmNotOnCase(string registration) => $"Mentions {registration} · Not on this Case";
+
+        public static string Scope(WhatsAppChatScope scope) => scope switch
+        {
+            WhatsAppChatScope.All => "All chats",
+            WhatsAppChatScope.Groups => "Groups",
+            WhatsAppChatScope.Direct => "Direct",
+            WhatsAppChatScope.NeedsCase => "Needs Case",
+            WhatsAppChatScope.Unread => "Unread",
+            WhatsAppChatScope.SuggestedLinks => "Suggested links",
+            _ => Humanise(scope.ToString())
+        };
+
+        public static string ContactFilterLabel(WhatsAppContactFilter filter) => filter switch
+        {
+            WhatsAppContactFilter.Any => "All contacts",
+            WhatsAppContactFilter.Principal => "Principal",
+            WhatsAppContactFilter.ClaimSource => "Claim Source",
+            WhatsAppContactFilter.Repairer => "Repairer",
+            WhatsAppContactFilter.Suggested => "Suggested",
+            WhatsAppContactFilter.NoContact => "No contact",
+            _ => Humanise(filter.ToString())
+        };
+
+        public static string CategoryLabel(string? category) => category switch
+        {
+            null or "" => "All categories",
+            "Business" => "Business",
+            "CE internal" => "CE internal",
+            "Private" => "Private",
+            _ => category
+        };
+
+        public static string ContactRoleLabel(string? role) => role switch
+        {
+            "Principal" => "Principal",
+            "ClaimSource" or "Claim Source" => "Claim Source",
+            "Repairer" => "Repairer",
+            _ => string.IsNullOrWhiteSpace(role) ? NoContact : Humanise(role)
+        };
+
+        /// <summary>
+        /// Operator-facing evidence sentence for a suggested chat-to-contact link.
+        /// Audit-seeded evidence words (audit=contact_details|mail|messages|name_only)
+        /// are proposed for operator sign-off in PR P6a ("Waiting for the operator").
+        /// </summary>
+        public static string SuggestionEvidence(string? kind, string? summary)
+        {
+            var value = ExtractSummaryValue(summary);
+            return kind switch
+            {
+                WhatsAppLinkEvidence.Phone => string.IsNullOrWhiteSpace(value)
+                    ? "Matched by phone"
+                    : $"Matched by phone ({value})",
+                WhatsAppLinkEvidence.SharedMembers => string.IsNullOrWhiteSpace(value)
+                    ? "Matched by shared group members"
+                    : $"Matched by shared group members ({value})",
+                WhatsAppLinkEvidence.Name => "Matched by chat name",
+                "audit" => value switch
+                {
+                    "contact_details" => "Matched in audit by contact details",
+                    "mail" => "Matched in audit by e-mail history",
+                    "messages" => "Matched in audit by message history",
+                    "name_only" => "Matched in audit by chat name",
+                    _ => "Matched in audit"
+                },
+                WhatsAppLinkEvidence.Staff => "Linked by staff",
+                _ => "Suggested match"
+            };
+        }
+
+        private static string? ExtractSummaryValue(string? summary)
+        {
+            if (string.IsNullOrWhiteSpace(summary))
+            {
+                return null;
+            }
+
+            var eq = summary.IndexOf('=', StringComparison.Ordinal);
+            return eq >= 0 && eq < summary.Length - 1 ? summary[(eq + 1)..].Trim() : summary.Trim();
+        }
+
+        public static string AckLabel(int? ackStatus) => ackStatus switch
+        {
+            0 => "Pending",
+            1 => "Sent",
+            2 => "Delivered",
+            3 => "Read",
+            4 => "Played",
+            -1 => "Failed",
+            _ => string.Empty
+        };
+
+        public static string AckTone(int? ackStatus) => ackStatus switch
+        {
+            -1 => "status--red",
+            0 => "status--amber",
+            3 or 4 => "status--blue",
+            _ => "status--neutral"
+        };
+
+        public static string HealthSummary(WhatsAppBridgeState? state, DateTimeOffset nowUtc)
+        {
+            var health = WhatsAppBridgeHealthPolicy.State(state, nowUtc);
+            if (health == ServiceHealthState.Configured || state?.LastHeartbeatUtc is not { } heartbeat)
+            {
+                return "No recorded activity";
+            }
+
+            var clock = OfficeClock(heartbeat);
+            if (health == ServiceHealthState.Failed)
+            {
+                var faults = state.Report.DecryptionFailureCount
+                    + state.Report.ProtobufFailureCount
+                    + state.Report.UndecodedRecordCount;
+                return faults > 0
+                    ? string.Create(CultureInfo.InvariantCulture, $"Failed · Could not read {faults} messages · {clock}")
+                    : $"Failed · {clock}";
+            }
+
+            if (health == ServiceHealthState.Partial)
+            {
+                return !state.Report.WhatsAppProcessRunning
+                    ? $"Partial · {DesktopClosed} · {clock}"
+                    : $"Partial · {ConnectionStale} · {clock}";
+            }
+
+            return $"Current · {clock}";
+        }
+
+        public static string HealthTone(WhatsAppBridgeState? state, DateTimeOffset nowUtc) =>
+            WhatsAppBridgeHealthPolicy.State(state, nowUtc) switch
+            {
+                ServiceHealthState.Current => "status--green",
+                ServiceHealthState.Partial => "status--amber",
+                ServiceHealthState.Failed => "status--red",
+                _ => "status--neutral"
+            };
+
+        public static string FormatFileSizeMb(long? bytes)
+        {
+            if (bytes is null or <= 0)
+            {
+                return string.Empty;
+            }
+
+            var mb = bytes.Value / (1024d * 1024d);
+            return string.Create(CultureInfo.InvariantCulture, $"{mb:0.0} MB");
+        }
+
+        public static string CaseLinkErrorText(WhatsAppCaseLinkError error) => error switch
+        {
+            WhatsAppCaseLinkError.CaseNotFound => "The Case could not be found.",
+            WhatsAppCaseLinkError.CaseNotLinkable => "An archived Case cannot have WhatsApp messages linked to it.",
+            WhatsAppCaseLinkError.MessageNotFound => "One or more selected messages could not be found.",
+            WhatsAppCaseLinkError.LinkNotFound => "The message is not linked to this Case.",
+            _ => ActionNotApplied
+        };
+
+        public static bool IsImageMime(string? mimeType, string? messageType) =>
+            (!string.IsNullOrWhiteSpace(mimeType) && mimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            || string.Equals(messageType, "image", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "sticker", StringComparison.OrdinalIgnoreCase);
+
+        public static bool IsPdfMime(string? mimeType, string? fileName) =>
+            string.Equals(mimeType, "application/pdf", StringComparison.OrdinalIgnoreCase)
+            || (!string.IsNullOrWhiteSpace(fileName) && fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
+
+        public static bool IsVideoType(string? mimeType, string? messageType) =>
+            (!string.IsNullOrWhiteSpace(mimeType) && mimeType.StartsWith("video/", StringComparison.OrdinalIgnoreCase))
+            || string.Equals(messageType, "video", StringComparison.OrdinalIgnoreCase);
+    }
+}

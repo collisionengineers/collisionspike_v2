@@ -191,6 +191,16 @@ a history entry and is safe to send twice with the same operation key.
 
 ## Where it appears
 
+- **Navigation rail & `/WhatsApp`:** When `WhatsApp:BridgeToken` is configured,
+  **WhatsApp** appears in the left rail after **Inbox** (no count badge) and
+  opens `/WhatsApp` — a two-pane operational workbench listing chats (by scope,
+  contact filter, audit category and search) beside the chronological thread,
+  members and receipts dialogs, kept media in the shared Evidence viewer
+  (`/WhatsApp/Media/{messageId}`), and manual Case linking and unlinking.
+- **Case `Files → WhatsApp · N`:** On a standard Case, a fourth tab in **Files**
+  shows the linked message count on Case GET (one `COUNT` read when configured)
+  and lazily loads linked messages and the **All from contact** feed with
+  linking and unlinking. **Correspondence** is untouched.
 - **Administration › Configuration** has a WhatsApp panel with the number of
   days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.

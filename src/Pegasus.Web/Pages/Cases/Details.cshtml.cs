@@ -95,7 +95,11 @@ public sealed partial class DetailsModel(
     IValidateCaseRenderLease? validateCaseRenderLease = null,
     IStaffMailSend? staffMailSend = null,
     Pegasus.Core.PhotoCapture.IPhotoCaptureQueries? photoCaptureQueries = null,
-    IConfiguration? configuration = null) : CaseMutationPageModel(logger)
+    IConfiguration? configuration = null,
+    Pegasus.Web.WhatsApp.WhatsAppBridgeSettings? whatsAppBridge = null,
+    Pegasus.Core.WhatsApp.ReadCaseWhatsApp? readCaseWhatsApp = null,
+    Pegasus.Core.WhatsApp.LinkWhatsAppMessagesToCase? linkWhatsAppMessagesToCase = null,
+    Pegasus.Core.WhatsApp.UnlinkWhatsAppMessageFromCase? unlinkWhatsAppMessageFromCase = null) : CaseMutationPageModel(logger)
 {
     /// <summary>Inputs the Repair Spec grid binds to the Case form for each line (<c>_CaseEstimate.cshtml</c>).</summary>
     internal const int EstimateLineInputs = 9;
@@ -1071,6 +1075,10 @@ public sealed partial class DetailsModel(
                     {
                         return FragmentNotFound();
                     }
+                    if (WhatsAppConfigured)
+                    {
+                        WhatsAppLinkedCount = await readCaseWhatsApp!.CountAsync(actor, id, cancellationToken);
+                    }
                     ApplyAssessmentAccess(actor, FilesSection.Frame.Workflow);
                     break;
             }
@@ -1144,6 +1152,11 @@ public sealed partial class DetailsModel(
         var files = rendered.Contains("files")
             ? reads.Start(token => getCaseFilesSection.ExecuteAsync(query, token))
             : null;
+        // One COUNT read on Case GET only when WhatsApp is configured; everything
+        // else on the Files -> WhatsApp tab loads lazily when the tab opens.
+        var whatsAppCount = rendered.Contains("files") && WhatsAppConfigured
+            ? reads.Start(token => readCaseWhatsApp!.CountAsync(actor, id, token))
+            : null;
         var notes = rendered.Contains("notes")
             ? reads.Start(token => getCaseNotesSection.ExecuteAsync(query, token))
             : null;
@@ -1183,6 +1196,10 @@ public sealed partial class DetailsModel(
         {
             FilesSection = await files
                 ?? throw new InvalidOperationException("The Case files section is unavailable.");
+        }
+        if (whatsAppCount is not null)
+        {
+            WhatsAppLinkedCount = await whatsAppCount;
         }
         if (notes is not null)
         {

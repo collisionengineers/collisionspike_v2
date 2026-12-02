@@ -1,0 +1,430 @@
+/* WhatsApp workspace (/WhatsApp) and Case Files -> WhatsApp tab (v56 Stage 2).
+   Uses live site.css tokens exclusively; no literal colours or radii. */
+
+.wa-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wa-retention-line {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.wa-workbench {
+  display: grid;
+  grid-template-columns: 350px minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  min-height: 620px;
+  overflow: hidden;
+}
+
+.wa-chat-pane {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  min-width: 0;
+  background: var(--surface);
+}
+.wa-chat-toolbar {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wa-filter-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.wa-filter-row select,
+.wa-chat-toolbar input[type="search"] {
+  width: 100%;
+  min-width: 0;
+}
+.wa-chat-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  max-height: 640px;
+}
+.wa-chat-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ink);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  background: var(--surface);
+}
+.wa-chat-row:hover {
+  background: var(--surface-2);
+}
+.wa-chat-row.is-selected {
+  background: var(--navy-bg);
+  border-left-color: var(--red);
+}
+.wa-chat-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wa-chat-name {
+  font-weight: 600;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-chat-time {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.wa-chat-preview {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-chat-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.wa-chat-pager {
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wa-thread-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--surface);
+}
+.wa-thread-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wa-thread-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wa-thread-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.wa-contact-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wa-contact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12.5px;
+}
+.wa-contact-chip--suggested {
+  border-color: var(--amber);
+  background: var(--amber-bg);
+}
+.wa-contact-evidence {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.wa-bulk-bar {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--navy-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wa-bulk-bar[hidden] {
+  display: none;
+}
+
+.wa-thread-stream {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  max-height: 580px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wa-date-divider,
+.wa-retention-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 4px 0;
+}
+.wa-date-divider::before,
+.wa-date-divider::after,
+.wa-retention-divider::before,
+.wa-retention-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--line);
+}
+.wa-retention-divider {
+  color: var(--amber);
+}
+.wa-retention-divider::before,
+.wa-retention-divider::after {
+  background: var(--amber);
+}
+
+.wa-msg {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.wa-msg--no-tick {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wa-msg-tick {
+  margin-top: 10px;
+}
+.wa-msg-card {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.wa-msg--outbound .wa-msg-card {
+  border-left-color: var(--navy);
+  background: var(--surface-2);
+}
+.wa-msg--revoked .wa-msg-card {
+  border-style: dashed;
+  color: var(--muted);
+}
+.wa-msg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+.wa-msg-sender {
+  font-weight: 600;
+  color: var(--ink);
+}
+.wa-msg-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.wa-msg-body {
+  font-size: 13.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.wa-quote {
+  border-left: 2px solid var(--line-strong);
+  background: var(--surface-2);
+  padding: 5px 9px;
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.wa-quote--missing {
+  font-style: italic;
+}
+
+.wa-media-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  max-width: 440px;
+}
+.wa-media-card--uncached {
+  border-style: dashed;
+  background: var(--surface);
+}
+.wa-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  object-fit: cover;
+  flex: 0 0 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-3);
+  color: var(--muted);
+  overflow: hidden;
+}
+.wa-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.wa-media-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.wa-media-name {
+  font-weight: 500;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wa-media-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wa-msg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wa-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.wa-case-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius);
+  background: var(--green-bg);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 500;
+}
+.wa-case-chip a {
+  color: inherit;
+  text-decoration: none;
+}
+.wa-case-chip a:hover {
+  text-decoration: underline;
+}
+.wa-chip-unlink {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0 2px;
+  cursor: pointer;
+  line-height: 1;
+}
+.wa-reactions {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.wa-reaction-pill {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--surface-2);
+}
+
+/* Case Files -> WhatsApp tab */
+.wa-case-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wa-case-feed-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wa-case-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .wa-workbench {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .wa-workbench {
+    grid-template-columns: 1fr;
+  }
+  .wa-chat-pane {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .wa-filter-row {
+    grid-template-columns: 1fr;
+  }
+}

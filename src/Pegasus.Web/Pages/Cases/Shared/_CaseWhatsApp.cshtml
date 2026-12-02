@@ -1,0 +1,231 @@
+@model Pegasus.Web.Pages.Cases.CaseWhatsAppTabView
+@using Pegasus.Core.WhatsApp
+@using Pegasus.Web.Presentation
+@using Wa = Pegasus.Web.Presentation.OperatorLabels.WhatsApp
+@{
+    var isContact = Model.Mode == "contact";
+    var hasVrm = !string.IsNullOrWhiteSpace(Model.Registration);
+}
+
+<div class="stack" data-case-whatsapp-content data-mode="@Model.Mode">
+    <div class="wa-case-toolbar">
+        <div class="button-row">
+            <a class="btn btn--small @(!isContact ? "btn--dark" : null)"
+               href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "linked" })"
+               data-case-wa-load>@Wa.LinkedToCase</a>
+            <a class="btn btn--small @(isContact ? "btn--dark" : null)"
+               href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "contact" })"
+               data-case-wa-load>@Wa.AllFromContact</a>
+        </div>
+        <a class="btn btn--small" asp-page="/WhatsApp/Index">
+            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
+            <span>@Wa.Title</span>
+        </a>
+    </div>
+
+    @if (!isContact)
+    {
+        if (Model.LinkedMessages.Count == 0)
+        {
+            <p class="empty-line">@Wa.NoLinkedMessages</p>
+        }
+        else
+        {
+            <div class="wa-case-feed-list" data-case-wa-linked-list>
+                @foreach (var msg in Model.LinkedMessages)
+                {
+                    var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
+                    var sender = msg.FromMe
+                        ? (string.IsNullOrWhiteSpace(msg.SenderName) ? "Collision Engineers" : msg.SenderName)
+                        : (!string.IsNullOrWhiteSpace(msg.SenderName) ? msg.SenderName : (msg.SenderPhone ?? msg.ChatName));
+                    var text = !string.IsNullOrWhiteSpace(msg.Body) ? msg.Body : msg.Caption;
+                    <article class="wa-msg wa-msg--no-tick @(isOutbound ? "wa-msg--outbound" : null)" data-case-wa-msg="@msg.MessageId">
+                        <div class="wa-msg-card">
+                            <div class="wa-msg-head">
+                                <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
+                                <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(text))
+                            {
+                                <div class="wa-msg-body">@text</div>
+                            }
+                            @if (msg.HasFile)
+                            {
+                                var fileName = string.IsNullOrWhiteSpace(msg.FileName) ? "Attachment" : msg.FileName;
+                                var sizeText = Wa.FormatFileSizeMb(msg.FileSize);
+                                var isImg = Wa.IsImageMime(msg.MimeType, msg.MessageType);
+                                var isPdf = Wa.IsPdfMime(msg.MimeType, msg.FileName);
+                                var isVideo = Wa.IsVideoType(msg.MimeType, msg.MessageType);
+                                if (msg.FileKept)
+                                {
+                                    var viewHref = Url.Page("/WhatsApp/Media", new { messageId = msg.MessageId })!;
+                                    var dlHref = Url.Page("/WhatsApp/Media", new { messageId = msg.MessageId, download = true })!;
+                                    var mediaType = string.IsNullOrWhiteSpace(msg.MimeType) ? "application/octet-stream" : msg.MimeType;
+                                    <div class="wa-media-card" data-media-state="ready">
+                                        <a class="wa-thumb"
+                                           href="@viewHref"
+                                           data-evidence-item
+                                           data-download-href="@dlHref"
+                                           data-media-type="@mediaType"
+                                           data-file-name="@fileName"
+                                           aria-label="Open @fileName">
+                                            @if (isImg)
+                                            {
+                                                <img src="@viewHref" alt="@fileName" loading="lazy" />
+                                            }
+                                            else
+                                            {
+                                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isPdf ? "icon-file-text" : "icon-file")" /></svg>
+                                            }
+                                        </a>
+                                        <div class="wa-media-info">
+                                            <a class="wa-media-name"
+                                               href="@viewHref"
+                                               data-evidence-item
+                                               data-download-href="@dlHref"
+                                               data-media-type="@mediaType"
+                                               data-file-name="@fileName">@fileName</a>
+                                            <span class="wa-media-sub">@Wa.ReadyToFile@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    var uncachedLabel = isVideo
+                                        ? Wa.NotCollectedVideo
+                                        : msg.MediaFetchRequested
+                                            ? Wa.WaitingForUpload
+                                            : !msg.CachedOnOfficePc
+                                                ? Wa.NotOnOfficePc
+                                                : Wa.NotCollectedNoContact;
+                                    <div class="wa-media-card wa-media-card--uncached" data-media-state="uncached">
+                                        <div class="wa-thumb">
+                                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isImg ? "icon-image" : "icon-file-text")" /></svg>
+                                        </div>
+                                        <div class="wa-media-info">
+                                            <span class="wa-media-name">@fileName</span>
+                                            <span class="wa-media-sub">@uncachedLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                            <div class="wa-msg-foot">
+                                <div class="wa-chips">
+                                    @foreach (var chip in msg.Cases.Where(c => c.CaseId == Model.CaseId))
+                                    {
+                                        if (chip.PromotedCaseDocumentId is not null)
+                                        {
+                                            <span class="status status--green status--plain">@Wa.FiledInCase</span>
+                                        }
+                                        if (chip.CaseManualChaseId is not null)
+                                        {
+                                            <span class="status status--navy status--plain">@Wa.ChaseRecorded</span>
+                                        }
+                                        if (chip.CaseQueryId is not null)
+                                        {
+                                            <span class="status status--purple status--plain">@Wa.QueryOpen</span>
+                                        }
+                                    }
+                                </div>
+                                @if (!Model.IsArchived)
+                                {
+                                    <form method="post" asp-page="/Cases/Details" asp-page-handler="UnlinkWhatsApp" asp-route-id="@Model.CaseId" class="inline-form">
+                                        <input type="hidden" name="messageId" value="@msg.MessageId" />
+                                        <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                        <button type="submit" class="btn btn--small" data-case-wa-unlink="@msg.MessageId">@Wa.Unlink</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        if (Model.ContactOptions.Count == 0)
+        {
+            <p class="empty-line">@Wa.NoContactChats</p>
+        }
+        else
+        {
+            <form method="get"
+                  action="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId })"
+                  class="wa-case-feed-controls"
+                  data-case-wa-contact-form>
+                <input type="hidden" name="mode" value="contact" />
+                <label class="sr-only" for="case-wa-contact-select">@Wa.Contact</label>
+                <select id="case-wa-contact-select" name="organizationId" data-case-wa-feed-select>
+                    @foreach (var opt in Model.ContactOptions)
+                    {
+                        <option value="@opt.OrganizationId" selected="@(Model.SelectedOrganizationId == opt.OrganizationId)">@opt.Label</option>
+                    }
+                </select>
+                <label class="sr-only" for="case-wa-filter-select">Filter messages</label>
+                <select id="case-wa-filter-select" name="filter" data-case-wa-filter-select>
+                    <option value="all" selected="@(Model.ContactFilter == "all")">@Wa.AllMessages</option>
+                    @if (hasVrm)
+                    {
+                        <option value="vrm" selected="@(Model.ContactFilter == "vrm")">@Wa.MentionsVrm(Model.Registration!)</option>
+                    }
+                    <option value="not-on-case" selected="@(Model.ContactFilter == "not-on-case")">@Wa.NotOnThisCase</option>
+                    @if (hasVrm)
+                    {
+                        <option value="vrm-not-on-case" selected="@(Model.ContactFilter == "vrm-not-on-case")">@Wa.MentionsVrmNotOnCase(Model.Registration!)</option>
+                    }
+                </select>
+                <label class="sr-only" for="case-wa-search-input">@Wa.SearchContactMessages</label>
+                <input id="case-wa-search-input" type="search" name="search" value="@Model.SearchText" placeholder="@Wa.SearchContactMessages" autocomplete="off" />
+                <button type="submit" class="btn btn--small">Filter</button>
+            </form>
+
+            if (Model.ContactMessages.Count == 0)
+            {
+                <p class="empty-line">@Wa.NoMatchingMessages</p>
+            }
+            else
+            {
+                <div class="wa-case-feed-list" data-case-wa-contact-list>
+                    @foreach (var msg in Model.ContactMessages)
+                    {
+                        var onThisCase = msg.Cases.Any(c => c.CaseId == Model.CaseId);
+                        var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
+                        var sender = msg.FromMe
+                            ? (string.IsNullOrWhiteSpace(msg.SenderName) ? "Collision Engineers" : msg.SenderName)
+                            : (!string.IsNullOrWhiteSpace(msg.SenderName) ? msg.SenderName : (msg.SenderPhone ?? msg.ChatName));
+                        var text = !string.IsNullOrWhiteSpace(msg.Body) ? msg.Body : msg.Caption;
+                        <article class="wa-msg wa-msg--no-tick @(isOutbound ? "wa-msg--outbound" : null)" data-case-wa-contact-msg="@msg.MessageId">
+                            <div class="wa-msg-card">
+                                <div class="wa-msg-head">
+                                    <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
+                                    <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(text))
+                                {
+                                    <div class="wa-msg-body">@text</div>
+                                }
+                                <div class="wa-msg-foot">
+                                    <div class="wa-chips">
+                                        @if (onThisCase)
+                                        {
+                                            <span class="status status--green status--plain">@Wa.OnCase(Model.CaseReference)</span>
+                                        }
+                                    </div>
+                                    @if (!onThisCase && !Model.IsArchived && !msg.Revoked)
+                                    {
+                                        <form method="post" asp-page="/Cases/Details" asp-page-handler="LinkWhatsApp" asp-route-id="@Model.CaseId" class="inline-form">
+                                            <input type="hidden" name="messageIds" value="@msg.MessageId" />
+                                            <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                            <button type="submit" class="btn btn--small btn--primary" data-case-wa-link="@msg.MessageId">@Wa.LinkToCase</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        }
+    }
+</div>
