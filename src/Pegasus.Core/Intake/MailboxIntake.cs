@@ -540,6 +540,18 @@ public sealed class PollApprovedInbox(
                             cancellationToken);
                     }
                 }
+                catch (IntakeSourceIdentityConflictException exception)
+                {
+                    // As the sweep does, and for the same reason as a malformed message
+                    // below: a retry meets the same conflict and ends in the poison queue.
+                    await QuarantineSourceIdentityConflictAsync(
+                        lease,
+                        message,
+                        exception,
+                        message.ImmutableMessageId,
+                        lease.Cursor ?? message.NextCursor,
+                        cancellationToken);
+                }
                 catch (MalformedApprovedInboxMessageException exception)
                 {
                     // The scheduled sweep quarantines the same rejection (oversize or
@@ -809,6 +821,8 @@ public sealed class PollApprovedInbox(
                     lease,
                     message,
                     exception,
+                    message.NextCursor,
+                    message.NextCursor,
                     cancellationToken);
                 handledMessages++;
                 continue;
@@ -935,10 +949,20 @@ public sealed class PollApprovedInbox(
             cancellationToken);
     }
 
+    /// <param name="occurrenceKeySeed">
+    /// As for <see cref="QuarantineMalformedMessageAsync"/>: the sweep's page
+    /// cursor, or the message's own identity for a notification wake.
+    /// </param>
+    /// <param name="nextCursor">
+    /// The cursor the poison row records: the sweep's page position, or the
+    /// lease's own unchanged cursor for a wake, which never moves it.
+    /// </param>
     private async Task QuarantineSourceIdentityConflictAsync(
         ApprovedInboxPollLease lease,
         ApprovedInboxMessage message,
         IntakeSourceIdentityConflictException conflict,
+        string occurrenceKeySeed,
+        string nextCursor,
         CancellationToken cancellationToken)
     {
         var sourceHash = Convert.ToHexString(SHA256.HashData(message.MimeContent.Span));
@@ -972,7 +996,7 @@ public sealed class PollApprovedInbox(
             lease.ApprovedMailboxId,
             lease.LeaseToken,
             new(
-                CreateOccurrenceKey(message.NextCursor),
+                CreateOccurrenceKey(occurrenceKeySeed),
                 message.ImmutableMessageId,
                 message.FileName,
                 message.MimeContent.Length,
@@ -982,7 +1006,7 @@ public sealed class PollApprovedInbox(
                 storageKey,
                 message.ReceivedAtUtc,
                 "source_identity_conflict"),
-            message.NextCursor,
+            nextCursor,
             timeProvider.GetUtcNow(),
             cancellationToken);
     }

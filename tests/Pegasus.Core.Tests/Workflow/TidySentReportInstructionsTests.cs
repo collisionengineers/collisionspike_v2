@@ -63,6 +63,90 @@ public sealed class TidySentReportInstructionsTests
         Assert.Equal(1, result.MessageMissingCount);
     }
 
+    /// <summary>
+    /// The other tidy moved the instruction a moment ago, and the id it was stored
+    /// under no longer resolves: it is found by its Message-ID in Deleted Items and
+    /// recorded as already moved, not as missing.
+    /// </summary>
+    [Fact]
+    public async Task AnInstructionWhoseStoredIdNoLongerResolvesIsFoundByMessageIdInDeletedItems()
+    {
+        var store = new FakeStore(Candidate("msg-1", internetMessageId: "<a@sender.example>", sentFolderIdentity: "sent-id"));
+        var mover = new FakeMover
+        {
+            Parent = null,
+            DeletedItems = "deleted-id",
+            Found = new Dictionary<string, MailboxMessageLocation[]>
+            {
+                ["<a@sender.example>"] = [new("moved-id", "deleted-id")]
+            }
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Equal((Mailbox, "<a@sender.example>"), Assert.Single(mover.Finds));
+        Assert.Empty(mover.Moves);
+        Assert.Equal(SentReportInstructionTidyOutcome.AlreadyMoved, Assert.Single(store.Recorded).Outcome);
+        Assert.Equal(new SentReportInstructionTidyResult(1, 0, 1, 0, 0), result);
+    }
+
+    [Fact]
+    public async Task AnInstructionWhoseStoredIdNoLongerResolvesIsMovedFromWhereverItIsFiled()
+    {
+        var store = new FakeStore(Candidate("msg-1", internetMessageId: "<a@sender.example>", sentFolderIdentity: "sent-id"));
+        var mover = new FakeMover
+        {
+            Parent = null,
+            DeletedItems = "deleted-id",
+            Found = new Dictionary<string, MailboxMessageLocation[]>
+            {
+                ["<a@sender.example>"] = [new("filed", "filed-id"), new("sent-copy", "sent-id")]
+            }
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        // The Sent copy carries the same Message-ID and is never touched.
+        Assert.Equal(
+            new RetainedMessageMove(Mailbox, "filed-id", "filed", "deleted-id"),
+            Assert.Single(mover.Moves));
+        Assert.Equal(SentReportInstructionTidyOutcome.Moved, Assert.Single(store.Recorded).Outcome);
+        Assert.Equal(new SentReportInstructionTidyResult(1, 1, 0, 0, 0), result);
+    }
+
+    [Fact]
+    public async Task AnInstructionFoundNowhereByMessageIdEitherIsMissing()
+    {
+        var store = new FakeStore(Candidate("msg-1", internetMessageId: "<a@sender.example>", sentFolderIdentity: "sent-id"));
+        var mover = new FakeMover
+        {
+            Parent = null,
+            DeletedItems = "deleted-id",
+            Found = new Dictionary<string, MailboxMessageLocation[]>
+            {
+                ["<a@sender.example>"] = [new("sent-copy", "sent-id")]
+            }
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Empty(mover.Moves);
+        Assert.Equal(SentReportInstructionTidyOutcome.MessageMissing, Assert.Single(store.Recorded).Outcome);
+        Assert.Equal(new SentReportInstructionTidyResult(1, 0, 0, 1, 0), result);
+    }
+
+    [Fact]
+    public async Task AnInstructionRetainedWithoutAMessageIdIsMissingWithoutALookup()
+    {
+        var store = new FakeStore(Candidate("msg-1"));
+        var mover = new FakeMover { Parent = null, DeletedItems = "deleted-id" };
+
+        await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Empty(mover.Finds);
+        Assert.Equal(SentReportInstructionTidyOutcome.MessageMissing, Assert.Single(store.Recorded).Outcome);
+    }
+
     [Fact]
     public async Task APermissionRefusalIsRecordedWithItsOwnFailureCode()
     {
@@ -102,6 +186,60 @@ public sealed class TidySentReportInstructionsTests
         Assert.Equal("move_failed", failure.FailureCode);
         Assert.Single(store.Recorded, recording => recording.Outcome == SentReportInstructionTidyOutcome.Moved);
         Assert.Equal(new SentReportInstructionTidyResult(2, 1, 0, 0, 1), result);
+    }
+
+    /// <summary>
+    /// Exchange failing for one mailbox is not a failed move: the candidate records no
+    /// attempt, the mailbox's later candidates are not tried this run, and the
+    /// other mailboxes' candidates are tidied and recorded.
+    /// </summary>
+    [Fact]
+    public async Task AServerErrorFromOneMailboxRecordsNoAttemptAndTheOtherMailboxesCarryOn()
+    {
+        var instruction = Guid.NewGuid();
+        var failing = Candidate("msg-1", retainedMessageId: instruction);
+        var later = Candidate("msg-1", retainedMessageId: instruction);
+        var healthy = Candidate("msg-2", mailbox: OtherMailbox);
+        var store = new FakeStore(failing, later, healthy);
+        var mover = new FakeMover
+        {
+            Parent = "inbox-id",
+            DeletedItems = "deleted-id",
+            MoveFailure = new ApprovedMailboxServerFaultException(
+                new HttpRequestException("Microsoft Graph returned a server error.", null, System.Net.HttpStatusCode.BadGateway)),
+            FailMovesOf = "msg-1"
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        var recorded = Assert.Single(store.Recorded);
+        Assert.Equal(healthy.OperationId, recorded.OperationId);
+        Assert.Equal(SentReportInstructionTidyOutcome.Moved, recorded.Outcome);
+        Assert.Null(recorded.FailureCode);
+        Assert.Equal("msg-2", Assert.Single(mover.Moves).ImmutableMessageId);
+        // msg-1 once (the second send of it is not tried), then msg-2.
+        Assert.Equal(2, mover.ParentCalls);
+        Assert.Equal(new SentReportInstructionTidyResult(1, 1, 0, 0, 0), result);
+    }
+
+    [Fact]
+    public async Task AClientErrorFromGraphStillCountsAsAFailedMove()
+    {
+        var store = new FakeStore(Candidate("msg-1"));
+        var mover = new FakeMover
+        {
+            Parent = "inbox-id",
+            DeletedItems = "deleted-id",
+            MoveFailure = new HttpRequestException(
+                "Microsoft Graph returned a client error.", null, System.Net.HttpStatusCode.BadRequest)
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        var recorded = Assert.Single(store.Recorded);
+        Assert.Equal(SentReportInstructionTidyOutcome.Failed, recorded.Outcome);
+        Assert.Equal("move_failed", recorded.FailureCode);
+        Assert.Equal(new SentReportInstructionTidyResult(1, 0, 0, 0, 1), result);
     }
 
     [Fact]
@@ -345,8 +483,12 @@ public sealed class TidySentReportInstructionsTests
     private static SentReportInstructionCandidate Candidate(
         string immutableMessageId,
         string mailbox = Mailbox,
-        Guid? retainedMessageId = null) =>
-        new(Guid.NewGuid(), 4, Guid.NewGuid(), retainedMessageId ?? Guid.NewGuid(), mailbox, immutableMessageId, 0);
+        Guid? retainedMessageId = null,
+        string? internetMessageId = null,
+        string? sentFolderIdentity = null) =>
+        new(
+            Guid.NewGuid(), 4, Guid.NewGuid(), retainedMessageId ?? Guid.NewGuid(), mailbox, immutableMessageId, 0,
+            internetMessageId, sentFolderIdentity);
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
@@ -492,9 +634,22 @@ public sealed class TidySentReportInstructionsTests
             return DeletedItems;
         }
 
-        // The answered-instruction tidy moves only the instruction Pegasus retained.
+        // The messages a mailbox holds under a Message-ID, each in the folder it sits in until it is moved.
+        public Dictionary<string, MailboxMessageLocation[]> Found { get; init; } = new();
+        public ConcurrentQueue<(string Mailbox, string InternetMessageId)> Finds { get; } = new();
+
         public Task<IReadOnlyList<MailboxMessageLocation>> FindMessagesAsync(
-            string mailboxIdentity, string internetMessageId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            string mailboxIdentity, string internetMessageId, CancellationToken cancellationToken)
+        {
+            Finds.Enqueue((mailboxIdentity, internetMessageId));
+            var located = Found.TryGetValue(internetMessageId, out var found)
+                ? found
+                    .Select(message => movedTo.TryGetValue(message.ImmutableMessageId, out var folder)
+                        ? message with { ParentFolderId = folder }
+                        : message)
+                    .ToArray()
+                : Array.Empty<MailboxMessageLocation>();
+            return Task.FromResult<IReadOnlyList<MailboxMessageLocation>>(located);
+        }
     }
 }
