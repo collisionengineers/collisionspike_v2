@@ -157,7 +157,7 @@ public sealed class IndexModel(
                 }
             }
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -245,7 +245,7 @@ public sealed class IndexModel(
         {
             ErrorMessage = OperatorLabels.ActionNotApplied;
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -289,7 +289,7 @@ public sealed class IndexModel(
         {
             ErrorMessage = OperatorLabels.ActionNotApplied;
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -297,7 +297,10 @@ public sealed class IndexModel(
         return RedirectToCurrent();
     }
 
-    public async Task<IActionResult> OnGetContactOptionsAsync(string? q, CancellationToken cancellationToken)
+    public async Task<IActionResult> OnGetContactOptionsAsync(
+        Guid? chatId,
+        string? q,
+        CancellationToken cancellationToken)
     {
         if (!whatsAppBridge.IsConfigured)
         {
@@ -316,6 +319,10 @@ public sealed class IndexModel(
             return new JsonResult(Array.Empty<object>());
         }
 
+        var versions = chatId is { } cid && cid != Guid.Empty
+            ? await decideContactLink.ReadLinkVersionsAsync(actor, cid, cancellationToken)
+            : new Dictionary<Guid, long>();
+
         var principals = await contactDirectory.ListByRoleAsync(actor, ContactRole.Principal, cancellationToken);
         var claimSources = await contactDirectory.ListByRoleAsync(actor, ContactRole.ClaimSource, cancellationToken);
         var repairers = await contactDirectory.ListByRoleAsync(actor, ContactRole.Repairer, cancellationToken);
@@ -323,14 +330,16 @@ public sealed class IndexModel(
         var matches = principals
             .Concat(claimSources)
             .Concat(repairers)
-            .Where(item => item.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase))
+            .Where(item => item.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
+                || OperatorLabels.WhatsApp.ContactRoleLabel(item.Role.ToString()).Contains(trimmed, StringComparison.OrdinalIgnoreCase))
             .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
             .Take(15)
             .Select(item => new
             {
                 id = item.OrganizationId,
                 name = item.Name,
-                role = OperatorLabels.WhatsApp.ContactRoleLabel(item.Role.ToString())
+                role = OperatorLabels.WhatsApp.ContactRoleLabel(item.Role.ToString()),
+                version = versions.TryGetValue(item.OrganizationId, out var ver) ? (long?)ver : null
             });
 
         return new JsonResult(matches);
@@ -341,6 +350,8 @@ public sealed class IndexModel(
         Guid organizationId,
         long? expectedVersion,
         string? note,
+        string? contactName,
+        string? contactRole,
         string? operationKey,
         CancellationToken cancellationToken) =>
         ExecuteContactLinkDecisionAsync(
@@ -349,8 +360,9 @@ public sealed class IndexModel(
             WhatsAppLinkAction.Confirm,
             expectedVersion,
             note,
+            contactRole,
             operationKey,
-            OperatorLabels.WhatsApp.ContactLinked,
+            OperatorLabels.WhatsApp.ConfirmedContact(contactRole, contactName),
             cancellationToken);
 
     public Task<IActionResult> OnPostDismissContactAsync(
@@ -364,6 +376,7 @@ public sealed class IndexModel(
             organizationId,
             WhatsAppLinkAction.Dismiss,
             expectedVersion,
+            null,
             null,
             operationKey,
             OperatorLabels.WhatsApp.ContactDismissed,
@@ -380,6 +393,7 @@ public sealed class IndexModel(
             organizationId,
             WhatsAppLinkAction.Unlink,
             expectedVersion,
+            null,
             null,
             operationKey,
             OperatorLabels.WhatsApp.ContactUnlinked,
@@ -398,6 +412,7 @@ public sealed class IndexModel(
             WhatsAppLinkAction.SetNote,
             expectedVersion,
             note ?? string.Empty,
+            null,
             operationKey,
             OperatorLabels.WhatsApp.ContactNoteSaved,
             cancellationToken);
@@ -443,7 +458,7 @@ public sealed class IndexModel(
         {
             ErrorMessage = OperatorLabels.ActionNotApplied;
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -482,7 +497,7 @@ public sealed class IndexModel(
         {
             ErrorMessage = OperatorLabels.ActionNotApplied;
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -496,6 +511,7 @@ public sealed class IndexModel(
         WhatsAppLinkAction action,
         long? expectedVersion,
         string? note,
+        string? contactRole,
         string? operationKey,
         string successNotice,
         CancellationToken cancellationToken)
@@ -520,13 +536,13 @@ public sealed class IndexModel(
         }
         catch (WhatsAppLinkException ex)
         {
-            ErrorMessage = OperatorLabels.WhatsApp.ContactLinkErrorText(ex.Error);
+            ErrorMessage = OperatorLabels.WhatsApp.ContactLinkErrorText(ex.Error, contactRole);
         }
         catch (ArgumentException)
         {
             ErrorMessage = OperatorLabels.ActionNotApplied;
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }

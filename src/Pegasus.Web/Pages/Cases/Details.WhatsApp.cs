@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Pegasus.Core.Cases;
+using Pegasus.Core.Identity;
+using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Tasks;
 using Pegasus.Core.WhatsApp;
 using Pegasus.Core.Workflow;
@@ -15,10 +17,13 @@ public sealed record CaseWhatsAppTabView(
     string? Registration,
     DateTimeOffset? ReceivedAtUtc,
     bool IsArchived,
+    bool IsClosed,
     bool IsTriage,
     long CaseVersion,
     string? EditLeaseToken,
     bool CanEditCase,
+    bool CanRecordChase,
+    bool CanOpenQuery,
     string Mode,
     int LinkedCount,
     IReadOnlyList<WhatsAppMessageRow> LinkedMessages,
@@ -73,9 +78,12 @@ public sealed partial class DetailsModel
         string? registration;
         DateTimeOffset? receivedAtUtc;
         bool isArchived;
+        bool isClosed;
         bool isTriage;
         long caseVersion;
         string? activeLeaseToken = null;
+        bool canRecordChase = false;
+        bool canOpenQuery = false;
 
         if (frame is not null)
         {
@@ -83,10 +91,12 @@ public sealed partial class DetailsModel
             registration = frame.Summary.Registration;
             receivedAtUtc = frame.Summary.ReceivedAtUtc;
             isArchived = frame.Workflow.Archive is not null;
+            isClosed = CaseLifecycleRules.IsTerminal(frame.Workflow.State);
             isTriage = false;
             caseVersion = frame.Workflow.Version;
 
             if (!isArchived
+                && !isClosed
                 && !string.IsNullOrWhiteSpace(renderLeaseToken)
                 && validateCaseRenderLease is not null
                 && await validateCaseRenderLease.ExecuteAsync(
@@ -94,6 +104,11 @@ public sealed partial class DetailsModel
             {
                 activeLeaseToken = renderLeaseToken;
             }
+
+            canRecordChase = activeLeaseToken is not null
+                && frame.Workflow.State == CaseLifecycleState.NotReady
+                && frame.Workflow.DueWork is { State: CaseDueWorkState.Scheduled };
+            canOpenQuery = CaseQueryRules.CanOpen(frame.Workflow);
         }
         else
         {
@@ -110,6 +125,7 @@ public sealed partial class DetailsModel
             registration = triage.Record.NormalizedVehicleRegistration;
             receivedAtUtc = null;
             isArchived = false;
+            isClosed = false;
             isTriage = true;
             caseVersion = 0;
         }
@@ -184,7 +200,7 @@ public sealed partial class DetailsModel
                 contactMessages = [.. slice.Reverse()];
             }
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -195,10 +211,13 @@ public sealed partial class DetailsModel
             registration,
             receivedAtUtc,
             isArchived,
+            isClosed,
             isTriage,
             caseVersion,
             activeLeaseToken,
-            CanEditCase: !isTriage && !isArchived && activeLeaseToken is not null,
+            CanEditCase: !isTriage && !isArchived && !isClosed && activeLeaseToken is not null,
+            CanRecordChase: canRecordChase,
+            CanOpenQuery: canOpenQuery,
             activeMode,
             linkedCount,
             linkedMessages,
@@ -263,7 +282,7 @@ public sealed partial class DetailsModel
         {
             SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.ActionNotApplied);
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -311,7 +330,7 @@ public sealed partial class DetailsModel
         {
             SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.ActionNotApplied);
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -347,7 +366,7 @@ public sealed partial class DetailsModel
         {
             SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.ActionNotApplied);
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }
@@ -355,7 +374,7 @@ public sealed partial class DetailsModel
         return RedirectToCaseWhatsApp(id, isTriage);
     }
 
-    public async Task<IActionResult> OnPostFileWhatsAppMediaAsync(
+    public Task<IActionResult> OnPostFileWhatsAppMediaAsync(
         Guid id,
         Guid messageId,
         WhatsAppFileTarget target,
@@ -366,60 +385,33 @@ public sealed partial class DetailsModel
     {
         if (!WhatsAppConfigured)
         {
-            return NotFound();
-        }
-
-        if (!TryGetActor(out var actor))
-        {
-            return Forbid();
+            return Task.FromResult<IActionResult>(NotFound());
         }
 
         if (string.IsNullOrWhiteSpace(editLeaseToken))
         {
             TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.EditLeaseRequiredNotice;
-            return RedirectToCaseWhatsApp(id, isTriage: false);
+            return Task.FromResult<IActionResult>(RedirectToCaseWhatsApp(id, isTriage: false));
         }
 
-        try
-        {
-            var key = string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim();
-            var result = await fileWhatsAppMediaToCase.ExecuteAsync(
+        var key = string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim();
+        var successNotice = target == WhatsAppFileTarget.Image
+            ? OperatorLabels.WhatsApp.FiledToCaseImages
+            : OperatorLabels.WhatsApp.FiledToCaseDocuments;
+        return ExecuteCaseCommandAsync(
+            id,
+            editLeaseToken,
+            "file_whatsapp_media",
+            actor => fileWhatsAppMediaToCase.ExecuteAsync(
                 new WhatsAppFileToCase(actor, id, messageId, target, key, expectedVersion, editLeaseToken),
-                cancellationToken);
-            StoreLeaseAuthority(id, editLeaseToken);
-            TempData[StatusTempDataKey] = result.AlreadyFiled
-                ? OperatorLabels.WhatsApp.AlreadyFiledToCase
-                : OperatorLabels.WhatsApp.FiledToCase;
-        }
-        catch (WhatsAppCaseLinkException ex)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.CaseLinkErrorText(ex.Error);
-        }
-        catch (CaseEditLeaseConflictException)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.EditLeaseRequiredNotice;
-        }
-        catch (CaseEditLeaseExpiredException)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.EditLeaseRequiredNotice;
-        }
-        catch (CaseVersionConflictException)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.CaseVersionConflictNotice;
-        }
-        catch (Exception ex) when (ex is CaseOperationConflictException or InvalidOperationException or ArgumentException)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.ActionNotApplied;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-
-        return RedirectToCaseWhatsApp(id, isTriage: false);
+                cancellationToken),
+            successNotice,
+            caseId => RedirectToCaseWhatsApp(caseId, isTriage: false),
+            keepEditing: true,
+            refusal: ex => ex is WhatsAppCaseLinkException wa ? OperatorLabels.WhatsApp.CaseLinkErrorText(wa.Error) : null);
     }
 
-    public async Task<IActionResult> OnPostRecordWhatsAppChaseAsync(
+    public Task<IActionResult> OnPostRecordWhatsAppChaseAsync(
         Guid id,
         Guid messageId,
         long expectedVersion,
@@ -432,70 +424,48 @@ public sealed partial class DetailsModel
     {
         if (!WhatsAppConfigured)
         {
-            return NotFound();
-        }
-
-        if (!TryGetActor(out var actor))
-        {
-            return Forbid();
+            return Task.FromResult<IActionResult>(NotFound());
         }
 
         if (string.IsNullOrWhiteSpace(editLeaseToken))
         {
             TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.EditLeaseRequiredNotice;
-            return RedirectToCaseWhatsApp(id, isTriage: false);
+            return Task.FromResult<IActionResult>(RedirectToCaseWhatsApp(id, isTriage: false));
         }
 
         if (string.IsNullOrWhiteSpace(targetParty) || string.IsNullOrWhiteSpace(outcome))
         {
             TempData[ErrorTempDataKey] = OperatorLabels.ActionNotApplied;
-            return RedirectToCaseWhatsApp(id, isTriage: false);
+            return Task.FromResult<IActionResult>(RedirectToCaseWhatsApp(id, isTriage: false));
         }
 
-        try
-        {
-            var key = string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim();
-            var chase = new ManualChaseRecord(
-                id,
-                expectedVersion,
-                editLeaseToken,
-                actor,
-                key,
-                RecordWhatsAppCaseChase.Channel,
-                targetParty.Trim(),
-                clock.GetUtcNow(),
-                outcome.Trim(),
-                string.IsNullOrWhiteSpace(note) ? null : note.Trim());
-            await recordWhatsAppCaseChase.ExecuteAsync(new(messageId, chase), cancellationToken);
-            StoreLeaseAuthority(id, editLeaseToken);
-            TempData[StatusTempDataKey] = OperatorLabels.WhatsApp.ChaseRecordedNotice;
-        }
-        catch (WhatsAppCaseLinkException ex)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.CaseLinkErrorText(ex.Error);
-        }
-        catch (CaseEditLeaseConflictException)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.EditLeaseRequiredNotice;
-        }
-        catch (CaseEditLeaseExpiredException)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.EditLeaseRequiredNotice;
-        }
-        catch (CaseVersionConflictException)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.CaseVersionConflictNotice;
-        }
-        catch (Exception ex) when (ex is CaseOperationConflictException or InvalidOperationException or ArgumentException)
-        {
-            TempData[ErrorTempDataKey] = OperatorLabels.ActionNotApplied;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return Forbid();
-        }
-
-        return RedirectToCaseWhatsApp(id, isTriage: false);
+        var key = string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim();
+        var trimmedTarget = targetParty.Trim();
+        var trimmedOutcome = outcome.Trim();
+        var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        return ExecuteCaseCommandAsync(
+            id,
+            editLeaseToken,
+            "record_whatsapp_chase",
+            actor => recordWhatsAppCaseChase.ExecuteAsync(
+                new(
+                    messageId,
+                    new ManualChaseRecord(
+                        id,
+                        expectedVersion,
+                        editLeaseToken,
+                        actor,
+                        key,
+                        RecordWhatsAppCaseChase.Channel,
+                        trimmedTarget,
+                        clock.GetUtcNow(),
+                        trimmedOutcome,
+                        trimmedNote)),
+                cancellationToken),
+            OperatorLabels.WhatsApp.ChaseRecordedNotice,
+            caseId => RedirectToCaseWhatsApp(caseId, isTriage: false),
+            keepEditing: true,
+            refusal: ex => ex is WhatsAppCaseLinkException wa ? OperatorLabels.WhatsApp.CaseLinkErrorText(wa.Error) : null);
     }
 
     public async Task<IActionResult> OnPostOpenWhatsAppQueryAsync(
@@ -531,7 +501,7 @@ public sealed partial class DetailsModel
         {
             TempData[ErrorTempDataKey] = OperatorLabels.ActionNotApplied;
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }

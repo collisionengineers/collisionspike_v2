@@ -310,6 +310,9 @@ public sealed class WhatsAppContactLinkingTests
         public Task<WhatsAppLinkingInput> ReadLinkingInputAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Input);
 
+        public Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(Guid chatId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, long>>(new Dictionary<Guid, long>());
+
         public Task<int> AddSuggestionsAsync(
             IReadOnlyList<WhatsAppSuggestion> suggestions, DateTimeOffset nowUtc, CancellationToken cancellationToken)
         {

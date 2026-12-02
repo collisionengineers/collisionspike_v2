@@ -225,15 +225,15 @@
                                 <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
                                 <label class="sr-only" for="wa-file-collection-select">@Wa.FileCollection</label>
                                 <select id="wa-file-collection-select" name="collect" aria-label="@Wa.FileCollection">
-                                    <option value="" selected="@(collectVal == "")">@Wa.FileCollection: @Wa.FileCollectionDefault</option>
-                                    <option value="true" selected="@(collectVal == "true")">@Wa.FileCollection: @Wa.FileCollectionAlways</option>
-                                    <option value="false" selected="@(collectVal == "false")">@Wa.FileCollection: @Wa.FileCollectionNever</option>
+                                    <option value="" selected="@(collectVal == "")">@Wa.FileCollection: @Wa.FileCollectionFollow</option>
+                                    <option value="true" selected="@(collectVal == "true")">@Wa.FileCollection: @Wa.FileCollectionOn</option>
+                                    <option value="false" selected="@(collectVal == "false")">@Wa.FileCollection: @Wa.FileCollectionOff</option>
                                 </select>
                                 <button type="submit" class="btn btn--small" data-wa-save-file-collection data-busy-label="@OperatorLabels.Busy.Saving">@Wa.Save</button>
                             </form>
                             <button type="button" class="btn btn--small" data-dialog-open="wa-link-contact-dialog" data-wa-link-contact-open>
                                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-link")" /></svg>
-                                <span>@Wa.LinkContact</span>
+                                <span>@Wa.AddContactLink</span>
                             </button>
                         }
                         @if (chat.IsGroup && header.Members.Count > 0)
@@ -292,6 +292,8 @@
                                     <input type="hidden" name="chatId" value="@chat.ChatId" />
                                     <input type="hidden" name="organizationId" value="@sug.OrganizationId" />
                                     <input type="hidden" name="expectedVersion" value="@sug.Version" />
+                                    <input type="hidden" name="contactName" value="@sug.ContactName" />
+                                    <input type="hidden" name="contactRole" value="@sug.ContactRole" />
                                     <input type="hidden" name="scope" value="@Model.Scope" />
                                     <input type="hidden" name="contact" value="@Model.Contact" />
                                     <input type="hidden" name="category" value="@Model.Category" />
@@ -605,7 +607,7 @@
                 <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
                 <div class="dialog-body stack">
                     <div class="field">
-                        <label for="wa-contact-note-input">@Wa.ContactNote</label>
+                        <label for="wa-contact-note-input">@Wa.ContactNoteLabel</label>
                         <input id="wa-contact-note-input" name="note" maxlength="@WhatsAppLinkRules.MaximumNoteLength" autocomplete="off" data-wa-note-input data-dialog-initial-focus />
                     </div>
                 </div>
@@ -617,17 +619,19 @@
         </section>
     </div>
 
-    <!-- Link contact dialog -->
+    <!-- Link to contact dialog -->
     <div id="wa-link-contact-dialog" class="dialog-backdrop" data-dialog="wa-link-contact-dialog" hidden>
         <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="wa-link-contact-title">
             <div class="dialog-head">
-                <h2 id="wa-link-contact-title" tabindex="-1">@Wa.LinkContact · @activeChat.Name</h2>
+                <h2 id="wa-link-contact-title" tabindex="-1">@Wa.LinkToContactTitle · @activeChat.Name</h2>
                 <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
                 </button>
             </div>
             <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="ConfirmContact">
                 <input type="hidden" name="chatId" value="@activeChat.ChatId" />
+                <input type="hidden" name="expectedVersion" value="" data-wa-link-contact-version />
+                <input type="hidden" name="contactRole" value="" data-wa-link-contact-role />
                 <input type="hidden" name="scope" value="@Model.Scope" />
                 <input type="hidden" name="contact" value="@Model.Contact" />
                 <input type="hidden" name="category" value="@Model.Category" />
@@ -640,20 +644,20 @@
                         <input id="wa-link-contact-search"
                                type="search"
                                autocomplete="off"
-                               placeholder="Search contacts by name"
+                               placeholder="@Wa.ContactSearchPlaceholder"
                                data-wa-contact-search
-                               data-wa-contact-search-url="@Url.Page("/WhatsApp/Index", "ContactOptions")"
+                               data-wa-contact-search-url="@Url.Page("/WhatsApp/Index", "ContactOptions", new { chatId = activeChat.ChatId })"
                                data-dialog-initial-focus />
                         <select name="organizationId" required size="5" class="wa-contact-select-list" data-wa-contact-results aria-label="@Wa.Contact"></select>
                     </div>
                     <div class="field">
-                        <label for="wa-link-contact-note">@Wa.ContactNote</label>
+                        <label for="wa-link-contact-note">@Wa.ContactNoteLabel</label>
                         <input id="wa-link-contact-note" name="note" maxlength="@WhatsAppLinkRules.MaximumNoteLength" autocomplete="off" />
                     </div>
                 </div>
                 <div class="dialog-foot">
                     <button type="button" class="btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Linking">@Wa.LinkContact</button>
+                    <button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Linking">@Wa.SaveLink</button>
                 </div>
             </form>
         </section>

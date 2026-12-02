@@ -283,14 +283,17 @@ from the contact of the chats its messages stand linked from.
   Evidence viewer (`/WhatsApp/Media/{messageId}`, `NoStore`), **Request file**
   on cached uncollected files, manual Case linking and unlinking, and
   Administrator-only chat-contact controls (**Confirm**, **Dismiss**, **Unlink**,
-  **Edit note**, **Link contact**, and per-chat **File collection** override).
+  **Edit note**, **Add contact link** / **Link to contact**, and per-chat **File
+  collection** override: *Follow setting*, *On*, or *Off*).
 - **Case `Files → WhatsApp · N`:** On a Case (including a Triage Case), a tab
   in **Files** shows the linked message count on Case GET (one `COUNT` read when
   configured) and lazily loads linked messages and the **All from contact** feed
-  with linking, unlinking, and **Request file**. On a standard Case, linked
-  messages also offer **File in Images** / **File in Documents** and **Record
-  chase** (under the Case's edit lease) and **Open query**. **Correspondence**
-  is untouched.
+  with linking, unlinking, and **Request file**. On a standard non-archived,
+  open Case, linked messages also offer **File to Case** (under the Case's edit
+  lease; JPEG/PNG filed to Images, other files to Documents), **Record chase**
+  on outbound messages of a *Not ready* Case with scheduled due work (under the
+  edit lease), and **Open query** on inbound messages once the report is sent.
+  **Correspondence** is untouched.
 - **Administration › Configuration** has a WhatsApp panel with the number of
   days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.

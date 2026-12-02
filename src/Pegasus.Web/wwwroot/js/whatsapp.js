@@ -224,11 +224,30 @@
           (items || []).forEach((item) => {
             const opt = document.createElement('option');
             opt.value = item.id;
+            opt.dataset.linkVersion = item.version != null ? String(item.version) : '';
+            opt.dataset.contactRole = item.role || '';
             opt.textContent = item.role ? `${item.name} · ${item.role}` : item.name;
             select.appendChild(opt);
           });
+          syncSelectedContactMeta(select);
         })
         .catch(() => { /* ignore */ });
     }, 180);
+  });
+
+  function syncSelectedContactMeta(select) {
+    const form = select?.closest('form');
+    if (!form) return;
+    const opt = select.options[select.selectedIndex];
+    const verInput = form.querySelector('[data-wa-link-contact-version]');
+    const roleInput = form.querySelector('[data-wa-link-contact-role]');
+    if (verInput) verInput.value = opt?.dataset?.linkVersion || '';
+    if (roleInput) roleInput.value = opt?.dataset?.contactRole || '';
+  }
+
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-wa-contact-results]')) {
+      syncSelectedContactMeta(e.target);
+    }
   });
 })();

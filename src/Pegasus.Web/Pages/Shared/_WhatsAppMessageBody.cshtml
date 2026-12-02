@@ -112,6 +112,7 @@ else
                           asp-page="@req.Page"
                           asp-page-handler="@req.Handler"
                           asp-route-id="@req.RouteId"
+                          id="wa-req-media-@msg.MessageId"
                           class="inline-form">
                         <input type="hidden" name="messageId" value="@msg.MessageId" />
                         @if (req.ChatId is { } rChat) { <input type="hidden" name="chatId" value="@rChat" /> }
