@@ -1,26 +1,10 @@
-/* Progressive enhancement for /WhatsApp and Case Files -> WhatsApp tab (v56 Stage 2). */
+/* Progressive enhancement for /WhatsApp and Case Files -> WhatsApp tab (v56 Stage 2).
+   Dialog focus containment, inert background and Escape precedence are owned by site.js ([data-dialog]). */
 (function () {
   'use strict';
 
-  let lastFocused = null;
-  let backdropTarget = null;
-
-  function openDialog(id) {
-    const dlg = document.getElementById(id);
-    if (!dlg) return;
-    lastFocused = document.activeElement;
-    dlg.hidden = false;
-    const focusEl = dlg.querySelector('h2[tabindex], input:not([type="hidden"]), button');
-    if (focusEl && typeof focusEl.focus === 'function') focusEl.focus();
-  }
-
-  function closeDialogs() {
-    document.querySelectorAll('[data-wa-dialog]').forEach((d) => { d.hidden = true; });
-    if (lastFocused && typeof lastFocused.focus === 'function') {
-      lastFocused.focus();
-      lastFocused = null;
-    }
-  }
+  // Remembers the last loaded Case WhatsApp tab URL per Case across Files redraws (Link/Unlink/catch-up).
+  const lastTabUrlByCase = new Map();
 
   function updateBulkBar() {
     const bar = document.querySelector('[data-wa-bulk-bar]');
@@ -31,23 +15,73 @@
     if (countEl) countEl.textContent = `${checked.length} selected`;
   }
 
+  function scrollThreadToLatest(root) {
+    const stream = (root || document).querySelector('[data-wa-thread-stream]');
+    if (stream) {
+      stream.scrollTop = stream.scrollHeight;
+    }
+  }
+
+  function buildFormUrl(form) {
+    const url = new URL(form.getAttribute('action') || window.location.href, window.location.href);
+    for (const [key, value] of new FormData(form).entries()) {
+      if (typeof value === 'string') {
+        url.searchParams.set(key, value);
+      }
+    }
+    return url.toString();
+  }
+
   function loadCaseWhatsApp(container, url) {
     if (!container || !url) return;
+    const caseKey = container.dataset.caseWhatsappId || '';
+    if (caseKey) lastTabUrlByCase.set(caseKey, url);
     container.dataset.waLoaded = 'loading';
     fetch(url, { headers: { 'X-Requested-With': 'fetch' } })
       .then((res) => {
-        if (!res.ok) throw new Error('Failed to load WhatsApp messages.');
+        if (!res.ok) throw new Error('Load failed');
         return res.text();
       })
       .then((html) => {
         container.innerHTML = html;
         container.dataset.waLoaded = 'true';
+        // Re-run shared mount binders so [data-evidence-item] binds to _EvidenceViewer.
+        (window.pegasusMountBinders || []).forEach((binder) => {
+          try { binder(container); } catch (_) { /* ignore */ }
+        });
       })
       .catch(() => {
         container.dataset.waLoaded = 'error';
         container.innerHTML = '<p class="empty-line">WhatsApp messages could not be loaded.</p>';
       });
   }
+
+  function ensureActiveCaseTabLoaded(root) {
+    const scope = root || document;
+    const host = scope.querySelector ? scope.querySelector('[data-case-whatsapp-host]') : null;
+    if (!host) return;
+    const panel = host.closest('[data-file-tab-panel="whatsapp"]');
+    const isActive = panel && !panel.hidden;
+    if (isActive && host.dataset.waLoaded !== 'true' && host.dataset.waLoaded !== 'loading') {
+      const caseKey = host.dataset.caseWhatsappId || '';
+      const url = (caseKey && lastTabUrlByCase.get(caseKey)) || host.dataset.caseWhatsappUrl;
+      loadCaseWhatsApp(host, url);
+    }
+  }
+
+  function bindWhatsApp(root) {
+    scrollThreadToLatest(root);
+    ensureActiveCaseTabLoaded(root);
+  }
+
+  (window.pegasusMountBinders = window.pegasusMountBinders || []).push(bindWhatsApp);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => bindWhatsApp(document));
+  } else {
+    bindWhatsApp(document);
+  }
+
+  window.addEventListener('hashchange', () => ensureActiveCaseTabLoaded(document));
 
   document.addEventListener('change', (e) => {
     const t = e.target;
@@ -63,8 +97,7 @@
       const form = t.closest('[data-case-wa-contact-form]');
       const host = t.closest('[data-case-whatsapp-host]');
       if (form && host) {
-        const params = new URLSearchParams(new FormData(form));
-        loadCaseWhatsApp(host, `${form.getAttribute('action')}?${params.toString()}`);
+        loadCaseWhatsApp(host, buildFormUrl(form));
       }
     }
   });
@@ -75,8 +108,7 @@
       e.preventDefault();
       const host = form.closest('[data-case-whatsapp-host]');
       if (host) {
-        const params = new URLSearchParams(new FormData(form));
-        loadCaseWhatsApp(host, `${form.getAttribute('action')}?${params.toString()}`);
+        loadCaseWhatsApp(host, buildFormUrl(form));
       }
     }
   });
@@ -84,13 +116,7 @@
   document.addEventListener('click', (e) => {
     const t = e.target;
 
-    const openBtn = t.closest('[data-wa-open-dialog]');
-    if (openBtn) {
-      openDialog(openBtn.dataset.waOpenDialog);
-      return;
-    }
-
-    if (t.closest('[data-wa-open-link-dialog]')) {
+    if (t.closest('[data-wa-prepare-link]')) {
       const checked = Array.from(document.querySelectorAll('[data-wa-msg-tick]:checked'));
       const host = document.querySelector('[data-wa-selected-inputs]');
       if (host) {
@@ -103,7 +129,6 @@
           host.appendChild(inp);
         });
       }
-      openDialog('wa-link-case-dialog');
       return;
     }
 
@@ -131,42 +156,20 @@
           });
         } catch (_) { /* ignore malformed */ }
       }
-      openDialog('wa-receipts-dialog');
       return;
     }
 
-    if (t.closest('[data-wa-dialog-close]')) {
-      closeDialogs();
+    if (t.closest('[data-file-tab="whatsapp"]')) {
+      // site.js un-hides the panel on click; run after it flips hidden.
+      queueMicrotask(() => ensureActiveCaseTabLoaded(document));
       return;
     }
 
-    // Lazy-load Case Files -> WhatsApp tab when clicked
-    const tabBtn = t.closest('[data-file-tab="whatsapp"]');
-    if (tabBtn) {
-      const host = document.querySelector('[data-case-whatsapp-host]');
-      if (host && host.dataset.waLoaded !== 'true' && host.dataset.waLoaded !== 'loading') {
-        loadCaseWhatsApp(host, host.dataset.caseWhatsappUrl);
-      }
-      return;
-    }
-
-    // Switch between Linked to Case and All from contact inside Case tab
     const modeLink = t.closest('[data-case-wa-load]');
     if (modeLink) {
       e.preventDefault();
       const host = modeLink.closest('[data-case-whatsapp-host]');
       if (host) loadCaseWhatsApp(host, modeLink.getAttribute('href'));
     }
-  });
-
-  document.addEventListener('pointerdown', (e) => {
-    backdropTarget = e.target.matches && e.target.matches('[data-wa-dialog]') ? e.target : null;
-  });
-  document.addEventListener('click', (e) => {
-    if (backdropTarget && e.target === backdropTarget) closeDialogs();
-    backdropTarget = null;
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeDialogs();
   });
 })();

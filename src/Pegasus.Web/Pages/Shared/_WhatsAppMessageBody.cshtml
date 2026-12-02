@@ -1,0 +1,112 @@
+@model Pegasus.Web.Presentation.WhatsAppMessageBodyView
+@using Pegasus.Web.Presentation
+@using Wa = Pegasus.Web.Presentation.OperatorLabels.WhatsApp
+@{
+    var msg = Model.Message;
+}
+
+@if (!string.IsNullOrWhiteSpace(msg.QuotedBody))
+{
+    <div class="wa-quote">@msg.QuotedBody</div>
+}
+else if (!string.IsNullOrWhiteSpace(msg.QuotedStanzaId))
+{
+    <div class="wa-quote wa-quote--missing">@Wa.EarlierMessageRemoved</div>
+}
+
+@if (msg.Revoked)
+{
+    <div class="wa-msg-body">@Wa.MessageDeleted</div>
+}
+else
+{
+    var text = !string.IsNullOrWhiteSpace(msg.Body) ? msg.Body : msg.Caption;
+    if (!string.IsNullOrWhiteSpace(text))
+    {
+        <div class="wa-msg-body">@text</div>
+    }
+    else if (string.Equals(msg.MessageType, "call_log", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="wa-msg-body muted">@Wa.VoiceCall</div>
+    }
+    else if (string.Equals(msg.MessageType, "location", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="wa-msg-body muted">@Wa.LocationShared</div>
+    }
+    else if (string.Equals(msg.MessageType, "vcard", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="wa-msg-body muted">@Wa.ContactCard</div>
+    }
+    else if (string.Equals(msg.MessageType, "audio", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(msg.MessageType, "ptt", StringComparison.OrdinalIgnoreCase))
+    {
+        <div class="wa-msg-body muted">@Wa.AudioNotCollected</div>
+    }
+
+    if (msg.HasFile)
+    {
+        var fileName = string.IsNullOrWhiteSpace(msg.FileName) ? "File" : msg.FileName;
+        var sizeText = Wa.FormatFileSizeMb(msg.FileSize);
+        var isImg = Wa.IsImageMime(msg.MimeType, msg.MessageType);
+        var isPdf = Wa.IsPdfMime(msg.MimeType, msg.FileName);
+        var isVideo = Wa.IsVideoType(msg.MimeType, msg.MessageType);
+        var isFiled = Model.CaseId is { } cid
+            ? msg.Cases.Any(c => c.CaseId == cid && c.PromotedCaseDocumentId is not null)
+            : msg.Cases.Any(c => c.PromotedCaseDocumentId is not null);
+        if (msg.FileKept)
+        {
+            var viewHref = Url.Page("/WhatsApp/Media", new { messageId = msg.MessageId })!;
+            var dlHref = Url.Page("/WhatsApp/Media", new { messageId = msg.MessageId, download = true })!;
+            var mediaType = string.IsNullOrWhiteSpace(msg.MimeType) ? "application/octet-stream" : msg.MimeType;
+            var statusLabel = isFiled
+                ? (isImg ? Wa.FiledInImages : Wa.FiledInDocuments)
+                : Wa.ReadyToFile;
+            <div class="wa-media-card" data-media-state="@(isFiled ? "filed" : "ready")">
+                @* data-evidence-item sits on the thumb only so each file appears once in the viewer. *@
+                <a class="wa-thumb"
+                   href="@viewHref"
+                   data-evidence-item
+                   data-download-href="@dlHref"
+                   data-media-type="@mediaType"
+                   data-file-name="@fileName"
+                   aria-label="Open @fileName">
+                    @if (isImg)
+                    {
+                        <img src="@viewHref" alt="@fileName" loading="lazy" />
+                    }
+                    else
+                    {
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isPdf ? "icon-file-text" : "icon-file")" /></svg>
+                    }
+                </a>
+                <div class="wa-media-info">
+                    <span class="wa-media-name">@fileName</span>
+                    <span class="wa-media-sub">@statusLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            var uncachedLabel = isVideo
+                ? Wa.NotCollectedVideo
+                : msg.MediaFetchRequested
+                    ? Wa.WaitingForUpload
+                    : !msg.CachedOnOfficePc
+                        ? Wa.NotOnOfficePc
+                        : !Model.HasConfirmedContact
+                            ? Wa.NotCollectedNoContact
+                            : Model.AutoIngestOverride == false
+                                ? Wa.NotCollectedOff
+                                : Wa.NotCollected;
+            <div class="wa-media-card wa-media-card--uncached" data-media-state="uncached">
+                <div class="wa-thumb">
+                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isImg ? "icon-image" : "icon-file-text")" /></svg>
+                </div>
+                <div class="wa-media-info">
+                    <span class="wa-media-name">@fileName</span>
+                    <span class="wa-media-sub">@uncachedLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                </div>
+            </div>
+        }
+    }
+}

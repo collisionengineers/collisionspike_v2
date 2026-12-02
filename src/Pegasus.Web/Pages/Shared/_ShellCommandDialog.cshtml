@@ -6,8 +6,10 @@
 *@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
+@inject Pegasus.Web.WhatsApp.WhatsAppBridgeSettings WhatsAppBridge
 @{
     var inboxEnabled = Pegasus.Web.Presentation.ShellRail.InboxEnabled(Environment, Configuration);
+    var whatsAppEnabled = WhatsAppBridge.IsConfigured;
     var isAdministrator = User.IsInRole(Pegasus.Core.Identity.StaffRoleNames.Administrator);
     var photoCaptureEnabled = Pegasus.Web.Presentation.ShellRail.PhotoCaptureEnabled(Environment, Configuration);
 }
@@ -33,6 +35,16 @@
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-inbox")" /></svg>
                 <span><strong>@OperatorLabels.Nav.Inbox</strong></span>
             </button>
+        }
+        @if (whatsAppEnabled)
+        {
+            <button type="button" class="command-result" role="option" aria-selected="false" data-route="/WhatsApp" data-command-whatsapp>
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
+                <span><strong>@OperatorLabels.Nav.WhatsApp</strong></span>
+            </button>
+        }
+        @if (inboxEnabled)
+        {
             <button type="button" class="command-result" role="option" aria-selected="false" data-route="/Upload">
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-upload")" /></svg>
                 <span><strong>@OperatorLabels.Nav.Upload</strong></span>

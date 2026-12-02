@@ -122,11 +122,9 @@
         {
             <div id="case-files-whatsapp" role="tabpanel" data-file-tab-panel="whatsapp" data-evidence-set>
                 <h3 class="tab-panel-title">@OperatorLabels.WhatsApp.TabLabel</h3>
-                <div data-case-whatsapp-host data-case-whatsapp-url="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = filesWorkflow.CaseId })">
-                    <p class="empty-line">
-                        <a asp-page="/Cases/Details" asp-page-handler="WhatsAppTab" asp-route-id="@filesWorkflow.CaseId">@OperatorLabels.WhatsApp.LinkedToCase</a>
-                    </p>
-                </div>
+                <div data-case-whatsapp-host
+                     data-case-whatsapp-id="@filesWorkflow.CaseId"
+                     data-case-whatsapp-url="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = filesWorkflow.CaseId })"></div>
             </div>
         }
     </div>

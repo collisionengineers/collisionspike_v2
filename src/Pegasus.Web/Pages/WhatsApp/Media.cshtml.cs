@@ -13,11 +13,18 @@ namespace Pegasus.Web.Pages.WhatsApp;
 /// </summary>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
-[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 public sealed class MediaModel(
     WhatsAppBridgeSettings whatsAppBridge,
     ReadWhatsAppMedia readMedia) : StaffPageModel
 {
+    private static readonly HashSet<string> InlineSafeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "application/pdf"
+    };
+
     public async Task<IActionResult> OnGetAsync(
         Guid messageId,
         bool download = false,
@@ -53,7 +60,11 @@ public sealed class MediaModel(
         }
 
         Response.Headers.XContentTypeOptions = "nosniff";
-        var downloadName = download
+        // Staged content is addressed by SHA-256 and immutable while kept.
+        Response.Headers.CacheControl = "private, max-age=3600";
+
+        var forceDownload = download || !InlineSafeTypes.Contains(file.ContentType);
+        var downloadName = forceDownload
             ? (string.IsNullOrWhiteSpace(file.FileName) ? $"whatsapp-{messageId:N}" : file.FileName)
             : null;
         return downloadName is not null

@@ -902,6 +902,10 @@ public sealed partial class DetailsModel
 
         var view = new TriageCaseView(triage);
         TriageCase = view;
+        if (WhatsAppConfigured)
+        {
+            WhatsAppLinkedCount = await readCaseWhatsApp!.CountAsync(actor, id, cancellationToken);
+        }
         var origin = triage.Record.Origin;
         // The request's photographs are the whole subject of the assessment.
         // No rights guard here: GetTriage above already required the same

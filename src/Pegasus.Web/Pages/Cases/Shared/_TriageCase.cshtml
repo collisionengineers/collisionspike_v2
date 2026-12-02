@@ -361,6 +361,10 @@
                         <div class="tabs" role="tablist" aria-label="@OperatorLabels.CaseWorkspace.FilesPanel" data-file-tabs hidden>
                             <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="triage-files-documents" data-file-tab="documents">@TagLabels.DocumentsTab · @files.Count</button>
                             <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="triage-files-correspondence" data-file-tab="correspondence">@FilesLabels.CorrespondenceTab · @correspondence.Count</button>
+                            @if (Model.WhatsAppConfigured)
+                            {
+                                <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="triage-files-whatsapp" data-file-tab="whatsapp" data-case-whatsapp-tab>@OperatorLabels.WhatsApp.TabLabel · @Model.WhatsAppLinkedCount</button>
+                            }
                         </div>
                         <div id="triage-files-documents" role="tabpanel" data-file-tab-panel="documents">
                             <h3 class="tab-panel-title">@TagLabels.DocumentsTab</h3>
@@ -533,6 +537,15 @@
                                 </div>
                             }
                         </div>
+                        @if (Model.WhatsAppConfigured)
+                        {
+                            <div id="triage-files-whatsapp" role="tabpanel" data-file-tab-panel="whatsapp" data-evidence-set>
+                                <h3 class="tab-panel-title">@OperatorLabels.WhatsApp.TabLabel</h3>
+                                <div data-case-whatsapp-host
+                                     data-case-whatsapp-id="@record.CaseId"
+                                     data-case-whatsapp-url="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = record.CaseId })"></div>
+                            </div>
+                        }
                     </div>
                 </div>
             </section>

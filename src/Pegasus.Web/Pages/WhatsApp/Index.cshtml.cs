@@ -47,7 +47,7 @@ public sealed class IndexModel(
     public Guid? ChatId { get; set; }
 
     [BindProperty(SupportsGet = true)]
-    public int ChatTake { get; set; } = DefaultChatTake;
+    public int ChatSkip { get; set; }
 
     [BindProperty(SupportsGet = true)]
     public DateTimeOffset? BeforeUtc { get; set; }
@@ -68,7 +68,9 @@ public sealed class IndexModel(
     public int RetentionDays { get; private set; } = WhatsAppRetention.DefaultDays;
     public DateTimeOffset NowUtc { get; private set; }
     public DateTimeOffset RetentionCutoffUtc { get; private set; }
-    public bool HasMoreChats => ChatPage.Chats.Count < ChatPage.Total;
+    public bool HasPreviousChats => ChatSkip > 0;
+    public bool HasMoreChats => ChatSkip + ChatPage.Chats.Count < ChatPage.Total;
+    public bool IsViewingEarlierPage => BeforeUtc is not null && BeforeId is not null;
     public bool HasEarlierMessages { get; private set; }
     public DateTimeOffset? OldestMessageUtc { get; private set; }
     public Guid? OldestMessageId { get; private set; }
@@ -113,8 +115,7 @@ public sealed class IndexModel(
         }
 
         NowUtc = clock.GetUtcNow();
-        var take = Math.Clamp(ChatTake <= 0 ? DefaultChatTake : ChatTake, 1, WhatsAppPage.MaximumTake);
-        ChatTake = take;
+        ChatSkip = Math.Max(ChatSkip, 0);
 
         try
         {
@@ -122,27 +123,29 @@ public sealed class IndexModel(
             RetentionCutoffUtc = NowUtc.AddDays(-RetentionDays);
             BridgeState = bridgeStates is null ? null : await bridgeStates.GetAsync(cancellationToken);
 
-            var query = new WhatsAppChatQuery(Scope, Search, 0, take, Contact, Category);
+            var query = new WhatsAppChatQuery(Scope, Search, ChatSkip, DefaultChatTake, Contact, Category);
             ChatPage = await readChats.ListAsync(actor, query, cancellationToken);
 
-            var targetChatId = ChatId ?? ChatPage.Chats.FirstOrDefault()?.ChatId;
+            var targetChatId = ChatId ?? (ChatPage.Chats.Count > 0 ? ChatPage.Chats[0].ChatId : (Guid?)null);
             if (targetChatId is { } id && id != Guid.Empty)
             {
                 ChatId = id;
-                var page = new WhatsAppPage(BeforeUtc, BeforeId, DefaultMessageTake);
-                SelectedThread = await readChats.ThreadAsync(actor, id, page, cancellationToken);
-                if (SelectedThread is not null)
+                // Request one extra message so HasEarlierMessages is exact (never false-positive at 50).
+                var page = new WhatsAppPage(BeforeUtc, BeforeId, DefaultMessageTake + 1);
+                var raw = await readChats.ThreadAsync(actor, id, page, cancellationToken);
+                if (raw is not null)
                 {
-                    // ThreadAsync returns newest first; render chronological oldest first.
-                    HasEarlierMessages = SelectedThread.Messages.Count >= DefaultMessageTake;
-                    if (SelectedThread.Messages.Count > 0)
+                    HasEarlierMessages = raw.Messages.Count > DefaultMessageTake;
+                    var slice = HasEarlierMessages ? raw.Messages.Take(DefaultMessageTake).ToList() : raw.Messages;
+                    SelectedThread = new WhatsAppThread(raw.Header, slice);
+                    if (slice.Count > 0)
                     {
-                        var oldest = SelectedThread.Messages[^1].Message;
+                        var oldest = slice[^1].Message;
                         OldestMessageUtc = oldest.TimestampUtc;
                         OldestMessageId = oldest.MessageId;
                     }
 
-                    ChronologicalMessages = [.. SelectedThread.Messages.Reverse()];
+                    ChronologicalMessages = [.. slice.Reverse()];
                 }
             }
         }
@@ -200,16 +203,10 @@ public sealed class IndexModel(
         }
 
         var trimmedRef = caseReference?.Trim();
-        if (string.IsNullOrWhiteSpace(trimmedRef))
-        {
-            ErrorMessage = "Enter a Case reference to link.";
-            return RedirectToCurrent();
-        }
-
         var ids = (messageIds ?? []).Where(id => id != Guid.Empty).Distinct().ToArray();
-        if (ids.Length == 0)
+        if (string.IsNullOrWhiteSpace(trimmedRef) || ids.Length == 0)
         {
-            ErrorMessage = "Select at least one message to link.";
+            ErrorMessage = OperatorLabels.ActionNotApplied;
             return RedirectToCurrent();
         }
 
@@ -220,27 +217,25 @@ public sealed class IndexModel(
             item => string.Equals(item.Reference, trimmedRef, StringComparison.OrdinalIgnoreCase));
         if (matched is null)
         {
-            ErrorMessage = $"Case {trimmedRef} could not be found.";
+            ErrorMessage = OperatorLabels.WhatsApp.CaseLinkErrorText(WhatsAppCaseLinkError.CaseNotFound);
             return RedirectToCurrent();
         }
 
         try
         {
             var key = string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim();
-            var result = await linkMessages.ExecuteAsync(
+            await linkMessages.ExecuteAsync(
                 new WhatsAppManualCaseLink(actor, matched.CaseId, ids, reason, key),
                 cancellationToken);
-            StatusMessage = result.Linked > 0
-                ? $"Linked {result.Linked} {(result.Linked == 1 ? "message" : "messages")} to {matched.Reference}."
-                : $"Already linked to {matched.Reference}.";
+            StatusMessage = OperatorLabels.WhatsApp.LinkedTo(matched.Reference);
         }
         catch (WhatsAppCaseLinkException ex)
         {
             ErrorMessage = OperatorLabels.WhatsApp.CaseLinkErrorText(ex.Error);
         }
-        catch (ArgumentException ex)
+        catch (ArgumentException)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = OperatorLabels.ActionNotApplied;
         }
         catch (UnauthorizedAccessException)
         {
@@ -275,16 +270,16 @@ public sealed class IndexModel(
                 new WhatsAppManualCaseUnlink(actor, caseId, messageId, reason, key),
                 cancellationToken);
             StatusMessage = string.IsNullOrWhiteSpace(caseReference)
-                ? "Unlinked from Case."
-                : $"Unlinked from {caseReference}.";
+                ? OperatorLabels.WhatsApp.Unlink
+                : OperatorLabels.WhatsApp.UnlinkedFrom(caseReference) + ".";
         }
         catch (WhatsAppCaseLinkException ex)
         {
             ErrorMessage = OperatorLabels.WhatsApp.CaseLinkErrorText(ex.Error);
         }
-        catch (ArgumentException ex)
+        catch (ArgumentException)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = OperatorLabels.ActionNotApplied;
         }
         catch (UnauthorizedAccessException)
         {
@@ -297,7 +292,7 @@ public sealed class IndexModel(
     public string SerializeReceipts(IReadOnlyList<WhatsAppReceiptRow> receipts) =>
         JsonSerializer.Serialize(receipts.Select(r => new
         {
-            name = string.IsNullOrWhiteSpace(r.ReceiverName) ? "Recipient" : r.ReceiverName,
+            name = string.IsNullOrWhiteSpace(r.ReceiverName) ? OperatorLabels.WhatsApp.Recipient : r.ReceiverName,
             delivered = r.DeliveredAtUtc is { } d ? OperatorLabels.OfficeTime(d) : "—",
             read = r.ReadAtUtc is { } rd ? OperatorLabels.OfficeTime(rd) : "—",
             played = r.PlayedAtUtc is { } p ? OperatorLabels.OfficeTime(p) : "—"
@@ -311,6 +306,8 @@ public sealed class IndexModel(
             category = Category,
             search = Search,
             chatId = ChatId,
-            chatTake = ChatTake > DefaultChatTake ? ChatTake : (int?)null
+            chatSkip = ChatSkip > 0 ? ChatSkip : (int?)null,
+            beforeUtc = BeforeUtc?.ToString("O"),
+            beforeId = BeforeId
         });
 }

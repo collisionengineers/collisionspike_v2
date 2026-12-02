@@ -15,6 +15,7 @@ public static partial class OperatorLabels
         public const string Title = "WhatsApp";
         public const string Eyebrow = "Messages";
         public const string TabLabel = "WhatsApp";
+        public const string OpenInWhatsApp = "Open in WhatsApp";
         public const string ChatList = "Chat list";
         public const string ChatThread = "Chat thread";
         public const string View = "View";
@@ -28,7 +29,9 @@ public static partial class OperatorLabels
         public const string NoContactChats = "None of this Case's contacts have a linked WhatsApp chat.";
         public const string NoMatchingMessages = "No messages match the current filters.";
         public const string LoadMoreChats = "Load more chats";
+        public const string PreviousChats = "Previous";
         public const string LoadEarlierMessages = "Load earlier messages";
+        public const string NewestMessages = "Newest messages";
         public const string LinkToCase = "Link to Case";
         public const string Unlink = "Unlink";
         public const string Clear = "Clear";
@@ -40,15 +43,13 @@ public static partial class OperatorLabels
         public const string Phone = "Phone";
         public const string Role = "Role";
         public const string Name = "Name";
-        public const string LinkedToCase = "Linked to Case";
-        public const string AllFromContact = "All from contact";
         public const string AllMessages = "All messages";
         public const string NotOnThisCase = "Not on this Case";
         public const string SearchContactMessages = "Search contact messages";
-        public const string MessageDeleted = "Message deleted by sender";
+        public const string MessageDeleted = "Message deleted";
         public const string Edited = "Edited";
-        public const string QuotedOriginalRemoved = "Quoted message no longer kept";
-        public const string MissedVoiceCall = "Missed voice call";
+        public const string EarlierMessageRemoved = "Earlier message no longer kept";
+        public const string VoiceCall = "Voice call";
         public const string LocationShared = "Location shared";
         public const string ContactCard = "Contact card";
         public const string AudioNotCollected = "Audio not collected";
@@ -56,14 +57,27 @@ public static partial class OperatorLabels
         public const string NotOnOfficePc = "Not on office PC";
         public const string WaitingForUpload = "Waiting for upload";
         public const string NotCollectedNoContact = "Not collected (no confirmed contact)";
+        public const string NotCollectedOff = "Not collected (collection off)";
+        public const string NotCollected = "Not collected";
         public const string NotCollectedVideo = "Not collected (video)";
-        public const string FiledInCase = "Filed to Case";
+        public const string FiledInImages = "Filed in Images";
+        public const string FiledInDocuments = "Filed in Documents";
         public const string ChaseRecorded = "Chase recorded";
-        public const string QueryOpen = "Query";
         public const string Suggested = "Suggested";
         public const string NoContact = "No contact";
         public const string DesktopClosed = "WhatsApp Desktop closed";
         public const string ConnectionStale = "WhatsApp connection stale";
+
+        public static string LinkedToCaseTab(int count) =>
+            string.Create(CultureInfo.InvariantCulture, $"Linked to Case ({count})");
+
+        public static string AllFromContactTab(string? contactName) =>
+            string.IsNullOrWhiteSpace(contactName) ? "All from contact" : $"All from {contactName}";
+
+        public static string KeptMessagesFrom(DateTimeOffset receivedAtUtc) =>
+            $"Kept messages from {OfficeDate(receivedAtUtc)} onwards";
+
+        public static string LinkedTo(string caseReference) => $"Linked to {caseReference}.";
 
         public static string RetentionLine(int days) =>
             days == 1
@@ -73,8 +87,17 @@ public static partial class OperatorLabels
         public static string RetentionCutoff(DateTimeOffset cutoffUtc) =>
             $"{OfficeDate(cutoffUtc)} — retention cut-off";
 
-        public static string ShowingChats(int shown, int total) =>
-            string.Create(CultureInfo.InvariantCulture, $"Showing {shown} of {total} chats");
+        public static string ShowingChatsRange(int skip, int shown, int total)
+        {
+            if (shown == 0 || total == 0)
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"Showing 0 of {total} chats");
+            }
+
+            return skip == 0
+                ? string.Create(CultureInfo.InvariantCulture, $"Showing {shown} of {total} chats")
+                : string.Create(CultureInfo.InvariantCulture, $"Showing {skip + 1}–{skip + shown} of {total} chats");
+        }
 
         public static string MembersCount(int count) =>
             count == 1 ? "1 member" : string.Create(CultureInfo.InvariantCulture, $"{count} members");
@@ -119,13 +142,15 @@ public static partial class OperatorLabels
             _ => category
         };
 
-        public static string ContactRoleLabel(string? role) => role switch
-        {
-            "Principal" => "Principal",
-            "ClaimSource" or "Claim Source" => "Claim Source",
-            "Repairer" => "Repairer",
-            _ => string.IsNullOrWhiteSpace(role) ? NoContact : Humanise(role)
-        };
+        public static string ContactRoleLabel(string? role) =>
+            (role ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "principal" => "Principal",
+                "claim_source" or "claimsource" or "claim source" => "Claim Source",
+                "repairer" => "Repairer",
+                "" => NoContact,
+                _ => Humanise(role!)
+            };
 
         /// <summary>
         /// Operator-facing evidence sentence for a suggested chat-to-contact link.
@@ -195,25 +220,26 @@ public static partial class OperatorLabels
                 return "No recorded activity";
             }
 
-            var clock = OfficeClock(heartbeat);
+            var reportClock = OfficeClock(heartbeat);
+            var batchPart = state.LastSuccessfulBatchUtc is { } batch ? $" · Last batch {OfficeClock(batch)}" : string.Empty;
             if (health == ServiceHealthState.Failed)
             {
                 var faults = state.Report.DecryptionFailureCount
                     + state.Report.ProtobufFailureCount
                     + state.Report.UndecodedRecordCount;
                 return faults > 0
-                    ? string.Create(CultureInfo.InvariantCulture, $"Failed · Could not read {faults} messages · {clock}")
-                    : $"Failed · {clock}";
+                    ? string.Create(CultureInfo.InvariantCulture, $"Failed · Could not read {faults} messages · Last report {reportClock}")
+                    : $"Failed · Last report {reportClock}";
             }
 
             if (health == ServiceHealthState.Partial)
             {
                 return !state.Report.WhatsAppProcessRunning
-                    ? $"Partial · {DesktopClosed} · {clock}"
-                    : $"Partial · {ConnectionStale} · {clock}";
+                    ? $"Partial · {DesktopClosed} · Last report {reportClock}"
+                    : $"Partial · {ConnectionStale} · Last report {reportClock}";
             }
 
-            return $"Current · {clock}";
+            return $"Current · Last report {reportClock}{batchPart}";
         }
 
         public static string HealthTone(WhatsAppBridgeState? state, DateTimeOffset nowUtc) =>
