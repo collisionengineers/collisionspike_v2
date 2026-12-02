@@ -58,7 +58,8 @@ minute from one address.
   that already exists is updated, never stored twice; an edit, a reaction, a
   delivery state or a revocation changes the stored message, and a revocation
   or an edit time is never cleared by a later batch; reactions and
-  registrations a batch leaves out stay as stored. A batch with a missing
+  registrations a batch leaves out stay as stored, and a list sent empty
+  clears them. A batch with a missing
   key, a key too long for its column or too many items is refused whole.
 - `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
   PDF of up to 25 MiB for a message Pegasus holds, only from a chat whose

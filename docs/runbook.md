@@ -903,8 +903,8 @@ the old token is refused at once and the refusal is a
 ### The reader on the office PC
 
 The reader is `WhatsAppSync.exe`, built from `tools/WhatsAppReader.Cli` in
-the `collision-packages` repository, whose README has the publish, update
-and remove commands. It runs with no window as the scheduled task
+the `collision-packages` repository; the publish, update and remove commands
+are in that repository's `src/CollisionEngineers.WhatsAppReader/README.md`. It runs with no window as the scheduled task
 `PegasusWhatsAppSync`, in the Windows account that is signed in and running
 WhatsApp Desktop. Everything it keeps is in
 `%LOCALAPPDATA%\Pegasus\WhatsApp`: the program in `app`, the token and the
@@ -917,18 +917,22 @@ key ring protected for that account, its position (`cursor.json.gz`) and
   The reader takes both files in, protects them and deletes them. The first
   load is the whole directory and the last 14 days of messages.
 - **A new token** is a new `bridge-token.txt` dropped in the folder.
-- **Starts.** The task starts the reader at log-on and offers a start every
-  five minutes, so a reader that has ended is running again within five
-  minutes. While Pegasus does not answer, the reader tries again after 5,
-  15 and then every 60 seconds and loses nothing.
+- **Starts.** The task starts the reader at log-on and, while that account
+  is logged on, offers a start every five minutes, so a reader that has
+  ended is running again within five minutes. While Pegasus does not answer
+  or refuses it (a redirect, 401, 404 or another refusal), the reader tries
+  again after 5, 15 and then every 60 seconds; a refused batch is held, not
+  dropped.
 - **Stop.** `Disable-ScheduledTask -TaskName PegasusWhatsAppSync`, then
   `Stop-ScheduledTask -TaskName PegasusWhatsAppSync`. Stopping alone lasts
   until the next offer.
 - **Send the first load again.** Disable and stop the task, delete
-  `cursor.json.gz`, enable and start it. Pegasus updates the messages it
-  holds and stores none twice. This is how a change to
-  `WhatsApp:OwnNumbers` reaches messages already taken in: whose message it
-  is is decided when the message arrives.
+  `cursor.json.gz`, enable and start it. The reader sends the directory and
+  the last 14 days of messages again; Pegasus updates the messages it holds
+  and stores none twice. This is how a change to `WhatsApp:OwnNumbers`
+  reaches messages of the last 14 days already taken in: whose message it
+  is is decided when the message arrives, so an older message Pegasus still
+  holds keeps what was decided then.
 
 The reader reports to Administration › Health. A WhatsApp row that reads
 "No recorded activity" means nothing has reached Pegasus since the token was
