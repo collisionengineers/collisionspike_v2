@@ -327,6 +327,65 @@ public sealed class ReportDispatchPolicyTests
     }
 
     /// <summary>
+    /// In hire is the one fact a Case always holds: staff set it Yes or No, and
+    /// a Case they have not set is Not told, so "is Not told" holds for it and
+    /// "is not Yes" does too, while "is Yes" and "is No" do not.
+    /// </summary>
+    [Fact]
+    public void AnUnsetInHireReadsAsNotTold()
+    {
+        ReportSendingRule Of(string value, bool not = false) =>
+            Rule(new(ReportSendingFact.InHire, [value], not), [Hold("Wait.")]);
+        var facts = Facts(Every([]));
+
+        Assert.True(ReportDispatchPolicy.Evaluate(Of(CaseInHire.NotTold), facts));
+        Assert.True(ReportDispatchPolicy.Evaluate(Of(CaseInHire.Yes, not: true), facts));
+        Assert.False(ReportDispatchPolicy.Evaluate(Of(CaseInHire.Yes), facts));
+        Assert.False(ReportDispatchPolicy.Evaluate(Of(CaseInHire.No), facts));
+
+        var inHire = facts with { InHire = true };
+        Assert.True(ReportDispatchPolicy.Evaluate(Of(CaseInHire.Yes), inHire));
+        Assert.False(ReportDispatchPolicy.Evaluate(Of(CaseInHire.NotTold), inHire));
+        Assert.False(ReportDispatchPolicy.Evaluate(Of(CaseInHire.No), inHire));
+
+        var notInHire = facts with { InHire = false };
+        Assert.True(ReportDispatchPolicy.Evaluate(Of(CaseInHire.No), notInHire));
+        Assert.False(ReportDispatchPolicy.Evaluate(Of(CaseInHire.Yes), notInHire));
+        Assert.True(ReportDispatchPolicy.Evaluate(Of(CaseInHire.NotTold, not: true), notInHire));
+    }
+
+    /// <summary>A rule on In hire holds a Case Not told and lets it go once staff set it.</summary>
+    [Fact]
+    public void ARuleOnInHireHoldsOnlyTheCaseNotTold()
+    {
+        var rule = new ReportSendingRule(
+            [[ClaimSource(CarId), new(ReportSendingFact.InHire, [CaseInHire.NotTold])]],
+            [Hold("Ask whether the vehicle is in hire.")]);
+        var onRule = Every([], [rule]);
+
+        var notTold = Plan(Facts(onRule) with { ClaimSourceId = CarId });
+        var told = Plan(Facts(onRule) with { ClaimSourceId = CarId, InHire = false });
+
+        Assert.Equal("Ask whether the vehicle is in hire.", Assert.Single(notTold.Holds));
+        Assert.Empty(told.Holds);
+    }
+
+    /// <summary>
+    /// The fingerprint follows the In hire fact only when a rule names it, so
+    /// setting the fact does not stale a send no rule reads it for.
+    /// </summary>
+    [Fact]
+    public void TheFingerprintFollowsInHireOnlyWhereARuleNamesIt()
+    {
+        var plain = FingerprintFacts();
+        Assert.Equal(plain.Fingerprint, (plain with { InHire = true }).Fingerprint);
+
+        var named = Facts(Every([], [Rule(new(ReportSendingFact.InHire, [CaseInHire.Yes]), [Hold("Wait.")])]));
+        Assert.NotEqual(named.Fingerprint, (named with { InHire = true }).Fingerprint);
+        Assert.NotEqual((named with { InHire = true }).Fingerprint, (named with { InHire = false }).Fingerprint);
+    }
+
+    /// <summary>
     /// Each fact's "is" holds only when the Case holds a value among the
     /// condition's, and its "is not" is exactly the negation, so it holds on
     /// another value and on an unset fact.
