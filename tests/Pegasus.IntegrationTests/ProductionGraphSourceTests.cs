@@ -1039,6 +1039,49 @@ public sealed class ProductionGraphSourceTests
         Assert.EndsWith("/messages/immutable-1/$value", requests[1], StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A message moved out of the Inbox between its notification and the wake's
+    /// read is not the wake's to read: no MIME is fetched and nothing is thrown,
+    /// so the wake ends quietly and the sweep decides.
+    /// </summary>
+    [Fact]
+    public async Task ANotifiedMessageMovedOutOfTheInboxIsNotReadAndIsNotAFailure()
+    {
+        var requests = new List<string>();
+        var handler = new DelegateHandler(request =>
+        {
+            requests.Add(request.RequestUri!.AbsolutePath);
+            return Response(HttpStatusCode.OK,
+                """{"id":"immutable-1","parentFolderId":"deleted-folder","receivedDateTime":"2026-07-31T10:00:00Z"}""");
+        });
+        var source = new GraphApprovedInboxSource(
+            new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
+            new NoQuarantineStore());
+
+        var message = await source.ReadNotifiedAsync(
+            Lease(DefaultMailboxId, DefaultMailboxAddress, DefaultInboxFolderId, null, "lease"),
+            "immutable-1",
+            CancellationToken.None);
+
+        Assert.Null(message);
+        Assert.EndsWith("/messages/immutable-1", Assert.Single(requests), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANotifiedMessageAnsweredUnderAnotherIdIsRefused()
+    {
+        var handler = new DelegateHandler(_ => Response(HttpStatusCode.OK,
+            """{"id":"another-message","parentFolderId":"inbox-folder","receivedDateTime":"2026-07-31T10:00:00Z"}"""));
+        var source = new GraphApprovedInboxSource(
+            new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
+            new NoQuarantineStore());
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => source.ReadNotifiedAsync(
+            Lease(DefaultMailboxId, DefaultMailboxAddress, DefaultInboxFolderId, null, "lease"),
+            "immutable-1",
+            CancellationToken.None));
+    }
+
     [Theory]
     [InlineData(-1, false)]
     [InlineData(0, true)]

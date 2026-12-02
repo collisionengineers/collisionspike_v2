@@ -629,13 +629,17 @@ internal sealed class GraphMailClient(
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
         var item = ParseItem(document.RootElement);
-        if (!string.Equals(item.Id, immutableMessageId, StringComparison.Ordinal)
-            || !string.Equals(item.ParentFolderId, approvedFolderId, StringComparison.Ordinal))
+        if (!string.Equals(item.Id, immutableMessageId, StringComparison.Ordinal))
         {
             throw new UnauthorizedAccessException(
-                "The notified message is outside the exact approved Inbox folder.");
+                "The notified message is not the message the notification named.");
         }
-        return item;
+        // A message moved out of the Inbox since its notification is no longer
+        // the wake's to read, as one that is gone is not: the sweep decides what
+        // is in the Inbox. Nothing outside the exact folder is ever read.
+        return string.Equals(item.ParentFolderId, approvedFolderId, StringComparison.Ordinal)
+            ? item
+            : null;
     }
 
     // Folder searches one lookup runs at once in one mailbox: beside the Worker's two

@@ -129,7 +129,12 @@ intake call and the retry outcome.
   still under the start boundary. It does not scan the Inbox or move the
   cursor. A message is downloaded once however many notifications name it.
 - A notification for a message Graph cannot show yet is not a failure: the
-  cursor stays and the message is still ahead of the next sweep.
+  cursor stays and the message is still ahead of the next sweep. Nor is one
+  for a message moved out of the Inbox since: the wake ends without reading
+  it, and the sweep decides.
+- A notified message that is malformed, or whose source identity the store
+  already holds with different content, is quarantined as the sweep
+  quarantines it, and the wake completes; the wake never moves the cursor.
 - When the delta lists a message the wake already retained, it is found by
   its immutable id and Internet Message-ID and not downloaded again. A
   different item reusing a retained Internet Message-ID is downloaded, so
