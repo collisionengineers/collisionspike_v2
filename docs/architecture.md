@@ -299,7 +299,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   and a kill switch.
 - **Decision.** The classifier agent calls an Anthropic model through the
   Claude Agent SDK (model in an app setting, key in Key Vault), acts as the
-  Automation client under `automation.mail` and `automation.intake`, and
+  Automation client under `automation.mail`, `automation.intake` and
+  `automation.cases` (one read of the Case an e-mail is linked to), and
   records each run in Pegasus and its `runs` table. **Why.** Its writes pass
   Core's checks, and a prompt change is replayed over exported mail first.
 

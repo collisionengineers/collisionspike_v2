@@ -483,3 +483,116 @@ describe("appearsIn", () => {
     assert.ok(!appearsIn("AB12CDE", null));
   });
 });
+
+describe("read_case and open_query's guard", () => {
+  const linkedCase = (state: string, hasOpenQuery = false) => ({
+    reference: "QDOS26001",
+    caseType: "Standard",
+    principal: "QDOS",
+    state,
+    registration: "AB12CDE",
+    claimant: "A Claimant",
+    claimNumber: "CL-1",
+    hasOpenQuery,
+  });
+
+  function setup(state: string, options: { dryRun?: boolean; hasOpenQuery?: boolean } = {}) {
+    const caseId = randomUUID();
+    const detail = mail({ caseId, category: "correspondence", outcome: "Classified" });
+    const pegasus = new FixturePegasus({
+      candidates: [candidate(detail)],
+      linkedCases: { [caseId]: linkedCase(state, options.hasOpenQuery) },
+    });
+    const run = harness([candidate(detail)], { pegasus, ...(options.dryRun ? { dryRun: true } : {}) });
+    return { run, id: detail.summary.id };
+  }
+
+  it("reads the linked Case's stage, report, query and identity facts", async () => {
+    const { run, id } = setup("ReportSent", { hasOpenQuery: true });
+
+    const result = await run.call("read_case", { messageId: id });
+
+    assert.equal(result.isError, false, result.text);
+    assert.deepEqual(JSON.parse(result.text), {
+      reference: "QDOS26001",
+      caseType: "Standard",
+      principal: "QDOS",
+      stage: "ReportSent",
+      reportSent: true,
+      hasOpenQuery: true,
+      registration: "AB12CDE",
+      claimant: "A Claimant",
+      claimNumber: "CL-1",
+    });
+    assert.deepEqual(run.pegasus.writes, []);
+  });
+
+  it("says a Case before its report is sent has no report sent", async () => {
+    const { run, id } = setup("ReportPreparation");
+
+    const result = await run.call("read_case", { messageId: id });
+
+    assert.equal(JSON.parse(result.text).reportSent, false);
+  });
+
+  it("refuses an e-mail with no Case, and one that is not listed", async () => {
+    const detail = mail();
+    const run = harness([candidate(detail)]);
+
+    const unlinked = await run.call("read_case", { messageId: detail.summary.id });
+    const unlisted = await run.call("read_case", { messageId: randomUUID() });
+
+    assert.equal(unlinked.isError, true);
+    assert.match(unlinked.text, /not linked to a Case/);
+    assert.equal(unlisted.isError, true);
+    assert.match(unlisted.text, /not in this run's eligible list/);
+  });
+
+  it("opens the query on a Case whose report is sent", async () => {
+    const { run, id } = setup("ReportSent");
+
+    const result = await run.call("open_query", { messageId: id });
+
+    assert.equal(result.isError, false, result.text);
+    assert.deepEqual(run.pegasus.writes.map((write) => write.kind), ["query"]);
+    assert.ok(run.outcomes.verdicts.has(id));
+  });
+
+  it("does not open a query on a Case whose report is not sent, and writes nothing", async () => {
+    const { run, id } = setup("ReportPreparation");
+
+    const result = await run.call("open_query", { messageId: id });
+
+    assert.equal(result.isError, true);
+    assert.match(result.text, /QDOS26001 is at ReportPreparation, so its report is not sent/);
+    assert.deepEqual(run.pegasus.writes, []);
+    assert.equal(run.outcomes.verdicts.has(id), false);
+    assert.equal(run.outcomes.failed.size, 0);
+  });
+
+  it("applies the same guard in a dry run", async () => {
+    const sent = setup("ReportSent", { dryRun: true });
+    const notSent = setup("NotReady", { dryRun: true });
+
+    const would = await sent.run.call("open_query", { messageId: sent.id });
+    const refused = await notSent.run.call("open_query", { messageId: notSent.id });
+
+    assert.equal(would.text, "Dry run: would open a query.");
+    assert.equal(refused.isError, true);
+    assert.equal(notSent.run.outcomes.verdicts.has(notSent.id), false);
+  });
+
+  it("opens nothing and counts the attempt failed when the Case cannot be read", async () => {
+    const caseId = randomUUID();
+    const detail = mail({ caseId, category: "correspondence", outcome: "Classified" });
+    const pegasus = new FixturePegasus({ candidates: [candidate(detail)] });
+    const run = harness([candidate(detail)], { pegasus });
+
+    const result = await run.call("open_query", { messageId: detail.summary.id });
+
+    assert.equal(result.isError, true);
+    assert.match(result.text, /could not read the linked Case/);
+    assert.deepEqual(run.pegasus.writes, []);
+    assert.ok(run.outcomes.failed.has(detail.summary.id));
+  });
+});
