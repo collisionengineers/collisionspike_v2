@@ -272,7 +272,10 @@ Instruction-initiated Case".
   corrected registration. A replay of the original registration still returns
   the record. Merged and Staff-closed records cannot be corrected.
 - Editing the record takes a record-scoped edit lease
-  ([case-workspace](case-workspace.md)).
+  ([case-workspace](case-workspace.md)). A second editor asks the holder to
+  hand it over, exactly as for a Case, and the page offers Ask to edit, the
+  holder's Accept and Deny, and Take over anyway after an unanswered request;
+  the Automation Actor's lease is taken at once.
 - Chase-due is derived, never stored: a record Awaiting instruction is due
   once its registration time has stood for the configured chase interval,
   the same whole-day value a Not ready Case's first chase uses

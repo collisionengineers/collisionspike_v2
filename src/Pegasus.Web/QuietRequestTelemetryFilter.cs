@@ -13,7 +13,7 @@ namespace Pegasus.Web;
 /// minute; once the schema has been found current, one SQL call each), the
 /// diagnostics version endpoint, static files, the App Service Always On
 /// ping (<c>GET /</c> answered with a redirect), the capture app's static files (not its API), the SQL calls of the
-/// keep-warm passes, and the Case page's request-to-edit long poll
+/// keep-warm passes, and the Case and Vehicle images pages' request-to-edit long poll
 /// (<c>WatchEditRequest</c>, held up to about 25 seconds) and its
 /// once-a-minute lease beat (<c>HeartbeatLease</c>) with their SQL calls, and
 /// the Glass's helper extension's poll every two seconds while an editor
@@ -69,12 +69,13 @@ public sealed class QuietRequestTelemetryFilter(
     }
 
     /// <summary>
-    /// Whether the request is a Case page's request-to-edit long poll or its
-    /// lease heartbeat, named by the handler in the query string.
+    /// Whether the request is a Case or Vehicle images page's request-to-edit long poll or
+    /// its lease heartbeat (<c>HeartbeatLease</c>; a Vehicle images page's is <c>HeartbeatEdit</c>),
+    /// named by the handler in the query string.
     /// </summary>
     internal static bool IsQuietHandler(PathString path, QueryString query)
     {
-        if (!path.StartsWithSegments("/Cases") || !query.HasValue)
+        if (!(path.StartsWithSegments("/Cases") || path.StartsWithSegments("/VehicleImages")) || !query.HasValue)
         {
             return false;
         }
@@ -82,7 +83,8 @@ public sealed class QuietRequestTelemetryFilter(
         var handler = QueryHelpers.ParseQuery(query.Value)
             .TryGetValue("handler", out var values) ? values.ToString() : string.Empty;
         return string.Equals(handler, "WatchEditRequest", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(handler, "HeartbeatLease", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(handler, "HeartbeatLease", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(handler, "HeartbeatEdit", StringComparison.OrdinalIgnoreCase);
     }
 
     private bool IsQuiet(ITelemetry item) => item switch

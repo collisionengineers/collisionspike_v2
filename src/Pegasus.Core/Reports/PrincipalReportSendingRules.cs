@@ -26,6 +26,9 @@ namespace Pegasus.Core.Reports;
 /// same Principal with the same vehicle registration already has a sent
 /// report (<see cref="ReportDispatchFacts.PreviousJob"/>; Report Sending SOP
 /// v8, 15 October 2026).
+/// <see cref="InHire"/> compares the Case's In hire fact with Yes, No or Not
+/// told (<see cref="CaseInHire"/>); a Case where staff have not set it is
+/// Not told, so unlike the other facts it is never absent.
 /// The enum is stored by name wherever it is written.
 /// </remarks>
 [JsonConverter(typeof(JsonStringEnumConverter<ReportSendingFact>))]
@@ -37,7 +40,8 @@ public enum ReportSendingFact
     CaseType,
     Sender,
     RefPrefix,
-    PreviousJob
+    PreviousJob,
+    InHire
 }
 
 /// <summary>
@@ -387,6 +391,11 @@ public sealed record PrincipalReportSendingRules(
                     : throw new ReportSendingRulesException(ReportSendingRulesRule.UnknownCaseType, field, index))
                     .Distinct(StringComparer.Ordinal).ToArray(),
             ReportSendingFact.Sender => AddressList(values, field, index),
+            ReportSendingFact.InHire =>
+                values.Select(value => CaseInHire.Values.Contains(value, StringComparer.Ordinal)
+                    ? value
+                    : throw new ReportSendingRulesException(ReportSendingRulesRule.EmptyCondition, field, index))
+                    .Distinct(StringComparer.Ordinal).ToArray(),
             _ =>
                 values.Select(value => value.All(char.IsAsciiLetter)
                     ? value

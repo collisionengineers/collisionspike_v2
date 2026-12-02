@@ -119,7 +119,8 @@ the Contacts list.
   Based Assessment); for Physical address, an optional Default inspection
   location (label, address, postcode); Notes on every Case. Cases, for a
   Claim Source or Repairer: its linked Principals and, for a Claim Source,
-  Notes on every Case. E-mail, for a Principal: its accepted e-mail
+  Audit reports (Allow audit reports, Do not produce an audit on Total loss
+  or Do not produce an audit report) and Notes on every Case. E-mail, for a Principal: its accepted e-mail
   identities, read-only (with none, "No accepted e-mail route. Instructions
   arrive by upload, Triage or the Principal API."), and **Send from**, one
   of the Outgoing mailboxes that can send, or Not set.
@@ -156,7 +157,8 @@ means at send is in [reports-and-sending](reports-and-sending.md).
 - The rule dialog has **If** and **Then**. If is groups joined by or (Or
   starts a group), each group conditions joined by and (And adds one). A
   condition is a fact (Claim Source, Repairer, Outcome, Case type, Sender,
-  Reference prefix or Previous job), "is" or "is not", and its values.
+  Reference prefix, Previous job or In hire), "is" or "is not", and its
+  values; In hire's are Yes, No and Not told.
   Claim Source and Repairer list contacts under "Linked to {Principal}"
   then "Other contacts"; Sender and Reference prefix take text, "Separate
   several with commas."; a non-letter prefix is refused with "A reference

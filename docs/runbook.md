@@ -985,6 +985,7 @@ pre-provision gate requires, before it prints the approval request.
 | `PEGASUS_CLASSIFIER_ACTIVATION` | `approved` creates the classifier Function App (`infra/modules/classifier.bicep`). Default `disabled`. |
 | `PEGASUS_CLASSIFIER_DRY_RUN` | `true` makes every classifier tick log its proposals and change no mail; its run is still recorded. Default `false`. It changes only by a provision: `azd env set PEGASUS_CLASSIFIER_DRY_RUN true -e pegasus-prod`. |
 | `PEGASUS_ALERT_EMAIL` | The address alerts and budget notices go to. No default. |
+| `PEGASUS_ALERT_EMAIL_SECOND` | The second alert address, outside Exchange. Default empty, which adds no second receiver. |
 | `BOX_HOLDING_FOLDER_ID` | Operator-created holding folder below the production Box root for intake whose destination is not settled automatically (Unidentified, Triage, manual upload); Case-bound and Vehicle image intake never goes there. No default. |
 | `BOX_CONFIG_JSON_SECRET_URI`, `BOX_CLIENT_SECRET_SECRET_URI` | Versioned secret URIs of the Box JWT configuration and client secret. No default. |
 | `GRAPH_CHANGE_NOTIFICATION_CLIENT_STATE_SECRET_URI` | Versioned secret URI of the Graph notification `clientState`. No default. |

@@ -1621,6 +1621,9 @@ public sealed partial class QdosTriageIntegrationTests
     private sealed class CountingRetainedMailQueries(IRetainedMailQueries inner, TriageReadCounts counts)
         : IRetainedMailQueries
     {
+        public Task<RetainedMailSearchMatches> FindSearchMatchesAsync(string searchTerm, CancellationToken cancellationToken) =>
+            inner.FindSearchMatchesAsync(searchTerm, cancellationToken);
+
         public Task<RetainedMailPage> ListAsync(
             MailWorkspaceScope scope, int page, int pageSize, CancellationToken cancellationToken) =>
             inner.ListAsync(scope, page, pageSize, cancellationToken);

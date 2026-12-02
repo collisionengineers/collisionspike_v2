@@ -905,7 +905,8 @@ public sealed class ImageIntakeWebTests
     private static async Task<(long ExpectedVersion, string EditLeaseToken, string Html)> ClaimEditAsync(
         IntakeWebApplicationFactory factory,
         HttpClient client,
-        Guid imageIntakeId)
+        Guid imageIntakeId,
+        bool takeOver = false)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var detail = Assert.IsType<ImageIntakeDetail>(await scope.ServiceProvider
@@ -918,7 +919,8 @@ public sealed class ImageIntakeWebTests
             {
                 ["__RequestVerificationToken"] = antiforgeryToken,
                 ["expectedVersion"] = detail.LifecycleVersion.ToString(
-                    System.Globalization.CultureInfo.InvariantCulture)
+                    System.Globalization.CultureInfo.InvariantCulture),
+                ["takeOver"] = takeOver ? "true" : "false"
             }));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
@@ -931,6 +933,214 @@ public sealed class ImageIntakeWebTests
             detail.LifecycleVersion,
             WebUtility.HtmlDecode(token.Groups["value"].Value),
             html);
+    }
+
+    /// <summary>
+    /// A colleague holds the Vehicle images record: the second editor's bar offers Ask to edit and
+    /// nothing that takes the scope; once asked it reads the waiting line; after the answer window
+    /// it offers Take over anyway, which opens the record for editing.
+    /// </summary>
+    [Fact]
+    public async Task TheSecondEditorAsksThenTakesOverAnywayWhenUnanswered()
+    {
+        var clock = new CaseWorkflowPersistenceTests.MutableTimeProvider(IntakeWebApplicationFactory.FixedUtcNow);
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            timeProvider: clock,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var imageIntakeId = await RegisterImageIntakeForPrincipalAsync(factory, client);
+        await ClaimScopeAsync(factory, imageIntakeId, ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]));
+
+        var held = await IntakeWebDriver.GetHtmlAsync(client, $"/VehicleImages/{imageIntakeId:D}");
+        Assert.Contains("data-image-ask-to-edit", held, StringComparison.Ordinal);
+        Assert.Contains(">Ask to edit<", held, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"takeOver\"", held, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-image-edit-watch", held, StringComparison.Ordinal);
+
+        using var asked = await PostFetchAsync(client, imageIntakeId, "RequestEdit", new Dictionary<string, string>
+        {
+            ["expectedVersion"] = (await LifecycleVersionAsync(factory, imageIntakeId)).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["operationKey"] = Guid.NewGuid().ToString("N")
+        });
+        Assert.Equal(HttpStatusCode.OK, asked.StatusCode);
+        Assert.Contains("\"state\":\"pending\"", await asked.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var waiting = await IntakeWebDriver.GetHtmlAsync(client, $"/VehicleImages/{imageIntakeId:D}");
+        Assert.Contains("data-edit-request-waiting", waiting, StringComparison.Ordinal);
+        Assert.Contains("Waiting for", waiting, StringComparison.Ordinal);
+        Assert.Contains("data-image-edit-watch", waiting, StringComparison.Ordinal);
+        Assert.Contains("data-image-edit-withdraw", waiting, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-image-ask-to-edit", waiting, StringComparison.Ordinal);
+
+        using var watched = await PostFetchAsync(client, imageIntakeId, "WatchEditRequest", new Dictionary<string, string>());
+        Assert.Equal(HttpStatusCode.OK, watched.StatusCode);
+        var watch = await watched.Content.ReadAsStringAsync();
+        Assert.Contains("\"state\":\"pending\"", watch, StringComparison.Ordinal);
+        Assert.Contains("\"isViewer\":true", watch, StringComparison.Ordinal);
+
+        clock.Advance(CaseEditAuthority.RequestAnswerWindow + TimeSpan.FromSeconds(1));
+        var unanswered = await IntakeWebDriver.GetHtmlAsync(client, $"/VehicleImages/{imageIntakeId:D}");
+        Assert.Contains("Take over anyway", unanswered, StringComparison.Ordinal);
+        Assert.Contains("name=\"takeOver\" value=\"true\"", unanswered, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-edit-request-waiting", unanswered, StringComparison.Ordinal);
+
+        var edit = await ClaimEditAsync(factory, client, imageIntakeId, takeOver: true);
+        Assert.Contains("data-edit-heartbeat", edit.Html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// While a colleague's request to the holder is being answered, a third editor is offered
+    /// nothing: no Edit record, no Ask to edit, no Take over.
+    /// </summary>
+    [Fact]
+    public async Task AThirdEditorIsOfferedNothingWhileAnotherEditorsRequestIsBeingAnswered()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var imageIntakeId = await RegisterImageIntakeForPrincipalAsync(factory, client);
+        var holder = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        await ClaimScopeAsync(factory, imageIntakeId, holder);
+        await RaiseRequestAsync(
+            factory, imageIntakeId, await LifecycleVersionAsync(factory, imageIntakeId),
+            ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]), "third-editor-request");
+
+        var html = await IntakeWebDriver.GetHtmlAsync(client, $"/VehicleImages/{imageIntakeId:D}");
+        Assert.DoesNotContain("data-image-ask-to-edit", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Edit record", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"takeOver\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Take over", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The edit-request popup's own opening tag: the shell's dialogs carry the open-on-load
+    /// attribute on every page, so the flag is read on this dialog alone.
+    /// </summary>
+    private static string EditRequestDialogTag(string html)
+    {
+        var start = html.IndexOf("data-dialog=\"image-intake-edit-request-dialog\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, "The edit-request popup is not drawn.");
+        var end = html.IndexOf('>', start);
+        Assert.True(end > start, "The edit-request popup's tag does not close.");
+        return html[start..end];
+    }
+
+    /// <summary>
+    /// The holder's page opens the Accept or Deny popup for a request waiting on it, naming who
+    /// asked and the record; Deny leaves them editing; Accept hands the scope to the one asking,
+    /// and the page then reads their editing.
+    /// </summary>
+    [Fact]
+    public async Task TheHolderAnswersARequestInAPopup()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var imageIntakeId = await RegisterImageIntakeForPrincipalAsync(factory, client);
+        var edit = await ClaimEditAsync(factory, client, imageIntakeId);
+        Assert.Contains("data-dialog=\"image-intake-edit-request-dialog\"", edit.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-dialog-open-on-load", EditRequestDialogTag(edit.Html), StringComparison.Ordinal);
+
+        var asker = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        var request = await RaiseRequestAsync(factory, imageIntakeId, edit.ExpectedVersion, asker, "popup-request-one");
+        var opened = await ResumeEditAsync(client, imageIntakeId, edit.ExpectedVersion);
+        Assert.Contains("data-dialog-open-on-load=\"true\"", EditRequestDialogTag(opened), StringComparison.Ordinal);
+        Assert.Contains("has asked to edit this Vehicle images record.", opened, StringComparison.Ordinal);
+        Assert.Contains($"value=\"{request.Id:D}\"", opened, StringComparison.Ordinal);
+
+        using var declined = await PostFetchAsync(client, imageIntakeId, "AnswerEditRequest", new Dictionary<string, string>
+        {
+            ["requestId"] = request.Id.ToString("D"),
+            ["answer"] = "decline",
+            ["editLeaseToken"] = edit.EditLeaseToken
+        });
+        Assert.Equal(HttpStatusCode.NoContent, declined.StatusCode);
+        var still = await ResumeEditAsync(client, imageIntakeId, edit.ExpectedVersion);
+        Assert.DoesNotContain("data-dialog-open-on-load", EditRequestDialogTag(still), StringComparison.Ordinal);
+
+        var second = await RaiseRequestAsync(factory, imageIntakeId, edit.ExpectedVersion, asker, "popup-request-two");
+        using var accepted = await PostFetchAsync(client, imageIntakeId, "AnswerEditRequest", new Dictionary<string, string>
+        {
+            ["requestId"] = second.Id.ToString("D"),
+            ["answer"] = "accept",
+            ["editLeaseToken"] = edit.EditLeaseToken
+        });
+        Assert.Equal(HttpStatusCode.NoContent, accepted.StatusCode);
+        var after = await IntakeWebDriver.GetHtmlAsync(client, $"/VehicleImages/{imageIntakeId:D}");
+        Assert.Contains("data-image-ask-to-edit", after, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-edit-heartbeat", after, StringComparison.Ordinal);
+    }
+
+    private static async Task ClaimScopeAsync(
+        IntakeWebApplicationFactory factory,
+        Guid imageIntakeId,
+        ActionActor actor)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IEditScopeLeases>().ClaimAsync(
+            new(EditScopeKind.ImageIntake, imageIntakeId, await LifecycleVersionAsync(factory, imageIntakeId),
+                actor, $"web-test-claim:{Guid.NewGuid():N}"),
+            CancellationToken.None);
+    }
+
+    private static async Task<CaseEditRequestSnapshot> RaiseRequestAsync(
+        IntakeWebApplicationFactory factory,
+        Guid imageIntakeId,
+        long expectedVersion,
+        ActionActor actor,
+        string operationKey)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var raised = await scope.ServiceProvider.GetRequiredService<IEditScopeRequests>().RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, imageIntakeId, expectedVersion, actor, operationKey),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.Pending, raised.Outcome);
+        return Assert.IsType<CaseEditRequestSnapshot>(raised.Request);
+    }
+
+    private static async Task<long> LifecycleVersionAsync(IntakeWebApplicationFactory factory, Guid imageIntakeId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return Assert.IsType<ImageIntakeDetail>(await scope.ServiceProvider
+            .GetRequiredService<IImageIntakeQueries>()
+            .GetAsync(imageIntakeId, CancellationToken.None)).LifecycleVersion;
+    }
+
+    private static async Task<string> ResumeEditAsync(HttpClient client, Guid imageIntakeId, long expectedVersion)
+    {
+        using var response = await client.PostAsync(
+            $"/VehicleImages/{imageIntakeId:D}?handler=Edit",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = await IntakeWebDriver.GetAntiforgeryTokenAsync(client),
+                ["expectedVersion"] = expectedVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["takeOver"] = "true"
+            }));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadAsStringAsync();
+    }
+
+    /// <summary>A post the page's script makes: the fetch marker, so the handler answers JSON or 204.</summary>
+    private static async Task<HttpResponseMessage> PostFetchAsync(
+        HttpClient client,
+        Guid imageIntakeId,
+        string handler,
+        Dictionary<string, string> fields)
+    {
+        fields["__RequestVerificationToken"] = await IntakeWebDriver.GetAntiforgeryTokenAsync(client);
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, $"/VehicleImages/{imageIntakeId:D}?handler={handler}")
+        {
+            Content = new FormUrlEncodedContent(fields)
+        };
+        request.Headers.Add("X-Requested-With", "fetch");
+        return await client.SendAsync(request);
     }
 
     /// <summary>

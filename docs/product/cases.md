@@ -389,7 +389,18 @@ outcome. Core refuses, in this order: another Case type; Created in error;
 archived; the Audit already exists; Held ("A held case cannot have an audit
 created from it."); closed ("A closed case cannot have an audit created
 from it."); no assigned Engineer ("Report preparation requires an assigned
-Engineer."). The Engineer's account must exist and be enabled.
+Engineer."); then the Claim Source's rule. The Engineer's account must exist
+and be enabled.
+
+The Claim Source's rule is the **Audit reports** setting on the Claim Source
+the Case names ([contacts-and-access](contacts-and-access.md)), read when
+Create audit runs. Do not produce an audit report refuses every such Case;
+Do not produce an audit on Total loss refuses a Case whose Inspection
+outcome is Total loss, and not one with another or no outcome; Allow audit
+reports never refuses. The refusal reads "Audit not produced — {Claim Source}
+rule (no audit on any Case)." or "(no audit on Total loss).", for staff and
+the Automation alike. A Case with no Claim Source, or that already has its
+Audit, is not affected.
 
 In one operation, under the lease and current version, it:
 
