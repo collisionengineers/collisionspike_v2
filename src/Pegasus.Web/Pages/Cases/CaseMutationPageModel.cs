@@ -58,6 +58,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
         "accidentCircumstances",
         "incidentDate",
         "vatStatus",
+        "inHire",
         "inspectionDate",
         "inspectionDeadline",
         "inspectionAddress",
