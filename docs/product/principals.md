@@ -150,11 +150,12 @@ API."
 | AX | ax-uk.com | QCL | qc-law.co.uk |
 | BC | bakercoleman.co.uk | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
 | BLACK | blackstone-legal.co.uk | RJS | robertjameslaw.co.uk |
-| DFD | dfd-solicitors.co.uk | SBL | smartbusinesslink.com |
-| FW | fairwaylegal.co.uk | SWAN | swansolicitors.co.uk |
-| KBS | knightsbridgesolicitors.co.uk | TEN | tenlegal.co.uk |
-| KERR | kerrbrown.co.uk | ULA | united-legal.co.uk |
-| KMR | kmrlaw.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
+| CW | countrywidevehicles.com | SBL | smartbusinesslink.com |
+| DFD | dfd-solicitors.co.uk | SWAN | swansolicitors.co.uk |
+| FW | fairwaylegal.co.uk | TEN | tenlegal.co.uk |
+| KBS | knightsbridgesolicitors.co.uk | ULA | united-legal.co.uk |
+| KERR | kerrbrown.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
+| KMR | kmrlaw.co.uk |  |  |
 
 - A domain matches only by exact, whole-domain equality, ignoring capitals.
   An identity containing `@` is one mailbox, never its domain. No suffix or
@@ -249,6 +250,7 @@ the first evaluation and reused on every replay.
 | DFD | Attached form titled "Engineer instruction request" (subject plays no part) | Inspection |
 | FW | "New INSTRUCTIONS:" heading in the document | Inspection |
 | BC | Letter saying "prepare a desktop report" (any case) | Inspection |
+| CW | E-mail saying "arrange a physical inspection", "arrange a desktop inspection" or "prepare a desktop report" (any case) | Inspection |
 | PHOUSE | Letter saying the engineers "will be doing a DESKTOP INSPECTION"; without it the letter waits for staff | Inspection |
 | PCH | "NEW INSTRUCTION (Connexus Audit Report)" beats the generic inspection footer | standalone Audit |
 | PCH | "CREDIT REPAIR" with "Inspection Request"; with an Audit request as well, the two compete and nothing is chosen | Inspection |
@@ -276,6 +278,11 @@ in each policy.
 - **Blackstone Legal (BLACK).** Either subject shape; "Our ref" is read after
   the signature as well as above the salutation; an undashed terminal
   registration of a dated shape is accepted.
+- **Countrywide (CW).** The instruction is the e-mail's own body, known by
+  its "Clients Name:", "Vehicle Reg:", "Make/Model:", "Area of impact /
+  related damage:" and "Our reference number:" rows; no document is attached.
+  "Vehicle location:" is the inspection address, and "N/A" or a blank row
+  names none. "Clients Number:" is read only as a telephone number.
 - **Davison Flynn Duke (DFD).** The form is read by its field names: the
   incident date is Text16 (Text7 on the earlier template); Additional
   information is Text15 alone; Text17 is the date instructed and only ends

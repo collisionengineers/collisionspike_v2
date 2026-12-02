@@ -12,6 +12,7 @@ public sealed class PrincipalMailRoutePolicyTests
     [InlineData("AX", "instructions@ax-uk.com")]
     [InlineData("BC", "N.Ellahi@bakercoleman.co.uk")]
     [InlineData("BLACK", "instructions@blackstone-legal.co.uk")]
+    [InlineData("CW", "info@countrywidevehicles.com")]
     [InlineData("DFD", "instructions@dfd-solicitors.co.uk")]
     [InlineData("FW", "instructions@fairwaylegal.co.uk")]
     [InlineData("KBS", "instructions@knightsbridgesolicitors.co.uk")]
