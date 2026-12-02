@@ -20,6 +20,9 @@
     var claimantContactValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Claimant.ContactNumber);
     var claimantAddressValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Claimant.Address);
     var vatStatusValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Instruction.VatStatus);
+    // Staff set whether the vehicle is in hire; a Case never told reads Not told.
+    var inHire = data?.Workspace?.InHire;
+    var inHireText = CaseWorkspaceLabels.Frame.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(inHire));
     var claimantContact = claimantContactValue?.Value;
     var claimantAddress = claimantAddressValue?.Value;
     var vatStatus = vatStatusValue?.Value;
@@ -69,6 +72,14 @@
                         </select>
                     }
                 </div>
+                <div class="fc @Ro()" data-field="@Pegasus.Core.Cases.CaseDataFieldNames.InHire">@{ Lbl("f-in-hire", Frame.InHire); }<div class="fv">@inHireText</div>@if (mayEdit)
+                    {
+                        <select id="f-in-hire" class="fi" name="inHire" form="case-edit-form">
+                            <option value="" selected="@(inHire is null)">@Frame.InHireNotTold</option>
+                            <option value="true" selected="@(inHire == true)">@Frame.InHireYes</option>
+                            <option value="false" selected="@(inHire == false)">@Frame.InHireNo</option>
+                        </select>
+                    }</div>
             </div>
         </div>
     </div>

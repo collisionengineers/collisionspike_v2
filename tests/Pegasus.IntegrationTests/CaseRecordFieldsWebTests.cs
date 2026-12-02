@@ -75,6 +75,41 @@ public sealed class CaseRecordFieldsWebTests
         Assert.Equal("Prefers mornings.", overview.ClaimSourceNotes);
     }
 
+    /// <summary>
+    /// In hire sits in Claim beside the VAT fields: Not told, Yes or No, read
+    /// without a source tag, a select in the edit session, and one value in the
+    /// Case save.
+    /// </summary>
+    [Fact]
+    public async Task InHireIsSetInTheClaimSectionAndSavedWithTheCase()
+    {
+        var store = new RecordingCaseDetailsStore();
+        store.DataOverride = (await store.GetAsync(store.CaseId, CaseWorkSelector.Current, CancellationToken.None))! with
+        {
+            Workspace = new CaseWorkspaceData(null, null, null, null, null, null, null, InHire: true)
+        };
+        var ports = new RecordGapPorts(store);
+        using var workspace = await EnterEditModeAsync(store, ports.Register);
+
+        var html = await workspace.GetWorkspaceAsync();
+        var claim = Between(html, "id=\"section-claim\"", "id=\"section-settlement\"");
+        Assert.Contains($"data-field=\"{CaseDataFieldNames.InHire}\"", claim, StringComparison.Ordinal);
+        Assert.Contains("<label for=\"f-in-hire\">In hire</label>", claim, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"fv\">Yes</div>", claim, StringComparison.Ordinal);
+        var select = Regex.Match(claim, "<select id=\"f-in-hire\"[^>]*name=\"inHire\"[^>]*form=\"case-edit-form\">.*?</select>", RegexOptions.Singleline).Value;
+        Assert.NotEmpty(select);
+        Assert.Matches("<option value=\"true\" selected=\"selected\">Yes</option>", select);
+        Assert.Contains("<option value=\"\">Not told</option>", select, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"false\">No</option>", select, StringComparison.Ordinal);
+        var vatName = CaseWorkspaceLabels.Editors.FormName(AssessmentVocabulary.SettlementClaimantVatRegistered);
+        Assert.InRange(claim.IndexOf("id=\"f-in-hire\"", StringComparison.Ordinal), claim.IndexOf($"name=\"{vatName}\"", StringComparison.Ordinal), claim.Length);
+
+        using var response = await SaveAsync(workspace, ("inHire", "false"));
+
+        AssertPrg(response, store.CaseId);
+        Assert.False(Assert.Single(store.Saves).Overview!.InHire);
+    }
+
     private static string Between(string html, string from, string to)
     {
         var start = html.IndexOf(from, StringComparison.Ordinal);

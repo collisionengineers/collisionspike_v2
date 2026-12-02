@@ -157,7 +157,8 @@ means at send is in [reports-and-sending](reports-and-sending.md).
 - The rule dialog has **If** and **Then**. If is groups joined by or (Or
   starts a group), each group conditions joined by and (And adds one). A
   condition is a fact (Claim Source, Repairer, Outcome, Case type, Sender,
-  Reference prefix or Previous job), "is" or "is not", and its values.
+  Reference prefix, Previous job or In hire), "is" or "is not", and its
+  values; In hire's are Yes, No and Not told.
   Claim Source and Repairer list contacts under "Linked to {Principal}"
   then "Other contacts"; Sender and Reference prefix take text, "Separate
   several with commas."; a non-letter prefix is refused with "A reference

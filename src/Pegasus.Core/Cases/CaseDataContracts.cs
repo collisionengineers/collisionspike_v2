@@ -239,7 +239,8 @@ public sealed record CaseWorkspaceData(
     CaseOdometerUnit? VehicleMileageDisplayUnit,
     CaseWorkspaceRepairer? Repairer = null,
     string? PrincipalNotes = null,
-    string? ClaimSourceNotes = null);
+    string? ClaimSourceNotes = null,
+    bool? InHire = null);
 
 public sealed record CaseEditableData(
     string? ClaimantName = null,
@@ -298,7 +299,9 @@ public sealed record CaseEditableData(
     DateOnly? DueBy = null,
     string? ClaimSourceOverrideContactName = null,
     string? ClaimSourceOverrideContactTelephone = null,
-    string? ClaimSourceOverrideContactEmailAddress = null);
+    string? ClaimSourceOverrideContactEmailAddress = null,
+    // Appended for the Claim section: whether the vehicle is in hire (null: not told).
+    bool? InHire = null);
 
 public interface ICaseDataQueries
 {

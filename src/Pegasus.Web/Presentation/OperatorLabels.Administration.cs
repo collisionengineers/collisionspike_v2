@@ -402,6 +402,7 @@ public static partial class OperatorLabels
             Pegasus.Core.Reports.ReportSendingFact.Sender => "Sender",
             Pegasus.Core.Reports.ReportSendingFact.RefPrefix => "Reference prefix",
             Pegasus.Core.Reports.ReportSendingFact.PreviousJob => "Previous job",
+            Pegasus.Core.Reports.ReportSendingFact.InHire => CaseWorkspaceLabels.Frame.InHire,
             _ => fact.ToString()
         };
 
