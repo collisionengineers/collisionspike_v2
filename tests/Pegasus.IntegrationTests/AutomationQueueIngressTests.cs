@@ -612,6 +612,76 @@ public sealed class AutomationQueueIngressTests
     }
 
     /// <summary>
+    /// retry_custody with no token re-arms failed Case storage under the
+    /// record's own edit authority held for the one command: a Case's lease,
+    /// or a Triage Case's Triage edit scope at the Triage version.
+    /// </summary>
+    [Theory]
+    [InlineData("Inspection", "CaseWorkflows")]
+    [InlineData("Triage", "Triage")]
+    public async Task RetryCustodyWithoutATokenHoldsTheRecordsOwnEditAuthority(string caseType, string versions)
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        _ = await SeedAcceptedCaseAsync(mcpFactory);
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, "automation.intake automation.documents");
+        var isTriage = caseType == "Triage";
+
+        Guid caseId;
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_case_create", new
+        {
+            principalCode = QdosPrincipal.Code,
+            caseType,
+            vehicleRegistration = "AB12CDE",
+            claimantName = isTriage ? null : "Automation Retry Claimant",
+            claimNumber = isTriage ? null : "AUTO-RETRY-1",
+            operationKey = $"mcp:retry-custody-case-{caseType}"
+        })))
+        {
+            caseId = (await ReadStructuredContentAsync(response)).GetProperty("caseId").GetGuid();
+        }
+
+        var database = await factory.DatabaseAsync;
+        await database.ExecuteAsync(
+            $"""
+            UPDATE ExternalWorkItems
+            SET State = N'failed', FailureCode = N'custody_dependency_failure'
+            WHERE CaseId = '{caseId:D}' AND Kind = N'create_case_custody';
+            UPDATE Cases SET CustodyState = N'failed' WHERE Id = '{caseId:D}';
+            """);
+        var version = await database.ScalarAsync<long>(
+            $"SELECT Version FROM {versions} WHERE CaseId = '{caseId:D}'");
+
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_document_action", new
+        {
+            caseId,
+            action = "retry_custody",
+            retryTarget = "case_source",
+            reason = "The storage failure was reviewed.",
+            expectedVersion = version,
+            operationKey = $"mcp:retry-custody-{caseType}"
+        })))
+        {
+            var retried = await ReadStructuredContentAsync(response);
+            Assert.Equal("Pending", retried.GetProperty("outcome").GetString());
+            Assert.True(retried.GetProperty("caseVersion").GetInt64() > version);
+        }
+
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"""
+            SELECT COUNT(*) FROM ExternalWorkItems
+            WHERE CaseId = '{caseId:D}' AND Kind = N'create_case_custody'
+              AND State = N'pending' AND FailureCode IS NULL
+            """));
+        // The authority was held for that command alone.
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM EditScopes WHERE RecordId = '{caseId:D}'"));
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflows WHERE CaseId = '{caseId:D}' AND EditLeaseToken IS NOT NULL"));
+    }
+
+    /// <summary>
     /// The Actor creates a one-off
     /// Case for a private customer as New case does, naming no Principal; it
     /// is referenced by its registration, a second for the same vehicle by
