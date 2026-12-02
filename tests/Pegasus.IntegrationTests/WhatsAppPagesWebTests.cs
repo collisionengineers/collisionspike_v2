@@ -479,7 +479,8 @@ public sealed class WhatsAppPagesWebTests
         Assert.DoesNotContain("data-wa-confirm-contact=", engHtml, StringComparison.Ordinal);
 
         using var engOptions = await engClient.GetAsync($"/WhatsApp?handler=ContactOptions&chatId={chatId:D}&q=QDOS");
-        Assert.Equal(HttpStatusCode.Forbidden, engOptions.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, engOptions.StatusCode);
+        Assert.Contains("/Account/AccessDenied", engOptions.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
 
         var engToken = ExtractAntiforgery(engHtml);
         using var engConfirm = await engClient.PostAsync(
@@ -491,7 +492,8 @@ public sealed class WhatsAppPagesWebTests
                 new KeyValuePair<string, string>("organizationId", orgId.ToString("D")),
                 new KeyValuePair<string, string>("operationKey", "wa-eng-confirm")
             ]));
-        Assert.Equal(HttpStatusCode.Forbidden, engConfirm.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, engConfirm.StatusCode);
+        Assert.Contains("/Account/AccessDenied", engConfirm.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
 
         using var engCollect = await engClient.PostAsync(
             "/WhatsApp?handler=SetFileCollection",
@@ -503,7 +505,8 @@ public sealed class WhatsAppPagesWebTests
                 new KeyValuePair<string, string>("expectedVersion", "1"),
                 new KeyValuePair<string, string>("operationKey", "wa-eng-collect")
             ]));
-        Assert.Equal(HttpStatusCode.Forbidden, engCollect.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, engCollect.StatusCode);
+        Assert.Contains("/Account/AccessDenied", engCollect.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
     }
 
     [Fact]

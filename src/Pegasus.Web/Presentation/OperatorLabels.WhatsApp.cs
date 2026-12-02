@@ -64,7 +64,6 @@ public static partial class OperatorLabels
         public const string ChaseRecordedNotice = "Chase recorded.";
         public const string QueryOpenedNotice = "Query opened.";
         public const string EditLeaseRequiredNotice = "Start editing the Case to perform this action.";
-        public const string CaseVersionConflictNotice = "The Case changed while you were viewing it. Refresh and try again.";
         public const string Clear = "Clear";
         public const string Receipts = "Receipts";
         public const string MessageReceipts = "Message receipts";
