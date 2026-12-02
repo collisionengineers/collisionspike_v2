@@ -381,6 +381,11 @@ public sealed class StaffMailSend(
             return await MarkFailedAsync(command.Actor.SubjectId, operation,
                 "staff_send_content_invalid", cancellationToken);
         }
+        catch (ReportSendNotReadyException)
+        {
+            return await MarkFailedAsync(command.Actor.SubjectId, operation,
+                "report_not_ready", cancellationToken);
+        }
         catch (Exception exception)
         {
             throw new StaffMailOutcomeUnknownException(
