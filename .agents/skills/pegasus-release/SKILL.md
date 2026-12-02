@@ -131,8 +131,8 @@ The `--- Protection ---` section reads the repository's rulesets back
 `main` each carry an active one, and a missing one is a question before the
 approval. A head that differs from the candidate identity while the range adds
 no migration is a question, not a route. A lane the `dev` run reports skipped
-passed on the identical tree in an earlier run, which its `changes` log names:
-the run is green, and no second run is asked for.
+passed on its identical input tree in an earlier run, which its `changes` log
+names: the run is green, and no second run is asked for.
 
 ## 2. The one approval
 

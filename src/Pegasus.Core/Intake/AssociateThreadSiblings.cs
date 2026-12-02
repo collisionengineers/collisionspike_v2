@@ -42,7 +42,7 @@ public sealed class AssociateThreadSiblings(
     IThreadSiblingAssociationCandidates candidates,
     IIntakeReceiptQueries receiptQueries,
     AssociateRetainedMailWithCase association,
-    TimeProvider timeProvider,
+    IIntakeStoreClock storeClock,
     IImageIntakeAutomation? imageIntakeAutomation = null)
 {
     public async Task<AssociateThreadSiblingsResult> ExecuteAsync(
@@ -51,7 +51,7 @@ public sealed class AssociateThreadSiblings(
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumItems);
         var due = await candidates.ListAsync(
-            IntakeEscapeWindow.LatestClosedStart(timeProvider.GetUtcNow()),
+            await IntakeEscapeWindow.LatestClosedStartAsync(storeClock, cancellationToken),
             maximumItems,
             cancellationToken);
         var associated = 0;

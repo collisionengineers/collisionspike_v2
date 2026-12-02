@@ -10,6 +10,7 @@ using Pegasus.Core.Triage;
 using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
+using Pegasus.IntegrationTests.Support;
 
 namespace Pegasus.IntegrationTests;
 
@@ -598,7 +599,7 @@ public sealed class CaseMatchIntegrationTests
             new EfThreadSiblingAssociationCandidates(harness.Factory),
             new EfIntakeReceiptStore(harness.Factory),
             association,
-            clock);
+            new FixedStoreClock(StartUtc.AddMinutes(10)));
 
         Assert.Null(await association.ExecuteAsync(sibling));
         Assert.Equal(new AssociateThreadSiblingsResult(0, 0, 0), await sweep.ExecuteAsync(50));
@@ -641,7 +642,7 @@ public sealed class CaseMatchIntegrationTests
             new EfThreadSiblingAssociationCandidates(harness.Factory),
             new EfIntakeReceiptStore(harness.Factory),
             new AssociateRetainedMailWithCase(store, store, clock),
-            clock);
+            new FixedStoreClock(StartUtc.AddHours(3)));
 
         Assert.Equal(new AssociateThreadSiblingsResult(0, 0, 0), await sweep.ExecuteAsync(50));
         await using var read = await harness.Factory.CreateDbContextAsync();

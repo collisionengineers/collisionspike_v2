@@ -38,14 +38,15 @@ public sealed class CaseReportDeliveryNamingTests
             CaseReportDeliveryNaming.ReportName("QDOS26001", "PK12TMZ", "Total loss", sentCount));
 
     /// <summary>
-    /// A one-off Case's reference is its registration, printed once;
-    /// a repeat's reference differs from
-    /// the registration, so both print.
+    /// A reference that contains the registration (a one-off, its -p suffix, a
+    /// repeat, an a. Audit) prints it once.
     /// </summary>
     [Theory]
     [InlineData("AB12CDE", "AB12CDE Repairable report")]
     [InlineData("ab12cde", "ab12cde Repairable report")]
-    [InlineData("AB12CDE.2", "AB12CDE.2 AB12CDE Repairable report")]
+    [InlineData("AB12CDE.2", "AB12CDE.2 Repairable report")]
+    [InlineData("AB12CDE-p", "AB12CDE-p Repairable report")]
+    [InlineData("a.AB12CDE", "a.AB12CDE Repairable report")]
     public void AOneOffNamesItsReportWithTheRegistrationOnce(string reference, string expected) =>
         Assert.Equal(
             expected,
