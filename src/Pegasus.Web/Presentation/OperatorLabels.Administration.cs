@@ -755,6 +755,7 @@ public static partial class OperatorLabels
             "automation.mail" => "Mail",
             "automation.jobs" => "AI jobs",
             "automation.send" => "Sending",
+            "automation.glass" => "Glass's",
             _ => key
         };
     }

@@ -3,8 +3,9 @@
 The repair estimate on a Case: its repair specs (lines, labour rate, VAT and
 totals) and their versions, estimate imports, the Worker's reading of filed
 Audatex estimates, and estimating in Glass's from the Case page. Staff and
-Engineers work in the Case page's Repair Spec section; the Automation Actor
-and the Pegasus Desktop assistant only propose drafts.
+Engineers work in the Case page's Repair Spec section; the Pegasus Desktop
+assistant only proposes drafts, and the Automation Actor's own Glass's
+sessions land as Drafts.
 
 ## In short
 
@@ -18,8 +19,15 @@ and the Pegasus Desktop assistant only propose drafts.
   spec.
 - A Glass's estimate belongs to the spec its return landed: **Glass's** on
   that spec reopens it, and its return updates the same spec.
+- A spec with lines made outside Pegasus can be rebuilt in Glass's: **Glass's**
+  first asks whether to import it, and the import lands as a new Glass's spec
+  beside it.
 - A Glass's answer that was lost stays Unknown and holds the account until
-  the owning staff member closes the session with a reason.
+  the owning staff member closes the session with a reason; for a session the
+  Automation owns, any member of staff who can open the Case's assessment.
+- The Automation Actor runs Glass's sessions of its own, under a Glass's login
+  the deployment holds for it, and helps in an Engineer's open session. A
+  session it finishes lands as a Draft.
 
 ## Repair specs
 
@@ -272,6 +280,31 @@ Both routes land the same spec.
 - A guide time or price the engineer changed in Glass's, Glass's reason for
   it (XML only), and a row's annotations and selected criteria are the line's
   note.
+- Every operation lands from one table both routes share. An Old for New
+  position (the sheet's `RN`, Renew) is a new part at the price and hours
+  Glass's exports, which are already net of the deduction; its note is the
+  changed guide price and time and Glass's own reason. Partial renew is a new
+  part. Partial repair (`PR`), Paintless dent repair (`DP`) and both
+  Synthetics repairs (`PS`) are a repair. Dismantle and assemble (`DM`) is a
+  remove and refit. Adjustments (`A`), Sealing (`S`), Control and adjustment
+  (`CA`), Remove air (`RA`), Cavity wax protection (`HO`), Diagnostic (`D`),
+  Underbody coating (`UN`) and Wheel balancing (`WB`) are Other labour.
+  Surcharge (`EC`) is the additional operation above. The XML is matched by the
+  names exports have shown and by the labels Glass's dialog shows, without
+  regard to case. The sheet prints `PN` for both Partial renew and Synthetics
+  repair normal, so a printed `PN` is Other.
+- A free paint row (the XML's `Free_Paint`: special table metal and plastic,
+  user defined paint) is a paint line by its level, as a painted part is.
+- A repair kind or printed code Pegasus has not seen is an Other line with its
+  price and hours, noted "Printed operation:" and the kind. An XML position
+  type not seen yet is read by its prefix: `Paint_` is paint preparation,
+  `Part_` or `Free_` a part row by its repair kind. A position with no repair
+  kind, and a position type with none of those prefixes, refuse the import, and
+  the log names the type.
+- On the calculation sheet, a row the parts appendix does not list keeps no
+  part number, and a user-defined part listed with no number is read. A flag
+  printed run together with its amount (`1,234.00*F`) is read as if printed
+  apart.
 - A paint row's level is its line type, from one table both routes share. A
   level the table does not name refuses the import.
 
@@ -325,7 +358,8 @@ Rules:
 ## Glass's estimating sessions
 
 A Glass's session is one member of staff's one visit to Glass's from a Case,
-under their own Glass's login. An estimate's lasting identity is its Glass's
+under their own Glass's login; the Automation Actor's own sessions are
+[below](#the-automations-sessions). An estimate's lasting identity is its Glass's
 stock vehicle, recorded on the spec its return landed with the estimate id
 and the vehicle facts it was proved against.
 
@@ -342,6 +376,13 @@ What it does depends on where it is pressed:
 - On a spec that belongs to a Glass's estimate, it reopens that estimate in a
   new session under the pressing staff member's own login. No vehicle is
   made.
+- On a spec with lines that belongs to no Glass's estimate, it first asks
+  "Import into Glass's?": "This estimate was made outside Pegasus. Import it
+  into Glass's and open it there?" **Import and open** rebuilds the spec in
+  Glass's ([Rebuilding an estimate made outside Pegasus](#rebuilding-an-estimate-made-outside-pegasus));
+  **Open an empty estimate** is the press the next item describes, and
+  **Cancel** closes the question. Every such spec is asked, whatever route it
+  came by, and the outside estimate's vehicle is not checked against the Case.
 - On any other spec, on **New repair spec**, or with no spec, it starts a new
   estimate on a new stock vehicle. This is how a Case holds a second Glass's
   spec.
@@ -371,6 +412,90 @@ Reload it and retry."
 - A fresh estimate for a spec comes from clearing its lines inside the
   estimator, or from discarding the spec. The portal's own Reset Repair
   Estimate is not supported: the reopen of such a vehicle is refused.
+
+### Rebuilding an estimate made outside Pegasus
+
+**Import and open** starts a new estimate on a new stock vehicle, as any first
+press does. Pegasus then opens Glass's editor itself, adds the spec's lines as
+Glass's own dialogs serve them, saves, and brings the estimate back through
+the return path, so it lands as a new Glass's repair spec beside the outside
+one. The same work then reopens that spec's estimate for the staff member, as
+**Glass's** on that spec reopens it, and the Glass's window opens it with no
+second press. A reopen that does not open leaves the new spec on the Case,
+where **Glass's** reopens it; no line is sent to Glass's again.
+
+No figure is typed: a rebuilt line carries Glass's own figures. A line Glass's
+has no row for is left off and listed. A Specialist line is added when exactly
+one row of Glass's special-operation list has exactly its name; an included
+operation and paint preparation are not sent, because Glass's adds them
+itself; every other line is left off and listed as not built.
+
+A new part is added too, pressed **Part** in its own dialog, when Glass's part
+list gives its row without an equipment question. A Glass's export's part is
+found by its part code and the side its description names, and an Audatex
+sheet's by its part number. Where Glass's lists the same part (the same number,
+price and hours) on more than one drawing, the first is used. It is left off
+and listed:
+
+- as waiting on an equipment answer, when the row Glass's would give depends on
+  the vehicle's equipment (variants of the part, time rows by equipment, or a
+  part shown only with some equipment), or the number is a variant's. The
+  rebuild answers no equipment question and leaves off a part shown by
+  equipment even where the vehicle's criteria show it; only the Automation's
+  own add answers the question or adds such a part ([automation](automation.md#glasss-sessions));
+- as having no row, when Glass's part list has none with that code and side, or
+  that number, or the row offers no Replace;
+- as having more than one row, when the code or number finds rows that are not
+  the same part;
+- as having no Glass's part code or part number, when the line has neither (a
+  spec typed in, drafted or imported as JSON);
+- as a refused dialog, when the dialog Glass's serves is for another part or
+  another side. Nothing is posted for it.
+
+A Glass's export's repair and remove-and-refit lines are sent too, with
+whatever hours Glass's serves for them. Each is found by its part code and
+side as a new part is, and left off for the same reasons. Its row must also
+offer the line's operation, and Glass's must have at most one time row of that
+operation for the part; more than one is listed as having more than one row.
+Its dialog is the one Glass's serves for the part, with the operation changed
+to R (Repair) or UI (Uninstall and install) as a person changes it, and is
+pressed **Part**, or **OK** for a part that cannot be painted. Glass's often
+serves no price and no hours, as it does for Repair in every dialog captured;
+the dialog then asks whether to go on without a price or a time, the question
+is answered OK, and the line lands with no figures; the Engineer types the
+hours in Glass's. A dialog that would ask for a reason (more hours than
+Glass's own), reload itself or open another dialog for the operation is a
+refused dialog. A repair or remove-and-refit line from any other route has no
+Glass's part code and is left off as not built, as is a Glass's PDF's partial
+repair (`PR`), which is not the Repair the build sends.
+
+A Glass's calculation PDF prints a labour guide (`S0503XRX`, `NN`), not the
+part code, so its parts find no row. A paint line is left off and listed as not
+built even beside its part: a Glass's export's paint row carries a paint code
+(`1640` for a bonnet), not its part's code, so nothing on the spec ties the
+two.
+
+- A line whose dialog Glass's refuses before anything is sent is left off and
+  listed, and the build goes on.
+- A line whose answer is lost is listed as not confirmed, and nothing more is
+  added. What Glass's saved is brought back, and its export decides what the
+  new spec holds.
+- When Glass's editor cannot be opened, or nothing could be placed, nothing is
+  saved, and the staff member gets the empty estimate **Open an empty
+  estimate** gives. The Case's Glass's line then says "The estimate could not
+  be imported into Glass's, so an empty estimate was opened." to the staff
+  member who ran the build, beside the code it stopped at, while that session
+  is the one the page shows them. A build a restart interrupted is continued as
+  a launch and says nothing of it.
+- A save whose outcome cannot be known leaves the session `Unknown`, holding
+  the account, as any lost answer does; a save Glass's reports as not made
+  leaves it `Failed`. Nothing is imported either way.
+
+The staff member who ran the build sees, on the new spec, the list of the
+outside estimate's lines: what was sent, or why not, and Glass's price or hours
+where they differ from the outside estimate's. The reopen in the same window is
+part of the build, so the list stays until the staff member's next press of
+**Glass's** on the Case.
 
 ### The return
 
@@ -406,14 +531,20 @@ Reload it and retry."
 - While work runs the session cannot be closed: Close is absent and a posted
   Close is refused with a reason. A second click of the same launch waits on
   the first click's work.
-- Only the owning staff member sees the window or its progress. The
-  estimator address is never in the page or a progress answer.
+- Only the owning staff member sees the window or its progress. A session the
+  Automation owns has no window. The estimator address is never in the page or
+  a progress answer.
 - The window, whenever it is on Pegasus, is a navless frame with one card
   titled "Glass's" that names the Case by its reference and registration. Its
-  one status line reads "Preparing Glass's…" or "Bringing the estimate
-  back…", with "Still" in front after five seconds, and under it
-  "Keep this window open." It has no link and no control, and moves on by
-  itself (a timed reload without script). The Case page opens the window on
+  one status line reads "Preparing Glass's…", "Building the estimate in
+  Glass's…" while a build runs, or "Bringing the estimate back…", with "Still"
+  in front after five seconds, and under it "Keep this window open." While a
+  build runs and no return has been accepted, a line beside the status counts
+  the lines tried so far of those it tries, such as "12 of 34". Once the
+  build's return is brought back, the window waits on the reopen of the new
+  spec and opens the estimator; if that reopen did not open, it reports the
+  build's outcome on the Case as after any return. It has no link and no
+  control, and moves on by itself (a timed reload without script). The Case page opens the window on
   this card. As it hands its outcome to the Case it says
   "Returning to the Case…" without the line under it, and closes.
 
@@ -474,8 +605,15 @@ Missing or contradictory controls refuse the action.
 
 ### When the estimator does not open
 
-Glass's editor sometimes stalls at start-up; Pegasus patches none of its
-code. The Case page watches only how deep the estimator window's frames nest
+Glass's editor sometimes stalls at start-up, inside its own frames before any
+pane loads; Pegasus changes none of Glass's files or requests. The Pegasus
+helper extension, which an Engineer installs, defines the framing page's dialog
+helper before Glass's own script asks for it, with Glass's own class, so the
+stall does not happen in a browser that has it. The helper reads only the
+editor frame's own address and the two cookies of Glass's load balancer in that
+frame, which name the Glass's server the window's session is on; hands them to
+Pegasus; and asks for the selected list again when Pegasus says a position was
+added or removed. The Case page watches only how deep the estimator window's frames nest
 and whether it is closed. If the frames have not grown past Glass's skeleton
 within 30 seconds, the page presses **Glass's** once itself, continuing the
 session. If that stalls too, or the window closes without a return while the
@@ -489,7 +627,9 @@ a work time limit) is settled when the window next asks:
 - Prepared never reached Glass's. It stays Prepared and can be continued, and
   the Case says the estimate did not start.
 - Launching, or an import that was claimed, may have reached Glass's. It
-  becomes Unknown and keeps the account.
+  becomes Unknown and keeps the account. A build is Launching until its own
+  return is claimed. One stopped part-way is not taken up again: pressing
+  **Glass's** continues the session as a launch, so no line is sent twice.
 - A claimed import keeps Glass's return. If the relay back to Glass's had not
   begun, continuing makes it once; if it had begun, continuing looks the
   export up again and never relays again.
@@ -533,7 +673,9 @@ a work time limit) is settled when the window next asks:
   offering a launch. A second launch on a held login is refused before
   Glass's is contacted.
 - The owning staff member can close any session that holds the account,
-  except one in the middle of an import, with a reason. The small Close
+  except one in the middle of an import, with a reason. A session the
+  Automation owns may be closed by any member of staff who can open the Case's
+  assessment. The small Close
   session button opens the dialog "Close Glass's session" with the prompt
   "Only close this once Glass's is closed and no estimate is open. The
   Glass's account is then free for another estimate." There is no checkbox:
@@ -548,12 +690,48 @@ a work time limit) is settled when the window next asks:
   closures are audited without credentials, callback tokens or document
   content.
 
+### The Automation's sessions
+
+The Automation Actor runs Glass's sessions of its own through its tools
+([automation](automation.md#glasss-sessions)), under a Glass's login the
+deployment holds for it; Pegasus never reads a staff member's stored login for
+it. Its session starts a new estimate. A finished one lands as a Draft repair
+spec that records its Glass's estimate; only staff press **Use repair spec**.
+
+On its Case, while the session holds the login or once it has failed, the
+session line reads "Glass's session · Open · the Automation, started 10:42".
+Any member of staff who can open the Case's assessment may press **Close
+session** on it, with a reason; the dialog says "The Automation is building
+this Glass's estimate. Closing ends its session without saving, and the Glass's
+account is free again." Close is absent, and refused, while the session's work
+runs, as for staff. A member of staff whose own stored login the Automation's
+session holds sees, on every other Case, "The Glass's account is in use by the
+Automation" and "Open on {reference}" instead of a launch.
+
+### Automation help in an Engineer's open session
+
+An Engineer's open (`Active`) session is open to the Automation, which acts in
+it once the Engineer's Glass's window has handed its editor key to Pegasus; the
+Engineer turns nothing on, and the Case page shows nothing of the help, to the
+Engineer or to other staff. While the window has not handed the key over,
+because the Pegasus helper is missing or out of date or the window is closed,
+the Automation's tools refuse with `glass.help.no_window`. The Automation adds,
+changes and removes positions there as it does in its own session
+([automation](automation.md#help-in-an-engineers-open-session)); each act is a
+history row on the session as the Automation's. After an add or a removal the
+helper reloads Glass's own selected list, which the Engineer sees. The
+Automation never saves, exits or closes the Engineer's session and never reads
+their Glass's login. The Engineer's own Save & Exit brings the estimate back as
+any return does: the spec is Current at once, the Save & Exit being the staff
+act that puts it in use. Once the session leaves `Active` the tools refuse and
+Pegasus forgets the window's key.
+
 ### Session states
 
 | State | Shown as | Meaning |
 | --- | --- | --- |
 | Prepared | Prepared | Recorded; work not yet at Glass's, or interrupted before it got there. Can be continued |
-| Launching | Starting | Provider work under way |
+| Launching | Starting | Provider work under way; a build is held here until its own return is claimed |
 | Active | Open | The estimator is open |
 | Importing | Recording | The return is being brought in; cannot be closed |
 | AwaitingImport | Waiting | The return is held until its owner presses Glass's |

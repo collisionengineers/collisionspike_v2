@@ -167,6 +167,83 @@ public sealed class GlassRepairEstimateSessionPolicyTests
             GlassRepairEstimateSessionPolicy.RequireUnchangedVehicle(
                 "AB12 CDE", 33000, placeholder: false, vehicleRecorded: false, registration, mileage));
 
+    /// <summary>
+    /// A session the Automation owns names no member of staff: any Automation
+    /// actor acts on it, whatever its grant, and no member of staff does; a
+    /// staff session stays its owner's alone (design 07 section 2).
+    /// </summary>
+    [Fact]
+    public void AnAutomationSessionIsTheAutomationsWhateverItsGrant()
+    {
+        var automationSession = AutomationSession(GlassRepairEstimateSessionState.Active);
+
+        GlassRepairEstimateSessionPolicy.RequireActor(ActionActor.Automation("grant-one"), automationSession);
+        GlassRepairEstimateSessionPolicy.RequireActor(ActionActor.Automation("grant-two"), automationSession);
+        Assert.Throws<GlassRepairEstimateSessionConflictException>(() =>
+            GlassRepairEstimateSessionPolicy.RequireActor(Engineer, automationSession));
+        Assert.Throws<GlassRepairEstimateSessionConflictException>(() =>
+            GlassRepairEstimateSessionPolicy.RequireActor(
+                ActionActor.Automation("grant-one"), Session(GlassRepairEstimateSessionState.Active)));
+        GlassRepairEstimateSessionPolicy.RequireActor(Engineer, Session(GlassRepairEstimateSessionState.Active));
+    }
+
+    /// <summary>
+    /// Any member of staff may close a session the Automation owns, with a
+    /// reason; the Automation closes its own. A system worker and a
+    /// Principal close nothing.
+    /// </summary>
+    [Fact]
+    public void StaffAndTheAutomationMayCloseAnAutomationSessionWithAReason()
+    {
+        var automationSession = AutomationSession(GlassRepairEstimateSessionState.Active);
+        foreach (var actor in new[]
+        {
+            Engineer,
+            ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]),
+            ActionActor.Automation("grant-one"),
+        })
+        {
+            Assert.True(GlassRepairEstimateSessionPolicy.MayClose(actor, automationSession));
+            GlassRepairEstimateSessionPolicy.ValidateClosure(
+                new(actor, automationSession.Id, 3, true, "The Automation stopped."), automationSession);
+            Assert.Throws<GlassRepairEstimateRefusalException>(() =>
+                GlassRepairEstimateSessionPolicy.ValidateClosure(
+                    new(actor, automationSession.Id, 3, true, " "), automationSession));
+        }
+
+        foreach (var actor in new[] { ActionActor.SystemWorker("worker"), ActionActor.Principal(Guid.NewGuid()) })
+        {
+            Assert.False(GlassRepairEstimateSessionPolicy.MayClose(actor, automationSession));
+            Assert.Throws<GlassRepairEstimateRefusalException>(() =>
+                GlassRepairEstimateSessionPolicy.ValidateClosure(
+                    new(actor, automationSession.Id, 3, true, "Closed."), automationSession));
+        }
+    }
+
+    /// <summary>
+    /// Staff and the Automation run Glass's sessions; the system worker and a
+    /// Principal never do. Use repair spec stays staff's alone, so the
+    /// Automation is refused it.
+    /// </summary>
+    [Fact]
+    public void OnlyStaffAndTheAutomationRunSessionsAndOnlyStaffPutASpecInUse()
+    {
+        GlassRepairEstimateSessionPolicy.RequireSessionActor(Engineer);
+        GlassRepairEstimateSessionPolicy.RequireSessionActor(ActionActor.Automation("grant-one"));
+        Assert.Throws<InvalidOperationException>(() =>
+            GlassRepairEstimateSessionPolicy.RequireSessionActor(ActionActor.SystemWorker("worker")));
+        Assert.Throws<InvalidOperationException>(() =>
+            GlassRepairEstimateSessionPolicy.RequireSessionActor(ActionActor.Principal(Guid.NewGuid())));
+
+        RepairSpecificationPolicy.RequireStaffAuthor(Engineer);
+        var refused = Assert.Throws<InvalidOperationException>(() =>
+            RepairSpecificationPolicy.RequireStaffAuthor(ActionActor.Automation("grant-one")));
+        Assert.Equal("Only authenticated staff can put a repair specification in use.", refused.Message);
+    }
+
+    private static GlassRepairEstimateSession AutomationSession(GlassRepairEstimateSessionState state) =>
+        Session(state) with { PegasusUserId = Guid.Empty, CredentialGeneration = 0, OwnerKind = ActorKind.Automation };
+
     private static GlassRepairEstimateSession Session(GlassRepairEstimateSessionState state) =>
         new(
             Guid.NewGuid(),

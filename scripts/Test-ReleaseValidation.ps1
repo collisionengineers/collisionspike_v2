@@ -99,6 +99,10 @@ function New-ValidPreProvisionEnvironment {
         GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI =
             'https://pegasusprodkv252ow37g.vault.azure.net/secrets/problem-report-token/version-one'
         GITHUB_PROBLEM_REPORT_REPOSITORY = 'example/private-problem-reports'
+        GLASS_AUTOMATION_USERNAME_SECRET_URI =
+            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/glass-automation-username/version-one'
+        GLASS_AUTOMATION_PASSWORD_SECRET_URI =
+            'https://pegasusprodkv252ow37g.vault.azure.net/secrets/glass-automation-password/version-one'
         EXPERIAN_BASE_URI = 'https://sandbox-uk-api.experian.com/ukci/automotive'
         EXPERIAN_TOKEN_URI = 'https://sandbox-uk-api.experian.com/oauth2/v1/token'
         ANTHROPIC_API_KEY_SECRET_URI =
@@ -800,7 +804,8 @@ try {
     # --- Test-AzureDeploymentPlan.ps1 -Mode PreProvision ---------------------
 
     foreach ($key in 'BOX_HOLDING_FOLDER_ID', 'GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI',
-        'GITHUB_PROBLEM_REPORT_REPOSITORY', 'EXPERIAN_BASE_URI', 'EXPERIAN_TOKEN_URI',
+        'GITHUB_PROBLEM_REPORT_REPOSITORY', 'GLASS_AUTOMATION_USERNAME_SECRET_URI',
+        'GLASS_AUTOMATION_PASSWORD_SECRET_URI', 'EXPERIAN_BASE_URI', 'EXPERIAN_TOKEN_URI',
         'ANTHROPIC_API_KEY_SECRET_URI',
         'AUTOMATION_MCP_SIGNING_CERTIFICATE_SECRET_URIS',
         'AUTOMATION_MCP_ENCRYPTION_CERTIFICATE_SECRET_URIS') {
@@ -816,6 +821,7 @@ try {
     }
 
     foreach ($key in 'GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI',
+        'GLASS_AUTOMATION_USERNAME_SECRET_URI', 'GLASS_AUTOMATION_PASSWORD_SECRET_URI',
         'ANTHROPIC_API_KEY_SECRET_URI') {
         foreach ($value in @(
             'http://pegasusprodkv252ow37g.vault.azure.net/secrets/a-secret/version-one',
