@@ -16,7 +16,7 @@
             "valuation-presets" => "/Administration/ValuationPresets/Index",
             "unroadworthy-reasons" => "/Administration/UnroadworthyReasons/Index",
             "contacts" => "/Administration/Contacts/Index",
-            "email-templates" => "/Administration/EmailTemplates/Index",
+            "email-templates" => "/Administration/Templates/Index",
             _ => string.Empty
         })
         ? "page"
@@ -51,7 +51,7 @@
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-mail")" /></svg>
             <span>@OperatorLabels.Admin.Mail</span>
         </a>
-        <a asp-page="/Administration/EmailTemplates/Index" aria-current="@Current("email-templates")">
+        <a asp-page="/Administration/Templates/Index" aria-current="@Current("email-templates")">
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-mail-open")" /></svg>
             <span>@OperatorLabels.EmailTemplates.Area</span>
         </a>
