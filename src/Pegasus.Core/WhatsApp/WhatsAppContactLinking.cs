@@ -194,48 +194,14 @@ public static class WhatsAppContactMatcher
     }
 
     /// <summary>
-    /// A name as chats and contacts are compared by it: letters and digits
-    /// in lower case, with "and", "&amp;", Ltd, Limited, LLP, PLC and
-    /// "Collision Engineers" left out. Empty when nothing is left.
+    /// A name as chats and contacts are compared by it: the contact name key
+    /// (<see cref="NamedInText.NameKey"/>) without the words "Collision
+    /// Engineers", so "Smith Engineers" keeps its own. Empty when nothing is left.
     /// </summary>
-    public static string NameKey(string? name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return string.Empty;
-        }
-
-        var text = name;
-        var words = new List<string>();
-        var word = new System.Text.StringBuilder();
-        foreach (var character in text)
-        {
-            if (char.IsLetterOrDigit(character))
-            {
-                word.Append(char.ToLowerInvariant(character));
-            }
-            else if (word.Length > 0)
-            {
-                words.Add(word.ToString());
-                word.Clear();
-            }
-        }
-
-        if (word.Length > 0)
-        {
-            words.Add(word.ToString());
-        }
-
-        var joined = string.Join(' ', words.Where(item => !IgnoredWords.Contains(item)));
-        return joined
-            .Replace("collision engineers", " ", StringComparison.Ordinal)
-            .Replace(" ", string.Empty, StringComparison.Ordinal);
-    }
-
-    private static readonly HashSet<string> IgnoredWords = new(StringComparer.Ordinal)
-    {
-        "and", "ltd", "limited", "llp", "plc"
-    };
+    public static string NameKey(string? name) =>
+        string.IsNullOrWhiteSpace(name)
+            ? string.Empty
+            : NamedInText.NameKey(name).Replace("COLLISIONENGINEERS", string.Empty, StringComparison.Ordinal);
 
     private static List<string> ChatPhones(WhatsAppChatFacts chat, WhatsAppOwnNumbers ownNumbers) =>
         [.. chat.MemberPhones
