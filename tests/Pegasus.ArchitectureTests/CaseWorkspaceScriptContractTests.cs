@@ -832,4 +832,27 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("if (name === 'input' && event.target.id === bar.sumId) { bar.sumTyped(); }", script, StringComparison.Ordinal);
         Assert.Contains("if (name === 'change' && event.target.id === bar.outcomeId) { bar.outcomeChosen(); }", script, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// Pressing Undo while a line removal's own save is still in flight must
+    /// wait for that save's carried-forward line ids before putting the row
+    /// back, so the restored row drops its retired id and does not shift the
+    /// remaining rows' index matching.
+    /// </summary>
+    [Fact]
+    public void UndoQueuesBehindAnInFlightSaveBeforeRestoringLines()
+    {
+        var script = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", "case-workspace.js"));
+
+        Assert.Contains("record.pegasusAfterInFlightSave = function (next) {", script, StringComparison.Ordinal);
+        Assert.Contains("if (!submitting) { next(); return; }", script, StringComparison.Ordinal);
+        Assert.Contains("commitWaiters.push({ run: next, abandon: next });", script, StringComparison.Ordinal);
+
+        var grid = FunctionBody(script, "    function bindGrid(form) {", "    ");
+        Assert.Contains("function queueRestore(rows, at, since) {", grid, StringComparison.Ordinal);
+        Assert.Contains("caseRecord.pegasusAfterInFlightSave(function () { restoreLines(rows, at, since); });", grid, StringComparison.Ordinal);
+        Assert.Contains("queueRestore([row], at, since);", grid, StringComparison.Ordinal);
+        Assert.Contains("queueRestore(rows, null, since);", grid, StringComparison.Ordinal);
+    }
 }

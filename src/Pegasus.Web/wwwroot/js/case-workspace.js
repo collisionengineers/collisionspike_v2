@@ -596,6 +596,13 @@
         commitWaiters.push({ run: next, abandon: abandon });
         if (commitTimer !== null) { commitNow(true); }
     }
+    // Runs once any in-flight save has answered (carrying forward its new line
+    // ids), or at once when no save is in flight. Unlike afterCommit, an idle
+    // timer that has not posted yet is not forced to post first.
+    record.pegasusAfterInFlightSave = function (next) {
+        if (!submitting) { next(); return; }
+        commitWaiters.push({ run: next, abandon: next });
+    };
     function settleQueue() {
         if (submitting) { return; }
         if (commitPending) { commitPending = false; commitNow(); return; }
@@ -4196,6 +4203,14 @@
             rows.forEach(function (row) { grid.insertBefore(row, before); });
             (grid.pegasusRenumber || renumber)();
         }
+        function queueRestore(rows, at, since) {
+            var caseRecord = document.querySelector('[data-case-record]');
+            if (caseRecord && typeof caseRecord.pegasusAfterInFlightSave === 'function') {
+                caseRecord.pegasusAfterInFlightSave(function () { restoreLines(rows, at, since); });
+                return;
+            }
+            restoreLines(rows, at, since);
+        }
         var undoLabel = (form.querySelector('[data-estimate-delete-all]') || {}).getAttribute
             ? form.querySelector('[data-estimate-delete-all]').getAttribute('data-undo-label') || 'Undo'
             : 'Undo';
@@ -4230,7 +4245,7 @@
             row.remove();
             renumber();
             undoToast(form.getAttribute('data-line-removed-label') || 'Line removed', function () {
-                restoreLines([row], at, since);
+                queueRestore([row], at, since);
             });
         });
 
@@ -4248,7 +4263,7 @@
                     rows.forEach(function (row) { row.remove(); });
                     renumber();
                     undoToast(rows.length + ' ' + (form.getAttribute('data-lines-removed-label') || 'lines removed'), function () {
-                        restoreLines(rows, null, since);
+                        queueRestore(rows, null, since);
                     });
                 });
             }

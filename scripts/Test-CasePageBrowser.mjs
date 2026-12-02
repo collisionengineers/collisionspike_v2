@@ -756,6 +756,13 @@ try {
         await evaluate("release('page')");
         await delay(2500);
         seen.beforeRedraw = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
+        // Undo pressed while the removal's own save is still in flight: waits for the save's new ids before restoring.
+        await open('editing=1');
+        await evaluate(`holding.save = true; ${removeWing}`);
+        await waitFor('(held.save || []).length === 1');
+        await evaluate("press('.toast--undo button'); release('save')");
+        await delay(2500);
+        seen.duringSave = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
         // Delete all saved and drawn afresh.
         await open('editing=1');
         await evaluate("mark('#section-estimate'); press('[data-estimate-delete-all]')");
@@ -775,6 +782,9 @@ try {
         assert.deepEqual(seen.beforeRedraw.saves, twice, 'The line put back after its removal saved is not refused as a line the Case no longer has');
         assert.deepEqual(seen.beforeRedraw.stored, every);
         assert.deepEqual(seen.beforeRedraw.page, every);
+        assert.deepEqual(seen.duringSave.saves, twice, 'Undo pressed while the removal save is in flight waits for its ids and the following save lands');
+        assert.deepEqual(seen.duringSave.stored, every);
+        assert.deepEqual(seen.duringSave.page, every);
         assert.deepEqual(seen.deleted, []);
         assert.deepEqual(seen.afterDeleteAll.page, every, 'Every line is back after Delete all saved');
         assert.deepEqual(seen.afterDeleteAll.saves, twice);
