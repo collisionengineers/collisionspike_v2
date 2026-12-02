@@ -156,8 +156,8 @@ API."
 | KBS | knightsbridgesolicitors.co.uk | SWAN | swansolicitors.co.uk |
 | KERR | kerrbrown.co.uk | TEN | tenlegal.co.uk |
 | KMR | kmrlaw.co.uk | ULA | united-legal.co.uk |
-| MATT | mattrowlandsolicitors.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
-| MP | montrealprestige.co.uk |  |  |
+| MATT | mattrowlandsolicitors.co.uk | WIL | williamsinjurylaw.co.uk |
+| MP | montrealprestige.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
 
 - A domain matches only by exact, whole-domain equality, ignoring capitals.
   An identity containing `@` is one mailbox, never its domain. No suffix or
@@ -339,6 +339,10 @@ in each policy.
   vehicle, accident date, VAT status, circumstances and the repairer ULA
   instructed. Its reference is the standard `a.ULA26001` shape. Pegasus has
   no functionality around ULA's Funding Matrix.
+- **Williams and Co (WIL).** The attached letter headed "URGENT VEHICLE
+  INSPECTION REQUIRED" that prints "Williams & Co". Its "Vehicle:" row is the
+  make and registration, or the registration alone. It gives no inspection
+  address.
 
 ### Matching to an existing Case
 

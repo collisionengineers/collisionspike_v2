@@ -35,6 +35,7 @@ public sealed class PrincipalMailRoutePolicyTests
     [InlineData("SWAN", "instructions@swansolicitors.co.uk")]
     [InlineData("TEN", "instructions@tenlegal.co.uk")]
     [InlineData("ULA", "claims@united-legal.co.uk")]
+    [InlineData("WIL", "office@williamsinjurylaw.co.uk")]
     [InlineData("YML", "networkhduk@gmail.com")]
     public void EvidencedIdentityHasTheSamePrincipalDirectAndStaffForwarded(string principal, string address)
     {
