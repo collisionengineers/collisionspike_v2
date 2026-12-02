@@ -13,8 +13,8 @@ internal sealed record GlassEditorPositionDone(
     GlassAutomationAct Act, GlassEditorSession Opened, GlassEditorEstimate? After);
 
 /// <summary>
-/// The rows an Automation add chose as the editor's click chooses them
-/// (R1206): the part's equipment question when it asks one, and once rows
+/// The rows an Automation add chose as the editor's click chooses them:
+/// the part's equipment question when it asks one, and once rows
 /// were chosen, the row pair, the value stored for the vehicle (null when
 /// none is stored), the values it changes and the part list's figures for
 /// the part (price and the time row's hours); for a head the vehicle's
@@ -66,7 +66,7 @@ internal sealed record GlassEditorReadDone(
 /// a dialog, adds a position or removes one: shared by the Automation's own
 /// sessions (<c>GlassRepairEstimateGateway</c>) and its help in a member of
 /// staff's session (<see cref="GlassSessionHelp"/>), so both choose rows and
-/// post dialogs by the one rule (R1168, R1169, R1172, R1206). The rebuild of
+/// post dialogs by the one rule. The rebuild of
 /// an outside estimate shares <see cref="ChoosePartAsync"/> alone, and its
 /// lines keep that method's own rule.
 /// </summary>
@@ -100,10 +100,10 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     /// <summary>The part dialog's Part button: the part as served, not painted.</summary>
     private const string PartButton = "BSS";
 
-    /// <summary>The part dialog's Paint button: the part's paint on its own (R1206).</summary>
+    /// <summary>The part dialog's Paint button: the part's paint on its own.</summary>
     private const string PaintButton = "BLL";
 
-    /// <summary>The part dialog's Part and Paint button (R1206).</summary>
+    /// <summary>The part dialog's Part and Paint button.</summary>
     private const string PartAndPaintButton = "BSL";
 
     private const string BothSides = "both";
@@ -145,16 +145,16 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     /// <summary>
     /// The dialog a part's line is added by, chosen by <see cref="GlassEditorRows"/>
     /// for the line's operation from the part list and each found row's
-    /// equipment map (R1172); or why the line is left off. Reading a map
+    /// equipment map; or why the line is left off. Reading a map
     /// changes nothing at Glass's, so a map that cannot be read leaves only
     /// this line off. The dialog must serve the part code and the side the
     /// line was found by before anything is posted. A new part is posted as
     /// served; any other operation is chosen in the dialog, which then sends
-    /// whatever price and hours it serves for it, none included (R1172):
-    /// its question before sending no figures is answered OK (R1188).
+    /// whatever price and hours it serves for it, none included:
+    /// its question before sending no figures is answered OK.
     /// A build's line chooses its rows here, by what the part is found by:
     /// its key and side. The Automation's add chooses its rows as the
-    /// editor's own click does (<see cref="ChooseAutomationPartAsync"/>; R1206).
+    /// editor's own click does (<see cref="ChooseAutomationPartAsync"/>).
     /// </summary>
     internal async Task<(GlassEditorAddRequest? Request, string? Reason, GlassEditorSession Opened)> ChoosePartAsync(
         GlassRepairEstimateSession session,
@@ -218,12 +218,12 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     }
 
     /// <summary>
-    /// The catalogue search of an open estimate (design 07 section 3.3): the
+    /// The catalogue search of an open estimate: the
     /// special list's "Free positions parts" group, the part list, or both,
     /// asked for once each and matched against each row's description, part
     /// code or part number, ignoring case. A part is answered by its list's
     /// head row, the row an add takes, with the equipment question its block
-    /// asks, when it asks one (R1206), built from the list alone. A side
+    /// asks, when it asks one, built from the list alone. A side
     /// asked for keeps the parts of that side and leaves the special list
     /// unread, as a special operation has none. With <paramref name="row"/>
     /// the part list alone is read and that one head row answered, with
@@ -271,7 +271,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
                     return (Array.Empty<GlassAutomationCatalogueRow>(), GlassAutomationPositionPolicy.RowUnknownCode, opened);
                 }
 
-                // A variant row named by the row: its head, and the answers that lead to it (R1206).
+                // A variant row named by the row: its head, and the answers that lead to it.
                 var variant = at == head ? null : partList.Value.Rows[at];
                 var found = CatalogueRowOf(partList.Value.Rows[head]);
                 var question = GlassEditorRows.Build(partList.Value, head);
@@ -332,7 +332,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
                         continue;
                     }
 
-                    // A variant row's own part number finds its head, with the variant named (R1206).
+                    // A variant row's own part number finds its head, with the variant named.
                     if (part.IsPart && !part.IsHead && Matches(term, null, null, part.Number)
                         && GlassEditorRows.HeadOf(partList.Rows, index) is var head and >= 0
                         && partList.Rows[head].Number != part.Number
@@ -357,7 +357,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
         return (rows, null, opened);
     }
 
-    /// <summary>The Additional group each list is, as the editor's tree names it (R1206).</summary>
+    /// <summary>The Additional group each list is, as the editor's tree names it.</summary>
     private static string? GroupOf(GlassAutomationCatalogueList list) => list switch
     {
         GlassAutomationCatalogueList.AdditionalLabour => "DS-AUXWORK-702",
@@ -372,7 +372,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
 
     /// <summary>
     /// A search of one list a person opens under Areas &gt; Additional or
-    /// Areas &gt; Paint (R1206): one <c>list_1G.php</c> with its group
+    /// Areas &gt; Paint: one <c>list_1G.php</c> with its group
     /// opened, or one <c>list_paint.php</c>; each row whose text holds the
     /// term, with the value an add takes it by, Glass's name, the list's own
     /// name and the dialog it opens, chosen as the editor's
@@ -476,7 +476,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     }
 
     /// <summary>
-    /// One read of an open estimate (R1206), one request to Glass's: the
+    /// One read of an open estimate, one request to Glass's: the
     /// positions and Glass's running totals (<c>selected.php</c>, stage
     /// <c>EditorRead</c>), one position's figures (<c>mcode.php</c>, stage
     /// <c>EditorPosition</c>) or Glass's calculation (<c>report.php</c>,
@@ -520,11 +520,11 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     }
 
     /// <summary>
-    /// A claimed add's work (design 07 section 3.4): its row chosen as a
+    /// A claimed add's work: its row chosen as a
     /// build chooses one, from the open estimate's own lists, and refused
-    /// with the reason and nothing sent when the row is not certain (R1169).
+    /// with the reason and nothing sent when the row is not certain.
     /// A part whose block asks Glass's equipment question is added as Part
-    /// only by the Automation's answer (R1206): its rows are the ones the
+    /// only by the Automation's answer: its rows are the ones the
     /// editor's own rule gives for it, and an add with no answer, or one the
     /// dialog would not take or that leads to no part, is refused with the
     /// question and nothing sent. Before the post the code its position will
@@ -533,8 +533,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     /// be settled by the next read. The answer is then stored for the vehicle
     /// as the editor stores it, just before the dialog is asked for. The
     /// dialog is posted as Glass's serves it with the button, operation,
-    /// answers and typed figures the Automation gave it (<see cref="Chosen"/>,
-    /// R1206), and nothing Pegasus types itself (R1168); the figures served
+    /// answers and typed figures the Automation gave it (<see cref="Chosen"/>), and nothing Pegasus types itself; the figures served
     /// and sent are handed to <paramref name="record"/> just before the post;
     /// with "Both" the other side's own dialog follows
     /// (<see cref="OtherSideAsync"/>). The
@@ -564,7 +563,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
         {
             if (ListRowRequest(act.Kind, row, act.Inputs) is { } listed)
             {
-                // A row of another Additional list or a paint row (R1206): its dialog names it.
+                // A row of another Additional list or a paint row: its dialog names it.
                 request = listed;
             }
             else if (act.Kind == GlassAutomationPositionKind.SpecialOperation)
@@ -580,7 +579,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
                 }
                 else
                 {
-                    // A special operation takes the Automation's typed figures and reason (R1206).
+                    // A special operation takes the Automation's typed figures and reason.
                     request = new GlassEditorAddRequest(
                         GlassEditorDialog.SpecialOperation, special.Code, PartCodeOf(special.Code),
                         Change: WithTyped(null, act.Inputs));
@@ -596,7 +595,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
                     session, editor, opened, parts.Value, act, cancellationToken);
                 if (request is not null)
                 {
-                    // The button, the operation and the answers the Automation gave the dialog (R1206).
+                    // The button, the operation and the answers the Automation gave the dialog.
                     var (choices, refusedBy) = Chosen(request, act);
                     request = refusedBy is null ? choices : null;
                     reason = refusedBy ?? reason;
@@ -629,7 +628,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
         // (A73 for AC0000073, C2020001 for part 2020001) and the positions
         // that carry it now, so a lost answer is settled by the next read;
         // and an equipment answer's rows, the values it changes and that it
-        // is about to be stored (R1206).
+        // is about to be stored.
         var expected = adding.Dialog switch
         {
             GlassEditorDialog.Paint => adding.ExpectedPartCode,
@@ -669,14 +668,14 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
             }
         }
 
-        // The quick repair panel adds the part without its dialog (R1206).
+        // The quick repair panel adds the part without its dialog.
         if (act.Inputs?.Panel == true && partList is not null)
         {
             return await PanelAsync(session, editor, opened, act, adding, partList, before, record, cancellationToken);
         }
 
         // Just before the post, in the one write the post needs: the code above, and the figures
-        // the dialog served and those it is about to send (R1206).
+        // the dialog served and those it is about to send.
         async Task PostingAsync(GlassEditorSummary summary)
         {
             act = act with { DialogServed = ServedOf(summary), Sent = SentOf(summary) };
@@ -704,7 +703,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
             if (equipment?.Listed is { } fromList && act.Served is { } served
                 && (fromList.Price != served.Price || fromList.Hours != served.Hours))
             {
-                // Noted, not refused, until a live walk shows they always agree (design 10 section 2).
+                // Noted, not refused, until a live walk shows they always agree.
                 LogServedFigures(logger, session.Id, session.CaseId, equipment.Rows ?? string.Empty,
                     fromList.Price, fromList.Hours, served.Price, served.Hours);
             }
@@ -737,7 +736,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
 
     /// <summary>
     /// The rows an add of a part is placed by, as the editor's own click on
-    /// the head row the search answered chooses them (R1206): that row and
+    /// the head row the search answered chooses them: that row and
     /// no other, so a part listed on several drawings is placed by the row
     /// named. A row that is not a head of the list, a row serving both sides,
     /// and a side asked for that is not the row's own are refused before
@@ -765,7 +764,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
 
         // A head marked both left and right is one row serving both sides:
         // the editor clicks it on either side to the same rows, and its side
-        // is chosen in the dialog, so either side may be asked for (R1206).
+        // is chosen in the dialog, so either side may be asked for.
         var row = parts.Rows[head];
         var bothSides = row.Has('l') && row.Has('r');
         if (act.Side is { } side && !bothSides && !string.Equals(side, row.Side, StringComparison.Ordinal))
@@ -836,17 +835,17 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     }
 
     /// <summary>
-    /// The dialog an Automation add posts, with what it gave the dialog
-    /// (R1206), and the code that refuses it before anything is asked for, or
+    /// The dialog an Automation add posts, with what it gave the dialog,
+    /// and the code that refuses it before anything is asked for, or
     /// null. The button: <c>inputs.button</c>, else the act's operation (Part
     /// and Paint, Paint, or Part); a part that cannot be painted has none, so
     /// any but Part is refused with <see cref="GlassAutomationPositionPolicy.NotPaintableCode"/>.
     /// The operation: <c>inputs.operation</c>, else Repair or remove-and-refit
     /// for those operations, else the dialog's own. The question before a
     /// part with no figures: <c>inputs.confirmNoFigures</c>, else answered OK
-    /// for Repair alone (R1188). "Both" on either dialog (R1206). The
-    /// optional parts to tick. The typed figures, fields and paint choices
-    /// (R1206); paint on a part that cannot be painted is refused. A rebuild never
+    /// for Repair alone. "Both" on either dialog. The
+    /// optional parts to tick. The typed figures, fields and paint choices;
+    /// paint on a part that cannot be painted is refused. A rebuild never
     /// comes here: its lines keep <see cref="ChoosePartAsync"/>'s own rule.
     /// The request is answered with the choices even when refused, so a
     /// preview still shows the dialog.
@@ -898,7 +897,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     /// <summary>
     /// The parts a "Mandatory parts:" page listed, each ticked as it was
     /// confirmed: by Glass's itself, or as an optional box the act named,
-    /// each with the id that names it (R1206).
+    /// each with the id that names it.
     /// </summary>
     private static List<GlassAutomationListedPart> ListedOf(IReadOnlyList<GlassEditorListed> listed) =>
         listed
@@ -910,7 +909,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
             .ToList();
 
     /// <summary>
-    /// "Both" (R1206): after the first side's post, the other side's own
+    /// "Both": after the first side's post, the other side's own
     /// dialog, as the editor's list opens it when the answer calls its
     /// <c>BothNext</c>: its rows from the answer, the dialog the list's row
     /// for them opens (<c>part.php</c>, or <c>comp.php</c> for a part that can
@@ -995,7 +994,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     }
 
     /// <summary>
-    /// An add through the quick repair panel (R1206): the head the add's own
+    /// An add through the quick repair panel: the head the add's own
     /// rule chose, and with Both the same row on the other side, each pressed
     /// as the panel presses it (<see cref="GlassEditorPanel"/>): New for Part,
     /// Remove and Install, or Repair with its hours, and the paint area
@@ -1131,7 +1130,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     }
 
     /// <summary>
-    /// What the other side's dialog is given after "Both" (R1206): the
+    /// What the other side's dialog is given after "Both": the
     /// operation chosen on the first side and its answer to the question
     /// before no figures, as a person gives them again; typed figures, fields
     /// and paint choices go on one side at a time and are refused with Both.
@@ -1143,7 +1142,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
             : new GlassEditorChange(Operation: first.Operation, ConfirmNoFigures: first.ConfirmNoFigures);
 
     /// <summary>
-    /// A preview (R1206): the dialog an add of <paramref name="draft"/>'s row
+    /// A preview: the dialog an add of <paramref name="draft"/>'s row
     /// would post, chosen exactly as the add chooses it from the estimate's
     /// own lists and with the same choices, but with no equipment answer
     /// stored and nothing posted; or a position on the estimate's dialog, as
@@ -1156,7 +1155,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     /// <see cref="GlassDialogSend.Code"/>. Requests: a part, the part list,
     /// its equipment map and the dialog; a special operation, the special
     /// list and the dialog; a position, the estimate (whose groups say which
-    /// dialog the editor opens for it, R1206) and its dialog, with what a
+    /// dialog the editor opens for it) and its dialog, with what a
     /// change with the inputs would send.
     /// </summary>
     internal async Task<(GlassDialogPreview? Dialog, string? Code, GlassEditorSession Opened, GlassEditorEquipmentChoice? Equipment)> PreviewAsync(
@@ -1172,7 +1171,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
             if (draft.Kind is null)
             {
                 // A position on the estimate: its dialog as the editor's list opens it, with the
-                // change the inputs would make (R1206).
+                // change the inputs would make.
                 var positionId = draft.PositionId
                     ?? throw new ArgumentException("A preview of a position names it.", nameof(draft));
                 var read = await StageAsync(session, "EditorRead", () => editor.ReadEstimateAsync(opened, cancellationToken));
@@ -1255,7 +1254,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     /// to change: a position the estimate does not hold
     /// (<see cref="GlassAutomationPositionPolicy.RowUnknownCode"/>), a group
     /// the list does not hold (<see cref="GlassFailure.EditorAnswer"/>). A
-    /// paint position's own dialog is <c>lack</c> (R1206).
+    /// paint position's own dialog is <c>lack</c>.
     /// </summary>
     private static (string? Page, string? Code) PageOf(GlassEditorEstimate estimate, string positionId)
     {
@@ -1272,7 +1271,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     }
 
     /// <summary>
-    /// What a change gives a position's dialog (R1206): the typed figures and
+    /// What a change gives a position's dialog: the typed figures and
     /// reason on a <c>part.php</c> dialog, the OK to no figures, the button on
     /// a <c>comp.php</c> one (null: the one the page shows); and the code that
     /// refuses it before anything is posted: typed figures on a part with its
@@ -1292,7 +1291,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
                 GlassAutomationButton.PartAndPaint => PartAndPaintButton,
                 _ => null,
             };
-        // A paint position's own dialog (lack.php) has its paint and one button (R1206).
+        // A paint position's own dialog (lack.php) has its paint and one button.
         var refused = page == "lack" ? (inputs?.Button is not null ? GlassAutomationPositionPolicy.NotPaintableCode : null)
             : !paintable && (inputs?.Button is not null and not GlassAutomationButton.Part || inputs?.Paint is not null)
                 ? GlassAutomationPositionPolicy.NotPaintableCode
@@ -1301,8 +1300,8 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     }
 
     /// <summary>
-    /// A claimed change's work (R1206): it must name a position the estimate
-    /// holds, any position of it (as a remove may, R1185), or it is refused
+    /// A claimed change's work: it must name a position the estimate
+    /// holds, any position of it (as a remove may), or it is refused
     /// and nothing is sent. Its dialog is the one the editor's list opens for
     /// it (<see cref="PageOf"/>), built with the inputs (<see cref="ChangeOf"/>);
     /// just before the post the code it carries and the figures served and
@@ -1396,7 +1395,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
 
     /// <summary>
     /// A claimed remove's work: it must name a position the estimate holds
-    /// (R1185: any position of the open estimate), or it is refused and
+    /// (any position of the open estimate), or it is refused and
     /// nothing is sent. The position's dialog, then the removal, then the
     /// estimate read back. The outcome is handed to <paramref name="record"/>
     /// with the editor session as it stands.
@@ -1422,7 +1421,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
             return new(act, opened, null);
         }
 
-        // From the dialog the editor's own list opens for the position (R1206).
+        // From the dialog the editor's own list opens for the position.
         string page = found;
         GlassEditorEstimate? after = null;
         try
@@ -1471,7 +1470,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
         code[SpecialOperationPrefix.Length..].TrimStart('0') is { Length: > 0 } number ? number : "0";
 
     /// <summary>
-    /// The add of a row the free positions parts' list does not hold (R1206):
+    /// The add of a row the free positions parts' list does not hold:
     /// a row of another Additional list (Additional Labour <c>AM…</c>, tyres
     /// <c>AT…</c>, bulbs <c>AB…</c>, labour descriptions), whose
     /// <c>part.php</c> in mode <c>A</c> names its code, so no list is read;
@@ -1496,7 +1495,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     };
 
     /// <summary>
-    /// The code a paint row's position carries (R1206): <c>Lxx</c> and the
+    /// The code a paint row's position carries: <c>Lxx</c> and the
     /// digits its row ends in before any area suffix, as the walk's
     /// <c>AL0B8005</c> made <c>Lxx8005</c> and <c>Lxx4200.480</c> made
     /// <c>Lxx4200</c>; the dialog's own record must name the same. Null for a
@@ -1523,7 +1522,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     internal static GlassEstimateBuildFigures FiguresOf(GlassEditorSummary summary) =>
         new(Amount(summary.Price), Amount(summary.Hours));
 
-    /// <summary>The figures the dialog served for the operation it sends, before anything typed (R1206); a zero kept.</summary>
+    /// <summary>The figures the dialog served for the operation it sends, before anything typed; a zero kept.</summary>
     internal static GlassAutomationFigures ServedOf(GlassEditorSummary summary) =>
         new(Figure(summary.ServedPrice ?? summary.Price), Figure(summary.ServedHours ?? summary.Hours), Figure(summary.ServedOverlapHours))
         {
@@ -1534,7 +1533,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
             Surcharge = summary.ServedSurcharge,
         };
 
-    /// <summary>The figures the post sends (R1206); a zero kept.</summary>
+    /// <summary>The figures the post sends; a zero kept.</summary>
     internal static GlassAutomationFigures SentOf(GlassEditorSummary summary) =>
         new(Figure(summary.Price), Figure(summary.Hours), Figure(summary.OverlapHours))
         {
@@ -1551,7 +1550,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     /// <summary>
     /// A stage code that says the dialog was refused before anything was
     /// posted: the editor's own refusal, or a typed input the dialog does
-    /// not take (R1206).
+    /// not take.
     /// </summary>
     internal static bool RefusedBeforePost(string code) =>
         code is GlassFailure.EditorDialog or GlassFailure.EditorRefused
@@ -1562,7 +1561,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
 
     /// <summary>
     /// The change with the act's typed figures and reason set as the dialog
-    /// takes them (R1206): each figure as <see cref="GlassAutomationPositionPolicy.TypedText"/>
+    /// takes them: each figure as <see cref="GlassAutomationPositionPolicy.TypedText"/>
     /// gives it, the reason as given. The change as it was when none is typed.
     /// </summary>
     private static GlassEditorChange? WithTyped(GlassEditorChange? change, GlassAutomationInputs? inputs) =>
@@ -1595,7 +1594,7 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
     private static string? TypedOf(decimal? value) =>
         value is { } given ? GlassAutomationPositionPolicy.TypedText(given) : null;
 
-    /// <summary>The change with the act's paint choices (R1206), paint hours as typed text; the change as it was when none is given.</summary>
+    /// <summary>The change with the act's paint choices, paint hours as typed text; the change as it was when none is given.</summary>
     private static GlassEditorChange? WithPaint(GlassEditorChange? change, GlassAutomationInputs? inputs) =>
         inputs?.Paint is not { } paint
             ? change

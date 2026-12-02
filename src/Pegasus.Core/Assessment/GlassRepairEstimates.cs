@@ -162,7 +162,7 @@ public static class GlassRepairEstimateSessionPolicy
 
     /// <summary>
     /// The operation key of the reopen a build's own work makes of the spec it
-    /// landed (operator, 18 November 2026; R1171): the build's own key with a
+    /// landed: the build's own key with a
     /// suffix. Operation keys are unique, so it names that one reopen and no
     /// other session, and a second run of it is a replay that sends nothing.
     /// </summary>
@@ -173,7 +173,7 @@ public static class GlassRepairEstimateSessionPolicy
     }
 
     /// <summary>
-    /// The build whose list the member of staff sees on the Case (R1173):
+    /// The build whose list the member of staff sees on the Case:
     /// their newest session's, or, while their newest session is the reopen
     /// that build's own work made, the build's, because that reopen is part
     /// of the same press. Their next press of Glass's makes a newer session
@@ -276,7 +276,7 @@ public static class GlassRepairEstimateSessionPolicy
     /// <summary>
     /// Who may run a Glass's session at all: a member of staff, under their
     /// own Glass's login, or the Automation actor, under the login the
-    /// deployment holds for it (operator, 18 November 2026; R1177). Never the
+    /// deployment holds for it. Never the
     /// system worker or a Principal. Whose session it is is
     /// <see cref="RequireActor"/>'s.
     /// </summary>
@@ -323,7 +323,7 @@ public static class GlassRepairEstimateSessionPolicy
     /// <summary>
     /// Who may close a session: its owner, or, for a session the Automation
     /// owns, any member of staff, because no person holds it and it has no
-    /// lifetime (operator, 18 November 2026; R1180). The Case page asks first
+    /// lifetime. The Case page asks first
     /// that they can open the Case's assessment. One predicate, so the rule
     /// can be narrowed in one place.
     /// </summary>
@@ -405,7 +405,7 @@ public sealed record GlassRepairEstimateSession(
     /// Who runs the session: a member of staff (<see cref="PegasusUserId"/>),
     /// or the Automation actor, whose session names no member of staff
     /// (<see cref="Guid.Empty"/>) and signs in with the login the deployment
-    /// holds for it (operator, 18 November 2026; R1177).
+    /// holds for it.
     /// </summary>
     public ActorKind OwnerKind { get; init; } = ActorKind.Staff;
 
@@ -477,7 +477,7 @@ public sealed record GlassRepairEstimateStep(
 /// <summary>
 /// The Automation's finish of its own session: the session version it read,
 /// and the Case version and edit lease the Case's one-command lease proved,
-/// which replace the protected import authority (FRD-25). The operation key
+/// which replace the protected import authority. The operation key
 /// is the finish's own: the same key answers the session as it stands.
 /// </summary>
 public sealed record GlassAutomationFinishRequest(
@@ -587,7 +587,7 @@ public interface IGlassRepairEstimateGateway
 
     /// <summary>
     /// One read of the Automation's open estimate, asked of Glass's with one
-    /// request (R1206): its positions and Glass's running totals, one
+    /// request: its positions and Glass's running totals, one
     /// position's figures, or Glass's calculation. Null when its editor is
     /// not open. Nothing changes at Glass's; the editor's cookies and pace
     /// are kept, so the session's version moves.
@@ -604,7 +604,7 @@ public interface IGlassRepairEstimateGateway
         GlassAutomationCatalogueQuery query, CancellationToken cancellationToken);
 
     /// <summary>
-    /// A preview in the Automation's open estimate (R1206): the dialog an add
+    /// A preview in the Automation's open estimate: the dialog an add
     /// of the request's row and inputs would post, or a position on the
     /// estimate is shown by, read as a form. Nothing is posted and no act is
     /// recorded; the editor's cookies and pace are kept, so the session's
@@ -631,7 +631,7 @@ public interface IGlassRepairEstimateGateway
 }
 
 /// <summary>
-/// What one read of an open Glass's estimate answered (R1206), with the
+/// What one read of an open Glass's estimate answered, with the
 /// session as the read left it. A positions read answers each position's id
 /// and the codes on the estimate, as the editor's <c>selected.php</c> lists
 /// them, and Glass's running totals from the same page; a position read

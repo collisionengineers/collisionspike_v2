@@ -30,9 +30,9 @@ public sealed class AutomationConnectorAuthorizationTests
     private const string State = "state-4c1c0d0f";
 
     /// <summary>
-    /// Every scope the server lists has its consent sentence (FRD-10), so the
+    /// Every scope the server lists has its consent sentence, so the
     /// consent page never shows a raw key; the Glass's scope's is the
-    /// operator's (R1179).
+    /// operator's.
     /// </summary>
     [Fact]
     public void EveryScopeHasAConsentDescription()

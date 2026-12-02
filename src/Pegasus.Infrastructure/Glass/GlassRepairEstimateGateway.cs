@@ -194,7 +194,7 @@ public sealed partial class GlassRepairEstimateGateway(
             await store.SupersedeAsync(request.CaseId, link.VehicleId, request.Actor, cancellationToken);
         }
 
-        // Import and open (operator, 18 November 2026; R1171): a spec with
+        // Import and open: a spec with
         // lines that belongs to no Glass's estimate is planned for a build.
         // A spec that belongs to one reopens it, and a spec with no lines
         // starts a new estimate, whatever was chosen. The outside estimate's
@@ -323,8 +323,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// A build's provider work, in one piece (operator, 18 November 2026;
-    /// R1171 to R1173): the launch stages, the session's build in Glass's
+    /// A build's provider work, in one piece: the launch stages, the session's build in Glass's
     /// editor with <see cref="GlassEditorClient"/>, Save and Exit, and then
     /// the build's own return through the accepted-return path and the
     /// import, so the result lands as a new Glass's repair spec. A session no
@@ -339,17 +338,17 @@ public sealed partial class GlassRepairEstimateGateway(
     /// up again: a post is never sent twice.
     /// </para>
     /// <para>
-    /// Nothing is typed (R1168): a special operation is posted as its dialog
+    /// Nothing is typed: a special operation is posted as its dialog
     /// serves it, and only when exactly one row of the special list has
-    /// exactly the line's name (R1169). A new part is posted as its dialog
+    /// exactly the line's name. A new part is posted as its dialog
     /// serves it, pressed Part, only when <see cref="GlassEditorRows"/> is
     /// certain of its row from the part list and the row's equipment map, and
     /// only when the dialog serves the part code and side the line was found
-    /// by (R1172). A repair or remove-and-refit line is posted the same way,
+    /// by. A repair or remove-and-refit line is posted the same way,
     /// with the dialog's operation changed to Repair or to Uninstall and
-    /// install and whatever price and hours the dialog serves for it (R1172):
+    /// install and whatever price and hours the dialog serves for it:
     /// where it serves none, the dialog's question before sending a part
-    /// with no figures is answered OK (R1188). A dialog the editor refuses before
+    /// with no figures is answered OK. A dialog the editor refuses before
     /// anything is posted leaves that line off and the build goes on; a post
     /// whose answer is lost stops the adding, and the build saves what it has.
     /// When the editor cannot be opened, or nothing was placed, nothing is
@@ -946,7 +945,7 @@ public sealed partial class GlassRepairEstimateGateway(
         store.CloseAsync(request, cancellationToken);
 
     /// <summary>
-    /// The Automation's start, prepare half (design 07 section 3.2). A new
+    /// The Automation's start, prepare half. A new
     /// session always starts a new estimate on a new stock vehicle: a spec
     /// already on the Case is never reopened. The Automation's own session
     /// still live on the same Case is continued instead, as a member of
@@ -1142,8 +1141,8 @@ public sealed partial class GlassRepairEstimateGateway(
     /// moved on, or a member of staff held it, when the return landed) is
     /// claimed for its import under the authority just proved, as a resume
     /// claims it. Otherwise the session must be open with its editor: the
-    /// proved Case version and lease replace the protected import authority
-    /// (FRD-25), and the session is written Launching, the state for work
+    /// proved Case version and lease replace the protected import authority,
+    /// and the session is written Launching, the state for work
     /// that may act at Glass's, before Glass's is asked anything. The same
     /// operation key again answers the session as it stands.
     /// </summary>
@@ -1211,7 +1210,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// The Automation's finish, provider work (design 07 section 3.2): the
+    /// The Automation's finish, provider work: the
     /// estimate is read first, and with no position nothing is saved: the
     /// session is open again with <see cref="GlassRepairEstimateSessionPolicy.AutomationEmptyFailureCode"/>,
     /// to be built on or closed. A read Glass's does not answer leaves it open
@@ -1296,7 +1295,7 @@ public sealed partial class GlassRepairEstimateGateway(
 
     /// <summary>
     /// One read of the Automation's open estimate with one request (design
-    /// 07 section 3.1; R1206): its positions and Glass's running totals, one
+    /// 07 section 3.1): its positions and Glass's running totals, one
     /// position's figures, or Glass's calculation. Null when the session's
     /// editor is not open. Nothing changes at Glass's; the editor's cookies
     /// and the time of the request are kept, so the session's version moves.
@@ -1323,7 +1322,7 @@ public sealed partial class GlassRepairEstimateGateway(
         var done = await Positions.ReadAsync(session, editor, open.Session(), read, cancellationToken);
         provider.Editor = EditorState.Of(done.Opened);
         provider.EditorLastRequestAtUtc = editor.LastRequestAtUtc;
-        // An act whose answer was lost is settled by what the estimate holds (design 07 section 3.4).
+        // An act whose answer was lost is settled by what the estimate holds.
         session = await WriteAsync(
             done.Estimate is { } estimate
                 ? session with
@@ -1380,7 +1379,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// A preview in the Automation's open estimate (R1206): the dialog an add
+    /// A preview in the Automation's open estimate: the dialog an add
     /// of the request's row and inputs would post, chosen as the add chooses
     /// it, or a position on the estimate's dialog, read as a form. Nothing is
     /// posted, no equipment answer is stored and no act is recorded; the
@@ -1420,15 +1419,15 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// A position act's prepare half (design 07 section 3.4): the act is
+    /// A position act's prepare half: the act is
     /// claimed, Pending, under the session version the Automation read and
     /// before Glass's is asked anything. The same operation key again
     /// answers the act as recorded and owes nothing, whatever the version
     /// and whichever of the Case's Automation sessions recorded it.
-    /// Every kind and operation is claimed and owed (R1206), with the inputs
+    /// Every kind and operation is claimed and owed, with the inputs
     /// <see cref="GlassAutomationPositionPolicy.InputRefused"/> allows. Null
     /// when the session's editor is not open. A remove or a change may name
-    /// any position of the estimate (R1185, R1206).
+    /// any position of the estimate.
     /// </summary>
     public async Task<GlassAutomationPositionStep?> PrepareAutomationPositionAsync(
         GlassAutomationPositionRequest request, CancellationToken cancellationToken)
@@ -1470,7 +1469,7 @@ public sealed partial class GlassRepairEstimateGateway(
                 $"The Glass's session is at version {session.Version} and not {request.ExpectedVersion}.");
         }
 
-        // Every kind and operation is sent, with the inputs the policy allows (R1206).
+        // Every kind and operation is sent, with the inputs the policy allows.
         var act = GlassAutomationPositionPolicy.Draft(request, timeProvider.GetUtcNow());
 
         session = await WriteAsync(
@@ -1481,16 +1480,16 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// A claimed position act's provider work (design 07 section 3.4). The
+    /// A claimed position act's provider work. The
     /// estimate is read first: it is the add's <c>before</c>, and it settles
     /// every earlier act still open. An add then chooses its row as a build
     /// does, from the session's own lists, and is refused with the reason and
-    /// nothing sent when the row is not certain (R1169); a remove must name a
+    /// nothing sent when the row is not certain; a remove must name a
     /// position the estimate holds. Before an add is posted, the code its
     /// position will carry is recorded, so a lost answer is settled by the
     /// next read. The dialog is posted as Glass's serves it, with the button,
-    /// operation and answers the Automation gave (R1206), nothing typed
-    /// (R1168). The outcome, the served figures and the editor's cookies and
+    /// operation and answers the Automation gave, nothing typed.
+    /// The outcome, the served figures and the editor's cookies and
     /// pace are recorded. An act no longer Pending, or a session whose editor
     /// is closed, is answered as it stands.
     /// </summary>
@@ -2492,7 +2491,7 @@ public sealed partial class GlassRepairEstimateGateway(
             results.ImportedEstimateId = imported.EstimateId;
             // A build's own return lands as a new Glass's repair spec beside
             // the outside one (operator, 18 November 2026), and the build
-            // names it so its list is shown on that spec (R1173).
+            // names it so its list is shown on that spec.
             if (session.Build is { Running: true } built)
             {
                 session = session with { Build = built with { BuiltSpecificationId = imported.EstimateId } };

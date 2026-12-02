@@ -5,7 +5,7 @@ using Pegasus.Infrastructure.Glass;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Which row of Glass's part list a part line is placed by (R1172), on blocks
+/// Which row of Glass's part list a part line is placed by, on blocks
 /// cut whole from the part list a browser was served on 7 September 2026
 /// (<c>GlassEditorPages/part_list.html</c>). Every expected value is what the
 /// rule's JavaScript reference decided on the whole list, where the editor's
@@ -320,7 +320,7 @@ public sealed class GlassEditorRowsTests
     /// <summary>
     /// Repair and remove-and-refit lines are placed by the pair Replace would
     /// be (the editor asks for a part's dialog by one pair whatever the
-    /// operation), only where Replace's row is certain (R1172).
+    /// operation), only where Replace's row is certain.
     /// </summary>
     public static TheoryData<string, string?, string, string?, string?> ByOperation() => new()
     {
@@ -487,7 +487,7 @@ public sealed class GlassEditorRowsTests
 
     /// <summary>
     /// The equipment question and every answer the editor's own list code
-    /// gave for rows 0, 274 and 682 (R1206), with the vehicle's criteria as
+    /// gave for rows 0, 274 and 682, with the vehicle's criteria as
     /// first served and after the answers of 08:06: the options, the fixed
     /// criteria, the greyed and ticked options, and for each answer the row
     /// pair and the value stored for the vehicle.
@@ -549,7 +549,7 @@ public sealed class GlassEditorRowsTests
 
     /// <summary>
     /// An answer the dialog would not take, or that leads to no part, is
-    /// refused with its own code before anything is sent (R1206): a code
+    /// refused with its own code before anything is sent: a code
     /// named twice, one that is no option (a fixed build date is none), a
     /// greyed option, two options of one radio group, and an answer whose
     /// part criteria no part row has.
@@ -674,7 +674,7 @@ public sealed class GlassEditorRowsTests
     /// does not have. A click on either row is decided by that row, to the
     /// pair the editor's own click asks for; a car with the panoramic roof
     /// hides both, and what hides them is named. A rebuild's rule is
-    /// unchanged (R1206).
+    /// unchanged.
     /// </summary>
     [Fact]
     public void AHeadItsEquipmentShowsIsDecidedByTheRowNamed()
@@ -697,7 +697,7 @@ public sealed class GlassEditorRowsTests
 
     /// <summary>
     /// Heads the rebuild's rule leaves off and the editor's click adds are
-    /// added as the click adds them (R1206): the distance sensor once the
+    /// added as the click adds them: the distance sensor once the
     /// park assistant is stored (it is hidden before, and the head whose
     /// question offers the park assistant is named); a support whose map has
     /// a variant its part list does not ask about; a wheel that asks nothing.
@@ -748,7 +748,7 @@ public sealed class GlassEditorRowsTests
 
     /// <summary>
     /// The SEAT's left front wheel (rows 5023 to 5030), as the wheel selector
-    /// chooses it (R1206): the wheel shown is ticked, each wheel of the block
+    /// chooses it: the wheel shown is ticked, each wheel of the block
     /// is an answer, and an answer that names no wheel's criteria leads to
     /// none, as the editor's own code gave (wheel-dump.mjs, 19 November 2026).
     /// </summary>
@@ -780,7 +780,7 @@ public sealed class GlassEditorRowsTests
     /// The two shapes no captured list holds, made from real blocks
     /// (<see cref="GlassProviderFixture.ShapeRows"/>), decided as the
     /// editor's own code decided them offline (shape-dump.mjs, 19 November
-    /// 2026; R1206): a row serving both sides to <c>177|178</c>, its refit
+    /// 2026): a row serving both sides to <c>177|178</c>, its refit
     /// time row 179 and Repair falling back to 178; a part whose block has no
     /// time row asked for alone, with no operation's time row.
     /// </summary>
@@ -810,8 +810,8 @@ public sealed class GlassEditorRowsTests
 
     /// <summary>
     /// Every head of the cut list, in both vehicle states, and of the made-up
-    /// blocks, that the vehicle's equipment does not hide is added by a click
-    /// (R1206): a head that asks nothing leads to its rows with no answer.
+    /// blocks, that the vehicle's equipment does not hide is added by a click:
+    /// a head that asks nothing leads to its rows with no answer.
     /// </summary>
     [Theory]
     [InlineData("first")]

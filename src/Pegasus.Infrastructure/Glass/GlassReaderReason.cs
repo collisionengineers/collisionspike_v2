@@ -10,7 +10,7 @@ namespace Pegasus.Infrastructure.Glass;
 /// when it is a short code and is never the Case's registration. A position
 /// type or repair kind is Glass's own name and may hold spaces (<c>Old for
 /// New</c>), so after those words a short name of letters, digits, spaces and
-/// underscores is kept too, and the log says which one the reader met (R1209).
+/// underscores is kept too, and the log says which one the reader met.
 /// </summary>
 internal static partial class GlassReaderReason
 {

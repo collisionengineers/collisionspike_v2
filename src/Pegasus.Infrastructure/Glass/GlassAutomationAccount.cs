@@ -3,8 +3,8 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure.Glass;
 
 /// <summary>
-/// The Glass's login the Automation actor's own Glass's sessions sign in with
-/// (operator, 18 November 2026; R1177): a login the deployment holds,
+/// The Glass's login the Automation actor's own Glass's sessions sign in with:
+/// a login the deployment holds,
 /// delivered as two secrets, never a member of staff's stored credential, so
 /// Pegasus never decrypts a staff login for the Automation (design 07
 /// section 1). Its account key comes from <see cref="GlassAccountKey"/>, the

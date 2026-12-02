@@ -38,7 +38,7 @@ internal sealed class GlassEditorAddresses(GlassEditorSession session, TimeProvi
         + groups + "&win7=1";
 
     /// <summary>
-    /// One of the Additional lists (<c>list_1G.php</c>, R1206) as the editor
+    /// One of the Additional lists (<c>list_1G.php</c>) as the editor
     /// asks for it when a person opens its group in the tree after the free
     /// positions parts (walk #1146, #1223, #1237, #1294; r #638): the
     /// editor's group list, and the groups opened, the free positions parts
@@ -88,7 +88,7 @@ internal sealed class GlassEditorAddresses(GlassEditorSession session, TimeProvi
         + "&dialogCodePage=iso-8859-1&dummy=" + Milliseconds();
 
     /// <summary>
-    /// Renew's old-for-new window (R1206), as the dialog's OpenOldfrnewWindow
+    /// Renew's old-for-new window, as the dialog's OpenOldfrnewWindow
     /// asks for it: <c>oldfrnew.php</c> with the parameters
     /// <see cref="GlassEditorDialogs.OldForNewParameters"/> reads from the
     /// dialog (walk #916, n #731).
@@ -107,7 +107,7 @@ internal sealed class GlassEditorAddresses(GlassEditorSession session, TimeProvi
     /// <summary>
     /// The dialog of a paint position of its own already on the estimate
     /// (<c>lack.php</c>), as the list's <c>OpenSimpleDialogWindow( "lack", Partid )</c>
-    /// asks for it (R1206).
+    /// asks for it.
     /// </summary>
     public string OpenPaint(string id) =>
         session.BaseAddress + "lack.php?" + Q + "&cml=C&partid=" + id + "&dialogCodePage=iso-8859-1&dummy=" + Milliseconds();
@@ -126,12 +126,12 @@ internal sealed class GlassEditorAddresses(GlassEditorSession session, TimeProvi
 
     /// <summary>
     /// The paint list (<c>list_paint.php</c>), as the editor loads it (#412):
-    /// its paint areas' levels, which the quick repair panel reads (R1206).
+    /// its paint areas' levels, which the quick repair panel reads.
     /// </summary>
     public string PaintList() => session.BaseAddress + "list_paint.php?" + Q + "&cml=L&html5svg=1&win7=1";
 
     /// <summary>
-    /// A quick repair panel command (R1206), as the editor's AcoCommand sends
+    /// A quick repair panel command, as the editor's AcoCommand sends
     /// it: <c>service.php</c> with the command and <c>=1</c>
     /// (<c>…&amp;addpart2g=1</c>); a space is sent as <c>%20</c>, as a
     /// browser sends it.

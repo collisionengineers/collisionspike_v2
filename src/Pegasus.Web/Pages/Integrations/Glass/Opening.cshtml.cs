@@ -30,7 +30,7 @@ namespace Pegasus.Web.Pages.Integrations.Glass;
 /// and <see cref="OnGetGoAsync"/> settles it before it answers.
 /// </para>
 /// <para>
-/// A build's own work reopens the estimate it landed (R1171), so once the
+/// A build's own work reopens the estimate it landed, so once the
 /// build is done <see cref="OnGetGoAsync"/> sends this window on to that
 /// session's own window, which opens the estimator here as after any launch.
 /// </para>
@@ -58,7 +58,7 @@ public sealed class OpeningModel(
 
     /// <summary>
     /// How far the build has gone, "12 of 34", while one runs and no return
-    /// has been accepted (operator, 18 November 2026; R1171); otherwise null.
+    /// has been accepted; otherwise null.
     /// </summary>
     public string? Building => BuildRuns(Session.State) ? ProgressOf(Session.Build) : null;
 
@@ -128,7 +128,7 @@ public sealed class OpeningModel(
         }
         if (await ReopenedBuildAsync(session, staffId, cancellationToken) is { } reopened)
         {
-            // The build's own work reopened the estimate it landed (R1171):
+            // The build's own work reopened the estimate it landed:
             // this window waits on that session, which hands off and opens
             // the estimator here.
             return RedirectToPage("/Integrations/Glass/Opening", new { sessionId = reopened });
@@ -165,7 +165,7 @@ public sealed class OpeningModel(
 
     /// <summary>
     /// The session that reopened a completed build's estimate for its member
-    /// of staff (operator, 18 November 2026; R1171): their newest session on
+    /// of staff: their newest session on
     /// the Case, when it is another one on the build's vehicle that is open at
     /// Glass's or still has work running. Null for any other session, and when
     /// the reopen did not open, so the window reports the build as after any

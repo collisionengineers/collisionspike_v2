@@ -20,46 +20,37 @@ internal static class AutomationToolText
 
     public const string PageSize = "Page size between 1 and 100; omit for 50.";
 
-    // The Automation's own Glass's sessions (design 07 section 9 question 1,
-    // option a): each tool's description and the sentences a refused call
-    // answers with, in one place.
+    // The Automation's own Glass's sessions: each tool's description and the
+    // sentences a refused call answers with, in one place.
 
-    // Operator, 18 November 2026: R1178; its last sentence, on read, is a
-    // draft of 19 November 2026 (R1206) for the operator to approve.
+    // Its last sentence, on read, is a draft the operator has not approved.
     public const string GlassSessionGet =
         "The Automation's own Glass's session on a Case: its state and version, whether the Glass's account is free or which Case holds it, each position it added or removed with Glass's own figures, and the Draft repair spec a finished session landed as. With read, Glass's is asked once and nothing changes there: positions answers the positions the estimate holds and Glass's running totals, position answers one position's figures, and calculation answers Glass's calculation.";
 
-    // Operator, 18 November 2026: R1178
     public const string GlassSessionAct =
         "Start, finish or close the Automation's own Glass's session on a Case. start makes a new Glass's estimate for the Case's vehicle and opens it, or continues the Automation's session already open on that Case. finish saves the estimate in Glass's and brings it back as a Draft repair spec; only staff put a repair spec in use. close ends the session without saving, with a reason. The Glass's account holds one session at a time: while it is in use on another Case, start is refused and names that Case. start and finish take the Case version and hold its edit lease for this one command; finish and close take the session version. A call waits up to 45 seconds; read a session that is still working with pegasus_glass_session_get.";
 
-    // Operator, 18 November 2026: R1178
     public static string GlassAccountHeldByStaff(string caseReference) =>
         $"The Glass's account is in use by a member of staff on Case {caseReference}.";
 
-    // Operator, 18 November 2026: R1178
     public static string GlassAccountHeldByAutomation(string caseReference) =>
         $"The Glass's account is in use by the Automation's session on Case {caseReference}; finish or close it first.";
 
-    // Operator, 18 November 2026: R1178
     public const string GlassNoSession = "The Automation has no Glass's session open on this Case.";
 
-    // Operator, 18 November 2026: R1178
     public const string GlassEstimateEmpty = "The estimate has no positions; close the session instead.";
 
-    // Operator, 18 November 2026: R1178. The equipment sentence is a draft
-    // for the operator under R1206 (19 November 2026).
+    // The equipment sentence is a draft the operator has not approved.
     public const string GlassCatalogueSearch =
         "Search the open Glass's estimate's part list and its special operations by name, part code or part number, or with list one list a person opens under Areas > Additional or Areas > Paint. Each row carries the value pegasus_glass_position_act adds it by, its side, and whether its part can be painted. A part whose row asks Glass's equipment question carries the question; with row, the search answers that one row and each answer to its question that leads to a part. Glass's is asked at most twice; nothing changes.";
 
-    // Operator, 18 November 2026: R1178. The equipment sentences, and the
-    // preview and inputs sentences, are drafts for the operator under R1206
-    // (19 November 2026).
+    // The equipment sentences, and the preview and inputs sentences, are drafts
+    // the operator has not approved.
     public const string GlassPositionAct =
         "Add a position to the Automation's open Glass's estimate, change or remove one already on it, or preview the dialog a position would be added or shown by. add takes a row pegasus_glass_catalogue_search returned and posts Glass's own dialog as Glass's serves it, with what inputs gives it as a person would: another operation the dialog offers, the Paint or Part and Paint button, Both sides, the optional parts to tick and the OK to a part with no figures. It also types hours, a price and overlap hours as a person would, with the Automation's own reason when the hours are above Glass's own; Pegasus never writes a reason. On a part that can be painted it also chooses every paint field and types the paint price, hours and reason. No part number or description is typed. A part is added by the row named, as a person's click on that row adds it. A part whose row asks Glass's equipment question, a wheel's included, is added with inputs.equipment, the answer a person would give, with any operation; Glass's keeps that answer for the vehicle. Without it, or with an answer Glass's would not take, the add is refused with the question and nothing is sent. A part the vehicle's equipment hides is refused with what hides it. remove takes a position id. change takes the id of any position on the estimate and inputs, and posts the position's own dialog, the one Glass's opens for it, with the operation, hours, price, overlap hours, reason and paint inputs gives, the OK to no figures and the optional parts to tick; it reads the estimate before and after, and the position's own figures once changed. preview takes what add takes, or a position id with the inputs a change would give, and answers the dialog as a form: its operations with Glass's figures for each, its fields, its paint section, its buttons, and for the inputs given what add would send and each question on the way. preview posts nothing and records nothing; it takes no session version. add, change and remove take the session version and an operation key; the same key answers the recorded outcome and never sends twice. not_confirmed means Glass's did not confirm the change: read the estimate before adding the same position again, or the position before changing it again.";
 
     // The parameter and field descriptions and the refusals of the catalogue
-    // search and the position act that the ruled set (R1178) does not hold.
+    // search and the position act that the approved set does not hold.
 
     public const string GlassSearchTerm = "Matched against each row's description, part code or part number, ignoring case; 1 to 200 characters. Not needed with row.";
 
@@ -125,8 +116,8 @@ internal static class AutomationToolText
 
     public const string GlassActCode = "The glass.* code of a refusal, or of a change Glass's did not confirm. " + GlassEquipmentCodes;
 
-    // The equipment refusals' codes, one sentence each (R1206; 19 November
-    // 2026). Drafts for the operator to approve on the merge request.
+    // The equipment refusals' codes, one sentence each. Drafts the operator has
+    // not approved.
     public const string GlassEquipmentCodes =
         "glass.build.equipment: the row asks Glass's equipment question; answer it with inputs.equipment. "
         + "glass.build.equipment_hidden: the vehicle's equipment hides this part on its drawing, so Glass's does not show it; hiddenBy names that equipment and the rows whose question can change it.";
@@ -149,8 +140,8 @@ internal static class AutomationToolText
 
     public const string GlassActs = "Each position act the Automation asked for on this session, in order.";
 
-    // A part's equipment question (R1206; design 10 section 3). Drafts for
-    // the operator to approve on the merge request. Glass's own option names
+    // A part's equipment question. Drafts the operator has not approved.
+    // Glass's own option names
     // and its own "Criteria affects other parts!" are passed through as
     // Glass's gives them.
 
@@ -188,8 +179,8 @@ internal static class AutomationToolText
 
     public const string GlassInputsEquipmentRefused = "inputs.equipment is given only to add a part, and holds option codes, none blank.";
 
-    // The dialog's own inputs and the preview (R1206, 19 November 2026):
-    // drafts for the operator to approve on the merge request. Glass's own
+    // The dialog's own inputs and the preview: drafts the operator has not
+    // approved. Glass's own
     // labels, option texts and question texts pass through as Glass's gives
     // them.
 
@@ -213,8 +204,7 @@ internal static class AutomationToolText
 
     public const string GlassInputsConfirmNoFiguresRefused = "A special operation takes only inputs.hours, inputs.price, inputs.overlapHours and inputs.reason, and a remove takes no inputs.";
 
-    // Typed figures and the reason (R1206, 19 November 2026): drafts for the
-    // operator to approve on the merge request.
+    // Typed figures and the reason: drafts the operator has not approved.
 
     public const string GlassInputsHours = "The labour hours to type in place of Glass's own, for a special operation or a part. Sent with two decimal places after a full stop, such as 2.80, as a person types them; from 0 to 1000. Above Glass's own hours, which preview gives as reasonAbove, the dialog asks for a reason: give inputs.reason, or the add is refused with glass.build.reason_required and nothing is posted.";
 
@@ -240,8 +230,7 @@ internal static class AutomationToolText
 
     public const string GlassActSent = "The price, hours and overlap hours the post sent, and its paint, typed and chosen ones included, recorded just before the post.";
 
-    // Paint choices (R1206, 19 November 2026): drafts for the operator to
-    // approve on the merge request.
+    // Paint choices: drafts the operator has not approved.
 
     public const string GlassInputsPaint = "On a part that can be painted, pressed with Paint or Part and Paint (or with change): every paint choice a person makes. Pegasus makes them in this order, each with the dialog's own script: the area, the paint type, the procedure, the method, the level, Surcharge, Coloured clear, scratch-resistant clear, then the typed paint price, hours and reason.";
 
@@ -253,8 +242,7 @@ internal static class AutomationToolText
 
     public const string GlassInputsPaintHours = "The paint labour hours to type in place of Glass's own, sent as inputs.hours is; from 0 to 1000. Glass's asks no reason for them.";
 
-    // The dialog's own fields (R1206, 19 November 2026): drafts for the
-    // operator to approve on the merge request.
+    // The dialog's own fields: drafts the operator has not approved.
 
     public const string GlassInputsPlace = "The side boxes to tick, as a person ticks them, where the dialog lets its side be changed: one of the sides preview's Place field offers, L, R, V (front), H (rear), VL, VR, HL or HR. The dialog then reads its figures and part number for that side.";
 
@@ -340,7 +328,7 @@ internal static class AutomationToolText
 
     public const string GlassPreviewCode = "preview: the glass.* code when no dialog was read, such as a row that is not certain or an equipment question with no answer. " + GlassEquipmentCodes;
 
-    // A part's variants and what hides a part (R1206; 19 November 2026). Drafts for the operator.
+    // A part's variants and what hides a part. Drafts the operator has not approved.
 
     public const string GlassCatalogueVariant = "Present when a variant row's own part number matched: the variant's row and part number. Search again with row set to the variant's row for the answers that lead to it.";
 
@@ -409,8 +397,8 @@ internal static class AutomationToolText
 
     public const string GlassActEquipmentStored = "The answer was sent to Glass's, which keeps it for the vehicle even when the add was then refused.";
 
-    // The read of the open estimate (R1206, 19 November 2026): drafts for
-    // the operator to approve. Glass's own labels are passed through.
+    // The read of the open estimate: drafts the operator has not approved.
+    // Glass's own labels are passed through.
 
     public const string GlassRead = "Optional: positions, position or calculation. Glass's is asked once; nothing changes there.";
 
@@ -449,8 +437,8 @@ internal static class AutomationToolText
     public const string GlassReadCode = "The glass.* code when Glass's did not answer the read; nothing read is then answered.";
 
     // The Automation's help in an Engineer's own open Glass's session
-    // (R1170, R1182, R1185; design 08 section 5). Not ruled: the sentences
-    // the tools gain and the glass.help.* refusals.
+    // Not approved by the operator: the sentences the tools gain and the
+    // glass.help.* refusals.
 
     /// <summary>The sentence the three tools that work in an Engineer's session add to their descriptions.</summary>
     public const string GlassHelpWorksIn = "It also works in an Engineer's own open Glass's session on the Case; name one by sessionId when there are several.";
@@ -474,7 +462,7 @@ internal static class AutomationToolText
 
     /// <summary>
     /// A help refusal: its glass.help.* code, then its sentence. No session
-    /// open to the Automation answers the ruled sentence (R1178).
+    /// open to the Automation answers the approved sentence.
     /// </summary>
     public static string GlassHelpRefusal(string code) => string.Concat(code, ": ", code switch
     {

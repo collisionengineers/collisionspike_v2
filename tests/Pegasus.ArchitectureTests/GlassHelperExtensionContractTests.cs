@@ -6,7 +6,7 @@ using Pegasus.Web.Pages.Integrations.Glass;
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// The Pegasus helper extension (<c>src/pegasus-glass-helper/</c>, R1170)
+/// The Pegasus helper extension (<c>src/pegasus-glass-helper/</c>)
 /// asks for as little as it can: no extension permission, host access to the
 /// two Pegasus origins only, its scripts in Glass's editor frame only, and
 /// only the start-up fix in the page's own world. Its protocol is the Help
@@ -17,7 +17,7 @@ public sealed partial class GlassHelperExtensionContractTests
 {
     private const string EditorFrame = "https://repairestimate.autovistagroup.com/ere/aco/acofr.php*";
 
-    /// <summary>The name Chrome shows for the helper (operator, 18 November 2026; R1183).</summary>
+    /// <summary>The name Chrome shows for the helper.</summary>
     private const string Name = "Pegasus helper for Glass's";
 
     private static readonly string[] PegasusOrigins =

@@ -12,7 +12,7 @@ using static Pegasus.IntegrationTests.GlassRepairEstimateCallbackWebTests;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Pegasus helper's key hand-off and poll (R1170) through the real
+/// The Pegasus helper's key hand-off and poll through the real
 /// routes and the host's own composition: the launch is the Glass's suites'
 /// scripted provider, the session store is the real one on LocalDB, and the
 /// editor frame's address is built by the editor client's own address
@@ -93,7 +93,7 @@ public sealed class GlassHelpWebTests
     }
 
     /// <summary>
-    /// The poll asks again every 2 seconds (R1170, R1214); when Pegasus asks
+    /// The poll asks again every 2 seconds; when Pegasus asks
     /// the window to show its list again the poll carries the raised count,
     /// and the window's next poll reports it shown (seen), which a help act
     /// waits for.

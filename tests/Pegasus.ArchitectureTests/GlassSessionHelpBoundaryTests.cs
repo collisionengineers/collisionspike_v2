@@ -9,8 +9,8 @@ namespace Pegasus.ArchitectureTests;
 
 /// <summary>
 /// What acts in an Engineer's open Glass's session (<see cref="GlassSessionHelp"/>,
-/// design 08 section 5; R1170, R1184) can do: read, search, preview (R1206),
-/// add, change (R1206) and remove, and nothing else. It holds no gateway, session store, login or import,
+/// design 08 section 5) can do: read, search, preview,
+/// add, change and remove, and nothing else. It holds no gateway, session store, login or import,
 /// and nothing it calls, followed through every method of this assembly it
 /// reaches (async state machines, lambdas and local functions included),
 /// reaches the editor's Save and Exit, the gateway, the session store, a

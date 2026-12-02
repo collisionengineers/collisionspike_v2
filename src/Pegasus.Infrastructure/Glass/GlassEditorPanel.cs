@@ -28,7 +28,7 @@ internal sealed record GlassPanelItem(
 
 /// <summary>
 /// The quick repair panel under the editor's drawing (<c>rpvwpart.php</c>
-/// with <c>rpvwpaint.php</c>, R1206): a part is added without its dialog,
+/// with <c>rpvwpaint.php</c>): a part is added without its dialog,
 /// by one press of New, Remove and Install or Repair (with the repair hours
 /// its spinner holds), for one side or, with the Selection side's Both, for
 /// each side in turn. Each press is one command to the editor
@@ -218,7 +218,7 @@ internal static class GlassEditorPanel
 
     /// <summary>
     /// What the panel's press does to the part's positions already on the
-    /// estimate (R1206), as its AddOrDeletePart reads them from the estimate's
+    /// estimate, as its AddOrDeletePart reads them from the estimate's
     /// page: New replaces every position of the part (<c>deletepartid</c>
     /// with each id, joined by bars), Remove and Install or Repair replaces
     /// its New position. A press on an operation the part already has
@@ -321,7 +321,7 @@ internal static class GlassEditorPanel
     /// The paint list's rows (<c>list_paint.php</c>'s <c>lacklist</c>), each
     /// as its strings: field 0 the row a paint dialog is asked for by
     /// (<c>Lxx4200.480</c>), 1 its marks, 2 its name, 3 its group's name on
-    /// the group's first row (R1206). Empty when the page holds no list.
+    /// the group's first row. Empty when the page holds no list.
     /// </summary>
     public static List<IReadOnlyList<string>> PaintList(string html)
     {

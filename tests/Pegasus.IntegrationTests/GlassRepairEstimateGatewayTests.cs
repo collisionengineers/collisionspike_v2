@@ -2021,7 +2021,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Contains("\"rejectedXml\":{", harness.Store.ResultsOf(session.Id)!, StringComparison.Ordinal);
         var settledLine = Assert.Single(logger.Messages, message => message.Contains("settled Failed", StringComparison.Ordinal));
         Assert.Contains(GlassFailure.ExportUnreadable, settledLine, StringComparison.Ordinal);
-        // R1209: the type is Glass's own name, kept in the log so the next fix knows what to read.
+        // the type is Glass's own name, kept in the log so the next fix knows what to read.
         Assert.Contains("Position 1 carries the unknown position type 'Text Line'", settledLine, StringComparison.Ordinal);
         Assert.DoesNotContain(Registration, settledLine, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(EreSession, settledLine, StringComparison.Ordinal);
@@ -4031,7 +4031,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// The login the deployment holds for the Automation (R1177), read on
+    /// The login the deployment holds for the Automation, read on
     /// each act as the host reads it: a made-up username a test may change.
     /// </summary>
     private sealed class AutomationLoginDouble

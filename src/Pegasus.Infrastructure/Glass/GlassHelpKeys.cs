@@ -90,7 +90,7 @@ public readonly record struct GlassHelpPoll(bool Held, long Refresh);
 
 /// <summary>
 /// The editor keys the Pegasus helper has handed over, one per Glass's
-/// session, in this host's memory only (ADR-0091, R1170).
+/// session, in this host's memory only.
 /// </summary>
 /// <remarks>
 /// <para>

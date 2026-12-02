@@ -10,7 +10,7 @@ namespace Pegasus.Web.Pages.Integrations.Glass;
 
 /// <summary>
 /// Where the Pegasus helper extension, in a staff member's browser, hands over
-/// the Glass's editor key and asks whether it is still held (R1170, ADR-0091).
+/// the Glass's editor key and asks whether it is still held.
 /// </summary>
 /// <remarks>
 /// <para>

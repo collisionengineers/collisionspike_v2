@@ -1,4 +1,4 @@
-// The Pegasus helper's service worker (R1170, ADR-0091). It answers only this
+// The Pegasus helper's service worker. It answers only this
 // extension's own content script in Glass's editor frame, reads that frame's
 // address from the sender (never from the message), and posts only to a Pegasus
 // origin this extension's manifest lists in host_permissions: the key hand-off

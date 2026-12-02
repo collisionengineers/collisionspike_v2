@@ -189,7 +189,7 @@ public sealed class GlassRepairEstimateSessionPolicyTests
 
     /// <summary>
     /// Any member of staff may close a session the Automation owns, with a
-    /// reason (R1180); the Automation closes its own. A system worker and a
+    /// reason; the Automation closes its own. A system worker and a
     /// Principal close nothing.
     /// </summary>
     [Fact]

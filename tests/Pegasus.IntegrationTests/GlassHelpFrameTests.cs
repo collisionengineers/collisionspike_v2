@@ -3,8 +3,8 @@ using Pegasus.Infrastructure.Glass;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The editor's main-frame address as the Pegasus helper hands it over
-/// (R1170): the shape the editor's own frame has, built by the editor
+/// The editor's main-frame address as the Pegasus helper hands it over:
+/// the shape the editor's own frame has, built by the editor
 /// client's own address builder, is read to its return token and editor
 /// session; anything else is refused. Every key and token is made up.
 /// </summary>
@@ -182,7 +182,7 @@ public sealed class GlassHelpFrameTests
 }
 
 /// <summary>
-/// The keys the helper hands over, held in memory (R1170): a newer key for a
+/// The keys the helper hands over, held in memory: a newer key for a
 /// session replaces the older, a poll keeps it, 30 seconds with no poll drops
 /// it, and so does the session ending.
 /// </summary>

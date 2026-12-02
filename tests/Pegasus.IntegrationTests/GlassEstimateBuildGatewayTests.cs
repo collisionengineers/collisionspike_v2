@@ -7,7 +7,7 @@ using static Pegasus.IntegrationTests.GlassProviderFixture;
 namespace Pegasus.IntegrationTests;
 
 // A repair spec made outside Pegasus rebuilt in Glass's (operator, 18
-// November 2026; R1168 to R1173), through the gateway against the scripted
+// November 2026), through the gateway against the scripted
 // portal and the scripted editor of GlassProviderFixture: the launch, the
 // special operations added as their dialogs serve them, Save and Exit, and
 // the build's own return imported as a new Glass's spec.
@@ -101,7 +101,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.False(GlassEstimateBuildPolicy.HoursDiffers(session.Build.Acts[1]));
     }
 
-    /// <summary>A line Glass's has no row for is left off and listed, and the build goes on (R1169).</summary>
+    /// <summary>A line Glass's has no row for is left off and listed, and the build goes on.</summary>
     [Fact]
     public async Task ALineWithNoSpecialOperationOfItsNameIsLeftOffAndTheBuildGoesOn()
     {
@@ -256,7 +256,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// A Glass's export's new parts (R1172): one whose row needs no equipment
+    /// A Glass's export's new parts: one whose row needs no equipment
     /// answer is found by its code and side, its equipment map read, and its
     /// dialog posted as served with Part, figures and all; one whose rows wait
     /// on equipment is left off with that reason and nothing is asked for it;
@@ -351,7 +351,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// A Glass's export's repair and remove-and-refit lines (R1172): each is
+    /// A Glass's export's repair and remove-and-refit lines: each is
     /// found by its code and side as a part is, its dialog asked for by the
     /// same rows, Repair or Uninstall and install chosen in it, and posted
     /// exactly as the dialog's own script posted it, with whatever Glass's

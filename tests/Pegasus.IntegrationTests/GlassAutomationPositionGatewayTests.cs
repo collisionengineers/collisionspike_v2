@@ -7,7 +7,7 @@ namespace Pegasus.IntegrationTests;
 
 // The Automation's catalogue search and position acts in its own Glass's
 // session (design 07 sections 3.3, 3.4 and 7, slices C2 and C3; operator,
-// 18 November 2026, R1168, R1169, R1182, R1185; 19 November 2026, R1206:
+// 18 November 2026:
 // preview, paint buttons, any served operation, Both and optional parts),
 // through the gateway against
 // the scripted editor of GlassProviderFixture: a search changes nothing, an
@@ -16,7 +16,7 @@ namespace Pegasus.IntegrationTests;
 // settled by the next read, and the same key never sends twice.
 public sealed partial class GlassRepairEstimateGatewayTests
 {
-    /// <summary>A position of the captured estimate that the Automation did not add (R1185: any position may be removed).</summary>
+    /// <summary>A position of the captured estimate that the Automation did not add (any position may be removed).</summary>
     private const string CapturedPosition = "C350926.27.C2027021.4646";
 
     /// <summary>The scripted editor's estimate with nothing on it.</summary>
@@ -107,7 +107,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// The search's lists (R1206): each Additional list is one
+    /// The search's lists: each Additional list is one
     /// <c>list_1G.php</c> with its group opened after the free positions
     /// parts, as the editor asks for it (walk #1146 to #1294), and its rows
     /// answer the value an add takes, Glass's name, the list's name and the
@@ -149,8 +149,8 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// A row of another Additional list is added by its own <c>part.php</c>
-    /// in mode A with no list read, and a paint row by its <c>lack.php</c>
-    /// (R1206): the walk's bulb with a typed price (#1257, #1275) and its
+    /// in mode A with no list read, and a paint row by its <c>lack.php</c>:
+    /// the walk's bulb with a typed price (#1257, #1275) and its
     /// special table metal row (#1310, #1326), each read back by the code its
     /// position carries (A0, Lxx8005).
     /// </summary>
@@ -188,7 +188,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// A paint row's position is previewed and changed through its own
-    /// <c>lack.php</c> (R1206): the estimate's group for it holds L alone,
+    /// <c>lack.php</c>: the estimate's group for it holds L alone,
     /// so the editor's LoadGraph opens <c>lack</c>, and its paint type is
     /// changed as the walk's dialog's own script changes it (#1310).
     /// </summary>
@@ -236,7 +236,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// A special operation is claimed, its dialog posted as served and the
-    /// outcome recorded with Glass's own figures (R1168). The same key again
+    /// outcome recorded with Glass's own figures. The same key again
     /// answers the recorded act and sends nothing.
     /// </summary>
     [Fact]
@@ -298,7 +298,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// Repair and remove-and-refit on a part whose row is certain for that
-    /// operation (R1172, R1182): the same row pair, the operation chosen in
+    /// operation: the same row pair, the operation chosen in
     /// the dialog, and the dialog posted exactly as its own script posts it,
     /// with whatever Glass's serves.
     /// </summary>
@@ -332,7 +332,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// A row that is not certain is refused with its reason and nothing is
-    /// posted (R1169): a part whose rows wait on equipment (no dialog asked
+    /// posted: a part whose rows wait on equipment (no dialog asked
     /// for), a side asked for that is not the row's own (nothing asked), a
     /// row neither list holds, and a dialog that serves the other side
     /// (asked for, refused before its post).
@@ -347,7 +347,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
             GlassAutomationPositionKind.Part, "0", GlassAutomationPartOperation.Part));
         Assert.Equal(GlassAutomationActOutcome.Refused, equipment.Act.Outcome);
         Assert.Equal(GlassEstimateBuildPolicy.EquipmentCode, equipment.Act.Code);
-        // Given no answer, the add carries the question its map was read for (R1206).
+        // Given no answer, the add carries the question its map was read for.
         Assert.NotNull(equipment.Act.Equipment);
         Assert.Equal(LiningOptions, equipment.Act.Equipment.Options.Select(option => option.Code));
         Assert.False(equipment.Act.EquipmentStored);
@@ -379,7 +379,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// A part whose row asks Glass's equipment question is added as Part by
-    /// the Automation's answer (R1206): the list and the row's map are read,
+    /// the Automation's answer: the list and the row's map are read,
     /// the answer is stored for the vehicle as the editor stores it
     /// (<c>encodeURIComponent</c>-encoded) just before the dialog of the row
     /// pair it leads to is asked for, and the dialog is posted as served. The
@@ -421,7 +421,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// A dialog Glass's serves for another variant than the answer's rows
-    /// is refused before its post (R1206): the answer that ticks nothing
+    /// is refused before its post: the answer that ticks nothing
     /// leads to <c>0|1</c>, and the scripted editor serves the dialog of
     /// <c>0|5</c>. The answer was stored first, and the act says so.
     /// </summary>
@@ -448,7 +448,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// <summary>
     /// An answer the dialog would not take, or one given for a row that asks
     /// nothing, is refused with its code and nothing is sent: no answer is
-    /// stored and no dialog asked for (R1206). The lining's refusals carry
+    /// stored and no dialog asked for. The lining's refusals carry
     /// its question.
     /// </summary>
     [Theory]
@@ -476,7 +476,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// <summary>
     /// The BMW's roof panel asks no question and the panoramic roof it is
     /// hidden by is not on the car, so the editor shows it and a click opens
-    /// its dialog (R1206): the Automation's add asks for the pair that click
+    /// its dialog: the Automation's add asks for the pair that click
     /// asks for, after reading the map of the row named, and the part's other
     /// head, named, asks for its own pair. No roof
     /// dialog is captured, so the scripted editor serves the door's, whose
@@ -519,7 +519,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// On a car with the panoramic roof the roof panel is hidden, as the
     /// editor hides it: the add and the preview are refused with
     /// glass.build.equipment_hidden by the list alone, naming the panoramic
-    /// roof that hides it, with no question and nothing more asked (R1206).
+    /// roof that hides it, with no question and nothing more asked.
     /// </summary>
     [Fact]
     public async Task AHeadItsEquipmentHidesIsRefusedWithItsOwnCode()
@@ -556,7 +556,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// Repair on a part whose row asks Glass's equipment question takes the
-    /// answer as Part does (R1206): with none it is refused with the question;
+    /// answer as Part does: with none it is refused with the question;
     /// with one its dialog is asked for by the rows the answer leads to, as
     /// the editor asks it whatever the operation, and the operation is chosen
     /// in the dialog.
@@ -584,7 +584,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// A row serving both sides is added on either side asked for, by the
     /// rows the editor's click gives on both (<c>177|178</c>), and a part
     /// whose block has no time row is asked for alone (<c>51</c>), as the
-    /// editor asks them (R1206). No dialog of either is captured, so the
+    /// editor asks them. No dialog of either is captured, so the
     /// scripted editor serves the mirror's, whose part code refuses it
     /// before anything is posted.
     /// </summary>
@@ -617,8 +617,8 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// <summary>
     /// A variant row's own part number finds its head, with the variant
     /// named, from the list alone; asked for by the variant's row, the
-    /// search answers the head with each answer that leads to that variant
-    /// (R1206): the door handle's keyless variant (row 276, 5G0837205NGRU)
+    /// search answers the head with each answer that leads to that variant:
+    /// the door handle's keyless variant (row 276, 5G0837205NGRU)
     /// by Keyless Entry and Start, with or without Primed.
     /// </summary>
     [Fact]
@@ -649,7 +649,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// <summary>
     /// The search answers each part whose block asks with its question,
     /// from the list alone; with a row it reads that row's map too and
-    /// answers every answer that leads to a part (R1206). A row that is not
+    /// answers every answer that leads to a part. A row that is not
     /// a head of the list answers no rows and its code. Nothing is sent.
     /// </summary>
     [Fact]
@@ -685,7 +685,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// <summary>
     /// Two head rows of one part code that are not the same part: a person
     /// clicks one on its drawing, and the Automation's add uses the row it
-    /// names, its map alone read (R1206); nothing is refused as ambiguous.
+    /// names, its map alone read; nothing is refused as ambiguous.
     /// </summary>
     [Fact]
     public async Task TwoHeadsThatAreNotTheSamePartArePlacedByTheRowNamed()
@@ -710,7 +710,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// Paint on its own and Part and Paint are sent (R1206): the button
+    /// Paint on its own and Part and Paint are sent: the button
     /// pressed on the dialog of a part that can be painted, the paint section
     /// as Glass's serves it, and the act recorded with Glass's own figures.
     /// </summary>
@@ -754,10 +754,10 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// An operation the dialog offers and the return reads back is chosen by
-    /// Glass's own code (R1206) and posted exactly as the dialog's own script
+    /// Glass's own code and posted exactly as the dialog's own script
     /// posted it offline (manifest operations): Uninstall and install with
     /// its own hours; Sealing, served with no figures, only with the OK
-    /// given; Repair with Part and Paint, answered OK by itself (R1188).
+    /// given; Repair with Part and Paint, answered OK by itself.
     /// Every input is kept on the act.
     /// </summary>
     [Fact]
@@ -798,8 +798,8 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// Every operation the dialog offers goes through (R1206): the return
-    /// reads every repair kind Glass's exports (issue 2155). Dismantle and
+    /// Every operation the dialog offers goes through: the return
+    /// reads every repair kind Glass's exports. Dismantle and
     /// assemble, with the question before no figures answered, and
     /// Adjustments are each posted as the door's own script posted them.
     /// </summary>
@@ -845,7 +845,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// "Both" (R1206): the left reinforcement's dialog posted with Both
+    /// "Both": the left reinforcement's dialog posted with Both
     /// ticked, as the browser posted it; its answer sends the list to the
     /// right one, whose own dialog is then asked for and posted as served,
     /// as the browser posted it; each side's code is recorded before its
@@ -881,7 +881,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// Typed figures (R1206): hours above Glass's own with no reason are
+    /// Typed figures: hours above Glass's own with no reason are
     /// refused with their code before anything is posted, and Pegasus writes
     /// none; with the Automation's own reason they are posted with it. A
     /// typed price and overlap hours are posted as the canonical text. Each
@@ -932,7 +932,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// Typed figures on the dialog of a part that can be painted (R1206) are
+    /// Typed figures on the dialog of a part that can be painted are
     /// posted as typed: the left front door's price and hours.
     /// </summary>
     [Fact]
@@ -954,7 +954,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// Renew on a part with its paint (R1206): the old-for-new window is
+    /// Renew on a part with its paint: the old-for-new window is
     /// asked for with the dialog's own figures and answered with the
     /// deductions given; deductions that leave a negative figure are refused
     /// with their code and nothing is posted. The scripted editor serves the
@@ -993,7 +993,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// Paintless dent repair reloads the dialog (R1206): the form its
+    /// Paintless dent repair reloads the dialog: the form its
     /// ChangeRepart submits is posted to the address its script names, and
     /// the dialog the editor answers is posted with the rest of the inputs.
     /// The scripted editor answers the reload with the door's own dialog.
@@ -1025,7 +1025,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// The dialog's own fields (R1206): a special operation's description,
+    /// The dialog's own fields: a special operation's description,
     /// labour type, part number and labour description, posted as typed;
     /// the left reinforcement's side ticked to the right, its figures and
     /// part number then read for that side, as the dialog's own script does.
@@ -1057,7 +1057,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// A preview (R1206) reads the part list, the row's map and its dialog,
+    /// A preview reads the part list, the row's map and its dialog,
     /// posts nothing and records no act. It answers the dialog as a form,
     /// with Glass's own labels and texts, and for the inputs given what an
     /// add would send and the question it would meet.
@@ -1091,7 +1091,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         var repairType = Assert.Single(dialog.Fields, field => field.Name == "Repart");
         Assert.Equal("Repair type", repairType.Label);
         Assert.True(repairType.Changeable);
-        // A painted part's price is typed in its dialog as on part.php (R1206).
+        // A painted part's price is typed in its dialog as on part.php.
         var typedPrice = Assert.Single(dialog.Fields, field => field.Name == "Price");
         Assert.True(typedPrice.Changeable);
         Assert.Equal("inputs.price", typedPrice.Input);
@@ -1123,7 +1123,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// <summary>
     /// A preview of a special operation reads its list and its dialog; one
     /// of a position on the estimate reads the estimate, whose groups say
-    /// which dialog the editor opens for it (R1206), and that dialog; a
+    /// which dialog the editor opens for it, and that dialog; a
     /// part whose row asks its equipment question with no answer answers the
     /// code and no dialog. Nothing is posted.
     /// </summary>
@@ -1165,7 +1165,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.NotNull(unanswered);
         Assert.Null(unanswered.Dialog);
         Assert.Equal(GlassEstimateBuildPolicy.EquipmentCode, unanswered.Code);
-        // The bare code always comes with the question (R1206).
+        // The bare code always comes with the question.
         Assert.NotNull(unanswered.Equipment);
         Assert.Equal(LiningOptions, unanswered.Equipment.Options.Select(option => option.Code));
         Assert.Equal(0, harness.Mva.Count("POST /ere/aco/compproc.php"));
@@ -1212,7 +1212,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     ];
 
     /// <summary>
-    /// A change of a position already on the estimate (R1206), the walk's
+    /// A change of a position already on the estimate, the walk's
     /// windscreen: its hours typed above Glass's own with no reason are
     /// refused before anything is posted; with the Automation's reason its
     /// own dialog, the one the editor's list opens for it, is posted as the
@@ -1275,7 +1275,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// The paint of a position on the estimate (R1206), the walk's bonnet:
+    /// The paint of a position on the estimate, the walk's bonnet:
     /// its own dialog is comp.php with Part and Paint the one button shown,
     /// posted with 2 Coat and level II as the browser posted it (#867), and
     /// confirmed as the browser confirmed it (#873). The act keeps the paint
@@ -1306,7 +1306,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// Paint chosen with an add (R1206): the left door pressed with Part and
+    /// Paint chosen with an add: the left door pressed with Part and
     /// Paint at level I with Surcharge ticked, both sent as its own script
     /// sets them; paint on a part that cannot be painted is refused and
     /// nothing is sent.
@@ -1420,7 +1420,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     /// <summary>
     /// remove asks for the position's dialog first, then removes it, and the
     /// estimate read afterwards no longer lists it. Any position of the
-    /// estimate may be removed, not only one the Automation added (R1185). A
+    /// estimate may be removed, not only one the Automation added. A
     /// position the estimate does not hold is refused and nothing is sent.
     /// </summary>
     [Fact]
@@ -1639,7 +1639,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// A position is removed from the dialog the editor's own list opens for
-    /// it (R1206): the captured bonnet, a part with its paint, from comp.php.
+    /// it: the captured bonnet, a part with its paint, from comp.php.
     /// </summary>
     [Fact]
     public async Task APartWithItsPaintIsRemovedFromItsOwnDialog()

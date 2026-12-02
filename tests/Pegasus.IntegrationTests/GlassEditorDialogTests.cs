@@ -10,10 +10,10 @@ namespace Pegasus.IntegrationTests;
 /// (<c>GlassEditorPages/manifest.json</c>), and the answers that came back:
 /// the page that tells the editor to redraw, or the "Mandatory parts:" page
 /// and its own confirm post. The manifest's <c>operations</c> are Repair and
-/// Uninstall and install chosen in four captured dialogs (R1172), and every
+/// Uninstall and install chosen in four captured dialogs, and every
 /// other operation of the left door and the left mirror, with Part and with
 /// Part and Paint, two of the rear quarter's and the right reinforcement's
-/// Renew (R1206), each compared with the post the dialog's own script sent
+/// Renew, each compared with the post the dialog's own script sent
 /// when driven offline.
 /// </summary>
 public sealed class GlassEditorDialogTests
@@ -166,7 +166,7 @@ public sealed class GlassEditorDialogTests
     }
 
     /// <summary>
-    /// "Both" in the dialog of a part that can be painted (R1206): the
+    /// "Both" in the dialog of a part that can be painted: the
     /// answer to the first side's post calls the list's BothNext with both
     /// sides' rows, and the editor asks for the right-hand rows whole
     /// (b #55, b #60), whose dialog is then pressed as the first was.
@@ -313,7 +313,7 @@ public sealed class GlassEditorDialogTests
 
     /// <summary>
     /// An operation a dialog offers that no captured dialog's own script was
-    /// seen to post is refused (R1206): the special operation's W. The
+    /// seen to post is refused: the special operation's W. The
     /// bonnet's NL has been judged since (#745) and is posted once its
     /// question before no figures is answered.
     /// </summary>
@@ -353,11 +353,11 @@ public sealed class GlassEditorDialogTests
     }
 
     /// <summary>
-    /// A preview reads a part's dialog as a form (R1206): each operation with
+    /// A preview reads a part's dialog as a form: each operation with
     /// Glass's own text and the figures its script serves for the side,
     /// the fields with Glass's own
     /// labels, and its one button; with no inputs it says nothing of a send.
-    /// Renew is choosable: the return reads every repair kind (R1206).
+    /// Renew is choosable: the return reads every repair kind.
     /// </summary>
     [Fact]
     public void APreviewReadsAPlainDialogAsAForm()
@@ -404,7 +404,7 @@ public sealed class GlassEditorDialogTests
 
     /// <summary>
     /// The person's typed input in each dialog of the operator's walk of 19
-    /// November 2026 (R1206): built from the dialog page alone with that
+    /// November 2026: built from the dialog page alone with that
     /// input, and posted byte for byte as the browser posted it.
     /// </summary>
     [Theory]
@@ -465,7 +465,7 @@ public sealed class GlassEditorDialogTests
     /// The reason window's own Submit trims the spaces at either end of the
     /// reason (19 November 2026, reason.php); hours above Glass's own with no
     /// reason are refused with their code, and so is a reason the dialog
-    /// does not ask for, which is never sent (R1206).
+    /// does not ask for, which is never sent.
     /// </summary>
     [Fact]
     public void AReasonIsTrimmedAndSentOnlyWhenTheDialogAsksForIt()
@@ -507,7 +507,7 @@ public sealed class GlassEditorDialogTests
     /// <summary>
     /// A preview says which inputs change the typed boxes of a dialog of a
     /// part that cannot be painted, and above which hours Glass's asks for a
-    /// reason; a reason given answers that question (R1206).
+    /// reason; a reason given answers that question.
     /// </summary>
     [Fact]
     public void APreviewGivesTheTypedBoxesAndTheReasonLimit()
@@ -539,7 +539,7 @@ public sealed class GlassEditorDialogTests
 
     /// <summary>
     /// A code the "Mandatory parts:" page lists twice (the windscreen's
-    /// Additional Cartridge, #717) is two boxes, each with its own id (R1206):
+    /// Additional Cartridge, #717) is two boxes, each with its own id:
     /// the second id ticks the second box alone, as the browser ticked it
     /// (#723), and the bare code ticks the first optional one.
     /// </summary>
@@ -564,7 +564,7 @@ public sealed class GlassEditorDialogTests
 
     /// <summary>
     /// The editor's own rule for which dialog opens a position on the
-    /// estimate (selected.php's LoadGraph, 19 November 2026; R1206): a part
+    /// estimate (selected.php's LoadGraph, 19 November 2026): a part
     /// with no paint opens part.php, a part with its paint and its paint
     /// position comp.php, a paint position of its own lack.php, and a group
     /// the list does not hold none.
@@ -589,7 +589,7 @@ public sealed class GlassEditorDialogTests
     /// <summary>
     /// A new part's comp.php dialog shows all three buttons, so none is
     /// pressed by itself; the reopened bonnet's shows Part and Paint alone
-    /// (#848), and a hidden button is not pressed (R1206).
+    /// (#848), and a hidden button is not pressed.
     /// </summary>
     [Fact]
     public void ADialogShowingEveryButtonHasNoneToPressByItselfAndAHiddenOneIsRefused()
@@ -604,7 +604,7 @@ public sealed class GlassEditorDialogTests
     }
 
     /// <summary>
-    /// Only the hours changed on a reopened painted position (R1206), the
+    /// Only the hours changed on a reopened painted position, the
     /// walk's bonnet (#848): its paint is posted as the dialog's own script
     /// leaves it, the paint price and hours the position's own from its list
     /// (691.15 and 4.10, where its record holds 3.60) and the procedure and
@@ -628,9 +628,9 @@ public sealed class GlassEditorDialogTests
     }
 
     /// <summary>
-    /// The paint choices a dialog's own script would not take are problems
-    /// (R1206): Surcharge where the paint type fixes it, a level the type does
-    /// not offer. A plastic part's level goes through (R1206). Unticking
+    /// The paint choices a dialog's own script would not take are problems:
+    /// Surcharge where the paint type fixes it, a level the type does
+    /// not offer. A plastic part's level goes through. Unticking
     /// Surcharge where it may be changed is posted without it.
     /// </summary>
     [Fact]
@@ -660,7 +660,7 @@ public sealed class GlassEditorDialogTests
     /// A preview of a part that can be painted gives each paint type and
     /// level it offers with Glass's figures for them and the input that
     /// changes each paint box; the reopened bonnet's says its figures are the
-    /// position's own (R1206).
+    /// position's own.
     /// </summary>
     [Fact]
     public void APreviewGivesThePaintChoices()
@@ -686,7 +686,7 @@ public sealed class GlassEditorDialogTests
     }
 
     /// <summary>
-    /// Every input a person gives a position's dialog (R1206): each built
+    /// Every input a person gives a position's dialog: each built
     /// from the captured dialog page alone and posted byte for byte as the
     /// dialog's own script posted it when driven offline with that input.
     /// </summary>
@@ -712,7 +712,7 @@ public sealed class GlassEditorDialogTests
 
     /// <summary>
     /// Renew's old-for-new window is asked for as the dialog's own
-    /// OpenOldfrnewWindow asks for it (R1206): the walk's door (#916) with its
+    /// OpenOldfrnewWindow asks for it: the walk's door (#916) with its
     /// paint, and the roof panel cleaner (n #731) without.
     /// </summary>
     [Fact]
@@ -727,7 +727,7 @@ public sealed class GlassEditorDialogTests
     }
 
     /// <summary>
-    /// Paintless dent repair reloads the dialog (R1206): its ChangeRepart
+    /// Paintless dent repair reloads the dialog: its ChangeRepart
     /// submits the form as the load script left it, with DD and the labour
     /// type D, to the address the script names, exactly as the bonnet's own
     /// script sent it when driven offline (#745).

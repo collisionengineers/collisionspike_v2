@@ -4,8 +4,8 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Tests.Assessment;
 
 /// <summary>
-/// How a repair spec made outside Pegasus becomes a build in Glass's
-/// (operator, 18 November 2026; R1168, R1169, R1172): one act per line in
+/// How a repair spec made outside Pegasus becomes a build in Glass's:
+/// one act per line in
 /// the spec's order, special operations tried and chosen by exact name, new
 /// parts tried by Glass's part code and side or by part number, a Glass's
 /// export's repair and remove-and-refit lines tried by Glass's part code and
@@ -87,7 +87,7 @@ public sealed class GlassEstimateBuildPolicyTests
     /// <summary>
     /// A Glass's export's repair and remove-and-refit lines are acts to try
     /// by Glass's part code and the side the description names, with
-    /// whatever figures Glass's serves (R1172).
+    /// whatever figures Glass's serves.
     /// </summary>
     [Theory]
     [InlineData("repair", GlassEstimateBuildKind.Repair)]
@@ -187,7 +187,7 @@ public sealed class GlassEstimateBuildPolicyTests
         Assert.Null(typedIn.Side);
     }
 
-    /// <summary>A new part with a key is an act to try: its row is chosen at Glass's (R1172).</summary>
+    /// <summary>A new part with a key is an act to try: its row is chosen at Glass's.</summary>
     [Theory]
     [InlineData(RepairSpecificationSourceRoute.Glasses)]
     [InlineData(RepairSpecificationSourceRoute.AudatexPdf)]
@@ -224,7 +224,7 @@ public sealed class GlassEstimateBuildPolicyTests
     }
 
     /// <summary>
-    /// A paint line is left off even beside its part's line (R1172): a
+    /// A paint line is left off even beside its part's line: a
     /// Glass's export's paint row carries a paint code (1640 for the bonnet),
     /// not the part's code (1060000), so nothing ties the two.
     /// </summary>
@@ -321,7 +321,7 @@ public sealed class GlassEstimateBuildPolicyTests
         Assert.True(stopped.Placed);
     }
 
-    /// <summary>A rebuilt line carries Glass's own figures; the list says where they differ (R1168).</summary>
+    /// <summary>A rebuilt line carries Glass's own figures; the list says where they differ.</summary>
     [Fact]
     public void TheListSaysWhereGlasssFiguresDiffer()
     {
@@ -337,7 +337,7 @@ public sealed class GlassEstimateBuildPolicyTests
     }
 
     /// <summary>
-    /// A build opened the empty estimate (R1186) when it stopped before
+    /// A build opened the empty estimate when it stopped before
     /// saving for any reason but a restart, and its session then opened: it
     /// is open, or a return from it has been accepted since.
     /// </summary>

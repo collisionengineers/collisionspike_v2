@@ -19,7 +19,7 @@ public sealed class GlassReaderReasonTests
     }
 
     /// <summary>
-    /// R1209: a position type or repair kind is Glass's own name and may hold
+    /// a position type or repair kind is Glass's own name and may hold
     /// spaces, so after those words a short name of letters, digits, spaces
     /// and underscores reaches the log; any other value there is still cut.
     /// </summary>

@@ -60,7 +60,7 @@ public sealed class GlassEditorPagesTests
 
     /// <summary>
     /// The estimate's page holds Glass's running totals beside the
-    /// positions, each with Glass's own label, in its order (R1206).
+    /// positions, each with Glass's own label, in its order.
     /// </summary>
     [Fact]
     public void TheEstimateHoldsGlasssRunningTotalsWithItsOwnLabels()
@@ -351,7 +351,7 @@ public sealed class GlassEditorPagesTests
 
     /// <summary>
     /// The vehicle's criteria are the part list's <c>partlist.addCrit</c>
-    /// lines (R1206): each one's code, marks, value, name, radio group and
+    /// lines: each one's code, marks, value, name, radio group and
     /// flag, and whether another position uses it; and the page's own note
     /// on an option another position uses. The list served after the
     /// answers of 7 September 2026 holds the values they stored.

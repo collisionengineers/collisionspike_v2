@@ -51,7 +51,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
     internal const string OpeningRoute = "/Integrations/Glass/Opening/";
     private const string FixtureAccount = "glass-fixture-account";
 
-    /// <summary>The Automation's own Glass's login on this host (R1177): a made-up username.</summary>
+    /// <summary>The Automation's own Glass's login on this host: a made-up username.</summary>
     internal const string AutomationAccount = "glass-automation-fixture";
     private const string FixtureSecret = "glass-fixture-value-not-a-secret";
 
@@ -374,7 +374,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
     /// <summary>
     /// A session the Automation owns shows on its Case with the existing
     /// line and the Automation's words, and any member of staff who can open
-    /// the assessment closes it with a reason (R1180). On another login, the
+    /// the assessment closes it with a reason. On another login, the
     /// staff member's own launch stays offered.
     /// </summary>
     [Fact]
@@ -415,7 +415,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
     /// <summary>
     /// While the Automation holds the staff member's own login, every other
     /// Case they open names the Case it is open on and offers no launch, and
-    /// its own Case offers its line and no launch (R1180).
+    /// its own Case offers its line and no launch.
     /// </summary>
     [Fact]
     public async Task TheAutomationHoldingTheStaffLoginIsNamedAndNoLaunchIsOffered()
@@ -1444,7 +1444,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
                     ["Glass:ExportTimeoutSeconds"] = "5",
                     ["Glass:EditorPauseMilliseconds"] =
                         editorPauseMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    // The Automation's own login (R1177); made-up values.
+                    // The Automation's own login; made-up values.
                     ["Glass:AutomationAccount:Username"] = AutomationAccount,
                     ["Glass:AutomationAccount:Password"] = "automation-synthetic-password",
                 })
@@ -1875,7 +1875,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
         }
 
         /// <summary>
-        /// A session the Automation owns on a Case (R1177): it names no member
+        /// A session the Automation owns on a Case: it names no member
         /// of staff, and holds the login whose key it carries. Written through
         /// the real store, so the row is the one the Automation's start writes.
         /// </summary>

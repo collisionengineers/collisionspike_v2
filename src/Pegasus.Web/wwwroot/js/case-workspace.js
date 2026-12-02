@@ -2652,7 +2652,7 @@
         if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-glass-window')) { return; }
         event.preventDefault();
         if (glassOpening) { return; }
-        // An answer to the import question (R1171) closes its dialog before
+        // An answer to the import question closes its dialog before
         // the window opens, so focus returning to the page does not pull it
         // back over Glass's; the form is found again by its action below.
         var asking = form.closest('[data-dialog]');

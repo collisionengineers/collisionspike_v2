@@ -8,7 +8,7 @@
     var caseId = Model.CurrentWorkflow!.CaseId;
     var glassSession = Model.GlassSession;
     // The line shows this staff member's own session, or the Automation's on
-    // this Case (R1180); the host's id and version stay their own session's.
+    // this Case; the host's id and version stay their own session's.
     var lineSession = Model.GlassLineSession;
     var showGlassLine = lineSession is not null;
     var byAutomation = lineSession?.OwnerKind == Pegasus.Core.Identity.ActorKind.Automation;
@@ -43,7 +43,7 @@
             @if (Model.GlassBuildOpenedEmptyCode is { } emptyCode)
             {
                 @* A build that saved nothing and gave its member of staff an
-                   empty estimate says so to them (R1186), with the code it
+                   empty estimate says so to them, with the code it
                    stopped at shown as a failure's is. *@
                 <span class="muted" data-glass-build-empty>@GlassLabels.BuildOpenedEmpty</span>
                 <span class="glass-fail" data-glass-build-stopped>@emptyCode</span>

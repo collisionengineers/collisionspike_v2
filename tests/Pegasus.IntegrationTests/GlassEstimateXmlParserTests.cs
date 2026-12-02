@@ -222,7 +222,7 @@ public sealed class GlassEstimateXmlParserTests
     }
 
     /// <summary>
-    /// R1209: a repair kind Pegasus has not seen no longer refuses the export.
+    /// a repair kind Pegasus has not seen no longer refuses the export.
     /// The row is an Other line with its own price and hours, and its note
     /// names the kind in the calculation PDF reader's words.
     /// </summary>
@@ -257,7 +257,7 @@ public sealed class GlassEstimateXmlParserTests
     }
 
     /// <summary>
-    /// R1209: an Old for New position (the editor's RN, Renew) is a new part at
+    /// an Old for New position (the editor's RN, Renew) is a new part at
     /// the price and hours the export states, which are already net of the
     /// deduction. The guide figures and Glass's own reason are its note, as for
     /// any changed guide value; nothing is added in Pegasus's words.
@@ -281,7 +281,7 @@ public sealed class GlassEstimateXmlParserTests
 
     /// <summary>
     /// The operations Glass's offers, by the name exports have shown and by
-    /// the dialog's label, without regard to case (R1209). None of them is
+    /// the dialog's label, without regard to case. None of them is
     /// unseen, so none carries a note.
     /// </summary>
     [Theory]
@@ -896,7 +896,7 @@ public sealed class GlassEstimateXmlParserTests
     }
 
     /// <summary>
-    /// R1209: a free paint row (special table metal and plastic, user defined
+    /// a free paint row (special table metal and plastic, user defined
     /// paint) is read exactly as a painted part is: its level is its line
     /// type, its price materials and its time paint time.
     /// </summary>
@@ -928,7 +928,7 @@ public sealed class GlassEstimateXmlParserTests
     }
 
     /// <summary>
-    /// R1209: a position type not seen yet is read by its prefix. A
+    /// a position type not seen yet is read by its prefix. A
     /// <c>Paint_</c> type is paint preparation, as the six known preparation
     /// types are; a <c>Part_</c> or <c>Free_</c> type is a part row whose
     /// repair kind chooses its line.
@@ -1364,7 +1364,7 @@ public sealed class GlassEstimateXmlParserTests
 
         /// <summary>
         /// An Old for New position as the 19 November 2026 export writes it
-        /// (issue 2155): the price and time already net of the deduction, the
+        ///: the price and time already net of the deduction, the
         /// guide figures before it, both markers set and Glass's own reason.
         /// </summary>
         internal static string OldForNewPosition { get; } = Position(
@@ -1374,7 +1374,7 @@ public sealed class GlassEstimateXmlParserTests
 
         /// <summary>
         /// The 28 position shapes of the export refused on 19 November 2026
-        /// (issue 2155), in its order. Only the shapes are that export's: the
+        ///, in its order. Only the shapes are that export's: the
         /// part numbers, figures and every document field are this fixture's.
         /// </summary>
         internal static string RefusedExportShapes { get; } = string.Concat(

@@ -172,7 +172,7 @@ public sealed record GlassEstimateExport(
 /// attachment that is not a PDF each reject the whole import with
 /// <see cref="EstimateParseRejectedException"/> — no partial line set is ever
 /// returned. A repair kind or a part or paint position type Pegasus has not
-/// seen is read as the paragraphs above say, never refused (R1209).
+/// seen is read as the paragraphs above say, never refused.
 /// </para>
 /// </summary>
 public sealed class GlassEstimateXmlParser : IEstimateDocumentParser
@@ -563,8 +563,8 @@ public sealed class GlassEstimateXmlParser : IEstimateDocumentParser
     /// (<c>Paint_PreparationMetal</c>, <c>Paint_PreparationPlastic</c>,
     /// <c>Paint_ColourMixing</c>, <c>Paint_ColourSample</c>,
     /// <c>Paint_PreparationScratchResistantClearCoatWork</c>,
-    /// <c>Paint_ClearVarnish</c>). A type not seen yet is read by its prefix
-    /// (R1209): <c>Paint_</c> is preparation, <c>Part_</c> or <c>Free_</c> a
+    /// <c>Paint_ClearVarnish</c>). A type not seen yet is read by its prefix:
+    /// <c>Paint_</c> is preparation, <c>Part_</c> or <c>Free_</c> a
     /// part row. Any other type is refused here rather than guessed at, because
     /// nothing says what it charges.
     /// </summary>

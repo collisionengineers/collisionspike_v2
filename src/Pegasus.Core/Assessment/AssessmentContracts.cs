@@ -390,7 +390,7 @@ public static class GlassPaintLevels
 /// <summary>
 /// The one table that says what a Glass's repair operation is: the code the
 /// calculation sheet prints, the name the export writes as <c>RepairKind</c>,
-/// and the operation the row lands as (R1209). Both Glass's readers use it, so
+/// and the operation the row lands as. Both Glass's readers use it, so
 /// the same row lands as the same line whichever document it came from. The
 /// codes and labels are those Glass's dialogs offer. The export's names do not
 /// follow the labels (<c>Old for New</c> is Renew, <c>Air out</c> is Remove

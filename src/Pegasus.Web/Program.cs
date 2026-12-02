@@ -49,7 +49,7 @@ const string StaffSignInRateLimitPolicy = "StaffSignIn";
 const string GlassCallbackRateLimitPolicy = "GlassCallback";
 const int GlassCallbackRequestsPerClientPerMinute = 30;
 // The Glass's helper polls each open editor window every 2 seconds, and
-// an office's Engineers share one public address (R1170).
+// an office's Engineers share one public address.
 const string GlassHelpRateLimitPolicy = "GlassHelp";
 const int GlassHelpRequestsPerClientPerMinute = 600;
 const string InitializeDevelopmentArgument = "--initialize-development";
@@ -174,7 +174,7 @@ if (liveGuideValuation && !liveGlass)
 {
     throw new InvalidOperationException("Features:LiveGuideValuation requires Features:LiveGlass.");
 }
-// The Automation's own Glass's login (R1177) is required wherever Glass's is
+// The Automation's own Glass's login is required wherever Glass's is
 // composed, so a host without it stops at start naming the key rather than
 // at the Automation's first start.
 if (liveGlass)

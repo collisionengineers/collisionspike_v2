@@ -11,7 +11,7 @@ namespace Pegasus.Infrastructure.Glass;
 /// (<c>Ctime</c>) or (a special operation only) description, the reason the
 /// dialog asks for when the hours are above Glass's own, and the "Both"
 /// sides tick. On a <c>comp.php</c> dialog only the operation and the paint
-/// (<see cref="Paint"/>, R1206) may be changed. <see cref="ConfirmNoFigures"/> is a person's OK to the question
+/// (<see cref="Paint"/>) may be changed. <see cref="ConfirmNoFigures"/> is a person's OK to the question
 /// the dialog asks before it sends a part whose price and hours are both
 /// zero; the OK changes nothing in the post. Typed text is posted as given,
 /// as the browser posts it (19 November 2026: <c>0.5</c>, <c>0.50</c>,
@@ -37,7 +37,7 @@ internal sealed record GlassEditorChange(
     GlassEditorOldForNew? OldForNew = null);
 
 /// <summary>
-/// Renew's old-for-new window as a person answers it (R1206): the window's
+/// Renew's old-for-new window as a person answers it: the window's
 /// page as Glass's served it, and the deductions typed (a null one is left
 /// as the window serves it), each <c>%</c> or <c>*</c> (an amount).
 /// </summary>
@@ -50,7 +50,7 @@ internal sealed record GlassEditorOldForNew(
     string? PaintDeduction = null);
 
 /// <summary>
-/// The paint choices a person makes on a <c>comp.php</c> dialog (R1206):
+/// The paint choices a person makes on a <c>comp.php</c> dialog:
 /// the paint type (<c>Lackart</c>), the level (<c>Lackstufe</c>), Surcharge
 /// (<c>Zuschlag</c>) and typed paint hours (<c>LTime</c>), each null when
 /// not made. Typed hours are posted as given.
@@ -100,21 +100,21 @@ internal sealed record GlassEditorSummary
 
     public string? Hours { get; init; }
 
-    /// <summary>The price the dialog served for the operation sent, before anything was typed (R1206).</summary>
+    /// <summary>The price the dialog served for the operation sent, before anything was typed.</summary>
     public string? ServedPrice { get; init; }
 
-    /// <summary>The hours the dialog served for the operation sent, before anything was typed (R1206).</summary>
+    /// <summary>The hours the dialog served for the operation sent, before anything was typed.</summary>
     public string? ServedHours { get; init; }
 
     /// <summary>The overlap hours (<c>Ctime</c>) the post sends; null where the dialog has none.</summary>
     public string? OverlapHours { get; init; }
 
-    /// <summary>The overlap hours the dialog served (R1206).</summary>
+    /// <summary>The overlap hours the dialog served.</summary>
     public string? ServedOverlapHours { get; init; }
 
     public string? PartNumber { get; init; }
 
-    /// <summary>The part number the dialog served for its own side, before a person chose another side (R1206).</summary>
+    /// <summary>The part number the dialog served for its own side, before a person chose another side.</summary>
     public string? ServedPartNumber { get; init; }
 
     public string? Trade { get; init; }
@@ -129,10 +129,10 @@ internal sealed record GlassEditorSummary
 
     public string? PaintHours { get; init; }
 
-    /// <summary>Whether the post sends Surcharge ticked; null where the dialog has none (R1206).</summary>
+    /// <summary>Whether the post sends Surcharge ticked; null where the dialog has none.</summary>
     public bool? Surcharge { get; init; }
 
-    /// <summary>The paint type, level, price and hours and Surcharge as the dialog served them, before any paint choice (R1206).</summary>
+    /// <summary>The paint type, level, price and hours and Surcharge as the dialog served them, before any paint choice.</summary>
     public string? ServedPaintType { get; init; }
 
     public string? ServedPaintLevel { get; init; }
@@ -167,7 +167,7 @@ internal sealed record GlassEditorBuild(
 {
     /// <summary>
     /// The <c>glass.*</c> code of the one problem that is a typed input the
-    /// dialog does not take (R1206): a reason it asks for and was not given,
+    /// dialog does not take: a reason it asks for and was not given,
     /// one it does not ask for, or overlap hours above the hours. Null
     /// otherwise, when the refusal is the editor's own.
     /// </summary>
@@ -194,7 +194,7 @@ internal enum GlassEditorAnswerKind
 internal sealed record GlassEditorListed(string Code, bool Ticked, bool Optional, string Text)
 {
     /// <summary>
-    /// The value that names this one box (R1206): the code, or for a code
+    /// The value that names this one box: the code, or for a code
     /// the page lists more than once the code and its listing's number
     /// (<c>1102450.ER.#2</c>, the windscreen's second Additional Cartridge, #717).
     /// </summary>
@@ -342,7 +342,7 @@ internal static partial class GlassEditorDialogs
             problems.Add("The served side \"" + place + "\" is not one the dialog offers (" + Offered(places) + ").");
         }
 
-        // The side and the labour type a person chooses (R1206).
+        // The side and the labour type a person chooses.
         if (change.Place is { } chosenSide && chosenSide != place)
         {
             placeIndex = ChooseSide(form, places, chosenSide, placeIndex, problems);
@@ -357,14 +357,14 @@ internal static partial class GlassEditorDialogs
             problems.Add("The dialog ticks \"Both\" sides itself.");
         }
 
-        // ChangeRepart and every input a person gives this dialog (R1206); it has no description
+        // ChangeRepart and every input a person gives this dialog; it has no description
         // of its own.
         if (change.Description is not null)
         {
             problems.Add("This dialog is built with no description.");
         }
 
-        // A person may tick "Both" (R1206): the editor's answer then opens the other side's own
+        // A person may tick "Both": the editor's answer then opens the other side's own
         // comp.php through its list's BothNext. Judged offline on 19 November 2026 on the front
         // door skin, the browser's own pair of posts (b #55, b #96).
         if (change.Both)
@@ -395,7 +395,7 @@ internal static partial class GlassEditorDialogs
             List<string> offered = select is { IsSelect: true }
                 ? select.Options.Select(option => option.Value).ToList()
                 : [];
-            // Renew (AN) on a part that can be painted goes through its old-for-new window (R1206).
+            // Renew (AN) on a part that can be painted goes through its old-for-new window.
             var refused = chosen == "AN" && change.OldForNew is not null
                 ? (offered.Contains("AN") ? null : "The dialog does not offer the operation AN.")
                 : ChangeProblem(html, offered, chosen);
@@ -409,7 +409,7 @@ internal static partial class GlassEditorDialogs
             }
         }
 
-        // The paint section as served, before any choice a person makes in it (R1206).
+        // The paint section as served, before any choice a person makes in it.
         var paintIn = change.Paint;
         var servedPaintType = form.Field("Lackart")?.Value;
         var servedPaintLevel = form.Field("Lackstufe")?.Value;
@@ -615,8 +615,8 @@ internal static partial class GlassEditorDialogs
 
         // FillVerfSelect, FillMethSelect: both selects are disabled when the paint state's entry
         // is below 3, and a disabled field is not posted. An enabled one posts the value the
-        // script selects for the state, as the paint section builds it with no choice made
-        // (R1206): #848's own script posted Verf=30 and Meth=50 at state 2.
+        // script selects for the state, as the paint section builds it with no choice made:
+        // #848's own script posted Verf=30 and Meth=50 at state 2.
         var selectsEnabled = false;
         foreach (var (name, table, _, _) in PaintSelects)
         {
@@ -646,7 +646,7 @@ internal static partial class GlassEditorDialogs
             paintIn = new GlassEditorPaint();
         }
 
-        // Typed part figures (R1206), as on part.php: Part and Part and Paint run CheckSubmit's
+        // Typed part figures, as on part.php: Part and Part and Paint run CheckSubmit's
         // reason rule. Judged offline on 19 November 2026 on the bonnet (#745) with Part and
         // with Part and Paint, the captured reason window answering.
         var typed = TypedFigures(html, form, data, change, operation, placeIndex, button is "BSS" or "BSL", problems, ref coded);
@@ -654,7 +654,7 @@ internal static partial class GlassEditorDialogs
         var servedPaintPrice = paintPrice;
         var servedPaintTime = paintTime;
 
-        // The paint section as a person leaves it (R1206), in the order area, paint type,
+        // The paint section as a person leaves it, in the order area, paint type,
         // procedure, method, level, Surcharge, coloured clear, scratch-resistant clear, typed
         // price, hours and reason. Judged offline on 19 November 2026: 14 posts of the bonnet,
         // the left front door shell and the front bumper, metal and plastic, each the dialog's
@@ -700,7 +700,7 @@ internal static partial class GlassEditorDialogs
         }
 
         // Renew's window is opened with the paint figures as the person left them, so it is
-        // answered after the paint section (R1206).
+        // answered after the paint section.
         if (change.Operation == "AN" && change.OldForNew is { } window)
         {
             OldForNew(form, data, window, placeIndex, problems, ref coded);
@@ -763,7 +763,7 @@ internal static partial class GlassEditorDialogs
     }
 
     /// <summary>
-    /// The post of a paint position's own dialog (<c>lack.php</c>, R1206), as
+    /// The post of a paint position's own dialog (<c>lack.php</c>), as
     /// its OK (<c>BL</c>) sends it: the load script first (FillLackstufeSelect,
     /// FillVerfSelect, FillMethSelect, SetLackartValues and SetZKBoxes, from
     /// the dialog's one list per quantity), then what a person gives it: the
@@ -943,7 +943,7 @@ internal static partial class GlassEditorDialogs
         list is not null && index >= 0 && index < list.Count ? list[index] : null;
 
     /// <summary>
-    /// The address Renew's old-for-new window is asked for (R1206), as the
+    /// The address Renew's old-for-new window is asked for, as the
     /// dialog's OpenOldfrnewWindow builds it: the side's gross price and hours
     /// (<c>ANBruttos</c>), the deductions held (<c>ANSpecifiers</c>), and on a
     /// part that can be painted the paint price and hours and the paint
@@ -1046,7 +1046,7 @@ internal static partial class GlassEditorDialogs
     }
 
     /// <summary>
-    /// Renew's old-for-new window answered as a person answers it (R1206):
+    /// Renew's old-for-new window answered as a person answers it:
     /// the deductions typed, each a percentage or an amount (the window's
     /// <c>%</c> or <c>*</c>, shown <c>£</c> and <c>Hour</c>), then its Submit.
     /// The real price and hours are the window's own sums (rounded to the
@@ -1182,7 +1182,7 @@ internal static partial class GlassEditorDialogs
     }
 
     /// <summary>
-    /// A side a person ticks (R1206), as click_v, click_h, click_l and click_r
+    /// A side a person ticks, as click_v, click_h, click_l and click_r
     /// and then SetPlaceSelect leave it: the boxes the side names, where the
     /// dialog offers the side and lets each be ticked; Place then holds it,
     /// and the figures are read for its left or right, a side naming neither
@@ -1225,7 +1225,7 @@ internal static partial class GlassEditorDialogs
         };
     }
 
-    /// <summary>The labour type a person chooses (<c>Craft</c>, R1206), if the dialog offers it and lets it be chosen.</summary>
+    /// <summary>The labour type a person chooses (<c>Craft</c>), if the dialog offers it and lets it be chosen.</summary>
     private static void ChooseTrade(GlassEditorForm form, GlassEditorChange change, List<string> problems)
     {
         if (change.Trade is not { } trade)
@@ -1242,7 +1242,7 @@ internal static partial class GlassEditorDialogs
     }
 
     /// <summary>
-    /// The texts a person types (R1206): a part number (<c>EtnrTxt</c>; CheckSubmit leaves it as
+    /// The texts a person types: a part number (<c>EtnrTxt</c>; CheckSubmit leaves it as
     /// typed and sets the hidden numbers from its own list), a labour description (<c>Wdesc</c>,
     /// typed, or picked in freetxt.php, which only writes the box), and the overlap hours' Full
     /// button, whose FullValue copies the hours.
@@ -1281,7 +1281,7 @@ internal static partial class GlassEditorDialogs
         box?.Attributes.GetValueOrDefault("value") is { Length: > 0 } value ? value : "on";
 
     /// <summary>
-    /// What a person types in a part's dialog (R1206): a price, hours and
+    /// What a person types in a part's dialog: a price, hours and
     /// overlap hours, each posted as typed, then CheckSubmit's reason rule
     /// where <paramref name="checkReason"/> (the OK of part.php, Part and Part
     /// and Paint of comp.php): more hours than Glass's own, where Glass's has
@@ -1361,7 +1361,7 @@ internal static partial class GlassEditorDialogs
         return typed;
     }
 
-    /// <summary>A paint section as a person leaves it (R1206): each value a <c>comp.php</c> or <c>lack.php</c> dialog posts for it.</summary>
+    /// <summary>A paint section as a person leaves it: each value a <c>comp.php</c> or <c>lack.php</c> dialog posts for it.</summary>
     private sealed class PaintState
     {
         public int Area { get; set; }
@@ -1405,7 +1405,7 @@ internal static partial class GlassEditorDialogs
     private sealed record PaintSelect(bool Enabled, string? Value, IReadOnlyList<string> Options);
 
     /// <summary>
-    /// The paint section as a person leaves it (R1206), from the page alone,
+    /// The paint section as a person leaves it, from the page alone,
     /// in the order area, paint type, procedure, method, level, Surcharge,
     /// coloured clear, scratch-resistant clear, typed price and hours. Each
     /// step runs the dialog's own handler: the area FillLackartSelect,
@@ -1777,7 +1777,7 @@ internal static partial class GlassEditorDialogs
             problems.Add("The served side \"" + place + "\" is not one the dialog offers (" + Offered(places) + ").");
         }
 
-        // The side and the labour type a person chooses (R1206).
+        // The side and the labour type a person chooses.
         if (change.Place is { } chosenSide && chosenSide != place)
         {
             placeIndex = ChooseSide(form, places, chosenSide, placeIndex, problems);
@@ -1811,7 +1811,7 @@ internal static partial class GlassEditorDialogs
         List<string> offered = select is { IsSelect: true }
             ? select.Options.Select(option => option.Value).ToList()
             : [];
-        // Outside work (R1206): setFremdarbeitStatus greys the hours, the overlap hours and the
+        // Outside work: setFremdarbeitStatus greys the hours, the overlap hours and the
         // labour type, and chooses ZK, whose figures it then serves; its CheckSubmit enables them
         // again for the post. Judged offline on the walk's bulb row (#1257).
         var outsideWork = false;
@@ -1928,7 +1928,7 @@ internal static partial class GlassEditorDialogs
             data.Set(name, value);
         }
 
-        // What a person may type: a price, hours, overlap hours (R1206) and (a special operation
+        // What a person may type: a price, hours, overlap hours and (a special operation
         // only) its description. Outside work, where a dialog has it ticked, greys the overlap hours.
         string? coded = null;
         if (change.OverlapHours is not null && form.Field("fremdarbeit") is { Checked: true })
@@ -2041,8 +2041,8 @@ internal static partial class GlassEditorDialogs
     /// The answer to a dialog's post: the "Mandatory parts:" page, whose
     /// Continue button posts its own parameter list back, or the page that
     /// tells the editor to redraw. <paramref name="ticks"/> names optional
-    /// listed parts to tick as well, one box each, as a person ticks them
-    /// (R1206): by its <see cref="GlassEditorListed.Id"/>, or by a bare code,
+    /// listed parts to tick as well, one box each, as a person ticks them:
+    /// by its <see cref="GlassEditorListed.Id"/>, or by a bare code,
     /// which ticks the first optional box of that code. The confirm post is
     /// built as the page's own clickCheckbox and clickButton build it: field 2
     /// of a ticked listed part is 1, and field 3 of the pressed button is 1.
@@ -2142,7 +2142,7 @@ internal static partial class GlassEditorDialogs
     private const string ZeroAsked = "Price and hours are both zero; the dialog would ask before sending.";
 
     /// <summary>
-    /// Whether choosing the operation reloads the dialog (R1206): Paintless
+    /// Whether choosing the operation reloads the dialog: Paintless
     /// dent repair (<c>DD</c>), and an operation the script's
     /// <c>SubClassMap</c> marks <c>WS</c>. Its ChangeRepart then submits the
     /// form, as it stands, to the address it names, and the editor answers
@@ -2174,7 +2174,7 @@ internal static partial class GlassEditorDialogs
 
     /// <summary>
     /// The form ChangeRepart submits when a person chooses an operation that
-    /// reloads the dialog (R1206): the dialog as its load script left it, no
+    /// reloads the dialog: the dialog as its load script left it, no
     /// button pressed, the operation chosen and, for Paintless dent repair,
     /// the labour type the script sets (<c>D</c>), posted to the address the
     /// script names (<c>…&amp;frl=1</c>). Judged offline on 19 November 2026:
@@ -2264,7 +2264,7 @@ internal static partial class GlassEditorDialogs
     }
 
     /// <summary>
-    /// A dialog as a person sees it, read as a form, posting nothing (R1206):
+    /// A dialog as a person sees it, read as a form, posting nothing:
     /// its kind, what it is for, each operation its list offers with the
     /// price, hours and Glass's own hours its script serves for the served
     /// side, each field a person sees with Glass's own label, its value as the
@@ -2287,7 +2287,7 @@ internal static partial class GlassEditorDialogs
 
         var paintable = form.Named("Lackart").Any();
         var special = !paintable && form.Field("Descr") is not null;
-        // A paint position's own dialog (lack.php, R1206): its paint, its sides and OK alone.
+        // A paint position's own dialog (lack.php): its paint, its sides and OK alone.
         var paintOnly = paintable && form.Field("Repart") is null && form.Field("BL") is { Type: "submit" };
         var served = paintOnly ? LackPost(html) : paintable ? PartPost(html, "BSS") : PlainPost(html);
         var surchargeFixed = paintable && SurchargeFixed(html, form);
@@ -2355,7 +2355,7 @@ internal static partial class GlassEditorDialogs
                 }
             }
 
-            // The typed figures (R1206): on a dialog of a part that cannot be painted or of a
+            // The typed figures: on a dialog of a part that cannot be painted or of a
             // special operation, where the box may be typed in; and the paint a person chooses on
             // one that can be painted, every paint box.
             var input = control.Disabled || control.ReadOnly ? null
@@ -2463,7 +2463,7 @@ internal static partial class GlassEditorDialogs
     }
 
     /// <summary>
-    /// The member of <c>inputs.paint</c> that changes a paint box (R1206), or
+    /// The member of <c>inputs.paint</c> that changes a paint box, or
     /// null: every paint box, Surcharge where the served paint state does not
     /// fix it.
     /// </summary>
@@ -2493,7 +2493,7 @@ internal static partial class GlassEditorDialogs
     /// <summary>
     /// Each paint type the dialog's list offers, with each level it offers in
     /// the area and the price and labour hours SetLackartValues sets for them
-    /// at the state the type defaults to (R1206). Empty where the page does
+    /// at the state the type defaults to. Empty where the page does
     /// not hold the lists (<c>Defstates</c> among them).
     /// </summary>
     private static List<GlassDialogPaintChoice> PaintChoices(string html, GlassEditorForm form, int areaIndex)
@@ -2536,7 +2536,7 @@ internal static partial class GlassEditorDialogs
         return choices;
     }
 
-    /// <summary>The member of the act's inputs that types in a dialog's box (R1206), or null for any other field.</summary>
+    /// <summary>The member of the act's inputs that types in a dialog's box, or null for any other field.</summary>
     private static string? TypedInput(string name) => name switch
     {
         "Price" => "inputs.price",
@@ -2560,7 +2560,7 @@ internal static partial class GlassEditorDialogs
     /// <summary>
     /// Whether a person may choose the operation: what
     /// <see cref="ChangeProblem"/> allows, an operation that reloads the
-    /// dialog (<see cref="Reloads"/>, R1206), and Renew (<c>AN</c>), taken
+    /// dialog (<see cref="Reloads"/>), and Renew (<c>AN</c>), taken
     /// through the old-for-new window.
     /// </summary>
     private static bool Choosable(string html, List<string> offered, string operation, bool paintable) =>
@@ -2658,7 +2658,7 @@ internal static partial class GlassEditorDialogs
     /// <summary>
     /// The operations a captured dialog's own script was seen to post when
     /// chosen, byte for byte as this builder posts them (19 November 2026,
-    /// R1206: 13 captured dialogs driven offline, each operation they offer;
+    /// 13 captured dialogs driven offline, each operation they offer;
     /// Renew on <c>part.php</c> only). Any other is refused until it has been.
     /// </summary>
     private static readonly HashSet<string> JudgedOperations =

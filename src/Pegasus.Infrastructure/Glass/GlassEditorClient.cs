@@ -35,7 +35,7 @@ internal enum GlassEditorDialog
     SpecialOperation,
 
     /// <summary>
-    /// A paint row (R1206): <c>lack.php</c> for its code, in mode <c>L</c>
+    /// A paint row: <c>lack.php</c> for its code, in mode <c>L</c>
     /// for a paint area's row (<c>Lxx…</c>) and <c>A</c> for an Additional
     /// list's (<c>AL…</c>), as the editor opens them.
     /// </summary>
@@ -52,7 +52,7 @@ internal enum GlassEditorDialog
 /// which optional parts to tick if the editor lists mandatory parts, and the
 /// side the dialog must serve: <c>L</c>, <c>R</c>, empty for a part with no
 /// side, or null when the side is not checked (a special operation). A part
-/// whose rows an equipment answer chose (R1206) also names the part number
+/// whose rows an equipment answer chose also names the part number
 /// the dialog must serve, and has its rows checked against the pair the
 /// record's first line names (<c>C1010800_701910520101_2G_0_5_|64</c>).
 /// </summary>
@@ -67,7 +67,7 @@ internal sealed record GlassEditorAddRequest(
     bool CheckRows = false,
     string? ExpectedPartNumber = null)
 {
-    /// <summary>The side was chosen in the dialog (R1206): the part code may be either code line the record carries.</summary>
+    /// <summary>The side was chosen in the dialog: the part code may be either code line the record carries.</summary>
     public bool EitherSideCode { get; init; }
 }
 
@@ -88,7 +88,7 @@ internal sealed record GlassEditorAdded(
 }
 
 /// <summary>
-/// What a change of a position on the estimate did (R1206): the dialog's
+/// What a change of a position on the estimate did: the dialog's
 /// summary and notes, the parts the "Mandatory parts:" page listed (none
 /// when it did not appear), the estimate read afterwards, and the position's
 /// own record read after it, or null when Glass's answered it empty.
@@ -207,7 +207,7 @@ internal sealed class GlassEditorClient(
     }
 
     /// <summary>
-    /// Each paint area's paint levels from the paint list (R1206), which the
+    /// Each paint area's paint levels from the paint list, which the
     /// quick repair panel chooses its paint level from for a part painted in
     /// more than one area.
     /// </summary>
@@ -226,7 +226,7 @@ internal sealed class GlassEditorClient(
     }
 
     /// <summary>
-    /// The quick repair panel's commands sent in order (R1206), each as the
+    /// The quick repair panel's commands sent in order, each as the
     /// editor's AcoCommand sends it, then the estimate read again: the
     /// positions it holds now that it did not before. From the first command
     /// on, a lost answer may still have added a position.
@@ -297,7 +297,7 @@ internal sealed class GlassEditorClient(
     }
 
     /// <summary>
-    /// One Additional list's rows (R1206): <c>list_1G.php</c> asked for with
+    /// One Additional list's rows: <c>list_1G.php</c> asked for with
     /// that group opened after the free positions parts, as the editor asks
     /// for it, and the group's rows read; null rows when the account's tree
     /// has no such group.
@@ -314,7 +314,7 @@ internal sealed class GlassEditorClient(
         return new(found, session with { Cookies = Snapshot(jar) });
     }
 
-    /// <summary>The paint list's rows (<c>list_paint.php</c>, R1206), as the editor loads it for Areas &gt; Paint.</summary>
+    /// <summary>The paint list's rows (<c>list_paint.php</c>), as the editor loads it for Areas &gt; Paint.</summary>
     public async Task<GlassEditorReply<List<IReadOnlyList<string>>>> ReadPaintListAsync(
         GlassEditorSession session, CancellationToken cancellationToken)
     {
@@ -351,7 +351,7 @@ internal sealed class GlassEditorClient(
 
     /// <summary>
     /// Stores an equipment answer for the vehicle as the editor's list does
-    /// just before it asks for the part's dialog (R1206). Glass's keeps it
+    /// just before it asks for the part's dialog. Glass's keeps it
     /// for the vehicle. The answer must be the service page that tells the
     /// list to read the criteria again; any other, or none, may still have
     /// stored it.
@@ -400,7 +400,7 @@ internal sealed class GlassEditorClient(
     /// Adds one position as <see cref="AddAsync(GlassEditorSession, GlassEditorEstimate, GlassEditorAddRequest, CancellationToken)"/>
     /// does; <paramref name="posting"/>, when given, is handed the built
     /// dialog's summary just before the post, so the caller records what is
-    /// about to be sent (R1206).
+    /// about to be sent.
     /// </summary>
     public async Task<GlassEditorReply<GlassEditorAdded>> AddAsync(
         GlassEditorSession session, GlassEditorEstimate before, GlassEditorAddRequest request,
@@ -428,7 +428,7 @@ internal sealed class GlassEditorClient(
         var change = request.Change;
         if (change?.Operation is { } reloading && GlassEditorDialogs.Reloads(dialog, reloading))
         {
-            // An operation that reloads the dialog (R1206): the form its ChangeRepart submits, then
+            // An operation that reloads the dialog: the form its ChangeRepart submits, then
             // the dialog the editor answers for that operation, built with the rest of the inputs.
             (dialog, dialogAddress) = await ReloadAsync(session, jar, dialog, dialogAddress, reloading, cancellationToken);
             change = change with { Operation = null };
@@ -485,7 +485,7 @@ internal sealed class GlassEditorClient(
 
     /// <summary>
     /// Renew's old-for-new window, asked for as the dialog asks for it when a
-    /// person chooses Renew (R1206): always on a part that can be painted
+    /// person chooses Renew: always on a part that can be painted
     /// (<paramref name="button"/> given), and on <c>part.php</c> when a
     /// deduction is given; a <c>part.php</c> Renew with none is posted as the
     /// window serves it without asking. The change with the window's page, or
@@ -508,7 +508,7 @@ internal sealed class GlassEditorClient(
     }
 
     /// <summary>
-    /// The dialog again after an operation that reloads it (R1206): the form
+    /// The dialog again after an operation that reloads it: the form
     /// its ChangeRepart submits (<see cref="GlassEditorDialogs.ReloadPost"/>),
     /// refused before anything is sent when it cannot be built, posted to the
     /// address the script names, and the editor's answer read as the dialog
@@ -583,7 +583,7 @@ internal sealed class GlassEditorClient(
         {
             return new GlassMvaStageException(GlassFailure.EditorRefused, detail: "The dialog's record names other rows.");
         }
-        // A side chosen in the dialog reads that side's part number; the part is the one served (R1206).
+        // A side chosen in the dialog reads that side's part number; the part is the one served.
         var servedNumber = request.EitherSideCode ? build.Summary.ServedPartNumber ?? build.Summary.PartNumber : build.Summary.PartNumber;
         if (request.ExpectedPartNumber is { } number
             && !string.Equals((servedNumber ?? string.Empty).Trim(), number.Trim(), StringComparison.Ordinal))
@@ -597,7 +597,7 @@ internal sealed class GlassEditorClient(
     }
 
     /// <summary>
-    /// A preview (R1206): the dialog an add of the request would post, asked
+    /// A preview: the dialog an add of the request would post, asked
     /// for as the add asks for it and read as a form, and for the request's
     /// button and change what the add would send. Nothing is posted: Cancel
     /// in the editor sends no request. Where the add would refuse the built
@@ -620,7 +620,7 @@ internal sealed class GlassEditorClient(
         var (jar, at) = Begin(session);
         var dialog = await GetAsync(at.Dialog(page, request.Rows, mode), at.Frame, jar, GlassFailure.EditorRequest, false, cancellationToken);
 
-        // An operation that reloads the dialog, and Renew on a part that can be painted (R1206),
+        // An operation that reloads the dialog, and Renew on a part that can be painted,
         // are not followed: a preview asks for nothing more. It shows the dialog as served, with
         // the reload or the old-for-new window as a question on the way.
         var change = request.Change ?? new GlassEditorChange();
@@ -657,7 +657,7 @@ internal sealed class GlassEditorClient(
     }
 
     /// <summary>
-    /// A preview of a position already on the estimate (R1206): its dialog,
+    /// A preview of a position already on the estimate: its dialog,
     /// asked for as the editor's list opens it (<paramref name="page"/>,
     /// <c>part</c> or <c>comp</c>, by <see cref="GlassEditorPages.DialogPage"/>),
     /// read as a form. With <paramref name="change"/>, also what a change
@@ -695,8 +695,8 @@ internal sealed class GlassEditorClient(
     }
 
     /// <summary>
-    /// Changes one position already on the estimate as the editor does
-    /// (R1206): its dialog asked for as the list opens it (<paramref name="page"/>,
+    /// Changes one position already on the estimate as the editor does:
+    /// its dialog asked for as the list opens it (<paramref name="page"/>,
     /// <c>part</c> or <c>comp</c>), the post built with the change, refused
     /// without posting when the builder found any problem or the dialog's
     /// record is not the position's; <paramref name="posting"/> is handed the
@@ -727,7 +727,7 @@ internal sealed class GlassEditorClient(
 
         if (change.Operation is { } reloading && GlassEditorDialogs.Reloads(dialog, reloading))
         {
-            // An operation that reloads the dialog (R1206), as on an add.
+            // An operation that reloads the dialog, as on an add.
             (dialog, dialogAddress) = await ReloadAsync(session, jar, dialog, dialogAddress, reloading, cancellationToken);
             change = change with { Operation = null };
         }
@@ -800,7 +800,7 @@ internal sealed class GlassEditorClient(
     }
 
     /// <summary>
-    /// Why a change's built dialog is not posted (R1206), or null: a page that
+    /// Why a change's built dialog is not posted, or null: a page that
     /// is not the dialog, any problem the builder found, a record whose first
     /// line names another position (a reopened dialog's names its own,
     /// <c>C421260.10.C1100400.2205|64</c>), or no form action.
@@ -817,7 +817,7 @@ internal sealed class GlassEditorClient(
                 build.RefusalCode ?? GlassFailure.EditorRefused, detail: string.Join(' ', build.Problems));
         }
         // A paint position's own dialog (lack.php) may name its code rather than its id: the
-        // record's kind and number, Lxx and 8005 for a position coded Lxx8005 (R1206).
+        // record's kind and number, Lxx and 8005 for a position coded Lxx8005.
         if (build.Summary is null
             || !(string.Equals((build.Summary.Position ?? string.Empty).Split('|')[0], positionId, StringComparison.Ordinal)
                 || (positionId.StartsWith('L')
@@ -842,7 +842,7 @@ internal sealed class GlassEditorClient(
     /// <summary>
     /// Removes one position as the editor does, from the dialog the editor's
     /// list opens for it (<paramref name="page"/>: <c>part</c>, <c>comp</c> or
-    /// <c>lack</c>, by <see cref="GlassEditorPages.DialogPage"/>; R1206): the
+    /// <c>lack</c>, by <see cref="GlassEditorPages.DialogPage"/>): the
     /// dialog first, which must be a dialog form, then the removal its Delete
     /// sends, then the estimate is read back and must no longer list it.
     /// </summary>
@@ -917,7 +917,7 @@ internal sealed class GlassEditorClient(
     /// fields after <c>2G</c> in <c>C1010800_701910520101_2G_0_5_|64</c>, as
     /// all five captured part dialogs asked for by a pair carry them; a part
     /// row asked for alone, as the editor asks a part whose block has no time
-    /// row (R1206), by the first of them.
+    /// row, by the first of them.
     /// </summary>
     internal static bool NamesRows(string? position, string rows)
     {

@@ -7,12 +7,12 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// The Automation runs Glass's sessions of its own (operator, 18 November
-/// 2026; R1177): each session records who runs it, Staff for every session so
+/// 2026): each session records who runs it, Staff for every session so
 /// far, and an Automation session records what it has done as JSON. An
 /// Automation session names no member of staff, so its UserId is empty and
 /// the session table's key to the staff accounts is dropped; the UserId index
 /// stays. Non-additive (one dropped foreign key) and so on the destructive
-/// route (R605, R760): no row is rewritten, and every existing row reads as
+/// route: no row is rewritten, and every existing row reads as
 /// Staff. Forward only: the key can be put back only while no Automation
 /// session row exists.
 /// </summary>

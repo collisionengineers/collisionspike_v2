@@ -9,7 +9,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The Automation's help in an Engineer's open Glass's session (design 08
-/// sections 5 and 6, slice D2; R1170, R1182, R1185, R1206: paint, Both, preview) against the scripted
+/// sections 5 and 6, slice D2: paint, Both, preview) against the scripted
 /// editor of <see cref="GlassProviderFixture"/>, on a key held as the helper
 /// hands it over: an add reads the estimate before and after and tells its
 /// own position from those the Engineer added meanwhile; a lost answer is not
@@ -20,7 +20,7 @@ namespace Pegasus.IntegrationTests;
 /// </summary>
 public sealed class GlassSessionHelpTests
 {
-    /// <summary>A position of the captured estimate the Automation did not add (R1185).</summary>
+    /// <summary>A position of the captured estimate the Automation did not add.</summary>
     private const string EngineersPosition = "C350926.27.C2027021.4646";
 
     /// <summary>The position the special operation AC0000073 puts on the captured estimate.</summary>
@@ -77,7 +77,7 @@ public sealed class GlassSessionHelpTests
     private static readonly string[] Dimming = ["21115"];
 
     /// <summary>
-    /// An answered part's requests in the Engineer's session (R1206): the
+    /// An answered part's requests in the Engineer's session: the
     /// estimate, the part list, the mirror's map, the stored answer, the
     /// variant's dialog (part.php, as row 822 cannot be painted), its post,
     /// the estimate.
@@ -95,7 +95,7 @@ public sealed class GlassSessionHelpTests
 
     /// <summary>
     /// In an Engineer's session, the Automation answers a
-    /// part's equipment question as in its own (R1206): the BMW mirror's
+    /// part's equipment question as in its own: the BMW mirror's
     /// answer leads through its map's part group to the variant row 822,
     /// is stored as the editor stored it on 18 November 2026, and the
     /// variant's dialog is posted as served. The history row keeps the
@@ -138,7 +138,7 @@ public sealed class GlassSessionHelpTests
         Assert.True(recorded.EquipmentStored);
     }
 
-    /// <summary>A part whose row asks, added with no answer, is refused with its question and nothing is sent (R1206).</summary>
+    /// <summary>A part whose row asks, added with no answer, is refused with its question and nothing is sent.</summary>
     [Fact]
     public async Task APartWithNoAnswerIsRefusedWithItsQuestionInTheEngineersSession()
     {
@@ -281,7 +281,7 @@ public sealed class GlassSessionHelpTests
 
     /// <summary>
     /// Part and Paint is added in the Engineer's session as in the
-    /// Automation's own (R1206): the button pressed, the inputs kept on the
+    /// Automation's own: the button pressed, the inputs kept on the
     /// act's history row beside Glass's own figures.
     /// </summary>
     [Fact]
@@ -312,8 +312,8 @@ public sealed class GlassSessionHelpTests
     }
 
     /// <summary>
-    /// Typed hours in the Engineer's session as in the Automation's own
-    /// (R1206): above Glass's own with no reason they are refused with their
+    /// Typed hours in the Engineer's session as in the Automation's own:
+    /// above Glass's own with no reason they are refused with their
     /// code and nothing is posted; with the Automation's reason they are
     /// posted with it, and the history row keeps the inputs beside the
     /// figures Glass's served and those sent.
@@ -348,7 +348,7 @@ public sealed class GlassSessionHelpTests
     }
 
     /// <summary>
-    /// A change in the Engineer's session as in the Automation's own (R1206):
+    /// A change in the Engineer's session as in the Automation's own:
     /// the walk's windscreen, a position the Engineer added, changed through
     /// its own dialog with the Automation's reason and posted as the browser
     /// posted it; the window is asked to show its list again, and the history
@@ -396,7 +396,7 @@ public sealed class GlassSessionHelpTests
 
     /// <summary>
     /// The paint of a position in the Engineer's session as in the
-    /// Automation's own (R1206): the walk's bonnet, its own comp.php dialog
+    /// Automation's own: the walk's bonnet, its own comp.php dialog
     /// posted with 2 Coat and level II as the browser posted it, and the
     /// history row keeps the paint chosen, served and sent.
     /// </summary>
@@ -434,7 +434,7 @@ public sealed class GlassSessionHelpTests
     }
 
     /// <summary>
-    /// Renew in the Engineer's session (R1206): every operation the dialog
+    /// Renew in the Engineer's session: every operation the dialog
     /// offers goes through, the return reading every repair kind (issue
     /// 2155); the history row keeps the operation.
     /// </summary>
@@ -505,7 +505,7 @@ public sealed class GlassSessionHelpTests
     /// <summary>
     /// In the Engineer's session the BMW's roof panel, which asks no question
     /// and which the car's equipment shows, is added as the Engineer's own
-    /// click adds it (R1206): its dialog is asked for by <c>525|526</c>. No
+    /// click adds it: its dialog is asked for by <c>525|526</c>. No
     /// roof dialog is captured; the door's served instead is refused before
     /// anything is posted. A preview of a part whose row asks, with no
     /// answer, comes with the question.
@@ -551,7 +551,7 @@ public sealed class GlassSessionHelpTests
 
     /// <summary>
     /// In the Engineer's session a part the car's equipment hides is refused
-    /// as in the Automation's own, naming what hides it (R1206): the
+    /// as in the Automation's own, naming what hides it: the
     /// scripted list's roof panel with the panoramic roof stored.
     /// </summary>
     [Fact]
@@ -581,7 +581,7 @@ public sealed class GlassSessionHelpTests
 
     /// <summary>
     /// In the Engineer's session a part whose block has no time row is asked
-    /// for alone, as the editor asks it (R1206); the mirror's dialog stands
+    /// for alone, as the editor asks it; the mirror's dialog stands
     /// in for its own, none being captured, and is refused by its part code.
     /// </summary>
     [Fact]
@@ -610,7 +610,7 @@ public sealed class GlassSessionHelpTests
     }
 
     /// <summary>
-    /// A preview in the Engineer's session (R1206) reads the lists and the
+    /// A preview in the Engineer's session reads the lists and the
     /// dialog on the held key, posts nothing, records no history row and
     /// does not ask the window to redraw.
     /// </summary>
@@ -712,7 +712,7 @@ public sealed class GlassSessionHelpTests
     }
 
     /// <summary>
-    /// In an Engineer's session the read is the Automation's own (R1206):
+    /// In an Engineer's session the read is the Automation's own:
     /// the positions with Glass's running totals, one position's figures and
     /// the calculation, each with one request on the held key and nothing
     /// posted. A position Glass's does not answer for answers its code and

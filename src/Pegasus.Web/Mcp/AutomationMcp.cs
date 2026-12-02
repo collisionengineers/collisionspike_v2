@@ -73,8 +73,7 @@ public static class AutomationMcp
     public const string SendScope = "automation.send";
 
     /// <summary>
-    /// The Automation's own Glass's sessions (operator, 18 November 2026;
-    /// R1177 to R1180): start, build, finish and close them under the login
+    /// The Automation's own Glass's sessions: start, build, finish and close them under the login
     /// the deployment holds for it. Its own scope with its own consent tick,
     /// so a grant can hold casework without acting in Glass's.
     /// </summary>

@@ -18,7 +18,7 @@ internal sealed record GlassEditorRowChoice(
 
 /// <summary>
 /// The equipment question one head's block asks, as the editor's list code
-/// builds it (R1206): what the Automation is shown (<see cref="Asked"/>),
+/// builds it: what the Automation is shown (<see cref="Asked"/>),
 /// the criteria the vehicle fixes and the dialog adds to every answer
 /// unshown, every criterion of the block the vehicle's list knows in number
 /// order, the criteria of its part rows and of its time rows, and the block's
@@ -63,7 +63,7 @@ internal sealed record GlassEditorAnswered(
     /// row offering Replace, remove-and-refit and Repair; the last two fall
     /// back to Replace's, and with none of the three Replace's is the first
     /// time row. Empty when the selection holds no time row. A row pair of
-    /// one operation is the part row and its time row here (R1206).
+    /// one operation is the part row and its time row here.
     /// </summary>
     public GlassEditorOperationTimes Operations { get; init; } = GlassEditorOperationTimes.None;
 
@@ -78,7 +78,7 @@ internal sealed record GlassEditorOperationTimes(string Replace, string Refit, s
 
 /// <summary>
 /// Which row of Glass's part list a part line is placed by (operator, 18
-/// November 2026; R1169, R1172). A part is placed only where the choice is
+/// November 2026). A part is placed only where the choice is
 /// certain: where the editor's own list code, given that row, asks no
 /// equipment question and gives the same row pair. Anything less is left off
 /// with its reason, and nothing is guessed.
@@ -111,7 +111,7 @@ internal sealed record GlassEditorOperationTimes(string Replace, string Refit, s
 /// </para>
 ///
 /// <para>
-/// <b>Repair and remove-and-refit (R1172).</b> The editor asks for a part's
+/// <b>Repair and remove-and-refit.</b> The editor asks for a part's
 /// dialog by the same row pair whatever the operation (its list code's
 /// <c>getSelPartTime</c>); the operation is chosen in the dialog, which
 /// serves the operation's hours from the operation's own time row. So a
@@ -205,7 +205,7 @@ internal static class GlassEditorRows
     /// none is named): the reason it is not certain, or null when its
     /// equipment map is to be read next. The rule of a rebuild of an outside
     /// estimate; the Automation's add chooses its rows as the editor's own
-    /// click does (<see cref="Answer"/>; R1206).
+    /// click does (<see cref="Answer"/>).
     /// </summary>
     public static string? ListRefusal(IReadOnlyList<GlassEditorPartRow> list, int head, string operation = Replace)
     {
@@ -248,7 +248,7 @@ internal static class GlassEditorRows
     private const string GlassReferencedNote = "Criteria affects other parts!";
 
     /// <summary>
-    /// The equipment question a head's block asks (R1206), as the editor's
+    /// The equipment question a head's block asks, as the editor's
     /// list code builds it (<c>getPart</c>, <c>addResCrit</c>,
     /// <c>critConvPart</c>), or null when it asks none: the editor then opens
     /// the part's dialog at once.
@@ -261,7 +261,7 @@ internal static class GlassEditorRows
 
     /// <summary>
     /// A head's question as the editor's list code builds it on a click,
-    /// asked or not (R1206): what <see cref="Answer"/> decides the click by.
+    /// asked or not: what <see cref="Answer"/> decides the click by.
     /// </summary>
     /// <remarks>
     /// The block is the head and the rows after it up to the next row marked
@@ -338,7 +338,7 @@ internal static class GlassEditorRows
     }
 
     /// <summary>
-    /// What hides a head on its drawing for the vehicle (R1206), as the
+    /// What hides a head on its drawing for the vehicle, as the
     /// editor hides it, so a person cannot click it either; empty when the
     /// vehicle's criteria show it. Each entry names Glass's code and name of
     /// a stored value: one the vehicle has that hides the head (its or its
@@ -408,7 +408,7 @@ internal static class GlassEditorRows
     /// <c>getCritResPartByCrit</c>, <c>selWheelsByCrit</c>,
     /// <c>getSelPartTime</c>), and the value the editor stores for the
     /// vehicle before it asks for the dialog (<c>histSavePart</c>,
-    /// <c>saveCritToKernel</c>); or why it leads to none (R1206).
+    /// <c>saveCritToKernel</c>); or why it leads to none.
     /// </summary>
     /// <remarks>
     /// The answer's rule is the ticked codes and the fixed ones the vehicle
@@ -639,7 +639,7 @@ internal static class GlassEditorRows
         rule.FindIndex(code => list.Criteria.TryGetValue(code, out var criterion) && criterion.Has('f'));
 
     /// <summary>
-    /// The question with every allowed answer that leads to a part (R1206):
+    /// The question with every allowed answer that leads to a part:
     /// each combination of the options that are not greyed, at most one of a
     /// group, with the rows it leads to and the part list's figures for
     /// them; for a wheel, each wheel of its block, as the wheel selector

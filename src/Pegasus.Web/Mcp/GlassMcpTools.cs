@@ -76,7 +76,7 @@ internal sealed record GlassListedPartToolItem(
     [property: Description(AutomationToolText.GlassActMandatoryPartOptional)] bool Optional,
     [property: Description(AutomationToolText.GlassActMandatoryPartId)] string? Id = null);
 
-/// <summary>What an add or a preview gives Glass's dialog (R1206): later versions add members.</summary>
+/// <summary>What an add or a preview gives Glass's dialog: later versions add members.</summary>
 internal sealed record GlassPositionInputsToolInput(
     [property: Description(AutomationToolText.GlassInputsEquipment)] IReadOnlyList<string>? Equipment = null,
     [property: Description(AutomationToolText.GlassInputsOperation)] string? Operation = null,
@@ -99,7 +99,7 @@ internal sealed record GlassPositionInputsToolInput(
     [property: Description(AutomationToolText.GlassInputsRenew)] GlassRenewInputsToolInput? Renew = null,
     [property: Description(AutomationToolText.GlassInputsPanel)] bool? Panel = null);
 
-/// <summary>Renew's old-for-new window as a person answers it (R1206).</summary>
+/// <summary>Renew's old-for-new window as a person answers it.</summary>
 internal sealed record GlassRenewInputsToolInput(
     [property: Description(AutomationToolText.GlassInputsRenewPriceDeduction)] decimal? PriceDeduction = null,
     [property: Description(AutomationToolText.GlassInputsRenewPriceAmount)] bool? PriceAmount = null,
@@ -107,7 +107,7 @@ internal sealed record GlassRenewInputsToolInput(
     [property: Description(AutomationToolText.GlassInputsRenewHoursAmount)] bool? HoursAmount = null,
     [property: Description(AutomationToolText.GlassInputsRenewPaintDeduction)] decimal? PaintDeduction = null);
 
-/// <summary>The paint choices of a part's dialog (R1206).</summary>
+/// <summary>The paint choices of a part's dialog.</summary>
 internal sealed record GlassPaintInputsToolInput(
     [property: Description(AutomationToolText.GlassInputsPaintCoats)] string? Coats = null,
     [property: Description(AutomationToolText.GlassInputsPaintLevel)] string? Level = null,
@@ -121,7 +121,7 @@ internal sealed record GlassPaintInputsToolInput(
     [property: Description(AutomationToolText.GlassInputsPaintPrice)] decimal? Price = null,
     [property: Description(AutomationToolText.GlassInputsPaintReason)] string? Reason = null);
 
-/// <summary>A dialog's figures as an act records them (R1206): served by Glass's, or sent by the post.</summary>
+/// <summary>A dialog's figures as an act records them: served by Glass's, or sent by the post.</summary>
 internal sealed record GlassFiguresToolItem(
     decimal? Price,
     decimal? Hours,
@@ -132,7 +132,7 @@ internal sealed record GlassFiguresToolItem(
     [property: Description(AutomationToolText.GlassActPaintFigures)] decimal? PaintHours = null,
     [property: Description(AutomationToolText.GlassActPaintFigures)] bool? Surcharge = null);
 
-/// <summary>A preview's dialog as a form (R1206); Glass's own labels and texts pass through unchanged.</summary>
+/// <summary>A preview's dialog as a form; Glass's own labels and texts pass through unchanged.</summary>
 internal sealed record GlassDialogToolItem(
     [property: Description(AutomationToolText.GlassPreviewKind)] string Kind,
     string? Description,
@@ -317,7 +317,7 @@ internal sealed record GlassSessionActToolResult(
 
 /// <summary>
 /// The Automation actor's own Glass's sessions (design 07 section 3; operator,
-/// 18 November 2026, R1177 to R1180): it starts a session under the login the
+/// 18 November 2026): it starts a session under the login the
 /// deployment holds for it, finishes it as a Draft repair spec, or closes it.
 /// Every tool finds the Automation's session by its Case. A refusal Pegasus
 /// makes before Glass's is asked is an error; what Glass's answered is the
@@ -327,7 +327,7 @@ internal sealed record GlassSessionActToolResult(
 /// </summary>
 /// <remarks>
 /// The read, the catalogue search and the position act also work in an
-/// Engineer's own open session (R1170, R1182, R1185, R1214; design 08
+/// Engineer's own open session (design 08
 /// section 5): the session is chosen by
 /// <see cref="GlassSessionHelpPolicy.Find"/>, refused with its
 /// <c>glass.help.*</c> code, and acted in through <see cref="GlassSessionHelp"/>
@@ -351,7 +351,7 @@ internal sealed class GlassMcpTools(
 {
     /// <summary>
     /// How long a call waits for its work: the wait <c>pegasus_edit_begin</c>
-    /// already makes inside a call (design 07 section 6). An engineering
+    /// already makes inside a call. An engineering
     /// bound, not a business rule.
     /// </summary>
     private static readonly TimeSpan AnswerWindow = TimeSpan.FromSeconds(45);
@@ -570,7 +570,7 @@ internal sealed class GlassMcpTools(
                 }
 
                 // The cursor is bound to the caller, the session, the term,
-                // the kind, the side and the row (FRD-10): an offset into the
+                // the kind, the side and the row: an offset into the
                 // rows found, which each page asks Glass's for again (no cache).
                 var searched = session.Id;
                 var scope = CursorPaging.CreateScope(
@@ -727,11 +727,11 @@ internal sealed class GlassMcpTools(
             cancellationToken);
     }
 
-    /// <summary>How long a catalogue search's term may be (design 07 section 3.3).</summary>
+    /// <summary>How long a catalogue search's term may be.</summary>
     private const int MaximumTermLength = 200;
 
     /// <summary>
-    /// preview (R1206): the dialog read as a form, in the Automation's own
+    /// preview: the dialog read as a form, in the Automation's own
     /// session under the session's turn in the queue as a search is, or in an
     /// Engineer's through help. Nothing is posted and no act is recorded, so
     /// the operation key is not looked up and the session version is not
@@ -839,7 +839,7 @@ internal sealed class GlassMcpTools(
         var verb = action?.Trim();
         if ((verb == "preview" && !string.IsNullOrWhiteSpace(positionId)) || verb == "change")
         {
-            // A position already on the estimate (R1206): change takes what its dialog lets a
+            // A position already on the estimate: change takes what its dialog lets a
             // person change, and preview shows it with what that change would send.
             if (kind is not null || row is not null || operation is not null || side is not null)
             {
@@ -938,7 +938,7 @@ internal sealed class GlassMcpTools(
     }
 
     /// <summary>
-    /// The inputs as the tool takes them (R1206), each value trimmed, or null
+    /// The inputs as the tool takes them, each value trimmed, or null
     /// when none is given; a button or a side the tool does not have is
     /// refused here.
     /// </summary>
@@ -1020,7 +1020,7 @@ internal sealed class GlassMcpTools(
     };
 
     /// <summary>
-    /// What session_get is asked to read of the open estimate (R1206), or
+    /// What session_get is asked to read of the open estimate, or
     /// null for none; refused before anything is read when the kind is not
     /// one the tool takes, a position read names no position id as Glass's
     /// lists them, or a position id is given for another read.

@@ -25,7 +25,7 @@ public enum GlassEstimateBuildOutcome
 
 /// <summary>
 /// The kind of position a line of the outside estimate asks Glass's for, one
-/// per row of the build's table (operator, 18 November 2026; R1172).
+/// per row of the build's table.
 /// </summary>
 public enum GlassEstimateBuildKind
 {
@@ -75,7 +75,7 @@ public sealed record GlassEstimateBuildFigures(decimal? Price, decimal? Hours);
 
 /// <summary>
 /// One line of the outside estimate and what the build does with it. No
-/// figure is ever typed into Glass's (operator, 18 November 2026; R1168): a
+/// figure is ever typed into Glass's: a
 /// position is posted as its dialog serves it, and <see cref="Served"/> keeps
 /// what the dialog served beside <see cref="Source"/>, so the list after the
 /// build can say where Glass's differs.
@@ -134,12 +134,11 @@ public sealed record GlassEstimateBuild(
 public sealed record GlassSpecialOperation(string Code, string Name);
 
 /// <summary>
-/// How a repair spec made outside Pegasus is rebuilt in Glass's (FRD-25,
-/// operator, 18 November 2026). Every line of the spec becomes one act, in
-/// the spec's order. A line Glass's has no row for is left off and listed
-/// (R1169); a rebuilt line carries Glass's own figures (R1168). This version
+/// How a repair spec made outside Pegasus is rebuilt in Glass's. Every line of the spec becomes one act, in
+/// the spec's order. A line Glass's has no row for is left off and listed;
+/// a rebuilt line carries Glass's own figures. This version
 /// builds special operations, new parts, and repair and remove-and-refit
-/// lines (R1172): a part's line only where its row needs no equipment
+/// lines: a part's line only where its row needs no equipment
 /// answer, which the build decides from Glass's own part list, and a repair
 /// or remove-and-refit line with whatever hours Glass's serves for it. Every
 /// other line is left off as not built in this version, and later versions
@@ -164,9 +163,9 @@ public static class GlassEstimateBuildPolicy
 
     /// <summary>
     /// A part whose row in Glass's waits on an equipment answer Pegasus does
-    /// not have (R1172): Glass's would ask which variant of the vehicle it is
+    /// not have: Glass's would ask which variant of the vehicle it is
     /// before it gives the row. For the Automation's add of a part as Part,
-    /// the answer is the Automation's to give (R1206): an add that gives
+    /// the answer is the Automation's to give: an add that gives
     /// none is refused with this code and the question.
     /// </summary>
     public const string EquipmentCode = "glass.build.equipment";
@@ -195,8 +194,7 @@ public static class GlassEstimateBuildPolicy
     /// Glass's editor could not be opened or nothing could be placed, and the
     /// session then opened the empty estimate a launch gives: it is open, or
     /// a return from it has been accepted since. The Case's Glass's line says
-    /// so to the member of staff who ran it (operator, 18 November 2026;
-    /// R1186). A build a restart interrupted is not one, as what its reopened
+    /// so to the member of staff who ran it A build a restart interrupted is not one, as what its reopened
     /// estimate holds is not known, and nor is one whose estimate never opened.
     /// </summary>
     public static bool OpenedEmpty(GlassRepairEstimateSession session)
@@ -286,14 +284,14 @@ public static class GlassEstimateBuildPolicy
         };
     }
 
-    /// <summary>Whether Glass's served a price other than the outside estimate's (R1168).</summary>
+    /// <summary>Whether Glass's served a price other than the outside estimate's.</summary>
     public static bool PriceDiffers(GlassEstimateBuildAct act)
     {
         ArgumentNullException.ThrowIfNull(act);
         return act.Served is { } served && served.Price != act.Source.Price;
     }
 
-    /// <summary>Whether Glass's served hours other than the outside estimate's (R1168).</summary>
+    /// <summary>Whether Glass's served hours other than the outside estimate's.</summary>
     public static bool HoursDiffers(GlassEstimateBuildAct act)
     {
         ArgumentNullException.ThrowIfNull(act);
@@ -308,8 +306,8 @@ public static class GlassEstimateBuildPolicy
     /// by Glass's part code and side, and on any other route it has no
     /// Glass's part code to be tried by; an included operation and paint
     /// preparation are Glass's own to add; every other line waits for a
-    /// later version. A paint line is left off even beside its part's line
-    /// (R1172): a Glass's export's paint row carries a paint code (1640 for a
+    /// later version. A paint line is left off even beside its part's line:
+    /// a Glass's export's paint row carries a paint code (1640 for a
     /// bonnet), not its part's code, so nothing on the spec ties the two
     /// (export of 5 October 2026). A Glass's PDF writes both Repair (R) and
     /// Partial repair (PR) as a repair line; a partial repair is left off,

@@ -7,7 +7,7 @@ using static Pegasus.IntegrationTests.GlassProviderFixture;
 namespace Pegasus.IntegrationTests;
 
 // The Automation's own Glass's sessions (design 07 sections 1 to 3; operator,
-// 18 November 2026, R1177 to R1180), through the gateway against the scripted
+// 18 November 2026), through the gateway against the scripted
 // portal and the scripted editor of GlassProviderFixture: start under the
 // login the deployment holds for it, the editor kept open between calls,
 // finish as a Draft, and the one live slot a login holds.
@@ -107,7 +107,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// A login of its own (R1177) is its own slot: a member of staff on
+    /// A login of its own is its own slot: a member of staff on
     /// another login works beside the Automation.
     /// </summary>
     [Fact]
@@ -189,7 +189,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// An estimate with no position is not saved (design 07 section 3.2): the
+    /// An estimate with no position is not saved: the
     /// session is open again, with the code, and can be built on or closed.
     /// </summary>
     [Fact]

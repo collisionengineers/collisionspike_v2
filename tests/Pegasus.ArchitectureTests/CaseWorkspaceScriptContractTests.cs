@@ -25,7 +25,7 @@ public sealed class CaseWorkspaceScriptContractTests
 
     /// <summary>
     /// Glass's on a repair spec made outside Pegasus asks first (operator, 18
-    /// November 2026; R1171). Its two answers are two Glass's window forms
+    /// November 2026). Its two answers are two Glass's window forms
     /// that differ only by their action, because the launch is submitted by
     /// script, which drops the pressed button: the form is found again by its
     /// action once a change not yet sent has landed. The question closes

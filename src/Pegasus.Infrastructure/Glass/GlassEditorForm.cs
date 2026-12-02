@@ -638,7 +638,7 @@ internal sealed class GlassEditorFields
 
     /// <summary>
     /// Sets a field as a browser posts it once a script has enabled or
-    /// ticked it (R1206): in place when present, otherwise in the form's
+    /// ticked it: in place when present, otherwise in the form's
     /// order of <paramref name="order"/>, before the first field the form
     /// holds after it.
     /// </summary>

@@ -36,10 +36,10 @@ public sealed class GlassSessionHelpRefusalException(string code)
 public sealed record GlassSessionHelpRecordedAct(Guid SessionId, GlassAutomationAct Act);
 
 /// <summary>
-/// Where the Automation may act in a member of staff's open Glass's session
-/// (operator, 18 November 2026; R1170, R1182, R1184, R1185): while the
+/// Where the Automation may act in a member of staff's open Glass's session:
+/// while the
 /// session is <c>Active</c>, with nothing for its owner to turn on (20
-/// November 2026; R1214). The Automation finds the session by its Case,
+/// November 2026). The Automation finds the session by its Case,
 /// never saves, exits or closes it, and never reads the member of staff's
 /// Glass's login.
 /// </summary>
@@ -131,7 +131,7 @@ public static class GlassSessionHelpPolicy
 }
 
 /// <summary>
-/// The write help makes on a member of staff's Glass's session (R1170). A
+/// The write help makes on a member of staff's Glass's session. A
 /// port of its own, not <see cref="IGlassRepairEstimateSessionStore"/>, so
 /// what acts in a member of staff's session holds no path to save, close or
 /// supersede it. The write does not move the session's version.

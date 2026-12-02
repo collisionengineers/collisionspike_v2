@@ -19,7 +19,7 @@ internal sealed record GlassEditorEstimate(
     /// <summary>
     /// The page's <c>Groups</c>, by the number a position's id carries second
     /// (<c>C421280.12.C1060000.2102</c> is group 12), as the editor's own
-    /// <c>LoadGraph</c> reads them to choose a position's dialog (R1206); null
+    /// <c>LoadGraph</c> reads them to choose a position's dialog; null
     /// when the page has none.
     /// </summary>
     public IReadOnlyList<string>? Groups { get; init; }
@@ -27,13 +27,13 @@ internal sealed record GlassEditorEstimate(
     /// <summary>
     /// Each position's part code and operation as the page's
     /// <c>RegExt2Gs</c> holds them (fields 12 and 5), by its id, which the
-    /// quick repair panel reads to replace a part's positions (R1206).
+    /// quick repair panel reads to replace a part's positions.
     /// </summary>
     public IReadOnlyDictionary<string, GlassEditorRecord> Records { get; init; } =
         new Dictionary<string, GlassEditorRecord>(StringComparer.Ordinal);
 }
 
-/// <summary>A position's part code and operation, as the estimate's page holds them (R1206).</summary>
+/// <summary>A position's part code and operation, as the estimate's page holds them.</summary>
 internal sealed record GlassEditorRecord(string Code, string Operation);
 
 /// <summary>One group of the special-operation list and its rows, each row as the page lists it.</summary>
@@ -86,7 +86,7 @@ internal sealed record GlassEditorPartRow(
     /// <summary>
     /// The paint levels the row's part offers by operation (the list's
     /// <c>IPST</c>, field 28: <c>E2341BSI2341BS</c>), which the quick repair
-    /// panel chooses its paint level from (R1206).
+    /// panel chooses its paint level from.
     /// </summary>
     public string PaintStats { get; init; } = string.Empty;
 
@@ -279,7 +279,7 @@ internal static partial class GlassEditorPages
 
     /// <summary>
     /// The estimate's positions and codes (<c>selected.php</c>), and Glass's
-    /// running totals from the same page (R1206). The page's lists begin with
+    /// running totals from the same page. The page's lists begin with
     /// an empty entry, which is not a position.
     /// </summary>
     public static GlassEditorEstimate Selected(string html)
@@ -716,7 +716,7 @@ internal static partial class GlassEditorPages
     /// <summary>
     /// The vehicle's equipment criteria on the part list page: one per
     /// <c>partlist.addCrit("…")</c> call, by code, the first call for a code
-    /// kept, read without running the page (R1206). Empty when the page has
+    /// kept, read without running the page. Empty when the page has
     /// none.
     /// </summary>
     public static IReadOnlyDictionary<string, GlassEditorCriterion> Criteria(string html)

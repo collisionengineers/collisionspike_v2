@@ -14,7 +14,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The Automation's own Glass's session tools over real HTTP against the one
-/// server and LocalDB (design 07 sections 3 and 4; FRD-10): each tool's
+/// server and LocalDB: each tool's
 /// success, its scope refusal, its validation refusals and its history line.
 /// The provider work of start and finish is proved against the scripted
 /// provider in the gateway suite; here no request reaches Glass's.
@@ -22,7 +22,7 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class AutomationGlassIngressTests
 {
-    /// <summary>The Automation's own login on this host (R1177): a made-up username.</summary>
+    /// <summary>The Automation's own login on this host: a made-up username.</summary>
     private const string AutomationLogin = "automation-ingress-login";
 
     /// <summary>The lining's three options (glasses7 #356, row 0), all ticked.</summary>
@@ -325,7 +325,7 @@ public sealed class AutomationGlassIngressTests
     }
 
     /// <summary>
-    /// A part's equipment question through the tools (R1206): an answer on a
+    /// A part's equipment question through the tools: an answer on a
     /// remove is refused before anything is asked of Glass's; the search
     /// answers a row with its question, as Glass's names the options, and
     /// every answer that leads to a part; an add with no answer is refused
@@ -367,7 +367,7 @@ public sealed class AutomationGlassIngressTests
             Assert.Equal(8, equipment.GetProperty("answers").GetArrayLength());
         }
 
-        // A variant's own part number finds its head, and its row the answers that lead to it (R1206).
+        // A variant's own part number finds its head, and its row the answers that lead to it.
         using (var keyless = await PostMcpAsync(client, token, ToolCallPayload(21, "pegasus_glass_catalogue_search", new { caseId, row = "276" })))
         {
             var structured = await ReadStructuredContentAsync(keyless);
@@ -414,7 +414,7 @@ public sealed class AutomationGlassIngressTests
     }
 
     /// <summary>
-    /// preview and the dialog's own inputs through the tools (R1206): a
+    /// preview and the dialog's own inputs through the tools: a
     /// preview answers the door's dialog as a form with Glass's own texts,
     /// what an add with its inputs would send and the question it would meet,
     /// and posts nothing; the add with the question answered, another button
@@ -554,7 +554,7 @@ public sealed class AutomationGlassIngressTests
     }
 
     /// <summary>
-    /// Typed figures through the tools (R1206): a preview gives the hours
+    /// Typed figures through the tools: a preview gives the hours
     /// box's input and Glass's own hours above which a reason is needed; an
     /// add above them with no reason is refused with its code and nothing is
     /// posted; with the Automation's own reason, a typed price and overlap
@@ -690,7 +690,7 @@ public sealed class AutomationGlassIngressTests
     }
 
     /// <summary>
-    /// change through the tools (R1206): a preview of the walk's windscreen
+    /// change through the tools: a preview of the walk's windscreen
     /// with typed hours shows its own dialog, Glass's own hours and the
     /// reason it would ask for; a change with the Automation's reason posts
     /// that dialog as the browser posted it, and the act says change and
@@ -783,7 +783,7 @@ public sealed class AutomationGlassIngressTests
     private const string Bonnet = "C421280.12.C1060000.2102";
 
     /// <summary>
-    /// Paint through the tools (R1206): a preview of the walk's bonnet gives
+    /// Paint through the tools: a preview of the walk's bonnet gives
     /// each paint type and level with Glass's figures, says its figures are
     /// the position's own, and names the paint inputs; a change to 2 Coat at
     /// level II posts its own dialog as the browser posted it, and the act
@@ -861,7 +861,7 @@ public sealed class AutomationGlassIngressTests
     }
 
     /// <summary>
-    /// session_get's read in the Automation's own session (R1206), one
+    /// session_get's read in the Automation's own session, one
     /// request to Glass's each and nothing posted: the positions with
     /// Glass's running totals, one position's figures with its paint, and
     /// Glass's calculation. A position Glass's does not answer for answers
@@ -1073,7 +1073,7 @@ public sealed class AutomationGlassIngressTests
 
     /// <summary>
     /// On an Engineer's sessions the tools refuse with the glass.help.* codes
-    /// before anything is asked of Glass's (design 08 section 5; R1214): no
+    /// before anything is asked of Glass's: no
     /// window connected, several sessions (session_get lists them and a named
     /// one is chosen), a named session no longer Active; and session_act will
     /// not finish or close an Engineer's session.
@@ -1225,7 +1225,7 @@ public sealed class AutomationGlassIngressTests
 
     /// <summary>
     /// In an Engineer's session with the window's key held, the
-    /// read is asked through help alone (R1206): the calculation is answered,
+    /// read is asked through help alone: the calculation is answered,
     /// a position Glass's does not answer for answers its code, nothing is
     /// posted, the session's version does not move and no Case lease is
     /// taken.

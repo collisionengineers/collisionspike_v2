@@ -4,7 +4,7 @@ using Pegasus.Infrastructure.Glass;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The quick repair panel (R1206): each command it sends, built from the
+/// The quick repair panel: each command it sends, built from the
 /// captured part list and paint list exactly as the panel's own script sent
 /// it when driven offline, among them glasss2missing.har #536 and #537.
 /// </summary>

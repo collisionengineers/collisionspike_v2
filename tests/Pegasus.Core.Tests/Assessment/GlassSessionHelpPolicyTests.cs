@@ -5,7 +5,7 @@ namespace Pegasus.Core.Tests.Assessment;
 
 /// <summary>
 /// Which Glass's session the Automation's tools act in on a Case (design 08
-/// section 5; R1170, R1214): its own live session, or an Engineer's Active
+/// section 5): its own live session, or an Engineer's Active
 /// session; refused with the glass.help.* code otherwise.
 /// </summary>
 public sealed class GlassSessionHelpPolicyTests

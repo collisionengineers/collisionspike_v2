@@ -6,7 +6,7 @@ namespace Pegasus.Core.Assessment;
 /// <summary>
 /// What a Glass's session the Automation owns has done, kept beside the
 /// session so the Automation and the Case page read it without the protected
-/// state (design 07 section 2). Nothing in it is secret.
+/// state. Nothing in it is secret.
 /// </summary>
 public sealed record GlassAutomationWork
 {
@@ -21,7 +21,7 @@ public sealed record GlassAutomationWork
 
     /// <summary>
     /// Each position act, in the order it was asked for, by its operation
-    /// key (design 07 section 3.4). A stored record written before acts
+    /// key. A stored record written before acts
     /// existed reads as none.
     /// </summary>
     public IReadOnlyList<GlassAutomationAct> Acts { get; init; } = [];
@@ -29,9 +29,9 @@ public sealed record GlassAutomationWork
 
 /// <summary>
 /// Whether a position act adds a position, removes one or changes one
-/// already on the estimate (R1206). A preview asks Glass's for the dialog an
+/// already on the estimate. A preview asks Glass's for the dialog an
 /// add would post, or a position is shown by, and is never an act: it posts
-/// nothing and is never recorded (R1206).
+/// nothing and is never recorded.
 /// </summary>
 public enum GlassAutomationActAction
 {
@@ -53,7 +53,7 @@ public enum GlassAutomationActOutcome
     /// <summary>Removed, and the estimate read afterwards no longer lists it.</summary>
     Removed,
 
-    /// <summary>A change posted, the editor answered that it took it, and the estimate read afterwards still lists the position (R1206).</summary>
+    /// <summary>A change posted, the editor answered that it took it, and the estimate read afterwards still lists the position.</summary>
     Changed,
 
     /// <summary>
@@ -63,7 +63,7 @@ public enum GlassAutomationActOutcome
     /// </summary>
     NotConfirmed,
 
-    /// <summary>Nothing was changed at Glass's; the code says why (R1169).</summary>
+    /// <summary>Nothing was changed at Glass's; the code says why.</summary>
     Refused,
 }
 
@@ -73,7 +73,7 @@ public enum GlassAutomationActOutcome
 /// <c>A</c> (user defined parts, the special operations, Additional Labour,
 /// labour descriptions, tyres and bulbs); or a paint row, which opens the
 /// paint dialog <c>lack.php</c> (special tables metal and plastic, user
-/// defined paint and the paint areas, R1206).
+/// defined paint and the paint areas).
 /// </summary>
 public enum GlassAutomationPositionKind
 {
@@ -83,7 +83,7 @@ public enum GlassAutomationPositionKind
 }
 
 /// <summary>
-/// Which of the editor's lists a catalogue search reads (R1206): the part
+/// Which of the editor's lists a catalogue search reads: the part
 /// list, or one a person opens under Areas &gt; Additional (each a group of
 /// <c>list_1G.php</c>) or Areas &gt; Paint (<c>list_paint.php</c>).
 /// </summary>
@@ -143,7 +143,7 @@ public enum GlassAutomationPartOperation
 /// One part the editor's "Mandatory parts:" page listed, and whether it was
 /// ticked when the page was confirmed: by Glass's itself, or, for an optional
 /// one, because the add's <see cref="GlassAutomationInputs.OptionalParts"/>
-/// named it (R1206).
+/// named it.
 /// </summary>
 public sealed record GlassAutomationListedPart(string Code, string Text, bool Ticked)
 {
@@ -152,7 +152,7 @@ public sealed record GlassAutomationListedPart(string Code, string Text, bool Ti
 
     /// <summary>
     /// The value <see cref="GlassAutomationInputs.OptionalParts"/> names this
-    /// one box by (R1206): the code, or for a code the page lists more than
+    /// one box by: the code, or for a code the page lists more than
     /// once the code and its listing's number, such as <c>1102450.ER.#2</c>.
     /// Null on an act recorded before boxes had ids.
     /// </summary>
@@ -174,7 +174,7 @@ public enum GlassAutomationButton
 
 /// <summary>
 /// What a position act gives Glass's, as a person would give it in the
-/// editor (operator, 19 November 2026; R1206). Each member is null when it is
+/// editor. Each member is null when it is
 /// not given; later versions add members, each built as its own change.
 /// </summary>
 /// <param name="Equipment">
@@ -191,12 +191,12 @@ public enum GlassAutomationButton
 /// <param name="OptionalParts">The optional parts to tick on the "Mandatory parts:" page when Glass's shows one, by its codes.</param>
 /// <param name="ConfirmNoFigures">
 /// Answers OK to the question Glass's dialog asks before it sends a part
-/// with no price and no hours. Repair (<c>I</c>) is answered OK without it
-/// (R1188); any other operation is refused without it.
+/// with no price and no hours. Repair (<c>I</c>) is answered OK without it;
+/// any other operation is refused without it.
 /// </param>
 /// <param name="Hours">
-/// The labour hours typed in the dialog's Time box, in place of Glass's own
-/// (19 November 2026, R1206). Sent as <see cref="GlassAutomationPositionPolicy.TypedText"/>
+/// The labour hours typed in the dialog's Time box, in place of Glass's own.
+/// Sent as <see cref="GlassAutomationPositionPolicy.TypedText"/>
 /// gives it. Above Glass's own hours the dialog asks for a reason, which
 /// <c>Reason</c> gives; Pegasus never writes one.
 /// </param>
@@ -207,8 +207,8 @@ public enum GlassAutomationButton
 /// types it in Glass's reason window: given only with <c>Hours</c>,
 /// and sent only when the dialog asks for it.
 /// </param>
-/// <param name="Paint">The paint choices in the dialog of a part that can be painted (R1206).</param>
-/// <param name="Place">The side boxes a person ticks (R1206): one of the sides the dialog offers, <c>L</c>, <c>R</c>, <c>V</c>, <c>H</c> or front or rear with left or right (<c>VL</c>).</param>
+/// <param name="Paint">The paint choices in the dialog of a part that can be painted.</param>
+/// <param name="Place">The side boxes a person ticks: one of the sides the dialog offers, <c>L</c>, <c>R</c>, <c>V</c>, <c>H</c> or front or rear with left or right (<c>VL</c>).</param>
 /// <param name="Trade">The labour type (<c>Craft</c>) by Glass's own value, such as <c>M</c> for Mechanical.</param>
 /// <param name="PartNumber">The part number typed in the dialog's part number box.</param>
 /// <param name="LabourDescription">The labour description typed in, or picked into, the dialog's labour description box.</param>
@@ -242,18 +242,17 @@ public sealed record GlassAutomationInputs(
         Equipment is null && Operation is null && Button is null && BothSides is null && OptionalParts is null
         && ConfirmNoFigures is null && !Typed && Paint is null && !Fields && Renew is null && Panel is null;
 
-    /// <summary>Whether a field of the dialog's own is given: a side, labour type, part number, description, outside work or Full (R1206).</summary>
+    /// <summary>Whether a field of the dialog's own is given: a side, labour type, part number, description, outside work or Full.</summary>
     public bool Fields =>
         Place is not null || Trade is not null || PartNumber is not null || LabourDescription is not null
         || Description is not null || OutsideWork is not null || OverlapFull is not null;
 
-    /// <summary>Whether a typed figure or a reason is given (R1206).</summary>
+    /// <summary>Whether a typed figure or a reason is given.</summary>
     public bool Typed => Hours is not null || Price is not null || OverlapHours is not null || Reason is not null;
 }
 
 /// <summary>
-/// Renew's old-for-new window as a person answers it (19 November 2026,
-/// R1206): a deduction from the original price, from the original hours and,
+/// Renew's old-for-new window as a person answers it: a deduction from the original price, from the original hours and,
 /// on a part with its paint, from the paint, each a percentage unless the
 /// price or hours deduction is marked an amount (pounds or hours). A
 /// deduction not given stays as the window serves it.
@@ -267,7 +266,7 @@ public sealed record GlassAutomationRenew(
 
 /// <summary>
 /// The paint choices a person makes in the dialog of a part that can be
-/// painted (19 November 2026, R1206), in the order the dialog's own script
+/// painted, in the order the dialog's own script
 /// gives every captured post whatever order they are made in: the paint
 /// type, then the level, then Surcharge, then typed paint hours.
 /// </summary>
@@ -294,7 +293,7 @@ public sealed record GlassAutomationPaint(
 }
 
 /// <summary>
-/// The figures of one dialog (R1206): the price, labour hours and overlap
+/// The figures of one dialog: the price, labour hours and overlap
 /// hours, as Glass's served them or as the post sent them, and on a part
 /// that can be painted its paint type, level, price, labour hours and
 /// Surcharge. A figure the dialog does not give is null; a zero is kept.
@@ -333,7 +332,7 @@ public sealed record GlassEquipmentAnswer(
 
 /// <summary>
 /// The equipment question Glass's asks before it adds a part whose block in
-/// its part list has variants (R1206): the options its dialog shows. Asked
+/// its part list has variants: the options its dialog shows. Asked
 /// for one row, it also holds every answer that leads to a part; where those
 /// are too many, it holds instead the part rows and Replace hours rows of the
 /// row's equipment map, each with the options it needs.
@@ -352,7 +351,7 @@ public sealed record GlassEquipmentChange(string Code, bool Ticked);
 
 /// <summary>
 /// A stored value that hides a part on its drawing for the vehicle, so
-/// Glass's editor does not show it (R1206): Glass's code and own name for
+/// Glass's editor does not show it: Glass's code and own name for
 /// it, whether the vehicle has it (it hides the part) or lacks it (the part
 /// needs it), and the heads of the same drawing whose equipment question
 /// offers it, where an answer would change it.
@@ -360,7 +359,7 @@ public sealed record GlassEquipmentChange(string Code, bool Ticked);
 public sealed record GlassEquipmentHiding(string Code, string? Name, bool Has, IReadOnlyList<string> AnsweredOn);
 
 /// <summary>
-/// A variant row of a part, found by its part number (R1206): its row and
+/// A variant row of a part, found by its part number: its row and
 /// part number. Asked for alone, the search also gives each answer to the
 /// head's question that leads to it.
 /// </summary>
@@ -372,7 +371,7 @@ public sealed record GlassCatalogueVariant(string Row, string? PartNumber)
 /// <summary>
 /// One position act of the Automation's session: what was asked, what became
 /// of it and what Glass's served. Only the figures Glass's own dialog served
-/// are kept; none is ever typed (R1168).
+/// are kept; none is ever typed.
 /// </summary>
 /// <param name="OperationKey">The caller's key: the same key answers this act and never sends twice.</param>
 /// <param name="Action">Add or remove.</param>
@@ -404,7 +403,7 @@ public sealed record GlassAutomationAct(
 
     /// <summary>
     /// A change's position as Glass's record holds it once changed
-    /// (<c>mcode.php</c>, R1206); null when the record was not read, or Glass's
+    /// (<c>mcode.php</c>); null when the record was not read, or Glass's
     /// answered it empty.
     /// </summary>
     public GlassPositionFigures? Position { get; init; }
@@ -417,7 +416,7 @@ public sealed record GlassAutomationAct(
     public string? ExpectedCode { get; init; }
 
     /// <summary>
-    /// With "Both" ticked (R1206): the code the other side's position
+    /// With "Both" ticked: the code the other side's position
     /// carries, recorded before the other side's own dialog is posted, by
     /// which a lost answer is settled as <see cref="ExpectedCode"/> is.
     /// </summary>
@@ -438,19 +437,19 @@ public sealed record GlassAutomationAct(
     /// <summary>The parts a "Mandatory parts:" page listed; only those Glass's ticked itself were confirmed.</summary>
     public IReadOnlyList<GlassAutomationListedPart> Listed { get; init; } = [];
 
-    /// <summary>What an add gave Glass's (R1206); null when it gave nothing.</summary>
+    /// <summary>What an add gave Glass's; null when it gave nothing.</summary>
     public GlassAutomationInputs? Inputs { get; init; }
 
     /// <summary>
     /// The figures the dialog served for the operation and side it sent,
-    /// before anything was typed (R1206); recorded just before the post, and
+    /// before anything was typed; recorded just before the post, and
     /// null while no dialog has been built.
     /// </summary>
     public GlassAutomationFigures? DialogServed { get; init; }
 
     /// <summary>
     /// The figures the post sent: Glass's served ones with the Automation's
-    /// typed ones in their place (R1206). Recorded just before the post, so a
+    /// typed ones in their place. Recorded just before the post, so a
     /// lost answer still says what was sent; null while no dialog has been built.
     /// </summary>
     public GlassAutomationFigures? Sent { get; init; }
@@ -489,17 +488,17 @@ public static class GlassAutomationPositionPolicy
     /// <summary>A row neither of the session's lists holds, or a position the estimate does not hold.</summary>
     public const string RowUnknownCode = "glass.row.unknown";
 
-    /// <summary>The account's editor does not offer the list asked for (its Additional tree has no such group, R1206).</summary>
+    /// <summary>The account's editor does not offer the list asked for (its Additional tree has no such group).</summary>
     public const string ListNotOfferedCode = "glass.list.not_offered";
 
-    // The refusals of an equipment answer (R1206), each made before anything
+    // The refusals of an equipment answer, each made before anything
     // is sent to Glass's. For the Automation's add and preview,
     // GlassEstimateBuildPolicy.EquipmentCode means only that the row asks
     // Glass's equipment question and no answer was given, and it always
     // carries the question; every other equipment refusal has a code below.
     // A wheel, a part that offers no Replace, a part whose rows depend on
     // equipment it does not ask about and Repair or remove-and-refit on a
-    // part that asks are added as the editor's own click adds them (R1206).
+    // part that asks are added as the editor's own click adds them.
 
     /// <summary>An answer names a code that is not an option of the part's question.</summary>
     public const string EquipmentUnknownCode = "glass.build.equipment_unknown";
@@ -525,7 +524,7 @@ public static class GlassAutomationPositionPolicy
     /// <summary>
     /// Whether an add may give an equipment answer: a part, with any
     /// operation, as the editor asks a part's dialog by one row pair whatever
-    /// the operation and the operation is chosen in the dialog (R1206, 19
+    /// the operation and the operation is chosen in the dialog (19
     /// November 2026; in place of Part alone).
     /// </summary>
     public static bool TakesEquipment(GlassAutomationPositionKind? kind) =>
@@ -533,7 +532,7 @@ public static class GlassAutomationPositionPolicy
 
     /// <summary>
     /// Why an equipment answer is not one Glass's dialog would take, before
-    /// anything is sent (R1206), or null: a code named twice, a code that is
+    /// anything is sent, or null: a code named twice, a code that is
     /// not an option or is greyed out, or two options of one group.
     /// </summary>
     public static string? EquipmentRefusal(GlassEquipmentQuestion question, IReadOnlyList<string> ticked)
@@ -694,15 +693,15 @@ public static class GlassAutomationPositionPolicy
 
     /// <summary>
     /// The input of an add or a preview that its kind and operation do not
-    /// take, by its tool name, or null when every input given is taken
-    /// (R1206). A special operation takes none. A part takes
-    /// <c>inputs.equipment</c> with the operation Part (R1172);
+    /// take, by its tool name, or null when every input given is taken.
+    /// A special operation takes none. A part takes
+    /// <c>inputs.equipment</c> with the operation Part;
     /// <c>inputs.operation</c> and <c>inputs.button</c> with the operation
     /// Part, and an operation not with the Paint button, which sends paint
     /// alone; <c>inputs.side</c> ("Both") with the operation Part, the dialog's
     /// own operation and the Part button; <c>inputs.optionalParts</c> as
     /// codes, none blank or repeated. A remove takes none. Typed figures and
-    /// a reason (R1206) are taken by a special operation and by any part, one
+    /// a reason are taken by a special operation and by any part, one
     /// side at a time, as <see cref="TypedRefused"/> allows them; a special
     /// operation takes nothing else. Paint choices are taken where Paint or
     /// Part and Paint is pressed, and by a change.
@@ -730,7 +729,7 @@ public static class GlassAutomationPositionPolicy
         if (action == GlassAutomationActAction.Change
             || (action == GlassAutomationActAction.Preview && kind is null))
         {
-            // A position already on the estimate: what its dialog lets a person change (R1206).
+            // A position already on the estimate: what its dialog lets a person change.
             return ChangeRefused(inputs);
         }
         if (kind == GlassAutomationPositionKind.Paint)
@@ -801,7 +800,7 @@ public static class GlassAutomationPositionPolicy
     }
 
     /// <summary>
-    /// What an add through the quick repair panel does not take (R1206): it
+    /// What an add through the quick repair panel does not take: it
     /// adds a part, never a special operation or a position already on the
     /// estimate, by one of the panel's three buttons (New for Part, Remove and
     /// Install, Repair); with Repair the hours its spinner holds, to one
@@ -860,7 +859,7 @@ public static class GlassAutomationPositionPolicy
         : null;
 
     /// <summary>
-    /// A field of the dialog's own that is not one Pegasus gives (R1206), by
+    /// A field of the dialog's own that is not one Pegasus gives, by
     /// its tool name: a side that no dialog has; a blank labour type; a part
     /// number blank or longer than the dialog's box (20 characters); a blank
     /// labour description or one longer than <see cref="MaximumReasonLength"/>;
@@ -892,7 +891,7 @@ public static class GlassAutomationPositionPolicy
 
     /// <summary>
     /// The input a change of a position already on the estimate does not
-    /// take (R1206), or null: its equipment and Both stay as the position
+    /// take, or null: its equipment and Both stay as the position
     /// has them, as its reopened dialog keeps them; optional parts are codes,
     /// none blank or repeated. Its operation and its paint may be chosen, as
     /// a person chooses them in the reopened dialog.
@@ -915,7 +914,7 @@ public static class GlassAutomationPositionPolicy
 
     /// <summary>
     /// A typed figure that is not one Pegasus sends, or a reason not given as
-    /// one is (R1206), by its tool name: a negative figure, one with more than
+    /// one is, by its tool name: a negative figure, one with more than
     /// two decimal places, hours or overlap hours above
     /// <see cref="MaximumTypedHours"/>, a price above <see cref="MaximumTypedPrice"/>;
     /// a reason given without hours, blank, or longer than
@@ -933,7 +932,7 @@ public static class GlassAutomationPositionPolicy
         : null;
 
     /// <summary>
-    /// Whether Renew's deductions are not ones Pegasus gives (R1206): none
+    /// Whether Renew's deductions are not ones Pegasus gives: none
     /// given, or a deduction <see cref="TypedText"/> refuses, a percentage
     /// above 100, or an amount above the largest figure typed.
     /// </summary>
@@ -947,7 +946,7 @@ public static class GlassAutomationPositionPolicy
         value is { } given && (TypedText(given) is null || given > (amount ? largest : 100m));
 
     /// <summary>
-    /// Whether a paint choice is not one Pegasus gives (R1206): none given, a
+    /// Whether a paint choice is not one Pegasus gives: none given, a
     /// blank value, typed figures as <see cref="TypedRefused"/> refuses them,
     /// or a blank or over-long paint reason.
     /// </summary>
@@ -959,7 +958,7 @@ public static class GlassAutomationPositionPolicy
         || paint.Reason is { } reason && (reason.Trim(' ').Length == 0 || reason.Length > MaximumReasonLength);
 
     /// <summary>
-    /// A figure as the Automation types it in a dialog (R1206): two decimal
+    /// A figure as the Automation types it in a dialog: two decimal
     /// places after a full stop and no thousands separator, as Glass's serves
     /// its own figures (<c>2.80</c>, <c>1234.00</c>). The dialog posts the text
     /// typed unchanged. Null for a negative figure or one with more than two
@@ -984,7 +983,7 @@ public static class GlassAutomationPositionPolicy
     /// </summary>
     public const int MaximumReasonLength = 150;
 
-    /// <summary>Typed hours are above Glass's own and the dialog asks for a reason the act did not give: nothing is posted (R1206).</summary>
+    /// <summary>Typed hours are above Glass's own and the dialog asks for a reason the act did not give: nothing is posted.</summary>
     public const string ReasonRequiredCode = "glass.build.reason_required";
 
     /// <summary>A reason was given, but the dialog asks for none: the hours sent are not above Glass's own. Nothing is posted.</summary>
@@ -999,12 +998,12 @@ public static class GlassAutomationPositionPolicy
     /// <summary>
     /// Renew's deductions leave a negative price or hours. The window would
     /// send them, but the return's reader refuses a whole export with a
-    /// negative figure, so nothing is posted (R1206).
+    /// negative figure, so nothing is posted.
     /// </summary>
     public const string DeductionBelowZeroCode = "glass.build.deduction_below_zero";
 
     /// <summary>
-    /// The quick repair panel would not add the part as asked (R1206): its
+    /// The quick repair panel would not add the part as asked: its
     /// button is greyed for the part, the paint area is not one its paint box
     /// offers, the part has no other side for Both, or the part already has
     /// the operation on the estimate, which the press would remove. Nothing
@@ -1023,7 +1022,7 @@ public static class GlassAutomationPositionPolicy
     /// position names its kind and row, and an operation for a part and only
     /// for a part; a preview of a position on the estimate names that
     /// position alone, or with the inputs a change would give; a change names
-    /// its position and the inputs it gives (R1206); and no input is given
+    /// its position and the inputs it gives; and no input is given
     /// that the kind and operation do not take (<see cref="InputRefused"/>).
     /// </summary>
     public static GlassAutomationAct Draft(GlassAutomationPositionRequest request, DateTimeOffset requestedAtUtc)
@@ -1038,7 +1037,7 @@ public static class GlassAutomationPositionPolicy
         }
         if (request.Action == GlassAutomationActAction.Change)
         {
-            // A change names its position and what it changes (R1206).
+            // A change names its position and what it changes.
             if (string.IsNullOrWhiteSpace(request.PositionId) || request.Kind is not null || request.Row is not null
                 || request.Operation is not null || request.Inputs is null || request.Inputs.IsEmpty)
             {
@@ -1056,7 +1055,7 @@ public static class GlassAutomationPositionPolicy
                 throw new ArgumentException("A remove names its position alone, and a preview of a position its position and any change.", nameof(request));
             }
 
-            // A preview of a position may give what a change would (R1206).
+            // A preview of a position may give what a change would.
             return act with { PositionId = request.PositionId.Trim(), Inputs = Kept(request.Inputs) };
         }
 
@@ -1077,8 +1076,8 @@ public static class GlassAutomationPositionPolicy
             Inputs = Kept(request.Inputs),
         };
 
-        // Every operation the dialog offers goes through (R1206): the return reads every repair
-        // kind Glass's exports (issue 2155).
+        // Every operation the dialog offers goes through: the return reads every repair
+        // kind Glass's exports.
         return act;
     }
 }
@@ -1087,8 +1086,8 @@ public static class GlassAutomationPositionPolicy
 /// A position act of the Automation on its own session (design 07 section
 /// 3.4): the session version it read and its operation key, and for an add
 /// the kind, the row the catalogue search returned, a part's operation and
-/// the side asked for; for a remove the position id; for a change (R1206)
-/// the position id and the inputs. A preview (R1206) names a new position
+/// the side asked for; for a remove the position id; for a change
+/// the position id and the inputs. A preview names a new position
 /// as an add does, or a position on the estimate by its id with any change,
 /// and is never recorded.
 /// </summary>
@@ -1106,7 +1105,7 @@ public sealed record GlassAutomationPositionRequest(
 
     public string? PositionId { get; init; }
 
-    /// <summary>What an add or a preview gives Glass's dialog (R1206), as <see cref="GlassAutomationPositionPolicy.InputRefused"/> allows.</summary>
+    /// <summary>What an add or a preview gives Glass's dialog, as <see cref="GlassAutomationPositionPolicy.InputRefused"/> allows.</summary>
     public GlassAutomationInputs? Inputs { get; init; }
 }
 
@@ -1125,7 +1124,7 @@ public sealed record GlassAutomationPositionContinueRequest(ActionActor Actor, G
 /// 3.3): the term matched against a row's description, part code or part
 /// number, the kind of row (null for any) and, for parts, the side. With
 /// <see cref="Row"/> it answers that one part row instead, with every answer
-/// to its equipment question that leads to a part (R1206), and the term is
+/// to its equipment question that leads to a part, and the term is
 /// not read.
 /// </summary>
 public sealed record GlassAutomationCatalogueQuery(
@@ -1133,7 +1132,7 @@ public sealed record GlassAutomationCatalogueQuery(
 {
     public string? Row { get; init; }
 
-    /// <summary>The one list to read (R1206); null reads the part list and the special operations, as before.</summary>
+    /// <summary>The one list to read; null reads the part list and the special operations, as before.</summary>
     public GlassAutomationCatalogueList? List { get; init; }
 }
 
@@ -1144,7 +1143,7 @@ public sealed record GlassAutomationCatalogueQuery(
 /// <c>both</c> or null. No price or hours: the list carries none for parts,
 /// and the add answers with the figures the dialog serves.
 /// <see cref="Equipment"/> is the equipment question Glass's asks before it
-/// adds the part, present only when its block asks one (R1206).
+/// adds the part, present only when its block asks one.
 /// </summary>
 public sealed record GlassAutomationCatalogueRow(
     string Row, GlassAutomationPositionKind Kind, string Description,
@@ -1152,16 +1151,16 @@ public sealed record GlassAutomationCatalogueRow(
 {
     public GlassEquipmentQuestion? Equipment { get; init; }
 
-    /// <summary>The variant row a part number found, when the head was found by a variant's number (R1206).</summary>
+    /// <summary>The variant row a part number found, when the head was found by a variant's number.</summary>
     public GlassCatalogueVariant? Variant { get; init; }
 
     /// <summary>
-    /// The dialog the row opens, by the editor's own OpenCompDialogWindow
-    /// (R1206): <c>part</c>, <c>part_paintable</c> or <c>paint</c>.
+    /// The dialog the row opens, by the editor's own OpenCompDialogWindow:
+    /// <c>part</c>, <c>part_paintable</c> or <c>paint</c>.
     /// </summary>
     public string? Dialog { get; init; }
 
-    /// <summary>Glass's name for the list group the row is in, where the list names one (R1206).</summary>
+    /// <summary>Glass's name for the list group the row is in, where the list names one.</summary>
     public string? Group { get; init; }
 }
 
@@ -1173,7 +1172,7 @@ public sealed record GlassAutomationCatalogueRow(
 public sealed record GlassAutomationCatalogue(
     GlassRepairEstimateSession Session, IReadOnlyList<GlassAutomationCatalogueRow> Rows, string? Code);
 
-/// <summary>What the Automation reads of an open Glass's estimate (R1206).</summary>
+/// <summary>What the Automation reads of an open Glass's estimate.</summary>
 public enum GlassAutomationReadKind
 {
     /// <summary>The estimate's positions and Glass's running totals, from one <c>selected.php</c>.</summary>
@@ -1187,7 +1186,7 @@ public enum GlassAutomationReadKind
 }
 
 /// <summary>
-/// One read of an open Glass's estimate (R1206): its kind and, for
+/// One read of an open Glass's estimate: its kind and, for
 /// <see cref="GlassAutomationReadKind.Position"/>, the position's id as
 /// Glass's lists it (such as <c>C350898.20.C1060000.2464</c>). Reading
 /// changes nothing at Glass's.
@@ -1276,7 +1275,7 @@ public sealed record GlassCalculation(
 
 /// <summary>
 /// The dialog a new position would be added by, or a position on the
-/// estimate is shown by, as a person sees it, answered as a form (R1206). A
+/// estimate is shown by, as a person sees it, answered as a form. A
 /// preview asks Glass's for the dialog and posts nothing: pressing Cancel in
 /// the editor sends no request. Glass's own labels and option texts are kept
 /// as Glass's serves them.
@@ -1331,12 +1330,12 @@ public sealed record GlassDialogChoice(string Value, string Text);
 public sealed record GlassDialogField(
     string Name, string? Label, string? Value, IReadOnlyList<GlassDialogChoice>? Choices, bool Disabled, bool Changeable)
 {
-    /// <summary>The member of the act's inputs that changes the field (R1206), such as <c>inputs.hours</c>; null for one Pegasus does not change.</summary>
+    /// <summary>The member of the act's inputs that changes the field, such as <c>inputs.hours</c>; null for one Pegasus does not change.</summary>
     public string? Input { get; init; }
 
     /// <summary>
     /// The labour hours box: Glass's own hours for the served operation,
-    /// above which the dialog asks for a reason (R1206); null where it asks
+    /// above which the dialog asks for a reason; null where it asks
     /// none, because Glass's has no hours of its own for the operation.
     /// </summary>
     public decimal? ReasonAbove { get; init; }
@@ -1352,7 +1351,7 @@ public sealed record GlassDialogPaint(
 {
     /// <summary>
     /// Each paint type and level the dialog lets a person choose in its paint
-    /// area (R1206), with the price and labour hours its script sets for them;
+    /// area, with the price and labour hours its script sets for them;
     /// empty where the dialog gives none.
     /// </summary>
     public IReadOnlyList<GlassDialogPaintChoice> Choices { get; init; } = [];
@@ -1372,7 +1371,7 @@ public sealed record GlassDialogPaint(
 }
 
 /// <summary>
-/// One paint type and level a dialog offers (R1206): the values
+/// One paint type and level a dialog offers: the values
 /// <c>inputs.paint</c> names, Glass's own text for the level, and the price
 /// and labour hours the dialog's script sets for them, null where it has none.
 /// </summary>
@@ -1398,13 +1397,13 @@ public sealed record GlassDialogSend(
     IReadOnlyList<GlassDialogQuestion> Questions,
     string? Code)
 {
-    /// <summary>The overlap hours the post would send (R1206); null where the dialog has none.</summary>
+    /// <summary>The overlap hours the post would send; null where the dialog has none.</summary>
     public decimal? OverlapHours { get; init; }
 
-    /// <summary>The paint type the post would send (R1206), on a part that can be painted.</summary>
+    /// <summary>The paint type the post would send, on a part that can be painted.</summary>
     public string? PaintCoats { get; init; }
 
-    /// <summary>Whether the post would send Surcharge ticked (R1206), on a part that can be painted.</summary>
+    /// <summary>Whether the post would send Surcharge ticked, on a part that can be painted.</summary>
     public bool? Surcharge { get; init; }
 }
 
@@ -1420,7 +1419,7 @@ public sealed record GlassDialogSend(
 public sealed record GlassDialogQuestion(string Kind, string? Text, bool Answered);
 
 /// <summary>
-/// What a preview read (R1206): the session as the read left it, the dialog
+/// What a preview read: the session as the read left it, the dialog
 /// as a form, and the <c>glass.*</c> code when no dialog was read: a row or
 /// position Glass's lists do not hold, a row that is not certain, or a page
 /// Glass's did not answer. Nothing was posted either way.

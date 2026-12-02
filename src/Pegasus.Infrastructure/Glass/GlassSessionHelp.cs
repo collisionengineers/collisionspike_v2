@@ -15,10 +15,9 @@ public sealed record GlassSessionHelpOutcome(
     GlassAutomationAct Act, IReadOnlyList<string> AlsoNew, IReadOnlyList<string>? Positions, bool ShownInWindow);
 
 /// <summary>
-/// The Automation's help in a member of staff's open Glass's session
-/// (operator, 18 November 2026; R1170, R1182, R1185; design 08 sections 5
-/// and 6): it reads the estimate, searches its lists, previews a dialog,
-/// adds a position, changes one (R1206) and removes one, on the editor key the Pegasus helper handed over
+/// The Automation's help in a member of staff's open Glass's session:
+/// it reads the estimate, searches its lists, previews a dialog,
+/// adds a position, changes one and removes one, on the editor key the Pegasus helper handed over
 /// (<see cref="GlassHelpKeys"/>), and nothing else.
 /// </summary>
 /// <remarks>
@@ -27,15 +26,15 @@ public sealed record GlassSessionHelpOutcome(
 /// session store's writes or to any Glass's login: it holds the keys, an
 /// editor client and the help store's history rows, and
 /// <c>GlassSessionHelpBoundaryTests</c> pins that. The member of staff's own
-/// Save &amp; Exit brings the estimate back through the ordinary return (R1184).
+/// Save &amp; Exit brings the estimate back through the ordinary return.
 /// </para>
 /// <para>
 /// Every call needs the session <c>Active</c>, no other help act holding
-/// it, and a key held (R1214); each is refused with its
+/// it, and a key held; each is refused with its
 /// <c>glass.help.*</c> code before anything is sent. An add gives the
-/// dialog what the Automation's own session gives it, its inputs included
-/// (R1206); a remove takes any position of the estimate (R1185); nothing is
-/// typed (R1168); a preview posts nothing. An add or a remove reads the estimate first. Afterwards the
+/// dialog what the Automation's own session gives it, its inputs included;
+/// a remove takes any position of the estimate; nothing is
+/// typed; a preview posts nothing. An add or a remove reads the estimate first. Afterwards the
 /// window is asked to show its selected list again, and each act is a
 /// history row on the session as the Automation's. No Case lease is taken
 /// and the session's version does not move.
@@ -55,7 +54,7 @@ public sealed partial class GlassSessionHelp(
 
     /// <summary>
     /// One read of the estimate, asked of Glass's with one request, as the
-    /// Automation's own session has it (R1206): its positions and Glass's
+    /// Automation's own session has it: its positions and Glass's
     /// running totals, one position's figures, or Glass's calculation.
     /// Nothing changes at Glass's; a read it did not answer answers its code.
     /// </summary>
@@ -95,12 +94,12 @@ public sealed partial class GlassSessionHelp(
         GlassAutomationPositionRequest request, GlassRepairEstimateSession session, CancellationToken cancellationToken) =>
         ActAsync(request, session, GlassAutomationActAction.Add, cancellationToken);
 
-    /// <summary>Removes any position of the estimate (R1185).</summary>
+    /// <summary>Removes any position of the estimate.</summary>
     public Task<GlassSessionHelpOutcome> RemoveAsync(
         GlassAutomationPositionRequest request, GlassRepairEstimateSession session, CancellationToken cancellationToken) =>
         ActAsync(request, session, GlassAutomationActAction.Remove, cancellationToken);
 
-    /// <summary>Changes any position of the estimate through its own dialog, as in the Automation's own session (R1206).</summary>
+    /// <summary>Changes any position of the estimate through its own dialog, as in the Automation's own session.</summary>
     public Task<GlassSessionHelpOutcome> ChangeAsync(
         GlassAutomationPositionRequest request, GlassRepairEstimateSession session, CancellationToken cancellationToken) =>
         ActAsync(request, session, GlassAutomationActAction.Change, cancellationToken);
@@ -195,13 +194,13 @@ public sealed partial class GlassSessionHelp(
 
     /// <summary>
     /// The act as asked (<see cref="GlassAutomationPositionPolicy.Draft"/>):
-    /// Pending, as in the Automation's own session (R1206).
+    /// Pending, as in the Automation's own session.
     /// </summary>
     private GlassAutomationAct Claimed(GlassAutomationPositionRequest request) =>
         GlassAutomationPositionPolicy.Draft(request, timeProvider.GetUtcNow());
 
     /// <summary>
-    /// A preview in the Engineer's session (R1206), as the Automation's own
+    /// A preview in the Engineer's session, as the Automation's own
     /// session has it: the dialog an add would post, or a position on the
     /// estimate is shown by, read as a form. Nothing is posted, no act or
     /// history row is recorded, and the window is not asked to redraw.

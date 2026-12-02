@@ -40,7 +40,7 @@ public interface IGlassRepairEstimateSessionReader
     /// <summary>
     /// <see cref="GetForCaseAsync"/>'s session, for the Case page, with the
     /// build whose list the staff member sees there
-    /// (<see cref="GlassRepairEstimateSessionPolicy.ListedBuild"/>, R1173),
+    /// (<see cref="GlassRepairEstimateSessionPolicy.ListedBuild"/>),
     /// and the Case's newest session the Automation owns: one query, reading
     /// their two newest sessions on the Case and that one. Null when there is
     /// none of them.
@@ -106,8 +106,8 @@ public interface IGlassRepairEstimateSessionReader
         Guid sessionId, Guid pegasusUserId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Whether pressing Glass's on this repair spec first asks to import it
-    /// (operator, 18 November 2026; R1171): the spec has lines and belongs to
+    /// Whether pressing Glass's on this repair spec first asks to import it:
+    /// the spec has lines and belongs to
     /// no Glass's estimate. Asked only where the press would start a new
     /// estimate, so it is the one read the question costs.
     /// </summary>
@@ -121,7 +121,7 @@ public sealed record GlassRepairEstimateSessionProgress(
 /// <summary>
 /// The staff member's newest Glass's session on a Case, if any, and the build
 /// whose list they see there, which may be the session's own or, while that
-/// session is a build's reopen, the build's (R1173); and the Case's newest
+/// session is a build's reopen, the build's; and the Case's newest
 /// session the Automation owns, if any.
 /// </summary>
 public sealed record GlassRepairEstimateCaseSession(

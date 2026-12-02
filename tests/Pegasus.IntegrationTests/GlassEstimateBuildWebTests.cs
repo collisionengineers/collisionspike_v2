@@ -8,8 +8,7 @@ using static Pegasus.IntegrationTests.GlassRepairEstimateCallbackWebTests;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Glass's on a repair spec made outside Pegasus (operator, 18 November 2026;
-/// R1171 to R1173), through the host's own composition: the question, its
+/// Glass's on a repair spec made outside Pegasus through the host's own composition: the question, its
 /// two answers, the window while the build runs, the reopen of the spec the
 /// build landed as in the same window, and the list on that spec.
 /// </summary>
@@ -72,8 +71,8 @@ public sealed class GlassEstimateBuildWebTests
     /// Import and open builds the spec in Glass's: the window says it is
     /// building and how far it has gone, the new Glass's spec lands beside
     /// the outside one, and the same work reopens it, so the window follows
-    /// on to that session and opens the estimator with no second press
-    /// (R1171). The reopen is the launch Glass's on that spec makes: no
+    /// on to that session and opens the estimator with no second press.
+    /// The reopen is the launch Glass's on that spec makes: no
     /// second vehicle, and one more start on the build's own.
     /// </summary>
     [Fact]
@@ -135,7 +134,7 @@ public sealed class GlassEstimateBuildWebTests
             RepairSpecificationSourceRoute.Glasses,
             Assert.Single(estimates, estimate => estimate.SpecificationId == builtId).Source.Route);
 
-        // The reopen is part of the build: the list stays on the new spec (R1173).
+        // The reopen is part of the build: the list stays on the new spec.
         var onBuilt = await workspace.Client.GetStringAsync(
             $"/Cases/{workspace.CaseId:D}?section=estimate&estimate={builtId:D}");
         Assert.Contains("data-glass-build-list", onBuilt, StringComparison.Ordinal);
@@ -146,7 +145,7 @@ public sealed class GlassEstimateBuildWebTests
         var onOutside = await workspace.Client.GetStringAsync(
             $"/Cases/{workspace.CaseId:D}?section=estimate&estimate={outside:D}");
         Assert.DoesNotContain("data-glass-build-list", onOutside, StringComparison.Ordinal);
-        // A build that landed opened no empty estimate (R1186).
+        // A build that landed opened no empty estimate.
         Assert.DoesNotContain(GlassLabels.BuildOpenedEmpty, WebUtility.HtmlDecode(onBuilt), StringComparison.Ordinal);
         Assert.DoesNotContain(GlassLabels.BuildOpenedEmpty, WebUtility.HtmlDecode(onOutside), StringComparison.Ordinal);
     }
@@ -154,7 +153,7 @@ public sealed class GlassEstimateBuildWebTests
     /// <summary>
     /// An editor that does not open saves nothing: the member of staff gets
     /// the empty estimate, and the Case's Glass's line tells them so, with
-    /// the code the build stopped at (R1186).
+    /// the code the build stopped at.
     /// </summary>
     [Fact]
     public async Task AnEditorThatDoesNotOpenGivesAnEmptyEstimateAndTheLineSaysSo()
@@ -177,7 +176,7 @@ public sealed class GlassEstimateBuildWebTests
     /// <summary>
     /// A build that places nothing saves nothing: here the special list
     /// cannot be read, so the one line it would send is left off. The member
-    /// of staff gets the empty estimate, and the line tells them so (R1186).
+    /// of staff gets the empty estimate, and the line tells them so.
     /// </summary>
     [Fact]
     public async Task ABuildThatPlacesNothingGivesAnEmptyEstimateAndTheLineSaysSo()
@@ -200,7 +199,7 @@ public sealed class GlassEstimateBuildWebTests
     /// <summary>
     /// The list stays through the build's own reopen, and through closing
     /// that reopen, which is not a press of Glass's; the member of staff's
-    /// next press makes a third session and the list goes (R1173).
+    /// next press makes a third session and the list goes.
     /// </summary>
     [Fact]
     public async Task TheListStaysThroughTheReopenAndGoesAtTheNextPressOfGlasss()
@@ -289,7 +288,7 @@ public sealed class GlassEstimateBuildWebTests
     /// <summary>
     /// A reopen refused before it is recorded leaves the build as B1 left it:
     /// the window hands back to the Case, the new spec is there with the list
-    /// of what was sent (R1173), and Glass's on it reopens it without sending
+    /// of what was sent, and Glass's on it reopens it without sending
     /// any line of the build again.
     /// </summary>
     [Fact]

@@ -17,8 +17,8 @@ namespace Pegasus.Infrastructure.Assessment;
 /// Every printed operation code lands as <see cref="GlassOperations"/> maps
 /// it, the same table the XML reader maps its repair kind with: RP and RN are
 /// a new part, Auxiliary work (EC) and Additional costs (EC) are Specialist,
-/// and a code the table does not know is an Other line whose note names it
-/// (R1209). Each parts appendix entry joins the next charged row with its
+/// and a code the table does not know is an Other line whose note names it.
+/// Each parts appendix entry joins the next charged row with its
 /// name and amount, a user-defined part's entry printing no number; a row the
 /// appendix does not list keeps no part number. A flag printed run together
 /// with its amount (<c>1,234.00*F</c>) is read as one printed apart. The paint
@@ -558,7 +558,7 @@ internal static class GlassEstimatePdfParser
         /// with its name and amount; a row the table lands as a new part (RP,
         /// RN) is preferred over another with the same name and amount. A row
         /// the appendix does not list keeps no part number rather than refusing
-        /// the sheet, whatever its code (R1209): Glass's lists a user-defined
+        /// the sheet, whatever its code: Glass's lists a user-defined
         /// part with no number, and whether it lists a PN row (Partial renew or
         /// Synthetics repair normal) no sheet has shown. An entry no row takes
         /// still refuses.
@@ -686,7 +686,7 @@ internal static class GlassEstimatePdfParser
     /// <summary>
     /// A row's operation from its printed code, by Core's <see cref="GlassOperations"/>.
     /// A code the table does not know, and an included row, which prints none,
-    /// is Other; the row's note names the code (R1209). A paint row's code is its level.
+    /// is Other; the row's note names the code. A paint row's code is its level.
     /// </summary>
     private static EstimateOperation OperationOf(Row row) =>
         row.Section == Section.Paint || row.Operation is null

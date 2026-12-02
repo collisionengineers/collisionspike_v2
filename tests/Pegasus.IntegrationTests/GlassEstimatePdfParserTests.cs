@@ -393,7 +393,7 @@ public sealed class GlassEstimatePdfParserTests
     }
 
     /// <summary>
-    /// R1209: every operation code Glass's dialogs print lands as Core's one
+    /// every operation code Glass's dialogs print lands as Core's one
     /// table maps it, the table the XML reader maps its repair kind with. PN
     /// is printed for both Partial renew and Synthetics repair normal, so it
     /// is Other, and so is a code the table does not know. Every row names its
@@ -476,12 +476,12 @@ public sealed class GlassEstimatePdfParserTests
 
     /// <summary>
     /// The calculation sheet embedded in the export refused on 19 November
-    /// 2026 (issue 2155), shape for shape with this fixture's identity, part
+    /// 2026, shape for shape with this fixture's identity, part
     /// numbers and figures: the Old for New door (RN) with Glass's reason
     /// printed under its included work, a user-defined part whose amount and
     /// flags print as one word (<c>1,250.00*F</c>) and that the parts appendix
     /// lists with no number, a user-defined Extra costs row, and a free paint
-    /// row flagged F. It reads whole, and FRD-25's both routes land the same
+    /// row flagged F. It reads whole, and both routes land the same
     /// spec: line for line the type, description and figures of the same
     /// positions read from the XML export.
     /// </summary>
@@ -518,7 +518,7 @@ public sealed class GlassEstimatePdfParserTests
     private static readonly string?[] ListedOrLeftOutPartNumbers = ["PN100", "PN200", null];
 
     /// <summary>
-    /// R1209: a row never refuses the sheet for want of a parts appendix
+    /// a row never refuses the sheet for want of a parts appendix
     /// entry. A PN row (Partial renew or Synthetics repair normal, so Other)
     /// that the appendix lists takes its number, and a new part the appendix
     /// does not list keeps none.

@@ -1418,19 +1418,15 @@ public static class CaseWorkspaceLabels
         public const string OpenOn = "Open on";
 
         /// <summary>
-        /// A session the Automation owns, as staff see it (design 07 section 9
-        /// question 3, option a): on its Case the line reads "Glass's session ·
+        /// A session the Automation owns, as staff see it: on its Case the line reads "Glass's session ·
         /// Open · the Automation, started 10:42"; its Close dialog's one
         /// sentence; and, on every other Case for staff on the same login,
         /// the line naming the Case it is open on.
         /// </summary>
-        // Operator, 18 November 2026: R1180
         public const string AutomationStarted = "the Automation, started";
 
-        // Operator, 18 November 2026: R1180
         public const string AutomationClosePrompt = "The Automation is building this Glass's estimate. Closing ends its session without saving, and the Glass's account is free again.";
 
-        // Operator, 18 November 2026: R1180
         public const string HeldByAutomation = "The Glass's account is in use by the Automation";
 
         /// <summary>
@@ -1479,7 +1475,7 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// What the Case page says of the estimator window once Glass's has it
-        /// (operator, 10 October 2026; issue 1065): closed without a return,
+        /// (operator, 10 October 2026): closed without a return,
         /// or an estimator whose frames never loaded after the page's one
         /// automatic second press.
         /// </summary>
@@ -1509,8 +1505,7 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// The question Glass's asks on a repair spec made outside Pegasus,
-        /// and the window while the build runs, in the operator's words
-        /// (18 November 2026; R1171).
+        /// and the window while the build runs, in the operator's words.
         /// </summary>
         public const string BuildTitle = "Import into Glass's?";
 
@@ -1533,32 +1528,25 @@ public static class CaseWorkspaceLabels
         /// could be placed, while the empty estimate they were given instead
         /// is the session the page shows them.
         /// </summary>
-        // Operator, 18 November 2026: R1186
         public const string BuildOpenedEmpty = "The estimate could not be imported into Glass's, so an empty estimate was opened.";
 
         /// <summary>
         /// The built-or-not list on the rebuilt repair spec, for the member of
-        /// staff who ran the build (R1173): one row per line of the outside
+        /// staff who ran the build: one row per line of the outside
         /// estimate, what was sent or why not, and Glass's figures where they
-        /// differ from the outside estimate's (R1168).
+        /// differ from the outside estimate's.
         /// </summary>
-        // Operator, 18 November 2026: R1187
         public const string BuildList = "Built in Glass's";
 
-        // Operator, 18 November 2026: R1187
         public const string BuildLine = "Outside estimate line";
 
-        // Operator, 18 November 2026: R1187
         public const string BuildResult = "In Glass's";
 
-        // Operator, 18 November 2026: R1187
         public const string BuildPrice = "Glass's price";
 
-        // Operator, 18 November 2026: R1187
         public const string BuildHours = "Glass's hours";
 
         /// <summary>What became of one line, with the reason it was left off.</summary>
-        // Operator, 18 November 2026: R1187
         public static string BuildOutcome(GlassEstimateBuildAct act)
         {
             ArgumentNullException.ThrowIfNull(act);
@@ -1577,7 +1565,6 @@ public static class CaseWorkspaceLabels
         /// as a request Glass's did not answer, is shown as the code, as the
         /// session line shows a failure.
         /// </summary>
-        // Operator, 18 November 2026: R1187
         public static string BuildReason(string code) => code switch
         {
             GlassEstimateBuildPolicy.NotBuiltCode => "not built in this version",

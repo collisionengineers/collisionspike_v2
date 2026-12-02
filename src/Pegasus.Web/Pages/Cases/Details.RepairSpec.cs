@@ -365,7 +365,7 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// The session that holds this staff member's Glass's login on another
-    /// Case: their own, or the Automation's (R1180). The login has one live
+    /// Case: their own, or the Automation's. The login has one live
     /// slot, so while this is set no launch is offered here; the section says
     /// which Case holds it instead.
     /// </summary>
@@ -373,7 +373,7 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// The Case's newest Glass's session the Automation owns, when it has
-    /// one. Staff see its line and may close it (R1180); its window and
+    /// one. Staff see its line and may close it; its window and
     /// progress are nobody's to watch.
     /// </summary>
     public GlassRepairEstimateSession? GlassAutomationSession { get; private set; }
@@ -439,7 +439,7 @@ public sealed partial class DetailsModel
     /// holds the account except one mid-import, per the policy, and none while
     /// its provider work is running in the background. The line shows the
     /// staff member's own session or the Automation's, which any member of
-    /// staff who can open the assessment may close (R1180).
+    /// staff who can open the assessment may close.
     /// </summary>
     public bool CanCloseGlass => AssessmentCanOpen
         && !GlassWorkRunning
@@ -452,7 +452,7 @@ public sealed partial class DetailsModel
     /// <summary>
     /// The code the build of this staff member's own session on the line
     /// stopped at, when it saved nothing and they were given an empty
-    /// estimate instead (R1186): the line says so beside the code. Null for
+    /// estimate instead: the line says so beside the code. Null for
     /// the Automation's session, a build that landed or a restart
     /// interrupted, and any other session. Read from the session the page
     /// already holds, so it costs no query.
@@ -465,7 +465,7 @@ public sealed partial class DetailsModel
             : null;
 
     /// <summary>
-    /// Whether Glass's asks first (operator, 18 November 2026; R1171): the
+    /// Whether Glass's asks first: the
     /// spec on the screen has lines and belongs to no Glass's estimate, and
     /// this staff member holds no live session of their own on the Case, so
     /// the press would start a new estimate. Import and open rebuilds the
@@ -476,7 +476,7 @@ public sealed partial class DetailsModel
     /// <summary>
     /// The list of what this staff member's build sent to Glass's, shown on
     /// the repair spec it landed as until their next Glass's press on the
-    /// Case (R1173); the reopen the build's own work makes in the same window
+    /// Case; the reopen the build's own work makes in the same window
     /// is part of the build and keeps it. Null anywhere else.
     /// </summary>
     public GlassEstimateBuild? GlassBuildList =>
@@ -602,7 +602,7 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// Whether the press asks first. The spec's link is not on the shared
-    /// read model (ADR-0063), so it costs one read, made only where the press
+    /// read model, so it costs one read, made only where the press
     /// would start a new estimate on a spec that has lines.
     /// </summary>
     private Task<bool> ReadGlassBuildOfferAsync(CancellationToken cancellationToken) =>
@@ -1315,7 +1315,7 @@ public sealed partial class DetailsModel
     /// continued, exactly as <see cref="OnPostResumeGlassAsync"/> continues
     /// one; otherwise the gateway reopens the estimate the repair spec on the
     /// screen belongs to, or starts a new one. On a spec made outside Pegasus
-    /// the page asks first (R1171), and Import and open posts here with
+    /// the page asks first, and Import and open posts here with
     /// <paramref name="build"/>, which rebuilds that spec in Glass's.
     /// </remarks>
     public async Task<IActionResult> OnPostLaunchGlassAsync(
@@ -1606,7 +1606,7 @@ public sealed partial class DetailsModel
         }
         // The session posted is this staff member's own newest on the Case, or
         // the Case's newest the Automation owns, which any member of staff who
-        // can open the assessment may close (R1180).
+        // can open the assessment may close.
         var ownSession = await glassSessions.GetForCaseAsync(id, staffId, cancellationToken);
         if (ownSession?.Id != sessionId
             && (await glassSessions.GetAutomationForCaseAsync(id, cancellationToken))?.Id != sessionId)

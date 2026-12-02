@@ -914,8 +914,7 @@ public sealed class GlassRepairEstimatePersistenceTests
     /// <summary>
     /// A session's build is written with it and read back whole by every read
     /// that answers the session, and by the window's poll; a save writes the
-    /// build as the caller hands it over (operator, 18 November 2026; R1171
-    /// to R1173).
+    /// build as the caller hands it over.
     /// </summary>
     [Fact]
     public async Task ABuildIsWrittenWithItsSessionAndReadBackWhole()

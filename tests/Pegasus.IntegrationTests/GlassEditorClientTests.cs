@@ -108,7 +108,7 @@ public sealed class GlassEditorClientTests
     }
 
     /// <summary>
-    /// Typed hours above Glass's own with no reason (R1206): the dialog would
+    /// Typed hours above Glass's own with no reason: the dialog would
     /// ask for one, so nothing is posted, with the code that tells the
     /// Automation to give its reason. Only typed hours meet this; a rebuild
     /// types none.
@@ -134,7 +134,7 @@ public sealed class GlassEditorClientTests
     }
 
     /// <summary>
-    /// The quick repair panel's Both (R1206): one command per side, in order,
+    /// The quick repair panel's Both: one command per side, in order,
     /// exactly as glasss2missing.har #536 and #537 asked for them, then the
     /// estimate read again for the positions added.
     /// </summary>
@@ -269,8 +269,8 @@ public sealed class GlassEditorClientTests
     }
 
     /// <summary>
-    /// An equipment answer is stored at the address the browser asked for
-    /// (R1206), and its answer must be the page that tells the list to read
+    /// An equipment answer is stored at the address the browser asked for,
+    /// and its answer must be the page that tells the list to read
     /// the criteria again; any other page may still have stored it.
     /// </summary>
     [Fact]
@@ -299,7 +299,7 @@ public sealed class GlassEditorClientTests
     }
 
     /// <summary>
-    /// A part whose rows an equipment answer chose (R1206) is refused before
+    /// A part whose rows an equipment answer chose is refused before
     /// its post when the dialog's record names another row pair, or the
     /// dialog carries another part number; the captured lining dialog is
     /// for <c>0|5</c> and number 6F0807221DGRU.

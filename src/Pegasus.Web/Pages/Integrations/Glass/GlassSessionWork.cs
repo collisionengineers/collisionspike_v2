@@ -41,8 +41,8 @@ namespace Pegasus.Web.Pages.Integrations.Glass;
 /// <b>A build's estimate is reopened in the same window.</b> Once a build's
 /// return has landed as a new Glass's repair spec, the same work reopens that
 /// spec's estimate for the member of staff who ran it, exactly as Glass's on
-/// that spec reopens it, so the Glass's window opens it with no second press
-/// (operator, 18 November 2026; R1171). The reopen's session is held busy for
+/// that spec reopens it, so the Glass's window opens it with no second press.
+/// The reopen's session is held busy for
 /// the whole of it, so the Case page waits on it rather than settling it. A
 /// reopen that cannot go ahead leaves the new spec on the Case, where Glass's
 /// reopens it; its operation key is the build's own, so it is never sent twice.
@@ -110,7 +110,7 @@ public sealed partial class GlassSessionWork(
     /// <summary>
     /// A build, through its own return and import; a held estimate then lands
     /// as an import's does, and the new spec's estimate is then reopened for
-    /// the member of staff in the same window (R1171).
+    /// the member of staff in the same window.
     /// </summary>
     public Task BuildAsync(ActionActor actor, Guid sessionId, CancellationToken cancellationToken) =>
         LandAsync("GlassBuild", actor, sessionId, glassEstimates.ContinueBuildAsync, cancellationToken);
@@ -146,8 +146,7 @@ public sealed partial class GlassSessionWork(
     /// The estimate a build landed as a new Glass's repair spec, reopened for
     /// the member of staff who ran it with the launch Glass's on that spec
     /// makes: the reopen of a linked spec, under their own edit session, taken
-    /// as a held estimate's landing takes it (operator, 18 November 2026;
-    /// R1171).
+    /// as a held estimate's landing takes it.
     /// </summary>
     /// <remarks>
     /// The new session's id is held busy from before its claim until its

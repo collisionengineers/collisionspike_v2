@@ -1,5 +1,5 @@
 // The Pegasus helper in Glass's editor frame (acofr.php), in the extension's own
-// world (R1170, ADR-0091). It asks the service worker to hand this frame's
+// world. It asks the service worker to hand this frame's
 // address to Pegasus once, with the two cookies of Glass's load balancer, then
 // to poll on the cadence each answer names. When Pegasus has asked the window
 // to show its selected list again (the Automation added or removed a

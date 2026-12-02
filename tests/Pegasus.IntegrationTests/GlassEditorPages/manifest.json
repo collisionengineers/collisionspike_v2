@@ -742,7 +742,7 @@
       "capture": "#890, the bonnet read after its change (#867, #873)"
     }
   },
-  "operationsNote": "Repair (I) and Uninstall and install (AE) chosen in four captured dialogs (repairestimate.autovistagroup.com.har of 18 November 2026: the left front door and the bonnet, comp.php; the left mirror and the intercooler, part.php), each served offline into a headless browser and driven by its own script, the button a person presses then pressed (Part, or OK), and its question before a part with no figures answered OK. Each post file is what that script sent; each page is the dialog cut as make-fixtures.mjs cuts it, with SubClassMap, Lackartids, LackStufeValues, forceNonZero and messageString kept as well. Keys are made up. On 19 November 2026 (R1206) every other operation each captured dialog offers was driven the same way (scratch-2026-11-19/unlock/drive-unlock.mjs: 13 dialogs, each operation with Part and with Part and Paint on comp.php, 200 posts equal to the reference builder's), and Renew (AN) on each part.php dialog with its old-for-new window run as well (drive-renew.mjs); the left door's and the left mirror's posts, two of the rear quarter's (V and UN) and the right-hand reinforcement's Renew are kept here, cut by make-fixtures-unlock.mjs.",
+  "operationsNote": "Repair (I) and Uninstall and install (AE) chosen in four captured dialogs (repairestimate.autovistagroup.com.har of 18 November 2026: the left front door and the bonnet, comp.php; the left mirror and the intercooler, part.php), each served offline into a headless browser and driven by its own script, the button a person presses then pressed (Part, or OK), and its question before a part with no figures answered OK. Each post file is what that script sent; each page is the dialog cut as make-fixtures.mjs cuts it, with SubClassMap, Lackartids, LackStufeValues, forceNonZero and messageString kept as well. Keys are made up. On 19 November 2026 every other operation each captured dialog offers was driven the same way (scratch-2026-11-19/unlock/drive-unlock.mjs: 13 dialogs, each operation with Part and with Part and Paint on comp.php, 200 posts equal to the reference builder's), and Renew (AN) on each part.php dialog with its old-for-new window run as well (drive-renew.mjs); the left door's and the left mirror's posts, two of the rear quarter's (V and UN) and the right-hand reinforcement's Renew are kept here, cut by make-fixtures-unlock.mjs.",
   "operations": [
     {
       "name": "door_left_repair",
@@ -2098,7 +2098,7 @@
     }
   ],
   "readNote": "Cut on 19 November 2026 by scratch-2026-11-19/read-figures/make-fixtures-read.mjs: the estimate's totals (selected.php CalcToolTipTexts and CalcToolTipNums), one position's record (mcode.php) and the calculation report (report.php?calcid=0, its tables from the first trade's to \"Repair costs incl. VAT\"). The key is made up; no cookie, address, token or vehicle detail is copied. position_special.json is made, not captured.",
-  "typedNote": "Typed inputs (R1206) from the operator's walk on a BMW of 19 November 2026 (operatorwalkglass.har, entry numbers its own). Each page is the dialog cut as make-fixtures.mjs cuts it, with Defstates, Verftexts, Methtexts and KrKlarlack kept as well; each post is the browser's own post of that dialog with the person's input, rebuilt byte for byte offline by the dialog's own script (13-typed-inputs-design.md section 1) and by the reference builder. Every session key is the made-up one. The windscreen's Mandatory parts page lists one optional part twice; the browser ticked the second only (#723), named 1102450.ER.#2.",
+  "typedNote": "Typed inputs from the operator's walk on a BMW of 19 November 2026 (operatorwalkglass.har, entry numbers its own). Each page is the dialog cut as make-fixtures.mjs cuts it, with Defstates, Verftexts, Methtexts and KrKlarlack kept as well; each post is the browser's own post of that dialog with the person's input, rebuilt byte for byte offline by the dialog's own script (13-typed-inputs-design.md section 1) and by the reference builder. Every session key is the made-up one. The windscreen's Mandatory parts page lists one optional part twice; the browser ticked the second only (#723), named 1102450.ER.#2.",
   "typed": [
     {
       "name": "door_glass_left_hours",
@@ -2498,7 +2498,7 @@
       "positionId": "C421280.12.C1060000.2102"
     }
   ],
-  "inputsNote": "Every input a person gives a position's dialog (R1206, R1208), each judged on 19 November 2026 by the dialog's own script run offline in headless Chromium on its captured page (scratch-2026-11-19/full/drive.mjs and cases-*.json): the input typed, chosen or ticked as a person does, the button pressed, and the post the script sent recorded here. Pages are cut as make-fixtures.mjs cuts them, with every table the paint and side handlers read kept as well; every session key is the made-up one. Captures: operatorwalkglass.har (#), repairestimate.autovistagroup.com.har (r #) and NEWHAR.har (n #).",
+  "inputsNote": "Every input a person gives a position's dialog, each judged on 19 November 2026 by the dialog's own script run offline in headless Chromium on its captured page (scratch-2026-11-19/full/drive.mjs and cases-*.json): the input typed, chosen or ticked as a person does, the button pressed, and the post the script sent recorded here. Pages are cut as make-fixtures.mjs cuts them, with every table the paint and side handlers read kept as well; every session key is the made-up one. Captures: operatorwalkglass.har (#), repairestimate.autovistagroup.com.har (r #) and NEWHAR.har (n #).",
   "inputs": [
     {
       "name": "c1_bonnet_part_typed_bss",
@@ -3869,7 +3869,7 @@
       "post": "c8_yard_served.post.txt"
     }
   ],
-  "panelNote": "The quick repair panel (R1206), judged on 19 November 2026: rpvwpart.php and rpvwpaint.php from glasss2missing.har (#295, #296) run offline in headless Chromium (scratch-2026-11-19/miss/panel.mjs), each given the item list.php's createRepairViewItem builds from the captured list (#373) and paint list (#412), a button pressed, and the commands its AcoCommand gave recorded. p_door_skin_both_ae is #536 and #537 byte for byte.",
+  "panelNote": "The quick repair panel, judged on 19 November 2026: rpvwpart.php and rpvwpaint.php from glasss2missing.har (#295, #296) run offline in headless Chromium (scratch-2026-11-19/miss/panel.mjs), each given the item list.php's createRepairViewItem builds from the captured list (#373) and paint list (#412), a button pressed, and the commands its AcoCommand gave recorded. p_door_skin_both_ae is #536 and #537 byte for byte.",
   "panel": [
     {
       "name": "p_door_skin_both_ae",
