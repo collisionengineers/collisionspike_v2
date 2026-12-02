@@ -1,6 +1,6 @@
 ---
 name: pegasus-wipe-intake-data
-description: Clear intake-generated Blob and SQL data from the Pegasus production estate on exact-target operator approval, with an explicit full test-estate option that retains only alex and restarts the current QDOS counter. The estate is live from 2 November 2026 and a wipe destroys real Cases. Use whenever an operator asks to wipe, clear, reset or sterilize intake data.
+description: Clear intake-generated Blob and SQL data from the Pegasus production estate on exact-target operator approval, with an explicit full test-estate option that retains only alex and restarts the current QDOS counter. The estate is live and a wipe destroys real Cases. Use whenever an operator asks to wipe, clear, reset or sterilize intake data.
 ---
 
 # Wiping Pegasus intake-generated data
@@ -9,14 +9,13 @@ Intake (Outlook mail, image intake, manual upload) writes to exactly two
 places: Azure Blob Storage (the artifact bytes) and Azure SQL (everything the
 Web UI actually renders — cases, receipts, retained mail, documents). Both
 must be cleared together, or cases and emails keep showing in the UI even
-after the blobs are gone. Prior runs are recorded in `docs/operations.md`; use
-the script below rather than re-deriving the preserve list or account names by
+after the blobs are gone. Prior runs are rows in `docs/operations-history.md`;
+use the script below rather than re-deriving the preserve list or account names by
 hand.
 
-**The estate is live.** From the cutover of 2 November 2026 (R603) production
-carries real Cases: a wipe now destroys real Cases, documents, evidence and
-history, and the approval names that (R604). Nothing in this skill is a
-standing grant.
+**The estate is live.** Production carries real Cases: a wipe destroys real
+Cases, documents, evidence and history, and the approval names that. Nothing
+in this skill is a standing grant.
 
 ## The estate
 
@@ -55,8 +54,10 @@ zero, so the next allocation is `QDOSyy001`.
 ## What never gets touched, and why
 
 - **`authentication-ring`** — ASP.NET Core Data Protection key ring
-  (`keys.xml`, see `src/Pegasus.Web/Program.cs:191-195`). Deleting it would
-  invalidate every live auth cookie. Not test data.
+  (`keys.xml`, persisted by `PersistKeysToAzureBlobStorage` in
+  `src/Pegasus.Web/Program.cs`, about line 250) and Brego's session
+  (`brego-session.json`). Deleting it would invalidate every live auth cookie
+  and every stored login it protects. Not test data.
 - **`box-links`** — provisioned but currently unreferenced by any
   application code; not part of the intake artifact path.
 - **`pegtrans252ow37gij`** (separate storage account) — Azure Functions
@@ -66,28 +67,29 @@ zero, so the next allocation is `QDOSyy001`.
 - **For an ordinary wipe, the SQL preserve list** — identity/auth
   (`AspNet*`, `OpenIddict*`), each staff member's stored external credential
   (`UserExternalCredentials`, e.g. the Glass's login, which only its owner can
-  re-enter), the integrations' logins (`IntegrationLogins`, R1288, preserved
-  once the schema has it), mailbox configuration and Graph subscriptions,
+  re-enter), the integrations' logins (`IntegrationLogins`, preserved where
+  the schema has it), mailbox configuration and Graph subscriptions,
   `Organizations*`/`Principals*`, `InspectionLocation*`, `PrincipalDomain*`/
   `PrincipalReferences`, `WorkflowConfigurations`, `SendToAiControl`,
   `SecurityEvents`, `ValuationPresets`, `EmailTemplates`, `CaseListPresets`,
   `ReleaseNotes`/`ReleaseNoteAcknowledgements`, `PrincipalApiCredentials` and
-  `UnroadworthyReasons` (administrator-managed configuration; R534 keeps the
-  last four), `ImageTags` (the image-tag
+  `UnroadworthyReasons` (administrator-managed configuration; the wipe never
+  deletes the last four), `ImageTags` (the image-tag
   vocabulary, whose built-in rows only a migration seeds),
   and the reference-sequence tables `CaseSequences`, `ImageIntakeSequences`
   and `UnidentifiedSequences`, plus `TriageSequences` only while the schema
   still has it (so no case/image/Triage/unidentified reference is ever
-  reused). `TriageSequences` was dropped on 24 September 2026: a Triage Case's
-  `t.` reference comes from `CaseSequences`. The script preserves whichever of
-  the two schemas it finds.
+  reused). A Triage Case's `t.` reference comes from `CaseSequences`; the
+  script preserves whichever of the two schemas it finds.
 - **Outlook and Box themselves** — the script only touches Azure Blob and
   Azure SQL; no Graph or Box API call exists in it.
 
 Inbox poll rows survive, but their cursor/lease is cleared and their existing
 `StartBoundaryUtc` advances to the wipe cutoff. Sent poll rows keep their
 cursor and their `StartBoundaryUtc` advances to the cutoff. Missing poll rows
-are seeded at that cutoff. Original mailbox activation times remain unchanged.
+are seeded at that cutoff: an Inbox row for each activated approved mailbox
+that has none, and a Sent row for each Sent-capable (Outgoing) approved
+mailbox that has none. Original mailbox activation times remain unchanged.
 Preserving an old cursor alone is insufficient: Graph can expire it and
 enumerate old messages whose occurrence identities the wipe removed.
 
@@ -117,17 +119,19 @@ enumerate old messages whose occurrence identities the wipe removed.
    `pegasus-prod-sql-252ow37gij`.* Both are production writes on a live
    estate; per `docs/runbook.md`'s operational authority this needs approval
    before running with `-Execute` — plan approval alone is not enough, and the
-   approval names that real Cases are destroyed (R604).
+   approval names that real Cases are destroyed.
 
    Approval for `-ResetTestEstate` must also name every reported non-`alex`
    account, its attributable trace counts, and the reported current-year QDOS
    sequence reset. Approval for an ordinary wipe does not authorize those
    additional writes.
 
-3. **Execute (only after approval):** stop the exact Worker app for the
-   approved maintenance window and exclude application writes. The script
+3. **Execute (only after approval):** for the approved maintenance window,
+   stop both writers, the exact Worker app `pegasus-prod-worker-252ow37gij`
+   and the classifier Function App `pegasus-prod-classifier-252ow37gij`, read
+   both back as `Stopped`, and exclude application writes. The script
    refuses `-Execute` unless the Worker is already stopped; it does not
-   change service state itself. It also refuses when no built-in image tag
+   change service state itself and does not check the classifier. It also refuses when no built-in image tag
    exists: the report reads Overview and Close-up by their seeded
    identifiers, so restore the rows first.
    ```powershell
@@ -156,13 +160,14 @@ enumerate old messages whose occurrence identities the wipe removed.
    Pegasus Web UI and confirm no cases/emails remain — that's the actual
    end-to-end signal an operator cares about.
 
-5. **Record it** in `docs/operations.md`, following the phrasing convention
-   of prior wipe entries: date, exact blob and row/table counts, preserve
-   count, confirmation that `authentication-ring`, `box-links`,
+5. **Record it** as one row in `docs/operations-history.md`, following the
+   phrasing of prior wipe rows: date, exact blob and row/table counts,
+   preserve count, confirmation that `authentication-ring`, `box-links`,
    `pegtrans252ow37gij`, Outlook and Box were untouched, and the unchanged
-   sequence values and committed mail cutoff. Resume the previously approved
-   Worker only after successful verification. Nest it in the current release's bullet if one was just
-   deployed; otherwise add it as a standalone dated bullet.
+   sequence values and committed mail cutoff. Update in place the
+   current-estate facts in `docs/operations.md` that the wipe changed (with
+   `-ResetTestEstate`, the retained account and the QDOS numbering). Resume
+   the Worker and the classifier only after successful verification.
 
 ## Never
 
@@ -172,7 +177,7 @@ enumerate old messages whose occurrence identities the wipe removed.
 - Skip the table-list self-checks — if one throws ("Preserve list has
   missing tables", or "Tables on neither the preserve nor the wipe list"),
   stop and investigate schema drift rather than editing a list to make it
-  pass. Which list a new table joins is the operator's ruling.
+  pass. Which list a new table joins is the operator's decision.
 - Use `-ResetTestEstate` to select arbitrary retained users or principals. It
   has one bounded meaning: retain `alex` and reset current-year QDOS only.
 - Call Outlook, Graph, or Box from this process — the wipe is Azure-only by

@@ -27,8 +27,7 @@ where the texts collide, not what each author meant.
 |---|---|
 | Both sides add entries at the same point of a list, enum, switch, DI registration, route table or label set | Keep both. Keep the list's own order (sorted, by id, by timestamp). Check separators (trailing commas, `;`). |
 | Pinned or ordered lists that tests compare exactly (migration chains, snapshot lists, ordered fixtures) | Keep every entry, ordered by the list's key (usually a timestamp). If another pinned copy of the same list exists elsewhere, update it too, or CI fails later. |
-| Both sides claim the same sequence number (ADR-0059 twice, migration 042 twice, error code) | Keep the earlier PR's number. Renumber the later one everywhere it is referenced (file name, title, links, index row). Report the renumbering to the user and in the PR body. |
-| Both sides claim the same register row id (`docs/rulings.md` R550 twice) | Keep both rows, finish the merge commit, then run `scripts/renumber_register.py --head <sha> --target <sha> --label N` for the later PR and commit its edits. It shifts that PR's new ids to the next free numbers and rewrites the citations on that PR's own added lines in every file, nothing else. Paste its summary into the PR body. Run the audit with `--id-pattern` so those lines read as renumbered, not lost. |
+| Both sides claim the same sequence number (migration 042 twice, an error code) | Keep the earlier PR's number. Renumber the later one everywhere it is referenced (file name, title, links, index row). Report the renumbering to the user and in the PR body. |
 | One side rewrote the file (large restructure) while the other made small edits | Start from the rewrite. Read the small side's diff hunk by hunk and re-apply each intent in the rewritten structure. Do not try to merge line by line. Afterwards confirm each small-side intent is present (the audit's missing-line list helps). |
 | One side deleted or renamed a symbol, file or option that the other side uses or edits | Do not pick a side silently. If the deleting PR's purpose clearly covers the other's usage (for example, a feature was removed on purpose), port the user to the replacement or drop it, and record that. If the purposes conflict, **stop and ask the user**. |
 | Modify/delete conflict on a whole file | Same as above. Find out whether the delete was a move (look for the content elsewhere with `git log --follow` or a grep for a distinctive line) and apply the modification at the new location. |
@@ -36,7 +35,7 @@ where the texts collide, not what each author meant.
 | Both sides made the same change | Take it once. |
 | Lockfiles (`package-lock.json`, `yarn.lock`, `poetry.lock`, `Cargo.lock`, `packages.lock.json`) | Take one side, then regenerate with the package manager so the union of declared dependencies resolves. Never hand-merge a lockfile. |
 | Generated files (compiled assets, snapshots, model snapshots, codegen output) | Regenerate from the merged sources with the project's generator. Hand-merge only when the repo has no generator, and say so. |
-| Docs, changelogs and indexes | Keep both entries. Make the combined text read as one document. |
+| Docs, changelogs and indexes | Keep both entries. Make the combined text read as one document. In Pegasus's `docs/product/` area docs and `docs/architecture.md`, a fact is stated once: fold both PRs' rules into the section that owns them, and ask the user when the two rules contradict each other. |
 
 ## Mechanics
 

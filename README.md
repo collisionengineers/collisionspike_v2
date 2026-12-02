@@ -1,36 +1,36 @@
 # Pegasus
 
-Pegasus is Collision Engineers' case-management and reporting application,
-built with .NET 10, ASP.NET Core Razor Pages and SQL Server. It is under active
-pre-v1 development; a deployed build does not establish release acceptance.
-Product requirements and observed deployment are separate:
-[the PRD](docs/prd/pegasus-product.md) owns intent;
-[operations](docs/operations.md) records the last qualified runtime observation.
+Pegasus is Collision Engineers' case-management and reporting application.
+It takes in instructions and vehicle images by e-mail, upload, photo link
+and the Principal API, carries each Case through to its sent report, and
+keeps the Case's files in Box. It is built with .NET 10, ASP.NET Core Razor
+Pages and SQL Server, and runs on Azure. Production has carried live Cases
+since the cutover of 2 November 2026.
 
 ## Get started
 
-Use PowerShell 7 on Windows or Linux, one platform per run. Follow
-[local development](docs/runbook.md) for
-prerequisites and initialization, then the existing lifecycle script:
+Use PowerShell 7 on Windows or Linux, one platform per run. The
+[runbook](docs/runbook.md) covers the prerequisites, the local lifecycle and
+the hosted test instance. A first local run is:
 
 ```powershell
 pwsh -NoProfile -File ./scripts/Initialize-LocalDevelopment.ps1
 pwsh -NoProfile -File ./scripts/Invoke-LocalDevelopment.ps1 -Action Start
 ```
 
-Use [verification](docs/runbook.md) for the checks selected
-by the actual change. A documentation edit alone does not require a .NET build.
+CI checks every pull request on its exact head; a documentation edit alone
+needs no local build.
 
-## Find the owner
+## Documentation
 
-- [Documentation index](docs/index.md): requirements, decisions and procedures.
-- [Domain vocabulary](CONTEXT.md): reserved business meanings.
-- [Architecture](docs/current-architecture.md): source structure and callers.
-- [Runbook](docs/runbook.md): human-readable operational procedures.
-- Current operator task and its linked PR/CI records: work, ordering and
-  delivery evidence.
+- [Documentation index](docs/index.md): which doc owns which question.
+- [Product overview](docs/product/README.md): what Pegasus does, area by
+  area.
+- [Architecture](docs/architecture.md): how it is built.
+- [Runbook](docs/runbook.md): how to run, verify and operate it.
+- [CONTEXT.md](CONTEXT.md): the business terms.
+- [AGENTS.md](AGENTS.md): how agents work in this repository.
 
-`workspaces/` records retired source-import provenance; those imports are not
-active application projects. `corpus/` is local, ignored and immutable, apart
-from the append-only `corpus/holding/` that mailbox exports write to.
-Generated evaluation and build artifacts belong under ignored `artifacts/`.
+`corpus/` is local, ignored and immutable, apart from the append-only
+`corpus/holding/` that mailbox exports write to. Generated evaluation and
+build artifacts go under the ignored `artifacts/`.

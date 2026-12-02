@@ -4,7 +4,7 @@ How Pegasus identifies, classifies, types, associates, and extracts QDOS
 email. Derived from the operator-approved QDOS mapping methodology
 (2026-08-21, built on the real instruction corpus) and the code that owns each
 rule. Policy versions below describe current source composition, not a
-deployment claim. FRD-09 owns accepted behavior; these cited files implement it.
+deployment claim. [Principals](../product/principals.md) owns accepted behavior; these cited files implement it.
 
 ## 1. Route identification — "this is QDOS mail"
 
@@ -33,7 +33,7 @@ context, no desk noise) is owned by the Mail pages and
 
 Owner:
 `src/Pegasus.Core/Intake/Classification/PrincipalMailClassificationPolicy.cs`
-(`principal_mail_classification`, Version 8; R713, R829, R1155 and R1193 changed only the other Principals' selected instructions).
+(`principal_mail_classification`, Version 8).
 
 Built **only on operator-guaranteed generated tells**, matched
 case-sensitively (the casing is part of the tell — a human sentence mentioning
@@ -60,7 +60,7 @@ An Audit's automatic assessment (Version 2, #864) reads the second attached
 document for exactly one unnegated "repairable" or "total loss". When that
 document prints both words, the third-party report extraction's printed outcome
 decides, as the Original report cells read it
-([FRD-16](../frd/frd-16-case-record-workspace.md#original-report)). If the
+([Case workspace](../product/case-workspace.md)). If the
 extraction reads no single outcome, the message gets no automatic Audit.
 
 QDOS sends triage requests in two reviewed templates and the templates are
@@ -143,7 +143,7 @@ the assessment remains a separate Case fact.
 
 Owner: `src/Pegasus.Core/Intake/CaseMatching/PrincipalCaseMatchPolicy.cs`
 (`principal_case_match`, Version 1), the accepted predicates of
-[FRD-09](../frd/frd-09-principal-and-intermediary-routes.md#accepted-principal-email-routes-and-automatic-association).
+[Principals](../product/principals.md).
 
 - **Label-anchored with a required separator** — free text is never scraped
   (this excludes the predecessor's false registrations: office-address
@@ -232,7 +232,7 @@ QDOS grammar (policy):
   `Date of Instruction:` row is a label boundary only. It still ends the value
   before it on a flattened row and is skipped inside a party block, but it
   never becomes a field: the Case's Received date is its instruction date
-  ([FRD-23](../frd/frd-23-case-draft-fields-provenance-and-global-checks.md#instruction-field-meanings)).
+  ([Intake](../product/intake.md)).
 
 Corpus tests: `tests/Pegasus.IntegrationTests/QdosMappingExtractionTests.cs`
 (per-file expectation table over the real local corpus, skip-if-absent —
@@ -270,8 +270,8 @@ promotion beside the source in `Evidence/Original instruction`).
 Selection rule: one photograph rule for attached, inline (cid) and embedded
 (PDF- or Word-extracted) images alike — JPEG or PNG, shortest side at least
 200 px (`MinimumPhotographSidePixels`), sides under 3:1 (an inline image at
-least 400 px and under 2.5:1, R819), not placed on every
-page of the PDF or in a Word document's header or footer (R939), and not one
+least 400 px and under 2.5:1), not placed on every
+page of the PDF or in a Word document's header or footer, and not one
 of the recurring graphics in
 `src/Pegasus.Core/Intake/KnownGraphics.cs` (among them the MGAA logo every QDOS
 instruction letter carries and the QDOS Assistance signature logo). File size is not a test: QDOS images PDFs carry
@@ -284,7 +284,7 @@ copy. Selected images render on the case Evidence tab and are retained in Box.
 | --- | --- |
 | Is this mail on the QDOS route / who is the effective sender? | `src/Pegasus.Core/Intake/PrincipalMailRoutePolicy.cs` |
 | What type of message is it? | `src/Pegasus.Core/Intake/Classification/PrincipalMailClassificationPolicy.cs` |
-| Which case does it belong to? | `src/Pegasus.Core/Intake/CaseMatching/PrincipalCaseMatchPolicy.cs` + [FRD-09](../frd/frd-09-principal-and-intermediary-routes.md#accepted-principal-email-routes-and-automatic-association) |
+| Which case does it belong to? | `src/Pegasus.Core/Intake/CaseMatching/PrincipalCaseMatchPolicy.cs` + [Principals](../product/principals.md) |
 | What case type is allocated? | `src/Pegasus.Core/Intake/IntakeAllocation.cs` (from the classification decision) |
 | What fields are extracted, and how? | `src/Pegasus.Core/Intake/DirectPrincipals/Qdos/QdosInstructionExtractionPolicy.cs` + `src/Pegasus.Core/Intake/InstructionFieldExtraction.cs` |
 | What does the operator see? | the `OperatorLabels` partial class files under `src/Pegasus.Web/Presentation/`, `MailClassificationSelection.cs`, `MailBodyPresentation.cs`, `src/Pegasus.Core/Intake/StaffForwardBodyCleaner.cs` |

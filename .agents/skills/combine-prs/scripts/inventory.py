@@ -20,7 +20,6 @@ import json
 import re
 import subprocess
 import sys
-from collections import defaultdict
 
 # Every field the report reads, for all the pull requests in one request.
 PULL_REQUEST_FIELDS = """
@@ -129,19 +128,6 @@ def containment(prs: list[dict]) -> list[str]:
     return [f"#{b['number']} already contains #{a['number']}'s head" for a, b in containment_pairs(prs)]
 
 
-def register_claims(base: str, head: str, register: str, row: re.Pattern) -> list[str]:
-    """The register ids the diff adds on rows it did not also remove (an edited row is not a claim)."""
-    added, removed = set(), set()
-    for line in run(["git", "diff", "-U0", "--no-renames", base, head, "--", register]).splitlines():
-        if line.startswith(("+++", "---")):
-            continue
-        match = row.match(line[1:]) if line[:1] in "+-" else None
-        if match:
-            (added if line[0] == "+" else removed).add(match.group(1))
-    return sorted(added - removed, key=lambda token: [int(part) if part.isdigit() else part
-                                                     for part in re.split(r"(\d+)", token)])
-
-
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -150,12 +136,7 @@ def main() -> int:
     parser.add_argument("--remote", default="origin", help="remote that hosts the PRs (default origin)")
     parser.add_argument("--repo", help="owner/name; default is the gh repo for the current directory")
     parser.add_argument("--json-out", help="also write the full inventory as JSON to this path")
-    parser.add_argument("--register", default="docs/rulings.md",
-                        help="append-only register whose row ids the PRs may both claim (default docs/rulings.md)")
-    parser.add_argument("--register-row", default=r"^\|\s*(R[1-9]\d*)\s*\|",
-                        help=r"regex of a register row with the id as group 1 (default ^\|\s*(R[1-9]\d*)\s*\|)")
     opts = parser.parse_args()
-    row_pattern = re.compile(opts.register_row)
 
     repo = gh_json(["repo", "view", *([opts.repo] if opts.repo else []), "--json", "owner,name,defaultBranchRef"])
     owner, name = repo["owner"]["login"], repo["name"]
@@ -184,8 +165,6 @@ def main() -> int:
         pr["ahead"], pr["behind"] = int(ahead), int(behind)
         pr["changedFiles"] = [f for f in run(["git", "diff", "--name-only", "--no-renames", merge_base, head]).splitlines() if f]
         pr["checkSummary"], pr["failedChecks"] = summarize_checks(pr["statusCheckRollup"])
-        pr["registerIds"] = (register_claims(merge_base, head, opts.register, row_pattern)
-                             if opts.register in pr["changedFiles"] else [])
         prs.append(pr)
 
     by_head_ref = {pr["headRefName"]: pr for pr in prs if not pr["isCrossRepository"]}
@@ -233,11 +212,7 @@ def main() -> int:
     for pr in prs:
         place(pr)
 
-    pairs = containment_pairs(prs)
-    contains = [f"#{b['number']} already contains #{a['number']}'s head" for a, b in pairs]
-    # A head that contains another's claims that one's rows too; they are the contained PR's.
-    for a, b in pairs:
-        b["registerIds"] = [i for i in b["registerIds"] if i not in a["registerIds"]]
+    contains = containment(prs)
 
     out = []
     out.append(f"# PR inventory for `{opts.target}`\n")
@@ -301,27 +276,6 @@ def main() -> int:
     for a, b, shared in overlaps:
         shown = ", ".join(f"`{f}`" for f in shared[:8]) + (" …" if len(shared) > 8 else "")
         out.append(f"- #{a['number']} × #{b['number']}: {len(shared)} file(s): {shown}")
-
-    if any(pr["registerIds"] for pr in ordered):
-        out.append("\n## Register id collisions\n")
-        target_ids = {m.group(1) for m in map(row_pattern.match,
-                                               run(["git", "show", f"{target_sha}:{opts.register}"], check=False)
-                                               .splitlines()) if m}
-        claims: dict[str, list[str]] = defaultdict(list)
-        for pr in ordered:
-            for token in pr["registerIds"]:
-                claims[token].append(f"#{pr['number']}")
-        for token in sorted(target_ids):
-            if token in claims:
-                claims[token].append("the target")
-        collisions = {token: names for token, names in claims.items() if len(names) > 1}
-        if not collisions:
-            out.append(f"No two PRs claim the same `{opts.register}` id.")
-        for token in sorted(collisions, key=lambda t: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", t)]):
-            names = collisions[token]
-            holders = ", ".join(names[:-1]) + f" and {names[-1]}" if names[-1] == "the target" else ", ".join(names)
-            out.append(f"- {token}: {holders} (first in order keeps it; renumber the rest after each merge with "
-                       "renumber_register.py)")
 
     out.append("\n## Pinned arguments for simulate_merge.py and audit_combined.py\n")
     out.append("```")
