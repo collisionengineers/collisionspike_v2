@@ -167,6 +167,10 @@ intake call and the retry outcome.
   Sent source restarts from the initial delta automatically and writes a
   warning log line each time. The start boundary and duplicate checks stop
   old or repeated mail being taken in again.
+- A failed Graph call's exception, and the warning line that names it, carry
+  Graph's error code and the `request-id` and `client-request-id` it
+  answered with, so an outage can be told from a fault in one mailbox and the
+  request quoted to Microsoft. No message body, address or token is added.
 - A message over 150 MiB (157,286,400 bytes, Exchange Online's largest) is
   quarantined as `message_too_large`.
 - The intake queue's batch size rises only in steps the operator chooses at
@@ -472,6 +476,11 @@ e-mails, after the instruction tidy.
 - An original that stands linked to another Case is left as that Case's open
   work; it goes with a ticked send on that Case.
 - A forward sent as an attachment names no original, so it is moved alone.
+- A retained message whose stored identity no longer resolves is looked up in
+  its mailbox by the Message-ID Pegasus retained, in whatever folder. Found
+  in Deleted Items it counts as already moved; found elsewhere it is moved; it
+  counts as missing only when it is in no folder. Its Sent Items copy, which
+  carries the same Message-ID, is left.
 - Pegasus's own Sent items and uploaded `.eml` files are never moved.
 - Two ticked sends on one Case are tidied one after the other. A send with
   nothing to move ends the tidy and writes no history.
@@ -483,7 +492,9 @@ e-mails, after the instruction tidy.
 **Failures.** A failed move counts one attempt; after three failed attempts
 (for the correspondence tidy, three runs with a failure) Pegasus stops and
 leaves the rest where they are. Throttling, time-outs and Graph server errors
-(5xx) record nothing and the move is tried again the next minute. Permission
-refusals and other errors count. Each outcome is written to the Case's (or
-Triage Case's) history and shown in its Notes
+(5xx) record nothing and the move is tried again the next minute. Throttling
+also ends the run for every mailbox; a server error leaves only the mailbox
+that answered it alone for the rest of the run, and the other mailboxes'
+moves go on. Permission refusals and other errors count. Each outcome is
+written to the Case's (or Triage Case's) history and shown in its Notes
 ([case-workspace](case-workspace.md)); it takes no Case version.

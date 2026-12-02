@@ -127,6 +127,12 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
         Assert.Equal(
             [ImmutableId(associated), ImmutableId(accepted)],
             messages.Select(item => item.ImmutableMessageId));
+        // The Message-ID as retained and the mailbox's Sent Items folder travel with each
+        // message, for finding it again when the stored identity no longer resolves.
+        Assert.Equal(
+            [$"<{associated:N}@example.invalid>", $"<{accepted:N}@example.invalid>"],
+            messages.Select(item => item.InternetMessageId));
+        Assert.All(messages, item => Assert.Equal("sent", item.SentFolderIdentity));
     }
 
     [Fact]

@@ -162,6 +162,8 @@ public sealed class TidySentReportInstructions(
         var failed = 0;
         var examined = 0;
         var throttled = 0;
+        // A mailbox whose Exchange answered 5xx this run: its candidates wait for the next run.
+        var unavailable = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
         // Sends that answered one retained instruction run one after another, so the
         // later send finds the instruction already moved.
         await Parallel.ForEachAsync(
@@ -181,12 +183,16 @@ public sealed class TidySentReportInstructions(
                         return;
                     }
 
-                    SentReportInstructionTidyOutcome outcome;
-                    string? failureCode;
+                    if (unavailable.ContainsKey(candidate.MailboxIdentity))
+                    {
+                        continue;
+                    }
+
+                    (SentReportInstructionTidyOutcome Outcome, string? FailureCode)? tidied;
                     try
                     {
-                        (outcome, failureCode) = await TidyOneAsync(
-                            candidate, deletedItemsByMailbox, token);
+                        tidied = await TidyOneAsync(
+                            candidate, deletedItemsByMailbox, unavailable, token);
                     }
                     catch (ApprovedSentSourceThrottledException)
                     {
@@ -196,6 +202,12 @@ public sealed class TidySentReportInstructions(
                         return;
                     }
 
+                    if (tidied is not { } result)
+                    {
+                        continue;
+                    }
+
+                    var (outcome, failureCode) = result;
                     Interlocked.Increment(ref examined);
                     await store.RecordAsync(
                         candidate.OperationId,
@@ -225,9 +237,15 @@ public sealed class TidySentReportInstructions(
         return new(examined, moved, alreadyMoved, missing, failed);
     }
 
-    private async Task<(SentReportInstructionTidyOutcome Outcome, string? FailureCode)> TidyOneAsync(
+    /// <summary>
+    /// The outcome to record, or null when the mailbox's Exchange answered a server
+    /// error: that is no attempt, so nothing is recorded and the mailbox is left
+    /// alone for the rest of the run while the other mailboxes carry on.
+    /// </summary>
+    private async Task<(SentReportInstructionTidyOutcome Outcome, string? FailureCode)?> TidyOneAsync(
         SentReportInstructionCandidate candidate,
         ConcurrentDictionary<string, Lazy<Task<string>>> deletedItemsByMailbox,
+        ConcurrentDictionary<string, byte> unavailable,
         CancellationToken cancellationToken)
     {
         try
@@ -262,12 +280,21 @@ public sealed class TidySentReportInstructions(
                 cancellationToken);
             return (SentReportInstructionTidyOutcome.Moved, null);
         }
+        catch (Exception exception) when (IsGraphServerFault(exception))
+        {
+            unavailable.TryAdd(candidate.MailboxIdentity, 0);
+            return null;
+        }
         catch (Exception exception) when (exception is not OperationCanceledException
             and not ApprovedSentSourceThrottledException)
         {
             return (SentReportInstructionTidyOutcome.Failed, FailureCode(exception));
         }
     }
+
+    /// <summary>Graph answered 5xx: Exchange failed, not the move, so it is no attempt.</summary>
+    internal static bool IsGraphServerFault(Exception exception) =>
+        exception is HttpRequestException { StatusCode: { } status } && (int)status >= 500;
 
     private static string FailureCode(Exception exception) => exception switch
     {

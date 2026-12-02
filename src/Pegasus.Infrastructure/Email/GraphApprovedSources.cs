@@ -556,7 +556,7 @@ internal sealed class GraphMailClient(
         }
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         throw new HttpRequestException(
-            $"Microsoft Graph returned {(int)response.StatusCode}; response length {body.Length}.",
+            $"Microsoft Graph returned {(int)response.StatusCode}{GraphFailureDetail.Describe(response, body)}; response length {body.Length}.",
             inner: null,
             response.StatusCode);
     }
@@ -848,11 +848,14 @@ internal sealed class GraphMailClient(
 /// that as a valid oversize rejection only because the two bounds are the same. It
 /// is a parameter only so that a test can exercise both sides of the boundary.
 /// </param>
-internal sealed class GraphApprovedInboxSource(
+internal sealed partial class GraphApprovedInboxSource(
     GraphMailClient client,
     IIntakeQuarantineArtifactStore quarantineArtifactStore,
-    long maximumContentLength = IntakeEnvelopeLimits.MaximumMailboxContentLength) : IApprovedInboxSource
+    long maximumContentLength = IntakeEnvelopeLimits.MaximumMailboxContentLength,
+    ILogger<GraphApprovedInboxSource>? logger = null) : IApprovedInboxSource
 {
+    private readonly ILogger log = (ILogger?)logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
     private const int MaximumMailboxIdentityLength = 100;
     private const int MaximumFolderIdentityLength = 200;
 
@@ -892,6 +895,7 @@ internal sealed class GraphApprovedInboxSource(
         }
         catch (GraphDeltaResetRequiredException)
         {
+            LogCursorReset(log, lease.ApprovedMailboxId, "Inbox");
             cursor = GraphCursor.Parse(
                 null,
                 client.InitialDeltaUri(mailboxId, inboxFolderId, maximumMessages));
@@ -1092,6 +1096,9 @@ internal sealed class GraphApprovedInboxSource(
     private sealed record GraphInboxMime(
         byte[] Content,
         ApprovedInboxSourceRejection? Rejection);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The Graph delta cursor of approved mailbox {ApprovedMailboxId} ({Folder}) has expired (410 Gone); reading again from the initial delta link.")]
+    private static partial void LogCursorReset(ILogger logger, Guid approvedMailboxId, string folder);
 
     /// <summary>
     /// Graph's response body as the quarantine store reads it. It keeps any fault the
@@ -1306,6 +1313,7 @@ internal sealed partial class GraphApprovedSentSource(
         }
         catch (GraphDeltaResetRequiredException)
         {
+            LogCursorReset(log, lease.ApprovedMailboxId, "Sent Items");
             cursor = GraphCursor.Parse(
                 null,
                 client.InitialDeltaUri(mailboxId, sentFolderId, maximumItems));
@@ -1508,6 +1516,9 @@ internal sealed partial class GraphApprovedSentSource(
             LogOriginalNotKept(log, sourceHash, exception);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The Graph delta cursor of approved mailbox {ApprovedMailboxId} ({Folder}) has expired (410 Gone); reading again from the initial delta link.")]
+    private static partial void LogCursorReset(ILogger logger, Guid approvedMailboxId, string folder);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The original of Sent item {SourceHash} was not kept; it has no formatted view.")]
     private static partial void LogOriginalNotKept(ILogger logger, string sourceHash, Exception exception);

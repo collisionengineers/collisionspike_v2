@@ -104,6 +104,64 @@ public sealed class TidySentReportInstructionsTests
         Assert.Equal(new SentReportInstructionTidyResult(2, 1, 0, 0, 1), result);
     }
 
+    /// <summary>
+    /// Exchange failing for one mailbox is not a failed move: the candidate records no
+    /// attempt, the mailbox's later candidates are not tried this run, and the
+    /// other mailboxes' candidates are tidied and recorded.
+    /// </summary>
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.InternalServerError)]
+    [InlineData(System.Net.HttpStatusCode.BadGateway)]
+    [InlineData(System.Net.HttpStatusCode.ServiceUnavailable)]
+    [InlineData(System.Net.HttpStatusCode.GatewayTimeout)]
+    public async Task AServerErrorFromOneMailboxRecordsNoAttemptAndTheOtherMailboxesCarryOn(
+        System.Net.HttpStatusCode status)
+    {
+        var instruction = Guid.NewGuid();
+        var failing = Candidate("msg-1", retainedMessageId: instruction);
+        var later = Candidate("msg-1", retainedMessageId: instruction);
+        var healthy = Candidate("msg-2", mailbox: OtherMailbox);
+        var store = new FakeStore(failing, later, healthy);
+        var mover = new FakeMover
+        {
+            Parent = "inbox-id",
+            DeletedItems = "deleted-id",
+            MoveFailure = new HttpRequestException("Microsoft Graph returned a server error.", null, status),
+            FailMovesOf = "msg-1"
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        var recorded = Assert.Single(store.Recorded);
+        Assert.Equal(healthy.OperationId, recorded.OperationId);
+        Assert.Equal(SentReportInstructionTidyOutcome.Moved, recorded.Outcome);
+        Assert.Null(recorded.FailureCode);
+        Assert.Equal("msg-2", Assert.Single(mover.Moves).ImmutableMessageId);
+        // msg-1 once (the second send of it is not tried), then msg-2.
+        Assert.Equal(2, mover.ParentCalls);
+        Assert.Equal(new SentReportInstructionTidyResult(1, 1, 0, 0, 0), result);
+    }
+
+    [Fact]
+    public async Task AClientErrorFromGraphStillCountsAsAFailedMove()
+    {
+        var store = new FakeStore(Candidate("msg-1"));
+        var mover = new FakeMover
+        {
+            Parent = "inbox-id",
+            DeletedItems = "deleted-id",
+            MoveFailure = new HttpRequestException(
+                "Microsoft Graph returned a client error.", null, System.Net.HttpStatusCode.BadRequest)
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        var recorded = Assert.Single(store.Recorded);
+        Assert.Equal(SentReportInstructionTidyOutcome.Failed, recorded.Outcome);
+        Assert.Equal("move_failed", recorded.FailureCode);
+        Assert.Equal(new SentReportInstructionTidyResult(1, 0, 0, 0, 1), result);
+    }
+
     [Fact]
     public async Task DeletedItemsIsResolvedOncePerMailboxInOneRun()
     {

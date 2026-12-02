@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Azure.Core;
+using Microsoft.Extensions.Logging;
 using MimeKit;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
@@ -2198,6 +2199,153 @@ public sealed class ProductionGraphSourceTests
         Assert.Equal("IdType=\"ImmutableId\"", prefer);
     }
 
+    /// <summary>
+    /// A failed Graph read names Graph's error code and the request ids Microsoft
+    /// asks to be quoted, and never the response body, which may name a message or
+    /// an address.
+    /// </summary>
+    [Fact]
+    public async Task AFailedGraphReadNamesGraphsErrorCodeAndRequestIdsAndNoneOfTheBody()
+    {
+        var handler = new DelegateHandler(_ =>
+        {
+            var response = Response(
+                HttpStatusCode.BadGateway,
+                """{"error":{"code":"ErrorServerBusy","message":"Mailbox patient@example.invalid is busy: secret subject"}}""");
+            response.Headers.TryAddWithoutValidation("request-id", "11111111-aaaa-bbbb-cccc-222222222222");
+            response.Headers.TryAddWithoutValidation("client-request-id", "33333333-dddd-eeee-ffff-444444444444");
+            return response;
+        });
+        using var http = new HttpClient(handler);
+        var mover = new GraphRetainedMessageMover(new GraphMailClient(new FixedCredential(), Options().BaseUri, http));
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(
+            () => mover.GetParentFolderIdAsync("mailbox-id", "immutable-1", CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.BadGateway, error.StatusCode);
+        Assert.StartsWith(
+            "Microsoft Graph returned 502 (error code ErrorServerBusy, request-id 11111111-aaaa-bbbb-cccc-222222222222, client-request-id 33333333-dddd-eeee-ffff-444444444444); response length ",
+            error.Message,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("patient@", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret subject", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("not json at all")]
+    [InlineData("""{"error":{"code":"has spaces and <markup>"}}""")]
+    [InlineData("""{"error":"ErrorServerBusy"}""")]
+    public async Task AFailedGraphReadWithNothingSafeToQuoteKeepsTheShortForm(string body)
+    {
+        var handler = new DelegateHandler(_ => Response(HttpStatusCode.InternalServerError, body));
+        using var http = new HttpClient(handler);
+        var mover = new GraphRetainedMessageMover(new GraphMailClient(new FixedCredential(), Options().BaseUri, http));
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(
+            () => mover.GetParentFolderIdAsync("mailbox-id", "immutable-1", CancellationToken.None));
+
+        Assert.Equal($"Microsoft Graph returned 500; response length {body.Length}.", error.Message);
+    }
+
+    [Fact]
+    public async Task AFailedStaffMailRequestNamesGraphsErrorCodeAndRequestIdsToo()
+    {
+        var options = Options();
+        var sender = new GraphStaffMailSender(
+            new GraphMailClient(new FixedCredential(), options.BaseUri,
+                new HttpClient(new DelegateHandler(_ =>
+                {
+                    var response = Response(
+                        HttpStatusCode.ServiceUnavailable,
+                        """{"error":{"code":"MailboxNotEnabledForRESTAPI","message":"patient@example.invalid"}}""");
+                    response.Headers.TryAddWithoutValidation("request-id", "11111111-aaaa-bbbb-cccc-222222222222");
+                    return response;
+                }))),
+            new HttpClient(new DelegateHandler(_ => throw new InvalidOperationException())),
+            new UploadProgressFake());
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            sender.CreateDraftAsync(
+                new(Guid.NewGuid(), "mailbox-id", 1, 10_000_000),
+                Operation(Guid.NewGuid()) with { PayloadHash = "PAYLOAD-HASH" },
+                StaffCommand(Guid.NewGuid()),
+                CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, error.StatusCode);
+        Assert.Equal(
+            "Microsoft Graph staff-mail request failed with status 503 (error code MailboxNotEnabledForRESTAPI, request-id 11111111-aaaa-bbbb-cccc-222222222222).",
+            error.Message);
+    }
+
+    [Fact]
+    public async Task TheInboxLogsTheRestartAfterAnExpiredDeltaCursor()
+    {
+        var calls = 0;
+        var handler = new DelegateHandler(_ =>
+        {
+            calls++;
+            return calls == 1
+                ? Response(HttpStatusCode.Gone, "{}")
+                : Response(HttpStatusCode.OK,
+                    """{"value":[],"@odata.deltaLink":"https://graph.microsoft.com/v1.0/users/mailbox-id/mailFolders/inbox-folder/messages/delta?$deltatoken=reset"}""");
+        });
+        var log = new RecordedLog<GraphApprovedInboxSource>();
+        var source = new GraphApprovedInboxSource(
+            new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
+            new NoQuarantineStore(),
+            logger: log);
+        var staleCursor = GraphCursor.Serialize(
+            new Uri("https://graph.microsoft.com/v1.0/users/mailbox-id/mailFolders/inbox-folder/messages/delta?$deltatoken=stale"),
+            0);
+
+        await source.ReadAsync(
+            Lease(DefaultMailboxId, DefaultMailboxAddress, DefaultInboxFolderId, staleCursor, "lease"),
+            10,
+            CancellationToken.None);
+
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains("11111111-1111-1111-1111-111111111111", entry.Message, StringComparison.Ordinal);
+        Assert.Contains("Inbox", entry.Message, StringComparison.Ordinal);
+        Assert.Contains("reading again from the initial delta link", entry.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(DefaultMailboxAddress, entry.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheSentSourceLogsTheRestartAfterAnExpiredDeltaCursor()
+    {
+        var calls = 0;
+        var handler = new DelegateHandler(_ =>
+        {
+            calls++;
+            return calls == 1
+                ? Response(HttpStatusCode.Gone, "{}")
+                : Response(HttpStatusCode.OK,
+                    """{"value":[],"@odata.deltaLink":"https://graph.microsoft.com/v1.0/users/mailbox-id/mailFolders/sent-folder/messages/delta?$deltatoken=reset"}""");
+        });
+        var log = new RecordedLog<GraphApprovedSentSource>();
+        var source = new GraphApprovedSentSource(
+            new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
+            new KeptOriginals(),
+            log);
+        var staleCursor = GraphCursor.Serialize(
+            new Uri("https://graph.microsoft.com/v1.0/users/mailbox-id/mailFolders/sent-folder/messages/delta?$deltatoken=stale"),
+            0);
+        var approvedMailboxId = Guid.NewGuid();
+
+        await source.ReadAsync(
+            new(DefaultMailboxId, DefaultMailboxAddress, DefaultSentFolderId, staleCursor, "lease",
+                approvedMailboxId, 1, new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero)),
+            10,
+            CancellationToken.None);
+
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains(approvedMailboxId.ToString(), entry.Message, StringComparison.Ordinal);
+        Assert.Contains("Sent Items", entry.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(DefaultMailboxAddress, entry.Message, StringComparison.Ordinal);
+    }
+
     private const string DefaultMailboxId = "mailbox-id";
     private const string DefaultMailboxAddress = "instructions@collisionengineers.co.uk";
     private const string DefaultInboxFolderId = "inbox-folder";
@@ -2231,6 +2379,19 @@ public sealed class ProductionGraphSourceTests
 
         public Task CompleteAsync(Guid operationId, Guid attachmentVersionId,
             CancellationToken cancellationToken) { Completed = true; return Task.CompletedTask; }
+    }
+
+    private sealed class RecordedLog<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
     }
 
     private sealed class FixedCredential : TokenCredential
