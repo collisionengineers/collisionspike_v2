@@ -60,7 +60,14 @@ public sealed partial class ConnectorToolAnnotationTests
         "pegasus_unidentified_source_download",
         "pegasus_upload_group_get",
         "pegasus_valuation_list",
-        "pegasus_vocabulary_get"
+        "pegasus_vocabulary_get",
+        "pegasus_whatsapp_chat_get",
+        "pegasus_whatsapp_chat_list",
+        "pegasus_whatsapp_media_download",
+        "pegasus_whatsapp_message_list",
+        "pegasus_whatsapp_message_window",
+        "pegasus_whatsapp_search",
+        "pegasus_whatsapp_status"
     ];
 
     /// <summary>What only a tool that changes something does in its own body.</summary>

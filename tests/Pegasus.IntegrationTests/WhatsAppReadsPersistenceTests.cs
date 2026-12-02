@@ -682,6 +682,120 @@ public sealed class WhatsAppReadsPersistenceTests
         RaisedOperationKey = $"query:{id:N}"
     };
 
+    [Fact]
+    public async Task AWindowIsTheMessageAndItsNeighboursInItsOwnChatOldestFirst()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAsync(
+            database,
+            Message("w1", ContactChat, At, "one"),
+            Message("w2", ContactChat, At.AddMinutes(1), "two"),
+            Message("w3", ContactChat, At.AddMinutes(2), "three"),
+            Message("w4", ContactChat, At.AddMinutes(2), "four"),
+            Message("w5", ContactChat, At.AddMinutes(3), "five"),
+            Message("x1", OtherChat, At.AddMinutes(2), "elsewhere"));
+        var reads = new EfWhatsAppReads(Factory(database));
+        var middle = await MessageIdAsync(database, "w3");
+
+        var window = await reads.ReadWindowAsync(middle, 2, 1, CancellationToken.None);
+
+        Assert.Equal(middle, window!.TargetMessageId);
+        Assert.Equal("A garage", window.ChatName);
+        Assert.Equal(4, window.Messages.Count);
+        Assert.Equal(
+            window.Messages.OrderBy(item => item.Message.TimestampUtc).Select(item => item.Message.MessageId).ToArray(),
+            window.Messages.Select(item => item.Message.MessageId).ToArray());
+        Assert.Contains(window.Messages, item => item.Message.MessageId == middle);
+        Assert.DoesNotContain(window.Messages, item => item.Message.Body == "elsewhere" || item.Message.Body == "one");
+
+        var alone = await reads.ReadWindowAsync(middle, 0, 0, CancellationToken.None);
+        Assert.Equal(middle, Assert.Single(alone!.Messages).Message.MessageId);
+        var wide = await reads.ReadWindowAsync(middle, 20, 20, CancellationToken.None);
+        Assert.Equal(5, wide!.Messages.Count);
+        Assert.Equal("one", wide.Messages[0].Message.Body);
+        Assert.Equal("five", wide.Messages[^1].Message.Body);
+        Assert.Null(await reads.ReadWindowAsync(Guid.NewGuid(), 5, 5, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task OnlyAnUndecidedUnlinkedMessageIsMarkedAndADecisionIsNeverOverwritten()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 52);
+        await ApplyAsync(
+            database,
+            Message("t1", ContactChat, At, "Morning"),
+            Message("t2", ContactChat, At.AddMinutes(1), "Cheers"),
+            Message("t3", ContactChat, At.AddMinutes(2), "About the Fiesta"));
+        await LinkAsync(database, caseId, "t3", automatic: false);
+        var store = new EfWhatsAppTriageStore(Factory(database));
+        var ids = new[]
+        {
+            await MessageIdAsync(database, "t1"),
+            await MessageIdAsync(database, "t2"),
+            await MessageIdAsync(database, "t3"),
+            Guid.NewGuid()
+        };
+        var actor = ActionActor.Automation("grant-1");
+
+        var first = await store.MarkAsync(
+            new(actor, ids, WhatsAppTriageDecision.NoCaseNeeded, "Chatter.", "mcp:mark-1"),
+            At.AddHours(1),
+            CancellationToken.None);
+
+        Assert.Equal(
+            [
+                WhatsAppMarkOutcome.Marked,
+                WhatsAppMarkOutcome.Marked,
+                WhatsAppMarkOutcome.StandsLinked,
+                WhatsAppMarkOutcome.NotFound
+            ],
+            first.Select(item => item.Outcome).ToArray());
+        Assert.Equal(
+            ["NoCaseNeeded", "NoCaseNeeded", "Undecided"],
+            await Task.WhenAll(ids.Take(3).Select(id => database.ScalarAsync<string>(
+                $"SELECT TriageDisposition FROM RetainedWhatsAppMessages WHERE Id = '{id:D}'"))));
+        Assert.Equal(
+            "grant-1",
+            await database.ScalarAsync<string>(
+                $"SELECT TriageDecidedByActor FROM RetainedWhatsAppMessages WHERE Id = '{ids[0]:D}'"));
+        Assert.Equal(
+            2,
+            await database.ScalarAsync<int>(
+                "SELECT COUNT(*) FROM ActionHistory WHERE AggregateType = N'whatsapp_message' AND EventKind = N'whatsapp_message_marked' AND CorrelationId = N'mcp:mark-1'"));
+
+        // Again the same way changes nothing; the other way never overwrites.
+        var same = await store.MarkAsync(
+            new(actor, [ids[0]], WhatsAppTriageDecision.NoCaseNeeded, null, "mcp:mark-2"), At.AddHours(2), CancellationToken.None);
+        Assert.Equal(WhatsAppMarkOutcome.AlreadyMarked, Assert.Single(same).Outcome);
+        var other = await store.MarkAsync(
+            new(actor, [ids[0]], WhatsAppTriageDecision.PrePegasusCase, null, "mcp:mark-3"), At.AddHours(2), CancellationToken.None);
+        Assert.Equal(WhatsAppMarkOutcome.AlreadyDecided, Assert.Single(other).Outcome);
+        Assert.Equal(
+            2,
+            await database.ScalarAsync<int>(
+                "SELECT COUNT(*) FROM ActionHistory WHERE AggregateType = N'whatsapp_message' AND EventKind = N'whatsapp_message_marked'"));
+
+        // A message whose link staff ended is undecided with no standing link: it may be marked.
+        await using (var context = await database.CreateContextAsync())
+        {
+            var link = await context.Set<WhatsAppMessageCaseLinkEntity>().SingleAsync();
+            link.UnlinkedAtUtc = At.AddHours(3);
+            link.UnlinkedByActor = "staff-1";
+            await context.SaveChangesAsync();
+        }
+
+        var afterUnlink = await store.MarkAsync(
+            new(actor, [ids[2]], WhatsAppTriageDecision.PrePegasusCase, null, "mcp:mark-4"), At.AddHours(4), CancellationToken.None);
+        Assert.Equal(WhatsAppMarkOutcome.Marked, Assert.Single(afterUnlink).Outcome);
+
+        // Marked chatter is no longer a message that needs a Case, and the sweep skips it.
+        var reads = new EfWhatsAppReads(Factory(database));
+        Assert.Equal(0, (await reads.ListChatsAsync(
+            new(WhatsAppChatScope.NeedsCase, null, 0, 10), CancellationToken.None)).Total);
+        Assert.Empty(await new EfWhatsAppCaseAssociationStore(Factory(database)).ListUnlinkedAsync(null, 10, CancellationToken.None));
+    }
+
     private static async Task<WhatsAppLinkError> ErrorAsync(Func<Task> action) =>
         (await Assert.ThrowsAsync<WhatsAppLinkException>(action)).Error;
 

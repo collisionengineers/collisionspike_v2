@@ -198,7 +198,7 @@ public interface IWhatsAppCaseAssociationStore
 {
     /// <summary>
     /// The next messages after <paramref name="after"/>, oldest first, that
-    /// have no Case link in any state and are not revoked.
+    /// have no Case link in any state, are not revoked and are undecided.
     /// </summary>
     Task<IReadOnlyList<WhatsAppAssociationPosition>> ListUnlinkedAsync(
         WhatsAppAssociationPosition? after,

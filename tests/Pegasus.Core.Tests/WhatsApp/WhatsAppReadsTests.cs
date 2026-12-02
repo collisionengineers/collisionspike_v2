@@ -113,6 +113,26 @@ public sealed class WhatsAppReadsTests
     }
 
     [Fact]
+    public async Task AWindowIsAskedForFiveEitherSideByDefaultAtMostTwentyAndNeedsItsMessage()
+    {
+        var reads = new RecordingReads();
+        var read = new ReadWhatsAppChats(reads);
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+
+        await Assert.ThrowsAsync<StaffAuthorizationException>(
+            () => read.WindowAsync(ActionActor.Principal(Guid.NewGuid()), MessageId, null, null, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => read.WindowAsync(staff, Guid.Empty, null, null, CancellationToken.None));
+        Assert.Null(reads.Window);
+
+        await read.WindowAsync(staff, MessageId, null, null, CancellationToken.None);
+        Assert.Equal((5, 5), reads.Window);
+        await read.WindowAsync(staff, MessageId, 500, -3, CancellationToken.None);
+        Assert.Equal((20, 0), reads.Window);
+        await read.WindowAsync(staff, MessageId, 0, 7, CancellationToken.None);
+        Assert.Equal((0, 7), reads.Window);
+    }
+
+    [Fact]
     public async Task TheChatListIsAskedForANormalizedQueryAndAThreadNeedsItsChat()
     {
         var reads = new RecordingReads();
@@ -208,6 +228,15 @@ public sealed class WhatsAppReadsTests
 
         public Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken) =>
             Task.FromResult<WhatsAppChatHeader?>(null);
+
+        public (int Before, int After)? Window { get; private set; }
+
+        public Task<WhatsAppMessageWindow?> ReadWindowAsync(
+            Guid messageId, int before, int after, CancellationToken cancellationToken)
+        {
+            Window = (before, after);
+            return Task.FromResult<WhatsAppMessageWindow?>(null);
+        }
 
         public Task<IReadOnlyList<WhatsAppThreadMessage>> ListThreadAsync(
             Guid chatId, WhatsAppPage page, CancellationToken cancellationToken)
