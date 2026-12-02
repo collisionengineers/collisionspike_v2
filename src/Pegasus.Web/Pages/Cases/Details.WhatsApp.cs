@@ -13,6 +13,7 @@ public sealed record CaseWhatsAppTabView(
     string? Registration,
     DateTimeOffset? ReceivedAtUtc,
     bool IsArchived,
+    bool IsTriage,
     string Mode,
     int LinkedCount,
     IReadOnlyList<WhatsAppMessageRow> LinkedMessages,
@@ -66,6 +67,7 @@ public sealed partial class DetailsModel
         string? registration;
         DateTimeOffset? receivedAtUtc;
         bool isArchived;
+        bool isTriage;
 
         if (frame is not null)
         {
@@ -73,6 +75,7 @@ public sealed partial class DetailsModel
             registration = frame.Summary.Registration;
             receivedAtUtc = frame.Summary.ReceivedAtUtc;
             isArchived = frame.Workflow.Archive is not null;
+            isTriage = false;
         }
         else
         {
@@ -89,6 +92,7 @@ public sealed partial class DetailsModel
             registration = triage.Record.NormalizedVehicleRegistration;
             receivedAtUtc = null;
             isArchived = false;
+            isTriage = true;
         }
 
         var activeMode = string.Equals(mode, "contact", StringComparison.OrdinalIgnoreCase)
@@ -172,6 +176,7 @@ public sealed partial class DetailsModel
             registration,
             receivedAtUtc,
             isArchived,
+            isTriage,
             activeMode,
             linkedCount,
             linkedMessages,
@@ -195,6 +200,7 @@ public sealed partial class DetailsModel
         string? caseReference,
         string? reason,
         string? operationKey,
+        bool isTriage = false,
         CancellationToken cancellationToken = default)
     {
         if (!WhatsAppConfigured || linkWhatsAppMessagesToCase is null)
@@ -210,8 +216,8 @@ public sealed partial class DetailsModel
         var ids = (messageIds ?? []).Where(mid => mid != Guid.Empty).Distinct().ToArray();
         if (ids.Length == 0)
         {
-            TempData[ErrorTempDataKey] = OperatorLabels.ActionNotApplied;
-            return RedirectToCaseWhatsApp(id);
+            SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.ActionNotApplied);
+            return RedirectToCaseWhatsApp(id, isTriage);
         }
 
         try
@@ -220,24 +226,27 @@ public sealed partial class DetailsModel
             await linkWhatsAppMessagesToCase.ExecuteAsync(
                 new WhatsAppManualCaseLink(actor, id, ids, reason, key),
                 cancellationToken);
-            TempData[StatusTempDataKey] = string.IsNullOrWhiteSpace(caseReference)
-                ? OperatorLabels.WhatsApp.LinkToCase
-                : OperatorLabels.WhatsApp.LinkedTo(caseReference);
+            SetWhatsAppNotice(
+                isTriage,
+                isError: false,
+                string.IsNullOrWhiteSpace(caseReference)
+                    ? OperatorLabels.WhatsApp.LinkedToThisCase
+                    : OperatorLabels.WhatsApp.LinkedTo(caseReference));
         }
         catch (WhatsAppCaseLinkException ex)
         {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.CaseLinkErrorText(ex.Error);
+            SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.WhatsApp.CaseLinkErrorText(ex.Error));
         }
         catch (ArgumentException)
         {
-            TempData[ErrorTempDataKey] = OperatorLabels.ActionNotApplied;
+            SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.ActionNotApplied);
         }
         catch (UnauthorizedAccessException)
         {
             return Forbid();
         }
 
-        return RedirectToCaseWhatsApp(id);
+        return RedirectToCaseWhatsApp(id, isTriage);
     }
 
     public async Task<IActionResult> OnPostUnlinkWhatsAppAsync(
@@ -246,6 +255,7 @@ public sealed partial class DetailsModel
         string? caseReference,
         string? reason,
         string? operationKey,
+        bool isTriage = false,
         CancellationToken cancellationToken = default)
     {
         if (!WhatsAppConfigured || unlinkWhatsAppMessageFromCase is null)
@@ -264,26 +274,42 @@ public sealed partial class DetailsModel
             await unlinkWhatsAppMessageFromCase.ExecuteAsync(
                 new WhatsAppManualCaseUnlink(actor, id, messageId, reason, key),
                 cancellationToken);
-            TempData[StatusTempDataKey] = string.IsNullOrWhiteSpace(caseReference)
-                ? OperatorLabels.WhatsApp.Unlink
-                : OperatorLabels.WhatsApp.UnlinkedFrom(caseReference) + ".";
+            SetWhatsAppNotice(
+                isTriage,
+                isError: false,
+                string.IsNullOrWhiteSpace(caseReference)
+                    ? OperatorLabels.WhatsApp.UnlinkedFromThisCase
+                    : OperatorLabels.WhatsApp.UnlinkedFrom(caseReference) + ".");
         }
         catch (WhatsAppCaseLinkException ex)
         {
-            TempData[ErrorTempDataKey] = OperatorLabels.WhatsApp.CaseLinkErrorText(ex.Error);
+            SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.WhatsApp.CaseLinkErrorText(ex.Error));
         }
         catch (ArgumentException)
         {
-            TempData[ErrorTempDataKey] = OperatorLabels.ActionNotApplied;
+            SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.ActionNotApplied);
         }
         catch (UnauthorizedAccessException)
         {
             return Forbid();
         }
 
-        return RedirectToCaseWhatsApp(id);
+        return RedirectToCaseWhatsApp(id, isTriage);
     }
 
-    private RedirectToPageResult RedirectToCaseWhatsApp(Guid id) =>
-        RedirectToPage("/Cases/Details", null, new { id, section = "files", view = ReturnView }, "case-files-whatsapp");
+    private void SetWhatsAppNotice(bool isTriage, bool isError, string text)
+    {
+        if (isTriage)
+        {
+            TempData["TriageStatus"] = text;
+            return;
+        }
+
+        TempData[isError ? ErrorTempDataKey : StatusTempDataKey] = text;
+    }
+
+    private RedirectToPageResult RedirectToCaseWhatsApp(Guid id, bool isTriage) =>
+        isTriage
+            ? RedirectToPage("/Cases/Details", null, new { id }, "triage-files-whatsapp")
+            : RedirectToPage("/Cases/Details", null, new { id, section = "files", view = ReturnView }, "case-files-whatsapp");
 }

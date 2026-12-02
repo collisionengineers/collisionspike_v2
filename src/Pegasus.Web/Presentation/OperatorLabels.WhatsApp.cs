@@ -28,12 +28,14 @@ public static partial class OperatorLabels
         public const string NoLinkedMessages = "No WhatsApp messages linked to this Case.";
         public const string NoContactChats = "None of this Case's contacts have a linked WhatsApp chat.";
         public const string NoMatchingMessages = "No messages match the current filters.";
-        public const string LoadMoreChats = "Load more chats";
+        public const string NextChats = "Next";
         public const string PreviousChats = "Previous";
         public const string LoadEarlierMessages = "Load earlier messages";
         public const string NewestMessages = "Newest messages";
         public const string LinkToCase = "Link to Case";
         public const string Unlink = "Unlink";
+        public const string LinkedToThisCase = "Linked to this Case.";
+        public const string UnlinkedFromThisCase = "Unlinked from this Case.";
         public const string Clear = "Clear";
         public const string Receipts = "Receipts";
         public const string MessageReceipts = "Message receipts";

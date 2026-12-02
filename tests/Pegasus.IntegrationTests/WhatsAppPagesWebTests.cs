@@ -160,11 +160,25 @@ public sealed class WhatsAppPagesWebTests
         var afterUnlinkHtml = await afterUnlinkTab.Content.ReadAsStringAsync();
         Assert.Contains("Linked to Case (0)", afterUnlinkHtml, StringComparison.Ordinal);
 
-        // Kept JPEG serves inline with private cache; revoked media returns 404.
+        // Triage Case Link POST redirects back to #triage-files-whatsapp.
+        var triageToken = await IntakeWebDriver.GetAntiforgeryTokenAsync(client);
+        using var triageLinkResponse = await client.PostAsync(
+            $"/Cases/Details?id={triageId:D}&handler=LinkWhatsApp",
+            new FormUrlEncodedContent(
+            [
+                new KeyValuePair<string, string>("__RequestVerificationToken", triageToken),
+                new KeyValuePair<string, string>("messageIds", keptMessageId.ToString("D")),
+                new KeyValuePair<string, string>("isTriage", "true"),
+                new KeyValuePair<string, string>("operationKey", "test-link-wa-triage-1")
+            ]));
+        Assert.Equal(HttpStatusCode.Redirect, triageLinkResponse.StatusCode);
+        Assert.Contains("#triage-files-whatsapp", triageLinkResponse.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
+
+        // Kept JPEG serves inline with NoStore (revoked files must not stay cached); revoked media returns 404.
         using var mediaOk = await client.GetAsync($"/WhatsApp/Media/{keptMessageId:D}");
         mediaOk.EnsureSuccessStatusCode();
         Assert.Equal("image/jpeg", mediaOk.Content.Headers.ContentType?.MediaType);
-        Assert.True(mediaOk.Headers.CacheControl?.Private);
+        Assert.True(mediaOk.Headers.CacheControl?.NoStore);
         Assert.Equal(jpegBytes, await mediaOk.Content.ReadAsByteArrayAsync());
 
         using var mediaRevoked = await client.GetAsync($"/WhatsApp/Media/{revokedMessageId:D}");

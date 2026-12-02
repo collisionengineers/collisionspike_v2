@@ -36,6 +36,8 @@
     if (!container || !url) return;
     const caseKey = container.dataset.caseWhatsappId || '';
     if (caseKey) lastTabUrlByCase.set(caseKey, url);
+    const seq = (Number(container.dataset.waSeq) || 0) + 1;
+    container.dataset.waSeq = String(seq);
     container.dataset.waLoaded = 'loading';
     fetch(url, { headers: { 'X-Requested-With': 'fetch' } })
       .then((res) => {
@@ -43,6 +45,7 @@
         return res.text();
       })
       .then((html) => {
+        if (Number(container.dataset.waSeq) !== seq) return;
         container.innerHTML = html;
         container.dataset.waLoaded = 'true';
         // Re-run shared mount binders so [data-evidence-item] binds to _EvidenceViewer.
@@ -51,6 +54,7 @@
         });
       })
       .catch(() => {
+        if (Number(container.dataset.waSeq) !== seq) return;
         container.dataset.waLoaded = 'error';
         container.innerHTML = '<p class="empty-line">WhatsApp messages could not be loaded.</p>';
       });

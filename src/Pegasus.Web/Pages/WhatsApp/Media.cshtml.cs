@@ -13,6 +13,7 @@ namespace Pegasus.Web.Pages.WhatsApp;
 /// </summary>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
+[ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
 public sealed class MediaModel(
     WhatsAppBridgeSettings whatsAppBridge,
     ReadWhatsAppMedia readMedia) : StaffPageModel
@@ -60,8 +61,6 @@ public sealed class MediaModel(
         }
 
         Response.Headers.XContentTypeOptions = "nosniff";
-        // Staged content is addressed by SHA-256 and immutable while kept.
-        Response.Headers.CacheControl = "private, max-age=3600";
 
         var forceDownload = download || !InlineSafeTypes.Contains(file.ContentType);
         var downloadName = forceDownload
