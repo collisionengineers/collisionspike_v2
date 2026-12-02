@@ -69,6 +69,35 @@ public sealed class WhatsAppContactLinkPersistenceTests
     }
 
     [Fact]
+    public async Task AChatKnownOnlyByAnLidIdIsMatchedByTheNumberTheReaderMappedItTo()
+    {
+        const string lidJid = "9988776655@lid";
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var oakwoodId = await AddContactAsync(database, "Oakwood Repairs", "01234 567890", "repairer");
+        await new EfWhatsAppStore(Factory(database)).ApplyBatchAsync(
+            new(
+                Guid.NewGuid(), false, At,
+                new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 1, 0, 0, 0, null, false, At, 1),
+                [new WhatsAppIdentityInput(lidJid, "441234567890@s.whatsapp.net", "441234567890", null, null, null, false)],
+                [Chat(lidJid, "A caller", false)],
+                null, null, null, null, null),
+            Own,
+            At,
+            CancellationToken.None);
+        await using (var context = await database.CreateContextAsync())
+        {
+            await context.Database.ExecuteSqlRawAsync("UPDATE WhatsAppChats SET CounterpartyPhoneNormalized = NULL");
+        }
+
+        var pass = new SuggestWhatsAppContactLinks(LinksOf(database), Own, new FixedTimeProvider(At));
+
+        Assert.Equal(1, await pass.ExecuteAsync(CancellationToken.None));
+        var link = await ReadLinkAsync(database);
+        Assert.Equal(oakwoodId, link.OrganizationId);
+        Assert.Equal("phone=441234567890", link.EvidenceSummary);
+    }
+
+    [Fact]
     public async Task AChatHasAtMostOneConfirmedContactOfEachTypeAndEveryRefusalSaysWhy()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();

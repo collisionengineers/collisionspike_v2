@@ -20,6 +20,8 @@ public sealed class WhatsAppContactLinkingTests
     private static readonly string[] OwnAndMember = ["447700900123", "447700900001"];
     private static readonly string[] OneMember = ["447700900001"];
     private static readonly string[] NoMembers = [];
+    private static readonly string[] StoredFormats = ["+447700900001", "07700 900002"];
+    private static readonly string[] NormalizedMembers = ["447700900001", "00447700900002"];
     private static readonly WhatsAppOwnNumbers Own = new("07700 900123".Split(';'));
 
     [Theory]
@@ -27,13 +29,35 @@ public sealed class WhatsAppContactLinkingTests
     [InlineData("OAKWOOD  repairs Limited", "oakwoodrepairs")]
     [InlineData("Smith & Jones LLP", "smithjones")]
     [InlineData("Smith and Jones", "smithjones")]
-    [InlineData("Paul Mandy (Oakwood Repairs)", "oakwoodrepairs")]
+    [InlineData("Oakwood Repairs (UK) Ltd", "oakwoodrepairsuk")]
     [InlineData("Collision Engineers - Oakwood", "oakwood")]
     [InlineData("Smith Engineers", "smithengineers")]
     [InlineData("  ", "")]
     public void ANameIsComparedByItsLettersWithoutBusinessSuffixes(string name, string key)
     {
         Assert.Equal(key, WhatsAppContactMatcher.NameKey(name));
+    }
+
+    [Fact]
+    public void AChatSavedAsAPersonAtAFirmIsKeyedByTheFirmThenByTheWholeName()
+    {
+        var person = WhatsAppContactMatcher.ChatNameKeys("Paul Mandy (Oakwood Repairs)");
+        Assert.Equal(2, person.Count);
+        Assert.Equal("oakwoodrepairs", person[0]);
+        Assert.Equal("paulmandyoakwoodrepairs", person[1]);
+        Assert.Equal("oakwoodrepairsuk", Assert.Single(WhatsAppContactMatcher.ChatNameKeys("Oakwood Repairs (UK) Ltd")));
+        Assert.Empty(WhatsAppContactMatcher.ChatNameKeys("  "));
+    }
+
+    [Fact]
+    public void AContactWithBracketsInItsNameIsStillFoundByItsWholeName()
+    {
+        var oakwood = Contact(OakwoodId, "Oakwood Repairs (UK) Ltd", null, ContactRole.Repairer);
+
+        var found = WhatsAppContactMatcher.Suggest(
+            Input(chats: [Chat(ChatId, "Oakwood Repairs UK", true, null, NoMembers)], contacts: [oakwood]), Own);
+
+        Assert.Equal(OakwoodId, Assert.Single(found).OrganizationId);
     }
 
     [Fact]
@@ -110,6 +134,22 @@ public sealed class WhatsAppContactLinkingTests
         var only = Assert.Single(suggestions);
         Assert.Equal(ChatId, only.ChatId);
         Assert.Equal(WhatsAppLinkEvidence.SharedMembers, only.EvidenceKind);
+        Assert.Equal("shared_members=2", only.EvidenceSummary);
+    }
+
+    [Fact]
+    public void SharedMembersAreCountedWhateverFormatTheStoredNumbersAreIn()
+    {
+        var oakwood = Contact(OakwoodId, "Oakwood Repairs", null, ContactRole.Repairer);
+        var confirmedMembers = new Dictionary<Guid, IReadOnlySet<string>>
+        {
+            [OakwoodId] = new HashSet<string>(StoredFormats, StringComparer.Ordinal)
+        };
+        var chat = Chat(ChatId, "New group", true, null, NormalizedMembers);
+
+        var only = Assert.Single(WhatsAppContactMatcher.Suggest(
+            Input(chats: [chat], contacts: [oakwood], confirmedMembers: confirmedMembers), Own));
+
         Assert.Equal("shared_members=2", only.EvidenceSummary);
     }
 
