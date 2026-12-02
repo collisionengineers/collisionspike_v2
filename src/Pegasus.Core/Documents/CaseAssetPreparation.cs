@@ -145,7 +145,7 @@ public sealed record CaseAssetPreparation(
     /// <summary>
     /// The image's place in the story of the photo link that sent it; null
     /// for an image from any other channel. It orders the image only while
-    /// nobody has ordered it (R854), so it is read only for an image
+    /// nobody has ordered it, so it is read only for an image
     /// <see cref="CaseAssetPreparationPolicy.TakesStoryPlace"/> names.
     /// </summary>
     public CaseAssetStoryPlace? Story { get; init; }
@@ -154,7 +154,7 @@ public sealed record CaseAssetPreparation(
 /// <summary>
 /// Where a photo link's photograph stands in its capture's story: the
 /// capture, then its batch, story group, story sequence and ordinal, the
-/// order the link's own story is told in (FRD-28).
+/// order the link's own story is told in.
 /// </summary>
 public sealed record CaseAssetStoryPlace(Guid CaptureId, int Batch, int Group, int Sequence, int Ordinal);
 
@@ -386,8 +386,7 @@ public static class CaseAssetPreparationPolicy
     /// the order they arrived, then by file name; except that a photo link's
     /// photos nobody has ordered yet follow the link's story, as one block
     /// standing where its first photo arrived. An order an engineer set is
-    /// never changed, and other channels keep arrival order (operator, 10
-    /// November 2026; R854).
+    /// never changed, and other channels keep arrival order.
     /// </summary>
     private static List<CaseAssetPreparation> InReportOrder(IEnumerable<CaseAssetPreparation> inReport)
     {
@@ -437,8 +436,7 @@ public static class CaseAssetPreparationPolicy
     /// <summary>
     /// Whether a photo link's story can place the image: only an image in the
     /// report that nobody has ordered (<see cref="InReportOrder"/>). An image
-    /// an engineer ordered, or one out of the report, never reads it
-    /// (operator, 10 November 2026; R854).
+    /// an engineer ordered, or one out of the report, never reads it.
     /// </summary>
     public static bool TakesStoryPlace(bool inReport, int? order) => inReport && order is null;
 

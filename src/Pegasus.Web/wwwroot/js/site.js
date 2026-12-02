@@ -64,7 +64,7 @@
         return type === 'video/mp4' || type === 'video/quicktime' ? 'video' : '';
     }
 
-    // A click on a backdrop counts only when the press began on it too (R716):
+    // A click on a backdrop counts only when the press began on it too:
     // a text selection dragged out of the dialog and released on the
     // backdrop fires its click there, and must not close the dialog.
     function onBackdropClick(backdrop, handler) {
@@ -851,7 +851,7 @@
                 if (option.value === 'ManualEntry') {
                     // Manual entry is no address of its own: the box keeps
                     // what it holds, selected to type over, and nothing is
-                    // saved until an address is typed (R1020). Emptying the
+                    // saved until an address is typed. Emptying the
                     // box here would save the Case with no address.
                     input.focus();
                     input.select();
@@ -925,7 +925,7 @@
     // The Case viewer's host is spared too: a document opened from inside a
     // dialog (the Send report composer's Files rows, v48) shows over it and
     // must stay reachable. So is the evidence viewer, which an e-mail's files
-    // open over its dialog on the Inbox and a Triage Case (R1275).
+    // open over its dialog on the Inbox and a Triage Case.
     function inertOutside(dialog) {
         return window.pegasusUi.inertOutside(dialog, '[data-dialog], [data-case-viewer-host], [data-evidence-viewer]');
     }
@@ -989,8 +989,8 @@
                             }));
                             dialog.removeAttribute('data-dialog-fragment');
                             // A backdrop given data-dialog-fragment again (the
-                            // photo-link composer, one backdrop for many
-                            // links; v51 M, R948) fetches that one next.
+                            // photo-link composer, one backdrop for many links)
+                            // fetches that one next.
                             loading = null;
                             bindCloseControls();
                             (window.pegasusMountBinders || []).forEach(function (bind) { bind(dialog); });
@@ -1555,7 +1555,7 @@
             viewer.hidden = false;
             release = inertOutside(viewer);
             // Marks the page as the Case viewer does, so a dialog beneath
-            // (an e-mail's, R1275) leaves Escape and Tab to the viewer.
+            // (an e-mail's) leaves Escape and Tab to the viewer.
             document.body.classList.add('has-viewer');
             document.addEventListener('keydown', onKeydown, true);
             show(start < 0 ? 0 : start);
@@ -1782,8 +1782,8 @@
     // Create case: a Triage Case asks only for the Principal and the
     // registration, so choosing it hides every other field and stops it being
     // required; a one-off for a private customer names no Principal, needs no
-    // claim number, asks for the claimant's address and is never a Triage
-    // (R577, R579). Each field says which of these hides it or makes it
+    // claim number, asks for the claimant's address and is never a Triage.
+    // Each field says which of these hides it or makes it
     // optional; what the markup required is remembered once, so the two
     // controls never fight over a field. Without script every field shows and
     // the server takes only what the chosen kind of Case needs.
@@ -1818,7 +1818,7 @@
                     || (isPrivate && field.hasAttribute('data-private-hidden'))
                     || (!isPrivate && field.hasAttribute('data-private-only'));
                 // A one-off's customer name is asked of a private customer only
-                // (R577); a Case for a Principal is created without it (R1331).
+                // a Case for a Principal is created without it.
                 var privateRequired = field.hasAttribute('data-private-required');
                 field.hidden = hidden;
                 field.querySelectorAll('input, select, textarea').forEach(function (control) {
@@ -1842,7 +1842,7 @@
     // Create case: the Claim Source list follows the typed Principal. The
     // Claim Sources linked to it come first under its code and the others
     // under their own heading, each in name order, as the Case record draws
-    // them (R1013, R1016); a Principal with none linked, and a one-off for a
+    // them; a Principal with none linked, and a one-off for a
     // private customer, keep the one plain list. Each option carries the codes
     // it is linked to and its place in name order. Without script the list
     // stays as the server drew it for the code the form opened with.
@@ -1942,7 +1942,7 @@
 })();
 
 // --- The e-mail dialog: one message over its list, and the Inbox's ticks -----
-// (v41 I2, I6, I10, I17, I18; R1278). Every control is a real link or form:
+// (v41 I2, I6, I10, I17, I18). Every control is a real link or form:
 // without script a subject opens the /Inbox/{id} page and the bulk form posts
 // as it is. Wherever a page holds the mount (the Inbox, a Case and a Triage
 // Case), a list's subject or Reply opens the message in the dialog the
@@ -2131,7 +2131,7 @@
             openLink(link);
             return;
         }
-        // Send chaser opens its composer in this same dialogue (R1330); the
+        // Send chaser opens its composer in this same dialogue; the
         // link stays the composer's page for a new tab and without script.
         var composer = target.closest('a[data-mail-compose-open]');
         if (composer && !isModified(event)) {
@@ -2215,10 +2215,10 @@
     // landing's own parameters ride to the record once and leave the address.
     var address = new URL(window.location.href);
     var opening = address.searchParams.get('open');
-    // A composer that answers no message reopens the same way (R1323,
-    // R1330): the landing names it in `compose` and no message, and the
-    // mount names the address that draws it for its Case: the rejection's
-    // new message (`compose=new`) or Send chaser (`compose=chaser`).
+    // A composer that answers no message reopens the same way: the landing
+    // names it in `compose` and no message, and the mount names the address
+    // that draws it for its Case: the rejection's new message (`compose=new`)
+    // or Send chaser (`compose=chaser`).
     var COMPOSERS = { 'new': 'data-mail-new-message', 'chaser': 'data-mail-chaser' };
     var composing = address.searchParams.get('compose');
     var fresh = !opening && Object.prototype.hasOwnProperty.call(COMPOSERS, composing)
@@ -2261,7 +2261,7 @@
     }
 })();
 
-// --- An e-mail as sent (v54 D5 to D8; R1277, R1280) ---------------------------
+// --- An e-mail as sent (v54 D5 to D8) ---------------------------
 // A message whose original has formatting opens as it was sent: the record
 // draws its plain text and an empty holder naming the view's address, and
 // this frames the view there once the message is unfolded, in the dialog and
@@ -2467,7 +2467,7 @@
 
 // --- Delete case correspondence ----------------------------------------------
 // The tick is unticked each time its form opens, a refused send's redisplay
-// included (FRD-21, R902, R916, R960). A dialog closed without sending keeps
+// included. A dialog closed without sending keeps
 // its fields while the page lives, and the Send report dialog is carried
 // across the Case page's in-place updates, so a tick left on one would ride a
 // later send. The server never draws it ticked, and each open clears it.
@@ -2483,13 +2483,12 @@
 })();
 
 // --- The send-e-mail dialogue's To and Cc boxes -------------------------------
-// Every staff send's composer (R1329, R1330; the Send report composer's, v48
-// item O): Add To recipient and Add Cc recipient add a box with its ×, every
-// box can be removed, and the one remaining To box keeps none, since a send
-// needs a To. The boxes arrive from the server with their × already drawn;
-// the stack decides which × show. Bound per root, so a composer fetched into
-// a dialogue (the e-mail dialogue, a photo link's) works as one drawn with
-// its page.
+// Every staff send's composer (the Send report composer's, v48 item O): Add To
+// recipient and Add Cc recipient add a box with its ×, every box can be removed,
+// and the one remaining To box keeps none, since a send needs a To. The boxes
+// arrive from the server with their × already drawn; the stack decides which ×
+// show. Bound per root, so a composer fetched into a dialogue (the e-mail
+// dialogue, a photo link's) works as one drawn with its page.
 (function () {
     'use strict';
     function refreshRemovals(stack) {
@@ -2550,13 +2549,12 @@
 })();
 
 // --- Close case: the rejection's e-mail tick ----------------------------------
-// E-mail the Principal is offered only while the outcome it names is chosen
-// (FRD-13 Close case; R1322, R1325): each open of the dialog and each change
-// of Outcome shows or hides it, and hiding unticks it. Without script it
-// stays in view, and the handler ignores it for any other outcome. Ticked,
-// the close is a plain post and not one the Case page answers in place
-// (case-workspace.js): the page it lands on opens the e-mail dialogue as it
-// loads (R1321), which a page updated in place never does.
+// E-mail the Principal is offered only while the outcome it names is chosen:
+// each open of the dialog and each change of Outcome shows or hides it, and
+// hiding unticks it. Without script it stays in view, and the handler ignores it
+// for any other outcome. Ticked, the close is a plain post and not one the Case
+// page answers in place (case-workspace.js): the page it lands on opens the
+// e-mail dialogue as it loads, which a page updated in place never does.
 (function () {
     'use strict';
     function syncWithin(root) {

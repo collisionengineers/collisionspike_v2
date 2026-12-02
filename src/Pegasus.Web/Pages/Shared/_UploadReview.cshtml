@@ -79,7 +79,7 @@
                     </a>
                 }
             </div>
-            @* The photographs Pegasus pulled out of a document (FRD-18): what
+            @* The photographs Pegasus pulled out of a document: what
                would become the Case's images, shown before the decision. *@
             <div class="up-inspect-photos" data-inspect-photos hidden="@(inspected is not { Photographs.Count: > 0 })">
                 <p class="up-inspect-photos-count" data-inspect-photos-count>@(inspected is { Photographs.Count: > 0 } ? Labels.PhotographsFound(inspected.Photographs.Count) : null)</p>
@@ -305,7 +305,7 @@
                             </div>
                         }
                         @* Images left Unidentified can be registered here, as on
-                           their Unidentified record (R463). *@
+                           their Unidentified record. *@
                         @if (Model.Registration is not null)
                         {
                             <div class="up-proposal">
@@ -363,7 +363,7 @@
 
 @if (Model.Phase == UploadReviewPhase.Decision)
 {
-    @* Review the exact destination before anything is written (FRD-18). With
+    @* Review the exact destination before anything is written. With
        script the dialog is filled from the chosen card; without it the server's
        confirmation step renders it open with the re-read target. *@
     <div id="upload-confirm" class="dialog-backdrop" data-dialog="upload-confirm" @(Model.Confirmation is null ? Html.Raw("hidden") : Html.Raw("data-dialog-open-on-load=\"true\""))>
@@ -451,7 +451,7 @@
 @if (Model.Registration is { } registration)
 {
     @* Register images, the same act and fields as on the Unidentified record
-       (R463). Without script, ?register=true opens it on load. *@
+. Without script, ?register=true opens it on load. *@
     <div id="upload-register" class="dialog-backdrop" data-dialog="upload-register" @(Model.OpenRegister ? Html.Raw("data-dialog-open-on-load=\"true\"") : Html.Raw("hidden"))>
         <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="upload-register-title">
             <div class="dialog-head">

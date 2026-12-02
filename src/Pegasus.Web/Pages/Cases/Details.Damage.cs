@@ -35,7 +35,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// <summary>
 /// The Damage section's members: the incident narrative. Moved out of
 /// Details.cshtml.cs unchanged so the section has its own file
-/// (#1730, R1112).
+/// (#1730).
 /// </summary>
 public sealed partial class DetailsModel
 {

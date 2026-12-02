@@ -281,7 +281,7 @@ internal sealed class LocalCaseCustody(
         {
             throw new InvalidDataException("The case custody root metadata is incomplete.");
         }
-        // A root recorded before its Case took the temporary -p suffix (R656)
+        // A root recorded before its Case took the temporary -p suffix
         // still belongs to it; local custody keys the folder by Case id.
         if (metadata.CaseId != root.CaseId
             || !(string.Equals(metadata.Reference, root.Reference, StringComparison.Ordinal)

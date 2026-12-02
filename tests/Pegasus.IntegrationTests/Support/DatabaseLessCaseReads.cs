@@ -64,7 +64,7 @@ internal sealed class DatabaseLessCaseReads :
         new(new Guid("5b0f3c1e-8f4a-4d2b-9a57-1c3e2f6a7b02"), LabourRateCardAdministration.PrestigeAluminium, 103.06m, 1),
     ];
 
-    /// <summary>The standard wordings the schema seeds, as the bank lists them (R953).</summary>
+    /// <summary>The standard wordings the schema seeds, as the bank lists them.</summary>
     private static readonly IReadOnlyList<UnroadworthyReason> UnroadworthyReasons =
     [
         .. new[]
@@ -109,8 +109,8 @@ internal sealed class DatabaseLessCaseReads :
     /// The claim sources the schema seeds, in the store's name order: slots
     /// 01 to 0b from the SOP seeds of 12, 13 and 17 October 2026, and slots
     /// 0e to 19, the introducers Oakwood's instructions name, each linked to
-    /// OAK (migration ContactsFollowQuickReference, R1030), and slot 1b, Easy
-    /// Claim, linked to RJS (migration EasyClaimIsAnRjsClaimSource, R1302).
+    /// OAK (migration ContactsFollowQuickReference), and slot 1b, Easy
+    /// Claim, linked to RJS (migration EasyClaimIsAnRjsClaimSource).
     /// </summary>
     private static readonly IReadOnlyList<ContactChoice> ClaimSources =
     [
@@ -143,11 +143,10 @@ internal sealed class DatabaseLessCaseReads :
     /// <summary>
     /// The repairers the schema seeds, in the store's name order: the Easdons
     /// Bodyshop AX's report sending rule names (migration
-    /// SendingRulesReadCaseFacts, R1025) and the iRevolution Repair Network
-    /// PCH's names, linked to PCH (migration ContactsFollowQuickReference,
-    /// R1033), and the Parkhouse Bodyshop Parkhouse Assist's letter names,
+    /// SendingRulesReadCaseFacts) and the iRevolution Repair Network
+    /// PCH's names, linked to PCH (migration ContactsFollowQuickReference), and the Parkhouse Bodyshop Parkhouse Assist's letter names,
     /// linked to PHOUSE with the address the letter prints (migration
-    /// ParkhousePrincipalAndRepairer, R1195). A seeded contact has the same
+    /// ParkhousePrincipalAndRepairer). A seeded contact has the same
     /// shape whatever its type.
     /// </summary>
     private static readonly IReadOnlyList<ContactChoice> Repairers =

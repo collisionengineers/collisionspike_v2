@@ -9,16 +9,16 @@ using Pegasus.Infrastructure.Brego;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The integrations' logins (R1288, ADR-0091): one row each, its values
+/// The integrations' logins: one row each, its values
 /// protected with the Web host's key ring as a member of staff's Glass's login
-/// is (ADR-0043), never in plain text and never shown back. Providers read a
+/// is, never in plain text and never shown back. Providers read a
 /// login on each call; nothing is cached (a read is about 2 ms against a press
 /// of a second or more). An Administrator replaces a login, and each
 /// replacement is one history row naming the login, its generation and
 /// version, never a value. Brego's stored sign-in lives in its row and is
 /// renewed in place (<see cref="IBregoSessionStore"/>); an Administrator
-/// signs the account in on the Integrations page (<see cref="BregoAccountLink"/>,
-/// R1290), and a sign-in that waits for Brego's e-mailed code is kept in the
+/// signs the account in on the Integrations page (<see cref="BregoAccountLink"/>),
+/// and a sign-in that waits for Brego's e-mailed code is kept in the
 /// row's pending columns until it is finished or expires. Every call takes
 /// its own context from the factory, so the singleton providers may hold it.
 /// </summary>
@@ -29,7 +29,7 @@ public sealed class EfIntegrationLoginStore(
 {
     /// <summary>
     /// The system recorder a sign-in Pegasus restored by itself from Brego's
-    /// e-mail is attributed to (R1295).
+    /// e-mail is attributed to.
     /// </summary>
     public const string BregoSignInRecorder = "brego-sign-in";
 
@@ -123,7 +123,7 @@ public sealed class EfIntegrationLoginStore(
     }
 
     /// <summary>
-    /// A renewal of Brego's stored sign-in (ADR-0084): it rewrites the row's
+    /// A renewal of Brego's stored sign-in: it rewrites the row's
     /// protected payload in place while the account is still at
     /// <paramref name="generation"/>, and is not a change to the login, so
     /// neither the version nor the generation moves and no history is written.
@@ -187,7 +187,7 @@ public sealed class EfIntegrationLoginStore(
     }
 
     /// <summary>
-    /// Brego's account as the Integrations page signs it in (R1290): its
+    /// Brego's account as the Integrations page signs it in: its
     /// version and generation, e-mail address and saved password, and the
     /// sign-in that waits for a code while it has not expired. None when the
     /// login is not set or the key ring can no longer read it.
@@ -259,7 +259,7 @@ public sealed class EfIntegrationLoginStore(
 
     /// <summary>
     /// Stores a Brego sign-in an Administrator finished on the Integrations
-    /// page (R1290): the refresh token and the new <c>brego-session</c>
+    /// page: the refresh token and the new <c>brego-session</c>
     /// beside the account's e-mail address and password, under the login's
     /// next generation, so no host reuses a session of the one before. Any
     /// sign-in that waited for a code is dropped, and one history row names
@@ -285,7 +285,7 @@ public sealed class EfIntegrationLoginStore(
     }
 
     /// <summary>
-    /// A sign-in Pegasus restored by itself from Brego's e-mail (R1295), stored
+    /// A sign-in Pegasus restored by itself from Brego's e-mail, stored
     /// by the same path as an Administrator's, by the system recorder
     /// <see cref="BregoSignInRecorder"/>. Best effort, as a renewal is.
     /// </summary>
@@ -382,7 +382,7 @@ public sealed class EfIntegrationLoginStore(
 
     /// <summary>
     /// The one-time import of a login from the settings that held it before
-    /// R1288; it goes, with those settings, in the next release. A login that
+    /// the logins moved to the database; it goes, with those settings, in the next release. A login that
     /// is already set is never overwritten, and a concurrent import that set
     /// it first is not an error: both answer <see langword="false"/>. Brego's
     /// stored sign-in is read only when its row is to be written.
@@ -597,7 +597,7 @@ public sealed class EfIntegrationLoginStore(
     /// <summary>
     /// The JSON payload of <paramref name="values"/>: the login's fields and
     /// no other, every required one not blank, and an optional one left out
-    /// or blank not stored (Brego's password, R1290). A name is trimmed; a
+    /// or blank not stored (Brego's password). A name is trimmed; a
     /// password or secret is kept exactly as entered.
     /// </summary>
     private static Dictionary<string, string> Payload(

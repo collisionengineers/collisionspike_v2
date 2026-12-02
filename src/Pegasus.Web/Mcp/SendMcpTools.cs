@@ -39,8 +39,7 @@ internal sealed record MailSendToolResult(
     string? AiJobNotCompleted = null);
 
 /// <summary>
-/// Outward sending for the Automation Actor (ADR-0064 phase 4, operator
-/// 7 October 2026), behind its own <c>automation.send</c> scope so a grant can
+/// Outward sending for the Automation Actor behind its own <c>automation.send</c> scope so a grant can
 /// hold casework without sending. Each tool calls the command the staff page
 /// calls: the report send of the Case page's Send report
 /// (<see cref="ISendCaseReport"/>), and the staff mail send of Send chaser,
@@ -175,8 +174,8 @@ internal sealed class SendMcpTools(
                                 Subject: subject,
                                 AttachmentNames: names,
                                 TidiesCaseCorrespondence: deleteCaseCorrespondence,
-                                // Offered Case files, refused unless offered (R1151),
-                                // and the names given the Case's files (R1175, R1176).
+                                // Offered Case files, refused unless offered,
+                                // and the names given the Case's files.
                                 OfferedFileIds: caseDocumentIds,
                                 CaseFileNames: fileNames),
                             cancellationToken),
@@ -184,7 +183,7 @@ internal sealed class SendMcpTools(
                 }
                 catch (StaffMailOutcomeUnknownException unknown)
                 {
-                    // Recorded Unknown: answered as a returned Unknown is (R1123).
+                    // Recorded Unknown: answered as a returned Unknown is.
                     operation = OutcomeUnknown(unknown);
                 }
                 catch (KeyNotFoundException)
@@ -287,7 +286,7 @@ internal sealed class SendMcpTools(
                         context.Actor, verb, caseId, expectedVersion, messageId, to, cc, fromMailbox, attachments, cancellationToken),
                 };
 
-                // The tick is taken where the composers offer it (R904): a reply to a
+                // The tick is taken where the composers offer it: a reply to a
                 // message that holds an open query on the Case, and the outcome reply.
                 if (deleteCaseCorrespondence && command is not null)
                 {
@@ -333,7 +332,7 @@ internal sealed class SendMcpTools(
                     }
                     catch (StaffMailOutcomeUnknownException unknown)
                     {
-                        // Recorded Unknown: answered as a returned Unknown is (R1123).
+                        // Recorded Unknown: answered as a returned Unknown is.
                         operation = OutcomeUnknown(unknown);
                     }
                 }
@@ -354,9 +353,9 @@ internal sealed class SendMcpTools(
     }
 
     /// <summary>
-    /// A send the engine recorded Unknown and threw (R1069): its fault is
+    /// A send the engine recorded Unknown and threw: its fault is
     /// logged, and the tool answers the Unknown operation as it answers a
-    /// returned one, never as a failed call (R1123).
+    /// returned one, never as a failed call.
     /// </summary>
     private StaffMailOperation OutcomeUnknown(StaffMailOutcomeUnknownException unknown)
     {
@@ -418,7 +417,7 @@ internal sealed class SendMcpTools(
     /// The mailbox a reply leaves from: the Outgoing mailbox
     /// <paramref name="address"/> names, else the default, which is the
     /// Principal's Send from of <paramref name="caseId"/>'s Case when no other
-    /// mailbox is (R655); null when no mailbox can answer.
+    /// mailbox is; null when no mailbox can answer.
     /// </summary>
     private async Task<ApprovedMailbox?> AnswerFromAsync(
         StaffMailAnswer answer, string? address, Guid? caseId, CancellationToken cancellationToken)
@@ -648,7 +647,7 @@ internal sealed class SendMcpTools(
                 ?? throw new McpException($"Attachment {id:D} is not a sendable file of this {source}."))
             .ToArray();
 
-    /// <summary>The Case page's Send report gate: an open assessment (R1095).</summary>
+    /// <summary>The Case page's Send report gate: an open assessment.</summary>
     private async Task RequireReportSendableAsync(
         ActionActor actor,
         Guid caseId,

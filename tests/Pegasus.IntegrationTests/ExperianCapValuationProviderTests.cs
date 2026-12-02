@@ -14,15 +14,15 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// CAP as a guide valuation source through Experian (ADR-0089, R1201): the
+/// CAP as a guide valuation source through Experian: the
 /// CAP-valuation Custom Search at the Case's mileage in whole miles, CAP's
-/// retail and clean as the card's retail and trade (R1202), the current month
-/// whatever month was asked (R1203), Experian's own "not found" as no data
-/// (R1204), an answer without CAP's figures as CAP not valuing the vehicle
-/// for Experian's reason and every other failure as unavailable (R1236),
+/// retail and clean as the card's retail and trade, the current month
+/// whatever month was asked, Experian's own "not found" as no data
+/// an answer without CAP's figures as CAP not valuing the vehicle
+/// for Experian's reason and every other failure as unavailable,
 /// nothing but figures on the
-/// quote (R1205), and the account of its own it signs in with, apart from
-/// the vehicle history check's (R1207).
+/// quote, and the account of its own it signs in with, apart from
+/// the vehicle history check's.
 /// </summary>
 public sealed class ExperianCapValuationProviderTests
 {
@@ -117,7 +117,7 @@ public sealed class ExperianCapValuationProviderTests
     /// <summary>
     /// An answer that names the vehicle but not CAP's two figures has not
     /// valued it, and is never a card of blanks or zeroes: CAP cannot value
-    /// it, for the reason Experian's messages give (R1236). 108 is a mileage
+    /// it, for the reason Experian's messages give. 108 is a mileage
     /// too high, 109 one too low, and 107 or anything else, a permission
     /// refusal aside, is CAP declining it. The log names Experian's message ids.
     /// </summary>
@@ -165,7 +165,7 @@ public sealed class ExperianCapValuationProviderTests
     /// <summary>
     /// A permission refusal without 107, or an answer naming no vehicle, is
     /// not CAP declining the vehicle: it is unavailable, logged with
-    /// Experian's message ids (R1236).
+    /// Experian's message ids.
     /// </summary>
     [Theory]
     [InlineData("permission-message", "valuation=absent messages=100")]
@@ -237,10 +237,10 @@ public sealed class ExperianCapValuationProviderTests
     }
 
     /// <summary>
-    /// Experian issues its permissions per account (R1207, R1215), so each act
+    /// Experian issues its permissions per account, so each act
     /// has a client of its own: the valuation signs in with the CAP login and
     /// the vehicle history check with the history login, both read from the
-    /// database (R1288), each keeps its token, and neither act reads the
+    /// database, each keeps its token, and neither act reads the
     /// other's login.
     /// </summary>
     [Fact]
@@ -303,7 +303,7 @@ public sealed class ExperianCapValuationProviderTests
     /// <summary>
     /// A host that composes both acts has one CAP provider and one history
     /// check, each over its own client, and building them reads no login: the
-    /// login is read from the database on each call (R1288), so a login not
+    /// login is read from the database on each call, so a login not
     /// set never stops a Case page. The composition-only database does not
     /// exist, so a read at resolution would fail this test.
     /// </summary>

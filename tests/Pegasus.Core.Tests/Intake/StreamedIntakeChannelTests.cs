@@ -4,7 +4,7 @@ namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
 /// The streamed receive path hands over one file whose bytes stay out of Web
-/// memory: the staff upload's and, since FRD-28, the photo link's. Every other
+/// memory: the staff upload's and, since docs/product/photo-capture.md, the photo link's. Every other
 /// channel arrives whole and is refused here, as before.
 /// </summary>
 public sealed class StreamedIntakeChannelTests

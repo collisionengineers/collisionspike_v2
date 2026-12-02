@@ -25,7 +25,7 @@ internal static class GlassVinFillWriter
     /// <summary>The line a VIN Glass's named records.</summary>
     public const string GlassReason = "Glass's VIN filled the Case's empty VIN.";
 
-    /// <summary>The line a VIN any other estimate states records (operator, 26 November 2026; R1283).</summary>
+    /// <summary>The line a VIN any other estimate states records.</summary>
     public const string EstimateReason = "The estimate's VIN filled the Case's empty VIN.";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

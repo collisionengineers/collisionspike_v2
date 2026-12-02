@@ -10,8 +10,8 @@ internal sealed class EfStaffNotificationStore(
     IMemoryCache cache) : IStaffNotificationStore
 {
     // Every full page asks the bell's unread count, so each person's count is
-    // kept for 30 seconds (R409, A1-03). Web is the only writer that marks a
-    // row read and runs as one instance (ADR-0058), so its writes evict the
+    // kept for 30 seconds (A1-03). Web is the only writer that marks a
+    // row read and runs as one instance, so its writes evict the
     // person's entry; a row the Worker raises shows once the entry expires,
     // which is the ruled lag. The count is kept for the window the first
     // reader asked, which differs from a later reader's by seconds.

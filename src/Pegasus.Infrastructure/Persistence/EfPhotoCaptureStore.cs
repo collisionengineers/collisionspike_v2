@@ -6,7 +6,7 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The capture store (FRD-28). An item is added under the capture row's
+/// The capture store. An item is added under the capture row's
 /// update lock, so the caps, the per-batch ordinal and the counters are
 /// decided by one writer at a time; every other write is an optimistic save
 /// on the row's version, retried on a lost race unless the caller named the
@@ -122,7 +122,7 @@ public sealed class EfPhotoCaptureStore(
         ArgumentException.ThrowIfNullOrWhiteSpace(tokenDigest);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         // The Case's archive is read in the same statement: a capture whose
-        // Case is archived answers like an unknown token (R793).
+        // Case is archived answers like an unknown token.
         var row = await (
             from token in context.PhotoCaptureTokens.AsNoTracking()
             join capture in context.PhotoCaptures.AsNoTracking() on token.CaptureId equals capture.Id
@@ -256,7 +256,7 @@ public sealed class EfPhotoCaptureStore(
     /// <summary>
     /// The capture an issue under <paramref name="key"/> made, null when none
     /// did. The key's range is held <c>UPDLOCK, HOLDLOCK</c> as the
-    /// transaction's first statement (ADR-0074), so a second post with the
+    /// transaction's first statement, so a second post with the
     /// key waits for the first to commit and then finds its act. One recorded
     /// for anything but an issue is refused.
     /// </summary>
@@ -358,9 +358,9 @@ public sealed class EfPhotoCaptureStore(
     }
 
     /// <summary>
-    /// Under the capture row's lock, the one an item add takes, so no item
-    /// row arrives between the check and the write: once the capture holds
-    /// an item row its routing stands (FRD-28 "Registration").
+    /// Under the capture row's lock, the one an item add takes, so no item row
+    /// arrives between the check and the write: once the capture holds an item
+    /// row its routing stands.
     /// </summary>
     private async Task<PhotoCapture> RecordRoutingOnceAsync(
         Guid captureId,
@@ -440,8 +440,8 @@ public sealed class EfPhotoCaptureStore(
             .SingleOrDefaultAsync(value => value.Id == item.CaptureId, cancellationToken)
             ?? throw new KeyNotFoundException("The photo link was not found.");
         // The batch an item joins, and the Case it declares, are the capture's
-        // as it is under this lock, never as the request read it (F-R6a,
-        // F-R10): an item cannot land in a batch already settled.
+        // as it is under this lock, never as the request read it: an item
+        // cannot land in a batch already settled.
         var current = Map(capture);
         var openBatch = current.CurrentBatch;
 
@@ -786,7 +786,7 @@ public sealed class EfPhotoCaptureStore(
         // The photographs that have a receipt become members, whatever their
         // work did after its evaluation; one with none could never complete
         // the group, which would never register. Paperwork and video wait
-        // outside it for the Case (R803).
+        // outside it for the Case.
         PhotoCaptureItem[] members = request.Group is null
             ? []
             : filings
@@ -847,7 +847,7 @@ public sealed class EfPhotoCaptureStore(
     /// batch whose upload intake staged but whose item never recorded it: its
     /// request failed after the staging, and its phone has not retried or
     /// will retry only after the close. Adopted, it holds the batch as any
-    /// received item does, so the batch never closes without it (FRD-28). No
+    /// received item does, so the batch never closes without it. No
     /// work item's lock is taken here, so the lock order stays the work
     /// item's, then the capture's. Most batches have no such item, and this
     /// is one read of the batch's unrecorded rows.
@@ -954,7 +954,7 @@ public sealed class EfPhotoCaptureStore(
                         row.Link.CaseId,
                         row.Link.IsActive,
                         // A link that follows a record's merge files as a
-                        // member of staff's does, with no window (R844).
+                        // member of staff's does, with no window.
                         string.Equals(row.Link.ActorKind, systemWorker, StringComparison.Ordinal)
                             && !PhotoCaptureIntakeRules.FollowsRecordMerge(row.Link.ActorKind, row.Link.ActorSubjectId),
                         row.Link.LinkedAtUtc),
@@ -1050,7 +1050,7 @@ public sealed class EfPhotoCaptureStore(
 
     /// <summary>
     /// One staff act on the capture row and its <c>ActionHistory</c> event,
-    /// saved together, so the link's history names who acted (R805). The
+    /// saved together, so the link's history names who acted. The
     /// operation key is the event's correlation: a key already recorded for
     /// this act on this capture changes nothing and answers the capture as it
     /// is; one recorded for anything else is refused. A lost race re-reads and
@@ -1067,7 +1067,7 @@ public sealed class EfPhotoCaptureStore(
         CancellationToken cancellationToken) =>
         (await RecordActAsync(captureId, actor, operationKey, act, occurredAtUtc, afterJson, change, cancellationToken)).Capture;
 
-    /// <summary>A text act on the link's history (R921): the row changes only by its version.</summary>
+    /// <summary>A text act on the link's history: the row changes only by its version.</summary>
     public async Task<bool> RecordTextAsync(
         Guid captureId,
         Pegasus.Core.Identity.ActionActor actor,
@@ -1155,7 +1155,7 @@ public sealed class EfPhotoCaptureStore(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         // A received photograph in the open batch, and PhotoCapture.IsDueToSettle
         // as SQL: a Send since the last settle, an expiry or a cancellation
-        // (R792, R794), as a cancelled link's photos still settle. The OR
+        // as a cancelled link's photos still settle. The OR
         // cannot seek, so the page is read in (created, id) order from the
         // cursor on IX_PhotoCaptures_CreatedAtUtc_Id, which includes the
         // columns it tests, and stops once the page is full; the open batch
@@ -1294,7 +1294,7 @@ public sealed class EfPhotoCaptureStore(
                 // batch's reach and owed bell, and the capture's Case when it
                 // has no Case yet, are written together. The images marker is
                 // the merge's: the fold that merged the record wrote it with
-                // the images it completed, or found spent (R841).
+                // the images it completed, or found spent.
                 await using var context = await contextFactory.CreateDbContextAsync(token);
                 await using var transaction = await context.Database.BeginReadCommittedAsync(token);
                 await context.Database.ExecuteSqlAsync(
@@ -1648,7 +1648,7 @@ internal static class EfPhotoCaptureItemProcessing
             // found by the member token its receipt carries and records the
             // receipt here, counted once with RecordItemReceiptAsync, so it
             // knows its asset before its Case filing reads the basket it
-            // arrives in, and its capture settles with it (FRD-28). The work
+            // arrives in, and its capture settles with it. The work
             // item's lock is held, so the capture's is taken after it, in the
             // order RecordItemReceiptAsync takes them.
             item = await context.PhotoCaptureItems

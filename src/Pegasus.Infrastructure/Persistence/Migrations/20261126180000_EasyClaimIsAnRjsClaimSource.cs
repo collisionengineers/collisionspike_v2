@@ -7,11 +7,11 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// Easy Claim, a credit-hire firm that sends RJS motorcycle jobs, is a Claim
-/// Source linked to RJS, and RJS's reports do not copy it (operator, 26
-/// November 2026; R1302). The Claim Source "Easy Claim" is created, active,
-/// where a database holds no Claim Source of that name, and linked to RJS.
-/// Additive: seeded rows only. No row is changed, so an Easy Claim record a
-/// database already holds stays as it is, and is only linked to RJS.
+/// Source linked to RJS, and RJS's reports do not copy it. The Claim Source
+/// "Easy Claim" is created, active, where a database holds no Claim Source of
+/// that name, and linked to RJS. Additive: seeded rows only. No row is changed,
+/// so an Easy Claim record a database already holds stays as it is, and is only
+/// linked to RJS.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
 [Migration("20261126180000_EasyClaimIsAnRjsClaimSource")]

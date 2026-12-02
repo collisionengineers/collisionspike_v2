@@ -34,25 +34,24 @@ internal sealed record EditLeaseReleaseToolResult(
 /// <summary>
 /// The explicit edit lease for multi-step automation work on a Case, a Triage
 /// Case or an Image Intake record: the same server-owned lease staff editing
-/// claims, through the same Core ports and the same rules for every kind (R515
-/// to R519): a claim is
-/// made at the record's current version and refused only for a newer one, a
-/// replayed claim returns the same token, and a lapsed lease nobody claimed
-/// since carries on. With <c>takeOver</c> on a Case, <c>pegasus_edit_begin</c>
-/// asks the member of staff holding the lease to hand it over and waits inside
-/// the call for the answer (R554, 30 October 2026); the Automation Actor never
+/// claims, through the same Core ports and the same rules for every kind: a
+/// claim is made at the record's current version and refused only for a newer
+/// one, a replayed claim returns the same token, and a lapsed lease nobody
+/// claimed since carries on. With <c>takeOver</c> on a Case,
+/// <c>pegasus_edit_begin</c> asks the member of staff holding the lease to hand
+/// it over and waits inside the call for the answer; the Automation Actor never
 /// forces a hand-over. With <c>takeOver</c> on a Triage Case or an Image Intake
-/// record it takes over a staff scope at once (R556). Never over another
-/// Automation session's lease; nothing here merges another holder's edit. A
-/// Case lease needs <c>automation.cases</c>, a Triage or Image Intake lease
+/// record it takes over a staff scope at once. Never over another Automation
+/// session's lease; nothing here merges another holder's edit. A Case lease
+/// needs <c>automation.cases</c>, a Triage or Image Intake lease
 /// <c>automation.intake</c>, as the records' own tools do. The lease stands
 /// through every write made under it until <c>pegasus_edit_end</c> releases it
 /// (operator, 8 October 2026). A single write needs none of this: a write tool
-/// given no token holds the lease for that one command
-/// (<see cref="Pegasus.Web.Presentation.OneCommandEdit"/>).
+/// given no token holds the lease for that one command (<see
+/// cref="Pegasus.Web.Presentation.OneCommandEdit"/>).
 /// <para>
 /// For a member of staff signed in from Pegasus Desktop the staff rules of
-/// FRD-14 apply instead: the call resumes a lease that person already holds,
+/// docs/product/case-workspace.md apply instead: the call resumes a lease that person already holds,
 /// and a write made under a staff lease ends it, so a token carries one write.
 /// </para>
 /// </summary>
@@ -236,7 +235,7 @@ internal sealed class EditLeaseMcpTools(
 
     /// <summary>
     /// Asks the member of staff holding the Case lease to hand it over and waits for the answer
-    /// inside the call (R554, 30 October 2026). A free Case is claimed as usual, and so is a Case
+    /// inside the call. A free Case is claimed as usual, and so is a Case
     /// another Automation session holds, which refuses the claim as it always has. The Automation
     /// Actor never forces: a decline or silence is a refusal. A call sent again under the same key
     /// rejoins its request, since the store answers the request's state.
@@ -352,7 +351,7 @@ internal sealed class EditLeaseMcpTools(
     private static string Scope(EditLeaseRecordKind kind) =>
         kind == EditLeaseRecordKind.Case ? AutomationMcp.CasesScope : AutomationMcp.IntakeScope;
 
-    /// <summary>The record edit scope a Triage or Image Intake lease is (FRD-14 Record edit scopes).</summary>
+    /// <summary>The record edit scope a Triage or Image Intake lease is (docs/product/case-workspace.md, Record edit scopes).</summary>
     private static EditScopeKind ScopeKind(EditLeaseRecordKind kind) =>
         kind == EditLeaseRecordKind.ImageIntake ? EditScopeKind.ImageIntake : EditScopeKind.Triage;
 

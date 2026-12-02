@@ -9,11 +9,11 @@ namespace Pegasus.Core.Tests.Reports;
 /// <summary>
 /// The one report dispatch plan (Report Sending SOP v8, rule R12; operator,
 /// 6 October 2026), built from an every-Case list and "If … Then …" rules
-/// (operator, 25 November 2026; R1267): nothing happens unless an action says
+/// nothing happens unless an action says
 /// so, the every-Case actions apply first and then each applying rule's in
-/// order, an "is" condition reads only what the Case holds (R1024) and its
-/// "is not" holds on an unset fact (R1269), removals win, the first Stop is
-/// kept and tasks are created after sending (R1270). Pure: every case here is
+/// order, an "is" condition reads only what the Case holds and its
+/// "is not" holds on an unset fact, removals win, the first Stop is
+/// kept and tasks are created after sending. Pure: every case here is
 /// facts in, plan out.
 /// </summary>
 public sealed class ReportDispatchPolicyTests
@@ -74,7 +74,7 @@ public sealed class ReportDispatchPolicyTests
     }
 
     /// <summary>
-    /// A later Send to replaces the To list (R1272 item O): a rule's replaces
+    /// A later Send to replaces the To list: a rule's replaces
     /// the every-Case one, and a later applying rule's replaces an earlier
     /// one's; a rule that does not apply changes nothing.
     /// </summary>
@@ -288,9 +288,9 @@ public sealed class ReportDispatchPolicyTests
     /// <summary>
     /// An "is" condition reads only what the Case holds: a Case with no Claim
     /// Source, Repairer, outcome, type or sender meets no "is" condition on
-    /// that fact, so such a rule copies, holds, stops and tasks nothing
-    /// (operator, 12 November 2026; R1023, R1024). Each "is not" of the same
-    /// conditions holds (R1269).
+    /// that fact, so such a rule copies, holds, stops and tasks nothing.
+    /// Each "is not" of the same
+    /// conditions holds.
     /// </summary>
     [Fact]
     public void AFactTheCaseHasNotSetMeetsNoIsConditionAndEveryIsNot()
@@ -329,7 +329,7 @@ public sealed class ReportDispatchPolicyTests
     /// <summary>
     /// Each fact's "is" holds only when the Case holds a value among the
     /// condition's, and its "is not" is exactly the negation, so it holds on
-    /// another value and on an unset fact (R1024, R1269).
+    /// another value and on an unset fact.
     /// </summary>
     [Theory]
     [InlineData("ClaimSource")]
@@ -507,7 +507,7 @@ public sealed class ReportDispatchPolicyTests
     /// <summary>
     /// Sender reads the effective sender however the Case holds it; "is not"
     /// holds for another sender and, unlike the retired "Sender not", for a
-    /// Case with no sender (R1269).
+    /// Case with no sender.
     /// </summary>
     [Fact]
     public void SenderReadsTheEffectiveSenderHoweverTheCaseHoldsIt()
@@ -564,7 +564,7 @@ public sealed class ReportDispatchPolicyTests
     /// copies iRevolution and adds its tasks; an audit job (the reference
     /// carries the a. prefix, or the vehicle is a previous job) keeps that
     /// copy out, and the removal wins. "The instruction says audit" was an
-    /// Instruction mentions condition and is gone (R1268).
+    /// Instruction mentions condition and is gone.
     /// </summary>
     [Theory]
     [InlineData("repairable job", "PCH26118", false, true)]
@@ -612,7 +612,7 @@ public sealed class ReportDispatchPolicyTests
     /// <summary>
     /// A rule's recipient is labelled "Rule n:" and its conditions, a group's
     /// joined by ", " and the groups by " or "; a met Claim Source is the
-    /// Case's own (R1272 item S).
+    /// Case's own.
     /// </summary>
     [Fact]
     public void ARulesLabelReadsItsGroupsJoinedByOr()
@@ -787,7 +787,7 @@ public sealed class ReportDispatchPolicyTests
     /// <summary>
     /// Tasks are the every-Case tasks then each applying rule's, in order and
     /// once each; Garage figures is an ordinary rule, "If Outcome is
-    /// Repairable, then Add a Case task" (R1270).
+    /// Repairable, then Add a Case task".
     /// </summary>
     [Fact]
     public void AfterSendTasksAreEveryTaskThatAppliesInOrderAndOnce()
@@ -870,7 +870,7 @@ public sealed class ReportDispatchPolicyTests
     /// <summary>
     /// Attach and Do not attach switch one file for the send, the last action
     /// that names it winning, every-Case first and then the applying rules in
-    /// order (R1272 item P). Companions, filed estimates, warnings and the
+    /// order. Companions, filed estimates, warnings and the
     /// plan's flags all read the result.
     /// </summary>
     [Fact]
@@ -962,11 +962,11 @@ public sealed class ReportDispatchPolicyTests
         Assert.DoesNotContain(ReportDispatchPolicy.NoFiledEstimateWarning, plan.Warnings);
     }
 
-    // ---- R1151, R1158: offered Case files -----------------------------------
+    // ---- Offered Case files -----------------------------------
 
     /// <summary>
     /// Each Offer file offers the Case's files of its own type, in the Case's
-    /// order, and nothing while no action attaches it (R1151).
+    /// order, and nothing while no action attaches it.
     /// </summary>
     [Fact]
     public void EachOfferFileOffersOnlyTheCasesFilesOfItsType()
@@ -990,7 +990,7 @@ public sealed class ReportDispatchPolicyTests
 
     /// <summary>
     /// A file the Estimate file already attaches is not offered a second time
-    /// (R1158); without it the file is offered.
+    /// without it the file is offered.
     /// </summary>
     [Fact]
     public void AFileTheEstimateAttachesIsNotOfferedASecondTime()
@@ -1012,7 +1012,7 @@ public sealed class ReportDispatchPolicyTests
         Assert.Equal([ExternalOffered, SecondExternalOffered], estimateOff.OfferedFiles);
     }
 
-    /// <summary>An applying rule turns an Offer file on or off for the send (R1151).</summary>
+    /// <summary>An applying rule turns an Offer file on or off for the send.</summary>
     [Fact]
     public void AnApplyingRuleTurnsAnOfferFileOnOrOff()
     {

@@ -78,7 +78,7 @@ internal sealed class EfAssessmentReportProjectionSource(
                 // The VAT number its fee notes print; null is the standard number.
                 PrincipalFeeNoteVatNumber = item.Case.Principal.FeeNoteVatNumber,
                 // Whether Generate report also makes the Principal's own
-                // invoice, and the two values it prints (R1148, R1162).
+                // invoice, and the two values it prints.
                 PrincipalInvoiceCode = item.Case.Principal.PrincipalInvoice,
                 PrincipalInvoiceVatNumber = item.Case.Principal.InvoiceVatNumber,
                 PrincipalInvoicePaymentTerms = item.Case.Principal.InvoicePaymentTerms,
@@ -88,7 +88,7 @@ internal sealed class EfAssessmentReportProjectionSource(
                 item.Case.AuditReference,
                 item.Case.CustodyRootRemoteId,
                 item.Case.AuditCustodyRemoteId,
-                // What a Garage authorisation and invoice Audit's report waits for (R1151).
+                // What a Garage authorisation and invoice Audit's report waits for.
                 CaseTypeCode = item.Case.Type,
                 AuditWorkflowCode = item.Case.AuditWorkflow,
                 item.GarageAuthorisedAtUtc,
@@ -215,7 +215,7 @@ internal sealed class EfAssessmentReportProjectionSource(
         var projection = new AssessmentReportProjectionInput(
             workspace.Assessment,
             reportReference,
-            // The Principal's organisation, or the claimant for a one-off (R576).
+            // The Principal's organisation, or the claimant for a one-off.
             AssessmentReportWording.ReportAddressee(
                 workspace.Assessment.CaseOwned,
                 workflow.PrincipalName, workflow.PrincipalAddress, workflow.PrincipalPostcode),
@@ -240,7 +240,7 @@ internal sealed class EfAssessmentReportProjectionSource(
             // The Principal's own invoice's facts, only for a Principal whose
             // setting asks for it, so every other snapshot keeps its bytes:
             // issued in the Principal's name, to the claimant as the report
-            // records them (R1147 to R1149, R1162).
+            // records them.
             PrincipalInvoice: workflow.PrincipalInvoiceCode == PrincipalInvoicePolicy.UlaInvoiceCode
                 ? new UlaInvoiceSnapshot(
                     UlaInvoiceSnapshot.IssuerLines(
@@ -312,7 +312,7 @@ internal sealed class EfAssessmentReportProjectionSource(
     /// The valuation guides the Case's accepted values were taken from. Only
     /// these decide the report's source-aware guide wording. Each card's guide
     /// comes back by card too, so the applied valuation's basis card names
-    /// its guide without a second read (R898).
+    /// its guide without a second read.
     /// </summary>
     private static async Task<(ReportGuideSources Guides, IReadOnlyDictionary<Guid, ValuationSource> ByCard)> GuidesOfAsync(
         PegasusDbContext context, Guid workId, CancellationToken cancellationToken)
@@ -360,7 +360,7 @@ internal sealed class EfAssessmentReportProjectionSource(
                && !version.IsLogicallyRemoved
                && version.CustodyStatus == DocumentCustodyStatus.Confirmed
                // What is kept in a subfolder is not one of the Case's own
-               // documents, so it is no source of the report (R1313).
+               // documents, so it is no source of the report.
                && document.CustodySubfolder == null
                && !context.Set<GeneratedCaseArtifactEntity>().Any(
                    artifact => artifact.OperationKey == occurrence.OperationKey)

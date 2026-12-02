@@ -7,7 +7,7 @@ namespace Pegasus.Core.Vehicle;
 /// A save that replaced or cleared a Case mileage the MOT mileage estimate
 /// filled: the estimate it set aside, the figure entered in its place (none
 /// when cleared), who saved it and when. It is its own identity beside the
-/// observation (FRD-06; operator, 16 October 2026); the figure entered reads
+/// observation; the figure entered reads
 /// Custom like any other staff figure.
 /// </summary>
 public sealed record MotMileageEstimateDisposition(

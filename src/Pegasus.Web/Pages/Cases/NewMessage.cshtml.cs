@@ -10,10 +10,9 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.Cases;
 
 /// <summary>
-/// The e-mail dialogue's new message (FRD-21; operator, 27 November 2026;
-/// R1323, R1326, R1327): the rejection e-mail of a Case closed as Collision
-/// Engineers rejected that has no instruction e-mail to answer. Close case's
-/// landing opens it in the Case page's e-mail dialogue, fetched from the
+/// The e-mail dialogue's new message: the rejection e-mail of a Case closed as
+/// Collision Engineers rejected that has no instruction e-mail to answer. Close
+/// case's landing opens it in the Case page's e-mail dialogue, fetched from the
 /// <c>Dialog</c> handler; this page is the same composer for no script.
 /// </summary>
 /// <remarks>
@@ -47,7 +46,7 @@ public sealed class NewMessageModel(
     [BindProperty]
     public Guid? FromMailboxId { get; set; }
 
-    /// <summary>One box per address (R1329).</summary>
+    /// <summary>One box per address.</summary>
     [BindProperty]
     public List<string> To { get; set; } = [];
 
@@ -225,7 +224,7 @@ public sealed class NewMessageModel(
         catch (StaffMailOutcomeUnknownException exception)
         {
             // Recorded Unknown: staff stay on the composer with the sentence
-            // and its Send status (R1069). The form keeps this operation key,
+            // and its Send status. The form keeps this operation key,
             // so sending it again replays the Unknown send.
             Pegasus.Web.Pages.Mail.StaffMailSendLog.OutcomeUnknown(
                 logger, exception.Operation.Id, sender.Mailbox.Id, exception);
@@ -274,10 +273,9 @@ public sealed class NewMessageModel(
     }
 
     /// <summary>
-    /// Only a field still empty is filled: To from the report's recipients
-    /// (the Principal's sending rules, as the Send report dialog plans them;
-    /// R1326), the subject and the body from the rejection.
-    /// </summary>
+    /// Only a field still empty is filled: To from the report's recipients (the
+    /// Principal's sending rules, as the Send report dialog plans them), the
+    /// subject and the body from the rejection. </summary>
     private async Task PrefillAsync(CaseRejectionEmail rejection, CancellationToken cancellationToken)
     {
         if (To.All(string.IsNullOrWhiteSpace)

@@ -31,7 +31,7 @@ public enum StaffNotificationCause
     /// <summary>An open query was assigned to a staff member other than the actor.</summary>
     QueryAssigned,
 
-    /// <summary>A photo link's photos are in on a Case the engineer is assigned to (FRD-28; operator, 9 November 2026).</summary>
+    /// <summary>A photo link's photos are in on a Case the engineer is assigned to.</summary>
     PhotosReceived
 }
 
@@ -145,15 +145,15 @@ public static class StaffNotificationPolicy
 
     /// <summary>
     /// The message as the Inbox's dialog: every in-app link to a message opens
-    /// it there (operator, 30 October 2026, R560); <c>/Inbox/{id}</c> stays for
-    /// a new tab and for no script (R159 (c)).
+    /// it there; <c>/Inbox/{id}</c> stays for
+    /// a new tab and for no script.
     /// </summary>
     public static string MessageRoute(Guid retainedMessageId) => $"/Inbox?open={retainedMessageId:D}";
 
     public static string UnidentifiedRoute(Guid unidentifiedId) => $"/Unidentified/{unidentifiedId:D}";
 
     /// <summary>
-    /// The message's reply composer opened on an AI draft (FRD-27, FRD-21):
+    /// The message's reply composer opened on an AI draft:
     /// the reply is filed against the job's Case, Mark query done starts
     /// ticked, and the composer reads the draft from the named job.
     /// </summary>

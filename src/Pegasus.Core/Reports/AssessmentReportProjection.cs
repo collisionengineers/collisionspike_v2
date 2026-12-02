@@ -29,8 +29,8 @@ namespace Pegasus.Core.Reports;
 /// </para>
 /// <para>
 /// Repair costs come from the case's <see cref="CurrentEstimate"/> through
-/// <see cref="EstimateTotals"/> — the one owner of estimate money (EXT-09,
-/// FRD-11 § Estimate VAT on the rendered report). Nothing re-derives them,
+/// <see cref="EstimateTotals"/> — the one owner of estimate money (see
+/// docs/product/estimates.md). Nothing re-derives them,
 /// and there is no hand-typed cost path: without a Current estimate the
 /// draft fails closed naming it.
 /// </para>
@@ -54,7 +54,7 @@ namespace Pegasus.Core.Reports;
 /// <para>
 /// <see cref="PrincipalInvoice"/> is what the Principal's own invoice (the
 /// ULA Invoice) prints beyond the report's facts, loaded only for a Principal
-/// whose setting asks for one and null for every other (R1147 to R1149). It
+/// whose setting asks for one and null for every other. It
 /// is frozen the same way, so an invoice made later from the generation
 /// prints what stood when the report was generated.
 /// </para>
@@ -114,8 +114,8 @@ public static class AssessmentReportProjection
 
         // These are CaseReportReadiness's own items, so the preview and
         // generation name them identically. The report's repair cost is the
-        // Current repair spec's canonical total (EXT-09, FRD-11 § Estimate VAT
-        // on the rendered report); there is no hand-typed cost path.
+        // Current repair spec's canonical total (see docs/product/estimates.md);
+        // there is no hand-typed cost path.
         if (CaseReportReadiness.SignOffBlocker(signatory?.IsComplete, signOffEngineersOffered) is { } signOff)
         {
             reasons.Add(signOff);
@@ -170,7 +170,7 @@ public static class AssessmentReportProjection
         var owned = assessment.CaseOwned;
         var claimantName = Ready(owned.ClaimantName, "claimant name");
         // A one-off for a private customer prints Your Ref only when a claim
-        // number was recorded (R578); every other report needs one.
+        // number was recorded; every other report needs one.
         var yourReference = owned.PrivateCustomer
             ? (string.IsNullOrWhiteSpace(owned.ClaimNumber) ? null : owned.ClaimNumber)
             : Ready(owned.ClaimNumber, "claim reference");
@@ -193,8 +193,8 @@ public static class AssessmentReportProjection
             Outcome: reportOutcome,
             LegalStatus: Field(fields, AssessmentVocabulary.LegalStatus)!,
             UnroadworthyReason: Field(fields, AssessmentVocabulary.UnroadworthyReason),
-            // Every assessment is image based (R1078): the report carries
-            // Desktop Assessment and prints what Inspect at holds (R1116).
+            // Every assessment is image based: the report carries
+            // Desktop Assessment and prints what Inspect at holds.
             AssessmentMethod: ImageBasedMethod,
             LocationAddress: locationAddress,
             EngineerValue: ParseMoney(Field(fields, AssessmentVocabulary.ValueEngineer)) ?? 0m,
@@ -258,7 +258,7 @@ public static class AssessmentReportProjection
     /// The valuation commentary the report prints when the flag is on: the
     /// Engineer's recorded commentary text when there is one, otherwise the
     /// reason recorded on the applied valuation. Both are recorded words;
-    /// nothing is inferred and no placeholder is supplied (FRD-11). The reason
+    /// nothing is inferred and no placeholder is supplied. The reason
     /// the Case save records by itself
     /// (<see cref="ValuationCalculationPolicy.AppliedReason"/>) is a screen
     /// message, not commentary, and never prints. Null when nothing holds
@@ -359,7 +359,7 @@ public static class AssessmentReportProjection
     /// specification's — Use estimate is the acceptance — so this only has to
     /// group by operation, as the Case page's lists do, and drop blank
     /// descriptions. Every line type has an operation; R&amp;I lines belong to
-    /// no list, so they leave the report (operator, 2 November 2026; R608).
+    /// no list, so they leave the report.
     /// </summary>
     private static string[] LinesOf(
         IReadOnlyList<CaseEstimateLineRecord> lines, params ReadOnlySpan<EstimateOperation> operations)

@@ -13,13 +13,12 @@ using Labels = Pegasus.Web.Presentation.OperatorLabels.PhotoCapture;
 namespace Pegasus.Web.Pages.PhotoCapture;
 
 /// <summary>
-/// Photo capture (FRD-28 Staff pages), in the two kinds of link Collision
-/// Engineers runs (operator, 11 November 2026; v51 N, P; R948):
+/// Photo capture, in the two kinds of link Collision Engineers runs (v51 N, P):
 /// <b>Direct links</b>, the links HQ sent for a Case, filtered by workflow
 /// scope; and <b>Standing links</b>, the directory of standing and website
 /// links, which any member of staff may copy or show as a QR code, beside the
-/// captures they started. The list and the scopes' counts are one query
-/// (<see cref="IPhotoCaptureQueries.ListAsync"/>), newest first.
+/// captures they started. The list and the scopes' counts are one query (<see
+/// cref="IPhotoCaptureQueries.ListAsync"/>), newest first.
 /// </summary>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
@@ -62,7 +61,7 @@ public sealed class IndexModel(
 
     public PhotoCaptureScope Scope => Labels.ScopeFromKey(ScopeKey);
 
-    /// <summary>The page's rows, each with what Core derives from it as it is read (#2130; R1092).</summary>
+    /// <summary>The page's rows, each with what Core derives from it as it is read (#2130).</summary>
     public IReadOnlyList<PhotoCaptureRowStatus> Rows { get; private set; } = [];
 
     public int TotalCount { get; private set; }
@@ -142,7 +141,7 @@ public sealed class IndexModel(
         return Page();
     }
 
-    /// <summary>A standing link's QR code (R780), shown in its dialog and saved by Download QR, for any member of staff (v51 P; R948).</summary>
+    /// <summary>A standing link's QR code, shown in its dialog and saved by Download QR, for any member of staff (v51 P).</summary>
     public async Task<IActionResult> OnGetQrAsync(Guid id, bool download, CancellationToken cancellationToken)
     {
         if (!TryGetActor(out _))
@@ -193,7 +192,7 @@ public sealed class IndexModel(
 
     /// <summary>
     /// Where Resend opens: the composer, since no button sends an e-mail or a
-    /// text on its own (operator, 10 November 2026; R915). It returns to
+    /// text on its own. It returns to
     /// <paramref name="returnUrl"/>.
     /// </summary>
     public static string ResendHref(Guid captureId, string returnUrl) =>

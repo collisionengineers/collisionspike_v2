@@ -182,10 +182,10 @@
                                     <small class="inbox-cell-sub">@item.VehicleSummary</small>
                                 }
                             </div>
-                            @* Type (v42 H; R559): the category as its status chip with the work
+                            @* Type (v42 H): the category as its status chip with the work
                                type beneath as a plain neutral chip, the message's open query as
                                the purple Query chip with its assignee, and no category as a
-                               neutral chip: Correspondence when linked, No Case Found when not (R571). *@
+                               neutral chip: Correspondence when linked, No Case Found when not. *@
                             <div class="inbox-cell-type">
                                 @if (item.Query is { IsOpen: true } query)
                                 {
@@ -301,6 +301,6 @@
     </div>
 </section>
 <div data-mail-dialog-root></div>
-@* A message's PDF or image opens here, over its dialog (R1275); after the
+@* A message's PDF or image opens here, over its dialog; after the
    mount, so it stands above it. It offers no pre-Case image tools. *@
 <partial name="Shared/_EvidenceViewer" />

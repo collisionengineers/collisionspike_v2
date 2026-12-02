@@ -11,12 +11,12 @@ using Labels = Pegasus.Web.Presentation.OperatorLabels.WorkflowConfiguration;
 namespace Pegasus.Web.Pages.Administration;
 
 /// <summary>
-/// Workflow configuration (FRD-17): one panel per concern, each with its own
-/// Save (v50 A to E; operator, 10 November 2026; R910). A panel posts only its
+/// Workflow configuration: one panel per concern, each with its own
+/// Save (v50 A to E). A panel posts only its
 /// own settings; the handler reads the stored settings, lays the panel's over
 /// them and saves under the version the page was drawn with, so a save made
 /// after another Administrator's is still refused. Send a photo link's
-/// settings are on Administration › Photo links (R911) and are kept as stored.
+/// settings are on Administration › Photo links and are kept as stored.
 /// </summary>
 [Authorize(Policy = StaffRoleNames.Administrator)]
 public sealed class ConfigurationModel(
@@ -31,7 +31,7 @@ public sealed class ConfigurationModel(
     public CaseWorkflowConfiguration Configuration { get; private set; } = null!;
     public IReadOnlyList<LabourRateCard> RateCards { get; private set; } = [];
 
-    /// <summary>The temporary Case/PO suffix switch as stored (R656).</summary>
+    /// <summary>The temporary Case/PO suffix switch as stored.</summary>
     public bool CaseReferenceSuffixStored { get; private set; }
 
     [BindProperty] public long WorkflowExpectedVersion { get; set; }
@@ -138,7 +138,7 @@ public sealed class ConfigurationModel(
         {
             if (panel == Panel.Reference)
             {
-                // The suffix switch is its own record (R656): saved only when it
+                // The suffix switch is its own record: saved only when it
                 // changes, so an unchanged save writes no history.
                 if (CaseReferenceSuffix != CaseReferenceSuffixStored)
                 {
@@ -256,7 +256,7 @@ public sealed class ConfigurationModel(
     }
 
     // A value the binder could not read keeps the binder's own refusal; an
-    // omitted or out-of-range value is refused with the setting's range (R435).
+    // omitted or out-of-range value is refused with the setting's range.
     private void ValidateWorkflowRanges()
     {
         foreach (var (setting, posted) in WorkflowSettings)

@@ -52,7 +52,7 @@ public static class PrincipalApiEndpoints
     /// authenticates exclusively with the principal scheme, so a staff cookie
     /// never reaches a handler; antiforgery is disabled because there is no
     /// cookie to forge. Every endpoint carries the surface's marker, and each
-    /// route answers the methods it does not take with 405 (R1342).
+    /// route answers the methods it does not take with 405.
     /// </summary>
     public static void MapPegasusPrincipalApi(this WebApplication app)
     {
@@ -97,7 +97,7 @@ public static class PrincipalApiEndpoints
                     "principal_credential_paused")
                     // The credential is authenticated here, so the acting
                     // Principal is known even though the subject names the
-                    // key that was presented (FRD-09).
+                    // key that was presented.
                     .By(ActionActor.Principal(credential.PrincipalId)),
                 cancellationToken);
             return Problem(StatusCodes.Status403Forbidden, "The principal credential is paused; submissions are refused until it is resumed.");

@@ -281,7 +281,7 @@ public sealed class PrincipalSubmissionTests
         Assert.Equal("12345/1", paused.PrincipalReference);
 
         // Another Principal's submission and one that does not exist are the
-        // same answer: nothing (FRD-09 fails closed on cross-principal reads).
+        // same answer: nothing (docs/product/principals.md fails closed on cross-principal reads).
         var foreign = new PrincipalCredentialAuthentication(
             OtherPrincipalId, KeyId, PrincipalCredentialState.Active);
         Assert.Null(await result.ExecuteAsync(foreign, receipt.SubmissionId, CancellationToken.None));
@@ -305,7 +305,7 @@ public sealed class PrincipalSubmissionTests
     /// <summary>
     /// A Triage request becomes a Triage Case, not an accepted instruction, so
     /// its receipt names no current Case; the result returns the Triage Case's
-    /// t. reference (decision U) and reads accepted (R1362), while the receipt
+    /// t. reference (decision U) and reads accepted, while the receipt
     /// itself keeps the decision it was given.
     /// </summary>
     [Fact]
@@ -321,7 +321,7 @@ public sealed class PrincipalSubmissionTests
         Assert.Equal(IntakeDecision.NeedsSorting, Assert.Single(status.Receipts.Values).Decision);
     }
 
-    /// <summary>A Triage Case of another Principal is never named (FRD-09; R1361).</summary>
+    /// <summary>A Triage Case of another Principal is never named.</summary>
     [Fact]
     public async Task ResultWithholdsATriageCaseOfAnotherPrincipal()
     {
@@ -363,7 +363,7 @@ public sealed class PrincipalSubmissionTests
     /// <summary>
     /// The Case a receipt is on is named only when it is this Principal's own,
     /// whatever put the receipt there: one read of the current Case's
-    /// Principal (FRD-09; R1361).
+    /// Principal.
     /// </summary>
     [Fact]
     public async Task ResultReturnsTheAcceptedCaseReferenceOfTheSamePrincipal()
@@ -396,7 +396,7 @@ public sealed class PrincipalSubmissionTests
 
     /// <summary>
     /// Staff can link a receipt to any Case, so a manual link to another
-    /// Principal's Case must not be named in this Principal's result (FRD-09).
+    /// Principal's Case must not be named in this Principal's result.
     /// </summary>
     [Fact]
     public async Task ResultWithholdsTheReferenceOfAManuallyLinkedCaseOfAnotherPrincipal()

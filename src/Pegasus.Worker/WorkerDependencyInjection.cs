@@ -72,7 +72,7 @@ public static class WorkerDependencyInjection
         }
         // The hosted test instance reads production's Document Intelligence
         // account with its existing Graph app registration, granted Cognitive
-        // Services User on that account (ADR-0088 as amended, R931). Parsed
+        // Services User on that account. Parsed
         // here, so a missing Graph key fails the start naming it; handed to the
         // OCR adapter alone, so the Graph clients and telemetry are unchanged.
         var liveOcrCredential = liveOcr
@@ -122,12 +122,12 @@ public static class WorkerDependencyInjection
                     // unresolved Key Vault reference.
                     _ => CreateBoxCustodyOptions(configuration, approvedBoxRoot)));
         // The photo link settle runs only where the capture surface is composed
-        // (Features:PhotoCapture, FRD-28); the gate is read here once, so the
+        // (Features:PhotoCapture); the gate is read here once, so the
         // timer never reads configuration.
         services.AddSingleton(new PhotoCaptureWorkerGate(configuration.GetValue<bool>("Features:PhotoCapture")));
         if (!composesLocalArtifactRoot)
         {
-            // Box folders follow the Case/PO's temporary -p suffix (R656).
+            // Box folders follow the Case/PO's temporary -p suffix.
             services.AddCaseReferenceSuffixBoxRename();
         }
         // The shared use cases include the paged queries the Web serves; this
@@ -144,11 +144,11 @@ public static class WorkerDependencyInjection
         {
             if (liveGraphMail)
             {
-                // The hosted test instance (ADR-0088 as amended, R675) composes
+                // The hosted test instance composes
                 // Production's Graph mail side over an app registration: the
                 // pollers, the answered-instruction move and staff send. Change
                 // subscriptions are added only when the settings file names the
-                // Funnelled webhook and its client state (R676); without them the
+                // Funnelled webhook and its client state; without them the
                 // five-minute recovery poll alone carries mail.
                 services.AddSingleton(LocalGraphCredential.Create(key => configuration[key]));
                 services.AddGraphApprovedMail(
@@ -357,5 +357,5 @@ public static class WorkerDependencyInjection
 
 }
 
-/// <summary>Whether this Worker composes the photo capture settle (Features:PhotoCapture, FRD-28).</summary>
+/// <summary>Whether this Worker composes the photo capture settle (Features:PhotoCapture).</summary>
 public sealed record PhotoCaptureWorkerGate(bool Enabled);

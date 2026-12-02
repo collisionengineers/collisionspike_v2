@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// Contacts are Principals, Claim Sources and Repairers, and none holds a
-/// contact person (operator, 13 November 2026; R1047 to R1051). Nothing read
+/// contact person. Nothing read
 /// a Storage or Third Party Engineer contact, so both types go with their
 /// Principal links. A Storage contact that holds an address and a postcode
 /// first becomes an inspection location with the same name, address, postcode,

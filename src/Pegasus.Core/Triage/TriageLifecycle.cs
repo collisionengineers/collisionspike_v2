@@ -21,7 +21,7 @@ public sealed class CreateTriageFromIntake(
     {
         TriageLifecycleRules.ValidateCreate(request);
         // Open the Triage by hand is refused for a Principal API submission;
-        // the system worker opens a declared Triage request's Case (R1361).
+        // the system worker opens a declared Triage request's Case.
         IntakeChannelPolicy.RequireSortableBy(request.Actor, request.Origin.SourceIdentity);
         var created = await _store.CreateAsync(request, cancellationToken);
         var result = await pairing.PairTriageAsync(created.CaseId, cancellationToken);
@@ -29,7 +29,7 @@ public sealed class CreateTriageFromIntake(
         Activity.Current?.SetTag("triage.failure_type", result.FirstFailure);
         // Registered vehicle images waiting for this vehicle merge into the
         // Triage Case, unless a link to an instruction Case has just closed it
-        // (FRD-19); the reconciliation timer retries what this leaves.
+        // the reconciliation timer retries what this leaves.
         try
         {
             var images = await imageIntakePairing.PairAcceptedCaseAsync(created.CaseId, cancellationToken);
@@ -178,7 +178,7 @@ public sealed class AddTriageNote(ITriageStore store)
 
     /// <summary>
     /// A note system work writes, a photo link's customer note on a Triage
-    /// Case (FRD-28; operator, 10 November 2026; R845): no member of staff
+    /// Case: no member of staff
     /// holds an edit scope for it, so the store appends the same note entry
     /// without one and leaves the Triage's version alone, as a system
     /// completion does, so a member of staff's open edit is never disturbed.
@@ -532,7 +532,7 @@ public static class TriageLifecycleRules
     /// <summary>
     /// The staff reply a Triage offers from its origin message: the chaser until
     /// the outcome is recorded, Reply with outcome once Completed, and none once
-    /// Cancelled. Sending is never a gate (FRD-03).
+    /// Cancelled. Sending is never a gate.
     /// </summary>
     public static StaffMailPurpose? ReplyPurpose(TriageState state) => state switch
     {
@@ -544,7 +544,7 @@ public static class TriageLifecycleRules
     /// <summary>
     /// The states a Triage is still being worked in: the Triage queue and the
     /// Triages metric read these. Completed and Cancelled Triages
-    /// are found through Search (FRD-15).
+    /// are found through Search.
     /// </summary>
     public static IReadOnlyCollection<TriageState> ActiveStates { get; } =
         [TriageState.Open, TriageState.AwaitingInformation, TriageState.FindingRecorded];
@@ -574,7 +574,7 @@ public static class TriageLifecycleRules
     /// <summary>
     /// The outcome reply for the Triage's current completion has been sent, so
     /// Reply with finding is no longer offered; only Reopen and a fresh
-    /// completion offer it again (FRD-03). A failed or cancelled send leaves it
+    /// completion offer it again. A failed or cancelled send leaves it
     /// offered.
     /// </summary>
     public static bool OutcomeReplySent(TriageDetail detail)

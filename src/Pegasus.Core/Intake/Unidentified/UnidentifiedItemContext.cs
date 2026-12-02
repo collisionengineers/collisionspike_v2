@@ -70,7 +70,7 @@ public sealed record UnidentifiedItemContext(
     /// Dismiss is offered only on a pending, suggested reading of an open
     /// item with a file of its own; a submission-group item has none. The
     /// record's Dismiss, its handler and the Automation Actor's dismiss all
-    /// follow this one rule (R1092).
+    /// follow this one rule.
     /// </summary>
     public bool OffersDismiss(ImageVrmSuggestion reading)
     {
@@ -143,7 +143,7 @@ public sealed class GetUnidentifiedItemContext(
             CanOpenTriage: open && offered.CanOpenTriage);
     }
 
-    // The group registers as one Image intake (FRD-19), originating from its
+    // The group registers as one Image intake, originating from its
     // lowest-ordinal member the receipt offer would let register. It is offered
     // only once every member has been processed and the upload is not
     // discarded, while no member has reached a Case or an Image intake: the

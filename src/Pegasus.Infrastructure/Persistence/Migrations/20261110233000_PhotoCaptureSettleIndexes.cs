@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// The photo capture settle's two reads that run every minute (FRD-28; R838).
+/// The photo capture settle's two reads that run every minute.
 /// Its listing of captures due to settle ORs a send, an expiry and a
 /// cancellation, which no index on those columns can seek, and orders by
 /// <c>(CreatedAtUtc, Id)</c> from its cursor, which no index held, so SQL

@@ -1,8 +1,8 @@
-// The agent's instructions. The categories and the agent's rules are FRD-08's
-// (docs/frd/frd-08-email-mailbox-and-background-processing.md, "Mail
-// categories and correction", the classifier agent paragraph), which owns
-// them with the rulings it cites; this restates them for the model and adds
-// no rule of its own. The reference shapes are FRD-01's.
+// The agent's instructions. The categories and the agent's rules are owned by
+// docs/product/mailbox.md ("Mail categories and correction"), with the
+// classifier agent in docs/product/automation.md; this restates them for the
+// model and adds no rule of its own. The reference shapes are owned by
+// docs/product/cases.md.
 
 export const MailCategoryCodes = [
   "new-instruction",

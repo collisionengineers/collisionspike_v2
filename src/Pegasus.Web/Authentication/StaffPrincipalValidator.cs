@@ -92,7 +92,7 @@ internal static class StaffPrincipalValidator
     /// <summary>
     /// Whether a presented security stamp is the account's current one. The
     /// Pegasus Desktop token check asks the same question of the stamp its
-    /// token carries (ADR-0092).
+    /// token carries.
     /// </summary>
     public static bool StampMatches(string? current, string? presented) =>
         !string.IsNullOrEmpty(current)

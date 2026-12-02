@@ -19,8 +19,7 @@ public enum CaseEditRequestAnswer
 }
 
 /// <summary>
-/// A request to edit a Case a member of staff holds (FRD-14 §Take over, R550–R558, 30 October
-/// 2026), as every reader sees it. A request is addressed to the holder it was made against:
+/// A request to edit a Case a member of staff holds (see docs/product/case-workspace.md), as every reader sees it. A request is addressed to the holder it was made against:
 /// <see cref="Holder"/> is that holder's subject, and the request is void once a different holder
 /// has the lease. The subjects are internal identities; presentation resolves them to names.
 /// </summary>
@@ -57,7 +56,7 @@ public enum CaseEditRequestOutcome
 
     /// <summary>
     /// The Automation Actor holds the lease. Nobody can be asked: staff take it over at once
-    /// (ADR-0075), and another Automation session is refused.
+    /// and another Automation session is refused.
     /// </summary>
     AutomationHeld,
 
@@ -145,10 +144,10 @@ public interface ICaseEditSignal
 }
 
 /// <summary>
-/// The long poll behind the Case page and the Automation Actor's waiting call (R551, 30 October
-/// 2026). It answers at once when the Case's lease or request differs from what the caller last
-/// saw, and otherwise holds until the next change, until a pending request's answer window
-/// closes, or until <paramref name="hold"/> runs out, then answers the Case as it stands.
+/// The long poll behind the Case page and the Automation Actor's waiting call. It answers at
+/// once when the Case's lease or request differs from what the caller last saw, and otherwise
+/// holds until the next change, until a pending request's answer window closes, or until
+/// <paramref name="hold"/> runs out, then answers the Case as it stands.
 /// </summary>
 public sealed class CaseEditRequestWatch(
     ILeaseCaseForEdit leases,

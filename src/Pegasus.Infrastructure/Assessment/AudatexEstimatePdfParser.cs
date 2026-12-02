@@ -16,7 +16,7 @@ namespace Pegasus.Infrastructure.Assessment;
 /// numeric value row is paired with the single description row within a
 /// tolerance far smaller than the row pitch, and any ambiguity rejects the
 /// whole import. A line value's "*" mark is dropped whether it prints as
-/// its own word or joined to the value ("3.0*", R659).
+/// its own word or joined to the value ("3.0*").
 ///
 /// Fail-closed verification: the document prints its own section totals
 /// (labour and paint "Total Work Units", the parts "Sub Total", the extras
@@ -25,14 +25,14 @@ namespace Pegasus.Infrastructure.Assessment;
 /// because a dropped costed line breaks its section's sum.
 ///
 /// Under its "Sub Total" a current report prints the parts footer:
-/// "Deduction from RRP (N %)", "Sundry Parts" and "Total Parts" (R614).
+/// "Deduction from RRP (N %)", "Sundry Parts" and "Total Parts".
 /// The Sub Total less the deduction, to the penny, plus the sundry amount
 /// must be the printed Total Parts; the sundry amount lands as one more
-/// parts line and the deduction as the estimate's parts discount (R615).
+/// parts line and the deduction as the estimate's parts discount.
 /// An older report prints no footer and imports on its Sub Total alone.
 ///
 /// A LABOUR line whose description starts "Specialist" is Specialist by
-/// hours (R608).
+/// hours.
 ///
 /// Each LABOUR and PAINT WORK heading prints its own time basis
 /// ("Time Basis 10 WU = 1 HR"; 12 for some makes' labour). Printed work
@@ -44,7 +44,7 @@ namespace Pegasus.Infrastructure.Assessment;
 /// The same heading rows print the rate per hour ("Price = £103.06/HR").
 /// The LABOUR heading's rate, or PAINT WORK's when LABOUR prints none, is
 /// returned as <see cref="ParsedEstimate.LabourRate"/>; it only picks the
-/// labour-rate card a new spec starts on (R1328), and a rate that is absent
+/// labour-rate card a new spec starts on, and a rate that is absent
 /// or unreadable is none, never a refusal.
 ///
 /// Those same printed totals are returned as
@@ -60,7 +60,7 @@ namespace Pegasus.Infrastructure.Assessment;
 /// "Odometer:" ("24534 miles", or "Not Known"). They are returned as
 /// <see cref="ParsedEstimate.Header"/>, <see cref="ParsedEstimate.Vin"/> and
 /// <see cref="ParsedEstimate.Mileage"/>, and a VIN or reading the report
-/// prints twice differently is not returned (R1140, R1141, R1281).
+/// prints twice differently is not returned.
 /// </summary>
 internal static class AudatexEstimatePdfParser
 {
@@ -167,7 +167,7 @@ internal static class AudatexEstimatePdfParser
 
     /// <summary>
     /// The reading after each "Odometer:" on the row, with the unit printed
-    /// after it, or miles when the next word is not a unit (R1080). "Not
+    /// after it, or miles when the next word is not a unit. "Not
     /// Known" is no reading.
     /// </summary>
     private static IEnumerable<(long Reading, string Unit)> ReadingsOn(VisualRow row)
@@ -389,8 +389,8 @@ internal static class AudatexEstimatePdfParser
         }
 
         /// <summary>
-        /// The rows the closed PARTS section prints under its "Sub Total"
-        /// (R614). On every corpus report each label shares its baseline with
+        /// The rows the closed PARTS section prints under its "Sub Total".
+        /// On every corpus report each label shares its baseline with
         /// its amount, so the amount is the row's last word, and the footer
         /// may run onto the next page. Any other row there is not a line.
         /// </summary>
@@ -460,9 +460,9 @@ internal static class AudatexEstimatePdfParser
         /// <summary>
         /// A report that prints Total Parts must reconcile with it: the Sub
         /// Total less its deduction from RRP, to the penny, plus the sundry
-        /// amount (R614). The sundry amount then lands as one more parts line,
+        /// amount. The sundry amount then lands as one more parts line,
         /// after the Sub Total check over the printed lines, and the deduction
-        /// is returned as the estimate's parts discount (R615). A footer row
+        /// is returned as the estimate's parts discount. A footer row
         /// without Total Parts cannot be reconciled and rejects the import.
         /// </summary>
         private EstimateDiscounts? VerifyPartsFooter()
@@ -1008,7 +1008,7 @@ internal static class AudatexEstimatePdfParser
         /// <summary>
         /// A line's printed value, which may carry its "*" mark joined to it
         /// ("3.0*") rather than as a separate word; the mark is dropped
-        /// either way (R659).
+        /// either way.
         /// </summary>
         private static decimal? ParseLineValue(string text) =>
             ParseAmount(text.Length > 1 && text.EndsWith('*') ? text[..^1] : text);

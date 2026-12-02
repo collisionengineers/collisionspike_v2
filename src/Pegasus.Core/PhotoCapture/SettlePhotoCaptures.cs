@@ -12,9 +12,9 @@ namespace Pegasus.Core.PhotoCapture;
 public sealed record SettlePhotoCapturesResult(int Examined, int Settled, int ReachedCase);
 
 /// <summary>
-/// The Worker's settle (FRD-28). A capture's open batch settles once it holds
+/// The Worker's settle. A capture's open batch settles once it holds
 /// a photo and the sender has pressed Send, or the link has expired or was
-/// cancelled (operator, 9 November 2026; R792, R794).
+/// cancelled.
 /// <para>
 /// A batch on a Case waits until every photo has filed on the Case, or has
 /// ended for good without filing (<see cref="PhotoCaptureFiling"/>). When at
@@ -23,16 +23,16 @@ public sealed record SettlePhotoCapturesResult(int Examined, int Settled, int Re
 /// appended), the empty fields fill. The close then commits the batch and,
 /// in its own transaction, records the Engineer's bell as owed; the bell
 /// rings after and is cleared once rung, so it is never lost. A batch with no
-/// photo filed, and one whose Case is archived (R793), closes with nothing
+/// photo filed, and one whose Case is archived, closes with nothing
 /// written. A Vehicle images batch waits until every photo is evaluated and
 /// is then matched again with the link's Principal and the typed accident
-/// date (R791): one eligible Case takes the batch straight onto that Case,
+/// date: one eligible Case takes the batch straight onto that Case,
 /// with no group and no record; none or several close the batch as one
 /// submission group of its evaluated photographs, carrying the typed
 /// registration and date, whose first member is re-driven to register the
 /// record. Each batch whose record later merges into a Case finishes there
 /// on its own: the note and the fill, its own kept paperwork and video filed
-/// as Other (R803), and the bell owed and rung once (R804).
+/// as Other, and the bell owed and rung once.
 /// </para>
 /// <para>
 /// Every step is safe to repeat: the close and the reach are recorded under
@@ -68,14 +68,14 @@ public sealed class SettlePhotoCaptures(
     /// </summary>
     public static readonly TimeSpan UploadInFlightGrace = TimeSpan.FromMinutes(5);
 
-    /// <summary>The Case history's reason for images a photo link completed (operator, 10 November 2026; R871).</summary>
+    /// <summary>The Case history's reason for images a photo link completed.</summary>
     private const string ImagesReason =
         "The photo link's photos are in: the sender pressed Send, or the link ran out or was cancelled with photos on it.";
 
-    /// <summary>The words the sender's note is written with, on a Case and on a Triage Case alike (R845).</summary>
+    /// <summary>The words the sender's note is written with, on a Case and on a Triage Case alike.</summary>
     private const string CustomerNotePrefix = "Customer's note (photo link): ";
 
-    /// <summary>A Triage Case takes the note as at most this many Triage notes (operator, 10 November 2026; R845).</summary>
+    /// <summary>A Triage Case takes the note as at most this many Triage notes.</summary>
     private const int MaximumTriageNotes = 4;
 
     private static readonly ActionActor SettleActor = ActionActor.SystemWorker(PhotoCaptureIntakeRules.SettleActorId);
@@ -98,7 +98,7 @@ public sealed class SettlePhotoCaptures(
         // its own, then the walk; the reaches and the walk's closes owe bells
         // this run rings at its end. A run that settled and reached nothing
         // owes none, so it does not read them again: the settle runs every
-        // minute, and an idle run is three small reads (R838).
+        // minute, and an idle run is three small reads.
         await RingOwedAsync(maximumItems, failures, cancellationToken);
         var reached = await ReachAsync(maximumItems, now, cutoff, failures, cancellationToken);
         var (examined, settled) = await WalkAsync(maximumItems, now, cutoff, failures, cancellationToken);
@@ -229,7 +229,7 @@ public sealed class SettlePhotoCaptures(
                 && item.StagedReceiptId is not null
                 && PhotoCaptureStory.IsPhotographKind(item.Kind)))
         {
-            // A Send with no photos settles nothing (R792).
+            // A Send with no photos settles nothing.
             return Task.FromResult(false);
         }
 
@@ -267,7 +267,7 @@ public sealed class SettlePhotoCaptures(
         var batch = capture.CurrentBatch;
         if (caseArchived)
         {
-            // The link is dead and the photos already filed stay (R793);
+            // The link is dead and the photos already filed stay;
             // nothing more is written to an archived Case.
             var archived = await captures.CloseBatchAsync(
                 capture.Id, batch, new(now, cutoff, CaseId: null, Group: null, BellOwed: false, CaseSideNote: null), cancellationToken);
@@ -311,7 +311,7 @@ public sealed class SettlePhotoCaptures(
 
     /// <summary>
     /// A Vehicle images batch: once every photo is evaluated it is matched
-    /// again with the link's Principal and the typed date (R791). One eligible
+    /// again with the link's Principal and the typed date. One eligible
     /// Case takes it as a Case batch; none or several close it as one group.
     /// </summary>
     private async Task<bool> SettleVehicleImagesAsync(
@@ -369,11 +369,11 @@ public sealed class SettlePhotoCaptures(
     /// video are linked to that Case, as the member of staff who chose it or,
     /// when Pegasus paired the record, as the work that follows the record's
     /// merge, which files them wherever the photos went, a Triage Case or a
-    /// report-sent Case included (R803, R844); they are re-driven so they file
+    /// report-sent Case included; they are re-driven so they file
     /// as Other. Once each has filed or its filing has ended for good, the
-    /// note and the fill run, and the reach is recorded with its bell owed
-    /// (R804). The record's merge completed the images unless the capture
-    /// already had (R841). An archived Case is recorded and nothing is
+    /// note and the fill run, and the reach is recorded with its bell owed.
+    /// The record's merge completed the images unless the capture
+    /// already had. An archived Case is recorded and nothing is
     /// written to it.
     /// </summary>
     private async Task<bool> ReachCaseAsync(
@@ -472,9 +472,9 @@ public sealed class SettlePhotoCaptures(
     /// <summary>
     /// The Case-side effects of a capture's photos being on its Case, each
     /// keyed so a repeat writes nothing twice: the images once per capture
-    /// (R792), the note once per wording, and the fill of empty fields only.
+    /// the note once per wording, and the fill of empty fields only.
     /// A Triage Case keeps no Case Notes, so it takes the same words as its
-    /// own Triage notes (operator, 10 November 2026; R845).
+    /// own Triage notes.
     /// </summary>
     private async Task CaseSideAsync(
         PhotoCapture capture,
@@ -523,7 +523,7 @@ public sealed class SettlePhotoCaptures(
     }
 
     /// <summary>
-    /// The note on a Triage Case (R845): a Triage note holds
+    /// The note on a Triage Case: a Triage note holds
     /// <see cref="TriageNotes.MaximumLength"/> characters, so a longer note
     /// is written as up to four Triage notes, in order, the words starting
     /// the first. Each part has its own key, the note's key and its place,
@@ -553,7 +553,7 @@ public sealed class SettlePhotoCaptures(
 
     /// <summary>
     /// The note's key: the same wording sent again replays, and a changed
-    /// note is a new key, so it is appended (R792).
+    /// note is a new key, so it is appended.
     /// </summary>
     internal static string NoteOperationKey(Guid captureId, string note)
     {
@@ -606,8 +606,8 @@ public sealed class SettlePhotoCaptures(
 
 /// <summary>
 /// Where a batch's received items stand against the Case it settles on, and
-/// whether the batch may close (FRD-28). A batch on a Case settles when every
-/// photo in it has filed in Box (operator, 9 November 2026; R792). A photo
+/// whether the batch may close. A batch on a Case settles when every
+/// photo in it has filed in Box. A photo
 /// whose filing has ended for good without filing no longer holds its batch
 /// open, and the batch settles on the photos that did file: its work failed
 /// for good before its filing started, its association was withdrawn or moved
@@ -617,12 +617,12 @@ public sealed class SettlePhotoCaptures(
 /// it. A filing that has started holds the batch until it files or its replay
 /// is exhausted, whatever the link's age: the pending custody is confirmed
 /// with no window. This is the operator's rule for a photo that can never
-/// file (operator, 10 November 2026; R840). Paperwork and video in a batch on a Case hold
+/// file. Paperwork and video in a batch on a Case hold
 /// it only until each has a receipt and is linked; a Vehicle images batch
 /// waits only for its photos' evaluation. A batch whose record merged into a
 /// Case records its reach once each of its kept files has filed there or
 /// its filing has ended, as a photograph holds its batch
-/// (<see cref="KeptFilesSettled"/>; R844).
+/// (<see cref="KeptFilesSettled"/>).
 /// </summary>
 public static class PhotoCaptureFiling
 {
@@ -691,7 +691,7 @@ public static class PhotoCaptureFiling
     /// Whether no kept file (paperwork, video) of a batch whose record
     /// reached <paramref name="caseId"/> still holds the reach: each has filed
     /// there, or its filing has ended for good, as a photograph holds its
-    /// batch (operator, 10 November 2026; R844).
+    /// batch.
     /// </summary>
     public static bool KeptFilesSettled(IEnumerable<PhotoCaptureItemFiling> filings, Guid caseId, DateTimeOffset systemFilingCutoff)
     {
@@ -730,8 +730,7 @@ public static class PhotoCaptureFiling
 /// provenance). The registration is never written: it routed the capture.
 /// A view that has no Case field (roadworthy, outcome, in hire, airbags,
 /// steering) stays on the capture and is shown with the photos, and so does
-/// the typed inspection location: staff type the address if they want it
-/// (operator, 9 November 2026; R811, narrowing R783).
+/// the typed inspection location: staff type the address if they want it.
 /// </summary>
 public static class PhotoCaptureCaseFields
 {
@@ -771,8 +770,7 @@ public static class PhotoCaptureCaseFields
     /// mileage and its unit only, over a fact that is the DVSA estimate
     /// (<see cref="CaseVehicleMileageSourcePolicy.IsEstimated"/>), which it
     /// replaces. A value from the instruction, one staff entered and an exact
-    /// MOT reading are never replaced (operator, 10 November 2026; R843,
-    /// following R810).
+    /// MOT reading are never replaced.
     /// </summary>
     public static bool Replaces(string fieldName, CaseDataSource? existingFact, bool hasConfirmed) =>
         !hasConfirmed

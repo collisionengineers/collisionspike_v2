@@ -66,7 +66,7 @@ public sealed class StaffMailTransportRejectedException(string failureCode) : Ex
 /// (<c>provider_outcome_unknown</c>) before throwing this, and the fault
 /// itself is the <see cref="Exception.InnerException"/>. It is the one sign
 /// that a send's result is not yet known: the caller shows that state on the
-/// page the send came from (R1069), never a plain failure.
+/// page the send came from, never a plain failure.
 /// </summary>
 public sealed class StaffMailOutcomeUnknownException(
     StaffMailOperation operation, Exception innerException)
@@ -188,7 +188,7 @@ public sealed class StaffReportSend(
     /// <summary>
     /// The mail carries the frozen attachments in order, each under its own
     /// name or a delivery name: a generated document's ends in <c>.pdf</c>,
-    /// and a Case file staff renamed keeps its own extension (R1175), each
+    /// and a Case file staff renamed keeps its own extension, each
     /// with a stem and within custody's bound.
     /// </summary>
     private static bool AttachmentsMatch(
@@ -211,7 +211,7 @@ public sealed class StaffReportSend(
 
 /// <summary>
 /// The one staff mail send: a member of staff or the Automation Actor
-/// (ADR-0064, 7 October 2026) sends from the approved mailbox under one
+/// sends from the approved mailbox under one
 /// operation key. The sender must still be current at every step that
 /// reaches the provider: a staff account still enabled with a casework role,
 /// or the Automation client registration still enabled (its Administrator
@@ -243,7 +243,7 @@ public sealed class StaffMailSend(
 
     /// <summary>
     /// A reply composed on an AI draft completes its Query response job once
-    /// the provider has the send (FRD-27): the staff act that consumes the
+    /// the provider has the send: the staff act that consumes the
     /// draft is the send, as **Use repair spec** is for an Estimate job, and
     /// both make the one confirm (<see cref="AiJobConsumption"/>). Only a
     /// Submitted or Sent operation counts; a refused, cancelled or Unknown
@@ -574,7 +574,7 @@ public sealed class StaffMailSend(
             throw new ArgumentException("Reply, reply-all and forward require an original message; new mail must not name one.", nameof(command));
         }
         // A reply may leave another mailbox than the one holding the original
-        // (staff choose any send-ready mailbox, R655); a forward carries the
+        // (staff choose any send-ready mailbox); a forward carries the
         // original itself, so only its own mailbox sends it.
         if (command.ComposeMode == StaffMailComposeMode.Forward
             && command.OriginalMessage!.ApprovedMailboxId != command.ApprovedMailboxId)
@@ -613,7 +613,7 @@ public sealed class StaffMailSend(
 
     /// <summary>
     /// Staff mail is sent by a casework actor: a member of staff or the
-    /// Automation Actor (ADR-0064). The system worker and a Principal never
+    /// Automation Actor. The system worker and a Principal never
     /// send it.
     /// </summary>
     private static void RequireSender(ActionActor actor)

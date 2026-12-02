@@ -9,7 +9,7 @@ using SkiaSharp;
 namespace Pegasus.Infrastructure.Reports;
 
 /// <summary>
-/// The one <see cref="IAssessmentReportRenderer"/> adapter (ADR-0050): lays
+/// The one <see cref="IAssessmentReportRenderer"/> adapter: lays
 /// the accepted snapshot out with QuestPDF on embedded fonts, returns the
 /// bytes with their SHA-256, page count, template and engine versions, and
 /// fails closed on anything the snapshot does not supply in a printable form.
@@ -20,16 +20,15 @@ internal sealed class QuestPdfAssessmentReportRenderer(ReportRenderGate gate, IM
     internal const int SignatureCapacity = 16;
 
     /// <summary>
-    /// How many photos one render has open at once (operator, 8 November 2026,
-    /// R772; the bounded two-at-a-time read-ahead R305 approved). Two, fixed:
-    /// one photo's blob read overlaps the other's decode, and on a two-core
-    /// plan both decode together. Not the processor count, so the memory bound
-    /// is the same on every host. Each photo in flight holds its source bytes
-    /// (a few MB), the decoded bitmap (a 12 MP source decoded at half scale
-    /// for a 2000 px page is 12 MB; a tight crop forces the whole 48 MB) and
-    /// the output bitmap (up to 16 MB): about 60 MB for two ordinary photos
-    /// and about 150 MB at worst. The gate admits one render at a time, so
-    /// that is the process's whole image memory.
+    /// How many photos one render has open at once (the bounded two-at-a-time
+    /// read-ahead). Two, fixed: one photo's blob read overlaps
+    /// the other's decode, and on a two-core plan both decode together. Not the
+    /// processor count, so the memory bound is the same on every host. Each
+    /// photo in flight holds its source bytes (a few MB), the decoded bitmap (a
+    /// 12 MP source decoded at half scale for a 2000 px page is 12 MB; a tight
+    /// crop forces the whole 48 MB) and the output bitmap (up to 16 MB): about
+    /// 60 MB for two ordinary photos and about 150 MB at worst. The gate admits
+    /// one render at a time, so that is the process's whole image memory.
     /// </summary>
     internal const int ImagesPreparedAtOnce = 2;
 
@@ -62,7 +61,7 @@ internal sealed class QuestPdfAssessmentReportRenderer(ReportRenderGate gate, IM
             CaseReportArtifactKind.ImagePack => Named(snapshot, "images"),
             CaseReportArtifactKind.AssessmentReport => Named(snapshot, "report"),
             // The Principal's own invoice is named for the claim it bills,
-            // not for Our Ref (R1148), and refused before rendering when the
+            // not for Our Ref, and refused before rendering when the
             // snapshot cannot print one.
             CaseReportArtifactKind.PrincipalInvoice => UlaInvoiceLayout.FileName(snapshot),
             _ => throw new ReportRenderRejectedException($"Unsupported report artifact kind '{kind}'."),
@@ -104,7 +103,7 @@ internal sealed class QuestPdfAssessmentReportRenderer(ReportRenderGate gate, IM
     /// <summary>
     /// The images one artifact prints. The report leads page 1 with the
     /// Overview and prints it again first on the image pages, ahead of the
-    /// Close-up (operator, 4 November 2026, R660); the image pack prints every
+    /// Close-up; the image pack prints every
     /// image in the grid. Full page applies to every image on the image pages,
     /// the Overview among them, and never to page 1's slot. At most
     /// <see cref="ImagesPreparedAtOnce"/> images are open at a time, each let

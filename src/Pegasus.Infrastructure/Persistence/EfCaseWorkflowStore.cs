@@ -173,7 +173,7 @@ public sealed partial class EfCaseWorkflowStore(
         // A live lease refuses every claim that does not explicitly take it over, including the
         // holder's own from a one-off command elsewhere, which must never end the holder's edit
         // session. The Case page resumes the holder's lease before it ever claims. Another
-        // holder's lease is taken over only as a request makes it (R552, R554): the holder's own
+        // holder's lease is taken over only as a request makes it: the holder's own
         // explicit take-back rotates their lease and is never a takeover. The Automation Actor
         // never resumes, so its sessions never take one another's lease back.
         var retainedRequest = CaseMutationGuard.RetainedRequest(workflow);
@@ -205,7 +205,7 @@ public sealed partial class EfCaseWorkflowStore(
         // A request to edit is addressed to one holder's session: a claim that changes the holder
         // ends it, and so does a claim after the lease it was asked against lapsed; only the
         // holder's own claim after an action that ended their lease rather than letting it lapse
-        // leaves it standing (R550). A Case save keeps the lease, so no claim follows it (R770).
+        // leaves it standing. A Case save keeps the lease, so no claim follows it.
         var previousLeaseLapsed = workflow.EditLeaseHolder is not null && liveHolder is null;
         if (retainedRequest is { } standingRequest
             && (previousLeaseLapsed
@@ -257,7 +257,7 @@ public sealed partial class EfCaseWorkflowStore(
     /// <summary>
     /// Keeps the holder's own lease from lapsing while their editor stays open, and picks up a
     /// staff holder's lapsed lease nobody claimed since. An open page beats every minute for as
-    /// long as it is open, and FRD-01 counts a heartbeat as telemetry, so this writes no
+    /// long as it is open, and a heartbeat counts as telemetry, so this writes no
     /// <c>CaseEditLeaseOperations</c> row, no operation key,
     /// and no request hash, so <see cref="CaseWorkflowEntity.EditLeaseOperationKey"/> keeps the
     /// claim key that replays the lease. It asks for no expected version and answers the current
@@ -423,7 +423,7 @@ public sealed partial class EfCaseWorkflowStore(
             throw new CaseEditLeaseConflictException(request.CaseId, workflow.Version);
         }
         // One request stands per Case: another editor's request is refused while the holder is
-        // still being asked; one the holder never answered gives way to the next (R550).
+        // still being asked; one the holder never answered gives way to the next.
         if (retained is not null
             && !CaseEditAuthority.IsRequester(retained, request.Actor)
             && CaseEditAuthority.IsRequestPending(retained.RequestedAtUtc, retained.Answer, now)
@@ -511,7 +511,7 @@ public sealed partial class EfCaseWorkflowStore(
 
         // Accept hands the lease over in this one transaction: the holder's session ends, the
         // requester holds a new token under the request's own key, and the hand-over is history
-        // under the takeover event type (R553, 30 October 2026).
+        // under the takeover event type.
         var requesterKind = retained.RequesterKind
             ?? throw new InvalidDataException("The retained edit request has no requester kind.");
         var requester = await EfEditScopeStore.ResolveHolderAsync(
@@ -804,7 +804,7 @@ public sealed partial class EfCaseWorkflowStore(
             // recorded while it was held is applied now: the Case moves on as
             // a Not ready Case would have. The release's own line shows the
             // move; a garage Audit's move is a line of its own, after it, in
-            // the words the sweep uses (operator, 18 November 2026; R1197).
+            // the words the sweep uses.
             if (previousState == CaseLifecycleState.NotReady && !CaseGarage.Applies(workflow.Case))
             {
                 await MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken);
@@ -2687,7 +2687,7 @@ public sealed partial class EfCaseWorkflowStore(
 
     /// <summary>
     /// The staff member or the Automation Actor who approved, archived or linked:
-    /// both perform casework (ADR-0064), so a row either recorded reads back.
+    /// both perform casework, so a row either recorded reads back.
     /// </summary>
     private static ActionActor Actor(string kind, string subjectId, string rolesJson)
     {
@@ -2715,7 +2715,7 @@ public sealed partial class EfCaseWorkflowStore(
         string? ArchivedBySubjectId,
         string? ArchiveReason,
         long Version,
-        // Left out of every Case's history that never authorised a garage (R1142).
+        // Left out of every Case's history that never authorised a garage.
         [property: System.Text.Json.Serialization.JsonIgnore(
             Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         DateTimeOffset? GarageAuthorisedAtUtc = null);

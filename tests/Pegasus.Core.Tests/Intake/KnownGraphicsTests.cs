@@ -44,7 +44,7 @@ public sealed class KnownGraphicsTests
 
     /// <summary>
     /// The Repair Costs Analysis chart from page 5 of a.QDOS26123's
-    /// "Bodyshopreport316478-V1.pdf" (R476), as the PDF reader takes it out:
+    /// "Bodyshopreport316478-V1.pdf", as the PDF reader takes it out:
     /// a 300x300 PNG with the soft mask as alpha. It passes the size rule, so
     /// only the bar chart entry keeps it out of the photographs.
     /// </summary>
@@ -68,7 +68,7 @@ public sealed class KnownGraphicsTests
     /// <summary>
     /// The right-bar-taller copy from "1_Bodyshopreport-V1.pdf" sits 19 from
     /// the first bar chart entry, outside its 16, and only its own entry
-    /// matches it (R540).
+    /// matches it.
     /// </summary>
     [Fact]
     public void TheRightBarTallerChartIsOnlyItsOwnEntry()

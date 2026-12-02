@@ -51,7 +51,7 @@ public sealed class AddCaseNote(ICaseNoteStore store, TimeProvider timeProvider)
         // instruction's own words on its own right, so no other Principal API
         // permission follows from it.
         // A photo link's settle writes the sender's note as system work
-        // (FRD-28), the one note the system writes in a person's words.
+        // the one note the system writes in a person's words.
         StaffAuthorization.Require(
             request.Actor,
             request.Actor.Kind switch

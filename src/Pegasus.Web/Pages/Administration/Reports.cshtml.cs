@@ -266,7 +266,7 @@ public sealed partial class ReportsModel(
             cancellationToken);
 
     /// <summary>
-    /// MI-04's downloads run only the Case list. A refusal answers a script's
+    /// The downloads run only the Case list. A refusal answers a script's
     /// fetch with its reason as text; without script the page shows it.
     /// </summary>
     private async Task<IActionResult> DownloadCaseListAsync(
@@ -551,7 +551,7 @@ public sealed partial class ReportsModel(
             var people = all.People.Select(row => (row.EngineerId, row.DisplayName)).ToList();
             if (EngineerId is { } chosen && people.All(person => person.EngineerId != chosen))
             {
-                // The chosen account's name alone, wherever it sorts (#1542, FRD-17).
+                // The chosen account's name alone, wherever it sorts (#1542).
                 var names = await staffAccounts.GetNamesAsync([chosen], cancellationToken);
                 if (names.TryGetValue(chosen, out var name))
                 {
@@ -659,7 +659,7 @@ public sealed partial class ReportsModel(
 }
 
 /// <summary>
-/// The Case list form (MI-04): its period or All time, whether Triage Cases
+/// The Case list form: its period or All time, whether Triage Cases
 /// are in, the chosen columns, and the preset the Save and Remove actions
 /// address with its version and replay key.
 /// </summary>

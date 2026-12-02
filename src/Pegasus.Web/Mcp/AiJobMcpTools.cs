@@ -54,11 +54,11 @@ internal enum AiJobTransitionAction
 }
 
 /// <summary>
-/// The AI job ledger tools (ADR-0035, FRD-10 § AI job and estimate tools):
+/// The AI job ledger tools:
 /// the ledger for an external AI client. Every tool requires the
 /// <c>automation.jobs</c> scope. The Automation Actor creates any kind, through
 /// the same Core command and subject checks as the staff action that starts it
-/// (ADR-0064: a job is how an external agent picks up work); take and progress
+/// (a job is how an external agent picks up work); take and progress
 /// are refused while the Administrator Send to AI switch is off. The
 /// transitions of a job are one tool with an action, since each is the same
 /// job id, expected version and operation key with one extra field: the

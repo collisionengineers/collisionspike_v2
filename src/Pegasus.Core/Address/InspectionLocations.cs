@@ -7,7 +7,7 @@ namespace Pegasus.Core.Address;
 /// <summary>
 /// A reviewed inspection location as a Case offers it: one of the register's
 /// remainder locations held in the <c>InspectionLocations</c> reference table
-/// (R22, operator, 15 October 2026), linked to the Case's Principal.
+/// linked to the Case's Principal.
 /// </summary>
 public sealed record DirectoryInspectionLocation(Guid Id, string Name, string Address);
 
@@ -17,7 +17,7 @@ public sealed record DirectoryInspectionLocation(Guid Id, string Name, string Ad
 /// </summary>
 /// <param name="ReviewedAtUtc">
 /// When the row was reviewed. A save whose review is not later than the
-/// stored one keeps the stored row (FRD-06: the pipeline "keeps
+/// stored one keeps the stored row (the pipeline "keeps
 /// operator-confirmed rows across refreshes").
 /// </param>
 /// <param name="PrincipalIds">The Principals whose Cases offer the location.</param>

@@ -4,9 +4,9 @@ namespace Pegasus.Core.PhotoCapture;
 /// What the capture surface answers a presented credential with: the live
 /// capture or standing link, or one <see cref="Unavailable"/> that stands for
 /// unknown, expired, revoked and paused alike, for a capture whose Case is
-/// archived (R793), and for a standing link whose contact is deactivated
-/// (R796). They are never told apart
-/// on the wire (FRD-28, ADR-0090): the sender's next step is the same, to
+/// archived, and for a standing link whose contact is deactivated.
+/// They are never told apart
+/// on the wire: the sender's next step is the same, to
 /// ask for a new link, and one answer gives a guesser nothing.
 /// <see cref="TokenPurpose"/> is the presented token's purpose, for a capture.
 /// </summary>
@@ -85,7 +85,7 @@ public sealed class PhotoCaptureAccess(
             return CaptureAccess.Unavailable;
         }
 
-        // A paused or retired link, and one whose contact is deactivated (R796), answer as unknown.
+        // A paused or retired link, and one whose contact is deactivated, answer as unknown.
         var link = await standingLinks.FindBySlugAsync(normalized, cancellationToken);
         return link is { StartsCaptures: true } ? new(null, link) : CaptureAccess.Unavailable;
     }
@@ -93,7 +93,7 @@ public sealed class PhotoCaptureAccess(
     /// <summary>
     /// A capture takes additions until it expires or is cancelled; a sent one
     /// stays open to more (add-only). Once its Case is archived the link is
-    /// dead and takes nothing more (operator, 9 November 2026; R793).
+    /// dead and takes nothing more.
     /// </summary>
     public static bool IsLive(PhotoCapture capture, DateTimeOffset nowUtc, bool caseArchived = false)
     {

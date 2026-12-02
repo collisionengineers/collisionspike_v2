@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// Whether a kept e-mail's original has an HTML part, so the e-mail dialogue
-/// knows which messages it can show as they were sent (R1277, R1279): one
+/// knows which messages it can show as they were sent: one
 /// nullable column, null on every row kept before it, which means not known.
 /// Additive: no row is rewritten.
 /// </summary>

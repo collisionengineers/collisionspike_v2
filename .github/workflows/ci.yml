@@ -2,30 +2,30 @@ name: repository-check
 
 # dev is what the hosted test instance runs and what a release deploys, so a
 # push to dev needs every lane green on the merged tree: that run is the
-# exact-head evidence the release preflight reads (R683). A lane that has
-# already passed on the identical tree is not run again (R1249): the run then
+# exact-head evidence the release preflight reads. A lane that has
+# already passed on the identical tree is not run again: the run then
 # reports it skipped, which counts as passed, and names the run that passed
 # it. main receives the
-# same SHA once the release's smoke has passed (R682), so a push to main runs
+# same SHA once the release's smoke has passed, so a push to main runs
 # the history guard alone; its lanes already ran on dev. A pull request into
 # main is only the dev -> main promotion: its head is dev, whose push run
 # already tests that SHA, and the release lands it by pushing main, never by
-# merging the pull request (R682, R691), so it runs nothing.
+# merging the pull request, so it runs nothing.
 on:
   pull_request:
     branches-ignore: [main]
     # `edited` too: the migration class guard reads the body, so a body edit
-    # re-runs it (R760, #1845). The run is whole, not the guard alone, because
+    # re-runs it (#1845). The run is whole, not the guard alone, because
     # a lane skipped on the edit reports as passed over the head's verdict; a
     # lane is skipped there only where it has already passed on this very tree
-    # (R1249), and one that failed has no marker and runs again.
+    # and one that failed has no marker and runs again.
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main, dev]
 
 permissions:
   contents: read
-  # The changes job looks up the lanes' markers in the artifact list (R1249).
+  # The changes job looks up the lanes' markers in the artifact list.
   actions: read
 
 # One live run per pull request: a newer head cancels the superseded run
@@ -82,7 +82,7 @@ jobs:
           $all = $true
           $files = @()
           if ('${{ github.event_name }}' -eq 'push' -and '${{ github.ref }}' -eq 'refs/heads/main') {
-            # main receives a SHA dev already ran (R682, R683): the guard above
+            # main receives a SHA dev already ran: the guard above
             # is this push's whole check.
             foreach ($lane in 'unit', 'sql', 'infrastructure', 'classifier') { "$lane=false" >> $env:GITHUB_OUTPUT }
             Write-Host 'Lanes: none (a push to main is guarded, not re-run; its lanes ran on dev).'
@@ -93,7 +93,7 @@ jobs:
             if ($LASTEXITCODE -eq 0 -and $files.Count -eq [int]'${{ github.event.pull_request.changed_files }}') { $all = $false }
           }
           # A push to dev keeps $all: the merged tree is the release candidate
-          # and the exact-head evidence the preflight reads (R683), so every
+          # and the exact-head evidence the preflight reads, so every
           # lane is needed on it whatever the last push alone touched.
           # Code is every path except the ones no .NET build or test reads:
           # Markdown, docs/ (bar the brand logo the report renderer embeds), the
@@ -112,7 +112,7 @@ jobs:
           $migrations = if ($all) { '' } else { @($files | Where-Object { $_ -match '^src/Pegasus\.Infrastructure/Persistence/Migrations/\d{14}_[A-Za-z0-9]+\.cs$' }) -join ' ' }
           "migrations=$migrations" >> $env:GITHUB_OUTPUT
           Write-Host "Lanes needed: code=$code infrastructure=$infra classifier=$node ($($files.Count) changed paths$(if ($all) { '; no trusted list, so every lane is needed' }))."
-          # R1249 (#2164): a lane that has already passed on this exact tree is
+          # #2164: a lane that has already passed on this exact tree is
           # not run again. The tree is the one this run tests: the merge result
           # for a pull request, the pushed commit for dev. Each lane uploads a
           # marker named for itself and that tree when it passes
@@ -131,7 +131,7 @@ jobs:
             $run = gh api "repos/${{ github.repository }}/actions/artifacts?name=green-$lane-$tree&per_page=1" --jq '.artifacts[] | select(.expired | not) | .workflow_run.id'
             if ($LASTEXITCODE -eq 0 -and $run) {
               $lanes[$lane] = $false
-              Write-Host "Lane ${lane}: already green on tree $tree in run $run; not run again (R1249)."
+              Write-Host "Lane ${lane}: already green on tree $tree in run $run; not run again."
             }
           }
           # A failed lookup has run its lane; it must not fail this step, whose
@@ -153,8 +153,7 @@ jobs:
     # still read individually.
     #
     # Linux, like every lane: the Azure estate is Linux and no check runs on
-    # Windows alone, so the documentation link check resolves case-sensitively
-    # (R977, reversing R658).
+    # Windows alone, so the documentation link check resolves case-sensitively.
     #
     # It follows `changes` so every lane reads one verdict order, but must not
     # inherit its verdict: without `!cancelled()`, a failed path detection would
@@ -199,7 +198,7 @@ jobs:
   infrastructure:
     # Local mode checks committed fail-closed invariants and compiles Bicep.
     # It does not authenticate, read Azure state, run azd or deploy anything.
-    # Linux, the platform the release deploys to. R657's measured run
+    # Linux, the platform the release deploys to. The measured run
     # (3 November 2026) was green at 90 s against 113-129 s on Windows.
     needs: [changes, invariants]
     if: needs.changes.outputs.infrastructure == 'true'
@@ -212,8 +211,7 @@ jobs:
         # an additive one passes; one that drops, renames or narrows passes
         # only when the body's "## Migration" section declares it non-additive
         # and names the destructive route; raw SQL passes only when that
-        # section declares its class (docs/engineering.md "Migrations", R605,
-        # R760, R761). The body reaches the script through the environment,
+        # section declares its class (docs/engineering.md "Migrations"). The body reaches the script through the environment,
         # never interpolated into it. A push to dev has no body, so the step
         # skips there; the release preflight still classifies the range.
         if: github.event_name == 'pull_request' && needs.changes.outputs.migrations != ''
@@ -275,7 +273,7 @@ jobs:
     # when PEGASUS_REFERENCE_PACK_ROOT is absent, so no filter is needed here
     # and the skips are visible in the run, not hidden by a filter.
     #
-    # Linux, the platform Web and Worker deploy to. R657's measured run
+    # Linux, the platform Web and Worker deploy to. The measured run
     # (3 November 2026) was green at 209 s against 246-308 s on Windows.
     needs: [changes, invariants]
     if: needs.changes.outputs.unit == 'true'
@@ -308,7 +306,7 @@ jobs:
     # container is the runbook's Linux route, reached through the
     # PEGASUS_TEST_SQL_* variables the harness already reads. The password is
     # not a secret: the container listens on the runner's own loopback and is
-    # discarded with the job. R657's measured run (3 November 2026) was green
+    # discarded with the job. The measured run (3 November 2026) was green
     # with shards of 576-726 s against 772-1477 s on Windows.
     needs: [changes, invariants]
     if: needs.changes.outputs.sql == 'true'

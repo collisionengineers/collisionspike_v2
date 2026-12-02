@@ -10,8 +10,8 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// A file larger than one request, sent in parts and committed (FRD-28,
-/// ADR-0090): the commit checks the staged parts against the phone's digest,
+/// A file larger than one request, sent in parts and committed (docs/product/photo-capture.md and
+/// docs/architecture.md): the commit checks the staged parts against the phone's digest,
 /// keeps the item and clears its parts; a retried commit is answered from the
 /// item; and a part the commit would refuse is refused before it is kept.
 /// </summary>
@@ -93,7 +93,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// A part the commit would refuse is refused before it is read or kept,
     /// with the commit's own answer: an original on a link that takes none
-    /// (R801), and a file that would carry the link past its bytes.
+    /// and a file that would carry the link past its bytes.
     /// </summary>
     [Fact]
     public async Task APartTheCommitWouldRefuseIsRefusedBeforeItIsKept()

@@ -14,7 +14,7 @@ namespace Pegasus.Infrastructure.Persistence;
 /// predicate is <see cref="CaseFilingTargetRule"/> in SQL, built from the same
 /// state list (<see cref="IntakePromotionTarget.AutomaticPromotionEligibleStates"/>).
 /// The replay window's cutoff is the one Core passes in, so this adapter
-/// reads no clock of its own (R191).
+/// reads no clock of its own.
 /// </summary>
 internal sealed class EfCaseFilingReplayStore(
     IDbContextFactory<PegasusDbContext> contextFactory) : ICaseFilingReplayStore
@@ -25,7 +25,7 @@ internal sealed class EfCaseFilingReplayStore(
     internal const string PromotionCompletedEventType = "intake_case_evidence_promotion_completed";
     private const string SystemWorkerKind = nameof(ActorKind.SystemWorker);
 
-    /// <summary>The system work whose association files as a member of staff's does (R844).</summary>
+    /// <summary>The system work whose association files as a member of staff's does.</summary>
     private const string ReachActorId = Pegasus.Core.PhotoCapture.PhotoCaptureIntakeRules.ReachActorId;
 
     public async Task<IReadOnlyList<CaseFilingReplayCandidate>> ListDueAsync(
@@ -49,9 +49,9 @@ internal sealed class EfCaseFilingReplayStore(
             where association.IsActive
                 && work.State == "completed"
                 && receipt.Decision != "image_intake_registered"
-                // R189, R377: a pipeline association files within two hours
+                // A pipeline association files within two hours
                 // of being made; a member of staff's has no window, nor has
-                // one that follows a record's merge (R844). Each disjunct
+                // one that follows a record's merge. Each disjunct
                 // names its ActorKind, so both are ranges on the association
                 // index's leading column.
                 && ((association.ActorKind == SystemWorkerKind
@@ -61,9 +61,9 @@ internal sealed class EfCaseFilingReplayStore(
                 // CaseFilingTargetRule: not the Case's own origin receipt; a
                 // workflow Case that is not archived and in a state the
                 // association files into, whether or not it is being edited
-                // (R727, R728); or a Triage Case a member of staff linked. A
+                // or a Triage Case a member of staff linked. A
                 // link that follows a record's merge files as a member of
-                // staff's does (FollowsRecordMerge; R844).
+                // staff's does (FollowsRecordMerge).
                 && !context.Cases.Any(caseRow => caseRow.Id == association.CaseId
                     && caseRow.OriginIntakeReceiptId == receipt.Id)
                 && ((workflow != null
@@ -92,7 +92,7 @@ internal sealed class EfCaseFilingReplayStore(
                 && !context.IntakeMutationHistory.Any(history => history.IntakeReceiptId == receipt.Id
                     && history.CaseId == association.CaseId
                     && history.EventType == PromotionCompletedEventType)
-                // R190: an exhausted replay ends this association's attempts;
+                // An exhausted replay ends this association's attempts;
                 // a later link starts again.
                 && !context.IntakeMutationHistory.Any(history => history.IntakeReceiptId == receipt.Id
                     && history.CaseId == association.CaseId

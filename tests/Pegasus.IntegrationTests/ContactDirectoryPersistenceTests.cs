@@ -136,7 +136,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R118: a save sets an existing Principal's inspection mode; the same mode
+    /// A save sets an existing Principal's inspection mode; the same mode
     /// changes nothing and leaves the version, and a new one is the contact's
     /// history event with the mode before and after.
     /// </summary>
@@ -174,7 +174,7 @@ public sealed class ContactDirectoryPersistenceTests
             .GetRequiredService<IDbContextFactory<PegasusDbContext>>()
             .CreateDbContextAsync();
         // The mode is the Principal's, so its version moves with the contact's
-        // (R1267); the Cases already made keep the mode they took.
+        // the Cases already made keep the mode they took.
         var principal = await context.Principals
             .Where(item => item.OrganizationId == request.OrganizationId)
             .Select(item => new { item.InspectionMode, item.Version })
@@ -191,7 +191,7 @@ public sealed class ContactDirectoryPersistenceTests
     /// <summary>
     /// A new Principal that posts no fee takes the standard one; one that
     /// posts a fee keeps it; and a fee, a default inspection location or a
-    /// Send from mailbox is refused for any other type (R1266, R1267).
+    /// Send from mailbox is refused for any other type.
     /// </summary>
     [Fact]
     public async Task ANewPrincipalTakesTheStandardFeeAndOtherTypesTakeNoCaseDefaults()
@@ -229,7 +229,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R119: a contact may link an inactive Principal, and the Principal choices
+    /// A contact may link an inactive Principal, and the Principal choices
     /// offer an inactive one only to the contact that already links it.
     /// </summary>
     [Fact]
@@ -275,7 +275,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R35, R17: an intermediary is an active Claim Source with an e-mail, once
+    /// An intermediary is an active Claim Source with an e-mail, once
     /// for each active Principal it is linked to. No other contact type, and no
     /// unlinked, inactive or e-mail-less Claim Source, is one.
     /// </summary>
@@ -411,7 +411,7 @@ public sealed class ContactDirectoryPersistenceTests
         Assert.Equal(receivedAtUtc, latest.LastCaseReceivedAtUtc);
         Assert.Equal("CASE-A", latest.LastCaseReference);
         Assert.Equal("LCD01", latest.PrincipalCode);
-        // A Repairer's last Case is the latest Case that names it (FRD-04).
+        // A Repairer's last Case is the latest Case that names it.
         var listedRepairer = Assert.Single(listedRepairers);
         Assert.Equal(receivedAtUtc, listedRepairer.LastCaseReceivedAtUtc);
         Assert.Equal("CASE-C", listedRepairer.LastCaseReference);
@@ -428,11 +428,11 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R373: the role lists and the possible matches read one statement over the
+    /// The role lists and the possible matches read one statement over the
     /// organisation's own columns, never its Principals or latest Case, and the
     /// choice holds the same facts the full record holds. A role list carries, in
     /// that same statement, the codes of the Principals each contact is linked
-    /// to, which order a Case's list (R1013, R1015); a possible match does not.
+    /// to, which order a Case's list; a possible match does not.
     /// </summary>
     [Fact]
     public async Task ChoicesAreOneStatementOverTheOrganisationsOwnColumns()
@@ -509,7 +509,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R1014, R1017: a received item's Claim Source is read from the directory
+    /// A received item's Claim Source is read from the directory
     /// in one statement, and only for an item that names one or came through
     /// an intermediary. The instruction's named Claim Source comes before the
     /// sender's.
@@ -585,7 +585,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// R1027: a received item's Repairer is read from the directory in one
+    /// A received item's Repairer is read from the directory in one
     /// statement, and only for an item whose instruction names a repairer. An
     /// inactive Repairer of the name, and a Claim Source of it, are not taken.
     /// </summary>
@@ -753,8 +753,7 @@ public sealed class ContactDirectoryPersistenceTests
     }
 
     /// <summary>
-    /// The removal of the Storage and Third Party Engineer types (operator,
-    /// 13 November 2026; R1049 to R1051): a Storage contact holding an address
+    /// The removal of the Storage and Third Party Engineer types: a Storage contact holding an address
     /// and a postcode becomes an inspection location with its Principal links,
     /// both types' contacts and links go, every other contact stays, and a
     /// second run finds nothing left to do.

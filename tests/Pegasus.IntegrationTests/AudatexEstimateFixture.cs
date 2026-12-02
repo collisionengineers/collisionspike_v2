@@ -196,7 +196,7 @@ internal static class AudatexEstimateFixture
         Text(214, 426, "Specialist");
         Text(325, 426, "0%");
         // Inline: the Extras value shares its description's baseline, so a
-        // joined "*" reaches ParseLineValue through ReadLineRow (R659).
+        // joined "*" reaches ParseLineValue through ReadLineRow.
         Text(510, 426, joinedAsterisk ? "£110.00*" : "£110.00");
         Text(325, 414, "Total");
         Text(357, 414, "Extras");

@@ -44,9 +44,9 @@ public sealed class EfEditScopeStore(
 
     /// <summary>
     /// Claims, resumes or takes over the record's scope as <see cref="EditScopeAuthority.RequireClaim"/>
-    /// decides, at the record's current version (R516). A claim replayed with the operation key and
+    /// decides, at the record's current version. A claim replayed with the operation key and
     /// details of the claim that issued the retained scope returns its token and writes nothing
-    /// (R519); the claim that last issued or resumed the scope is the one a replay matches.
+    /// the claim that last issued or resumed the scope is the one a replay matches.
     /// </summary>
     public async Task<EditScopeLease> ClaimAsync(
         ClaimEditScopeRequest request,
@@ -129,7 +129,7 @@ public sealed class EfEditScopeStore(
     }
 
     /// <summary>
-    /// Extends the holder's scope, and picks up a holder's lapsed scope nobody claimed since (R515),
+    /// Extends the holder's scope, and picks up a holder's lapsed scope nobody claimed since,
     /// as a Case heartbeat does.
     /// </summary>
     public async Task<EditScopeLease> HeartbeatAsync(
@@ -205,8 +205,8 @@ public sealed class EfEditScopeStore(
 
     /// <summary>
     /// The scope a write is made under, proven inside the write's transaction: a version newer
-    /// than the record's or the scope's is refused (R516), and the presented token must be the
-    /// holder's, live or lapsed with nobody having claimed the record since (R515).
+    /// than the record's or the scope's is refused, and the presented token must be the
+    /// holder's, live or lapsed with nobody having claimed the record since.
     /// </summary>
     internal static async Task RequireAsync(
         PegasusDbContext context,
@@ -486,7 +486,7 @@ public sealed class EfEditScopeStore(
 
     /// <summary>
     /// The one way a retained holder or requester is named for history: the Automation Actor by
-    /// its kind, a member of staff by account name, otherwise unnamed (R520).
+    /// its kind, a member of staff by account name, otherwise unnamed.
     /// </summary>
     internal static Task<CaseEditAuthorityHolder> ResolveHolderAsync(
         PegasusDbContext context,

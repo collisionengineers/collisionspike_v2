@@ -7,7 +7,7 @@ namespace Pegasus.Web.Presentation;
 public static partial class OperatorLabels
 {
     /// <summary>
-    /// Guided photo capture's staff words (FRD-28; R773, R774): the Photo
+    /// Guided photo capture's staff words: the Photo
     /// capture page and its two tabs, the Send, link and Contacts surfaces and
     /// the Case's Files → Images story. The wording is the handover
     /// prototype's (5 November 2026) where it has one.
@@ -16,7 +16,7 @@ public static partial class OperatorLabels
     {
         public const string Title = "Photo capture";
 
-        // v51 Photo capture tabs, Direct links and Standing links (operator, 11 November 2026; R948).
+        // v51 Photo capture tabs, Direct links and Standing links.
         public const string DirectLinks = "Direct links";
         public const string StandingLinks = "Standing links";
         public const string StandingLinksKey = "standing";
@@ -126,7 +126,7 @@ public static partial class OperatorLabels
         public const string Apply = "Apply";
         public const string Clear = "Clear";
 
-        // How the photos came (FRD-28 Standing photo links).
+        // How the photos came.
         public const string TheirStaffTookThem = "Their staff took them";
         public const string SentOnToTheirCustomer = "Sent on to their customer";
         public const string CustomerFromOurWebsite = "Customer, from our website";
@@ -141,7 +141,7 @@ public static partial class OperatorLabels
             _ => throw new InvalidOperationException($"Unknown photo capture origin '{(int)origin}'.")
         };
 
-        // Statuses (FRD-28 Statuses and reminders).
+        // Statuses.
         public static string State(PhotoCaptureState state) => state switch
         {
             PhotoCaptureState.SentNotOpened => "Sent, not opened",
@@ -192,7 +192,7 @@ public static partial class OperatorLabels
         public const string CopyLink = "Copy link";
         public const string Copy = "Copy";
 
-        // The prototype's words the operator chose (R806): the Send message's
+        // The prototype's words the operator chose: the Send message's
         // reset and the Case page's empty state.
         public const string EditedForThisOneOnly = "Edited for this one only.";
         public const string PutTheStandardWordingBack = "Put the standard wording back";
@@ -208,7 +208,7 @@ public static partial class OperatorLabels
         public const string LinkSettings = "Link settings";
         public const string PhotoGuidance = "Photo guidance";
 
-        // Who a quick link is for (R808): the prototype's own words.
+        // Who a quick link is for: the prototype's own words.
         public const string QuickLinkType = "Type";
         public const string AccidentManagement = "Accident management";
         public const string Bodyshop = "Bodyshop";
@@ -231,7 +231,7 @@ public static partial class OperatorLabels
         public const string Message = "Message";
         public const string SendByEmail = "Send by e-mail";
 
-        // The photo link text (R918 to R921); the operator signed the wording off on 12 November 2026 (R1001, R1002).
+        // The photo link text; the operator signed the wording off on 12 November 2026.
         public const string SendByText = "Send by text";
         public const string TextMessage = "Text message";
         public const string TextNotSent = "Text not sent";
@@ -240,7 +240,7 @@ public static partial class OperatorLabels
         public const string SendStatus = "Send status";
         public const string PhotoLinkPlaceholder = "{photo link}";
 
-        // v51 composer (R948): Send a photo link and Resend show one channel at
+        // v51 composer: Send a photo link and Resend show one channel at
         // a time, Email, Text message or Link to copy, with Mode and Lasts on
         // one row (operator, 11 November 2026; v51 L, M). Email and Text
         // message are the channels' own words above.
@@ -251,7 +251,7 @@ public static partial class OperatorLabels
         public const string Lasts = "Lasts";
         public const string CaptureOptions = $"Capture options ({LiveCameraOnly}, {FullSizeOriginals})";
 
-        /// <summary>The photo link e-mail's subject (operator, 9 November 2026; R788).</summary>
+        /// <summary>The photo link e-mail's subject.</summary>
         public static string EmailSubject(string? displayRegistration) =>
             string.IsNullOrWhiteSpace(displayRegistration)
                 ? "Photos for Collision Engineers"
@@ -278,22 +278,22 @@ public static partial class OperatorLabels
         public const string SentByText = "Sent by text";
         public const string Cancelled = "Cancelled";
 
-        // The Contacts tab (R774) and the website link (R797).
+        // The Contacts tab and the website link.
         public const string PhotoLinksTab = "Photo links";
         public const string TheirStandingLink = "Their standing link";
         public const string PauseTheirLink = "Pause their link";
         public const string ResumeTheirLink = "Resume their link";
-        // The Website link panel's own (operator, 10 November 2026; R867); a contact's panel keeps "their".
+        // The Website link panel's own; a contact's panel keeps "their".
         public const string PauseTheLink = "Pause the link";
         public const string ResumeTheLink = "Resume the link";
         public const string ReplaceLink = "Replace link";
-        // Retire (R796), in the words R805 lists.
+        // Retire.
         public const string RetireLink = "Retire link";
         public const string RetireLinkConfirmation = "Retire this link? Its address stops working for good and cannot be resumed.";
         public const string DownloadQr = "Download QR";
         public const string SavedAddresses = "Saved addresses";
 
-        // The saved addresses card, in the prototype's words (R806).
+        // The saved addresses card, in the prototype's words.
         public const string AddAddress = "Add address";
         public const string ShownAsInspectionLocation = "Shown as “Inspection location” on their form.";
         public const string NoSavedAddresses = "No addresses yet. Their staff will type one each time until you add some.";
@@ -312,15 +312,15 @@ public static partial class OperatorLabels
         public const string Saved = "Saved";
 
         // The operator's words of 10 November 2026: the chip on an inactive
-        // contact's link, which wins over Paused (R865); the website link's
-        // address box (R869); Administration › Configuration's photo link
-        // settings and the lifetimes they offer (R869).
+        // contact's link, which wins over Paused; the website link's
+        // address box; Administration › Configuration's photo link
+        // settings and the lifetimes they offer.
         public const string ContactInactive = "Contact inactive";
         public const string WebsiteAddress = "Website address";
         public const string PhotoLinks = "Photo links";
         public const string LifetimesOffered = "Lifetimes offered";
 
-        // The six refusals, each shown beside its form (operator, 10 November 2026; R868).
+        // The six refusals, each shown beside its form.
         public const string WebsiteAddressShape =
             "A website address is 6 to 60 lower-case letters, numbers and hyphens, and cannot start or end with a hyphen.";
         public const string WebsiteAddressInUse = "That website address is already in use.";
@@ -329,11 +329,11 @@ public static partial class OperatorLabels
         public const string SavedAddressNeedsNameAndAddress = "A saved address needs a name and an address.";
         public const string ChooseAQuickLinkType = "Choose a Type for a Quick link.";
 
-        // The Case's Files → Images story (FRD-16).
+        // The Case's Files → Images story.
         public const string WhatTheyToldUs = "What they told us";
         public const string CustomersNote = "Customer’s note";
 
-        // v51 Case images (R948): the Images bar above the Case's one image
+        // v51 Case images: the Images bar above the Case's one image
         // grid, the photo links folded under it and the photos still filing
         // (operator, 11 November 2026; v51 H, I, J, K). Standing link and
         // Uploading are the Photo capture tabs' own, above.
@@ -346,7 +346,7 @@ public static partial class OperatorLabels
             string.Create(CultureInfo.InvariantCulture, $"Other photo links on this case ({count})");
 
         /// <summary>
-        /// The sender's answers in short labels (v51 F, I; R948): the
+        /// The sender's answers in short labels (v51 F, I): the
         /// inspection location, Roadworthy, Outcome, In hire, Mileage, Airbags
         /// and Steering, blank ones left out and the damaged areas omitted.
         /// </summary>
@@ -392,7 +392,7 @@ public static partial class OperatorLabels
             return PhotoCaptureStory.Label(item.FileName);
         }
 
-        // v51 link page and Vehicle images (R948): /PhotoCapture/{id}'s header,
+        // v51 link page and Vehicle images: /PhotoCapture/{id}'s header,
         // Photos panel, Summary aside and folded History, and the Vehicle
         // images record's Summary (operator, 11 November 2026; v51 A to G, O,
         // Q, R). Recipient, Destination, Standing link, Uploading, Forwarded
@@ -432,7 +432,7 @@ public static partial class OperatorLabels
         public static IReadOnlyList<(string Key, string Label)> PhotoFilters { get; } =
             [("overview", Overview), ("damage", Damage), ("id", VehicleId)];
 
-        /// <summary>The filter a photograph falls under (v51 B; R948): the number plate, VIN and dashboard are the Vehicle ID; the scene and the other vehicle are under All only.</summary>
+        /// <summary>The filter a photograph falls under (v51 B): the number plate, VIN and dashboard are the Vehicle ID; the scene and the other vehicle are under All only.</summary>
         public static string? PhotoFilterKey(PhotoCaptureItemKind kind) => kind switch
         {
             PhotoCaptureItemKind.Overview => "overview",
@@ -442,12 +442,12 @@ public static partial class OperatorLabels
         };
 
         /// <summary>
-        /// The captions of a capture's photographs, in the order given (v51 B;
-        /// R948): the story's own words (<see cref="PhotoCaptureStory"/>), an
-        /// overview by its angle and a damage photo by its area and stage
-        /// ("Front driver corner · closer"); an overview past the eight angles
-        /// is numbered on from them ("Overview 9"), and any other name that
-        /// repeats is numbered ("Number plate 1", "Number plate 2"). No time.
+        /// The captions of a capture's photographs, in the order given: the
+        /// story's own words (<see cref="PhotoCaptureStory"/>), an overview by
+        /// its angle and a damage photo by its area and stage ("Front driver
+        /// corner · closer"); an overview past the eight angles is numbered on
+        /// from them ("Overview 9"), and any other name that repeats is
+        /// numbered ("Number plate 1", "Number plate 2"). No time.
         /// </summary>
         public static IReadOnlyList<string> Captions(IReadOnlyList<PhotoCaptureItem> photographs)
         {
@@ -487,9 +487,8 @@ public static partial class OperatorLabels
         }
 
         /// <summary>
-        /// The badge on a damage photo's tile (v51 B; operator, 12 November
-        /// 2026; R1010): its stage in the story's own word, capitalised, so
-        /// "Overview", "Closer", "Close-up" or "Extra".
+        /// The badge on a damage photo's tile: its stage in the story's own
+        /// word, capitalised, so "Overview", "Closer", "Close-up" or "Extra".
         /// </summary>
         public static string StageBadge(PhotoCaptureStage stage)
         {
@@ -509,7 +508,7 @@ public static partial class OperatorLabels
         };
 
         /// <summary>
-        /// The Missing bar's one line (v51 C; R948): the missing items in
+        /// The Missing bar's one line (v51 C): the missing items in
         /// their own words, an area's missing stages gathered after it, so
         /// "Front driver corner: closer" and "Front driver corner: close-up"
         /// read "Front driver corner (closer, close-up)"; parts are joined by " · ".

@@ -107,7 +107,7 @@ public sealed class IndexModel(
     /// <summary>
     /// What holds each listed Not ready Case besides its instruction and
     /// images, and the configuration its requirements are read against; read
-    /// once for the queue and kept for the selected row's detail (R929).
+    /// once for the queue and kept for the selected row's detail.
     /// </summary>
     private IReadOnlyDictionary<Guid, NotReadyCaseBlockers> _notReadyBlockers =
         new Dictionary<Guid, NotReadyCaseBlockers>();
@@ -642,15 +642,15 @@ public sealed class IndexModel(
         // aside states (issue 896), read from the same facts. In Not ready
         // and Held it is the first outstanding requirement in the aside's
         // order: Original report missing on an Audit without its report
-        // (R155), then the completeness facts the configuration requires,
-        // the registration and the mileage among them (R759, R1081), behind a
-        // failed document storage, which holds the Case whatever else it has
-        // (R929). Only those states read the configuration. The Not ready
+        // then the completeness facts the configuration requires,
+        // the registration and the mileage among them, behind a
+        // failed document storage, which holds the Case whatever else it has.
+        // Only those states read the configuration. The Not ready
         // queue has already read what holds each of its Cases; from any other
         // queue only an Audit kept without standalone evidence reads whether
         // its report is filed, a Not ready Garage authorisation and invoice
-        // Audit reads its External estimate and Repair invoice, which FRD-16
-        // names on every queue (operator, 18 November 2026; R1198), and the
+        // Audit reads its External estimate and Repair invoice, which
+        // docs/product/case-workspace.md names on every queue, and the
         // registration and the mileage are named only on the Not ready queue.
         IReadOnlyList<string> missingRequirements = [];
         string? firstRequirement = null;
@@ -737,7 +737,7 @@ public sealed class IndexModel(
             reportSent,
             hasOpenTasks);
 
-        // With no step remaining the row is omitted (R306).
+        // With no step remaining the row is omitted.
         var work = new List<(string Label, string Value)>(3);
         if (next is not null)
         {
@@ -812,12 +812,10 @@ public sealed class IndexModel(
     public const string ReviewPending = "Review pending";
 
     /// <summary>
-    /// What holds a Not ready Case, in the words the Case page uses (operator,
-    /// 11 November 2026; R929): a failed document storage, then an Audit's
-    /// missing original report, then the requirements the configuration names
-    /// as missing, the registration and the mileage among them (R759,
-    /// R1081), as "Instructions and images" has always joined two. <see cref="ReviewPending"/> is left for
-    /// a Case that lacks none of them.
+    /// What holds a Not ready Case, in the words the Case page uses: a failed document storage, then an
+    /// Audit's missing original report, then the requirements the configuration names as missing, the
+    /// registration and the mileage among them, as "Instructions and images" has always joined two. <see
+    /// cref="ReviewPending"/> is left for a Case that lacks none of them.
     /// </summary>
     public static string MissingText(
         CaseSearchItem item,

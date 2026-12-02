@@ -12,13 +12,13 @@ namespace Pegasus.Infrastructure.Operations;
 
 /// <summary>
 /// The live classifier's runs, read by the hosted test instance from the
-/// <c>runs</c> table the live classifier writes in its own storage account
-/// (ADR-0088 as amended; operator, 27 November 2026; R1318, R1319). It reads
+/// <c>runs</c> table the live classifier writes in its own storage account.
+/// It reads
 /// only: one query over the days of the period, partitioned by the UTC date a
 /// run started on, and one point read for a run's messages. It authenticates
 /// with the same <c>CollisionSpike Graph Intake</c> registration and secret
 /// as the instance's Graph mail and OCR, which holds <c>Storage Table Data
-/// Reader</c> on that account alone. Nothing read is kept (R696). The Table
+/// Reader</c> on that account alone. Nothing read is kept. The Table
 /// service's REST protocol is called directly, so the read needs no client
 /// library the application does not already carry.
 /// </summary>
@@ -337,7 +337,7 @@ internal sealed class TableProductionClassifierRuns(HttpClient httpClient, Token
 
 /// <summary>
 /// The hosted test instance's read of the live classifier's runs
-/// (<c>Features:LiveClassifierRuns</c>; R1319), a DevelopmentOffline opt-in
+/// (<c>Features:LiveClassifierRuns</c>), a DevelopmentOffline opt-in
 /// like the others: the Web refuses it in Production, and a missing endpoint
 /// or Graph key fails the start naming it.
 /// </summary>

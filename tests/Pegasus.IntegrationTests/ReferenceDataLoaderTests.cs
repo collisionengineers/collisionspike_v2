@@ -106,7 +106,7 @@ public sealed class ReferenceDataLoaderTests
         var administrator = await SeedStaffAsync(database, StaffRole.Administrator, enabled: true);
         var live = await SaveContactAsync(database, NewContact(ContactRole.Principal, "Loader Live Principal", "RDLL"));
         // The Principal's own Case defaults, which the reference files do not
-        // carry: the load keeps them (R1266, R1267).
+        // carry: the load keeps them.
         live = await SaveContactAsync(database, NewContact(ContactRole.Principal, "Loader Live Principal", "RDLL") with
         {
             OrganizationId = live.OrganizationId,
@@ -138,7 +138,7 @@ public sealed class ReferenceDataLoaderTests
         Assert.Equal(215.50m, updated.DefaultFee);
         Assert.Equal("desk@collisionengineers.example", updated.SendFromMailbox);
 
-        // The Principal R15 loads inactive is created inactive and linked like any other.
+        // The Principal the loader loads inactive is created inactive and linked like any other.
         var inactive = await GetContactAsync(database, ReferenceFiles.OrganizationId("principal", "P0002"));
         Assert.NotNull(inactive);
         Assert.False(inactive.Active);

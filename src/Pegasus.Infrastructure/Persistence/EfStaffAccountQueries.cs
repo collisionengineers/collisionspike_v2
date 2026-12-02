@@ -145,7 +145,7 @@ public sealed class EfStaffAccountQueries(
     /// the rest read through <see cref="GetManyAsync"/>, which, like the
     /// single-account read, is never kept. Every account writer in this
     /// process evicts after its commit and the Web runs as one instance
-    /// (ADR-0058), so a change made in Pegasus is seen on the next call; a
+    /// so a change made in Pegasus is seen on the next call; a
     /// change made outside it (direct SQL, the intake wipe) is seen once the
     /// name expires. An id with no account is never kept.
     /// </summary>

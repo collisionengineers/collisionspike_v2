@@ -3,7 +3,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Workflow;
 
 /// <summary>
-/// The edit authority one command claims, runs under and gives back (FRD-14): a Triage Case's
+/// The edit authority one command claims, runs under and gives back: a Triage Case's
 /// Triage edit scope, held for that one save, and any other Case's edit lease. A Triage Case has
 /// no Case edit lease, so its scope is its edit authority wherever a Case needs one. This is the
 /// one owner of that choice; Web runs a command under it and releases it afterwards.
@@ -83,7 +83,7 @@ public sealed class OneCommandEditAuthority(CaseEditLeases caseLeases, IEditScop
     }
 
     /// <summary>
-    /// The scope is claimed at the record's current version (R516), but a Triage save has no
+    /// The scope is claimed at the record's current version, but a Triage save has no
     /// Edit step that draws the record again at it: a record that moved past the posted version
     /// makes the save a stale post, refused as changed before the command runs.
     /// </summary>

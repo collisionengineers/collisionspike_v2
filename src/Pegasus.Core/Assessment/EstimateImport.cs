@@ -31,7 +31,7 @@ public sealed record ImportRawEstimateRequest(
 
     /// <summary>
     /// An import that lands as a Draft whoever made it: the connector's, which
-    /// a member of staff puts in use in Pegasus itself (R1306).
+    /// a member of staff puts in use in Pegasus itself.
     /// </summary>
     public bool AwaitsUse { get; init; }
 
@@ -153,18 +153,18 @@ public sealed record EstimateSourceTotals(
 /// its format names one; it fills the Case's empty VIN
 /// (<see cref="GlassVinFillPolicy"/>). <see cref="Discounts"/> carries the
 /// deduction from RRP an Audatex document applies to its parts, which lands
-/// as the estimate's parts discount (R615). <see cref="Header"/> is the text
+/// as the estimate's parts discount. <see cref="Header"/> is the text
 /// an Audatex report prints above its assessment number on page one, the
 /// company that produced it, which types a filed estimate
 /// (<see cref="FiledEstimateTypePolicy"/>); null when it prints none.
 /// <see cref="Mileage"/> and <see cref="MileageUnit"/> are the odometer
 /// reading the document states, the unit as <see cref="CaseOdometer"/>
-/// writes it (miles when none is printed, R1080); null when it states none
-/// (R1141). <see cref="LabourRate"/> is the panel or labour rate per hour the
+/// writes it (miles when none is printed); null when it states none.
+/// <see cref="LabourRate"/> is the panel or labour rate per hour the
 /// document prints, as printed; a paint rate is not read. It picks the
 /// labour-rate card a new spec starts on
-/// (<see cref="LabourRateCardAdministration.ForImportedSpecification"/>,
-/// R1328); null when the format prints none or it could not be read.
+/// (<see cref="LabourRateCardAdministration.ForImportedSpecification"/>);
+/// null when the format prints none or it could not be read.
 /// </summary>
 public sealed record ParsedEstimate(
     string SourceVersion,
@@ -320,8 +320,7 @@ public static class EstimateFormats
 /// across the registered parsers, and zero or more than one match fails
 /// closed rather than guessing. The parse lands as one new source-labelled
 /// estimate on the labour rate its document prints
-/// (<see cref="LabourRateCardAdministration.ForImportedSpecification"/>,
-/// R1328); a staff import is the
+/// (<see cref="LabourRateCardAdministration.ForImportedSpecification"/>); a staff import is the
 /// Case's Current repair spec at once, an Automation import stays a Draft
 /// (<see cref="RepairSpecificationPolicy.BecomesCurrentWhenCreated"/>). The
 /// same Case with the same source hash replays to the live estimate that
@@ -425,7 +424,7 @@ public sealed class ImportRawEstimate(
         {
             // The spec keeps its name, labour-rate card, VAT and discounts,
             // save that a document's own parts deduction becomes its parts
-            // discount (R615); the import replaces its lines and source. The
+            // discount; the import replaces its lines and source. The
             // store freezes the grid replaced and the import, and records
             // what the import supplements (v38 P3), so no supplementary is
             // carried here.

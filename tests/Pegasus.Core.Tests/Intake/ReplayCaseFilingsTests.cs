@@ -5,8 +5,7 @@ namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
 /// The Case-filing replay calls the filer directly, records its own history
-/// and never writes the receipt's work item: it has no work store at all
-/// (R190, R367, R378).
+/// and never writes the receipt's work item: it has no work store at all.
 /// </summary>
 public sealed class ReplayCaseFilingsTests
 {

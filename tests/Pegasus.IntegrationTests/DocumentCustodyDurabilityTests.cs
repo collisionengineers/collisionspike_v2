@@ -524,10 +524,9 @@ public sealed class DocumentCustodyDurabilityTests
 
     /// <summary>
     /// A recognition that lands behind an editor whose lease lapsed fills the
-    /// empty mileage from the report (R930). Their save, prepared before the
+    /// empty mileage from the report. Their save, prepared before the
     /// fill, posts the mileage box empty as the page showed it: that is not
-    /// staff emptying it, so the fill stands and no clear is recorded (R1077;
-    /// FRD-14, system work keeps the session).
+    /// staff emptying it, so the fill stands and no clear is recorded (docs/product/case-workspace.md, system work keeps the session).
     /// </summary>
     [Fact]
     public async Task ASaveBehindAnOriginalReportFillKeepsTheFill()
@@ -601,7 +600,7 @@ public sealed class DocumentCustodyDurabilityTests
 
     /// <summary>
     /// A Not ready Audit waiting only for its mileage moves to Review by itself
-    /// when the report marked as its original states one (R930): the mileage
+    /// when the report marked as its original states one: the mileage
     /// fills the empty Case mileage, sourced to the report, and the history
     /// lists it beside the cells.
     /// </summary>
@@ -650,7 +649,7 @@ public sealed class DocumentCustodyDurabilityTests
 
     /// <summary>
     /// A mileage the Case already holds is never replaced by the report's
-    /// (R930), and a fill that does not happen re-checks nothing.
+    /// and a fill that does not happen re-checks nothing.
     /// </summary>
     [Fact]
     public async Task AReportsMileageNeverReplacesTheCasesOwn()
@@ -687,10 +686,10 @@ public sealed class DocumentCustodyDurabilityTests
 
     /// <summary>
     /// A recognised garage estimate mailed to the Case is typed by its header
-    /// (R1140): its Correspondence file becomes an External estimate, the
-    /// Case's empty mileage and VIN are filled from it (R1141), one history
-    /// line says "Estimate read: <file>" (R1282) and the VIN its own line
-    /// (R1283), and a mileage-only Not ready Case moves to Review (R930).
+    /// its Correspondence file becomes an External estimate, the
+    /// Case's empty mileage and VIN are filled from it, one history
+    /// line says "Estimate read: <file>" and the VIN its own line
+    /// and a mileage-only Not ready Case moves to Review.
     /// Read again, it records nothing more.
     /// </summary>
     [Fact]
@@ -742,7 +741,7 @@ public sealed class DocumentCustodyDurabilityTests
 
     /// <summary>
     /// A type staff chose is never overwritten, nor one they changed after
-    /// filing, and a mileage the Case holds is never replaced (R1140, R1141):
+    /// filing, and a mileage the Case holds is never replaced:
     /// with nothing recorded on the Case there is no history line, while an
     /// empty VIN still fills.
     /// </summary>
@@ -759,7 +758,7 @@ public sealed class DocumentCustodyDurabilityTests
             source: DocumentSource.ExternalCorrespondence, sha256: new string('b', 64));
         await using (var context = await database.CreateContextAsync())
         {
-            // The Change type's history row names the occurrence (R204).
+            // The Change type's history row names the occurrence.
             context.ActionHistory.Add(new()
             {
                 Id = Guid.NewGuid(),
@@ -853,7 +852,7 @@ public sealed class DocumentCustodyDurabilityTests
     /// <summary>
     /// The Case's instruction and images complete and its data snapshot
     /// recorded with the instruction's registration, and its mileage or none,
-    /// so only the mileage gate keeps it Not ready (R759, R1081).
+    /// so only the mileage gate keeps it Not ready.
     /// </summary>
     private static async Task SeedCompleteButForMileageAsync(
         LocalDbTestDatabase database,
@@ -1508,7 +1507,7 @@ public sealed class DocumentCustodyDurabilityTests
     }
 
     /// <summary>
-    /// A document's type changes as any Case change does (R204): under the
+    /// A document's type changes as any Case change does: under the
     /// lease and the version, once for an operation key, moving the version,
     /// ending the lease and putting the typed reason on the Notes timeline. A
     /// retry is answered as applied rather than refused as already that type,
@@ -1664,7 +1663,7 @@ public sealed class DocumentCustodyDurabilityTests
     }
 
     /// <summary>
-    /// A change to Audit report is Mark as original report's act (R204): the
+    /// A change to Audit report is Mark as original report's act: the
     /// Audit report role, the Original report cells from the document's own
     /// reading, the original-report history under the typed reason, and the
     /// one-current-report refusal. Changing that document to another type
@@ -1787,7 +1786,7 @@ public sealed class DocumentCustodyDurabilityTests
                     DocumentSemanticRole.Other;
                 // A retype to Image completes the Case's images through the
                 // one completion owner, which reads the Case's data snapshot
-                // as every Case created in production has one (R964).
+                // as every Case created in production has one.
                 seed.CaseDataSnapshots.Add(new CaseDataSnapshotEntity
                 {
                     WorkId = caseId,
@@ -1946,8 +1945,7 @@ public sealed class DocumentCustodyDurabilityTests
     ];
 
     /// <summary>
-    /// Estimate is split into CE estimate and External estimate (operator, 17
-    /// November 2026; R1139), and the migration retypes what a database
+    /// Estimate is split into CE estimate and External estimate, and the migration retypes what a database
     /// already holds: the files a Glass's session retained read CE estimate,
     /// every other Estimate reads External estimate, an upload's declared type
     /// follows, and no other type moves. A second run changes nothing.
@@ -2351,11 +2349,11 @@ public sealed class DocumentCustodyDurabilityTests
     }
 
     /// <summary>
-    /// R1238: the Advert Evidence Pack and a screenshot of a submission are
+    /// The Advert Evidence Pack and a screenshot of a submission are
     /// addressed to the Case's market-research subfolder, for the write and
     /// for the read back, and the report to the Case's own folder. What is in
     /// the subfolder is no document of the Case's list and no source of its
-    /// report (R1313).
+    /// report.
     /// </summary>
     [Fact]
     public async Task ASubmissionsPackAndScreenshotAreWrittenAndReadThroughTheSubfolderAndAreNotTheCasesDocuments()

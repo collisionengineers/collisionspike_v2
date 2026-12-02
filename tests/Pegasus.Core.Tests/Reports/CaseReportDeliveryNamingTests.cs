@@ -39,7 +39,7 @@ public sealed class CaseReportDeliveryNamingTests
 
     /// <summary>
     /// A one-off Case's reference is its registration, printed once
-    /// (operator, 1 November 2026; R580); a repeat's reference differs from
+    /// a repeat's reference differs from
     /// the registration, so both print.
     /// </summary>
     [Theory]
@@ -180,7 +180,7 @@ public sealed class CaseReportDeliveryNamingTests
     /// Operator, 4 November 2026 (v48 item C): the subject staff edited is
     /// sent, trimmed; left blank, the derived one. A line break becomes a
     /// space, and only a subject staff changed is held to 500 characters: the
-    /// derived subject, blank or as prefilled, goes however long (R670, R897).
+    /// derived subject, blank or as prefilled, goes however long.
     /// </summary>
     [Fact]
     public void TheSubjectIsStaffsWhenGivenElseTheDerivedOneAndAChangedOneIsBounded()
@@ -205,7 +205,7 @@ public sealed class CaseReportDeliveryNamingTests
     }
 
     /// <summary>
-    /// Operator, 10 November 2026 (R895): a staff name keeps to custody's
+    /// Operator, 10 November 2026: a staff name keeps to custody's
     /// rule: a character no file name can hold becomes <c>_</c>, and the
     /// whole name, .pdf included, is at most 120 characters.
     /// </summary>
@@ -222,9 +222,9 @@ public sealed class CaseReportDeliveryNamingTests
     }
 
     /// <summary>
-    /// Operator, 10 November 2026 (R896): no two attachments of one send share
+    /// Operator, 10 November 2026: no two attachments of one send share
     /// a name, case ignored. A later document is numbered before its .pdf;
-    /// a filed estimate keeps the name it was filed under (R671), so the
+    /// a filed estimate keeps the name it was filed under, so the
     /// document carrying its name is numbered instead; a number that would
     /// take a name past 120 characters shortens the stem.
     /// </summary>
@@ -258,10 +258,10 @@ public sealed class CaseReportDeliveryNamingTests
     }
 
     /// <summary>
-    /// Operator, 18 November 2026 (R1175, R1176): a Case file staff rename
-    /// for a send keeps its own extension, under custody's rule (R895); a
+    /// Operator, 18 November 2026: a Case file staff rename
+    /// for a send keeps its own extension, under custody's rule; a
     /// blank name leaves its filed name; a file filed with no extension is
-    /// renamed whole; and a numbered one keeps its extension (R896).
+    /// renamed whole; and a numbered one keeps its extension.
     /// </summary>
     [Fact]
     public void ACaseFileRenamedKeepsItsOwnExtension()
@@ -406,7 +406,7 @@ public sealed class CaseReportDeliveryNamingTests
         "{REG} Initial", "{REG} Supplementary", "{REG}_{CASE REF}_AUDIT", null);
 
     /// <summary>
-    /// The Principal's names (R740): the Inspection report's and the Audit
+    /// The Principal's names: the Inspection report's and the Audit
     /// report's, each its First on a first send and its Re-send on every later
     /// one; a Re-send left empty is the standard name, dots included.
     /// </summary>

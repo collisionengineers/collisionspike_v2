@@ -39,7 +39,7 @@ public static class PrincipalInstructionPolicy
     /// </summary>
     public const string OriginalReportSourceLabel = "principal-original-report";
 
-    /// <summary>The review-field labels of a named repairer (R1027).</summary>
+    /// <summary>The review-field labels of a named repairer.</summary>
     public const string RepairerNameField = "Repairer name";
     public const string RepairerAddressField = "Repairer address";
 

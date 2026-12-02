@@ -196,7 +196,7 @@
                 }
             });
     }
-    // ---- Notes: a tab's Newer and Older (v53, R1256) ---------------------------
+    // ---- Notes: a tab's Newer and Older (v53) ---------------------------
     // The link is an address that works by itself. Here it reads the section
     // from the fragment path and swaps the two tabs alone, so the Case note
     // being typed, the chase dialog and an edit session's unsaved fields all
@@ -321,11 +321,10 @@
 
     // ---- jumping and the scroll spy ----------------------------------------
     // Where a jump lands, in one scroll made at once: the section under the
-    // section row, or lower, with its marked field in the middle of what
-    // shows beneath the row, when the field lies deeper than that (operator,
-    // 10 November 2026; R888). The page never backs up into the section
-    // before the one asked for. Answers whether the document was too short
-    // to get there.
+    // section row, or lower, with its marked field in the middle of what shows
+    // beneath the row, when the field lies deeper than that. The page never
+    // backs up into the section before the one asked for. Answers whether the
+    // document was too short to get there.
     function land(host) {
         measure();
         var line = stuckLine();
@@ -620,7 +619,7 @@
     // the redraw that follows it would put the choice back on whichever one
     // the record matches. Left unsent, the choice holds its section.
     // A choice that qualifies a value still to be typed (the mileage's unit
-    // with no mileage) is saved with that value, never alone (R1119): chosen
+    // with no mileage) is saved with that value, never alone: chosen
     // first it commits nothing, and no commit of another field makes it sent.
     function awaitsTypedValue(control) {
         var partner = control.getAttribute('data-typed-with');
@@ -660,8 +659,8 @@
         if (host && !(event.relatedTarget && host.contains(event.relatedTarget))) { commitNow(); }
     });
     // Closing the tab with a change not yet sent, or sent but not confirmed:
-    // the change goes by beacon, and the lease lapses by server time
-    // (FRD-14). A beacon behind a commit that did land carries the same
+    // the change goes by beacon, and the lease lapses by server time.
+    // A beacon behind a commit that did land carries the same
     // operation key, so the server answers it as a replay.
     window.addEventListener('pagehide', function () {
         if (commitTimer === null && !commitPending && !commitInFlight) { return; }
@@ -784,13 +783,13 @@
         document.addEventListener('visibilitychange', heartbeatOnVisible);
     }
 
-    // ---- requests to edit (R550-R557, 30 October 2026) --------------------
+    // ---- requests to edit --------------------
     // A second editor on a Case a member of staff holds asks rather than
-    // taking it. One held request (the long poll, R551) per editing or
+    // taking it. One held request (the long poll) per editing or
     // asking page tells the holder of a request within a second, and the
     // asking page of its answer. The holder answers in a popup only Accept
-    // or Deny closes (R557); a hidden tab flashes its title and raises a
-    // desktop notification where it may (R555). The asking page never
+    // or Deny closes; a hidden tab flashes its title and raises a
+    // desktop notification where it may. The asking page never
     // claims a Case because it saw it free: only an accepted request hands
     // it the lease.
     var WATCH_RETRY_MS = 5000;
@@ -906,7 +905,7 @@
             if (holder && !holder.isViewer) {
                 // Someone else holds the Case now (a Take over anyway): the
                 // page draws it as it stands, keeping what the operator
-                // typed (FRD-14). A lease that lapsed with nobody holding it
+                // typed. A lease that lapsed with nobody holding it
                 // is the heartbeat's to pick up again.
                 endEditRequest();
                 stopHeartbeat();
@@ -1003,7 +1002,7 @@
     }
     // While the tab is not in view the holder is told twice: the title
     // alternates every second, and a desktop notification is raised once
-    // per request where permission was granted (R555).
+    // per request where permission was granted.
     function alertHiddenPage() {
         var shown = editRequestShown;
         if (!shown || !document.hidden) {
@@ -1078,7 +1077,7 @@
     }
     record.addEventListener('pointerdown', askNotificationPermission, true);
     record.addEventListener('keydown', askNotificationPermission, true);
-    // The popup is a decision, not a notice (R557): Escape and a click
+    // The popup is a decision, not a notice: Escape and a click
     // beside it, which close every other dialog, do nothing here. Capture on
     // the window runs before the dialog's own listeners.
     window.addEventListener('keydown', function (event) {
@@ -1095,7 +1094,7 @@
         }
     }, true);
     // Accept or Deny. Accept hands the Case over with every change on it,
-    // so a change not yet sent lands first (R553), and the page then draws
+    // so a change not yet sent lands first, and the page then draws
     // the Case read-only with the one asking editing; a refused change keeps
     // the popup open. Deny closes the popup and editing carries on. A
     // request already gone, or a lease already lost, draws the Case as it
@@ -1280,10 +1279,10 @@
         });
     }
     // The report's wording blocks travel with a commit only when the Engineer
-    // changed them since they were drawn or last landed (#1800, R572): rows
+    // changed them since they were drawn or last landed (#1800): rows
     // drawn before the report stopped projecting would otherwise refuse a
     // commit that never touched them. Wording the Case refused because its
-    // report is not ready does not travel again as it stands (#1814, R891),
+    // report is not ready does not travel again as it stands (#1814),
     // or it would refuse every save after it, the one that makes the report
     // ready among them. Returns what was sent, which a landed commit makes
     // the panel's baseline.
@@ -1584,7 +1583,7 @@
         // Catching up redraws each section that holds nothing unsent, with
         // the dialogs drawn after it unless one is open. A session that ended
         // (a colleague took the Case over) keeps every section, so what the
-        // operator typed stays to copy (FRD-14).
+        // operator typed stays to copy.
         var catchingUp = !!(options && options.catchUp);
         var afterSave = catchingUp && !!options.afterSave;
         var editingEnded = catchingUp && incoming.getAttribute('data-case-editing') !== 'true';
@@ -1721,7 +1720,7 @@
             // Wording the Case refused while its report was not ready is
             // offered again by the page once the Case as it now stands draws
             // its wording blocks, which it does only when the report can be
-            // put together (R894). The commit carries what the Engineer
+            // put together. The commit carries what the Engineer
             // wrote and nothing the page merely still shows.
             var keptWording = record.querySelector('[data-report-wording]');
             if (keptWording && keptWording.pegasusWording
@@ -1766,7 +1765,7 @@
             var refusal = document.querySelector('[data-case-notices] [role="alert"]');
             setCommitStatus('refused', refusal ? refusal.textContent.trim() : 'The change was not saved.');
             // The refusal the wording panel names: this wording is left out
-            // of the saves that follow until the Engineer changes it (R891).
+            // of the saves that follow until the Engineer changes it.
             var wordingRefusal = command.wording ? command.wording.panel.getAttribute('data-wording-refusal') : null;
             if (wordingRefusal && refusal && refusal.textContent.indexOf(wordingRefusal) >= 0) {
                 command.wording.panel.pegasusWording.refused(command.wording.state);
@@ -2096,7 +2095,7 @@
     // 2026), so the whole grid is drawn again in the order and with the
     // places the server now holds; staged rotation and crop stay on the form.
     // A Case with photo links draws its images as the links' story
-    // (FRD-28), one [data-image-story] block in place of the one grid; the
+    // one [data-image-story] block in place of the one grid; the
     // whole block is drawn again, as the grid is.
     function redrawImageTile(parsed, id, focusInReport) {
         var current = document.querySelector('[data-image-tile="' + id + '"]');
@@ -2384,7 +2383,7 @@
         event.stopImmediatePropagation();
         commitNow(true);
     }, true);
-    // Leaving the Case by a link ends edit mode (FRD-14): a change not yet
+    // Leaving the Case by a link ends edit mode: a change not yet
     // sent lands first, and the lease is released as the operator goes, so
     // the Case is free rather than held until its lease lapses. A link to
     // this same Case (a section, a view, one of its own pages) keeps editing.
@@ -2572,7 +2571,7 @@
     };
     // Updates the Case workspace in place after the viewer files a video
     // snapshot, keeping [data-case-viewer-host] untouched so playback stays at
-    // its current timestamp (R964).
+    // its current timestamp.
     window.pegasusCaseWorkspaceApplySnapshot = function (html) {
         var parsed = new DOMParser().parseFromString(html, 'text/html');
         var incoming = parsed.querySelector('[data-case-record]');
@@ -2727,10 +2726,10 @@
 (function () {
     'use strict';
     // The composer's Files rows (v48 items D and E): Rename shows the stem
-    // beside a fixed .pdf, or a Case file's own extension (data-extension;
-    // R1175, R1176); Enter or leaving keeps the name, Escape puts it back,
-    // Reset restores the policy or filed name. A changed name posts as the
-    // row's hidden name field; the policy name posts nothing.
+    // beside a fixed .pdf, or a Case file's own extension (data-extension);
+    // Enter or leaving keeps the name, Escape puts it back, Reset restores the
+    // policy or filed name. A changed name posts as the row's hidden name
+    // field; the policy name posts nothing.
     function bindReportFiles(root) {
         root.querySelectorAll('[data-report-files] [data-send-file]').forEach(function (row) {
             var rename = row.querySelector('[data-rename-file]');
@@ -3214,8 +3213,8 @@
 // no retail answers the click with its own sentence; a click into one of its
 // boxes is the Engineer about to type one.
 //
-// Get valuation that answers with a retail chooses its card the same way
-// (operator, 2 November 2026, R638). The last decision wins: the section
+// Get valuation that answers with a retail chooses its card the same way.
+// The last decision wins: the section
 // remembers the card the Engineer last decided on, the last Get valuation
 // pressed or the last card clicked, and an answer chooses its card only while
 // that card is still the decision; any other answer fills its card and leaves
@@ -3238,8 +3237,8 @@
     var VAT_FIELD = 'assessmentFields[settlement.claimant_vat_registered]';
 
     // What the Engineer set on the calculator that the Save records nowhere:
-    // an Other row ticked and still short of its name or its amount (R934),
-    // and every control while no card is chosen (R936). A section drawn
+    // an Other row ticked and still short of its name or its amount,
+    // and every control while no card is chosen. A section drawn
     // afresh from the Case comes back without them, so they are kept here
     // and put back as the section binds. Leaving the edit lets them go.
     var kept = null;
@@ -3247,14 +3246,13 @@
         if (!document.querySelector('[data-valuation-form]')) { kept = null; }
     });
 
-    // What a guide card or the calculation is telling the Engineer (operator,
-    // 17 November 2026, R1125): a card's notice (its source cannot value the
-    // vehicle, or refused), its "enter the retail" sentence, and a
-    // calculation that failed or that Core refused. Each is shown again in a
-    // section drawn afresh, until the card is acted on again or the Case
-    // supersedes it: the card drawn afresh holds other figures (a retail,
-    // for the sentence), or a calculation is worked out or recorded. Leaving
-    // the edit lets go of them.
+    // What a guide card or the calculation is telling the Engineer: a card's
+    // notice (its source cannot value the vehicle, or refused), its "enter the
+    // retail" sentence, and a calculation that failed or that Core refused.
+    // Each is shown again in a section drawn afresh, until the card is acted on
+    // again or the Case supersedes it: the card drawn afresh holds other
+    // figures (a retail, for the sentence), or a calculation is worked out or
+    // recorded. Leaving the edit lets go of them.
     var said = null;
     document.addEventListener('pegasus:case-swapped', function () {
         if (!document.querySelector('[data-valuation-form]')) { said = null; }
@@ -3527,7 +3525,7 @@
             }
 
             // An Other row is a value increase once it is ticked and has a
-            // name and an amount above zero (R934): the Save leaves it out
+            // name and an amount above zero: the Save leaves it out
             // until then.
             function rowParts(row) {
                 return {
@@ -3647,7 +3645,7 @@
             }
 
             // Previous total loss: the tick box offers −10 % and −20 %, the
-            // field's own radios. Ticking it starts at −20 % (R710); unticking
+            // field's own radios. Ticking it starts at −20 %; unticking
             // clears the percentage, so none is posted.
             function paintPriorTotalLoss() {
                 if (!ptlToggle) { return; }
@@ -3680,7 +3678,7 @@
 
             // The card the Engineer last decided on: the last card clicked, or
             // the last Get valuation pressed. A lookup's answer chooses its
-            // card only while that card is still the decision (R638).
+            // card only while that card is still the decision.
             var lastDecision = null;
 
             // Use a card: choose it as the basis and mark the decision for the
@@ -3763,7 +3761,7 @@
                 }
                 if (belongs(typed)) {
                     // A name or an amount typed into a row is the decision
-                    // to apply it (R935); unticking stays a click.
+                    // to apply it; unticking stays a click.
                     var row = typed.closest('[data-valuation-add]');
                     var toggle = row ? row.querySelector('[data-preset-toggle]') : null;
                     if (toggle && typed !== toggle && event.isTrusted && typed.value !== '' && !toggle.checked) {
@@ -3782,7 +3780,7 @@
                     if (parseFloat(typed.value) > 0) { needsRetail(typed.closest('[data-valuation-card]'), false); }
                 }
                 // A figure typed on a card valued only as it stands today is
-                // the current month's (R1203): its greyed month box follows.
+                // the current month's: its greyed month box follows.
                 if (typed && typed.matches
                     && (typed.matches('[data-valuation-retail]') || typed.matches('[data-valuation-trade]'))) {
                     var monthToday = typed.closest('[data-valuation-card]');
@@ -3805,7 +3803,7 @@
                 if (get) { lastDecision = get.closest('[data-valuation-card]'); }
             }, true);
             // Get valuation filled a card. An answer with a retail chooses the
-            // card while it is still the Engineer's last decision (R638); a
+            // card while it is still the Engineer's last decision; a
             // refilled basis card re-runs the calculation either way.
             section.addEventListener('pegasus:valuation-filled', function (event) {
                 var card = event.target.closest('[data-valuation-card]');
@@ -3881,7 +3879,7 @@
         // JSON and fill the card's boxes, which belong to the Case form, so no
         // form is submitted, the page is not redrawn and nothing unsaved is put
         // at risk; the Case save records the card. An answer with a retail is
-        // the decision to use the card (operator, 2 November 2026, R638): the
+        // the decision to use the card: the
         // section chooses it as a click would. A source with no working
         // provider, or a refused request, shows the card's own notice. A source
         // known to have no provider offers no button at all.
@@ -4958,15 +4956,14 @@
 
 // --- images: the grid's own acts (v28 P41 drag, typed order) -----------------
 // Drag and a typed order both move the tile and write through the order
-// controls the preparation binder already owns, so the tile, the viewer and
-// the Case Save cannot disagree. The Overview and the Close-up hold places 1
-// and 2 by their tags (operator, 7 October 2026): nothing moves them or lands
-// above them. A click on the image opens the viewer.
-// A Case with photo links draws its images in the links' story (FRD-28;
-// R774): one [data-image-story] block whose tiles stand in story order, not
-// report order. There a drop or a typed order changes the places the order
-// boxes hold, numbering the report's images again in the new sequence, and
-// no tile leaves its story group.
+// controls the preparation binder already owns, so the tile, the viewer and the
+// Case Save cannot disagree. The Overview and the Close-up hold places 1 and 2
+// by their tags (operator, 7 October 2026): nothing moves them or lands above
+// them. A click on the image opens the viewer. A Case with photo links draws
+// its images in the links' story: one [data-image-story] block whose tiles
+// stand in story order, not report order. There a drop or a typed order changes
+// the places the order boxes hold, numbering the report's images again in the
+// new sequence, and no tile leaves its story group.
 (function () {
     'use strict';
 
@@ -5458,7 +5455,7 @@
                 var text = (area.value || '').trim();
                 if (text.toLowerCase().indexOf(wording.toLowerCase()) < 0) {
                     // The reason finishes the sentence the row opens, so a
-                    // wording keeps its small first letter (R607, R612).
+                    // wording keeps its small first letter.
                     area.value = text.length === 0
                         ? wording
                         : text.replace(/\.$/, '') + ' and ' + wording;

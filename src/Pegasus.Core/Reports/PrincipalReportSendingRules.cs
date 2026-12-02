@@ -12,10 +12,9 @@ namespace Pegasus.Core.Reports;
 /// <see cref="Outcome"/> compares the Case's recorded assessment outcome code.
 /// <see cref="Sender"/> compares the originating instruction's effective
 /// sender with the addresses. Every fact is one the Case holds: staff are
-/// asked nothing (operator, 12 November 2026; R1023, R1024), and a condition
-/// on a fact the Case has not set is not met, while its "is not" is
-/// (operator, 25 November 2026; R1269). "Instruction mentions" is retired
-/// (R1075, R1268).
+/// asked nothing, and a condition
+/// on a fact the Case has not set is not met, while its "is not" is.
+/// "Instruction mentions" is retired.
 /// <see cref="CaseType"/> compares the Case's type (<see cref="Cases.CaseType"/>:
 /// Inspection, Audit or InspectionAndAudit; operator, 13 October 2026).
 /// Inspection and Audit name the report being sent, so on an Inspection +
@@ -61,7 +60,7 @@ public sealed record ReportSendingCondition(
 /// off for the send (a later one wins). <see cref="Hold"/> is text staff tick
 /// as done before Send, <see cref="Stop"/> refuses the send unless staff give
 /// a reason (the first one met is kept), and <see cref="Task"/> is what staff
-/// owe after sending, created when Report sent is recorded (R1270).
+/// owe after sending, created when Report sent is recorded.
 /// </remarks>
 [JsonConverter(typeof(JsonStringEnumConverter<ReportSendingActionKind>))]
 public enum ReportSendingActionKind
@@ -88,7 +87,7 @@ public enum ReportSendingActionKind
 /// <see cref="Estimate"/> the recognised ones in any other format.
 /// <see cref="OfferExternalEstimates"/> and <see cref="OfferRepairInvoices"/>
 /// list the Case's confirmed External estimates and Repair invoices in the
-/// Send report dialog, unticked (operator, 17 November 2026; R1151).
+/// Send report dialog, unticked.
 /// Stored by name wherever it is written.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ReportSendingFile>))]
@@ -188,14 +187,14 @@ public sealed class ReportSendingRulesException(
 
 /// <summary>
 /// A Principal's report sending rules (Report Sending SOP v8, 15 October 2026,
-/// built as rules since 25 November 2026; R1267): the actions every Case
+/// built as rules since 25 November 2026): the actions every Case
 /// takes, then the rules whose conditions the Case meets, in order. A send
 /// does nothing no action says. Every Principal has them; one the SOP does
 /// not name has <see cref="Default"/>.
 /// </summary>
 /// <remarks>
 /// What the report is called is the Principal's report names
-/// (<see cref="PrincipalReportNames"/>, R740), and the mailbox a send starts
+/// (<see cref="PrincipalReportNames"/>), and the mailbox a send starts
 /// on and whether the report carries vehicle images are the Principal's own
 /// settings, not sending rules.
 /// </remarks>

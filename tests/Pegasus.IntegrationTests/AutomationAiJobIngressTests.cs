@@ -10,7 +10,7 @@ using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Caller-equivalent evidence for the AI job ledger (ADR-0035): the store
+/// Caller-equivalent evidence for the AI job ledger: the store
 /// on real LocalDB persistence and the <c>automation.jobs</c> tools over
 /// real HTTP against the gated /mcp server, with the same attribution
 /// assertions as the other Automation Actor tranches.
@@ -165,7 +165,7 @@ public sealed class AutomationAiJobIngressTests
     }
 
     /// <summary>
-    /// A2-11 (R278): the counts are one statement. A live Queued job and a Taken
+    /// A2-11: the counts are one statement. A live Queued job and a Taken
     /// one are active, a Queued job past its expiry is not, and every Failed job
     /// is counted; the active count is still the policy's, read in memory.
     /// </summary>
@@ -494,7 +494,7 @@ public sealed class AutomationAiJobIngressTests
         using var client = mcpFactory.CreateClient();
         var token = await RequestTokenAsync(client, JobsScope);
 
-        // The Actor creates any kind (ADR-0064), with the subject the staff
+        // The Actor creates any kind, with the subject the staff
         // action names: an Estimate job names its Case.
         using (var refused = await PostMcpAsync(
             client,
@@ -711,7 +711,7 @@ public sealed class AutomationAiJobIngressTests
     }
 
     /// <summary>
-    /// Cancel is the staff act on a job (ADR-0064): the Actor cancels any
+    /// Cancel is the staff act on a job: the Actor cancels any
     /// queued, taken or Draft ready job with a reason, and a Confirm is refused
     /// for a job that is not a Draft ready queue pass or query response.
     /// </summary>
@@ -934,7 +934,7 @@ public sealed class AutomationAiJobIngressTests
     }
 
     /// <summary>
-    /// R203: a findings document too large for one argument is staged in
+    /// A findings document too large for one argument is staged in
     /// parts and completes the job by its uploadId; the replay returns the
     /// original completion.
     /// </summary>
@@ -1082,7 +1082,7 @@ public sealed class AutomationAiJobIngressTests
 
     /// <summary>
     /// The Engineer who asked for the research stays in their edit session
-    /// (FRD-24): the result is filed without any Case lease, does not take or
+    /// the result is filed without any Case lease, does not take or
     /// end theirs, and does not move the Case version their Save is checked
     /// against.
     /// </summary>

@@ -5,9 +5,9 @@ namespace Pegasus.Core.PhotoCapture;
 /// reference and registration the message names, the facts the Send form
 /// prefills, and whether the Case can still take evidence. The Principal's
 /// organisation is the contact whose saved addresses a quick link for
-/// Accident management offers (R798). <see cref="IsClosed"/> is what the Case
+/// Accident management offers. <see cref="IsClosed"/> is what the Case
 /// ribbon calls closed (<c>CaseLifecycleRules.IsTerminal</c>): such a Case
-/// sends no photo link (R847).
+/// sends no photo link.
 /// </summary>
 public sealed record PhotoCaptureCaseFacts(
     Guid CaseId,

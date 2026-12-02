@@ -39,7 +39,7 @@ public sealed class MarkAsOriginalReport(IMarkAsOriginalReportStore store, IRead
 public static class OriginalReportPolicy
 {
     /// <summary>
-    /// <b>Original report missing</b> (FRD-01): an Audit of an original
+    /// <b>Original report missing</b>: an Audit of an original
     /// engineer's report with neither a filed original report nor
     /// standalone-Audit evidence kept at intake.
     /// </summary>
@@ -54,10 +54,9 @@ public static class OriginalReportPolicy
     /// <summary>
     /// Whether <see cref="IsMissing"/> turns on the Case's filed documents: an
     /// Audit with no standalone-Audit evidence kept at intake. Any other Case
-    /// is never missing its original report, so a caller that has not read
-    /// its documents need not. A Garage authorisation and invoice Audit has no
-    /// original report to file or to recognise (operator, 17 November 2026;
-    /// R1138).
+    /// is never missing its original report, so a caller that has not read its
+    /// documents need not. A Garage authorisation and invoice Audit has no
+    /// original report to file or to recognise.
     /// </summary>
     public static bool ReadsTheDocuments(
         CaseType caseType,
@@ -69,7 +68,7 @@ public static class OriginalReportPolicy
 
     /// <summary>
     /// Whether a report filed on the Case now is recognised as its original
-    /// report (FRD-16): the report is missing and the Audit is still open,
+    /// report: the report is missing and the Audit is still open,
     /// the same Cases staff may mark one on.
     /// </summary>
     public static bool AwaitsRecognition(

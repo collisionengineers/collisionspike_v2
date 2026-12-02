@@ -26,7 +26,7 @@ public abstract class UploadConfirmationPageModel(IUploadCaseDecision caseDecisi
     /// <summary>The Cases and Triage Cases the term found that every file in the upload may join.</summary>
     public IReadOnlyList<UploadCaseSuggestion> SearchResults { get; protected set; } = [];
 
-    /// <summary>The search itself could not run; distinct from no matches (FRD-18).</summary>
+    /// <summary>The search itself could not run; distinct from no matches.</summary>
     public bool SearchFailed { get; protected set; }
 
     /// <summary>
@@ -58,7 +58,7 @@ public abstract class UploadConfirmationPageModel(IUploadCaseDecision caseDecisi
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Find within the Cases this upload may join (FRD-18): a search failure
+    /// Find within the Cases this upload may join: a search failure
     /// is reported as such, never as an empty result.
     /// </summary>
     protected async Task SearchAsync(string? term, ActionActor actor, CancellationToken cancellationToken)

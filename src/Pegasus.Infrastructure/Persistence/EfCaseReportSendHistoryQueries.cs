@@ -84,7 +84,7 @@ internal sealed class EfCaseReportSendHistoryQueries(
     /// <summary>
     /// How many of the work's reports were observed sent, the count the
     /// re-send name follows: a report frozen after one is filed under its
-    /// Re-send name (R740).
+    /// Re-send name.
     /// </summary>
     internal static Task<int> SentCountAsync(PegasusDbContext context, Guid workId, CancellationToken cancellationToken) =>
         (from send in context.Set<StaffMailSendOperationEntity>().AsNoTracking()

@@ -9,12 +9,12 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// ADR-0071, R902. The send journal lists a confirmed send that carried the Delete
+/// The send journal lists a confirmed send that carried the Delete
 /// case correspondence tick, names the Case's received e-mails as they stand
 /// linked now (Inbox scope, Approved and activated mailboxes, held when the
 /// send was prepared) with the one original of a staff forward held in
-/// instructions@ or pegasustest@ (R916, R917, R956, R957), records each run
-/// under the operation's version guard where the Notes tab reads it (R959),
+/// instructions@ or pegasustest@, records each run
+/// under the operation's version guard where the Notes tab reads it,
 /// and stops listing after three failed runs.
 /// </summary>
 [Trait("Category", "SqlServer")]
@@ -162,7 +162,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     /// A mailbox an Administrator has withdrawn is never written to, nor is
     /// one whose Graph identity has not been supplied, nor one that is not
     /// activated, as a production copy leaves every mailbox on the test
-    /// instance (R916).
+    /// instance.
     /// </summary>
     [Fact]
     public async Task AMessageInAMailboxThatIsNotApprovedIdentifiedAndActivatedIsNotNamed()
@@ -184,7 +184,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     }
 
     /// <summary>
-    /// R917: a staff forward held in instructions@ takes its original with it,
+    /// A staff forward held in instructions@ takes its original with it,
     /// from the mailbox that forwarded it, though the forward is the only
     /// e-mail linked to the Case. An original that is linked too is named once.
     /// </summary>
@@ -214,8 +214,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
 
     /// <summary>
     /// A forward held in the test instance's own mailbox, pegasustest@, names
-    /// its original as one held in instructions@ does (operator, 11 November
-    /// 2026; R956).
+    /// its original as one held in instructions@ does.
     /// </summary>
     [Fact]
     public async Task TheOriginalOfAStaffForwardHeldInTheTestInstanceMailboxIsNamed()
@@ -234,7 +233,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     }
 
     /// <summary>
-    /// One original for each forward (R957): the forward of a later message of
+    /// One original for each forward: the forward of a later message of
     /// a thread names the earlier ones too, and those stay in the forwarding
     /// mailbox unless they are themselves linked to the Case.
     /// </summary>
@@ -261,7 +260,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     }
 
     /// <summary>
-    /// R917's bounds: an original that holds another Case is left (R958), as is
+    /// The bounds: an original that holds another Case is left, as is
     /// one in a mailbox that is not activated or that did not send the forward,
     /// and only a forward held in instructions@ or pegasustest@ names an
     /// original at all.
@@ -286,7 +285,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
             database, estate.CaseId, InstructionsMailboxId, DeactivatedAddress, notActivated, PreparedAtUtc.AddHours(-3));
         var third = await ReceiveForwardAsync(
             database, estate.CaseId, InstructionsMailboxId, DeactivatedAddress, notTheForwarder, PreparedAtUtc.AddHours(-2));
-        // Held in engineers@, not instructions@ or pegasustest@: a forward there names no original (R652).
+        // Held in engineers@, not instructions@ or pegasustest@: a forward there names no original.
         var fourth = await ReceiveForwardAsync(
             database, estate.CaseId, estate.MailboxId, EngineersAddress, notInstructions, PreparedAtUtc.AddHours(-1));
 
@@ -296,11 +295,11 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     }
 
     /// <summary>
-    /// R975: a staff forward's original that Pegasus holds no copy of, as
+    /// A staff forward's original that Pegasus holds no copy of, as
     /// when the mailbox that forwarded it is not read for Incoming mail, is
     /// named by that mailbox and the Message-ID the forward answers, so the
     /// tidy finds it in the mailbox itself. Only the forwarded message is
-    /// named, not the earlier messages of its thread (R957).
+    /// named, not the earlier messages of its thread.
     /// </summary>
     [Fact]
     public async Task AStaffForwardsOriginalPegasusNeverRetainedIsNamedInTheMailboxThatForwardedIt()
@@ -329,7 +328,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     /// <summary>
     /// An original Pegasus retained is never looked for in the mailbox: it is
     /// moved by its own identity, or left because it holds another Case
-    /// (R958), whichever the retained path decides.
+    /// whichever the retained path decides.
     /// </summary>
     [Fact]
     public async Task ARetainedOriginalIsNeverNamedAsUnretained()
@@ -355,7 +354,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     /// <summary>
     /// The bounds of an unretained original are the retained one's: only a
     /// mailbox that is Approved, identified and activated is written to
-    /// (R916), the forwarder must be an approved mailbox, only a forward held
+    /// the forwarder must be an approved mailbox, only a forward held
     /// in instructions@ or pegasustest@ names an original, and only mail held
     /// when the send was prepared counts.
     /// </summary>
@@ -372,7 +371,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
             database, estate.CaseId, InstructionsMailboxId, "withdrawn@example.invalid", Guid.NewGuid(), PreparedAtUtc.AddHours(-5));
         await ReceiveForwardAsync(
             database, estate.CaseId, InstructionsMailboxId, "someone@elsewhere.invalid", Guid.NewGuid(), PreparedAtUtc.AddHours(-4));
-        // Held in engineers@, not instructions@ or pegasustest@: a forward there names no original (R652).
+        // Held in engineers@, not instructions@ or pegasustest@: a forward there names no original.
         await ReceiveForwardAsync(
             database, estate.CaseId, estate.MailboxId, EngineersAddress, Guid.NewGuid(), PreparedAtUtc.AddHours(-3));
         await ReceiveForwardAsync(
@@ -424,7 +423,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     }
 
     /// <summary>
-    /// R903: the tidy moves what the Case's Correspondence tab shows as
+    /// The tidy moves what the Case's Correspondence tab shows as
     /// received, less uploaded files, and never Pegasus's own Sent items.
     /// </summary>
     [Fact]
@@ -502,7 +501,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
         Assert.Null(row.CorrespondenceMoveFailureCode);
         Assert.Equal(operation.Version + 1, row.Version);
         // A report send's Case is its generation's. The entry is on the timeline the
-        // Notes tab reads (R959), at the Case's version as it stands.
+        // Notes tab reads, at the Case's version as it stands.
         var entry = Assert.Single(await context.CaseWorkflowEvents.AsNoTracking().ToArrayAsync());
         Assert.Equal(estate.CaseId, entry.CaseId);
         Assert.Equal("correspondence_moved_to_deleted_items", entry.EventType);
@@ -549,7 +548,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     /// <summary>
     /// A Triage Case has no Case workflow and its Notes tab reads the Triage's
     /// own history, so a Reply with finding's run is written there, without
-    /// taking a Triage version (R959).
+    /// taking a Triage version.
     /// </summary>
     [Fact]
     public async Task ATriageCasesRunIsOnTheTriagesOwnHistoryWithoutAVersion()
@@ -702,7 +701,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
     }
 
     /// <summary>
-    /// R904: a chaser, a forward, a new message and a photo link never carry
+    /// A chaser, a forward, a new message and a photo link never carry
     /// the tick, and the database refuses one that does.
     /// </summary>
     [Theory]
@@ -1141,7 +1140,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
                 Version = 1
             },
             // Approved and identified, but not enabled: what a production copy
-            // leaves on the test instance (R627).
+            // leaves on the test instance.
             new ApprovedMailboxEntity
             {
                 Id = deactivatedMailboxId,
@@ -1156,7 +1155,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
                 ActivatedAtUtc = null,
                 Version = 1
             },
-            // The hosted test instance's own mailbox (R693), which staff forward into there.
+            // The hosted test instance's own mailbox, which staff forward into there.
             new ApprovedMailboxEntity
             {
                 Id = testInstanceMailboxId,

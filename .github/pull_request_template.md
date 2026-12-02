@@ -12,7 +12,7 @@
 
 ## Migration
 
-<!-- None, or: additive / non-additive (list the operations) and the destructive route (R760, R761; docs/engineering.md#migrations) -->
+<!-- None, or: additive / non-additive (list the operations) and the destructive route (docs/engineering.md#migrations) -->
 
 ## How verified
 

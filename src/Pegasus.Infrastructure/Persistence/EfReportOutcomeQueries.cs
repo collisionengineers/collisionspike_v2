@@ -6,7 +6,7 @@ using Pegasus.Core.Reports;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Outcomes (item O; R673): every report first sent in the period
+/// Outcomes (item O): every report first sent in the period
 /// (<see cref="ReportSends"/>), with the outcome frozen in the report that
 /// send carried. An Audit report carries the reviewed report's recorded
 /// outcome, read from the Case's own work by the Case list's rule

@@ -14,10 +14,10 @@ namespace Pegasus.Web.PhotoCapture;
 /// local queue by. <see cref="RegistrationDisplay"/> is the registration as
 /// a plate shows it, the way the hand-off message spaces it.
 /// <see cref="QuickLinkFor"/> names the firm a quick link sent from a Case
-/// is for, when the app shows that firm's staff start and form (R798, R808).
+/// is for, when the app shows that firm's staff start and form.
 /// <see cref="CustomerName"/> and <see cref="IncidentDate"/> are what staff
 /// typed on the Send page for a link sent from a Case, which the firm's form
-/// starts with (operator, 10 November 2026; R853); a standing link has neither.
+/// starts with; a standing link has neither.
 /// </summary>
 public sealed record CaptureContext(
     string Kind,
@@ -156,8 +156,7 @@ public static class CaptureCodes
 /// item list and, for a capture started from a standing link, that link and
 /// its addresses are read; nothing is written. A quick link sent from a Case
 /// opens its firm's staff start and form, read from the Case's Principal; the
-/// customer it is handed on to, on the Handoff token, gets the guided app
-/// (R798, R808).
+/// customer it is handed on to, on the Handoff token, gets the guided app.
 /// </summary>
 public sealed class CaptureContextFactory(
     IPhotoCaptureStore captures,
@@ -195,11 +194,11 @@ public sealed class CaptureContextFactory(
                 : null;
         return new(
             CaptureCodes.CaptureKind,
-            // The customer a quick Case link is handed on to takes the guided app (R798).
+            // The customer a quick Case link is handed on to takes the guided app.
             customerOfHandOn ? CaptureCodes.Mode(PhotoCaptureMode.Guided) : CaptureCodes.Mode(capture.Mode),
             capture.LiveCameraOnly,
             // Off while the capture has no Case, so the phone sends and
-            // retries no original (R801).
+            // retries no original.
             capture.TakesOriginals,
             CaptureCodes.Origin(capture.Origin),
             staffFor is { } staffQuickLinkFor ? CaptureCodes.QuickLinkFor(staffQuickLinkFor) : null,

@@ -56,7 +56,7 @@ internal sealed class EfStaffMailSendStore(
                 ?? throw new UnauthorizedAccessException(
                     "The original retained message is not owned by the approved mailbox.");
             // Only a reply may leave another mailbox than the one holding the
-            // original: from the mailbox staff chose (R655).
+            // original: from the mailbox staff chose.
             if ((original.ApprovedMailboxId != command.ApprovedMailboxId
                     && command.ComposeMode is not (StaffMailComposeMode.Reply or StaffMailComposeMode.ReplyAll))
                 || !string.Equals(retained.ImmutableMessageId, original.ImmutableMessageId, StringComparison.Ordinal)
@@ -212,7 +212,7 @@ internal sealed class EfStaffMailSendStore(
                 && value.Purpose != StaffMailPurpose.CaseReport)
             // A send still under way comes first. An Unknown send ranks with
             // the finished ones, so the newest of those is the latest: a later
-            // send that reached Sent reads Sent (R1128).
+            // send that reached Sent reads Sent.
             .OrderBy(value => value.State == StaffMailState.Sent
                 || value.State == StaffMailState.Failed
                 || value.State == StaffMailState.Cancelled
@@ -418,7 +418,7 @@ internal sealed class EfStaffMailSendStore(
 
     /// <summary>
     /// The management event of a report send whose Sent item is observed
-    /// (FRD-21; operator ruling R205, 22 October 2026): one row on the Case,
+    /// one row on the Case,
     /// credited to the sender the send recorded (a member of staff, with the
     /// roles their prepared send recorded, or the Automation Actor). It
     /// carries the generated documents the send attached (a filed estimate is
@@ -486,12 +486,11 @@ internal sealed class EfStaffMailSendStore(
 
     /// <summary>
     /// The Case's Notes line for a general correspondence send, written once
-    /// the Sent item is observed (FRD-16 Notes, FRD-21): the sender (a member
-    /// of staff or the Automation Actor, as the send recorded it), the
-    /// provider's sent time and the subject. The body is never history. A
-    /// report send already records its evidence link; a Triage send keeps
-    /// Triage history. The event carries the Case's current version without
-    /// bumping it, as an operator note does.
+    /// the Sent item is observed: the sender (a member of staff or the
+    /// Automation Actor, as the send recorded it), the provider's sent time and
+    /// the subject. The body is never history. A report send already records
+    /// its evidence link; a Triage send keeps Triage history. The event carries
+    /// the Case's current version without bumping it, as an operator note does.
     /// </summary>
     private static async Task RecordCorrespondenceSentAsync(
         PegasusDbContext db,
@@ -797,7 +796,7 @@ internal sealed class EfStaffMailSendStore(
 
                     remaining.RemoveAt(index);
                 }
-                // And the offered Case files staff ticked (R1151), read only
+                // And the offered Case files staff ticked, read only
                 // when the send carries a file the above do not account for.
                 if (unmatched.Count > 0)
                 {

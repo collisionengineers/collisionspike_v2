@@ -13,9 +13,9 @@ namespace Pegasus.Infrastructure.Persistence;
 /// Files a submission of market research from Pegasus Desktop (issue 2166)
 /// in one transaction under the Case's workflow lock: the report in the
 /// Case's folder, the Advert Evidence Pack and the screenshots in its
-/// <c>market-research</c> subfolder (R1238, R1313), the one research card for
+/// <c>market-research</c> subfolder, the one research card for
 /// the guide month, the submission's own rows with the Case history line, and
-/// the completion of a market research request waiting on the Case (R1312).
+/// the completion of a market research request waiting on the Case.
 /// <para>
 /// The files go to the document store inside the transaction, as every
 /// document add's does, so nothing else moves the Case between the check
@@ -81,7 +81,7 @@ internal sealed class EfMarketResearchSubmissionStore(
             .SingleOrDefaultAsync(item => item.CaseId == command.CaseId, cancellationToken)
             ?? throw new InvalidOperationException("The case was not found.");
         // Research is filed in every state but Closed, Report sent included
-        // (R1242, R1244), and without the Case edit lease or a Case version:
+        // and without the Case edit lease or a Case version:
         // it is no Case field edit and the Case is not moved.
         CaseMutationGuard.RequireOpen(workflow, command.Actor);
         var subfolders = await SubfoldersAsync(workflow.Case, command.Files, cancellationToken);
@@ -363,7 +363,7 @@ internal sealed class EfMarketResearchSubmissionStore(
 
     /// <summary>
     /// Completes the market research request waiting on the Case, queued or
-    /// taken, with the reason the AI job list shows (R1312), and answers with
+    /// taken, with the reason the AI job list shows, and answers with
     /// its identifier. A request already expired is left as it is.
     /// </summary>
     private static async Task<Guid?> CompleteWaitingRequestAsync(

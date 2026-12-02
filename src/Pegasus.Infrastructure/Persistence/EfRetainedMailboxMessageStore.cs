@@ -19,9 +19,8 @@ internal sealed class EfRetainedMailboxMessageStore(
     : IRetainedMailboxMessageStore, IRetainedMailQueries, IRetainedMailClassificationStore
 {
     // The mailbox list is kept in IMemoryCache like a person's release note
-    // (R141's 30 s sliding window under the 300 s ceiling). A Mail settings save
-    // evicts it; a mailbox first seen by a poll shows once the entry expires
-    // (R334).
+    // (a 30 s sliding window under the 300 s ceiling). A Mail settings save
+    // evicts it; a mailbox first seen by a poll shows once the entry expires.
     private static readonly TimeSpan MailboxListSlidingWindow = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MailboxListCeiling = Pegasus.Core.Actors.StaffSessionPolicy.AccountReadLifetime;
 
@@ -1043,7 +1042,7 @@ internal sealed class EfRetainedMailboxMessageStore(
         decision.Version++;
         decision.DecidedByActor = packedActor;
         decision.DecidedAtUtc = correctedAtUtc;
-        // FRD-03: the accepted Triage match is the classification's evidence,
+        // The accepted Triage match is the classification's evidence,
         // so a correction to or from Triage request writes or removes it and
         // the receipt moves on a version, as any change to it does.
         if (MailTriageMatch.Reconcile(EfIntakeReceiptStore.DeserializeEvidence(receipt.EvidenceJson), after) is { } evidence)
@@ -1455,7 +1454,7 @@ internal sealed class EfRetainedMailboxMessageStore(
                     caseEntity.Type,
                     PrincipalCode = principal.Code,
                     // The Case's accepted registration, as the Case rows read it
-                    // (R1112): staff's, none where staff emptied it (R1077), else
+                    // staff's, none where staff emptied it, else
                     // the extracted one, else the instruction draft's.
                     Registration = registration != null
                         ? (registration.Value == CaseDataFieldValues.ClearedValue ? null : registration.Value)
@@ -1685,7 +1684,7 @@ internal sealed class EfRetainedMailboxMessageStore(
         {
             // No Case Found: received mail whose receipt stands linked to no
             // Case. A message decided to be a Pre-Pegasus case has left the
-            // scope (operator, 30 October 2026, R561).
+            // scope.
             var holdingNoCase = CurrentIntakeAssociations.ReceiptsHoldingNoCase(context);
             return messages.Where(message => holdingNoCase.Any(receipt =>
                 receipt.SourceChannel == "mailbox"
@@ -1696,7 +1695,7 @@ internal sealed class EfRetainedMailboxMessageStore(
         }
 
         // All is every message the folder and dismissal filters left, No Case
-        // Found mail included (operator, 30 October 2026, R570).
+        // Found mail included.
         return messages;
     }
 

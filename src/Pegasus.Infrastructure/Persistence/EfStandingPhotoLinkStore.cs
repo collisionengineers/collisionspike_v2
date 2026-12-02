@@ -5,17 +5,16 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The standing links (FRD-28): a contact's, read with its contact's name,
-/// Principal and whether it is a repairer, or the one website link. A write
-/// names the version it read; a changed row is refused as
-/// <see cref="StandingPhotoLinkError.StaleVersion"/>, and a second link for a
-/// contact or a second website link, which the unique indexes stop, as
-/// <see cref="StandingPhotoLinkError.AlreadyExists"/>, so the pages render
-/// the refusal rather than a fault (<see cref="StandingPhotoLinkAdministration"/>).
-/// Every write saves, in the same save, the one <c>ActionHistory</c> event the
-/// change writes (<see cref="StandingPhotoLinkActs"/>; FRD-04; operator,
-/// 10 November 2026; R846), its operation key as the correlation and its
-/// before and after holding only the fields it changed.
+/// The standing links: a contact's, read with its contact's name, Principal and
+/// whether it is a repairer, or the one website link. A write names the version it
+/// read; a changed row is refused as <see
+/// cref="StandingPhotoLinkError.StaleVersion"/>, and a second link for a contact or
+/// a second website link, which the unique indexes stop, as <see
+/// cref="StandingPhotoLinkError.AlreadyExists"/>, so the pages render the refusal
+/// rather than a fault (<see cref="StandingPhotoLinkAdministration"/>). Every write
+/// saves, in the same save, the one <c>ActionHistory</c> event the change writes
+/// (<see cref="StandingPhotoLinkActs"/>), its operation key as the correlation and
+/// its before and after holding only the fields it changed.
 /// </summary>
 public sealed class EfStandingPhotoLinkStore(
     IDbContextFactory<PegasusDbContext> contextFactory) : IStandingPhotoLinkStore
@@ -30,7 +29,7 @@ public sealed class EfStandingPhotoLinkStore(
     /// </summary>
     internal const string ContactHistoryArea = "contact";
 
-    /// <summary>The website link has no contact; its history sits under its own area, "Website photo link" (R846).</summary>
+    /// <summary>The website link has no contact; its history sits under its own area, "Website photo link".</summary>
     internal const string WebsiteHistoryArea = "website_photo_link";
 
     public Task<StandingPhotoLink?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
@@ -204,7 +203,7 @@ public sealed class EfStandingPhotoLinkStore(
         CancellationToken cancellationToken)
     {
         // The form offers the contact's addresses first, then the tab's own,
-        // each address once (R815).
+        // each address once.
         var book = await GetAddressBookAsync(standingLinkId, cancellationToken);
         var addresses = new List<StandingPhotoLinkAddress>(book.FromContact);
         foreach (var saved in book.Saved)
@@ -437,7 +436,7 @@ public sealed class EfStandingPhotoLinkStore(
         return row is null ? null : Map(row);
     }
 
-    /// <summary>Every link <paramref name="predicate"/> keeps, with its contact, in one statement (v51 P; R948).</summary>
+    /// <summary>Every link <paramref name="predicate"/> keeps, with its contact, in one statement (v51 P).</summary>
     internal static async Task<IReadOnlyList<StandingPhotoLink>> ReadAllAsync(
         PegasusDbContext context,
         Expression<Func<StandingPhotoLinkEntity, bool>> predicate,
@@ -470,7 +469,7 @@ public sealed class EfStandingPhotoLinkStore(
             Link = link,
             OrganizationName = contact == null ? null : contact.Name,
             Role = contact == null ? null : contact.Role,
-            // The website link has no contact, so it is never stopped by one (R796).
+            // The website link has no contact, so it is never stopped by one.
             ContactActive = contact == null || contact.Active,
             PrincipalId = context.Principals
                 .Where(item => (Guid?)item.OrganizationId == link.OrganizationId)
@@ -507,7 +506,7 @@ public sealed class EfStandingPhotoLinkStore(
     /// <summary>
     /// One versioned write of the link row, of any rows of its own the change
     /// makes in the same save (its saved addresses), and of the change's
-    /// action history event (R846). The operation key is the event's
+    /// action history event. The operation key is the event's
     /// correlation, so a key already recorded for this change of this link
     /// changes nothing and answers the link as it is, before the version is
     /// looked at; one recorded for anything else is refused, as the photo

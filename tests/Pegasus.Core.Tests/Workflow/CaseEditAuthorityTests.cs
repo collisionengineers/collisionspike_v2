@@ -59,7 +59,7 @@ public sealed class CaseEditAuthorityTests
 
     /// <summary>
     /// A record edit scope (an Image Intake record or a Triage Case) keeps the immediate takeover
-    /// (R556, 30 October 2026): a staff-held scope may be taken over by a colleague or the
+    /// a staff-held scope may be taken over by a colleague or the
     /// Automation Actor (operator, 7 October 2026), and a scope the Automation Actor holds by a
     /// member of staff only (operator, 15 and 16 October 2026). A scope retained without a kind
     /// belongs to nobody, and an actor without the casework right takes nothing over.
@@ -87,7 +87,7 @@ public sealed class CaseEditAuthorityTests
     }
 
     /// <summary>
-    /// Every staff write ends its lease or replaces its token (a session save, R770), so a token
+    /// Every staff write ends its lease or replaces its token (a session save), so a token
     /// that still matches proves only system work moved the Case since the page read it: the write
     /// is accepted from that older version. A version from the future is refused.
     /// </summary>
@@ -106,7 +106,7 @@ public sealed class CaseEditAuthorityTests
     /// <summary>
     /// A staff write ends the lease it was made under, unless it is a Case save that carries the
     /// holder's session on (<see cref="CaseEditAuthority.WriteContinuesSession"/>), which keeps
-    /// the lease and replaces its token instead (R770).
+    /// the lease and replaces its token instead.
     /// </summary>
     [Fact]
     public void AStaffWriteEndsItsLease() =>
@@ -114,7 +114,7 @@ public sealed class CaseEditAuthorityTests
 
     /// <summary>
     /// Only a member of staff's own session save carries the session on, and only while the Case
-    /// stays editable (operator, 8 November 2026; R770): the Automation Actor's lease already
+    /// stays editable: the Automation Actor's lease already
     /// stands across its writes with one token, a save that did not ask ends the lease, and a
     /// write that leaves the Case terminal ends it as any other does.
     /// </summary>
@@ -153,7 +153,7 @@ public sealed class CaseEditAuthorityTests
         Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Staff, keepsLease: true));
 
     /// <summary>
-    /// A lease lasts five minutes (FRD-14), and a record edit scope lasts as long as a Case lease.
+    /// A lease lasts five minutes, and a record edit scope lasts as long as a Case lease.
     /// </summary>
     [Fact]
     public void ALeaseLastsFiveMinutes()
@@ -340,7 +340,7 @@ public sealed class CaseEditAuthorityTests
     }
 
     /// <summary>
-    /// ADR-0011 keeps the Automation Actor attributable without impersonating staff, so the two
+    /// The architecture (docs/architecture.md) keeps the Automation Actor attributable without impersonating staff, so the two
     /// unresolvable cases must stay apart. The retained kind decides, never the shape
     /// of the subject — a GUID-shaped Automation subject is still the Automation Actor, and a
     /// staff GUID with no account behind it is still a member of staff.
@@ -406,7 +406,7 @@ public sealed class CaseEditAuthorityTests
     /// <summary>
     /// The takeover history line names the previous holder by the one rule the holder chip uses:
     /// AI for the Automation Actor, the staff account name, and otherwise another member of
-    /// staff, never the subject identifier (R520, 29 October 2026).
+    /// staff, never the subject identifier.
     /// </summary>
     [Fact]
     public async Task TheTakeoverHistoryLineNeverNamesAHolderByItsIdentifier()
@@ -533,7 +533,7 @@ public sealed class CaseEditAuthorityTests
 
     /// <summary>
     /// Anyone with the casework right, staff or the Automation Actor, may ask a member of staff
-    /// who holds the live lease to hand it over (R550, 30 October 2026). Nobody asks themself, and
+    /// who holds the live lease to hand it over. Nobody asks themself, and
     /// nobody asks the Automation Actor, which has no page to answer on; a lapsed lease is free to
     /// claim, not to ask for.
     /// </summary>
@@ -556,7 +556,7 @@ public sealed class CaseEditAuthorityTests
     }
 
     /// <summary>
-    /// The holder has 45 seconds to answer (R552, 30 October 2026): inside the window the request
+    /// The holder has 45 seconds to answer: inside the window the request
     /// is pending, after it unanswered, and an answer ends both.
     /// </summary>
     [Fact]
@@ -576,11 +576,11 @@ public sealed class CaseEditAuthorityTests
     }
 
     /// <summary>
-    /// A takeover follows a request (R552 and R554, 30 October 2026): the member of staff who
+    /// A takeover follows a request: the member of staff who
     /// asked takes the lease once the holder they asked has left the request unanswered through
     /// its window, never after a decline, never while it is still pending, never once the lease
     /// has moved to someone else, and never anyone else's request. A lease the Automation Actor
-    /// holds is taken over at once (ADR-0075). The Automation Actor takes over nothing.
+    /// holds is taken over at once. The Automation Actor takes over nothing.
     /// </summary>
     [Fact]
     public void ATakeoverIsTheRequestersOwnAfterAnUnansweredRequestAndNeverTheAutomationActors()
@@ -636,8 +636,7 @@ public sealed class CaseEditAuthorityTests
     }
 
     /// <summary>
-    /// The hand-over history line names the requester by the holder rule (R553, 30 October
-    /// 2026): the account name, AI, or another member of staff, never an identifier.
+    /// The hand-over history line names the requester by the holder rule: the account name, AI, or another member of staff, never an identifier.
     /// </summary>
     [Fact]
     public void TheHandOverHistoryLineNamesTheRequesterByTheHolderRule()

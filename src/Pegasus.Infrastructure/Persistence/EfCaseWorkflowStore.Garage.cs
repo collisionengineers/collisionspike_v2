@@ -9,7 +9,7 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// The garage authorisation milestone of a Garage authorisation and invoice
-/// Audit (operator, 17 November 2026; R1141 to R1144, R1159, R1161): the two
+/// Audit: the two
 /// staff acts, and the reconciliation that moves a waiting Case on when a file
 /// or an Outcome has ended its wait.
 /// </summary>
@@ -31,7 +31,7 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
             if (GarageAuthorisationPolicy.WaitsAfterAuthorisation(garage))
             {
                 // The Case keeps its Engineer and is chased for the invoice on
-                // the standard schedule (R1142, R1144).
+                // the standard schedule.
                 workflow.State = nameof(CaseLifecycleState.NotReady);
                 await CaseDueWorkScheduler.ScheduleAsync(
                     context,
@@ -59,7 +59,7 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
             {
                 // The Case was waiting for the invoice: it returns to With
                 // Engineer, keeping its Engineer, or Unassigned when it has
-                // none or the account is no longer enabled (R1159).
+                // none or the account is no longer enabled.
                 workflow.State = nameof(CaseLifecycleState.ReportPreparation);
                 CaseChaseState.Stop(workflow);
                 if (workflow.AssignedEngineerId is { } engineerId
@@ -142,7 +142,7 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
     /// The same move when a staged upload's External estimate or Repair
     /// invoice is filed in custody, under the Case's workflow lock and inside
     /// the filing's transaction: the upload moves the Case when its file is
-    /// filed, not on the next sweep (R1196). A Case somebody is editing is
+    /// filed, not on the next sweep. A Case somebody is editing is
     /// left to the sweep, so the session's version does not move under it.
     /// </summary>
     internal static async Task EndGarageWaitOnFilingAsync(
@@ -163,20 +163,19 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
 
     /// <summary>
     /// Moves a Not ready Garage authorisation and invoice Audit on when its
-    /// stored facts end its wait, and records the move as a line of its own
-    /// in the Case's history: the one decision the Worker's sweep and the
-    /// staff acts that file the fact share. The upload, Change type and the
-    /// Outcome save move the Case in the same save; the sweep moves it for
-    /// every other route a file or an Outcome arrives by (operator,
-    /// 18 November 2026; R1196). Facts are read from the database, so the
-    /// caller saves its own write first, inside the same transaction.
+    /// stored facts end its wait, and records the move as a line of its own in
+    /// the Case's history: the one decision the Worker's sweep and the staff
+    /// acts that file the fact share. The upload, Change type and the Outcome
+    /// save move the Case in the same save; the sweep moves it for every other
+    /// route a file or an Outcome arrives by. Facts are read from the database,
+    /// so the caller saves its own write first, inside the same transaction.
     /// </summary>
     /// <param name="workflow">The tracked workflow, with its Case, under the workflow lock.</param>
     /// <param name="actor">Who made the move: the member of staff whose act ended the wait, or the sweep.</param>
     /// <param name="sharedFromVersion">
     /// The version an upload started at when the move shares the one version
     /// an upload takes, as an image's completion does; null when the move
-    /// takes a version of its own (R997).
+    /// takes a version of its own.
     /// </param>
     /// <returns>Whether the Case moved.</returns>
     internal static async Task<bool> EndGarageWaitAsync(
@@ -248,8 +247,8 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
     /// <summary>
     /// Applies a Not ready Case's stored facts to its state, writing no
     /// history: a garage wait that is over returns the Case to With Engineer
-    /// (R1143, R1144), and a Case with no Engineer that lacks nothing enters
-    /// Review (FRD-13; R1141 on a garage Audit). Readiness is asked before
+    /// and a Case with no Engineer that lacks nothing enters
+    /// Review (on a garage Audit). Readiness is asked before
     /// anything is written, so a Case still missing its mileage, say, keeps
     /// its chase as it stands.
     /// </summary>
@@ -265,9 +264,8 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
         {
             // The Case returns with its Engineer whatever the state of that
             // account: the sweep's role cannot read staff accounts, and a With
-            // Engineer Case keeps a disabled Engineer too (R1163, amending R1144).
-            // The chase to stop is the Case's stored one, which not every
-            // caller has loaded.
+            // Engineer Case keeps a disabled Engineer too. The chase to stop is
+            // the Case's stored one, which not every caller has loaded.
             var dueWork = context.Entry(workflow).Reference(item => item.DueWork);
             if (!dueWork.IsLoaded)
             {

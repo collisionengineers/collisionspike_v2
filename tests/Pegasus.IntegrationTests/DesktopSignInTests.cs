@@ -15,7 +15,7 @@ using static Pegasus.IntegrationTests.DesktopSignInTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Sign-in from Pegasus Desktop (ADR-0092, R1297 to R1299): a member of staff
+/// Sign-in from Pegasus Desktop: a member of staff
 /// of any role signs in through the browser with their own Pegasus details,
 /// the public native client exchanges the code with its PKCE verifier and no
 /// secret, and the tokens name that member of staff. The host runs the real
@@ -99,7 +99,7 @@ public sealed class DesktopSignInTests
               AND Reason = N'http://127.0.0.1:{DesktopPorts[0]}'
             """));
 
-        // The token is the member of staff's (R1304): the connector names
+        // The token is the member of staff's: the connector names
         // them, and a call is recorded under their name in Pegasus Desktop's
         // area, never read as the Automation Actor.
         using (var session = await PostMcpAsync(desktop, accessToken, ToolCallPayload(1, "pegasus_session_get", new { })))
@@ -200,7 +200,7 @@ public sealed class DesktopSignInTests
     }
 
     /// <summary>
-    /// R1298: a renewal keeps the sign-in, and a disable, a password reset, a
+    /// A renewal keeps the sign-in, and a disable, a password reset, a
     /// forced sign-out and a role change each end it at the next renewal,
     /// because each moves the account's security stamp.
     /// </summary>
@@ -297,7 +297,7 @@ public sealed class DesktopSignInTests
     }
 
     /// <summary>
-    /// R1298: the sign-in lasts eight hours from the sign-in. A renewal late
+    /// The sign-in lasts eight hours from the sign-in. A renewal late
     /// in it does not extend it, and the last access token ends with it.
     /// </summary>
     [Fact]
@@ -444,7 +444,7 @@ public sealed class DesktopSignInTests
     }
 
     /// <summary>
-    /// R1297: the sign-in is offered only where its configuration is present.
+    /// The sign-in is offered only where its configuration is present.
     /// Without it there is no such client, whoever asks.
     /// </summary>
     [Fact]

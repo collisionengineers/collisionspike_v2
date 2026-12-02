@@ -183,8 +183,7 @@ public sealed class EmailTemplateAdministrationWebTests
     }
 
     /// <summary>
-    /// The Case rejection template is one more row of the same area (operator,
-    /// 27 November 2026; R1324): its name, its built-in body and its six
+    /// The Case rejection template is one more row of the same area: its name, its built-in body and its six
     /// placeholders, the Close case reason among them.
     /// </summary>
     [Fact]

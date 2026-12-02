@@ -116,7 +116,7 @@ var developmentOfflineProfile = builder.Environment.IsDevelopment()
     && configuredRuntimeProfile.Equals(DevelopmentOfflineProfile, StringComparison.Ordinal);
 var productionProfile = configuredRuntimeProfile.Equals("Production", StringComparison.Ordinal);
 QueueClient? intakeWorkQueue = null;
-// Where Brego's sign-in was kept before R1288: read once by the settings
+// Where Brego's sign-in was kept before the logins moved to the database: read once by the settings
 // import, which goes with it in the next release.
 BlobClient? bregoSessionBlob = null;
 TokenCredential? automationMcpCredential = null;
@@ -167,7 +167,7 @@ foreach (var (featureKey, enabled) in new[]
     }
 }
 // The hosted test instance's guide valuations reach Glass's, Cazana and Brego
-// (R709) with the logins its own database holds (R1288). Glass's valuation
+// with the logins its own database holds. Glass's valuation
 // reads the Glass's gateway's options, so it needs Features:LiveGlass.
 if (liveGuideValuation && !liveGlass)
 {
@@ -207,8 +207,8 @@ if (productionProfile)
         "Glass:EstimatorBaseUri",
         "Glass:CallbackBaseUri",
         "Glass:RepairProfileId",
-        // Experian's endpoints (ADR-0089), read on each call. The Glass's,
-        // Cazana, Brego and Experian logins are the database's (R1288).
+        // Experian's endpoints, read on each call. The Glass's,
+        // Cazana, Brego and Experian logins are the database's.
         "Experian:BaseUri",
         "Experian:TokenUri",
         "GitHub:ProblemReports:Token",
@@ -320,8 +320,8 @@ else
     }
     if (liveGuideValuation)
     {
-        // Where the test instance kept its Brego session before R1288, in the
-        // run's Azurite account (R933): read once by the settings import.
+        // Where the test instance kept its Brego session before the logins moved to the database, in the
+        // run's Azurite account: read once by the settings import.
         bregoSessionBlob = new BlobClient(
             queueConnectionString,
             "authentication-ring",
@@ -343,11 +343,11 @@ if (localDocumentCustodyConfigured && liveBoxCustody)
 // exists. An explicitly configured deployment may enable it in Production.
 var automationMcpOptions = AutomationMcpOptions.TryCreate(builder.Configuration);
 
-// The Principal API (API-01) is gated the same way: off by default, and
+// The Principal API is gated the same way: off by default, and
 // without the flag no /api/principal route, scheme or policy exists.
 var principalApiEnabled = builder.Configuration.GetValue<bool>(PrincipalApi.FeatureFlag);
 
-// Guided photo capture (FRD-28, ADR-0090) is gated the same way: off, nothing
+// Guided photo capture is gated the same way: off, nothing
 // below registers and /c, /s, /capture and /PhotoCapture answer 404. On, the
 // origin its links print is read now, so a deployment without it fails at
 // start naming the key rather than at a staff member's Send photo link.
@@ -451,9 +451,8 @@ builder.Services.AddRateLimiter(options =>
             reasonCode,
             cancellationToken);
         // The capture app reads the API's refusals as problems; its pages get
-        // the status page's capture card. Every answer under /api/principal
-        // is JSON or a problem document, a refused rate included (FRD-09,
-        // R1342, R1364).
+        // the status page's capture card. Every answer under /api/principal is
+        // JSON or a problem document, a refused rate included.
         if (rejectedPath.StartsWithSegments(PhotoCaptureSurface.ApiBasePath))
         {
             await CaptureEndpoints.WriteRateLimitedAsync(context.HttpContext);
@@ -514,7 +513,7 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1)
             }));
-    // The capture surface's per-IP limits (FRD-28). An IPv6 caller is
+    // The capture surface's per-IP limits. An IPv6 caller is
     // partitioned on its /64, which one phone subscriber holds whole.
     foreach (var (policy, permits, window) in new[]
     {
@@ -670,7 +669,7 @@ static Task AppendAutomationDeniedSecurityEventAsync(
     // A token request Pegasus Desktop's client made is not the Automation
     // client's: its refusal (a sign-in that has ended, most often) is recorded
     // under the desktop client's own reason, which the Automation activity
-    // read does not count (ADR-0092).
+    // read does not count.
     if (tokenEndpoint
         && string.Equals(
             Microsoft.AspNetCore.OpenIddictServerAspNetCoreHelpers.GetOpenIddictServerRequest(context)?.ClientId,
@@ -690,7 +689,7 @@ static Task AppendAutomationDeniedSecurityEventAsync(
     }
 
     // A token that names a member of staff is never the Automation client's
-    // (ADR-0092): a call it made that the transport refused is recorded under
+    // a call it made that the transport refused is recorded under
     // that person, with the desktop reason the Automation activity read does
     // not count.
     if (!tokenEndpoint
@@ -756,8 +755,7 @@ builder.Services.AddAuthorizationBuilder()
         .Build())
     .AddPolicy("Administrator", policy =>
         policy.RequireRole(StaffRoleNames.Administrator));
-// Pages and JSON, over HTTPS too; decision records ADR-0057 and ADR-0077 accept
-// the BREACH risk.
+// Pages and JSON, over HTTPS too; the BREACH risk is accepted (docs/architecture.md).
 // Static assets are precompressed at build and files keep their own encoding.
 builder.Services.AddResponseCompression(options =>
 {
@@ -845,14 +843,14 @@ documentStorage: composesLocalArtifactRoot
             liveBoxCustody
                 ? BoxCustodyOptions.DevelopmentRootFolderId
                 : BoxCustodyOptions.ProductionRootFolderId,
-            // The old system's folder, read by name search only (R561).
+            // The old system's folder, read by name search only.
             builder.Configuration["Box:OldSystemRootFolderId"]))));
 // The staff-identity surfaces need this host's Identity and key ring.
 builder.Services.AddPegasusStaffIdentity();
-// Glass's (ADR-0060), Cazana (ADR-0079) and Brego (ADR-0084) valuation:
+// Glass's, Cazana and Brego valuation:
 // Production, and the hosted test instance under Features:LiveGuideValuation
-// (R709); any other offline host reaches no vendor. Each login, and Brego's
-// stored sign-in, is read from the database on each valuation (R1288).
+// any other offline host reaches no vendor. Each login, and Brego's
+// stored sign-in, is read from the database on each valuation.
 if (productionProfile || liveGuideValuation)
 {
     builder.Services.AddGlassGuideValuation();
@@ -860,14 +858,14 @@ if (productionProfile || liveGuideValuation)
     builder.Services.AddBregoGuideValuation();
 }
 
-// Experian's vehicle history check and CAP valuation (ADR-0089, R1201):
+// Experian's vehicle history check and CAP valuation:
 // Production, and an offline host (the hosted test instance) under
 // Features:LiveExperian; any other offline host says Experian is not
 // connected and its CAP card is unavailable. Experian issues an account per
 // permission: the history check signs in with the history login (condition
 // records) and CAP with the CAP login (CAP valuations); neither reads the
-// other's (R1215). Both logins are read from the database on each call
-// (R1288); the two addresses are settings.
+// other's. Both logins are read from the database on each call
+// the two addresses are settings.
 if (productionProfile || liveExperian)
 {
     builder.Services.AddExperianVehicleHistoryCheck(key => builder.Configuration[key]);
@@ -875,7 +873,7 @@ if (productionProfile || liveExperian)
 }
 
 builder.Services.AddPegasusReportRendering();
-// EXT-06: Glass's is composed only by a host that reaches the provider;
+// Glass's is composed only by a host that reaches the provider;
 // every other host offers no control and refuses the command (fail closed).
 if (productionProfile || liveGlass)
 {
@@ -888,7 +886,7 @@ else
 }
 // Glass's provider work runs in this host after the staff member's request has
 // answered. It stays here, not in the Worker: the session state and per-staff
-// credentials it reads are protected by this host's key ring (ADR-0058).
+// credentials it reads are protected by this host's key ring.
 builder.Services.AddSingleton<Pegasus.Web.Background.ProviderWorkQueue>();
 builder.Services.AddHostedService<Pegasus.Web.Background.ProviderWorkService>();
 builder.Services.AddScoped<Pegasus.Web.Pages.Integrations.Glass.GlassSessionWork>();
@@ -902,7 +900,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     Pegasus.Core.Assessment.IFetchGuideValuation,
     Pegasus.Core.Assessment.FetchGuideValuation>();
-// A Case's automatic requests, recorded at its creation (R545, R546, R1286),
+// A Case's automatic requests, recorded at its creation,
 // are run here, where the valuation and Experian accounts are, beside Get
 // valuation and Run Experian check.
 builder.Services.AddScoped<Pegasus.Core.Assessment.RunAutomaticRequest>();
@@ -919,15 +917,15 @@ if (developmentOfflineProfile)
     if (liveClassifierRuns)
     {
         // The hosted test instance reads the live classifier's runs from its
-        // storage account, beside its own (ADR-0088 as amended; R1319).
-        // Production never reads the instance (ADR-0014 OPS-11).
+        // storage account, beside its own.
+        // Production never reads the instance.
         Pegasus.Infrastructure.Operations.LiveClassifierRuns.AddLiveClassifierRuns(
             builder.Services,
             key => builder.Configuration[key]);
     }
     if (liveGraphMail)
     {
-        // The hosted test instance (ADR-0088 as amended, R675) composes the Web's
+        // The hosted test instance composes the Web's
         // Graph mail side as Production does, over an app registration: the
         // resolver, access check and search, and staff send from the production
         // mailboxes the operator enables on it.
@@ -973,7 +971,7 @@ builder.Services.AddSingleton<IMailboxWakeEnqueuer>(
     new AzureQueueMailboxWakeEnqueuer(
         intakeWorkQueue ?? throw new InvalidOperationException("The unified work queue is not configured."),
         allowLocalQueueCreation));
-// Web publishes committed external work after the response (R315); the Worker
+// Web publishes committed external work after the response; the Worker
 // composes the immediate publisher, and the recovery sweep is the fallback.
 builder.Services.AddScoped<ICommittedExternalWorkPublisher, DeferredExternalWorkPublisher>();
 // Presentation-layer read model for the Upload confirmation surface: composes
@@ -987,7 +985,7 @@ builder.Services.AddScoped<Pegasus.Web.Presentation.IUploadOutcomeQueries,
 builder.Services.AddScoped<Pegasus.Web.Presentation.IUploadCaseDecision,
     Pegasus.Web.Presentation.UploadCaseDecision>();
 // The one helper a command that holds a Case's edit authority for itself
-// claims, runs and releases through, staff page or Automation tool (R523).
+// claims, runs and releases through, staff page or Automation tool.
 builder.Services.AddScoped<Pegasus.Web.Presentation.OneCommandEdit>();
 // A Triage Case's record on /Cases/{id}: its ports, taken by the Case record's
 // Triage handlers, and the filter that keeps the Case workflow sub-routes from
@@ -997,7 +995,7 @@ builder.Services.AddScoped<Pegasus.Web.Pages.Cases.TriageCaseRouteFilter>();
 builder.Services.AddScoped<DiscardIntakeSubmissionGroup>();
 builder.Services.AddScoped<IDeclineImageMatch, DeclineImageMatch>();
 // GetServiceHealth reads the newest Automation activity time through this
-// port in every profile; Action logs (FRD-04) list the activity itself.
+// port in every profile; Action logs list the activity itself.
 builder.Services.AddScoped<IAutomationActivityQueries, EfAutomationActivityStore>();
 // Administration health remains available when the Automation ingress is disabled.
 builder.Services.AddScoped<Pegasus.Core.Operations.IAutomationIngressStatusQueries, AutomationIngressStatusQueries>();
@@ -1007,7 +1005,7 @@ builder.Services.AddScoped<Pegasus.Core.ReleaseNotes.ReleaseNoteAdministration>(
 builder.Services.AddScoped<Pegasus.Core.Support.ReportProblem>();
 builder.Services.AddScoped<Pegasus.Core.Support.RetryProblemReport>();
 builder.Services.AddScoped<Pegasus.Core.Support.ReconcileProblemReport>();
-// Report a problem (ADR-0055): reports become issues on one repository when
+// Report a problem: reports become issues on one repository when
 // the token and repository are configured; otherwise every report is kept
 // as Not sent with the reason, and an Administrator retries once connected.
 builder.Services.AddHttpClient(Pegasus.Infrastructure.Support.GitHubIssueProblemReportSink.HttpClientName, client =>
@@ -1048,7 +1046,7 @@ if (photoCaptureOptions is not null)
     builder.Services.AddSingleton<CaptureAssets>();
     builder.Services.AddSingleton<CaptureItemRateLimiter>();
     // A photo link text goes through Azure Communication Services from the
-    // number configured for it (R918), over the Web's managed identity; with
+    // number configured for it, over the Web's managed identity; with
     // no number the infrastructure's unavailable send stays and no page
     // offers Send by text.
     var textMessageOptions = builder.Configuration
@@ -1145,7 +1143,7 @@ if (initializeDevelopment)
     return;
 }
 // The one-time import of the integrations' logins from the settings that held
-// them before R1288; it goes, with those settings, in the next release. An EF
+// them before the logins moved to the database; it goes, with those settings, in the next release. An EF
 // migration bundle or design-time host never reaches this line: the EF tools
 // stop the entry point when the host is built.
 if (productionProfile || liveGuideValuation || liveExperian)
@@ -1225,7 +1223,7 @@ if (!app.Environment.IsDevelopment())
 
 // A fault under /api/principal is a 500 problem document, never the HTML error
 // page: this handler sits inside /Error and the developer exception page, so it
-// catches first in every environment (FRD-09, R1342).
+// catches first in every environment.
 app.UsePrincipalApiFaults();
 
 // The whole received-item surface — the list, an item, and its retained source
@@ -1304,7 +1302,7 @@ app.UseRateLimiter();
 // A request under /api/principal that no Principal API endpoint took is a 404
 // problem document, with the gate on or off, answered here before the staff
 // fallback policy can send it to sign-in. This is also the surface's absence
-// gate: off, it maps no endpoint, so every path under it is 404 (FRD-09, R1342).
+// gate: off, it maps no endpoint, so every path under it is 404.
 app.UsePrincipalApiUnmatchedRoutes();
 if (automationMcpOptions is not null)
 {
@@ -1347,9 +1345,9 @@ if (automationMcpOptions is not null)
         // become attributable security events. Tool-level denials (scope,
         // kill switch) are written by the actor resolver instead. A request the
         // resolver refused because its client is stopped has written the
-        // client-disabled event and writes that event only (R1097). A stopped
+        // client-disabled event and writes that event only. A stopped
         // client's token request is refused before the client is read, and
-        // writes the token-rejected event alone, as before (R1133).
+        // writes the token-rejected event alone, as before.
         var status = context.Response.StatusCode;
         var isDenied = isTokenEndpoint
             ? status is StatusCodes.Status400BadRequest
@@ -1388,7 +1386,7 @@ app.Use(async (context, next) =>
 app.Use(async (context, next) =>
 {
     // A machine surface never answers with a redirect to the password page:
-    // a staff cookie sent to /api/principal is not its credential (R1342).
+    // a staff cookie sent to /api/principal is not its credential.
     if (context.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is null
         && context.User.Identity?.IsAuthenticated == true
         && !IsMachineSurface(context.Request.Path))

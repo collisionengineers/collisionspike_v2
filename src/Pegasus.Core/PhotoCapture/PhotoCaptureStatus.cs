@@ -4,11 +4,11 @@ namespace Pegasus.Core.PhotoCapture;
 public sealed record DueCaptureReminder(string Code, string Label);
 
 /// <summary>
-/// One list row with what is derived from it as it is read (FRD-28: never
+/// One list row with what is derived from it as it is read (never
 /// stored), the same for the Photo capture pages and the photo link tools
-/// (#2130; R1092). <see cref="IsLive"/> is whether the link still takes
+/// (#2130). <see cref="IsLive"/> is whether the link still takes
 /// photos, which Resend needs (Core refuses it on a dead link); a link whose
-/// Case is archived is dead (R793).
+/// Case is archived is dead.
 /// </summary>
 public sealed record PhotoCaptureRowStatus(
     PhotoCaptureListRow Source,
@@ -32,9 +32,9 @@ public sealed record PhotoCaptureRowStatus(
 
 /// <summary>
 /// A capture's status and its due reminder, derived from the record each time
-/// they are read and never stored (FRD-28). Reminders are never sent by
+/// they are read and never stored. Reminders are never sent by
 /// Pegasus: the list shows what is due and a member of staff sends it with
-/// one click (operator, 9 November 2026; MAIL-19 stands).
+/// one click.
 /// </summary>
 public static class PhotoCaptureStatus
 {
@@ -53,7 +53,7 @@ public static class PhotoCaptureStatus
     /// </param>
     /// <param name="caseArchived">
     /// Whether the capture's Case is archived: its link is dead and the
-    /// capture reads Expired (operator, 9 November 2026; R793).
+    /// capture reads Expired.
     /// </param>
     public static PhotoCaptureState Evaluate(
         PhotoCapture capture,
@@ -108,8 +108,7 @@ public static class PhotoCaptureStatus
     /// Whether photos the capture received are still to settle: an item
     /// arrived after the last settle, or before any. A standing or website
     /// capture reads Uploading while it is, and Received once it has settled,
-    /// and is not graded against the guided checklist (operator, 11 November
-    /// 2026; v51 Q; R948).
+    /// and is not graded against the guided checklist (v51 Q).
     /// </summary>
     public static bool IsUploading(PhotoCapture capture)
     {
@@ -119,7 +118,7 @@ public static class PhotoCaptureStatus
 
     /// <summary>
     /// Whether a list row falls in one of the Direct links tab's workflow
-    /// scopes (operator, 11 November 2026; v51 N; R948): Awaiting is a live
+    /// scopes (v51 N): Awaiting is a live
     /// link not yet complete; Needs chase is a live link with a reminder due,
     /// or one that needs a call; Closed is a dead link that is not complete.
     /// </summary>
@@ -158,7 +157,7 @@ public static class PhotoCaptureStatus
     /// and again after 48; started but unfinished after 4 quiet hours;
     /// something missing once sent; about to expire within a day. A capture
     /// that is complete, cancelled, expired or already needs a call is due
-    /// nothing, and neither is one whose Case is archived (R793).
+    /// nothing, and neither is one whose Case is archived.
     /// </summary>
     public static DueCaptureReminder? DueReminder(
         PhotoCapture capture,

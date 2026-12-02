@@ -109,8 +109,8 @@ public sealed class DocumentContentCacheTests(ITestOutputHelper output)
 
     /// <summary>
     /// A video preview's seek reads only its range from the warm cache copy,
-    /// pinned to the ETag recorded when that copy was verified at publication
-    /// (operator, 12 November 2026; FRD-05). Any other read is whole and
+    /// pinned to the ETag recorded when that copy was verified at publication.
+    /// Any other read is whole and
     /// verified.
     /// </summary>
     [Fact]

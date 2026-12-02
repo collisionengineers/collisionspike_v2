@@ -5,7 +5,7 @@ using Microsoft.ApplicationInsights.Extensibility;
 namespace Pegasus.Worker;
 
 /// <summary>
-/// MAIL-020: drops successful SQL dependency telemetry that took under
+/// Drops successful SQL dependency telemetry that took under
 /// <see cref="SlowSqlThreshold"/>. A slow successful statement (a lock wait, say) is
 /// kept, because it is the one that explains a slow run. It also drops a failed blob
 /// dependency whose error is <c>BlobAlreadyExists</c>: every conditional blob write

@@ -281,7 +281,7 @@
         </div>
 
         <div class="record-body">
-            @* The Principal's standing note (R309), read live and locked, on
+            @* The Principal's standing note, read live and locked, on
                every tab and every state, absent when the Principal has none. *@
             @if (!string.IsNullOrWhiteSpace(view.Triage.PrincipalNotes))
             {
@@ -701,11 +701,11 @@
 
 @if (view.OffersComposer)
 {
-    @* The composer (FRD-03, FRD-21): the one send-e-mail dialogue (R1330)
+    @* The composer: the one send-e-mail dialogue
        over the record, sending the chaser until the finding is recorded and
        Reply with finding once Completed, as a reply to the request e-mail.
-       Staff choose From, starting on the default (R655), and change To and
-       Cc (R1329). A refused send opens it again on what was posted, with the
+       Staff choose From, starting on the default, and change To and
+       Cc. A refused send opens it again on what was posted, with the
        reasons. *@
     Func<object?, object> composerReasons = @<text>
         @if (view.ReasonsInComposer)
@@ -716,8 +716,8 @@
     Func<object?, object> composerTick = @<text>
         @if (view.IsOutcomeReply)
         {
-            @* Reply with finding alone; the chaser never offers it (R904).
-               Unticked on every open, a refused send's included (R960). *@
+            @* Reply with finding alone; the chaser never offers it.
+               Unticked on every open, a refused send's included. *@
             <label class="choice"><input type="checkbox" name="deleteCaseCorrespondence" value="true" data-delete-case-correspondence /><span>@OperatorLabels.StaffMail.DeleteCaseCorrespondence</span></label>
         }
     </text>;

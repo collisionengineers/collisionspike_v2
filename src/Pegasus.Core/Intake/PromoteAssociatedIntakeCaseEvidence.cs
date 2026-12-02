@@ -12,10 +12,10 @@ namespace Pegasus.Core.Intake;
 /// A receipt filed here is not held; holding custody and Case custody use
 /// different operation identities, and confirmation in the holding area is
 /// not filing. Once filed, an open Audit awaiting its original report has it
-/// recognised among the filed files (FRD-16). A recording that waits for a
+/// recognised among the filed files. A recording that waits for a
 /// Case editor neither fails nor holds back the filing:
 /// <see cref="RetryDeferredOriginalReportRecognition"/> records it once the
-/// lease ends (R728, #1981).
+/// lease ends (#1981).
 /// </summary>
 public sealed class PromoteAssociatedIntakeCaseEvidence(
     IIntakeArtifactStore artifactStore,
@@ -39,8 +39,7 @@ public sealed class PromoteAssociatedIntakeCaseEvidence(
 
         // A registered Image intake reaches the Case through its merge: the
         // fold moves the Vehicle images folder into the Case folder and files
-        // what it held, documents and photographs alike, on the Case (FRD-05,
-        // FRD-19). Filing them here as well would place them on the Case twice.
+        // what it held, documents and photographs alike, on the Case. Filing them here as well would place them on the Case twice.
         if (receipt.Decision == IntakeDecision.ImageIntakeRegistered)
         {
             return AutomaticCaseEvidencePromotionOutcome.NotApplicable;
@@ -55,7 +54,7 @@ public sealed class PromoteAssociatedIntakeCaseEvidence(
             }
 
             // A capture PDF's vehicle identity fills the Case its evidence
-            // joined (FRD-02 EXT-17); a receipt without one fills nothing.
+            // joined; a receipt without one fills nothing.
             if (captureFill is not null)
             {
                 await captureFill.ExecuteAsync(caseId, receipt.Id, cancellationToken);
@@ -122,10 +121,9 @@ public sealed class PromoteAssociatedIntakeCaseEvidence(
                     asset.ContentHash,
                     stream,
                     // A file a member of staff uploaded to a declared Case
-                    // takes the type they chose for it (FRD-18; R564, R565);
+                    // takes the type they chose for it;
                     // a photo link's file the type its capture declared by its
-                    // kind, with or without a Case when it arrived (FRD-28;
-                    // operator, 9 November 2026, R803).
+                    // kind, with or without a Case when it arrived.
                     asset.Kind != IntakeAssetKind.Source
                         ? IntakeCaseEvidenceRoles.For(asset.Kind, asset.MediaType)
                         : receipt.SourceIdentity.Channel == IntakeSourceChannel.PhotoCapture
@@ -206,7 +204,7 @@ public sealed record AutomaticCaseEvidencePromotionPreparation(
 
 /// <param name="DefersCaseImageCompletion">
 /// A photo link's photos complete the Case's images when the capture settles,
-/// not as each one files (FRD-28). False, the default, for every other receipt,
+/// not as each one files. False, the default, for every other receipt,
 /// and for every plan recorded before the flag existed.
 /// </param>
 public sealed record AutomaticCaseEvidencePromotionRequest(
@@ -241,10 +239,9 @@ public static class AutomaticCaseEvidencePromotionOperationKey
 /// The source-occurrence identity a received photograph takes on its Case,
 /// and its inverse. Filed by itself it is the intake asset's id
 /// (<see cref="PromoteAssociatedIntakeCaseEvidence"/>); folded in with a
-/// Vehicle images record it is the fold's own key for that photograph
-/// (FRD-19). The Case page reads the asset back from either, so a photo
-/// link's photographs keep their story on the Case however they came
-/// (FRD-28).
+/// Vehicle images record it is the fold's own key for that photograph.
+/// The Case page reads the asset back from either, so a photo
+/// link's photographs keep their story on the Case however they came.
 /// </summary>
 public static class IntakeImageOccurrenceIdentity
 {
@@ -289,9 +286,8 @@ public static class IntakeCaseEvidenceRoles
 
     /// <summary>
     /// The role a file takes when a member of staff uploaded it to a declared
-    /// Case (FRD-18): a photograph is an Image whatever was chosen; otherwise
-    /// the type chosen for it, Other when none (operator, 30 October 2026;
-    /// R564, R565).
+    /// Case: a photograph is an Image whatever was chosen; otherwise the type
+    /// chosen for it, Other when none.
     /// </summary>
     public static DocumentSemanticRole ForDeclaredUpload(string mediaType, DocumentSemanticRole? chosen) =>
         InstructionEvidenceImages.IsImage(mediaType) ? DocumentSemanticRole.Image
@@ -300,8 +296,7 @@ public static class IntakeCaseEvidenceRoles
     /// <summary>
     /// The role a photo link's file takes: the type its capture declared for
     /// it by its kind, Other for paperwork and video whatever their format;
-    /// a photograph declares none and is an Image (FRD-28; operator,
-    /// 9 November 2026, R803).
+    /// a photograph declares none and is an Image.
     /// </summary>
     public static DocumentSemanticRole ForPhotoCapture(string mediaType, DocumentSemanticRole? declared) =>
         declared ?? ForDeclaredUpload(mediaType, chosen: null);

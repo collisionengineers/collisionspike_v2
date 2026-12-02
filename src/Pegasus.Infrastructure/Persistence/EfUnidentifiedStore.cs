@@ -766,7 +766,7 @@ public sealed class EfUnidentifiedStore(
 
     /// <summary>
     /// The item, read <c>UPDLOCK, HOLDLOCK</c> as the transaction's first
-    /// statement (ADR-0074), before the operation-key probe. Parallel resolves
+    /// statement, before the operation-key probe. Parallel resolves
     /// or reopens of one item, such as the members of one grouped upload each
     /// reconciling its item, queue on its row: the later one's probe then finds
     /// the earlier one's history row and replays it, instead of failing on the

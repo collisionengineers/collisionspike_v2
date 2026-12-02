@@ -42,7 +42,7 @@ public sealed class LabourRateCardAdministration(ILabourRateCardStore store)
 
     /// <summary>
     /// The card a repair spec started with <b>New repair spec</b> starts on:
-    /// Standard (FRD-25).
+    /// Standard.
     /// </summary>
     public static LabourRateCard? ForNewSpecification(IReadOnlyList<LabourRateCard> cards)
     {
@@ -52,7 +52,7 @@ public sealed class LabourRateCardAdministration(ILabourRateCardStore store)
 
     /// <summary>
     /// The rate an imported spec starts on, from the panel or labour rate its
-    /// document prints (FRD-25, R1328): the card whose rate it is, Standard
+    /// document prints: the card whose rate it is, Standard
     /// before Prestige/Aluminium; else the card whose rate plus the 15 %
     /// regional uplift it is to the penny, with the uplift on; else Custom at
     /// the printed rate. A document that prints no rate, or one no card could

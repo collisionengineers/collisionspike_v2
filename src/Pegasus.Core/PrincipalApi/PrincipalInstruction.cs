@@ -4,8 +4,8 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.PrincipalApi;
 
 /// <summary>
-/// What a Principal says it is instructing (API-01; FRD-09 § Accepted API-01
-/// submission contract): the Case type, the verdict on the original report an
+/// What a Principal says it is instructing (see
+/// docs/product/principals.md): the Case type, the verdict on the original report an
 /// Audit audits, and the instruction fields as the draft every downstream
 /// owner already reads.
 ///
@@ -54,7 +54,7 @@ public sealed class PrincipalInstructionValidationException(string field, string
 /// (2026-08-28) and are matched case-insensitively. Inspection and Audit is
 /// <c>auditreport</c> on the wire: Collision Engineers inspects, then audits
 /// its own report. A declared verdict records the assessment and never changes
-/// the Case reference (FRD-09).
+/// the Case reference.
 /// </summary>
 public static class PrincipalInstructionVocabulary
 {

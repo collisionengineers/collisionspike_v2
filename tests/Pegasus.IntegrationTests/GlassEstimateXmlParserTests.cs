@@ -101,7 +101,7 @@ public sealed class GlassEstimateXmlParserTests
 
         Assert.Equal(8.10m, hours);
         Assert.Equal(GlassExport.PrintedLabourCost, hours * GlassExport.LabourRate);
-        // Rate/LabourRate/PanelBeater is the labour rate (R1328).
+        // Rate/LabourRate/PanelBeater is the labour rate.
         Assert.Equal(80.00m, result.LabourRate);
     }
 
@@ -687,7 +687,7 @@ public sealed class GlassEstimateXmlParserTests
     }
 
     /// <summary>
-    /// QDOS26196-p (R1235): a refitted bumper whose plastic is spray-repaired
+    /// QDOS26196-p: a refitted bumper whose plastic is spray-repaired
     /// up to 15%. The sheet prints the paint row's level as <c>K3</c>, and the
     /// export writes it as material <c>K</c>, level <c>1</c>. The row is paint
     /// repair, with its own paint hours and materials, beside the refit.
@@ -714,7 +714,7 @@ public sealed class GlassEstimateXmlParserTests
     }
 
     /// <summary>
-    /// FW26028-p on the test instance (R1235): a plastic bumper and a metal
+    /// FW26028-p on the test instance: a plastic bumper and a metal
     /// wing spot-repaired. Glass's writes plastic SP as material <c>K</c>,
     /// level <c>6</c>, and adds its own spot-repair preparation row,
     /// <c>Paint_PreparationSpotMainWork</c>, beside the SP rows.

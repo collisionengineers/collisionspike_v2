@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// What the two sent-mail tidies moved to Deleted Items, or could not, is
-/// shown on the Case's Notes tab (operator, 11 November 2026; R959), so it is
+/// shown on the Case's Notes tab, so it is
 /// written to <c>CaseWorkflowEvents</c>. It changes nothing on the Case and
 /// carries the Case's version as it stands, so the four event types join the
 /// ones the unique version index leaves out. Additive: the index is swapped

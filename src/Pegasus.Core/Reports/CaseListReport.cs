@@ -26,11 +26,11 @@ public enum CaseListFacts
 }
 
 /// <summary>
-/// One work's facts (MI-04): its own accepted case-data values and recorded
+/// One work's facts: its own accepted case-data values and recorded
 /// findings for the fields and paths asked for, the repair cost and
 /// signatory of its latest confirmed report, and its report's sends
-/// (<see cref="ReportSendPolicy"/>, R673): the first, who made it and the
-/// agreed fee frozen in the report it carried (the fee MI-02 adds up), and
+/// (<see cref="ReportSendPolicy"/>): the first, who made it and the
+/// agreed fee frozen in the report it carried (the fee the Administration reports add up), and
 /// how many re-sends followed.
 /// </summary>
 public sealed record CaseListWorkFacts(
@@ -88,7 +88,7 @@ public sealed record CaseListRecord(
 }
 
 /// <summary>
-/// One report's row, the row the columns read (MI-04; R673): the Case's
+/// One report's row, the row the columns read: the Case's
 /// record, which report the row is (<see cref="CaseListSide.Inspection"/> or
 /// <see cref="CaseListSide.Audit"/>; <see cref="CaseListSide.Case"/> on a
 /// Triage Case's one row, which has no report), that report's work, null for
@@ -152,7 +152,7 @@ public enum CaseListSide
 }
 
 /// <summary>
-/// The Case list's rules (MI-04). A column that does not apply to the row's
+/// The Case list's rules. A column that does not apply to the row's
 /// report or the Case's type reads <see cref="NotApplicable"/>; one that
 /// applies with nothing recorded yet is blank. A failed or invalid read is
 /// never a cell: the whole list is unavailable.
@@ -315,8 +315,8 @@ public sealed record CaseListResult(
     IReadOnlyList<CaseListRow> Rows);
 
 /// <summary>
-/// MI-04: one row per report of each Case received in the period (or ever),
-/// open and closed, with the columns the Administrator chose (R673). An
+/// One row per report of each Case received in the period (or ever),
+/// open and closed, with the columns the Administrator chose. An
 /// Inspection + Audit Case has two rows, its Inspection's then its Audit's;
 /// every other Case has one. Triage Cases are included only when asked for.
 /// </summary>

@@ -21,11 +21,10 @@ public sealed record MailAssociationRegistrationCandidate(Guid CaseId, DateOnly?
 /// <remarks>
 /// Every candidate set holds only Cases that can take an association: the store
 /// drops an archived Case before the intersection (D16). A Triage Case is one
-/// of them: a reply links to the Triage as a reply links to a Case (operator,
-/// 28 October 2026; R469). The thread and reply-header sets name the Triage a
-/// message opened as well as the Case a message stands linked to; the claim
-/// reference and registration sets never name a Triage, which has no match
-/// index entry or Case data.
+/// of them: a reply links to the Triage as a reply links to a Case. The thread
+/// and reply-header sets name the Triage a message opened as well as the Case a
+/// message stands linked to; the claim reference and registration sets never
+/// name a Triage, which has no match index entry or Case data.
 /// </remarks>
 public sealed record AutomaticMailCaseAssociationEvidence(
     Guid IntakeReceiptId,
@@ -63,8 +62,8 @@ public interface IAutomaticMailCaseAssociationEvidenceQueries
 {
     /// <param name="photographRegistration">
     /// The registration the message's photographs read, inside its PDF or
-    /// attached beside it (operator, 28 October and 6 November 2026, R474,
-    /// R733): the message's registration when it names none of its own.
+    /// attached beside it: the message's registration when it names none of
+    /// its own.
     /// </param>
     Task<AutomaticMailCaseAssociationEvidence?> GetAsync(
         Guid intakeReceiptId,
@@ -82,12 +81,10 @@ public interface IAutomaticMailCaseAssociationEvidenceQueries
 /// broader signal no longer vetoes a narrower one that agrees with it. The
 /// receipt's recorded case-match decision still outranks them: a Case it
 /// eliminated is never the target, and an Ambiguous decision links nothing
-/// (FRD-09 shared eliminator; FRD-22; R35, operator, 15 October 2026). The
+/// (the shared eliminator). The
 /// target may be a Triage Case: a reply links to the Triage as a reply links
-/// to a Case (operator, 28 October 2026; R469). The plate the message's
-/// photographs read, inside its PDF or attached beside it, is its
-/// registration when it names none (operator, 28 October and 6 November
-/// 2026; R474, R733).
+/// to a Case. The plate the message's photographs read, inside its PDF or
+/// attached beside it, is its registration when it names none.
 /// </summary>
 public sealed class AssociateRetainedMailWithCase(
     IAutomaticMailCaseAssociationEvidenceQueries evidenceQueries,
@@ -115,7 +112,7 @@ public sealed class AssociateRetainedMailWithCase(
     /// <summary>
     /// Associates a mailbox receipt that holds no Case, reading its
     /// photographs first: the plate they read, inside its PDF or attached
-    /// beside it, is a mail-linking signal (R474, R733). The receipt's own
+    /// beside it, is a mail-linking signal. The receipt's own
     /// processing pass and the thread sibling sweep both come here
     /// (<see cref="AssociateThreadSiblings"/>).
     /// </summary>

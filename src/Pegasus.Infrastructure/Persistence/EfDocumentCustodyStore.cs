@@ -41,7 +41,7 @@ internal sealed class EfDocumentCustodyStore(
     /// <summary>The history word for a document's type changed to anything but Audit report.</summary>
     internal const string DocumentTypeSetEventKind = "case_document_type_set";
 
-    /// <summary>What a recognised Audatex estimate recorded on its Case (R1140, R1141, R1282).</summary>
+    /// <summary>What a recognised Audatex estimate recorded on its Case.</summary>
     internal const string EstimateReadEventKind = "estimate_read";
     private const string DocumentTypePolicyVersion = "document-type-v1";
     /// <summary>The two history words an image tag writes on the case.</summary>
@@ -106,7 +106,7 @@ internal sealed class EfDocumentCustodyStore(
             await context.SaveChangesAsync(cancellationToken);
             // A garage Audit's External estimate or Repair invoice moves the
             // Case in the same save, within the one version an upload takes,
-            // as an image's completion does (R1196).
+            // as an image's completion does.
             if (EndsGarageWait(command.SemanticRole)
                 && await EfCaseWorkflowStore.EndGarageWaitAsync(
                     context, workflow, command.Actor, beforeVersion, now, cancellationToken))
@@ -169,7 +169,7 @@ internal sealed class EfDocumentCustodyStore(
         }
 
         var workflow = await RequireWorkflowAsync(context, command.CaseId, cancellationToken);
-        // Case filing neither waits on nor breaks a live edit lease (R727, R964).
+        // Case filing neither waits on nor breaks a live edit lease.
         CaseMutationGuard.RequireOpen(workflow, command.Actor);
 
         var sourceVideo = await (
@@ -297,7 +297,7 @@ internal sealed class EfDocumentCustodyStore(
     /// Marks the Case's images complete once a confirmed JPEG or PNG image is
     /// added, snapshotted or retyped on the Case, through the one completion
     /// owner, so readiness is re-evaluated and an eligible Not ready Case moves
-    /// to Review, and records the completion as every other one is (FRD-13, R964).
+    /// to Review, and records the completion as every other one is.
     /// </summary>
     private static async Task CompleteAddedImageIfNeededAsync(
         PegasusDbContext context,
@@ -945,7 +945,7 @@ internal sealed class EfDocumentCustodyStore(
             cancellationToken);
 
     /// <summary>
-    /// A document's type changed on Mark as original report's path (R204): the
+    /// A document's type changed on Mark as original report's path: the
     /// workflow lock, the replay by operation key, the Case's guards, the
     /// version and the timeline row. A change to Audit report is Mark's own
     /// recording; a change to or from Image saves as a tag does, so a current
@@ -1059,7 +1059,7 @@ internal sealed class EfDocumentCustodyStore(
             && !workflow.Case.ImagesComplete)
         {
             // The completion is its own Case change, after the type's, so
-            // each history row has its own version (R997).
+            // each history row has its own version.
             var completionBeforeVersion = workflow.Version;
             CaseMutationGuard.Advance(workflow);
             await CompleteAddedImageIfNeededAsync(
@@ -1081,7 +1081,7 @@ internal sealed class EfDocumentCustodyStore(
             await SaveStalingChangedReportImagesAsync(
                 context, command.CaseId, reportImagesBefore, now, cancellationToken);
         }
-        // The move is its own Case change, after the type's (R997, R1196).
+        // The move is its own Case change, after the type's.
         if (EndsGarageWait(command.NewRole)
             && await EfCaseWorkflowStore.EndGarageWaitAsync(
                 context, workflow, command.Actor, null, now, cancellationToken))
@@ -1097,10 +1097,10 @@ internal sealed class EfDocumentCustodyStore(
     /// as system work that leaves whoever is editing their lease: the type
     /// its header gives each of its files there that nobody typed
     /// (<see cref="FiledEstimateTypePolicy"/>), and the Case's empty mileage,
-    /// on one history line (R1282), and its empty VIN, on the line every
-    /// filled VIN records (R1283). A Garage authorisation and invoice Audit
+    /// on one history line, and its empty VIN, on the line every
+    /// filled VIN records. A Garage authorisation and invoice Audit
     /// the new type ends the wait of is moved by the Worker's garage sweep,
-    /// as for every route but staff's own acts (R1196). The operation is the
+    /// as for every route but staff's own acts. The operation is the
     /// version's, so it records once.
     /// </summary>
     internal static async Task RecordEstimateReadingOnceAsync(
@@ -1166,7 +1166,7 @@ internal sealed class EfDocumentCustodyStore(
             foreach (var occurrence in occurrences.Where(item => item.SemanticRole != headerType))
             {
                 // A Change type by staff or the Automation Actor names the
-                // occurrence in its history row (R204).
+                // occurrence in its history row.
                 var occurrenceKey = occurrence.Id.ToString("D");
                 var typeChanged = await context.ActionHistory.AnyAsync(
                     item => item.AggregateType == "case"
@@ -1233,7 +1233,7 @@ internal sealed class EfDocumentCustodyStore(
         await transaction.CommitAsync(cancellationToken);
     }
 
-    /// <summary>The two types whose filing can end a Garage authorisation and invoice Audit's wait (R1141, R1144).</summary>
+    /// <summary>The two types whose filing can end a Garage authorisation and invoice Audit's wait.</summary>
     private static bool EndsGarageWait(DocumentSemanticRole role) =>
         role is DocumentSemanticRole.ExternalEstimate or DocumentSemanticRole.RepairInvoice;
 
@@ -1281,7 +1281,7 @@ internal sealed class EfDocumentCustodyStore(
                 now,
                 cancellationToken))
             .ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
-        // The history lists the mileage it filled beside the cells, empty before (R930).
+        // The history lists the mileage it filled beside the cells, empty before.
         foreach (var (fieldName, value) in await FillReportMileageAsync(
                      context, workflow, workId, version, markedReading, now, cancellationToken))
         {
@@ -1335,11 +1335,11 @@ internal sealed class EfDocumentCustodyStore(
 
     /// <summary>
     /// Fills the work's empty mileage from the mileage the recorded report
-    /// states (R930), and returns the fields filled. A Not ready Case whose own
+    /// states, and returns the fields filled. A Not ready Case whose own
     /// work it filled has its readiness re-checked, as a lookup's mileage does
-    /// (R759): the mileage was empty before, so the Case moves to Review by
+    /// the mileage was empty before, so the Case moves to Review by
     /// itself when nothing else is missing. Only a Not ready Case is
-    /// re-checked, so a Case past it is never sent back (R631).
+    /// re-checked, so a Case past it is never sent back.
     /// </summary>
     private static Task<Dictionary<string, string>> FillReportMileageAsync(
         PegasusDbContext context,
@@ -1387,7 +1387,7 @@ internal sealed class EfDocumentCustodyStore(
             && workId == workflow.CaseId
             && workflow.State == nameof(CaseLifecycleState.NotReady))
         {
-            // The mileage is a required instruction item as well (FRD-13).
+            // The mileage is a required instruction item as well.
             CaseInstructionCompleteness.CompleteIfPresent(snapshot);
             await CaseInstructionCompleteness.ApplyReadinessAsync(
                 context, workflow, snapshot, now, cancellationToken);

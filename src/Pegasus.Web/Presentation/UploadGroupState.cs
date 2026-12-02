@@ -49,7 +49,7 @@ public sealed record UploadGroupState(
         .ToArray();
 
     /// <summary>
-    /// Whether Leave declines the image match on this upload now (R1092): it
+    /// Whether Leave declines the image match on this upload now: it
     /// awaits its decision as its page's Decision phase reads it, so it is not
     /// discarded and no file still waits on custody.
     /// </summary>
@@ -59,7 +59,7 @@ public sealed record UploadGroupState(
             && !Members.Any(member => UploadReviewFile.AwaitsCustody(member.Receipt)),
         LeaveFiles);
 
-    /// <summary>Whether the upload was already left, a repeat of which is answered as done (R1130).</summary>
+    /// <summary>Whether the upload was already left, a repeat of which is answered as done.</summary>
     public bool AlreadyLeft => Group.ImageMatchDeclined is not null;
 
     /// <summary>

@@ -198,7 +198,7 @@ public sealed class AnalyzeRetainedInstruction(
         ArgumentNullException.ThrowIfNull(request);
         // Core authorization on a typed actor, never an actor-id string.
         // PerformCasework is the right that admits exactly Staff and the
-        // Automation Actor (ADR-0011): a Principal or system-worker actor has
+        // Automation Actor: a Principal or system-worker actor has
         // no business reading a Principal's instruction, and each of those
         // fails closed here.
         StaffAuthorization.Require(request.Actor, StaffAccessRight.PerformCasework);

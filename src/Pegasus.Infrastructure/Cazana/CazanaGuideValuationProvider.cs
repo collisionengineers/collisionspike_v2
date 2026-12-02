@@ -8,7 +8,7 @@ using Pegasus.Core.Cases;
 namespace Pegasus.Infrastructure.Cazana;
 
 /// <summary>
-/// Cazana as a connected guide source (ADR-0079): Get valuation signs in with
+/// Cazana as a connected guide source: Get valuation signs in with
 /// the Cazana Companion account, runs one metered Companion lookup for the
 /// Case's registration at its accepted mileage, and answers Cazana's retail as
 /// the card's retail and its trade (<c>remarket</c>) as the card's trade. The
@@ -144,7 +144,7 @@ public sealed partial class CazanaGuideValuationProvider(
     /// </summary>
     private static bool Unavailable(Exception exception) =>
         // An InvalidOperationException is a login not set or unreadable
-        // (R1288): the reason is logged by name, never shown on the card.
+        // the reason is logged by name, never shown on the card.
         exception is CazanaCompanionFailure or InvalidOperationException;
 
     private static string Code(Exception exception) => exception switch

@@ -4,7 +4,7 @@ namespace Pegasus.Core.Tests.Cases;
 
 /// <summary>
 /// The rules the Case page's save and pegasus_case_update_details share when
-/// they rebuild a Case's sections (R1042).
+/// they rebuild a Case's sections.
 /// </summary>
 public sealed class CaseDetailsSaveRulesTests
 {
@@ -15,7 +15,7 @@ public sealed class CaseDetailsSaveRulesTests
     [Fact]
     public void NamingTheHeldRepairerKeepsItsLinkAndCopyWithoutReadingTheDirectory()
     {
-        // The held link may since have been made inactive: it is kept, never read again (R1022).
+        // The held link may since have been made inactive: it is kept, never read again.
         Assert.True(CaseDetailsSaveRules.KeepsRepairerLink(Held, HeldId));
         Assert.Null(CaseDetailsSaveRules.RepairerToLink(Held, HeldId));
         Assert.Equal(

@@ -4,7 +4,7 @@ namespace Pegasus.Core.Reports;
 
 /// <summary>
 /// One report first sent in the period, as Reports sent counts it
-/// (<see cref="ReportSendPolicy"/>, R673): its Principal, the outcome frozen
+/// (<see cref="ReportSendPolicy"/>): its Principal, the outcome frozen
 /// in the report that send carried, whether it is an Audit report
 /// (<c>CaseWorkPolicy.IsAuditReport</c>), and for an Audit report the
 /// recorded outcome of the report it reviews (<see cref="CaseListPolicy.OriginalOutcomeCode"/>).
@@ -44,7 +44,7 @@ public sealed record ReportOutcomesReport(
     DateTimeOffset ToUtc,
     IReadOnlyList<PrincipalReportOutcomes> Rows);
 
-/// <summary>Outcomes (item O, 9 October 2026; R673): the period's reports sent by outcome, with Audit agreement.</summary>
+/// <summary>Outcomes (item O): the period's reports sent by outcome, with Audit agreement.</summary>
 public sealed class GetReportOutcomes(IReportOutcomeQueries queries)
 {
     /// <summary>The outcome columns in the order the page, CSV and workbook show them.</summary>

@@ -35,7 +35,7 @@ namespace Pegasus.Web.Presentation;
 /// </param>
 /// <param name="IncludeInspectionAddress">
 /// Whether to render the inspection address here. The create screen asks for
-/// it separately, because EXT-18 requires an explicit choice between the
+/// it separately, because the inspection address must be an explicit choice between the
 /// address that was found and one a person states.
 /// </param>
 public sealed record InstructionDraftFieldsView(

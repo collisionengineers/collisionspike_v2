@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// A removed valuation preset frees its label (R432; R530, 29 October 2026), the
-/// rule FRD-17 already states for Case list presets: the unique index on
+/// A removed valuation preset frees its label, the
+/// rule Case list presets already follow: the unique index on
 /// <c>ValuationPresets.Label</c> counts only the presets kept. Additive in
 /// effect: every label the unfiltered index allowed the filtered one allows,
 /// and no row changes. Forward-only, because once a removed preset's label is

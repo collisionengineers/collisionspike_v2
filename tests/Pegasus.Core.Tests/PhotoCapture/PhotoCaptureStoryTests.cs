@@ -37,7 +37,7 @@ public sealed class PhotoCaptureStoryTests
     /// <summary>
     /// A damage photo taken outside the marked areas files in a Damage group
     /// after the areas, the same group however many areas are marked, so
-    /// marking another never renames it (operator, 9 November 2026; R802).
+    /// marking another never renames it.
     /// </summary>
     [Fact]
     public void ALooseDamagePhotoFilesInTheDamageGroupAfterTheMarkedAreas()
@@ -91,7 +91,7 @@ public sealed class PhotoCaptureStoryTests
     }
 
     /// <summary>
-    /// The names the operator approved (12 November 2026; R1000): a damage
+    /// The names the operator approved: a damage
     /// photo taken at a stage carries the stage's digit before its two-digit
     /// position, and every other photo keeps two digits.
     /// </summary>
@@ -225,7 +225,7 @@ public sealed class PhotoCaptureStoryTests
 
     /// <summary>
     /// A full-size original is the next version of its photo's own image
-    /// (FRD-28 Routing and filing), so it takes the photo's name; only an
+    /// (docs/product/photo-capture.md Routing and filing), so it takes the photo's name; only an
     /// original of another type changes the extension.
     /// </summary>
     [Theory]
@@ -238,7 +238,7 @@ public sealed class PhotoCaptureStoryTests
     /// <summary>
     /// What an item files as is its kind's: paperwork and video are Other in
     /// any format, a JPEG of paperwork included, and a photograph declares
-    /// nothing and files as an image (operator, 9 November 2026; R803).
+    /// nothing and files as an image.
     /// </summary>
     [Fact]
     public void PaperworkAndVideoFileAsOtherDocumentsAndPhotographsAsImages()
@@ -258,7 +258,7 @@ public sealed class PhotoCaptureStoryTests
 
     /// <summary>
     /// A Case's photo links lead with the latest that holds a photograph and
-    /// is not cancelled, then the others latest first (v51 J; R948); with no
+    /// is not cancelled, then the others latest first (v51 J); with no
     /// such link the latest leads.
     /// </summary>
     [Fact]

@@ -38,7 +38,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// commands (edit line, scaling, restore, duplicate, discard, set current,
 /// import, Send to AI) and the Glass's session controls. Moved out of
 /// Details.cshtml.cs unchanged so the section has its own file
-/// (#1730, R1112).
+/// (#1730).
 /// </summary>
 public sealed partial class DetailsModel
 {
@@ -585,7 +585,7 @@ public sealed partial class DetailsModel
         if (string.Equals(estimate, "new", StringComparison.OrdinalIgnoreCase))
         {
             EditingNewEstimate = true;
-            // A new spec starts on the Standard labour-rate card (FRD-25).
+            // A new spec starts on the Standard labour-rate card.
             var card = LabourRateCardAdministration.ForNewSpecification(LabourRateCards);
             EditorDetails = new EstimateDetails(
                 Name: Labels.CaseWorkspace.EngineerSections.NewEstimate,
@@ -2288,7 +2288,7 @@ public sealed partial class DetailsModel
     /// <summary>
     /// What an import reports about the spec it returned. A staff import makes
     /// the spec it creates the one in use; a same-file replay returns the spec
-    /// that file already made and leaves the spec in use as it was (FRD-25), so
+    /// that file already made and leaves the spec in use as it was, so
     /// the message states which of the two happened rather than claiming use.
     /// </summary>
     private async Task<string> ImportedMessageAsync(Guid caseId, Guid estimateId, CancellationToken cancellationToken)

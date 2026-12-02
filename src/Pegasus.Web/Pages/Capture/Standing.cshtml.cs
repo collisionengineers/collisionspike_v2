@@ -8,7 +8,7 @@ using Pegasus.Web.PhotoCapture;
 namespace Pegasus.Web.Pages.Capture;
 
 /// <summary>
-/// The page a standing link opens (FRD-28): the same app, which starts a
+/// The page a standing link opens: the same app, which starts a
 /// capture or hands one to a customer and never takes a photo itself. A
 /// paused, replaced or unknown slug gets the one unavailable card and a 404.
 /// </summary>

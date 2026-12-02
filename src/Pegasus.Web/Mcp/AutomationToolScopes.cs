@@ -9,8 +9,8 @@ using OpenIddict.Abstractions;
 namespace Pegasus.Web.Mcp;
 
 /// <summary>
-/// The one declaration of the scope each Automation MCP tool's call requires
-/// (ADR-0080 decision 3, carried by ADR-0087): <see cref="AutomationActorResolver"/>
+/// The one declaration of the scope each Automation MCP tool's call requires:
+/// <see cref="AutomationActorResolver"/>
 /// gates a call on it and <see cref="AutomationToolListing"/> filters tools/list
 /// by it. The three edit-lease tools are in the cases and the intake rows; their
 /// call takes the scope of the record kind.
@@ -190,8 +190,7 @@ internal static class AutomationToolScopes
 }
 
 /// <summary>
-/// tools/list filtered by the token's scopes (ADR-0080 decision 3, carried by
-/// ADR-0087). The list is disclosure: <see cref="AutomationActorResolver"/>
+/// tools/list filtered by the token's scopes. The list is disclosure: <see cref="AutomationActorResolver"/>
 /// still gates every call. A filtered list is built once per scope set and
 /// protocol version (the SDK shapes a tool's output schema by version) from
 /// the SDK's full list, then served as built. It varies by token, so it is

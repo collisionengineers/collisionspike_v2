@@ -1,18 +1,16 @@
-// Send a photo link and Resend (FRD-28; R806, R808, R919): one composer that
-// shows one channel at a time, Email, Text message or Link to copy (operator,
-// 11 November 2026; v51 L, M; R948). "Edited for this one only." shows as soon
-// as a message (the e-mail's or the text's) differs from its standard wording,
-// and "Put the standard wording back" restores it in place; "Type" shows, and
-// is required, only while Quick is chosen. The form remains fully usable
-// without this asset: the switch still shows its channel by CSS, the reset
-// button posts and the page returns with the standard wording.
-//
-// A link carrying data-photo-link-composer (Send photo link, Resend) opens its
+// Send a photo link and Resend: one composer that shows one channel at a time,
+// Email, Text message or Link to copy. "Edited for this one only." shows as
+// soon as a message (the e-mail's or the text's) differs from its standard
+// wording, and "Put the standard wording back" restores it in place; "Type"
+// shows, and is required, only while Quick is chosen. The form remains fully
+// usable without this asset: the switch still shows its channel by CSS, the
+// reset button posts and the page returns with the standard wording.  A link
+// carrying data-photo-link-composer (Send photo link, Resend) opens its
 // composer as a dialog over the page instead of navigating, where the page
 // holds the [data-dialog="photo-link-compose"] backdrop: the composer is
-// fetched from the link's own address with ?handler=Composer each time, and
-// its form posts to the page as the page's own form does. A failed fetch
-// follows the link, so the page itself is always the fallback.
+// fetched from the link's own address with ?handler=Composer each time, and its
+// form posts to the page as the page's own form does. A failed fetch follows
+// the link, so the page itself is always the fallback.
 (function () {
     'use strict';
 
@@ -56,7 +54,7 @@
             }
         }, true);
 
-        // "Type" shows, and is required, only while Quick is chosen (R808).
+        // "Type" shows, and is required, only while Quick is chosen.
         var type = form.querySelector('[data-photo-link-type]');
         var mode = form.querySelector('[data-photo-link-mode]');
         if (type && mode) {
@@ -71,7 +69,7 @@
             showType();
         }
 
-        // One group per message: the e-mail's and the text's (R919).
+        // One group per message: the e-mail's and the text's.
         form.querySelectorAll('[data-photo-link-wording]').forEach(function (group) {
             var message = group.querySelector('[data-photo-link-message]');
             var standard = group.querySelector('[data-photo-link-standard]');

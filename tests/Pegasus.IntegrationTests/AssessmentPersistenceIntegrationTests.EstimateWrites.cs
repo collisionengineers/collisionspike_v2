@@ -28,7 +28,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
     /// <summary>
     /// Editing the spec in use stales the report that costed it by one set
     /// UPDATE, not a row update from SaveChanges. The line replace is not
-    /// pinned: R407 holds its set DELETE until eff-09 has measured.
+    /// pinned: its set DELETE is held until eff-09 has measured.
     /// </summary>
     [Fact]
     public async Task MarkingStaleSendsOneSetUpdate()
@@ -117,7 +117,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
 
     /// <summary>
     /// What the assistant in Pegasus Desktop files under a member of staff's
-    /// name only proposes (R1306): an import marked to await use and a typed
+    /// name only proposes: an import marked to await use and a typed
     /// AI draft are recorded as that person's and stay Drafts, where the same
     /// person's own import or typed estimate is in use at once.
     /// </summary>

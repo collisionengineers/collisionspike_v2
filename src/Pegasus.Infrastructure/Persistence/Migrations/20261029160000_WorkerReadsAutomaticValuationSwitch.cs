@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// Case acceptance, which the Worker runs, reads the Administrator's automatic
-/// Glass's valuation switch (R545, R546, 29 October 2026), a row of
+/// Glass's valuation switch, a row of
 /// <c>SendToAiControl</c>, so the Worker's role may read that table. Additive:
 /// no row changes and the Web role is unchanged.
 /// </summary>

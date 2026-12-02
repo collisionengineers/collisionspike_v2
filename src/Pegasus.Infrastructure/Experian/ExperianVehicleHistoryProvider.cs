@@ -7,18 +7,17 @@ using Pegasus.Core.Vehicle;
 namespace Pegasus.Infrastructure.Experian;
 
 /// <summary>
-/// Experian as the connected vehicle history check (ADR-0089). Run Experian
+/// Experian as the connected vehicle history check. Run Experian
 /// check asks <c>POST /v2/vehicle/</c>, through its own
 /// <see cref="ExperianClient"/>, for the registration's condition (write-off)
-/// markers only (R741), and answers the markers the insurer has not removed
-/// (R743).
+/// markers only, and answers the markers the insurer has not removed.
 ///
 /// <para>
 /// <b>Every failure is "unavailable".</b> The page says the same approved
 /// sentence whatever stopped the check — the account, Experian or the
 /// network — and the reason goes to the host log by its failure code and
 /// stage. The one exception is Experian answering that it holds no vehicle
-/// for the registration, which is its own answer (R748).
+/// for the registration, which is its own answer.
 /// </para>
 /// </summary>
 public sealed partial class ExperianVehicleHistoryProvider(
@@ -30,7 +29,7 @@ public sealed partial class ExperianVehicleHistoryProvider(
         ArgumentException.ThrowIfNullOrWhiteSpace(registration);
         try
         {
-            // A Custom Search for the condition block alone (R741).
+            // A Custom Search for the condition block alone.
             var (status, body) = await client.QueryVehicleAsync(
                 JsonSerializer.SerializeToUtf8Bytes(
                     new VehicleQuery(registration, new VehicleQueryData(Condition: true))),
@@ -77,10 +76,10 @@ public sealed partial class ExperianVehicleHistoryProvider(
     internal const string PermissionDeniedMessageId = "100";
 
     /// <summary>
-    /// The vehicle's answer (R747, R1217). <c>vehicle.provenance.condition[]</c>
+    /// The vehicle's answer. <c>vehicle.provenance.condition[]</c>
     /// holds its MIAFTR entries, without the ones the insurer has removed
-    /// (R743): category is <c>losstype</c>, else <c>status</c>, with the
-    /// entry's <c>theftindicator</c> and <c>lossdate</c> (R1218). Experian
+    /// category is <c>losstype</c>, else <c>status</c>, with the
+    /// entry's <c>theftindicator</c> and <c>lossdate</c>. Experian
     /// leaves the condition block out when the vehicle has none, so an answer
     /// without it has no write-off records, unless message 100 refuses
     /// ConditionRecords ("Permission to view ConditionRecords was denied"):
@@ -89,7 +88,7 @@ public sealed partial class ExperianVehicleHistoryProvider(
     /// Change") is a plate change on record; message 20, or
     /// <c>vehicle.status.imported</c> "NonEU", an import from outside the EU
     /// with the summary's first UK registration and manufacture years; message
-    /// 29 no DVLA registration (R1218). Other messages, including a refusal of
+    /// 29 no DVLA registration. Other messages, including a refusal of
     /// another block, do not change the answer.
     /// </summary>
     internal static VehicleHistoryCheckResult Answer(JsonDocument? body)

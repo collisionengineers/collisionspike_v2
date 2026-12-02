@@ -10,7 +10,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// Brego's sign-in mail read from the Brego account's own mailbox over a
-/// stand-in Graph (R1294), with synthetic messages only: the link from the
+/// stand-in Graph, with synthetic messages only: the link from the
 /// HTML-encoded body, never the click-tracking link; the one six-digit code
 /// from the visible text; only Brego's authenticated sender, the exact
 /// subject and mail received since the sign-in was asked for; and a mailbox

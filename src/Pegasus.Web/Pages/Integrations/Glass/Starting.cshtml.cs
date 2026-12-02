@@ -7,7 +7,7 @@ namespace Pegasus.Web.Pages.Integrations.Glass;
 /// <summary>
 /// The Glass's window from the press until the launch answers into it: the
 /// Case page opens the window here, so it is never blank, and then posts the
-/// launch into it (v52 G, R1234). It starts nothing and reads only the Case's
+/// launch into it (v52 G). It starts nothing and reads only the Case's
 /// reference and registration. A host that does not reach Glass's, and a Case
 /// that does not exist, are not found.
 /// </summary>

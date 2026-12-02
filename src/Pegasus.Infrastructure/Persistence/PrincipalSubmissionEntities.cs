@@ -1,7 +1,7 @@
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// One Principal API submission (API-01): the Principal binding processing
+/// One Principal API submission: the Principal binding processing
 /// reads and the instruction that Principal declared. Its id is derived from
 /// the Principal and the idempotency key; its intake receipt carries the token
 /// <see cref="Id"/> in "N" form, and the submitted files are that receipt's

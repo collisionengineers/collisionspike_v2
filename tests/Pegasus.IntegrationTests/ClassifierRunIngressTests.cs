@@ -7,7 +7,7 @@ using static Pegasus.IntegrationTests.DesktopSignInTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The classifier's record of its own runs (FRD-08, FRD-10; R1318) over real
+/// The classifier's record of its own runs over real
 /// HTTP: the Automation Actor opens a run and closes it once with its
 /// messages, a repeat of either stage changes nothing, the tool sits in the
 /// mail scope, and a member of staff signed in from Pegasus Desktop is

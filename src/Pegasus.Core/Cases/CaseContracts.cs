@@ -25,23 +25,23 @@ public sealed record Principal(
     string? NotesOnEveryCase = null,
     // The agreed fee a new Case of this Principal starts with (5 October 2026).
     decimal DefaultFee = PrincipalDefaultFeePolicy.Standard,
-    // What its reports are called (6 November 2026, R740); none means the standard names.
+    // What its reports are called; none means the standard names.
     PrincipalReportNames? ReportNames = null,
-    // The VAT number its fee notes print (12 November 2026, R1006); null means the standard number.
+    // The VAT number its fee notes print; null means the standard number.
     string? FeeNoteVatNumber = null,
-    // What its standalone Audits work from (17 November 2026, R1138); a new Audit takes it at creation.
+    // What its standalone Audits work from; a new Audit takes it at creation.
     AuditWorkflowKind AuditWorkflow = AuditWorkflowKind.OriginalEngineerReport,
-    // The invoice Generate report also makes in its own name (R1147), and the
-    // VAT number and payment terms that invoice prints (R1148); null leaves the row out.
+    // The invoice Generate report also makes in its own name, and the
+    // VAT number and payment terms that invoice prints; null leaves the row out.
     PrincipalInvoiceKind PrincipalInvoice = PrincipalInvoiceKind.None,
     string? InvoiceVatNumber = null,
     string? InvoicePaymentTerms = null,
     // The Outgoing mailbox a report send starts on when no mailbox the
     // instruction e-mail arrived in can send it; staff may change it, as they
-    // may any From (R655). Its own setting since 25 November 2026 (R1267).
+    // may any From. Its own setting since 25 November 2026.
     string? SendFromMailbox = null,
     // Whether its reports carry vehicle images; false generates them without
-    // (operator, 6 October 2026). Its own setting since 25 November 2026 (R1267).
+    // (operator, 6 October 2026). Its own setting since 25 November 2026.
     bool ReportImages = true)
 {
     /// <summary>
@@ -139,16 +139,15 @@ public sealed record CaseCompleteness(
     bool InstructionComplete,
     bool ImagesComplete)
 {
-    /// <param name="vehicleGate">The Case's vehicle gate (<see cref="CaseCompletenessPolicy.VehicleGate"/>; R759, R1081).</param>
+    /// <param name="vehicleGate">The Case's vehicle gate (<see cref="CaseCompletenessPolicy.VehicleGate"/>).</param>
     public bool IsReadyForReview(CaseVehicleGate vehicleGate) =>
         InstructionComplete && ImagesComplete && vehicleGate.IsOpen;
 }
 
 /// <summary>
 /// The two vehicle facts a Case needs on its way into Review, whatever
-/// Workflow configuration requires: its mileage on every route (operator,
-/// 8 November 2026; R759) and its registration, the one item the automatic
-/// route's waiver does not cover (operator, 16 November 2026; R1081).
+/// Workflow configuration requires: its mileage on every route and its
+/// registration, the one item the automatic route's waiver does not cover.
 /// </summary>
 /// <param name="RegistrationRecorded">The Case has a registration, or has passed the gate.</param>
 /// <param name="MileageRecorded">The Case has a mileage, or has passed the gate.</param>
@@ -162,15 +161,15 @@ public readonly record struct CaseVehicleGate(bool RegistrationRecorded, bool Mi
 
     /// <summary>
     /// A Garage authorisation and invoice Audit also needs the garage's
-    /// estimate, a confirmed External estimate, on its way into Review
-    /// (operator, 17 November 2026; R1141). True on every other Case, and once
+    /// estimate, a confirmed External estimate, on its way into Review.
+    /// True on every other Case, and once
     /// the Case has passed the gate.
     /// </summary>
     public bool ExternalEstimateFiled { get; init; } = true;
 
     /// <summary>
     /// Such an Audit waits in Not ready, after the garage is authorised, for
-    /// the repairer's invoice, a confirmed Repair invoice (R1144). True on
+    /// the repairer's invoice, a confirmed Repair invoice. True on
     /// every other Case and in every other state.
     /// </summary>
     public bool RepairInvoiceFiled { get; init; } = true;
@@ -180,7 +179,7 @@ public readonly record struct CaseVehicleGate(bool RegistrationRecorded, bool Mi
 
 /// <summary>
 /// What a Garage authorisation and invoice Audit holds towards its two waits
-/// (R1141, R1143, R1144): whether the Case is one, whether its garage is
+/// whether the Case is one, whether its garage is
 /// authorised, whether its recorded Outcome waives the authorisation and the
 /// invoice (total loss or cash in lieu), and whether a confirmed External
 /// estimate and a confirmed Repair invoice are filed on it.
@@ -331,7 +330,7 @@ public interface ILinkedCaseReplacementStore
 
     /// <summary>
     /// <see cref="IntakeSourceChannel.PrincipalApi"/> when the Case's origin intake receipt came
-    /// through the Principal API, else null. Correct principal reads it to refuse such a Case (R1363).
+    /// through the Principal API, else null. Correct principal reads it to refuse such a Case.
     /// </summary>
     Task<IntakeSourceChannel?> GetOriginChannelAsync(
         Guid caseId,
@@ -341,9 +340,9 @@ public interface ILinkedCaseReplacementStore
 
 /// <summary>
 /// Change an existing principal's report settings: whether its reports carry
-/// vehicle images and what they are called (R740). The default fee, the
+/// vehicle images and what they are called. The default fee, the
 /// default inspection location, the Send from mailbox and the notes shown on
-/// every Case belong to the contact and its Save (R1266, R1267).
+/// every Case belong to the contact and its Save.
 /// </summary>
 public sealed record UpdatePrincipalReportSettingsRequest(
     Guid PrincipalId,

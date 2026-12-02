@@ -7,7 +7,7 @@ using Pegasus.Core.Cases;
 namespace Pegasus.Infrastructure.Brego;
 
 /// <summary>
-/// Brego as a connected guide source (ADR-0084): Get valuation signs in with
+/// Brego as a connected guide source: Get valuation signs in with
 /// Collision Engineers' Brego valuation account by renewing its Cognito
 /// tokens from the refresh token stored with the account when it was linked
 /// (reusing the active BFF session across calls so Brego's single-web-session
@@ -23,7 +23,7 @@ namespace Pegasus.Infrastructure.Brego;
 /// <b>The month is a date.</b> Brego values on a day. The current London
 /// month is valued today; an earlier month on its last day; a later month
 /// cannot be valued yet, so it is valued today and answered as the current
-/// month (ADR-0084).
+/// month.
 /// </para>
 ///
 /// <para>
@@ -36,15 +36,15 @@ namespace Pegasus.Infrastructure.Brego;
 /// provider is built, and neither the refresh token nor the session tokens or
 /// cookies ever reach a URL or log. An account with no stored refresh token
 /// signs in with its saved password, as does one whose refresh token Cognito
-/// refuses (R1290); without a password the first is unavailable at stage
+/// refuses; without a password the first is unavailable at stage
 /// <c>sign_in</c> without calling Brego and the second at
 /// <c>cognito_refresh</c>. A refused password is unavailable at stage
 /// <c>password</c>, and a login not set is unavailable as configuration.
 /// </para>
 ///
 /// <para>
-/// <b>Also by itself</b> (R1295). Where this host can read the account's own
-/// mailbox (<see cref="MailSignIn"/>, R1294), a press that finds the sign-in
+/// <b>Also by itself</b>. Where this host can read the account's own
+/// mailbox (<see cref="MailSignIn"/>), a press that finds the sign-in
 /// gone (no refresh token and no password, or a refresh token Cognito refuses
 /// and no password) asks Brego for a sign-in link and redeems it from the
 /// mailbox, and one that meets Brego asking to approve the device enters the
@@ -73,7 +73,7 @@ public sealed partial class BregoGuideValuationProvider(
 
     /// <summary>
     /// Brego's sign-in mail where this host can read the account's mailbox
-    /// (R1294, R1295); none where Graph is not composed.
+    /// none where Graph is not composed.
     /// </summary>
     internal BregoMailSignIn? MailSignIn { get; init; }
 
@@ -196,8 +196,8 @@ public sealed partial class BregoGuideValuationProvider(
             }
 
             // With no usable sign-in, an account with a saved password signs
-            // in with it (R1290); one without signs in again from Brego's
-            // e-mail where the mailbox can be read (R1295), and is otherwise
+            // in with it; one without signs in again from Brego's
+            // e-mail where the mailbox can be read, and is otherwise
             // linked on the Integrations page, its valuations unavailable
             // until it is.
             if (string.IsNullOrWhiteSpace(refreshToken))
@@ -282,7 +282,7 @@ public sealed partial class BregoGuideValuationProvider(
     }
 
     /// <summary>
-    /// Signs in with the account's saved password (R1290) on a device Brego
+    /// Signs in with the account's saved password on a device Brego
     /// has approved, mints a new <c>brego-session</c> and stores the sign-in
     /// for the next press. A device Brego wants a code for is unavailable at
     /// <c>device_approval</c>: the code is entered on the Integrations page,
@@ -300,7 +300,7 @@ public sealed partial class BregoGuideValuationProvider(
         if (!await client.IsDeviceApprovedAsync(tokens.AccessToken, cancellationToken))
         {
             // Brego has e-mailed a code: read it where the mailbox can be
-            // read (R1295); otherwise it is entered on the Integrations page.
+            // read; otherwise it is entered on the Integrations page.
             if (await RepairWithAsync(signIn, repair, cancellationToken) is not { } mail)
             {
                 throw new BregoFailure("device_approval", null, "device=challenge_required");
@@ -333,7 +333,7 @@ public sealed partial class BregoGuideValuationProvider(
     }
 
     /// <summary>
-    /// The lost sign-in signed in again from Brego's e-mail (R1295): Brego is
+    /// The lost sign-in signed in again from Brego's e-mail: Brego is
     /// asked for a link, the link is read from the mailbox and redeemed, and a
     /// device Brego wants a code for is approved with the code it e-mails.
     /// A link or code that does not arrive fails at <c>mail_link</c> or
@@ -400,7 +400,7 @@ public sealed partial class BregoGuideValuationProvider(
     /// <summary>
     /// A session this host holds serves the next press only while it is for
     /// the account's current generation: a replaced or newly linked account is
-    /// used on the next press, not when the old session expires (R1288).
+    /// used on the next press, not when the old session expires.
     /// </summary>
     private bool IsReusable(BregoSession? session, BregoValuationAccount signIn) =>
         session is not null
@@ -492,7 +492,7 @@ public sealed partial class BregoGuideValuationProvider(
     }
 }
 
-/// <summary>One Get valuation press's single attempt at repairing Brego's sign-in from its e-mail (R1295).</summary>
+/// <summary>One Get valuation press's single attempt at repairing Brego's sign-in from its e-mail.</summary>
 internal sealed class BregoRepairAttempt
 {
     public bool Used { get; set; }

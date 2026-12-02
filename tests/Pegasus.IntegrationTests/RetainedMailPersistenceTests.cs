@@ -116,7 +116,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
 
     /// <summary>
     /// The first identity is the message answered directly, which for a forward
-    /// is the message forwarded (R957): where a client sent no In-Reply-To it is
+    /// is the message forwarded: where a client sent no In-Reply-To it is
     /// the last of References, not the root of the thread.
     /// </summary>
     [Fact]
@@ -740,7 +740,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
 
     /// <summary>
     /// All lists every message not dismissed, No Case Found mail included
-    /// (operator, 30 October 2026, R570); No Case Found lists the unlinked mail.
+    /// No Case Found lists the unlinked mail.
     /// </summary>
     [Fact]
     public async Task AllListsEveryMessageAndNoCaseFoundListsUnlinkedMail()
@@ -789,8 +789,8 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
 
     /// <summary>
     /// A Pre-Pegasus case leaves No Case Found the moment it is set and is
-    /// listed in All; correcting it back to correspondence returns it
-    /// (operator, 30 October 2026, R561). The SQL proof of the scope clauses.
+    /// listed in All; correcting it back to correspondence returns it.
+    /// The SQL proof of the scope clauses.
     /// </summary>
     [Fact]
     public async Task APrePegasusCaseCorrectionLeavesNoCaseFoundAndListsInAllAndCorrectingBackReturnsIt()
@@ -1048,7 +1048,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
         Assert.Null(Assert.Single(noCaseFound.Items, item => item.Subject == "Plain").CaseId);
         Assert.Null(Assert.Single(noCaseFound.Items, item => item.Subject == "Reversed link").CaseId);
 
-        // All is every message, the No Case Found ones included (R570).
+        // All is every message, the No Case Found ones included.
         var allIncoming = (await queries.ListAsync(
             new(null, MailFolderScope.Inbox),
             1,
@@ -1097,7 +1097,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
 
         // All, No Case Found, Sent and Dismissed, then a duplicate and a
         // Principal that matches nothing, to pin CountMany's positional contract.
-        // All holds every message not dismissed (R570). Dismissed is only in Dismissed.
+        // All holds every message not dismissed. Dismissed is only in Dismissed.
         IReadOnlyList<MailWorkspaceScope> scopes =
         [
             new(null, MailFolderScope.Inbox),
@@ -1361,7 +1361,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
     }
 
     /// <summary>
-    /// All counts and pages every message, whatever its type (R570). Correcting
+    /// All counts and pages every message, whatever its type. Correcting
     /// correspondence to a New instruction links nothing, so the message stays
     /// in No Case Found as well as All.
     /// </summary>
@@ -1805,7 +1805,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
     /// kept before it was recorded. The original's facts are read without the
     /// body: the receipt on the message's channel, its folder and whether a
     /// member of staff forwarded it; and the conversation says which messages
-    /// offer their view as sent (R1277, R1279).
+    /// offer their view as sent.
     /// </summary>
     [Fact]
     public async Task TheOriginalOfAKeptMessageIsReadWithItsReceiptFolderAndFormatting()
@@ -2209,7 +2209,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
     public async Task OneCorrectionPolicyAppliesIdenticallyAndIndependentlyAcrossMailboxes()
     {
         // engineers@collisionengineers.co.uk is one of the four documented
-        // mailboxes (FRD-26, "Mailbox allowlist, activation and wipe"); the
+        // mailboxes ("Mailbox allowlist, activation and wipe"); the
         // second mailbox identity must never be a fabricated address.
         const string secondMailboxId = "engineers";
         const string secondMailboxAddress = "engineers@collisionengineers.co.uk";

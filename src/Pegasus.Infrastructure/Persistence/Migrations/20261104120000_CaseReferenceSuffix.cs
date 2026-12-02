@@ -8,7 +8,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 /// <summary>
 /// Every existing Case/PO takes the temporary <c>-p</c> suffix, so no Pegasus
 /// reference collides with an old-system case number; the switch that mints
-/// it ships on (operator, 4 November 2026; R656). <c>QDOS26157</c> becomes
+/// it ships on. <c>QDOS26157</c> becomes
 /// <c>QDOS26157-p</c> and its Audit reference <c>a.QDOS26157-p</c>, both in
 /// one statement so <c>CK_Cases_AuditReference</c> holds. A notification's
 /// shown reference and its reply link follow, because the reply composer

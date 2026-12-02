@@ -133,7 +133,7 @@ public sealed record GlassEstimateExport(
 /// rows at its own rate, discounts and VAT categories. The import stores none
 /// of them. <c>Rate/LabourRate/PanelBeater</c> is returned as
 /// <see cref="ParsedEstimate.LabourRate"/> only to pick the labour-rate card a
-/// new spec starts on (R1328). A discount, surcharge, small-material,
+/// new spec starts on. A discount, surcharge, small-material,
 /// sourcing, disposal or environmental-fee value the <c>Rate</c> or
 /// <c>Result</c> block prints as anything but zero changes no line and no
 /// total; it is noted on the first line that has room, so the staff member
@@ -592,7 +592,7 @@ public sealed class GlassEstimateXmlParser : IEstimateDocumentParser
     /// <summary>
     /// <c>Rate/LabourRate/PanelBeater</c>, the panel labour rate per hour, as
     /// printed. It only picks the labour-rate card a new spec starts on
-    /// (R1328), so an absent, unreadable or non-positive rate is none and
+    /// so an absent, unreadable or non-positive rate is none and
     /// never refuses the export.
     /// </summary>
     private static decimal? ReadPanelRate(XElement calculation) =>

@@ -11,7 +11,7 @@ public sealed record MailComposerSender(Guid Id, string Address);
 public sealed record MailComposerAddress(string Address, string? Source);
 
 /// <summary>
-/// One send-e-mail dialogue (operator, 27 November 2026; R1329, R1330): the
+/// One send-e-mail dialogue: the
 /// Send report composer's frame, fields and buttons, drawn once by
 /// <c>Pages/Shared/_MailComposer.cshtml</c> (the frame) and
 /// <c>_MailComposeForm.cshtml</c> (the form) for every staff send: Send
@@ -93,7 +93,7 @@ public sealed class MailComposerView
 
     public Guid? FromSelected { get; init; }
 
-    /// <summary>A From that is not a choice (a forward leaves the mailbox that holds the original; R655).</summary>
+    /// <summary>A From that is not a choice (a forward leaves the mailbox that holds the original).</summary>
     public string? FixedFrom { get; init; }
 
     public IReadOnlyDictionary<string, string?> FromAttributes { get; init; } = None;
@@ -105,7 +105,7 @@ public sealed class MailComposerView
     /// <summary>One To address shown and not changed (a photo link's resend goes to the link's own address).</summary>
     public bool ToReadOnly { get; init; }
 
-    /// <summary>The Cc boxes' posted name; null when the send has no Cc (a photo link, R915).</summary>
+    /// <summary>The Cc boxes' posted name; null when the send has no Cc (a photo link).</summary>
     public string? CcName { get; init; } = "Cc";
 
     public IReadOnlyList<string> Cc { get; init; } = [];

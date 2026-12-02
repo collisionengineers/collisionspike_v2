@@ -9,28 +9,27 @@ using Pegasus.Core.Cases;
 namespace Pegasus.Infrastructure.Experian;
 
 /// <summary>
-/// CAP as a connected guide source, valued through Experian (ADR-0089, R1201).
+/// CAP as a connected guide source, valued through Experian.
 /// Get valuation asks <c>POST /v2/vehicle/</c>, through its own
 /// <see cref="ExperianClient"/> and so with the Experian account that holds
-/// CAP valuations (R1207), for the registration's CAP valuation at the Case's
+/// CAP valuations, for the registration's CAP valuation at the Case's
 /// accepted mileage in whole miles. CAP's <c>retail</c> is the card's retail and its
-/// <c>clean</c> the card's trade (R1202). Experian publishes no report of the
-/// valuation and the quote names no VIN: the figures are the whole answer
-/// (R1205).
+/// <c>clean</c> the card's trade. Experian publishes no report of the
+/// valuation and the quote names no VIN: the figures are the whole answer.
 ///
 /// <para>
 /// <b>The month is today's.</b> Experian's request carries no valuation date,
 /// so CAP is valued as it stands today and every answer is the current London
-/// month, whatever month was asked (R1203).
+/// month, whatever month was asked.
 /// </para>
 ///
 /// <para>
 /// <b>An answer without CAP's figures is "cannot value".</b> Experian's
 /// message 108 is a mileage too high to value and 109 one too low; 107, and
 /// any other answer that names the vehicle without CAP's figures, is CAP
-/// declining it. The card shows each as information (R1236). Experian
-/// answering that it holds no vehicle for the registration says that instead
-/// (R1204). Each is logged with Experian's message ids.
+/// declining it. The card shows each as information. Experian
+/// answering that it holds no vehicle for the registration says that instead.
+/// Each is logged with Experian's message ids.
 /// </para>
 ///
 /// <para>
@@ -114,10 +113,10 @@ public sealed partial class ExperianCapValuationProvider(
 
     /// <summary>
     /// <c>vehicle.valuations.cap.valuation</c>: its <c>retail</c> and its
-    /// <c>clean</c> (R1202). An answer that names the vehicle without the
+    /// <c>clean</c>. An answer that names the vehicle without the
     /// block or without both figures has not valued it: CAP cannot value it,
     /// for the reason <see cref="NotValuedReason"/> reads from Experian's
-    /// messages, or it is unavailable when they refuse a permission (R1236).
+    /// messages, or it is unavailable when they refuse a permission.
     /// An answer naming no vehicle is unavailable.
     /// </summary>
     internal static (decimal Retail, decimal Trade) Figures(JsonDocument? body)
@@ -153,7 +152,7 @@ public sealed partial class ExperianCapValuationProvider(
 
     /// <summary>
     /// Why CAP did not value a vehicle Experian names, from Experian's
-    /// message ids (operator, 24 November 2026; R1236): 108, a mileage too
+    /// message ids: 108, a mileage too
     /// high; 109, one too low; 107 or anything else, CAP declining it; null
     /// for a permission refusal (100) without 107, which stays unavailable.
     /// </summary>

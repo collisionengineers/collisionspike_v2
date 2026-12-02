@@ -14,7 +14,7 @@
 //                  unavailable.
 //   folders        what search_old_system_folders may find: folder names; a
 //                  term matches a folder whose name contains it as a whole
-//                  token, as Pegasus matches a reference-shaped term (R592).
+// token, as Pegasus matches a reference-shaped term.
 //                  Absent: the search is unavailable.
 //   cases          what search_cases may find: link destinations; a term
 //                  matches a reference, registration, claimant or claim

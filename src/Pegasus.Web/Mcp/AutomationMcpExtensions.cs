@@ -64,7 +64,7 @@ public static class AutomationMcpExtensions
             {
                 server.SetTokenEndpointUris(AutomationMcp.TokenEndpointPath);
                 server.SetAuthorizationEndpointUris(AutomationMcp.AuthorizationEndpointPath);
-                // Pegasus Desktop ends its sign-in here (ADR-0092). OpenIddict
+                // Pegasus Desktop ends its sign-in here. OpenIddict
                 // answers revocation itself; only a client holding the
                 // endpoint's permission may call it, and the Automation client
                 // does not.
@@ -84,7 +84,7 @@ public static class AutomationMcpExtensions
                 server.SetRefreshTokenLifetime(AutomationMcp.RefreshTokenLifetime);
                 // A hard cap: a connector re-consents at least fortnightly, and
                 // a Pegasus Desktop sign-in, whose principal carries its own
-                // eight hours, ends when they are up (R1298).
+                // eight hours, ends when they are up.
                 server.DisableSlidingRefreshTokenExpiration();
                 if (options.UseDevelopmentKeys)
                 {
@@ -118,7 +118,7 @@ public static class AutomationMcpExtensions
                         OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
                     // One document for the one server, listing every scope: a
                     // connector asks for them all and the Administrator ticks
-                    // the ones its grant holds (ADR-0087).
+                    // the ones its grant holds.
                     mcpOptions.ResourceMetadataUri = new Uri(
                         AutomationMcp.ResourceMetadataPath,
                         UriKind.Relative);
@@ -163,7 +163,7 @@ public static class AutomationMcpExtensions
             });
 
         // One server with every tool registered; tools/list is filtered by the
-        // token's scopes (ADR-0087).
+        // token's scopes.
         var toolListing = new AutomationToolListing();
         services.AddMcpServer(server =>
             {

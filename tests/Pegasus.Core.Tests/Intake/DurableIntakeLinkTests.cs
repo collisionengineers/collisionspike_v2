@@ -10,7 +10,7 @@ namespace Pegasus.Core.Tests.Intake;
 /// A staff link (<see cref="LinkIntake"/>) is one owner: the association
 /// commits and the receipt's Unidentified item is resolved, and filing the
 /// linked material continues in the Worker's replay of the receipt's staged
-/// work (FRD-22).
+/// work.
 /// </summary>
 public sealed class DurableIntakeLinkTests
 {
@@ -134,7 +134,7 @@ public sealed class DurableIntakeLinkTests
     }
 
     /// <summary>
-    /// R1361: a Principal API submission is never linked, unlinked or
+    /// A Principal API submission is never linked, unlinked or
     /// corrected by hand; material from any other channel still is.
     /// </summary>
     [Theory]

@@ -110,7 +110,7 @@ public sealed class AssessmentReportProjectionTests
     }
 
     /// <summary>
-    /// R311: an AI market research basis carries no Trade, so the report
+    /// An AI market research basis carries no Trade, so the report
     /// projects without one and prints no Trade Value row.
     /// </summary>
     [Fact]
@@ -167,7 +167,7 @@ public sealed class AssessmentReportProjectionTests
 
         // No impact and no wording of the Engineer's: no narrative. The report
         // names Impacts until Skip impacts is ticked, and a skipped Case offers
-        // no Nature of Incident (v46 G; v47, R647–R649).
+        // no Nature of Incident (v46 G; v47).
         var noImpact = WithImpacts(input, null);
         Assert.Null(ReportWordingComposition.NatureOfIncidentOf(noImpact));
         AssertNotReady(AssessmentReportProjection.Project(noImpact), "Impacts");
@@ -207,7 +207,7 @@ public sealed class AssessmentReportProjectionTests
 
     /// <summary>
     /// The Principal's own invoice's facts reach the snapshot as the source
-    /// loaded them, and a Principal with none freezes none (R1147).
+    /// loaded them, and a Principal with none freezes none.
     /// </summary>
     [Fact]
     public void ThePrincipalsInvoiceFactsReachTheSnapshotAsLoaded()
@@ -234,8 +234,7 @@ public sealed class AssessmentReportProjectionTests
     }
 
     /// <summary>
-    /// The report needs an impact or the deliberate Skip impacts (v47 item A,
-    /// operator, 3 November 2026; R647–R649). A row missing its severity or
+    /// The report needs an impact or the deliberate Skip impacts (v47 item A). A row missing its severity or
     /// location is not an impact, and an unticked skip is no skip.
     /// </summary>
     [Fact]
@@ -259,8 +258,7 @@ public sealed class AssessmentReportProjectionTests
     }
 
     /// <summary>
-    /// The damage markers are always required (operator, 3 November 2026;
-    /// R650): a Case with none names Damage markers whether or not Skip
+    /// The damage markers are always required: a Case with none names Damage markers whether or not Skip
     /// impacts is ticked, and markers beside a skip are a ready Case.
     /// </summary>
     [Fact]
@@ -512,7 +510,7 @@ public sealed class AssessmentReportProjectionTests
     /// <summary>
     /// A one-off Case for a private customer projects without a claim number:
     /// the snapshot carries no Your Ref and the renderer accepts it; a claim
-    /// number that was recorded still prints (operator, 1 November 2026; R578).
+    /// number that was recorded still prints.
     /// </summary>
     [Fact]
     public void AOneOffForAPrivateCustomerProjectsWithoutAYourRef()
@@ -546,9 +544,9 @@ public sealed class AssessmentReportProjectionTests
     }
 
     /// <summary>
-    /// Every Case is an Image Based Assessment (R1078), so the report carries
+    /// Every Case is an Image Based Assessment, so the report carries
     /// Desktop Assessment whatever Inspect at holds, and prints that: a place,
-    /// or the words themselves (R1116).
+    /// or the words themselves.
     /// </summary>
     [Theory]
     [InlineData("Image Based Assessment")]
@@ -617,8 +615,7 @@ public sealed class AssessmentReportProjectionTests
 
     /// <summary>
     /// The report's Repairs Required list reads repair lines only, as the
-    /// Case page's list does; an R&amp;I line is on no report list (operator,
-    /// 2 November 2026; R608).
+    /// Case page's list does; an R&amp;I line is on no report list.
     /// </summary>
     [Fact]
     public void AnRAndILineIsLeftOffTheReport()
@@ -939,14 +936,14 @@ public sealed class AssessmentReportProjectionTests
         Assert.Equal(includeUnrelatedDamage, snapshot.Content.IncludeUnrelatedDamage);
         Assert.False(snapshot.Content.IncludeValuationCommentary);
         Assert.Equal(discloseGuideSource, snapshot.PrintsGuideDisclosure);
-        // The court line and the statement are on with nothing recorded (R610, R611).
+        // The court line and the statement are on with nothing recorded.
         Assert.True(snapshot.Content.AddressToTheCourt);
         Assert.True(snapshot.Content.IncludeStatementOfTruth);
     }
 
     /// <summary>
     /// FAO The Court and Include statement of truth are on until the Case
-    /// records "false" (operator, 2 November 2026; R610, R611).
+    /// records "false".
     /// </summary>
     [Theory]
     [InlineData(null, true)]
@@ -974,7 +971,7 @@ public sealed class AssessmentReportProjectionTests
     /// <summary>
     /// With the statement of truth off the two court declarations are left
     /// out; the guide sentence (when it prints), the parts-price caveat and
-    /// the fee-note paragraph still follow in order (R609).
+    /// the fee-note paragraph still follow in order.
     /// </summary>
     [Theory]
     [InlineData(false)]

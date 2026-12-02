@@ -10,8 +10,8 @@ using Pegasus.Web.Authentication;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Send a photo link's settings on Administration › Photo links (FRD-17,
-/// FRD-28; R813, R817; moved from Workflow configuration, v50 G, R911): the
+/// Send a photo link's settings on Administration › Photo links (docs/product/administration.md,
+/// docs/product/photo-capture.md; moved from Workflow configuration, v50 G): the
 /// mode, the two toggles Send starts with, and which of 3, 7 and 14 days it
 /// offers with the one it starts on. Send reads them; Extend keeps all three
 /// lifetimes. Each page's panel saves only its own settings.
@@ -71,7 +71,7 @@ public sealed partial class WorkflowConfigurationWebTests
 
     /// <summary>
     /// A panel save keeps every other panel's settings as stored, wherever
-    /// they are drawn (v50; R910, R911): Chasing and due targets keeps
+    /// they are drawn (v50): Chasing and due targets keeps
     /// Required before Review and the photo link settings, and Send a photo
     /// link's save on Photo links keeps Required before Review and the targets.
     /// </summary>
@@ -185,7 +185,7 @@ public sealed partial class WorkflowConfigurationWebTests
     /// Send starts on the configured mode, toggles and lifetime and offers
     /// only the configured lifetimes; a lifetime it does not offer is not
     /// the page's own post. Extend, on the link's page, still offers all
-    /// three, one form each (R913).
+    /// three, one form each.
     /// </summary>
     [Fact]
     public async Task SendStartsFromTheSettingsAndOffersOnlyTheirLifetimesWhileExtendOffersAll()

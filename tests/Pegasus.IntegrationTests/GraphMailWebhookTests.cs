@@ -74,7 +74,7 @@ public sealed class GraphMailWebhookTests
     {
         // Graph names the mailbox by its user id in a notification even when the
         // subscription was made by address; the subscription id, client state
-        // and tenant identify the mailbox (#1826, R883).
+        // and tenant identify the mailbox (#1826).
         var mailboxId = Guid.NewGuid();
         var subscriptionId = Guid.NewGuid();
         var enqueuer = new RecordingEnqueuer();

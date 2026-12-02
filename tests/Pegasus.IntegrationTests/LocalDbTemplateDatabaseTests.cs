@@ -78,7 +78,7 @@ public sealed class LocalDbTemplateDatabaseTests
     /// SQL Server creates an index whose key could exceed its limit (900 bytes
     /// for a clustered key, 1,700 for a nonclustered one) and refuses only the
     /// row that does, so every table is checked here. Four indexes are accepted
-    /// as they are (R485): ASP.NET Core Identity's login and token keys and two
+    /// as they are: ASP.NET Core Identity's login and token keys and two
     /// OpenIddict indexes, library defaults whose real values are short.
     /// </summary>
     [Fact]

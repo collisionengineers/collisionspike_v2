@@ -48,10 +48,10 @@ internal sealed record ClassifierRunRecordToolResult(
     string CorrelationId);
 
 /// <summary>
-/// The mail classifier's record of its own runs (FRD-08, FRD-10; operator,
-/// 27 November 2026; R1318), in the mail scope beside the tools it acts with.
-/// It is the classifier's own record, so only the Automation Actor writes
-/// one; a member of staff signed in from Pegasus Desktop is refused.
+/// The mail classifier's record of its own runs, in the mail scope beside the
+/// tools it acts with. It is the classifier's own record, so only the
+/// Automation Actor writes one; a member of staff signed in from Pegasus
+/// Desktop is refused.
 /// </summary>
 [McpServerToolType]
 internal sealed class ClassifierRunMcpTools(

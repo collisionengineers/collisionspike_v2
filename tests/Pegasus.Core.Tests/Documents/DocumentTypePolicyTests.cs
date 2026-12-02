@@ -6,10 +6,10 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Documents;
 
 /// <summary>
-/// A document's type changed after filing (operator, 22 October 2026; R204):
+/// A document's type changed after filing:
 /// every type but Original source, a typed reason of up to 500 characters, and
 /// Audit report as Mark as original report's act, which the Documents tab
-/// never lists (operator, 30 October 2026; R562).
+/// never lists.
 /// </summary>
 public sealed class DocumentTypePolicyTests
 {
@@ -39,8 +39,7 @@ public sealed class DocumentTypePolicyTests
     /// <summary>
     /// The Upload page offers a declared-Case file every staff type but Image,
     /// which the file's format decides, and Audit report, which is Mark as
-    /// original report's after filing; Other is the choice until changed
-    /// (operator, 30 October 2026; R564, R565).
+    /// original report's after filing; Other is the choice until changed.
     /// </summary>
     [Fact]
     public void AnUploadOffersEveryStaffTypeButImageAndAuditReport()

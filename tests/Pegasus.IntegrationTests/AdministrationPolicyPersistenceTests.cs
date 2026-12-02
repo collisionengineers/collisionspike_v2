@@ -162,7 +162,7 @@ public sealed class AdministrationPolicyPersistenceTests
 
     /// <summary>
     /// A Used-for edit starts a fresh cycle only for the route it switches on; the
-    /// Inbox left switched on keeps its cursor, boundary and activation (R529).
+    /// Inbox left switched on keeps its cursor, boundary and activation.
     /// </summary>
     [Fact]
     public async Task SwitchingOutgoingOnAndOffLeavesTheInboxCycleAsItWas()

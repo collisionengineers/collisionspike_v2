@@ -5,10 +5,10 @@
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// A Case has no Case contact and no Notes from client (operator, 2 November 2026; v43 D and E,
-/// superseding R462). The Case data facts that held them are deleted, and the Principal API's
-/// file handler, whose only use was to fill the Case contact, loses its three instruction draft
-/// columns. Destructive and forward-only: the deleted values cannot be restored.
+/// A Case has no Case contact and no Notes from client (v43 D and E). The
+/// Case data facts that held them are deleted, and the Principal API's file handler, whose only
+/// use was to fill the Case contact, loses its three instruction draft columns. Destructive and
+/// forward-only: the deleted values cannot be restored.
 /// </summary>
 public partial class RemoveCaseContactAndClientNotes : Migration
 {

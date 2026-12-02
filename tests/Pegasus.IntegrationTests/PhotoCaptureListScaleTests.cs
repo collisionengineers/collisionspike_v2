@@ -26,11 +26,10 @@ public sealed class PhotoCaptureListScaleSerialTests
 
 /// <summary>
 /// The Photo capture lists' speed at 500 and at 2,000 captures of 30 items
-/// (#2020; R812): the captures are written straight to CI's own database, both
+/// (#2020): the captures are written straight to CI's own database, both
 /// tabs are loaded 2 times to warm and 20 times timed at each size, and p50
 /// and p95 are written to the test output and to the run's step summary. It
-/// stays as the before-and-after measure for the fix (operator, 10 November
-/// 2026; R881); the budget is 500 ms (R882). Nothing here asserts a time:
+/// stays as the before-and-after measure for the fix; the budget is 500 ms. Nothing here asserts a time:
 /// a request sends the same statements at 2,000 captures as at 500 (a
 /// no-growth pair), the page's counts are the ones the seed was built with,
 /// and a tab reads of its items only what the list uses, under a ceiling per
@@ -197,7 +196,7 @@ public sealed class PhotoCaptureListScaleTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The page's own counts, as it renders them (v51 N, P; R948): Direct
+    /// The page's own counts, as it renders them (v51 N, P): Direct
     /// links' Awaiting count and the standing links' count on the tabs; on
     /// Direct links each scope's count, Awaiting, Complete and Closed adding
     /// up to All; on Standing links the submissions received; and a full
@@ -385,7 +384,7 @@ public sealed class PhotoCaptureListScaleTests(ITestOutputHelper output)
             PhotoCaptureState.Opened, PhotoCaptureState.Expired
         ];
 
-        /// <summary>The pattern slot whose Links we sent capture is Expired because its Case is archived (R793).</summary>
+        /// <summary>The pattern slot whose Links we sent capture is Expired because its Case is archived.</summary>
         private const int ArchivedCaseSlot = 7;
 
         /// <summary>Two zones that do not touch, so the sender marked two damaged areas.</summary>

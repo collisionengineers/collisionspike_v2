@@ -25,7 +25,7 @@ public static class PhotoCaptureRefusals
 
     /// <summary>
     /// A staff act the link does not offer now (<see cref="PhotoLinkOffers"/>;
-    /// #2130, R1092). Its message is never shown: the link's page says
+    /// #2130). Its message is never shown: the link's page says
     /// <c>ActionNotApplied</c> and the photo link tool its own sentence.
     /// </summary>
     public const string NotOffered = "not_offered";
@@ -33,7 +33,7 @@ public static class PhotoCaptureRefusals
 
 /// <summary>
 /// What a staff member asks for when they issue a photo link from a Case.
-/// A quick link names who it is for (<see cref="QuickLinkFor"/>, R808); a
+/// A quick link names who it is for (<see cref="QuickLinkFor"/>); a
 /// guided link names nobody. <see cref="OperationKey"/> is the form's: one
 /// key issues one link however often the form is posted.
 /// </summary>
@@ -54,7 +54,7 @@ public sealed record IssuePhotoLinkRequest(
 
 /// <summary>
 /// A link as issued: its capture and the raw token, which exists only in
-/// this answer (ADR-0090). <see cref="Replayed"/> answers a post repeated
+/// this answer. <see cref="Replayed"/> answers a post repeated
 /// under an operation key that already issued the link: the capture as it
 /// is and no token, since only the token's digest is kept, so the repeat
 /// makes neither a second capture nor a second token.
@@ -70,7 +70,7 @@ public sealed record IssuedPhotoLink(PhotoCapture Capture, CaptureLinkSecret Tok
 /// HQ issues a link for a Case it already has (handover §6 "Send a photo
 /// link"): one capture per issue, with its first token. Casework is the
 /// right to do it; an archived Case takes no more evidence, and a closed one
-/// sends no photo link (operator, 10 November 2026; R847). The issue is
+/// sends no photo link. The issue is
 /// recorded under the form's operation key, so the same form posted again
 /// answers the link it made, <see cref="IssuedPhotoLink.Replayed"/>, and
 /// makes no other, as the link's other acts replay by their key.
@@ -80,7 +80,7 @@ public sealed class IssuePhotoLink(
     IPhotoCaptureCaseReader cases,
     TimeProvider timeProvider)
 {
-    /// <summary>The one sentence for a Case that cannot take a photo link (R847): Send, Extend and Resend say it.</summary>
+    /// <summary>The one sentence for a Case that cannot take a photo link: Send, Extend and Resend say it.</summary>
     public const string CaseCannotTakeALink = "The Case cannot take a photo link.";
 
     public async Task<IssuedPhotoLink> ExecuteAsync(IssuePhotoLinkRequest request, CancellationToken cancellationToken)
@@ -255,7 +255,7 @@ public sealed class MintFromStandingLink(
 }
 
 /// <summary>
-/// "Send customer a link" on a quick link sent from a Case (R798): the firm's
+/// "Send customer a link" on a quick link sent from a Case: the firm's
 /// staff hand the same capture on to their customer, so the Case keeps one
 /// link and one row on Links we sent. What they typed is recorded, then the
 /// capture gains a Handoff token, the guided link the staff member's own
@@ -294,7 +294,7 @@ public sealed class HandOnCaseLink(
         return new(recorded, token, PhotoCaptureMessages.Handoff(recorded.CustomerName, registration), session);
     }
 
-    /// <summary>A quick link sent from a Case that names who it is for: the staff version (R798, R808).</summary>
+    /// <summary>A quick link sent from a Case that names who it is for: the staff version.</summary>
     public static bool IsQuickCaseLink(PhotoCapture capture)
     {
         ArgumentNullException.ThrowIfNull(capture);
@@ -371,10 +371,11 @@ public sealed record PhotoCaptureRoutingDecision(PhotoCaptureDestination Destina
 
 /// <summary>
 /// Where a standing capture's photos go, decided from its typed registration
-/// the way FRD-19 decides a mailed photograph's (operator, 9 November 2026):
+/// the way a mailed photograph's is decided (see
+/// docs/product/image-intake.md):
 /// exactly one eligible formal Case with that registration, within a known
 /// Principal's own Cases, whose incident date does not contradict the typed
-/// one (FRD-22: the date excludes and never matches), files there; none, or
+/// one (the date excludes and never matches), files there; none, or
 /// several, becomes a Vehicle images record for staff and pairing.
 /// </summary>
 public sealed class RoutePhotoCapture(ImageIntake.IImageIntakeCaseCandidates caseCandidates)
@@ -441,11 +442,11 @@ public sealed record ReceivePhotoCaptureItemRequest(
 public sealed record ReceivedPhotoCaptureItem(PhotoCaptureItemWrite Write, PhotoCaptureItem Item, int ItemCount);
 
 /// <summary>
-/// Takes one item into the capture and into intake (FRD-28, FRD-19). Each
+/// Takes one item into the capture and into intake. Each
 /// item is its own intake receipt: a submission group's membership is fixed
 /// when it is made, and a capture keeps receiving with no known total. A
 /// Case-destination item declares its Case and files at once, like an upload
-/// to a declared Case (FRD-18; R727); a Vehicle-images-destination item waits
+/// to a declared Case; a Vehicle-images-destination item waits
 /// as a group member until the capture settles. The same client id with the
 /// same bytes is a replay and does nothing twice.
 /// </summary>
@@ -476,7 +477,7 @@ public sealed class ReceivePhotoCaptureItem(
 
         // A damage photo taken outside any marked area ("Add more", the
         // phone's own camera) is kept as a loose damage photo, not refused
-        // (operator, 9 November 2026; R802); its stage stays as sent.
+        // its stage stays as sent.
         var area = PhotoCaptureStory.ItemArea(request.Kind, request.Area);
         var hash = await HashAsync(capture, request, "item", now, cancellationToken);
         var group = PhotoCaptureStory.Group(request.Kind, area, capture.Details.MarkedAreas);
@@ -519,7 +520,7 @@ public sealed class ReceivePhotoCaptureItem(
             // the capture's lock, not the capture as this request read it, so
             // a retry declares what its first attempt did. Its document type
             // is its kind's, with or without a Case: paperwork and video file
-            // as Other whenever they reach one (FRD-28; R803).
+            // as Other whenever they reach one.
             var declaredCaseId = item.DeclaredCaseId;
             var receivedIntake = await intake.ReceiveStreamedAsync(
                 new Intake.StreamedIntakeSource(
@@ -707,7 +708,7 @@ public sealed class ReceivePhotoCaptureItem(
     /// <summary>
     /// Only a capture filing on its Case as each photo arrives takes
     /// originals; for any other the refusal is final, so the phone sends and
-    /// retries nothing (operator, 9 November 2026; R801).
+    /// retries nothing.
     /// </summary>
     private static void RequireTakesOriginal(PhotoCapture capture, PhotoCaptureItemKind kind)
     {
@@ -781,7 +782,7 @@ public sealed class CompletePhotoCapture(
         var items = (await captures.ListItemsAsync(capture.Id, cancellationToken))
             .Where(item => item.StagedReceiptId is not null)
             .ToArray();
-        // Only a quick Case link can be handed on (R798), so only it asks.
+        // Only a quick Case link can be handed on, so only it asks.
         var handedOn = HandOnCaseLink.IsQuickCaseLink(updated)
             && await captures.IsHandedOnAsync(updated.Id, cancellationToken);
         var missing = PhotoCaptureRequiredItems.Evaluate(
@@ -799,10 +800,10 @@ public sealed class CompletePhotoCapture(
 /// <summary>
 /// The staff acts on a link: cancel, extend, remind, log a call; each is
 /// casework, and each records who did it under the form's operation key, so
-/// the link's history names them and a double click acts once (R805). A link
-/// whose Case is archived is dead (R793): it is neither extended nor sent
+/// the link's history names them and a double click acts once. A link
+/// whose Case is archived is dead: it is neither extended nor sent
 /// again. Cancel, Extend and Log call are taken only where the link offers
-/// them (<see cref="PhotoLinkOffers"/>; #2130, R1092), refused otherwise as
+/// them (<see cref="PhotoLinkOffers"/>; #2130), refused otherwise as
 /// <see cref="PhotoCaptureRefusals.NotOffered"/>; a repeat of an operation
 /// key that already recorded the act is answered as done, as the store
 /// replays it.
@@ -813,10 +814,10 @@ public sealed class PhotoLinkActions(
     IPhotoCaptureQueries queries,
     TimeProvider timeProvider)
 {
-    /// <summary>Resend on a cancelled link (R863).</summary>
+    /// <summary>Resend on a cancelled link.</summary>
     public const string LinkCancelled = "The link was cancelled; send a new one from the Case.";
 
-    /// <summary>Resend on an expired link (R863).</summary>
+    /// <summary>Resend on an expired link.</summary>
     public const string LinkExpired = "The link has expired; extend it first.";
 
     public async Task<PhotoCapture> RevokeAsync(
@@ -857,11 +858,10 @@ public sealed class PhotoLinkActions(
     /// <summary>
     /// Resend: the one staff act that sends a link again, from Direct links,
     /// the link's page or the Case. Resend and Remind sent the same message,
-    /// so they are one act (operator, 10 November 2026; R914), and a resend
+    /// so they are one act, and a resend
     /// counts as a reminder only when one was due. Only a link HQ sent from a
     /// Case is sent again: Ask for it, which minted a fresh link for a
-    /// standing or website capture, is retired (operator, 11 November 2026;
-    /// v51 Q; R948).
+    /// standing or website capture, is retired (v51 Q).
     /// </summary>
     public async Task<IssuedPhotoLink> ResendAsync(
         ActionActor actor,
@@ -904,7 +904,7 @@ public sealed class PhotoLinkActions(
         await RequireCaseNotArchivedAsync(capture, cancellationToken);
         var now = timeProvider.GetUtcNow();
         // A cancelled link cannot be extended, so it is told apart from an
-        // expired one (operator, 10 November 2026; R863).
+        // expired one.
         if (capture.IsRevoked)
         {
             throw new PhotoCaptureRefusalException(PhotoCaptureRefusals.Unavailable, LinkCancelled);
@@ -947,7 +947,7 @@ public sealed class PhotoLinkActions(
             ?? throw new KeyNotFoundException("The photo link was not found.");
 
     /// <summary>
-    /// Refuses an act the link does not offer now (#2130; R1092), unless this
+    /// Refuses an act the link does not offer now (#2130), unless this
     /// operation key already recorded it on the link: that repeat is answered
     /// as done, the store replaying it.
     /// </summary>
@@ -971,7 +971,7 @@ public sealed class PhotoLinkActions(
 
     /// <summary>
     /// Archive only: a link sent before its Case closed keeps working, so it
-    /// is still extended and sent again (R847).
+    /// is still extended and sent again.
     /// </summary>
     private async Task RequireCaseNotArchivedAsync(PhotoCapture capture, CancellationToken cancellationToken)
     {
@@ -982,7 +982,7 @@ public sealed class PhotoLinkActions(
     }
 }
 
-/// <summary>The messages the link travels in: the prototype's own wording (handover, 5 November 2026), confirmed in the FRD-28 review.</summary>
+/// <summary>The messages the link travels in: the prototype's own wording (handover, 5 November 2026), confirmed in the photo capture review.</summary>
 public static class PhotoCaptureMessages
 {
     public static string Handoff(string? customerName, string registration)
@@ -1000,7 +1000,7 @@ public static class PhotoCaptureText
     private static readonly string[] Titles = ["Mr", "Mrs", "Miss", "Ms", "Mx", "Dr"];
 
     /// <summary>
-    /// The name a link's message greets, the one owner of it (R855): none for
+    /// The name a link's message greets, the one owner of it: none for
     /// a blank name; a leading title (Mr, Mrs, Miss, Ms, Mx or Dr, with or
     /// without its full stop, in any case) is passed over for the word after
     /// it, so "Mr Leroy Ejiofor" is greeted "Leroy"; a title and a surname

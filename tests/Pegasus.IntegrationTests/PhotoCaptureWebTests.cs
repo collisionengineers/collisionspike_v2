@@ -19,7 +19,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// A photo link sent from a Case, through the composed Web host and the
-/// Worker's own processing (FRD-28 "Routing and filing", ADR-0090): the phone
+/// Worker's own processing (docs/product/photo-capture.md "Routing and filing"): the phone
 /// calls the capture API on the link's token exactly as the capture app does,
 /// each item is its own intake receipt declared for the Case, and the
 /// in-process drain stands in for the Worker.
@@ -29,7 +29,7 @@ public sealed partial class PhotoCaptureWebTests
 {
     private const string Api = PhotoCaptureSurface.ApiBasePath;
 
-    /// <summary>Where the website link is managed (v50 F; R911).</summary>
+    /// <summary>Where the website link is managed (v50 F).</summary>
     private const string WebsiteLinkPage = "/Administration/PhotoLinks";
 
     /// <summary>The query the app builds for its first "closer" shot of the front driver corner (capture.js itemQuery).</summary>
@@ -193,7 +193,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// A Case link's photos arrive in their baskets (R775): an overview stays
+    /// A Case link's photos arrive in their baskets: an overview stays
     /// In report; the accident scene arrives out of it with no tag; the other
     /// vehicle arrives out of it tagged Third party, as the routing's system
     /// work.
@@ -228,8 +228,8 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// A link sent from a Case is the decision of the member of staff who sent
-    /// it (R790): its photo's receipt is linked to the Case in the issuer's
-    /// name, with the Intake log's reason for a Case link (R805).
+    /// it: its photo's receipt is linked to the Case in the issuer's
+    /// name, with the Intake log's reason for a Case link.
     /// </summary>
     [Fact]
     public async Task ACaseLinksPhotoIsLinkedToTheCaseAsItsIssuersDecision()
@@ -254,7 +254,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// The sender's decision files on any Case that is not archived (R790):
+    /// The sender's decision files on any Case that is not archived:
     /// on a Case whose report has been sent, a Case link's photo is filed as
     /// one of its images and the receipt's filing completes, not left a link.
     /// </summary>
@@ -277,7 +277,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// The first photo of a Case link files and its filing completes, but the
-    /// Case's images are not completed by it (R781): that waits for the
+    /// Case's images are not completed by it: that waits for the
     /// capture to settle.
     /// </summary>
     [Fact]
@@ -299,7 +299,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// A damage photo with no area and no stage is a loose damage photo
-    /// (R802): accepted, named in the Damage group after every area the app
+    /// accepted, named in the Damage group after every area the app
     /// can mark, with no area of its own, so the marked area still asks for
     /// its three stages when the sender presses Send.
     /// </summary>
@@ -373,7 +373,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// Direct links names a Case link's Principal under its Case, read when
-    /// the page is shown (R805; v51 N, R948), on the list and on the link's
+    /// the page is shown (v51 N), on the list and on the link's
     /// own page.
     /// </summary>
     [Fact]
@@ -395,7 +395,7 @@ public sealed partial class PhotoCaptureWebTests
 
         var list = await IntakeWebDriver.GetHtmlAsync(client, "/PhotoCapture?scope=all");
         // A long name ends in an ellipsis with the full name on hover (v50 I),
-        // and is shown at every width (v51 N; R1011).
+        // and is shown at every width (v51 N).
         Assert.Contains(
             $"<small class=\"muted photo-capture-sub photo-capture-clip\" title=\"{encoded}\">{encoded}</small>",
             ListRow(list, link.Capture.Id),
@@ -405,9 +405,9 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// Resend, which took in Remind (R914), is offered only on a live link: a
+    /// Resend, which took in Remind, is offered only on a live link: a
     /// live link not opened after two days leads with it, opening the
-    /// composer (R915) back to the list; an expired link that was sent with
+    /// composer back to the list; an expired link that was sent with
     /// something missing does not, though a reminder is due. Neither row
     /// offers Remind.
     /// </summary>
@@ -444,7 +444,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// Once its Case is archived a link is dead (R793): its page is the
+    /// Once its Case is archived a link is dead: its page is the
     /// unknown token's, an upload is refused as unavailable, the photos it
     /// already filed stay on the Case, Links we sent reads it Expired with no
     /// Resend, and it is neither sent again nor extended.
@@ -491,7 +491,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// A Case link with originals on tells the app so; a filed photo's
     /// full-size original is taken, counted against the link's originals and
-    /// bytes, and becomes the image's next version (FRD-28; R801).
+    /// bytes, and becomes the image's next version.
     /// </summary>
     [Fact]
     public async Task AnOriginalOnACaseLinkIsCountedAndBecomesTheImagesNextVersion()
@@ -590,8 +590,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// Extend, Log call and Cancel through the link's page each record one
     /// act in the member of staff's name, once per operation key: posting
-    /// the same key again adds nothing; the link's history names who acted
-    /// (R805).
+    /// the same key again adds nothing; the link's history names who acted.
     /// </summary>
     [Fact]
     public async Task CancelExtendAndLogCallEachRecordWhoDidItOnce()
@@ -653,7 +652,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// The link's page takes only the acts the link offers (#2130; R1092):
+    /// The link's page takes only the acts the link offers (#2130):
     /// Extend posted under a new key to a cancelled link is not applied, the
     /// page saying the general sentence, and no act is recorded.
     /// </summary>
@@ -689,7 +688,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// Direct links rows carry no Cancel link (v51 N; R948): it stays on the
+    /// Direct links rows carry no Cancel link (v51 N): it stays on the
     /// link's page and the Case. Posted with a return address it goes back
     /// there, and a return address that is not this application's goes to the
     /// link's page instead.
@@ -732,7 +731,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// Retire ends a contact's standing link for good (R796): its address
+    /// Retire ends a contact's standing link for good: its address
     /// answers like an unknown one, and the contact may be given a new link.
     /// </summary>
     [Fact]
@@ -759,7 +758,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// The website link is created at the address the Administrator typed
-    /// (R797), on Administration › Photo links (v50 F; R911): an address of
+    /// on Administration › Photo links (v50 F): an address of
     /// the wrong shape, and one a link already holds, are each refused and
     /// write nothing; its defaults save, and its mode stays guided whatever is
     /// posted.
@@ -829,7 +828,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// Direct links carries how many of its links are Awaiting, and Standing
-    /// links how many standing links there are (v51 N, P; R948).
+    /// links how many standing links there are (v51 N, P).
     /// </summary>
     [Fact]
     public async Task TheTabsCountAwaitingDirectLinksAndStandingLinks()
@@ -859,7 +858,7 @@ public sealed partial class PhotoCaptureWebTests
     /// Standing links lists the captures its links started, all of them or
     /// one link's, each with its Destination: the Case, or Awaiting
     /// instruction. None offers Ask for it, Match to a case or Resend, which
-    /// are retired for standing captures (v51 P, Q, R; R948).
+    /// are retired for standing captures (v51 P, Q, R).
     /// </summary>
     [Fact]
     public async Task StandingLinksListsTheirSubmissionsWithNoAskForItOrMatchToACase()
@@ -899,9 +898,9 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// The Case's Files → Images shows one photo link bar (v51 I, J; R948):
+    /// The Case's Files → Images shows one photo link bar (v51 I, J):
     /// the link with a photo leads with its status and count and Resend,
-    /// which opens the composer back to the Case's files (R915) and posts
+    /// which opens the composer back to the Case's files and posts
     /// nothing itself; the empty link folds under "Other photo links on this
     /// case" with its status and "No photos".
     /// </summary>
@@ -948,7 +947,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// A kept paperwork file of a capture with no Case opens from the link's
-    /// page through the received-file page (R807), which serves it.
+    /// page through the received-file page, which serves it.
     /// </summary>
     [Fact]
     public async Task AKeptPaperworkFileOpensFromTheLinksPage()
@@ -1023,7 +1022,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// An address saved on a contact's Photo links tab is offered on the
-    /// firm's form after the contact's own (R806, R815); changing it changes
+    /// firm's form after the contact's own; changing it changes
     /// it there, removing it takes it away, and a change over a stale read is
     /// refused and saves nothing.
     /// </summary>
@@ -1095,7 +1094,7 @@ public sealed partial class PhotoCaptureWebTests
         Assert.Equal(fromContact, await StandingAddressesAsync(client, link));
     }
 
-    /// <summary>The website link has no contact and keeps no saved addresses (R806): adding one is refused and nothing is saved.</summary>
+    /// <summary>The website link has no contact and keeps no saved addresses: adding one is refused and nothing is saved.</summary>
     [Fact]
     public async Task TheWebsiteLinkTakesNoSavedAddress()
     {
@@ -1114,9 +1113,9 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// Send with Quick stores who the link is for (R808); with Guided it
+    /// Send with Quick stores who the link is for; with Guided it
     /// stores no one even when a Type is posted; Quick without a Type is
-    /// refused beside the Type with the operator's sentence (R868) and issues
+    /// refused beside the Type with the operator's sentence and issues
     /// nothing, and a Type that is not one of the page's own is not its post.
     /// </summary>
     [Fact]
@@ -1170,7 +1169,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// The firm's token on a quick Case link opens the firm's own start: quick,
     /// naming who it is for, and for Accident management the Case's Principal
-    /// as the firm; a Bodyshop is named nowhere and offered no address (R798, R808).
+    /// as the firm; a Bodyshop is named nowhere and offered no address.
     /// </summary>
     [Fact]
     public async Task AQuickCaseLinksContextIsTheFirmsOwn()
@@ -1197,7 +1196,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// The firm hands a quick Case link on to their customer (R798): the same
+    /// The firm hands a quick Case link on to their customer: the same
     /// capture gains a customer's link and a Session token, its Opened stands,
     /// Links we sent says it was sent on, and the customer's link opens the
     /// guided app with no firm's start. A guided Case link cannot be handed on.
@@ -1245,7 +1244,7 @@ public sealed partial class PhotoCaptureWebTests
         Assert.Equal(PhotoCaptureRefusals.Unavailable, (await JsonAsync(refused)).GetProperty("code").GetString());
     }
 
-    /// <summary>A Bodyshop's quick Case link owes the VIN (R808); an Accident management one does not.</summary>
+    /// <summary>A Bodyshop's quick Case link owes the VIN; an Accident management one does not.</summary>
     [Fact]
     public async Task ABodyshopsQuickCaseLinkOwesTheVin()
     {
@@ -1264,7 +1263,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// Send opens with the standard wording filled in, the link still a
-    /// placeholder until it exists (R806), and "Put the standard wording
+    /// placeholder until it exists, and "Put the standard wording
     /// back" returns the standard wording over what staff typed. The message
     /// is drawn only where a staff send is composed and the Case has a
     /// mailbox that can send: here a double that never sends, and a seeded
@@ -1308,8 +1307,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// A Case link's Send settles its batch once its photo has filed (R781,
-    /// R792): the Case's images complete, the sender's note is written, the
+    /// A Case link's Send settles its batch once its photo has filed: the Case's images complete, the sender's note is written, the
     /// batch closes and the Engineer's bell rings. A second settle with
     /// nothing new writes nothing.
     /// </summary>
@@ -1339,8 +1337,8 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// A second batch after staff marked the Case's images incomplete settles
-    /// without completing them again: images complete once per capture
-    /// (R792). The note is not written twice, and the bell rings for the
+    /// without completing them again: images complete once per capture.
+    /// The note is not written twice, and the bell rings for the
     /// second batch's photos too.
     /// </summary>
     [Fact]
@@ -1375,7 +1373,7 @@ public sealed partial class PhotoCaptureWebTests
         Assert.Equal(2, await StandingCaptureDriver.PhotosReceivedCountAsync(factory, caseId));
     }
 
-    /// <summary>A Send with no photos settles nothing (R792): no batch closes and the Case is untouched.</summary>
+    /// <summary>A Send with no photos settles nothing: no batch closes and the Case is untouched.</summary>
     [Fact]
     public async Task ASendWithNoPhotosSettlesNothing()
     {
@@ -1395,7 +1393,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// Cancelling a link stops uploads only (R794): photos it already
+    /// Cancelling a link stops uploads only: photos it already
     /// received still settle and complete the Case's images; a cancelled link
     /// with no photos settles nothing.
     /// </summary>
@@ -1425,8 +1423,8 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// The sender's typed details fill the Case's empty fields as Photo link
-    /// facts (R783); the typed inspection location is not written to the
-    /// Case and stays on the capture (R811); a field the Case already holds
+    /// facts; the typed inspection location is not written to the
+    /// Case and stays on the capture; a field the Case already holds
     /// is not overwritten.
     /// </summary>
     [Fact]
@@ -1478,7 +1476,7 @@ public sealed partial class PhotoCaptureWebTests
                 value.WorkId == caseId && value.FieldName == Pegasus.Core.Cases.CaseDataFieldNames.InspectionAddress));
 
             // A fill into empty fields replaced nothing, so its history has
-            // no before value (R843).
+            // no before value.
             var aggregateId = caseId.ToString("D");
             var history = Assert.Single(await db.ActionHistory.AsNoTracking()
                 .Where(item => item.AggregateId == aggregateId && item.EventKind == EfPhotoCaptureCaseWriter.FilledEventType)
@@ -1492,7 +1490,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// A link whose Case is archived closes its batch with nothing written to
-    /// the Case (R793): no images completed, no note, no bell.
+    /// the Case: no images completed, no note, no bell.
     /// </summary>
     [Fact]
     public async Task AnArchivedCasesBatchClosesWithNothingWritten()
@@ -1558,7 +1556,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// Paperwork sent as a JPEG files on the Case as a document of type
-    /// Other, not as one of its images: its type is its kind's (R803).
+    /// Other, not as one of its images: its type is its kind's.
     /// </summary>
     [Fact]
     public async Task PaperworkSentAsAJpegFilesAsOtherAndNotAsAnImage()
@@ -1589,7 +1587,7 @@ public sealed partial class PhotoCaptureWebTests
         Assert.Equal(1, await StandingCaptureDriver.PhotosReceivedCountAsync(factory, caseId));
     }
 
-    /// <summary>Issues a link for the Case as a member of staff does from it (FRD-28 "Photo links").</summary>
+    /// <summary>Issues a link for the Case as a member of staff does from it (docs/product/photo-capture.md "Photo links").</summary>
     private static async Task<IssuedPhotoLink> IssueLinkAsync(IntakeWebApplicationFactory factory, Guid caseId)
     {
         await using var scope = factory.Services.CreateAsyncScope();
@@ -1929,7 +1927,7 @@ public sealed partial class PhotoCaptureWebTests
             .FindWebsiteAsync(CancellationToken.None);
     }
 
-    /// <summary>Issues a quick link from the Case for <paramref name="quickLinkFor"/>, as Send's Type sets it (R808).</summary>
+    /// <summary>Issues a quick link from the Case for <paramref name="quickLinkFor"/>, as Send's Type sets it.</summary>
     private static async Task<IssuedPhotoLink> IssueQuickLinkAsync(
         IntakeWebApplicationFactory factory,
         Guid caseId,

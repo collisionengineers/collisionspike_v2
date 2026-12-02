@@ -29,7 +29,7 @@ internal static partial class AutomationMcpTestSupport
     public const string AllScopes =
         "automation.cases automation.intake automation.documents automation.assessment automation.mail";
 
-    // The one server (ADR-0087), every tool at its path.
+    // The one server, every tool at its path.
     public const string McpServer = "/mcp";
 
     public static readonly DateTimeOffset SeedUtcNow = new(2031, 5, 6, 10, 30, 0, TimeSpan.Zero);
@@ -189,8 +189,8 @@ internal static partial class AutomationMcpTestSupport
     }
 
     /// <summary>
-    /// A tool refuses a token without its scope before anything runs
-    /// (ADR-0087 decision 3): 200 with an error naming the scope, and an
+    /// A tool refuses a token without its scope before anything runs:
+    /// 200 with an error naming the scope, and an
     /// attributable security event, which <see cref="CountScopeDenialsAsync"/>
     /// counts.
     /// </summary>
@@ -282,7 +282,7 @@ internal static partial class AutomationMcpTestSupport
     public static string Sha256Hex(byte[] content) => Convert.ToHexString(SHA256.HashData(content));
 
     /// <summary>
-    /// Stages a document in parts (R203): begins the
+    /// Stages a document in parts: begins the
     /// upload under the key, then sends every part with its own SHA-256.
     /// </summary>
     public static async Task<Guid> StageUploadAsync(
@@ -328,7 +328,7 @@ internal static partial class AutomationMcpTestSupport
     /// <param name="caseType">The type the Case is accepted as; an Inspection unless a test names another.</param>
     /// <param name="principalAuditWorkflowCode">
     /// The Audit workflow the Principal is given before the Case is accepted,
-    /// which a standalone Audit takes (R1138); the Principal's own when null.
+    /// which a standalone Audit takes; the Principal's own when null.
     /// </param>
     public static async Task<Guid> SeedAcceptedCaseAsync(
         WebApplicationFactory<Program> factory,

@@ -913,7 +913,7 @@ public sealed class ReconcileUnidentifiedDestinationsTests
     }
 
     /// <summary>
-    /// R1361: a Principal API submission is accepted or rejected when it
+    /// A Principal API submission is accepted or rejected when it
     /// arrives, so it offers none of Create case, Open the Triage and Register
     /// images, alone or in a group, though the same material from an upload
     /// offers all three.

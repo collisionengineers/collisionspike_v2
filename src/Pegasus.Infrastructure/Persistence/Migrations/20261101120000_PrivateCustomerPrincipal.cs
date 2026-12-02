@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// One-off Cases for private customers (operator, 31 October and 1 November 2026; R574 to R581).
+/// One-off Cases for private customers.
 /// Principals gain <c>ReferenceScheme</c>: <c>principal_sequence</c> for every Principal there is,
 /// <c>registration</c> for the standing Private customer record this migration creates, code
 /// <c>PRIVATE</c>, whose Cases are referenced by the vehicle registration. Additive: one defaulted

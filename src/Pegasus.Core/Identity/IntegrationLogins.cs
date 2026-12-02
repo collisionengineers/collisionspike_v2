@@ -2,9 +2,8 @@ namespace Pegasus.Core.Identity;
 
 /// <summary>
 /// The logins Collision Engineers holds for its connected integrations, one
-/// each, kept in the database and replaced by an Administrator (R1288,
-/// ADR-0091). Each is kept encrypted as a member of staff's own Glass's login
-/// is (ADR-0043) and is never shown back.
+/// each, kept in the database and replaced by an Administrator. Each is kept encrypted as a member of staff's own Glass's login
+/// is and is never shown back.
 /// </summary>
 public enum IntegrationLogin { GlassValuation, Cazana, Brego, ExperianHistory, ExperianCap }
 
@@ -43,7 +42,7 @@ public static class IntegrationLoginFields
     /// <paramref name="login"/> is replaced. Every field is, except Brego's
     /// password: Brego signs its account in by e-mailed link, and with a
     /// password saved Pegasus signs in with it whenever it holds no usable
-    /// sign-in (26 November 2026, R1290).
+    /// sign-in.
     /// </summary>
     public static bool IsRequired(IntegrationLogin login, IntegrationLoginField field) =>
         !(login == IntegrationLogin.Brego && field == IntegrationLoginField.Password);
@@ -147,10 +146,10 @@ public enum BregoLinkRefusal
     /// <summary>Brego could not be reached, or answered with a failure of its own.</summary>
     Unreachable,
 
-    /// <summary>Brego's sign-in e-mail did not arrive in the account's mailbox in time (R1294).</summary>
+    /// <summary>Brego's sign-in e-mail did not arrive in the account's mailbox in time.</summary>
     MailNotArrived,
 
-    /// <summary>The account's mailbox could not be read on this host, so Brego was not asked (R1294).</summary>
+    /// <summary>The account's mailbox could not be read on this host, so Brego was not asked.</summary>
     MailUnreadable
 }
 
@@ -177,7 +176,7 @@ public sealed record BregoPendingCode(string Email, DateTimeOffset ExpiresAtUtc)
 
 /// <summary>
 /// The Administrator's port for signing the Brego valuation account in on
-/// the Integrations page (26 November 2026, R1290, issue #2180): asking Brego
+/// the Integrations page (issue #2180): asking Brego
 /// for a sign-in link and redeeming the pasted link, signing in with the
 /// saved password, and entering the six-digit code Brego e-mails when it
 /// asks to approve Pegasus's device. A finished sign-in is stored with the
@@ -233,14 +232,14 @@ public interface IBregoAccountLink
 
     /// <summary>
     /// Whether this host can read Brego's sign-in e-mail in the account's own
-    /// mailbox (R1294): true when a mail reader is composed here. The mailbox
+    /// mailbox: true when a mail reader is composed here. The mailbox
     /// may still refuse to be read; <see cref="RefreshAsync"/> then answers
     /// <see cref="BregoLinkRefusal.MailUnreadable"/>.
     /// </summary>
     bool ReadsSignInMail { get; }
 
     /// <summary>
-    /// Refresh login (R1294): signs the saved account in with its password, or
+    /// Refresh login: signs the saved account in with its password, or
     /// asks Brego for a sign-in link and reads it from the account's mailbox,
     /// and enters the code Brego e-mails when it asks to approve the device.
     /// Nothing is asked of Brego when the mailbox cannot be read

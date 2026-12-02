@@ -62,9 +62,9 @@ public sealed class AssignCaseEngineer(
     {
         var workflowConfiguration = await _configuration.GetCurrentAsync(cancellationToken);
         CaseLifecycleRules.ValidateAssignment(request, workflowConfiguration);
-        // The history reason is composed here for every caller (operator, 15
-        // October 2026, R41), before the replay check: the operation's hash
-        // covers it, so a replay composes the same words.
+        // The history reason is composed here for every caller, before the
+        // replay check: the operation's hash covers it, so a replay composes
+        // the same words.
         request = request with
         {
             Reason = await CaseEngineerAssignmentHistory.ReasonAsync(
@@ -96,7 +96,7 @@ public sealed class AssignCaseEngineer(
 
 /// <summary>
 /// The history reason Assign Engineer records, composed once for every caller
-/// (operator, 15 October 2026, R41; no full stops, R161 a): "Taken by {name}"
+/// (no full stops): "Taken by {name}"
 /// when the Engineer is the actor, "Assigned to {name}" for another Engineer,
 /// and "Set to Unassigned" when the Case is handed to nobody.
 /// </summary>
@@ -146,11 +146,11 @@ public static class CaseSignOffEngineerResolver
     }
 
     /// <summary>
-    /// The Sign-off Engineer a Case save leaves recorded (operator, 12 November
-    /// 2026, R1019). A save carries the one its editor showed back with every
-    /// other value, so the one shown coming back is no pick and changes
-    /// nothing: the default stays a default. Someone else is the pick and is
-    /// recorded; none, where one was shown, removes the recorded pick and the
+    /// The Sign-off Engineer a Case save leaves recorded. A save carries the
+    /// one its editor showed back with every other value, so the one shown
+    /// coming back is no pick and changes nothing: the default stays a default.
+    /// Someone else is the pick and is recorded; none, where one was shown,
+    /// removes the recorded pick and the
     /// default applies again.
     /// </summary>
     /// <param name="recorded">The pick the Case holds, if any.</param>
@@ -247,7 +247,7 @@ public sealed class LinkReportEvidence(ICaseWorkflowStore store) : ILinkReportEv
 }
 
 /// <summary>
-/// The tasks a recorded Sent item creates (CASE-20). They are created by the store in the
+/// The tasks a recorded Sent item creates. They are created by the store in the
 /// transaction that records the Sent item, from the after-send list the delivery froze, so a
 /// result may carry only open, unassigned tasks of the Case it linked. The edit lease is
 /// bypassed on purpose: the tasks are a consequence of a recorded Sent item, not a staff edit.
@@ -430,7 +430,7 @@ public static class CaseLifecycleRules
 
     /// <summary>
     /// Place on Hold runs only from Not ready, Review and With Engineer (the
-    /// FRD-13 transition table).
+    /// transition table in docs/product/cases.md).
     /// </summary>
     public static bool CanBeHeld(CaseLifecycleState state) => state is
         CaseLifecycleState.NotReady or
@@ -439,7 +439,7 @@ public static class CaseLifecycleRules
 
     /// <summary>
     /// Assign Engineer and Take run only in Review and With Engineer (#1213,
-    /// the FRD-13 transition table).
+    /// the transition table in docs/product/cases.md).
     /// </summary>
     public static bool CanBeAssigned(CaseLifecycleState state) => state is
         CaseLifecycleState.Review or
@@ -447,7 +447,7 @@ public static class CaseLifecycleRules
 
     /// <summary>
     /// Return to work runs from every closed disposition except Created in
-    /// error (the FRD-13 transition table).
+    /// error (the transition table in docs/product/cases.md).
     /// </summary>
     public static bool CanBeReopened(CaseLifecycleState state) =>
         IsTerminal(state) && state != CaseLifecycleState.CreatedInError;

@@ -4,9 +4,9 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
-/// R1014, R1017: a new Case takes the Claim Source its instruction names, when
+/// A new Case takes the Claim Source its instruction names, when
 /// that name is an active Claim Source's; otherwise the one linked Claim
-/// Source its intermediary sender matches; otherwise (R1264) the one linked
+/// Source its intermediary sender matches; otherwise the one linked
 /// Claim Source its text names; otherwise none. Synthetic names and
 /// addresses only.
 /// </summary>
@@ -151,7 +151,7 @@ public sealed class EstablishedIntakeClaimSourceTests
     }
 
     /// <summary>
-    /// R1264: otherwise the one active Claim Source linked to the Case's
+    /// Otherwise the one active Claim Source linked to the Case's
     /// Principal that the instruction's text names, capitals and spaces
     /// ignored.
     /// </summary>

@@ -76,7 +76,7 @@ internal sealed record DirectorySearchToolResult(
     string CorrelationId);
 
 /// <summary>
-/// Automation Actor Case edits (FRD-10, ADR-0064): the Case facts and notes a
+/// Automation Actor Case edits: the Case facts and notes a
 /// staff member records on the Case, written through the same Core commands
 /// as the staff Case page; the valuation cards are ValuationMcpTools'. The Automation Actor does
 /// anything a staff member can on the Case (operator, 7 October 2026). A
@@ -218,7 +218,7 @@ internal sealed class CaseEditMcpTools(
                             // Case: its identity, version, name and address. The
                             // link the Case already holds is not linked again: it
                             // keeps the copy it has, whether or not the record is
-                            // still active, as the Case page's save keeps it (R1022).
+                            // still active, as the Case page's save keeps it.
                             var linkedRepairer = CaseDetailsSaveRules.RepairerToLink(
                                     persisted?.Repairer,
                                     repairerDirectoryId == Guid.Empty ? null : repairerDirectoryId) is { } directoryId
@@ -302,7 +302,7 @@ internal sealed class CaseEditMcpTools(
                         // The empty identifier names no one: where an engineer
                         // was shown, that removes the recorded pick and the
                         // default applies again, as Unassigned does on the Case
-                        // page (R1019).
+                        // page.
                         CaseWorkspaceReport? report = signOffEngineerId is not { } engineerId
                             ? null
                             : new(
@@ -461,7 +461,7 @@ internal sealed class CaseEditMcpTools(
                         .Where(record => string.IsNullOrEmpty(filter)
                             || record.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
                         // The directory reads in name order and the sort is
-                        // stable, so each group keeps it (R1013, R1016).
+                        // stable, so each group keeps it.
                         .OrderByDescending(record => record.IsLinkedTo(principalCode))
                         .Select(record => new DirectoryToolItem(
                             record.OrganizationId,

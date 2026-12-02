@@ -7,7 +7,7 @@ namespace Pegasus.Core.Cases;
 /// with <see cref="CaseReferenceFormat.ReferenceSuffix"/>, so a Pegasus
 /// reference never collides with an old-system case number. It ships on;
 /// switching it off mints without the suffix and leaves every Case that
-/// already carries it as it is (operator, 4 November 2026; R656).
+/// already carries it as it is.
 /// </summary>
 public interface ICaseReferenceSuffixControl
 {

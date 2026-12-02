@@ -16,8 +16,8 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The rules ruled on the photo capture follow-ups (operator, 10 November
-/// 2026): a typed mileage over a DVSA estimate (R843), a closed Case (R847),
-/// the VIN once a link is handed on (R874, R808) and story order (R854).
+/// 2026): a typed mileage over a DVSA estimate, a closed Case,
+/// the VIN once a link is handed on and story order.
 /// </summary>
 public sealed partial class PhotoCaptureWebTests
 {
@@ -32,8 +32,8 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// A mileage typed on a photo link replaces the DVSA estimate in its own
     /// row, and the estimate's unit with it, so the Case holds one mileage
-    /// fact; a later lookup, which fills only a field with no fact, leaves it
-    /// (operator, 10 November 2026; R843). The fill's history keeps the
+    /// fact; a later lookup, which fills only a field with no fact, leaves it.
+    /// The fill's history keeps the
     /// estimate it replaced.
     /// </summary>
     [Fact]
@@ -72,7 +72,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// Send on a closed Case shows "The Case cannot take a photo link." and no
-    /// form, and a post issues nothing (operator, 10 November 2026; R847).
+    /// form, and a post issues nothing.
     /// </summary>
     [Fact]
     public async Task SendRefusesAClosedCase()
@@ -104,7 +104,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// A link sent before its Case closed keeps working (R847): it still takes
+    /// A link sent before its Case closed keeps working: it still takes
     /// a photo, and it can still be sent again.
     /// </summary>
     [Fact]
@@ -130,8 +130,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// A Bodyshop's quick Case link handed on to its customer asks no VIN:
     /// not when the customer presses Send, not on its list row, and not in
-    /// the Case's story, while one kept by the bodyshop still owes it
-    /// (operator, 10 November 2026; R874, R808).
+    /// the Case's story, while one kept by the bodyshop still owes it.
     /// </summary>
     [Fact]
     public async Task AHandedOnBodyshopLinkIsCompleteWithoutAVin()
@@ -173,7 +172,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// A photo link's photos nobody has ordered print in the link's story
     /// (overviews, then the number plate, then the dashboard) whatever order
-    /// their uploads arrived in (operator, 10 November 2026; R854).
+    /// their uploads arrived in.
     /// </summary>
     [Fact]
     public async Task AnUnorderedPhotoLinkPrintsInItsStoryOrder()
@@ -224,7 +223,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// A story orders only an image in the report nobody has ordered
-    /// (operator, 10 November 2026; R854), so once an engineer has ordered a
+    /// so once an engineer has ordered a
     /// photo link's photos the Case's preparation read sends no statement to
     /// the capture items, and no more statements than it did while the photos
     /// were unordered.

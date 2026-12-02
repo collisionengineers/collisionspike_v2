@@ -150,8 +150,8 @@ public sealed class RecogniseFiledEstimatesTests
 
     /// <summary>
     /// A newly recognised Audatex estimate records what it states on its Case
-    /// before its answer: the type its header gives, its VIN and its odometer
-    /// (R1140, R1141). One that states nothing records nothing there.
+    /// before its answer: the type its header gives, its VIN and its odometer.
+    /// One that states nothing records nothing there.
     /// </summary>
     [Fact]
     public async Task AnEstimateRecordsWhatItStatesOnItsCaseBeforeItsAnswer()
@@ -174,7 +174,7 @@ public sealed class RecogniseFiledEstimatesTests
 
     /// <summary>
     /// An estimate recognised before is read again for its format alone,
-    /// never for what it states (R1281).
+    /// never for what it states.
     /// </summary>
     [Fact]
     public async Task AnEstimateReadAgainForItsFormatRecordsNothingOnItsCase()
@@ -208,7 +208,7 @@ public sealed class RecogniseFiledEstimatesTests
 
     /// <summary>
     /// A header naming Collision Engineers is a CE estimate, any other an
-    /// External estimate, and none leaves the file as filed (R1140, R1281).
+    /// External estimate, and none leaves the file as filed.
     /// </summary>
     [Theory]
     [InlineData("TEL: COLLISION ENGINEERS 01515590762 77-79 HOYLAKE ROAD", DocumentSemanticRole.CeEstimate)]
@@ -222,8 +222,8 @@ public sealed class RecogniseFiledEstimatesTests
 
     /// <summary>
     /// Only a type nobody chose is set from the header: a mailed attachment
-    /// as intake filed it (an Audatex estimate is not an Instruction, R1285),
-    /// an upload left on Other (R1281) and the import's dropped file. A type
+    /// as intake filed it (an Audatex estimate is not an Instruction),
+    /// an upload left on Other and the import's dropped file. A type
     /// changed after filing, one the Automation Actor or staff chose, and an
     /// original source or Audit report are kept.
     /// </summary>

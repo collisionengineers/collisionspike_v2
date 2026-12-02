@@ -214,8 +214,8 @@ public sealed partial class GlassCredentialAdministrationWebTests
 
     /// <summary>
     /// The Staff accounts list shows 50 accounts a page with Previous and Next
-    /// (R233, R417, R418), its heading counts every account on every page
-    /// (R421), and the 101st account's row and its Settings are on the last
+    /// its heading counts every account on every page
+    /// and the 101st account's row and its Settings are on the last
     /// page (#1542). No page reads more than a page and one row of accounts.
     /// </summary>
     [Fact]
@@ -276,7 +276,7 @@ public sealed partial class GlassCredentialAdministrationWebTests
         await IntakeWebDriver.SeedUserAccountsAsync(factory, ListStaffAccounts.MaximumPageSize);
 
         var html = await GetHtmlAsync(client, PageFor(StaffId));
-        // The heading counts every account, not the page's rows (R421).
+        // The heading counts every account, not the page's rows.
         Assert.Contains($"{await CountAccountsAsync(factory)} accounts", html, StringComparison.Ordinal);
         Assert.DoesNotContain($"glassStaffId={StaffId:D}", html, StringComparison.Ordinal);
         var save = FormOf(DialogOf(html), "SaveGlass");

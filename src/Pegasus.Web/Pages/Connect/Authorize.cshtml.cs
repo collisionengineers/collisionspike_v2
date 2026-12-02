@@ -22,12 +22,12 @@ namespace Pegasus.Web.Pages.Connect;
 /// Administrator sees who is asking and for which scopes, each with a tick
 /// box ticked by default; approving issues a code for the Automation Actor
 /// principal — never for the staff member — holding the ticked scopes
-/// (ADR-0087), and the decision is permanent history. Denying, or approving
+/// and the decision is permanent history. Denying, or approving
 /// with no scope ticked, returns <c>access_denied</c> to the connector.
 /// </para>
 /// <para>
 /// For Pegasus Desktop's client it is the sign-in any enabled member of staff
-/// may make (ADR-0092, R1297): the page names them, and Sign in issues a code
+/// may make: the page names them, and Sign in issues a code
 /// for their own account, so what the application then does is theirs.
 /// </para>
 /// </summary>
@@ -156,7 +156,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             return Refuse(Errors.InvalidScope, "The connector requested no granted scope.");
         }
 
-        // The grant holds the scopes left ticked (ADR-0087). Approving none
+        // The grant holds the scopes left ticked. Approving none
         // is the refusal the Refuse button records.
         var scopes = requested
             .Where(scope => ApprovedScopes.Contains(scope, StringComparer.Ordinal))
@@ -243,7 +243,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
     /// member of staff's name, and the code is issued for their own account,
     /// carrying the security stamp it has now, every scope and
     /// <c>offline_access</c>. What a call may then do is decided by their own
-    /// rights, not by a consent (ADR-0092).
+    /// rights, not by a consent.
     /// </summary>
     private async Task<IActionResult> AcceptDesktopSignInAsync(
         AutomationClientRegistry registry,

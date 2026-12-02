@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// The integrations' logins move into the database (R1288, ADR-0091): one
+/// The integrations' logins move into the database: one
 /// row per login, its values protected with the Web host's key ring. The
 /// pending-link columns are for Brego's link, which a later change uses.
 /// Additive: a new table, no row rewritten.

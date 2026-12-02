@@ -601,11 +601,10 @@ internal sealed partial class CachedDocumentContentStore(
     /// <summary>
     /// The cached object read only in the ranges asked of it, for a video
     /// preview's seeks: the object was hashed and length-checked when it was
-    /// published, and every range is read pinned to the ETag recorded then,
-    /// so a changed object answers 412 instead of other bytes (operator, 12
-    /// November 2026; FRD-05). <c>null</c> when the entry cannot be pinned or
-    /// its object is gone or changed, so the caller reads it whole and
-    /// verifies it as any other read.
+    /// published, and every range is read pinned to the ETag recorded then, so
+    /// a changed object answers 412 instead of other bytes. <c>null</c> when
+    /// the entry cannot be pinned or its object is gone or changed, so the
+    /// caller reads it whole and verifies it as any other read.
     /// </summary>
     private async Task<Stream?> TryOpenRangesAsync(
         DocumentContentCacheEntryEntity entry,

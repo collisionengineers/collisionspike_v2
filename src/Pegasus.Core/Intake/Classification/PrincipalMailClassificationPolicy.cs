@@ -16,7 +16,7 @@ namespace Pegasus.Core.Intake;
 /// than one category match, the result is Unclassified with the candidates named in its
 /// reason, never an invented winner; when none match, the message fails closed as Unclassified.
 ///
-/// MAIL-011/MAIL-012: QDOS sends triage requests in two templates, and the reviewed
+/// QDOS sends triage requests in two templates, and the reviewed
 /// corpus shows the body-phrase and subject-line templates to be disjoint. Current
 /// cohort counts belong to the versioned evidence/evaluation output rather than this
 /// policy comment. All supported tells produce one triage candidate.
@@ -28,21 +28,18 @@ namespace Pegasus.Core.Intake;
 /// rather than a category.
 ///
 /// Version 5 reads a selected instruction's RE: subject as reply context only
-/// when the message carries In-Reply-To or References, or proves no work
-/// (operator, 5 November 2026, R713).
+/// when the message carries In-Reply-To or References, or proves no work.
 ///
 /// Version 6 accepts Baker & Coleman's letter sentence "prepare a desktop
 /// report" as their instruction tell, beside the DFD and FW template tells;
 /// their earlier letters ask to inspect the vehicle and pass the generic
-/// request (operator, 9 November 2026, R829).
+/// request.
 ///
 /// Version 7 takes a selected United Legal Assistance letter as a standalone
-/// Audit by its signature alone, with no original report to evaluate
-/// (operator, 17 November 2026; R1138, R1155).
+/// Audit by its signature alone, with no original report to evaluate.
 ///
 /// Version 8 adds Parkhouse Assist's tell, its letter's sentence that the
-/// engineers "will be doing a DESKTOP INSPECTION" (operator, 18 November
-/// 2026, R1193).
+/// engineers "will be doing a DESKTOP INSPECTION".
 /// </summary>
 public sealed partial class PrincipalMailClassificationPolicy(string principalCode) : IMailClassificationPolicy
 {
@@ -286,8 +283,8 @@ public sealed partial class PrincipalMailClassificationPolicy(string principalCo
             .Select(fragment => StaffForwardBodyCleaner.SplitForwardedHeader(fragment.Text).Body)
             .ToArray();
         // Every ULA instruction is a standalone Audit: the selected content is
-        // the letter the ULA signature matched, and it carries no wording tell
-        // (operator, 17 November 2026; R1138, R1155). A ULA message no letter
+        // the letter the ULA signature matched, and it carries no wording tell.
+        // A ULA message no letter
         // was selected from proves no work.
         var standaloneUlaAudit = PrincipalCode == UlaInstructionExtractionPolicy.SupportedPrincipalCode
             && texts.Length > 0;
@@ -298,10 +295,9 @@ public sealed partial class PrincipalMailClassificationPolicy(string principalCo
             && texts.Any(text => text.Contains("CREDIT REPAIR", StringComparison.OrdinalIgnoreCase)
                 && text.Contains("Inspection Request", StringComparison.OrdinalIgnoreCase));
         // DFD's tell is the title of its attached instruction form, "Engineer
-        // instruction request" (operator, 9 November 2026, R825); FW's is its
-        // template's "New INSTRUCTIONS:" heading; Parkhouse Assist's is its
-        // letter's sentence about the desktop inspection (operator, 18
-        // November 2026, R1193).
+        // instruction request"; FW's is its template's "New INSTRUCTIONS:"
+        // heading; Parkhouse Assist's is its letter's sentence about the
+        // desktop inspection.
         var inspection = creditRepair || (!audit && texts.Any(text =>
             ExplicitInspectionRequestRegex().IsMatch(text)
             || (PrincipalCode == "DFD" && text.Contains("Engineer instruction request", StringComparison.OrdinalIgnoreCase))
@@ -311,10 +307,10 @@ public sealed partial class PrincipalMailClassificationPolicy(string principalCo
             || (PrincipalCode == PhouseInstructionExtractionPolicy.SupportedPrincipalCode
                 && text.Contains("will be doing a DESKTOP INSPECTION", StringComparison.OrdinalIgnoreCase))));
         // In-Reply-To and References establish reply context and a RE: subject
-        // is only the fallback (FRD-08). A RE: subject on a message that carries
+        // is only the fallback. A RE: subject on a message that carries
         // neither header does not stop an instruction that proves its work:
         // Robert James Solicitors write "Re:<file number>/<client>", meaning
-        // "regarding", on fresh instructions (operator, 5 November 2026, R713).
+        // "regarding", on fresh instructions.
         // A reader that could not tell (no root e-mail, or no reply identities)
         // keeps the prefix as reply context.
         var isReplyContext = ReplyPrefixRegex().IsMatch(subject)
@@ -343,7 +339,7 @@ public sealed partial class PrincipalMailClassificationPolicy(string principalCo
             predicates, "The selected instruction explicitly identifies the requested work.", Key, Version,
             audit ? CaseType.Audit : CaseType.Inspection,
             // A ULA Audit has no original engineer's report to evaluate: its
-            // work waits for the garage's estimate instead (R1138).
+            // work waits for the garage's estimate instead.
             audit && !standaloneUlaAudit ? EvaluateStandaloneAuditReport(readResult, instructionContent) : null);
     }
 
@@ -454,7 +450,7 @@ public sealed partial class PrincipalMailClassificationPolicy(string principalCo
     // "RE:" reads that as a brand-new message. For a Triage request the
     // consequence was a second Triage opened for ordinary thread
     // correspondence: reply context is what makes Triage opening ask whether
-    // the thread already holds a Case or Triage (R195).
+    // the thread already holds a Case or Triage.
     //
     // Matching a reply anywhere in the chain needs no new anchor shape: any
     // chain containing "RE:" either opens with it, or reaches it past

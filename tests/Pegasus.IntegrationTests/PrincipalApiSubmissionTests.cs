@@ -21,7 +21,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// API-01 through the composed Web host: the dedicated bearer scheme, the
+/// The Principal API through the composed Web host: the dedicated bearer scheme, the
 /// Principal-bound intake path, idempotent replay, pause semantics and the
 /// envelope bound. Processing is drained in-process exactly as the other
 /// intake tests do, standing in for the Worker.
@@ -53,7 +53,7 @@ public sealed class PrincipalApiSubmissionTests
     /// <summary>
     /// Off, the surface is absent for an anonymous caller too: a 404 problem
     /// document, not the sign-in redirect the staff fallback policy gives a
-    /// path nothing took (R1342). The caller is genuinely anonymous, as a
+    /// path nothing took. The caller is genuinely anonymous, as a
     /// staff page still being sent to sign in shows.
     /// </summary>
     [Fact]
@@ -82,7 +82,7 @@ public sealed class PrincipalApiSubmissionTests
     /// On, a route the surface does not have is a 404 problem document and a
     /// method a route does not take is a 405 problem document naming the one
     /// it does, for an anonymous or a credentialed caller alike; none is a
-    /// sign-in redirect (R1342).
+    /// sign-in redirect.
     /// </summary>
     [Fact]
     public async Task AnUnmatchedRouteOrMethodIsA404Or405ProblemNeverASignInRedirect()
@@ -127,8 +127,8 @@ public sealed class PrincipalApiSubmissionTests
 
     /// <summary>
     /// A fault inside the API is a 500 problem document that says nothing of
-    /// the fault, not an HTML error page, on a read and on a submission alike
-    /// (R1342). A request the server could not read is the caller's fault and
+    /// the fault, not an HTML error page, on a read and on a submission alike.
+    /// A request the server could not read is the caller's fault and
     /// keeps the status the server gave it, here a 408, rather than a 500
     /// that tells the caller to try again. The test host runs as Development,
     /// so the developer exception page is the outer handler the surface's own
@@ -178,7 +178,7 @@ public sealed class PrincipalApiSubmissionTests
 
     /// <summary>
     /// The limiter's refusal under the surface is a problem document too,
-    /// with its Retry-After and the rate-limit security event (R1342, R1364).
+    /// with its Retry-After and the rate-limit security event.
     /// A read of an id no submission has spends the caller's budget as any
     /// request does. Its own host, so no other test spends this window.
     /// </summary>
@@ -659,7 +659,7 @@ public sealed class PrincipalApiSubmissionTests
         var result = await ReadJsonAsync(complete);
         var caseReference = result.GetProperty("caseReference").GetString();
         // The declared verdict records the total-loss assessment separately
-        // from the Audit identity (FRD-01).
+        // from the Audit identity.
         Assert.StartsWith("a.", caseReference, StringComparison.Ordinal);
     }
 
@@ -734,9 +734,9 @@ public sealed class PrincipalApiSubmissionTests
         using var complete = await SendAsync(client, HttpMethod.Get, $"{Submissions}/{submissionId:D}", secret);
         var result = await ReadJsonAsync(complete);
         // A Triage is a Case type: it opens a Triage Case, whose t. Case/PO is
-        // the result's reference, and links no instruction receipt (FRD-03, FRD-09).
+        // the result's reference, and links no instruction receipt.
         // Its decision reads CaseCreated as any other Case's does, never
-        // NeedsSorting (R1362).
+        // NeedsSorting.
         Assert.Equal("Complete", result.GetProperty("status").GetString());
         Assert.Equal("CaseCreated", result.GetProperty("decision").GetString());
         Assert.StartsWith("t.", result.GetProperty("caseReference").GetString(), StringComparison.Ordinal);
@@ -768,7 +768,7 @@ public sealed class PrincipalApiSubmissionTests
     }
 
     /// <summary>
-    /// R1360: a submission with no <c>vehicle.registration</c> is refused at
+    /// A submission with no <c>vehicle.registration</c> is refused at
     /// the door for every case type, a Triage included: a 400 naming the
     /// field, and nothing retained, so nothing waits for staff to sort it.
     /// One host for both case types.
@@ -876,7 +876,7 @@ public sealed class PrincipalApiSubmissionTests
     }
 
     /// <summary>
-    /// The SQL read behind a result's Principal check (FRD-09, R1361): the
+    /// The SQL read behind a result's Principal check: the
     /// Case each Principal's submission created reads back that Principal,
     /// and an id no Case has reads null.
     /// </summary>
@@ -931,7 +931,7 @@ public sealed class PrincipalApiSubmissionTests
     }
 
     /// <summary>
-    /// H13: API-01 is create-only. A second declared instruction naming the
+    /// H13: the Principal API is create-only. A second declared instruction naming the
     /// same claim as an existing Case is durably received (201, its own
     /// submission id, its staged receipt retained), then terminates in
     /// processing under principal_existing_case_match with no evaluation, no
@@ -966,7 +966,7 @@ public sealed class PrincipalApiSubmissionTests
         }
 
         // Statement 2: HTTP acceptance is unchanged for the duplicate - the
-        // envelope is durably received first, exactly as FRD-09 requires.
+        // envelope is durably received first, exactly as docs/product/principals.md requires.
         using var repeated = await SubmitAsync(
             client,
             secret,
@@ -1164,7 +1164,7 @@ public sealed class PrincipalApiSubmissionTests
     }
 
     /// <summary>
-    /// R1055: a Principal with no instruction profile, so no route-owned
+    /// A Principal with no instruction profile, so no route-owned
     /// case-match policy, still has its Cases indexed and a second declaration
     /// of the same claim refused, rather than allocated as a duplicate.
     /// </summary>
@@ -1284,7 +1284,7 @@ public sealed class PrincipalApiSubmissionTests
         return client;
     }
 
-    /// <summary>The contract's problem document, and never a redirect (R1342).</summary>
+    /// <summary>The contract's problem document, and never a redirect.</summary>
     private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status)
     {
         Assert.Equal(status, response.StatusCode);

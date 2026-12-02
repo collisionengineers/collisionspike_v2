@@ -2,10 +2,9 @@
     Notes (v26, v53): the Case note form at the top, Record chase beside it,
     then two tabs drawn with one row. Notes is what was written about the
     Case; History is everything else Pegasus recorded. Each shows 50 entries
-    at a time under a heading for each day (operator, 25 November 2026,
-    R1253 to R1260). The tabs are the Files section's: every panel is in the
+    at a time under a heading for each day. The tabs are the Files section's: every panel is in the
     page and the shell's tab script shows one. Tasks are the Actions menu's
-    Tasks dialog (CASE-20). A note takes no edit lease; a chase carries the
+    Tasks dialog. A note takes no edit lease; a chase carries the
     lease and is offered while a chase is scheduled.
 *@
 @model Pegasus.Web.Pages.Cases.DetailsModel
@@ -66,8 +65,8 @@
         }
         if (entry.EventType != "case_guidance_applied")
         {
-            // An Original report entry is its reason alone (R295), as is a
-            // filed estimate's reading, "Estimate read: <file>" (R1282).
+            // An Original report entry is its reason alone, as is a
+            // filed estimate's reading, "Estimate read: <file>".
             var words = entry.EventType is "original_report_recorded" or "estimate_read"
                 ? entry.Reason
                 : NotesLabels.Words(OperatorLabels.HistoryEvent(entry.EventType), entry.Reason);

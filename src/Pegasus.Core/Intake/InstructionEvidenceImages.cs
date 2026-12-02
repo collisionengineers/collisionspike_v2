@@ -49,7 +49,7 @@ public static class InstructionEvidenceImages
 
     /// <summary>
     /// The shortest side, in pixels, an image placed inline in an e-mail body
-    /// must reach to be a photograph (operator, 9 November 2026, R819).
+    /// must reach to be a photograph.
     /// Signature art is sent inline, and the general floor let it through:
     /// U74's body-shop banners at 400x200 and 540x302 and the QDOS
     /// Assistance logo at 200x200. Over the hosted test instance's 251
@@ -61,7 +61,7 @@ public static class InstructionEvidenceImages
     public const int MinimumInlinePhotographSidePixels = 400;
 
     /// <summary>
-    /// The side ratio an inline image must stay under (R819). The same
+    /// The side ratio an inline image must stay under. The same
     /// census's widest genuine inline photograph was a 1179x2556 phone
     /// screenshot at 2.17, and the Sutton Car Repairs signature banner
     /// measured 3319x1181, 2.81, under the general 3.0.
@@ -95,9 +95,9 @@ public static class InstructionEvidenceImages
     /// The reader candidates that become separately retained receipt assets:
     /// those <see cref="IsRetentionCandidate"/> keeps, less letterhead art,
     /// meaning an image placed on every page of a PDF of two or more pages
-    /// (operator, 22 October 2026) or in a Word document's header or footer
-    /// (operator, 11 November 2026, R939). Inside a capture PDF an image must also
-    /// be one of its designated photographs (FRD-02 EXT-17). The capture
+    /// (operator, 22 October 2026) or in a Word document's header or footer.
+    /// Inside a capture PDF an image must also
+    /// be one of its designated photographs. The capture
     /// designation is the caller's, computed once per reading and shared with
     /// the assessment.
     /// </summary>
@@ -124,7 +124,7 @@ public static class InstructionEvidenceImages
 
     /// <summary>
     /// The embedded images a Word document places in a header or footer
-    /// (R939), and those whose content is placed on every page of a PDF of
+    /// and those whose content is placed on every page of a PDF of
     /// two or more pages. U76's only "photograph" was the first kind: a
     /// 1112x1414 letterhead laid behind the text from the header of an
     /// instruction letter, which the size rule alone keeps. A picture in the
@@ -194,7 +194,7 @@ public static class InstructionEvidenceImages
     /// in a ratio under <see cref="MaximumPhotographSideRatio"/>, and not one
     /// of the <see cref="KnownGraphics"/>. An image inline in an e-mail body
     /// is held to the stricter <see cref="MinimumInlinePhotographSidePixels"/>
-    /// and <see cref="MaximumInlinePhotographSideRatio"/> (R819).
+    /// and <see cref="MaximumInlinePhotographSideRatio"/>.
     /// </summary>
     public static bool IsRetentionCandidate(IntakeAssetCandidate candidate)
     {
@@ -303,7 +303,7 @@ public sealed class DownloadIntakeAsset(
             return null;
         }
 
-        // Staff casework, or the Automation Actor, which ADR-0011 grants
+        // Staff casework, or the Automation Actor, which is granted
         // exactly the ordinary operational casework surface. A Principal or
         // system-worker actor fails closed here rather than at a surface that
         // might forget to ask.

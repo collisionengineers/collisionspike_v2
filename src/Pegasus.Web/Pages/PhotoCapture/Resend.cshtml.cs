@@ -13,25 +13,23 @@ namespace Pegasus.Web.Pages.PhotoCapture;
 
 /// <summary>
 /// The composer every photo-link e-mail goes through: Resend from Links we
-/// sent, the link's page or the Case, and Ask for it on a Coming in capture
-/// on a Case with an address. No button sends an e-mail on its own (operator,
-/// 10 November 2026: "any email sending always needs a dialogue box - a
-/// button cannot just send an email on its own"; R915). It is the Send
-/// chaser's composer: From, To (the link's address), Subject and Message in
-/// the standard Photo link wording with <c>{photo link}</c> kept until the
-/// link exists, "Edited for this one only." and Put the standard wording back
-/// (R806); <b>Send by e-mail</b> or <b>Create link to copy</b>. Core's
-/// <see cref="PhotoLinkActions.ResendAsync"/> makes the link and counts the
-/// reminder (R914, R842). A sent message returns to where it was asked from
-/// with "Link sent to … by e-mail"; a link to copy, or a message whose sending
-/// is not yet settled, is shown here, once; the form posted again makes,
-/// sends and texts nothing more. Where a text provider is
-/// configured the composer also offers <b>Send by text</b> to the mobile in
-/// To (the link's own, which staff may change) with the Photo link (text)
-/// wording (R918, R919); a text counts as a reminder as an e-mail does.
-/// The composer shows one channel at a time and opens as a dialog over the
-/// page it was asked from (<c>?handler=Composer</c>; operator, 11 November
-/// 2026; v51 L, M; R948).
+/// sent, the link's page or the Case, and Ask for it on a Coming in capture on
+/// a Case with an address. No button sends an e-mail on its own (operator, 10
+/// November 2026: "any email sending always needs a dialogue box - a button
+/// cannot just send an email on its own"). It is the Send chaser's composer:
+/// From, To (the link's address), Subject and Message in the standard Photo
+/// link wording with <c>{photo link}</c> kept until the link exists, "Edited
+/// for this one only." and Put the standard wording back <b>Send by e-mail</b>
+/// or <b>Create link to copy</b>. Core's <see
+/// cref="PhotoLinkActions.ResendAsync"/> makes the link and counts the
+/// reminder. A sent message returns to where it was asked from with "Link sent
+/// to … by e-mail"; a link to copy, or a message whose sending is not yet
+/// settled, is shown here, once; the form posted again makes, sends and texts
+/// nothing more. Where a text provider is configured the composer also offers
+/// <b>Send by text</b> to the mobile in To (the link's own, which staff may
+/// change) with the Photo link (text) wording; a text counts as a reminder as
+/// an e-mail does. The composer shows one channel at a time and opens as a
+/// dialog over the page it was asked from (<c>?handler=Composer</c>).
 /// </summary>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
@@ -65,7 +63,7 @@ public sealed class ResendModel(
     public override bool CanEmail => _mail.Available && Senders.Mailboxes.Count > 0
         && Capture.CaseId is not null && !string.IsNullOrWhiteSpace(Capture.Email);
 
-    /// <summary>Whether the link can go by text: a text provider is configured (R918).</summary>
+    /// <summary>Whether the link can go by text: a text provider is configured.</summary>
     public override bool CanText => sendText.Available;
 
     public override string ComposerTitle => Title;
@@ -97,8 +95,8 @@ public sealed class ResendModel(
         await StartAsync(cancellationToken) ?? Page();
 
     /// <summary>
-    /// The composer as a dialog over the page Resend was pressed on (v51 M;
-    /// R948); its form posts to this page.
+    /// The composer as a dialog over the page Resend was pressed on (v51 M);
+    /// its form posts to this page.
     /// </summary>
     public async Task<IActionResult> OnGetComposerAsync(CancellationToken cancellationToken)
     {
@@ -201,7 +199,7 @@ public sealed class ResendModel(
 
             // The form posted again (a refresh, or Back and send) made
             // nothing: its link was shown to the first post only. A text is
-            // refused as a repeated text post is (FRD-28 The photo link
+            // refused as a repeated text post is (docs/product/photo-capture.md, the photo link
             // text); otherwise it returns to where it was asked from.
             if (issued.Replayed)
             {
@@ -261,7 +259,7 @@ public sealed class ResendModel(
             catch (StaffMailOutcomeUnknownException exception)
             {
                 // Recorded Unknown: the link stands, with the sentence and its
-                // Send status (R1069, R1123).
+                // Send status.
                 Pegasus.Web.Pages.Mail.StaffMailSendLog.OutcomeUnknown(
                     logger, exception.Operation.Id, exception.Operation.ApprovedMailboxId, exception);
                 Operation = exception.Operation;
@@ -308,7 +306,7 @@ public sealed class ResendModel(
     /// The message box and the standard wording it is compared with: the Photo
     /// link template with the customer's name, the registration, the Principal
     /// and the link's expiry filled in, and <c>{photo link}</c> kept until the
-    /// link exists (R806).
+    /// link exists.
     /// </summary>
     private async Task DrawStandardWordingAsync(ActionActor actor, bool email, bool text, CancellationToken cancellationToken)
     {
@@ -346,7 +344,7 @@ public sealed class ResendModel(
     private async Task<bool> LoadAsync(CancellationToken cancellationToken)
     {
         // Only a link sent from a Case is sent again: a standing or website
-        // capture has no composer (v51 Q; R948).
+        // capture has no composer (v51 Q).
         if (await queries.GetRowAsync(Id, cancellationToken) is not { } row
             || row.Capture.Origin != PhotoCaptureOrigin.CaseLink)
         {

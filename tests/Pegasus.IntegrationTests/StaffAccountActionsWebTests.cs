@@ -225,7 +225,7 @@ public sealed class StaffAccountActionsWebTests : IClassFixture<IntakeWebApplica
         Assert.Equal(account.Id.ToString("D"), history.AggregateId);
     }
 
-    // FRD-17 §Accounts: Settings loads its current values and expected
+    // docs/product/administration.md §Accounts: Settings loads its current values and expected
     // version; each change sends the rendered version and a stale one is
     // refused. Opening the dialog changes nothing, so no version in the link
     // can refuse it.
@@ -266,7 +266,7 @@ public sealed class StaffAccountActionsWebTests : IClassFixture<IntakeWebApplica
         Assert.Contains(StaleAccount, await stale.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
-    // FRD-04 §Staff accounts: a refused settings change keeps the entered
+    // docs/product/contacts-and-access.md §Staff accounts: a refused settings change keeps the entered
     // values inside Settings, the Role among them.
     [Fact]
     public async Task ARefusedSettingsPostKeepsTheRoleThePersonPicked()

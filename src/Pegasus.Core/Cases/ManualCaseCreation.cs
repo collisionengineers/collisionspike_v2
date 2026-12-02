@@ -7,7 +7,7 @@ namespace Pegasus.Core.Cases;
 /// <param name="PrincipalCode">
 /// The Principal's code, or null for a one-off Case for a private customer:
 /// the Case belongs to the standing Private customer record and its Case/PO
-/// is the registration (operator, 31 October 2026; R574).
+/// is the registration.
 /// </param>
 public sealed record CreateManualCaseRequest(
     ActionActor Actor,
@@ -23,9 +23,9 @@ public sealed record CreateManualCaseRequest(
 /// What a Case created directly must carry before it can be created, by
 /// Case type: a Triage its registration; a one-off for a private customer
 /// the claimant's name and the registration, with no claim number
-/// (operator, 31 October and 1 November 2026; R577, R578); every other Case
+/// every other Case
 /// its registration. A missing claimant name or claim number does not refuse
-/// it: its instruction starts incomplete (operator, 27 November 2026, R1331).
+/// it: its instruction starts incomplete.
 /// </summary>
 public static class ManualCaseCreationPolicy
 {
@@ -103,7 +103,7 @@ public sealed class CreateManualCase(
             throw new InvalidOperationException(
                 $"A manual case needs {string.Join(", ", missingIdentity)}.");
         }
-        // A one-off for a private customer is never a Triage (R577).
+        // A one-off for a private customer is never a Triage.
         if (request.IsPrivateCustomer && request.CaseType is CaseType.Triage)
         {
             throw new InvalidOperationException("The case type is invalid.");

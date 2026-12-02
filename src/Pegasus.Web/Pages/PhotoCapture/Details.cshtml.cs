@@ -9,15 +9,14 @@ using Labels = Pegasus.Web.Presentation.OperatorLabels.PhotoCapture;
 namespace Pegasus.Web.Pages.PhotoCapture;
 
 /// <summary>
-/// One photo link (FRD-28 Staff pages): its photographs as tiles that open
-/// the evidence viewer in place, the paperwork and video beside them, what is
-/// missing on a Direct link, and a Summary of its facts, what the sender told
-/// us and its key history, with Resend, Log call, Extend and Cancel
-/// (operator, 11 November 2026; v51 A to G, Q, R; R948). Resend opens the
-/// composer (<see cref="ResendModel"/>), since no button sends an e-mail on
-/// its own (operator, 10 November 2026; R915). A standing or website capture
-/// is not chased: it reads Uploading, then Received, and nothing on this page
-/// makes it a one-off link (v51 Q; R948).
+/// One photo link: its photographs as tiles that open the evidence viewer in
+/// place, the paperwork and video beside them, what is missing on a Direct
+/// link, and a Summary of its facts, what the sender told us and its key
+/// history, with Resend, Log call, Extend and Cancel (v51 A to G, Q, R). Resend
+/// opens the composer (<see cref="ResendModel"/>), since no button sends an
+/// e-mail on its own. A standing or website capture is not chased: it reads
+/// Uploading, then Received, and nothing on this page makes it a one-off link
+/// (v51 Q).
 /// </summary>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
@@ -32,7 +31,7 @@ public sealed class DetailsModel(
     public sealed record HistoryLine(string Label, DateTimeOffset AtUtc, string? Detail = null);
 
     /// <summary>
-    /// One photograph's tile (v51 A, B; R948): <see cref="Href"/> is what the
+    /// One photograph's tile (v51 A, B): <see cref="Href"/> is what the
     /// viewer and Save as read, the settled intake asset or, before the
     /// settle, the staged image; <see cref="TileHref"/> is the tile's own
     /// rendering where the route serves one. <see cref="Category"/> is the
@@ -76,7 +75,7 @@ public sealed class DetailsModel(
     /// <summary>The capture's paperwork and video, in story order.</summary>
     public IReadOnlyList<FileChip> Files { get; private set; } = [];
 
-    /// <summary>The key milestones, oldest first (v51 G; R948).</summary>
+    /// <summary>The key milestones, oldest first (v51 G).</summary>
     public IReadOnlyList<HistoryLine> History { get; private set; } = [];
 
     public PhotoCaptureState State { get; private set; }
@@ -89,11 +88,11 @@ public sealed class DetailsModel(
 
     public bool IsCaseLink => Capture.Origin == PhotoCaptureOrigin.CaseLink;
 
-    /// <summary>Whether photos it received are still to settle (v51 L1, Q; R948).</summary>
+    /// <summary>Whether photos it received are still to settle (v51 L1, Q).</summary>
     public bool IsUploading => PhotoCaptureStatus.IsUploading(Capture);
 
     /// <summary>
-    /// The header chip's words (v51 L3, Q; R948): a Direct link's derived
+    /// The header chip's words (v51 L3, Q): a Direct link's derived
     /// state; a standing or website capture is not graded against the guided
     /// checklist, so it reads Uploading while its photos settle and Received
     /// once they have. One that has received nothing reads its derived state,
@@ -117,7 +116,7 @@ public sealed class DetailsModel(
         : "green";
 
     /// <summary>
-    /// The inline Missing bar (v51 C; R948): only a Direct link is graded
+    /// The inline Missing bar (v51 C): only a Direct link is graded
     /// against the checklist, and a cancelled or expired one is not chased.
     /// </summary>
     public bool ShowsMissing =>
@@ -125,14 +124,14 @@ public sealed class DetailsModel(
         && Row.MissingItems.Count > 0
         && State is not (PhotoCaptureState.Cancelled or PhotoCaptureState.Expired);
 
-    /// <summary>Resend, one act since Remind sent the same message (R914): a live link HQ sent from a Case.</summary>
+    /// <summary>Resend, one act since Remind sent the same message: a live link HQ sent from a Case.</summary>
     public bool OffersResend => Offers.Resend;
 
-    /// <summary>The acts the link offers now, Core's rule its handlers and the photo link tools follow (#2130; R1092).</summary>
+    /// <summary>The acts the link offers now, Core's rule its handlers and the photo link tools follow (#2130).</summary>
     private PhotoLinkOffers Offers => PhotoLinkOffers.For(Row, Now);
 
     /// <summary>
-    /// The page's one primary act (R913): Resend when a reminder is due, Log
+    /// The page's one primary act: Resend when a reminder is due, Log
     /// call when the link needs a phone call, else Resend while it is live.
     /// </summary>
     public string? PrimaryAct =>
@@ -146,13 +145,13 @@ public sealed class DetailsModel(
 
     public bool OffersLogCall => Offers.LogCall;
 
-    /// <summary>A link whose Case is archived is dead and is not extended (R793).</summary>
+    /// <summary>A link whose Case is archived is dead and is not extended.</summary>
     public bool OffersExtend => Offers.Extend;
 
     public bool OffersCancel => Offers.Cancel;
 
     /// <summary>
-    /// Where the photos are, after the follow-up act (v51 D, R; R948): the
+    /// Where the photos are, after the follow-up act (v51 D, R): the
     /// Case's Files, else the Vehicle images record its photos became; null
     /// while it has neither.
     /// </summary>
@@ -176,7 +175,7 @@ public sealed class DetailsModel(
         return await LoadAsync(cancellationToken) ? Page() : NotFound();
     }
 
-    /// <summary>Log call, from this page or a Direct links row, which it returns to (v50 P; R912).</summary>
+    /// <summary>Log call, from this page or a Direct links row, which it returns to (v50 P).</summary>
     public Task<IActionResult> OnPostLogCallAsync(string? returnUrl, CancellationToken cancellationToken) =>
         ActAsync((actor, token) => actions.LogCallAsync(actor, Id, OperationKey, token), Labels.CallLogged, returnUrl, cancellationToken);
 
@@ -184,7 +183,7 @@ public sealed class DetailsModel(
         ActAsync((actor, token) => actions.ExtendAsync(actor, Id, Days, OperationKey, token), Labels.LinkExtended, returnUrl: null, cancellationToken);
 
     /// <summary>
-    /// Cancel, from this page or the Case page (R795): the same act and the
+    /// Cancel, from this page or the Case page: the same act and the
     /// same refusal, which this page shows; a success goes back to where it
     /// was asked from.
     /// </summary>
@@ -216,7 +215,7 @@ public sealed class DetailsModel(
         }
         catch (PhotoCaptureRefusalException refusal)
         {
-            // An act the page does not offer now says the general sentence (#2130; R1092).
+            // An act the page does not offer now says the general sentence (#2130).
             ModelState.AddModelError(
                 string.Empty,
                 refusal.Code == PhotoCaptureRefusals.NotOffered ? OperatorLabels.ActionNotApplied : refusal.Message);
@@ -279,7 +278,7 @@ public sealed class DetailsModel(
     private PhotoTile Tile(PhotoCaptureItem item, int number, string caption)
     {
         // Settled, the intake asset, whose tile is a rendering at tile size;
-        // before the settle, the staged image (v51 A; R948).
+        // before the settle, the staged image (v51 A).
         var href = item.IntakeReceiptId is { } receiptId && item.IntakeAssetId is { } assetId
             ? Url.Page("/Intake/Asset", new { id = receiptId, assetId, v = item.ContentHash })!
             : Url.Page("/Intake/Image", new { id = item.StagedReceiptId })!;
@@ -303,7 +302,7 @@ public sealed class DetailsModel(
     }
 
     /// <summary>
-    /// Where a paperwork or video item opens (R807): the received file, served
+    /// Where a paperwork or video item opens: the received file, served
     /// by its own route under its own access rule. Null for one not yet
     /// received into intake.
     /// </summary>
@@ -313,10 +312,10 @@ public sealed class DetailsModel(
             : null;
 
     /// <summary>
-    /// The key milestones (operator, 11 November 2026; v51 G; R948): Created
+    /// The key milestones (v51 G): Created
     /// with who sent it, Opened, Received with how many photos, each staff act
     /// with who did it, Reminded, Link extended, Sent by text, Text not sent,
-    /// Call logged and Cancelled (R805, R870, R921), and Expired.
+    /// Call logged and Cancelled, and Expired.
     /// </summary>
     public static IReadOnlyList<HistoryLine> KeyMilestones(
         PhotoCaptureListRow row,

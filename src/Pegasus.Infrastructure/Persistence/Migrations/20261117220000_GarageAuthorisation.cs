@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// The garage authorisation milestone of a Garage authorisation and invoice
-/// Audit (operator, 17 November 2026; R1142): one nullable column holding when
+/// Audit: one nullable column holding when
 /// the Engineer marked the garage authorised, null on every Case there is.
 /// Additive: no row is rewritten.
 /// </summary>

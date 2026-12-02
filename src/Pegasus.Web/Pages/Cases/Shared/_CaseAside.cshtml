@@ -141,7 +141,7 @@
        Total loss, and the Engineer's Value it printed with the guide its
        basis card came from (none for a typed value), then a Total loss
        report's printed settlement, pre-accident value less salvage
-       (operator, 6 November 2026; R730). Every figure is the
+. Every figure is the
        absent glyph until an Inspection report exists. The id of the
        standalone Audit's Original report section is never reused here. *@
     @if (Model.DrawsOriginalReport)
@@ -189,7 +189,7 @@
                         }
                     </div>
                 }
-                @* FRD-13 "Cancellation messages": while a linked message is currently
+                @* Cancellation messages: while a linked message is currently
                    classified a cancellation and the Case is open, the Next action
                    names it and opens the message. Hold and Principal cancelled stay
                    in the Actions menu; nothing changes by itself. *@
@@ -234,8 +234,7 @@
                             {
                                 @* Authorise garage: the Engineer authorises the garage
                                    outside Pegasus and marks it done here in one step,
-                                   with no dialog and no reason (operator, 17 November
-                                   2026; R1142). While a colleague is editing, the step
+                                   with no dialog and no reason. While a colleague is editing, the step
                                    is its words alone, as the Actions menu's items are. *@
                                 @if (!Model.ColleagueIsEditing)
                                 {
@@ -258,7 +257,7 @@
                             {
                                 @* Damage markers: View images beside the section's control,
                                    opening the images window Pop out opens, so the damage
-                                   can be read while it is marked (operator, 8 November 2026; R757). *@
+                                   can be read while it is marked. *@
                                 <div class="next-row" data-next-damage-images>
                                     <a class="@StepButton" asp-page="/Cases/Details" asp-route-id="@workflow.CaseId"
                                        asp-route-section="@firstSection" asp-route-view="@Model.ViewRoute" asp-fragment="section-@firstSection"
@@ -433,7 +432,7 @@
        outstanding, the step's own item included, in a card of its own,
        folded until this browser opens it. The Case requirements come first,
        then every report blocker under the section that clears it, in page
-       order (FRD-13: what is missing, where it comes from, why, what clears
+       order (what is missing, where it comes from, why, what clears
        it; no count). The requirement is the link; the Report section's head
        keeps the one Not ready availability label. *@
     @if (requirements.Count > 0 || reportBlockers.Count > 0)

@@ -127,7 +127,7 @@ public sealed record ValuationAdditionSelection(
     /// <summary>
     /// Whether this addition is a value increase: a preset always is, and an
     /// Other one, which carries no preset, only once it has a name and an
-    /// amount above zero (operator, 11 November 2026; R934). One short of
+    /// amount above zero. One short of
     /// either is left out of the calculation and refuses nothing, whoever
     /// posts it.
     /// </summary>
@@ -334,7 +334,7 @@ public static class ValuationCalculationPolicy
 
     /// <summary>
     /// The largest suggested amount a valuation preset keeps, the labour-rate
-    /// card's maximum (R431).
+    /// card's maximum.
     /// </summary>
     public const decimal MaximumPresetAmount = 999_999m;
 

@@ -30,7 +30,7 @@ public sealed class StaffCorrespondenceWebTests
 {
     private static readonly DateTimeOffset NowUtc = new(2031, 5, 6, 10, 30, 0, TimeSpan.Zero);
 
-    /// <summary>The seeded instructions@ mailbox, the only one whose staff forwards are answered as the original (R652).</summary>
+    /// <summary>The seeded instructions@ mailbox, the only one whose staff forwards are answered as the original.</summary>
     private const string InstructionsGraphId = "instructions";
 
     private const string InstructionsAddress = "instructions@collisionengineers.co.uk";
@@ -126,7 +126,7 @@ public sealed class StaffCorrespondenceWebTests
             command.To.Select(recipient => recipient.Address));
 
         // The status page the send lands on shows the send and offers no
-        // second form for it (R1330).
+        // second form for it.
         using var status = await client.GetAsync(response.Headers.Location);
         var statusHtml = await status.Content.ReadAsStringAsync();
         Assert.Contains("data-mail-send-status", statusHtml, StringComparison.Ordinal);
@@ -165,7 +165,7 @@ public sealed class StaffCorrespondenceWebTests
 
     /// <summary>
     /// With no instruction email to reply to, the chaser's From starts on the
-    /// Principal's Send from (operator, 3 November 2026; R654); the other
+    /// Principal's Send from; the other
     /// Outgoing mailboxes stay offered.
     /// </summary>
     [Fact]
@@ -195,7 +195,7 @@ public sealed class StaffCorrespondenceWebTests
     /// Send chaser on a Case that arrived by an approved mailbox (operator,
     /// 12 October 2026): a reply to the instruction email, titled with the
     /// original's subject and one "Re:", its From starting on the mailbox the
-    /// instruction arrived in, which staff may change (R655).
+    /// instruction arrived in, which staff may change.
     /// </summary>
     [Fact]
     public async Task AChaserRepliesToTheInstructionEmailFromTheMailboxItArrivedIn()
@@ -240,7 +240,7 @@ public sealed class StaffCorrespondenceWebTests
 
     /// <summary>
     /// A chaser sent from another Outgoing mailbox than the one the
-    /// instruction arrived in (operator, 4 November 2026; R655) is still the
+    /// instruction arrived in is still the
     /// reply to the instruction email.
     /// </summary>
     [Fact]
@@ -315,7 +315,7 @@ public sealed class StaffCorrespondenceWebTests
     /// timeout, which the engine records Unknown and throws) keeps staff on
     /// the composer with "The send result is not yet known." and its Unknown
     /// Send status, never the error page, and offers no Send while it is
-    /// unresolved, as a returned Unknown does (R1069, R1123).
+    /// unresolved, as a returned Unknown does.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -352,8 +352,7 @@ public sealed class StaffCorrespondenceWebTests
 
     /// <summary>What Graph answers that leaves a send's outcome unknown: a 503, or no answer in time.</summary>
     /// <summary>
-    /// The one send-e-mail dialogue (operator, 27 November 2026; R1329,
-    /// R1330): Reply all's To and Cc are Send report's boxes, starting on the
+    /// The one send-e-mail dialogue: Reply all's To and Cc are Send report's boxes, starting on the
     /// original's recipients; what staff leave in them is what is sent, and
     /// a To emptied is refused without a send.
     /// </summary>
@@ -402,7 +401,7 @@ public sealed class StaffCorrespondenceWebTests
 
     /// <summary>
     /// Send chaser opens in the one send-e-mail dialogue over the Case
-    /// (R1330): the composer is fetched into the Case's e-mail dialogue mount,
+    /// the composer is fetched into the Case's e-mail dialogue mount,
     /// and a send from it lands back on the Case with the dialogue reopening
     /// on the send's status.
     /// </summary>
@@ -446,8 +445,7 @@ public sealed class StaffCorrespondenceWebTests
     private const string RejectionReason = "Outside the area we cover.";
 
     /// <summary>
-    /// Close case's E-mail the Principal (operator, 27 November 2026; R1321 to
-    /// R1325): the tick stands in the dialog for the rejection alone; ticked,
+    /// Close case's E-mail the Principal: the tick stands in the dialog for the rejection alone; ticked,
     /// the Case closes and the landing opens the Case's e-mail dialogue as a
     /// reply to the instruction e-mail, its Message the Case rejection
     /// template rendered for the Case with the reason just given. The same
@@ -501,8 +499,7 @@ public sealed class StaffCorrespondenceWebTests
     }
 
     /// <summary>
-    /// A rejected Case with no instruction e-mail (operator, 27 November 2026;
-    /// R1323, R1326, R1327): the landing names no message, and the Case's
+    /// A rejected Case with no instruction e-mail: the landing names no message, and the Case's
     /// e-mail dialogue opens as a new message, To on the report's recipients,
     /// the subject the registration and the claimant, Message the Case
     /// rejection template. Its send is a new general message for the Case,
@@ -539,7 +536,7 @@ public sealed class StaffCorrespondenceWebTests
             $"data-mail-new-message=\"/Cases/{caseId:D}/NewMessage\"", page, StringComparison.OrdinalIgnoreCase);
 
         var dialogue = await IntakeWebDriver.GetHtmlAsync(client, dialogueUrl);
-        // The one send-e-mail dialogue (R1330), under the e-mail dialogue's id.
+        // The one send-e-mail dialogue, under the e-mail dialogue's id.
         Assert.Contains("id=\"mailMessageDialog\"", dialogue, StringComparison.Ordinal);
         Assert.Contains("class=\"dialog mail-compose-dialog dialog--send\"", dialogue, StringComparison.Ordinal);
         Assert.Matches("<h2 id=\"mailMessageDialog-title\"[^>]*>New message</h2>", dialogue);
@@ -578,7 +575,7 @@ public sealed class StaffCorrespondenceWebTests
     }
 
     /// <summary>
-    /// The tick belongs to the rejection (R1322): left on a cancellation it
+    /// The tick belongs to the rejection: left on a cancellation it
     /// changes nothing, and the closed Case has no rejection e-mail. Without
     /// staff mail the dialog draws no tick.
     /// </summary>
@@ -705,7 +702,7 @@ public sealed class StaffCorrespondenceWebTests
     private static async Task SetSendFromAsync(
         IntakeWebApplicationFactory factory, Guid caseId, string address)
     {
-        // Send from is the Principal's own setting since 25 November 2026 (R1267).
+        // Send from is the Principal's own setting since 25 November 2026.
         await using var scope = factory.Services.CreateAsyncScope();
         var contextFactory = scope.ServiceProvider
             .GetRequiredService<IDbContextFactory<PegasusDbContext>>();
@@ -836,14 +833,13 @@ public sealed class StaffCorrespondenceWebTests
 
     /// <summary>
     /// A staff forward held in instructions@ is answered as though the
-    /// original had arrived in the mailbox that forwarded it (operator, 3
-    /// November 2026; R651, R652): Reply all's From starts on that mailbox,
+    /// original had arrived in the mailbox that forwarded it: Reply all's From starts on that mailbox,
     /// or on none when it cannot send, and it leaves the mailbox staff choose
-    /// (R655), goes to the original sender and the
+    /// goes to the original sender and the
     /// original's own Cc, drops the forward's "FW:", and still names the
     /// message it answers. The forwarded header's To names the forwarding
     /// mailbox, which is copied neither when it sends nor when another
-    /// mailbox does (R653).
+    /// mailbox does.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -910,7 +906,7 @@ public sealed class StaffCorrespondenceWebTests
 
     /// <summary>
     /// Only instructions@ answers a staff forward as though the original had
-    /// arrived directly (operator, 3 November 2026; R652): a staff forward
+    /// arrived directly: a staff forward
     /// held in desk@ is answered by default from desk@, in its thread, to the
     /// message's own Reply-To, with its subject as it came, even when the
     /// mailbox that forwarded it can send.
@@ -970,7 +966,7 @@ public sealed class StaffCorrespondenceWebTests
     }
 
     /// <summary>
-    /// From is a default, not a rule (operator, 4 November 2026; R655): Reply
+    /// From is a default, not a rule: Reply
     /// starts on the mailbox holding the message, offers every send-ready
     /// mailbox, and leaves the one staff choose, still answering the message
     /// held in the other mailbox.
@@ -1406,7 +1402,7 @@ public sealed class StaffCorrespondenceWebTests
     /// A reply whose provider answer is ambiguous (a Graph server error or a
     /// timeout, which the engine records Unknown and throws) keeps staff on
     /// the message with "The send result is not yet known." and its Unknown
-    /// send status, never the error page (R1069). The composer keeps the
+    /// send status, never the error page. The composer keeps the
     /// operation key, so sending it again replays the Unknown send.
     /// </summary>
     [Theory]
@@ -1771,7 +1767,7 @@ public sealed class StaffCorrespondenceWebTests
     }
 
     /// <summary>
-    /// R1278: the Case page opens the Inbox's own dialog, whose Reply, Reply
+    /// The Case page opens the Inbox's own dialog, whose Reply, Reply
     /// all and Forward carry the Case back and whose composer has the Case
     /// chosen. A Case that is not the message's own is not carried.
     /// </summary>
@@ -1988,7 +1984,7 @@ public sealed class StaffCorrespondenceWebTests
     /// query, and ticks it when reached from Answer query
     /// (<c>markQueryDone=true</c>). A forward, a message with no query, or a
     /// Case whose open query is on another message, offers none. Delete case
-    /// correspondence is offered exactly where Mark query done is (R904), and
+    /// correspondence is offered exactly where Mark query done is, and
     /// unticked on every open, Answer query's included.
     /// </summary>
     [Theory]
@@ -2100,7 +2096,7 @@ public sealed class StaffCorrespondenceWebTests
     }
 
     /// <summary>
-    /// Delete case correspondence (R902 to R905): a ticked reply to the
+    /// Delete case correspondence: a ticked reply to the
     /// message's open query carries the tick to the send command, an unticked
     /// one does not, and a tick posted on a reply to a message that holds no
     /// open query is ignored, as the composer never offered it.
@@ -2144,7 +2140,7 @@ public sealed class StaffCorrespondenceWebTests
     }
 
     /// <summary>
-    /// A composer opened on an AI draft (FRD-27, FRD-21) holds the draft as
+    /// A composer opened on an AI draft holds the draft as
     /// its Message, says so above it with the AI word, starts Mark query done
     /// ticked, and carries the job to the send command; a send that
     /// leaves the job as it was says why beside its send status (operator,
@@ -2322,7 +2318,7 @@ public sealed class StaffCorrespondenceWebTests
 
     /// <summary>
     /// Every address the composer drew in the boxes named <paramref name="name"/>,
-    /// as one field: a box holding several addresses is read as all of them (R1329).
+    /// as one field: a box holding several addresses is read as all of them.
     /// </summary>
     private static string Recipients(string html, string name) =>
         string.Join(
@@ -2904,7 +2900,7 @@ public sealed class StaffCorrespondenceWebTests
 
         /// <summary>
         /// A send still under way comes first, as the store orders it; an
-        /// Unknown one ranks with the finished, so the newest of those wins (R1128).
+        /// Unknown one ranks with the finished, so the newest of those wins.
         /// </summary>
         private static bool IsUnderWay(StaffMailState state) => state is
             StaffMailState.Prepared or StaffMailState.DraftCreating or StaffMailState.DraftReady

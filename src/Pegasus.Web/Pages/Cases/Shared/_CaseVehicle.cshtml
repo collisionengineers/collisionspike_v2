@@ -3,7 +3,7 @@
     one geometry, one mileage box with its source chip (v25 decision 6), the
     pre-incident condition and the history check. The head carries the lookup
     line and the lookup itself. The Vehicle history area carries Run Experian
-    check where Experian is connected, else says it is not (ADR-0089).
+    check where Experian is connected, else says it is not.
 
     WP6: the vehicle's identity is edited where it is read. The controls
     belong to the record's one Save form, as every other section's do, and
@@ -39,7 +39,7 @@
     var modelValue = data?.Vehicle.Model.Confirmed ?? data?.Vehicle.Model.Fact;
     var yearValue = data?.Vehicle.Year.Confirmed ?? data?.Vehicle.Year.Fact;
     var mileageValue = data?.Vehicle.Mileage.Confirmed ?? data?.Vehicle.Mileage.Fact;
-    // A mileage with no stated unit is in miles (R1080); no mileage has none.
+    // A mileage with no stated unit is in miles; no mileage has none.
     var unit = CaseOdometer.UnitOf(
         mileageValue?.Value,
         (data?.Vehicle.MileageUnit.Confirmed ?? data?.Vehicle.MileageUnit.Fact)?.Value);
@@ -74,7 +74,7 @@
     var offersLookup = mayEdit && !string.IsNullOrWhiteSpace(registration) && !Model.IsInspectionView;
     // Run Experian check replaces the Vehicle history text, so it is offered
     // only where that text is editable and there is a registration to check
-    // (R746); otherwise it is absent, never disabled.
+    // otherwise it is absent, never disabled.
     var offersExperianCheck = Model.ExperianConnected && canEditHistory && !string.IsNullOrWhiteSpace(registration);
 
     string Value(string? text) => string.IsNullOrWhiteSpace(text) ? OperatorLabels.CaseWorkspace.AbsentValue : text;
@@ -230,7 +230,7 @@
                     @if (canEditCondition)
                     {
                         <select id="edit-vehicle-condition" class="fi" name="@CaseWorkspaceLabels.Editors.FormName(AssessmentVocabulary.VehicleCondition)" form="case-edit-form">
-                            @* No Not recorded choice: an unrecorded condition picks Good (R598). *@
+                            @* No Not recorded choice: an unrecorded condition picks Good. *@
                             @foreach (var code in conditionCodes)
                             {
                                 <option value="@code" selected="@((condition ?? VehicleConditionDefault.Code) == code ? "selected" : null)">@VehicleLabels.ConditionLabel(code)</option>
@@ -244,7 +244,7 @@
                     @if (editFields)
                     {
                         @* The unit is saved with a mileage, never alone: chosen before one
-                           is typed it commits nothing and stays as chosen (R1119). *@
+                           is typed it commits nothing and stays as chosen. *@
                         <select id="edit-mileage-unit" class="fi" name="vehicleMileageUnit" form="case-edit-form" data-typed-with="edit-mileage">
                             <option value="miles" selected="@(unitWord != "km" ? "selected" : null)">@VehicleLabels.Miles</option>
                             <option value="kilometres" selected="@(unitWord == "km" ? "selected" : null)">@VehicleLabels.Kilometres</option>

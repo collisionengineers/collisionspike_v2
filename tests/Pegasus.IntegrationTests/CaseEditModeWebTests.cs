@@ -173,7 +173,7 @@ public sealed class CaseEditModeWebTests
                 ("claimNumber", "CLM-42")));
         AssertPrg(response, store.CaseId);
         Assert.Single(store.Saves);
-        // Edit Case only: the save keeps the lease, so nothing is claimed after it (R770).
+        // Edit Case only: the save keeps the lease, so nothing is claimed after it.
         Assert.Single(store.Claims);
         var after = await workspace.GetWorkspaceAsync();
         Assert.Contains("data-case-editing=\"true\"", after, StringComparison.Ordinal);
@@ -184,7 +184,7 @@ public sealed class CaseEditModeWebTests
     /// <summary>
     /// Save reads only the Case's frame and data, not its documents, history
     /// or tasks. The save keeps the session's lease and hands its next token
-    /// back (R770), so nothing is claimed after it and the Case's workflow row
+    /// back, so nothing is claimed after it and the Case's workflow row
     /// is not read again for a reclaim.
     /// </summary>
     [Fact]
@@ -216,7 +216,7 @@ public sealed class CaseEditModeWebTests
     /// and the Case form's default Save now, never a Save that ends editing,
     /// and no unsaved-changes dialog is rendered. Every save is a commit of
     /// the open session: the save keeps the lease and issues its next token
-    /// (R770), which the page carries on with, whatever the form posts.
+    /// which the page carries on with, whatever the form posts.
     /// </summary>
     [Fact]
     public async Task TheRibbonOffersDoneAndEverySaveKeepsEditing()
@@ -248,7 +248,7 @@ public sealed class CaseEditModeWebTests
         AssertPrg(response, store.CaseId);
         Assert.Single(store.Saves);
         // The save kept the lease and issued its next token, so the session
-        // claims nothing after it (R770); a posted finishEditing, which no
+        // claims nothing after it; a posted finishEditing, which no
         // control sends any more, changes nothing.
         Assert.Single(store.Claims);
         Assert.Empty(store.LeaseReleases);
@@ -386,7 +386,7 @@ public sealed class CaseEditModeWebTests
         // than a row among the vehicle's facts, in edit mode as in read mode.
         Assert.Contains("data-vehicle-history", html, StringComparison.Ordinal);
         Assert.Matches("<textarea[^>]*id=\"edit-vehicle-history\"[^>]*form=\"case-edit-form\"", html);
-        // No Not recorded choice: a Case that records no condition picks Good (R598).
+        // No Not recorded choice: a Case that records no condition picks Good.
         var condition = Regex.Match(html, "<select id=\"edit-vehicle-condition\".*?</select>", RegexOptions.Singleline).Value;
         Assert.DoesNotContain("value=\"\"", condition, StringComparison.Ordinal);
         Assert.Matches("<option value=\"good\" selected=\"selected\">", condition);
@@ -1253,7 +1253,7 @@ public sealed class CaseEditModeWebTests
     /// An action taken without pressing Edit (operator, 26 and 29 September
     /// 2026; issue 912) runs under a lease the handler claims for it: one
     /// claim on the Case's version, the command under that token, and the
-    /// lease given back after it whatever the command answered (R523). A
+    /// lease given back after it whatever the command answered. A
     /// command the Case refuses, or a request abandoned mid-command, frees
     /// the lease; a
     /// colleague's live lease refuses the claim in the claim's own words, so
@@ -1698,7 +1698,7 @@ public sealed class CaseEditModeWebTests
     {
         // The Actions menu's Place on Hold (operator, 29 September 2026): the
         // lease claimed for it is released after the command whatever it
-        // answered (R523), even though the command consumed it.
+        // answered, even though the command consumed it.
         "hold" => HoldScenario(
             "hold-outside-a-session", command: null, colleague: false, ran: true, released: true,
             says: ["The case was put on hold."]),
@@ -2036,7 +2036,7 @@ public sealed class CaseEditModeWebTests
         // An open editor keeps its own lease alive, so no moment when editing
         // becomes available is knowable here, and naming one would be a broken promise.
         Assert.DoesNotContain("Editing becomes available", note, StringComparison.Ordinal);
-        // A member of staff's lease is asked for (R550, 30 October 2026).
+        // A member of staff's lease is asked for.
         Assert.Contains("handler=RequestEdit", html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"takeOver\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain(holderId.ToString("D"), html, StringComparison.OrdinalIgnoreCase);
@@ -2080,7 +2080,7 @@ public sealed class CaseEditModeWebTests
     }
 
     /// <summary>
-    /// ADR-0011 requires the Automation Actor to stay attributable without impersonating staff, so a
+    /// The architecture (docs/architecture.md) requires the Automation Actor to stay attributable without impersonating staff, so a
     /// case it holds must never be reported as held by a member of staff.
     /// </summary>
 
@@ -2206,7 +2206,7 @@ public sealed class CaseEditModeWebTests
                 EditAuthorityNote(nonHolderHtml),
                 StringComparison.Ordinal);
             AssertNoBannedVocabulary(EditAuthorityNote(nonHolderHtml));
-            // A member of staff's lease is asked for, never seized (R550, 30 October 2026).
+            // A member of staff's lease is asked for, never seized.
             var nonHolderBar = RecordBar(nonHolderHtml);
             Assert.Contains($">{CaseWorkspaceLabels.Frame.AskToEdit}<", nonHolderBar, StringComparison.Ordinal);
             Assert.Contains("handler=RequestEdit", nonHolderBar, StringComparison.Ordinal);
@@ -2289,7 +2289,7 @@ public sealed class CaseEditModeWebTests
     }
 
     /// <summary>
-    /// Requests to edit (R550, R551, R557): the editing page holds the long poll on the Case's
+    /// Requests to edit: the editing page holds the long poll on the Case's
     /// lease and request, and draws the popup the holder answers in: Accept and Deny only, no
     /// close control, each posting the holder's own lease. A request already waiting when the
     /// page is drawn opens the popup on load and names who asks.
@@ -2379,7 +2379,7 @@ public sealed class CaseEditModeWebTests
     }
 
     /// <summary>
-    /// The long poll (R551) answers the Case's lease and request as JSON with the stamp the page
+    /// The long poll answers the Case's lease and request as JSON with the stamp the page
     /// sends back next: a page that has seen nothing, or has seen a different stamp, is answered
     /// at once. The holder is the viewer and is not named; the one asking is.
     /// </summary>
@@ -2431,7 +2431,7 @@ public sealed class CaseEditModeWebTests
     }
 
     /// <summary>
-    /// Accept and Deny carry the holder's own lease and the request they answer (R553); a script
+    /// Accept and Deny carry the holder's own lease and the request they answer; a script
     /// is answered 204. A request already gone, or a lease already lost, is 409 so the page draws
     /// the Case as it stands. The asking page's withdrawal is a beacon and answers 204 whatever it
     /// found.
@@ -2482,7 +2482,7 @@ public sealed class CaseEditModeWebTests
     }
 
     /// <summary>
-    /// The asking page's ribbon (R550, R552): while the holder may still answer it reads
+    /// The asking page's ribbon: while the holder may still answer it reads
     /// "Waiting for {holder} to answer…", offers nothing and carries the withdrawal beacon; a
     /// request the holder never answered offers Take over anyway; a denial says so beside Ask to
     /// edit. Each carries the long poll with the state it drew.

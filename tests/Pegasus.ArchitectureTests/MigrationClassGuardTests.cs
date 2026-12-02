@@ -4,7 +4,7 @@ namespace Pegasus.ArchitectureTests;
 
 /// <summary>
 /// The migration class guard CI runs on a pull request's changed migrations
-/// (engineering#migrations, R605, R760, R761; #1845).
+/// (engineering#migrations; #1845).
 /// </summary>
 public sealed class MigrationClassGuardTests : IDisposable
 {
@@ -33,7 +33,7 @@ public sealed class MigrationClassGuardTests : IDisposable
     private const string TemplatePrompt = """
         ## Migration
 
-        <!-- None, or: additive / non-additive (list the operations) and the destructive route (R760, R761; docs/engineering.md#migrations) -->
+        <!-- None, or: additive / non-additive (list the operations) and the destructive route (docs/engineering.md#migrations) -->
         """;
 
     private readonly string _repositoryRoot = RepositoryRoot.Find();

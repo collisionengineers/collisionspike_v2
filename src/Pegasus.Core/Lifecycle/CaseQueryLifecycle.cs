@@ -5,8 +5,8 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Core.Lifecycle;
 
 /// <summary>
-/// The one owner of when a Case gains or loses an open query (FRD-13 "Report
-/// sent and queries"; operator, 27 October 2026). A query is a record on the
+/// The one owner of when a Case gains or loses an open query (operator,
+/// 27 October 2026). A query is a record on the
 /// Case, never a state: an e-mail that matches query criteria joining a Case
 /// whose report is sent opens one, staff or Automation open one, and each open
 /// query is marked done on its own. "Report is sent" is

@@ -79,7 +79,7 @@ public static class EditModeDisplay
     }
 
     /// <summary>
-    /// The Automation Actor is named as itself rather than as staff, because ADR-0011 requires it to
+    /// The Automation Actor is named as itself rather than as staff, because it must
     /// stay attributable without impersonating a person. A staff account that cannot be resolved is
     /// still described without an identifier.
     /// </summary>

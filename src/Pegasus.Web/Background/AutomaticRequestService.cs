@@ -3,12 +3,12 @@ using Pegasus.Core.Assessment;
 namespace Pegasus.Web.Background;
 
 /// <summary>
-/// Runs the automatic requests Case creation recorded (R545, R546, R1286):
+/// Runs the automatic requests Case creation recorded:
 /// every <c>Valuation:AutomaticPassInterval</c> (one minute unless set;
 /// <c>00:00:00</c> turns the pass off) it takes the due requests of every kind
 /// and runs each once, in its own scope. The valuation providers and Experian
 /// are reached over the accounts this host holds, so the pass runs here and not
-/// in the Worker (ADR-0060). A failure ends only that request's pass, and the
+/// in the Worker. A failure ends only that request's pass, and the
 /// next pass reads it again.
 /// </summary>
 public sealed partial class AutomaticRequestService(

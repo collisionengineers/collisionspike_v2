@@ -13,7 +13,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The Brego valuation account signed in on the Integrations page
-/// (26 November 2026, R1290, issue #2180): the e-mailed link asked for and
+/// (issue #2180): the e-mailed link asked for and
 /// redeemed, the saved password, and the six-digit code Brego e-mails when
 /// it asks to approve Pegasus's device, against a scripted Brego and Cognito
 /// and the login's row in the database. A finished sign-in is stored under
@@ -449,7 +449,7 @@ public sealed class BregoAccountLinkTests
     }
 
     /// <summary>
-    /// Brego's password is optional (R1290): saved with or without one, and
+    /// Brego's password is optional: saved with or without one, and
     /// any replacement clears the stored sign-in and a sign-in waiting for a
     /// code. The other logins still need every field.
     /// </summary>
@@ -499,7 +499,7 @@ public sealed class BregoAccountLinkTests
     }
 
     /// <summary>
-    /// Refresh login (R1294): Brego is asked for a link, the link is read from
+    /// Refresh login: Brego is asked for a link, the link is read from
     /// the account's mailbox and redeemed, and the account is linked with one
     /// history row. A stale version is refused before the mailbox or Brego.
     /// </summary>

@@ -64,7 +64,7 @@ public sealed class AutomaticCaseReadinessTests
     [Fact]
     public void NoMileageKeepsACompleteCaseOutOfReview()
     {
-        // R759: no mileage keeps a Case Not ready on every route, whatever
+        // No mileage keeps a Case Not ready on every route, whatever
         // the configured items; it is its own requirement.
         var completeness = new CaseCompleteness(true, true);
         var configuration = Configuration with { RequireInstructions = false, RequireImages = false };
@@ -79,7 +79,7 @@ public sealed class AutomaticCaseReadinessTests
     [Fact]
     public void NoRegistrationKeepsACaseWithItsMileageOutOfReview()
     {
-        // R1081: a Case with no registration stays Not ready even when its
+        // A Case with no registration stays Not ready even when its
         // mileage is recorded, the one item the automatic route's waiver
         // does not cover, and the registration is named as what it waits for.
         var completeness = new CaseCompleteness(true, true);
@@ -99,7 +99,7 @@ public sealed class AutomaticCaseReadinessTests
     [Fact]
     public void NeitherVehicleFactNamesTheRegistrationFirst()
     {
-        // In the order they are asked for (R759: the mileage after the registration).
+        // In the order they are asked for (the mileage after the registration).
         Assert.Equal(
             [
                 CaseWorkflowConfiguration.VehicleRegistrationRequirement,
@@ -140,8 +140,7 @@ public sealed class AutomaticCaseReadinessTests
         bool registrationRecorded,
         bool mileageRecorded)
     {
-        // A Case already past Not ready has passed the gate (R759, R1081,
-        // as R631): neither fact sends it back.
+        // A Case already past Not ready has passed the gate: neither fact sends it back.
         var gate = CaseCompletenessPolicy.VehicleGate(state, registration, mileage, CaseGarageFacts.None);
         Assert.Equal(new CaseVehicleGate(registrationRecorded, mileageRecorded), gate);
         Assert.Equal(registrationRecorded && mileageRecorded, gate.IsOpen);

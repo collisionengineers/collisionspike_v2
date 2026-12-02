@@ -178,7 +178,7 @@ public partial class IndexModel(
 
     public bool SystemActionsUnavailable { get; private set; }
 
-    /// <summary>The Activity figures (FRD-15): null until read, and never drawn as zero when the read failed.</summary>
+    /// <summary>The Activity figures: null until read, and never drawn as zero when the read failed.</summary>
     public WorkCentreActivityCounts? Activity { get; private set; }
 
     public bool ActivityUnavailable { get; private set; }
@@ -195,7 +195,7 @@ public partial class IndexModel(
             ? "failed"
             : "partial";
 
-    /// <summary>The head's freshness words: "Updated HH:MM" (FRD-15) unless a section failed.</summary>
+    /// <summary>The head's freshness words: "Updated HH:MM" unless a section failed.</summary>
     public string RefreshOutcomeLabel => RefreshOutcome switch
     {
         "failed" => "Refresh unavailable",
@@ -288,7 +288,7 @@ public partial class IndexModel(
     /// viewer's own staff id (#1213). The Work Centre holds no edit session, so
     /// the handler claims the Case's lease, runs the same Core assignment the
     /// Case record's dialog runs, and returns here, releasing the lease it
-    /// claimed whatever the assignment answered (R523). Core composes the history reason.
+    /// claimed whatever the assignment answered. Core composes the history reason.
     /// </summary>
     public Task<IActionResult> OnPostAssignEngineerAsync(
         Guid caseId,
@@ -388,7 +388,7 @@ public partial class IndexModel(
     }
 
     /// <summary>
-    /// Dismiss on any row (FRD-15): the record's rows leave every tab, for
+    /// Dismiss on any row: the record's rows leave every tab, for
     /// everyone, until it next qualifies. The row's leaving is the only notice.
     /// </summary>
     public async Task<IActionResult> OnPostDismissAsync(

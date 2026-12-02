@@ -80,7 +80,7 @@
         var previews = [];
         var uploading = false;
         // A declared upload lets each file carry the type it takes on the
-        // Case (FRD-18): the page supplies the select once, as a template,
+        // Case: the page supplies the select once, as a template,
         // and every row that takes a type gets its own copy, named for the
         // file's place in the post. A photograph is an Image and a message
         // takes none, so those rows draw no select. The choice is kept by

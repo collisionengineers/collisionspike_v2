@@ -140,7 +140,7 @@ public sealed class CaseListPersistenceTests
     }
 
     /// <summary>
-    /// R673: the list is one row per report. An Inspection + Audit Case is two
+    /// The list is one row per report. An Inspection + Audit Case is two
     /// rows, its Inspection's then its Audit's, each with its own first send,
     /// sender, fee and case data; one e-mail carrying both reports is the
     /// first send of each. The Audit's row is listed, blank, before Create
@@ -240,7 +240,7 @@ public sealed class CaseListPersistenceTests
     }
 
     /// <summary>
-    /// R673: a report counts once, at its first send, and every later send of
+    /// A report counts once, at its first send, and every later send of
     /// it is a re-send. Its Agreed fee is the one frozen in the report that
     /// first send carried, neither the first nor the latest generated; a
     /// report confirmed but never sent has none.
@@ -292,7 +292,7 @@ public sealed class CaseListPersistenceTests
     }
 
     /// <summary>
-    /// A3-12 (R326): the Activity figures are one set query. The list sends the
+    /// A3-12: the Activity figures are one set query. The list sends the
     /// Case rows, the Audit works, the one Activity statement and the query
     /// receipts: four, where each figure used to be its own read (nine in this
     /// scenario: rows, Audit works, six figure reads, receipts; the association

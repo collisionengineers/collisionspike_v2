@@ -71,7 +71,7 @@ public sealed class CaseQueriesSectionWebTests
     /// Open queries come first, then the resolved ones, whatever order the
     /// store answers in. A mail query shows its sender and subject as the
     /// message link and, while open and staff mail is available, Reply, each
-    /// opening the Inbox's own e-mail dialog over the Case (R1278); a staff
+    /// opening the Inbox's own e-mail dialog over the Case; a staff
     /// query shows its channel and details.
     /// </summary>
     [Theory]

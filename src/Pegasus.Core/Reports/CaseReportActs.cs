@@ -15,15 +15,15 @@ public enum CaseReportActAccess
 
 /// <summary>
 /// What the Case page's Generate and the Automation Actor's report acts share
-/// (ADR-0064, R1042): the reason each artifact's request records, the fee
-/// note, the Principal's own invoice (R1147) and the companion documents the
-/// Principal's rules require (R1262) a report request goes on to make, and
+/// the reason each artifact's request records, the fee
+/// note, the Principal's own invoice and the companion documents the
+/// Principal's rules require a report request goes on to make, and
 /// the Automation Actor's gate
 /// for generating or sending a report. Each caller opens the generation's
 /// custody batch itself (<see cref="IGenerateCaseReport.BeginBatch"/> is an
 /// ambient scope that must be opened in the caller's own flow) and presents
 /// each outcome its own way; a fee note that fails after its report
-/// succeeded is the caller's to present (R771).
+/// succeeded is the caller's to present.
 /// </summary>
 public sealed class CaseReportActs(
     IGetAssessmentAccess getAssessmentAccess,
@@ -93,7 +93,7 @@ public sealed class CaseReportActs(
     /// The Principal's own invoice (the ULA Invoice) a report request goes on
     /// to make after its fee note, under the same lease and version, from the
     /// generation <see cref="GenerateCaseReport.PrincipalInvoiceTargetOf"/>
-    /// pairs it with; null when it pairs none (R1147). <paramref name="result"/>
+    /// pairs it with; null when it pairs none. <paramref name="result"/>
     /// is the latest generation result: the fee note's when one was made, so
     /// the invoice reads the generation as the fee note left it.
     /// </summary>
@@ -116,7 +116,7 @@ public sealed class CaseReportActs(
     /// note and the Principal's own invoice, under the same lease and version:
     /// each one Send report would require and is not yet confirmed, as
     /// <see cref="ReportDispatchPolicy.Plan"/> reads the Principal's rules for
-    /// the Case now, the images before the Repair Spec (R1262). None unless
+    /// the Case now, the images before the Repair Spec. None unless
     /// <paramref name="report"/> asked for the report and
     /// <paramref name="result"/>, the latest generation result, holds it
     /// confirmed: a report still being filed leaves them to the next Generate
@@ -165,7 +165,7 @@ public sealed class CaseReportActs(
     /// Of the companions a plan finds missing, the ones a report request makes,
     /// in the order it makes them: the images, when the generation froze any,
     /// then the Repair Spec. The Case page offers Generate report again while
-    /// one of these is outstanding (R1262).
+    /// one of these is outstanding.
     /// </summary>
     public static IReadOnlyList<CaseReportArtifactKind> RequiredCompanionKinds(
         IReadOnlyCollection<CaseReportArtifactKind> missing,
@@ -205,7 +205,7 @@ public sealed class CaseReportActs(
     /// <summary>
     /// The Automation Actor's report gate, as the Case page's: an assessment
     /// that opens. An assessment that opens is never read-only, so no
-    /// read-only exception follows (R1095).
+    /// read-only exception follows.
     /// </summary>
     public async Task<CaseReportActAccess> GetAccessAsync(
         ActionActor actor,

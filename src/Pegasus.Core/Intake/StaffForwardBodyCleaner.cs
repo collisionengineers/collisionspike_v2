@@ -13,7 +13,7 @@ namespace Pegasus.Core.Intake;
 /// A pure text policy: it takes already-decoded text and never touches MIME.
 /// The forwarded-header boundary is owned here and exposed as
 /// <see cref="ForwardedHeaderPattern"/>, so the display and classification
-/// views cannot disagree about where a forward begins (MAIL-011). They read
+/// views cannot disagree about where a forward begins. They read
 /// the same compiled pattern; each keeps its own rule about what a match
 /// proves.
 /// </remarks>
@@ -24,7 +24,7 @@ public static partial class StaffForwardBodyCleaner
     /// intake's source reader matches route evidence with it, and this class
     /// finds the display boundary with it. It was written out twice, in two
     /// projects, held equal only by a comment — which is how a header carrying
-    /// a Cc line came to be unreadable in both at once (MAIL-011).
+    /// a Cc line came to be unreadable in both at once.
     /// </summary>
     public static Regex ForwardedHeaderPattern => ForwardedHeaderRegex();
 
@@ -134,7 +134,7 @@ public static partial class StaffForwardBodyCleaner
     /// the address on its "From:" line. Read straight from the retained
     /// body so the operator surface can name the real sender from the first
     /// paint, instead of showing the forwarding desk until intake
-    /// processing writes the authoritative route decision (MAIL-009).
+    /// processing writes the authoritative route decision.
     /// Fails closed: a body with no forwarded header, or a From: line
     /// carrying no address or more than one, yields null rather than a guess.
     /// </summary>
@@ -191,7 +191,7 @@ public static partial class StaffForwardBodyCleaner
     /// decorated contact links, the corporate disclaimer, membership and
     /// registered-office lines — from an already-cleaned display body. The
     /// boundary is the earliest line matching a measured footer marker
-    /// (MAIL-007 corpus research); the sign-off above it stays. Fails open:
+    /// (measured on the corpus); the sign-off above it stays. Fails open:
     /// a body with no marker, or one that would lose every line, is returned
     /// unchanged. Display-side only — retained and searchable text never
     /// pass through this.
@@ -257,7 +257,7 @@ public static partial class StaffForwardBodyCleaner
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ImagePlaceholderLineRegex();
 
-    // MAIL-011: Outlook writes Cc:, and can write Bcc:, between To: and
+    // Outlook writes Cc:, and can write Bcc:, between To: and
     // Subject:. Allowing them is what lets a forward with a copied recipient
     // be read at all; the block must still be an address header ending in
     // Subject:, so the boundary is no less specific than before.
@@ -277,7 +277,7 @@ public static partial class StaffForwardBodyCleaner
         RegexOptions.CultureInvariant)]
     private static partial Regex AddressTokenRegex();
 
-    // The measured footer boundary markers (MAIL-007): a line that is an
+    // The measured footer boundary markers: a line that is an
     // image placeholder, carries a decorated contact link, or opens the
     // Principal's disclaimer/membership/registration block.
     [GeneratedRegex(

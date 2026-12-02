@@ -407,8 +407,7 @@ public sealed class CaseAssetPreparationTests
 
     /// <summary>
     /// A photo link's photos nobody has ordered follow its story (batch,
-    /// group, sequence, ordinal), whatever order their uploads arrived in
-    /// (operator, 10 November 2026; R854).
+    /// group, sequence, ordinal), whatever order their uploads arrived in.
     /// </summary>
     [Fact]
     public void AnUnorderedPhotoLinkFollowsItsStory()
@@ -425,7 +424,7 @@ public sealed class CaseAssetPreparationTests
     }
 
     /// <summary>
-    /// An order an engineer set is never changed (R854): an ordered photo
+    /// An order an engineer set is never changed: an ordered photo
     /// keeps its place ahead of the unordered ones, and is not pulled into
     /// its link's story block.
     /// </summary>
@@ -444,7 +443,7 @@ public sealed class CaseAssetPreparationTests
     }
 
     /// <summary>
-    /// Other channels keep arrival order (R854): the link's photos stand as
+    /// Other channels keep arrival order: the link's photos stand as
     /// one block where its first photo arrived among them.
     /// </summary>
     [Fact]
@@ -462,7 +461,7 @@ public sealed class CaseAssetPreparationTests
             ReportOrder([thirdMail, firstStory, secondMail, secondStory, firstMail]));
     }
 
-    /// <summary>Two photo links are two blocks, each where its own first photo arrived (R854).</summary>
+    /// <summary>Two photo links are two blocks, each where its own first photo arrived.</summary>
     [Fact]
     public void TwoPhotoLinksAreTwoBlocks()
     {

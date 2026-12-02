@@ -14,7 +14,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// Caller-equivalent evidence for the Automation Actor's photo links
-/// (FRD-28, FRD-10; R1039, R1040): real HTTP against /mcp and real LocalDB
+/// real HTTP against /mcp and real LocalDB
 /// persistence. The link acts go through the Core commands the Photo capture
 /// pages call and record the Automation Actor; sending is the photo link's
 /// staff send, under <c>automation.send</c> alone.
@@ -138,7 +138,7 @@ public sealed class AutomationPhotoLinkIngressTests
             Assert.False(link.GetProperty("isLive").GetBoolean());
         }
 
-        // Resend on a cancelled link is refused as Resend refuses it (R863).
+        // Resend on a cancelled link is refused as Resend refuses it.
         using (var resent = await PostMcpAsync(client, token, ToolCallPayload(9, "pegasus_photo_link_action", new
         {
             action = "resend_copy", captureId, operationKey = "mcp:photo-resend-copy",
@@ -147,7 +147,7 @@ public sealed class AutomationPhotoLinkIngressTests
             Assert.Contains(PhotoLinkActions.LinkCancelled, await ReadErrorTextAsync(resent), StringComparison.Ordinal);
         }
 
-        // The cancel repeated under its key is answered as done, not refused (R1092).
+        // The cancel repeated under its key is answered as done, not refused.
         using (var again = await PostMcpAsync(client, token, ToolCallPayload(11, "pegasus_photo_link_action", new
         {
             action = "cancel", captureId, operationKey = "mcp:photo-cancel",
@@ -157,7 +157,7 @@ public sealed class AutomationPhotoLinkIngressTests
             Assert.Equal(nameof(PhotoCaptureState.Cancelled), link.GetProperty("state").GetString());
         }
 
-        // An act a cancelled link does not offer is refused under a new key (R1092).
+        // An act a cancelled link does not offer is refused under a new key.
         using (var extendCancelled = await PostMcpAsync(client, token, ToolCallPayload(12, "pegasus_photo_link_action", new
         {
             action = "extend", captureId, days = 7, operationKey = "mcp:photo-extend-cancelled",
@@ -170,7 +170,7 @@ public sealed class AutomationPhotoLinkIngressTests
         }
 
         // A link the Automation Actor sent and acted on reads Automation as
-        // its sender and on each of its acts (#2147; R1093).
+        // its sender and on each of its acts (#2147).
         using (var named = await PostMcpAsync(client, token, ToolCallPayload(13, "pegasus_photo_link_get", new { captureId })))
         {
             var result = await ReadStructuredContentAsync(named);
@@ -264,7 +264,7 @@ public sealed class AutomationPhotoLinkIngressTests
     /// <summary>
     /// A photo link e-mail whose provider answer is ambiguous (a Graph server
     /// error or a timeout) answers its Unknown operation with the link, as a
-    /// returned Unknown does, never "The automation action failed." (R1123).
+    /// returned Unknown does, never "The automation action failed.".
     /// </summary>
     [Theory]
     [InlineData(false)]

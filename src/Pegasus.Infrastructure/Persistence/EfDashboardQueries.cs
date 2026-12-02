@@ -198,7 +198,7 @@ internal sealed class EfDashboardQueries(IDbContextFactory<PegasusDbContext> con
         var open = nameof(CaseTaskState.Open);
         // The Case's vehicle and claimant are read as the Case search reads
         // them (EfCaseQueryStore.SearchRows): staff's value, else the
-        // extracted or looked-up one, else the instruction draft (R1112).
+        // extracted or looked-up one, else the instruction draft.
         var rows = await (
             from task in context.CaseTasks.AsNoTracking()
             where task.State == open

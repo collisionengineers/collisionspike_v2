@@ -18,20 +18,20 @@ the exact SHA, the manifest SHA-256, the version, the route, whether to
 provision and, for a destructive route, the old serving Web source SHA. It
 reads the hosted test instance to prove it is serving the approved SHA, runs
 the one route to a passing full smoke, then promotes main to the SHA the
-estate now serves and tags it v<version> in one leased push (R682, R688),
+estate now serves and tags it v<version> in one leased push,
 copies the azd environment back to the primary checkout, retains the
 artifacts and prints the record skeleton for docs/operations.md.
 
-Releases are Semantic Versions from 1.0.0 (R686). The live version is the
+Releases are Semantic Versions from 1.0.0. The live version is the
 highest v* tag on main; the read-only run proposes the next one from the
-range (R687) and builds it unless -Version says otherwise; the approved run
+range and builds it unless -Version says otherwise; the approved run
 refuses a version that is not one step above the live one, or not the one
 the manifest was built with.
 
 A destructive run that failed after containment is resumed with the same
 -Execute line: the script reads where it is (Web Stopped and the migration
 head) and continues forward. It never contains twice and never starts old
-bytes after SQL began (ADR-0046).
+bytes after SQL began.
 
 .EXAMPLE
 pwsh ./scripts/Invoke-Release.ps1
@@ -85,8 +85,8 @@ param(
     [ValidatePattern('^[0-9a-f]{40}$')]
     [string] $ApprovedReleaseSha,
 
-    # The Semantic Version the release carries (R686). The read-only run
-    # proposes one from the live tag and the range (R687) and builds it unless
+    # The Semantic Version the release carries. The read-only run
+    # proposes one from the live tag and the range and builds it unless
     # given here; the approved run names the one the approval granted, one
     # step above the live version and the one the manifest was built with.
     [Parameter(ParameterSetName = 'Prepare')]
@@ -125,8 +125,8 @@ $gitHubRepository = 'collisionengineers/pegasus'
 $RepositoryRoot = (Resolve-Path -LiteralPath $RepositoryRoot).Path
 . (Join-Path $RepositoryRoot 'scripts/PegasusPlatform.ps1')
 $migrationBundle = Get-PegasusMigrationBundle
-# The hosted test instance (ADR-0088) runs dev; a deployable candidate is the
-# SHA it is serving, read the way the Web App is (R684). The origin is the
+# The hosted test instance runs dev; a deployable candidate is the
+# SHA it is serving, read the way the Web App is. The origin is the
 # platform script's, the one the instance's own lifecycle refuses to leave.
 $testInstanceOrigin = Get-PegasusTestInstanceOrigin
 
@@ -228,7 +228,7 @@ function Get-WebVersion {
 
 function Assert-TestInstanceServes {
     # "Vetted on the test server" is the instance serving the candidate SHA
-    # (R684): read over the tailnet, never assumed. The operator's approval
+    # read over the tailnet, never assumed. The operator's approval
     # message stays the acceptance; this proves it saw the same bytes.
     param([Parameter(Mandatory)][string] $Sha)
     $version = Get-WebVersion -Origin $testInstanceOrigin
@@ -242,8 +242,8 @@ function Assert-TestInstanceServes {
 # --- Version ---------------------------------------------------------------------
 
 function Get-LiveVersion {
-    # Releases are Semantic Versions (R686) and main carries each release's
-    # tag (R688), so the live version is the highest v<MAJOR.MINOR.PATCH> tag
+    # Releases are Semantic Versions and main carries each release's
+    # tag, so the live version is the highest v<MAJOR.MINOR.PATCH> tag
     # merged into origin/main. Null until the first one.
     $versions = @(Invoke-Git -Arguments @('tag', '--list', 'v*', '--merged', 'origin/main') |
         ForEach-Object { if ($_ -match '^v(\d+\.\d+\.\d+)$') { [version]$Matches[1] } })
@@ -261,11 +261,11 @@ function Get-NextVersions {
 }
 
 function Assert-VersionStep {
-    # R686, R687: the first Semantic Version is 1.0.0; after it a release is
+    # The first Semantic Version is 1.0.0; after it a release is
     # exactly one step above the live version. Returns the step.
     param([version] $Live, [Parameter(Mandatory)][string] $Candidate)
     if ($null -eq $Live) {
-        if ($Candidate -ne '1.0.0') { throw "No v* tag on main: the first Semantic Version is 1.0.0, not $Candidate (R686)." }
+        if ($Candidate -ne '1.0.0') { throw "No v* tag on main: the first Semantic Version is 1.0.0, not $Candidate." }
         return 'first'
     }
     $next = Get-NextVersions -Live $Live
@@ -274,13 +274,13 @@ function Assert-VersionStep {
 }
 
 function Get-ProposedVersion {
-    # R687: PATCH when every pull request in the range closes only type:bug
+    # PATCH when every pull request in the range closes only type:bug
     # issues, MAJOR when the route is destructive, MINOR otherwise. The route
     # is classified after the preflight, so a range that adds a migration is
     # proposed both ways. A proposal: the approval names the version.
     param([version] $Live, [Parameter(Mandatory)][bool] $BugFixesOnly, [Parameter(Mandatory)][string] $BugFixesReason, [Parameter(Mandatory)][bool] $AddsMigration)
     if ($null -eq $Live) {
-        return [pscustomobject]@{ Version = '1.0.0'; Step = 'first'; Reason = 'no v* tag on main, so the first Semantic Version is 1.0.0 (R686)'; Alternative = '' }
+        return [pscustomobject]@{ Version = '1.0.0'; Step = 'first'; Reason = 'no v* tag on main, so the first Semantic Version is 1.0.0'; Alternative = '' }
     }
     $next = Get-NextVersions -Live $Live
     $step = if ($BugFixesOnly) { 'PATCH' } else { 'MINOR' }
@@ -297,7 +297,7 @@ function Get-RemoteTagSha {
 }
 
 function New-ReleaseTag {
-    # The release's annotated tag in the primary checkout (R688); an existing
+    # The release's annotated tag in the primary checkout; an existing
     # local tag must already point at the released SHA.
     param([Parameter(Mandatory)][string] $Sha)
     $name = "v$Version"
@@ -467,7 +467,7 @@ function Get-AzdEnvironmentHash {
 function Get-RetainedAzdEnvironmentHash {
     # The hash the previous release retained beside its artifacts; null when
     # no release has retained one yet. Folders are release-<version>-<sha8>
-    # from 1.0.0 (R686) and release-<n>-<sha8> before it; the newest Semantic
+    # from 1.0.0 and release-<n>-<sha8> before it; the newest Semantic
     # Version comes first, then the highest counter.
     $retained = @(Get-ChildItem -LiteralPath (Join-Path $RepositoryRoot 'artifacts/releases') -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^release-(\d+\.\d+\.\d+|\d+)-[0-9a-f]{8}$' } |
@@ -534,7 +534,7 @@ function Assert-AzdEnvironmentComplete {
 }
 
 function Get-LostStartupSettings {
-    # R1248 (#2165): the Web App settings the live package cannot start under
+    # #2165: the Web App settings the live package cannot start under
     # once the candidate's template is provisioned. A key the Web host
     # requires at start-up at the live SHA (Program.cs, the Production loop)
     # whose setting the live template sets and the candidate's does not; and
@@ -547,11 +547,11 @@ function Get-LostStartupSettings {
     if ($LiveSha -ceq $CandidateSha) { return @() }
     $program = (Invoke-Git -Failure "Unable to read src/Pegasus.Web/Program.cs at $LiveSha." -Arguments @('show', "${LiveSha}:src/Pegasus.Web/Program.cs")) -join "`n"
     $required = @(Get-PegasusWebRequiredKeys -ProgramText $program)
-    if ($required.Count -eq 0) { throw "The Production required keys could not be read from src/Pegasus.Web/Program.cs at $LiveSha (R1248)." }
+    if ($required.Count -eq 0) { throw "The Production required keys could not be read from src/Pegasus.Web/Program.cs at $LiveSha." }
     $template = 'infra/modules/platform.bicep'
     $live = Get-PegasusWebAppSettings -TemplateText ((Invoke-Git -Failure "Unable to read $template at $LiveSha." -Arguments @('show', "${LiveSha}:$template")) -join "`n")
     $candidate = Get-PegasusWebAppSettings -TemplateText ((Invoke-Git -Failure "Unable to read $template at $CandidateSha." -Arguments @('show', "${CandidateSha}:$template")) -join "`n")
-    if ($live.Count -eq 0 -or $candidate.Count -eq 0) { throw "The Web App settings could not be read from $template at $LiveSha and $CandidateSha (R1248)." }
+    if ($live.Count -eq 0 -or $candidate.Count -eq 0) { throw "The Web App settings could not be read from $template at $LiveSha and $CandidateSha." }
     $lost = @($required | ForEach-Object { $_.Replace(':', '__') } | Where-Object { $live.Contains($_) -and -not $candidate.Contains($_) })
     foreach ($name in 'WEBSITE_WARMUP_PATH', 'WEBSITE_WARMUP_STATUSES') {
         if ($candidate.Contains($name) -and [string]$live[$name] -cne [string]$candidate[$name]) { $lost += $name }
@@ -794,7 +794,7 @@ function Invoke-Migration {
         [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
     }
 
-    # R605: the restore point is read and recorded before the first SQL
+    # The restore point is read and recorded before the first SQL
     # statement; it is the input to the runbook's point-in-time restore.
     $sqlServer = [string]$values['AZURE_SQL_SERVER_FQDN'] -replace '\.database\.windows\.net$', ''
     $earliestRestore = (@(Invoke-Az -Failure 'Reading the database restore point failed. Nothing starts.' -Arguments @(
@@ -835,7 +835,7 @@ function Invoke-Promotion {
     # atomic push; dev must still be at it; no tag, nothing was deployed.
     # After the smoke (-AfterSmoke): main alone moves to the SHA the estate
     # now serves and the annotated tag v<version> goes with it in one atomic
-    # push (R682, R688); dev must contain it, and may have moved on during
+    # push; dev must contain it, and may have moved on during
     # the release.
     param([Parameter(Mandatory)][string] $Sha, [switch] $AfterSmoke)
     Invoke-Git -Arguments @('fetch', 'origin', '--prune') | Out-Null
@@ -887,7 +887,7 @@ function Invoke-Promotion {
 }
 
 function Assert-DevStillAt {
-    # R567: the approval named dev's head; a moved head needs a fresh message.
+    # The approval named dev's head; a moved head needs a fresh message.
     # A resumed run is the exception: the estate is part way through the
     # approved SHA, dev may have taken a later merge meanwhile (the rulesets
     # allow it), and the only way forward is the same SHA, so dev need only
@@ -922,17 +922,17 @@ function Test-ReleaseResumed {
 # --- Default run: preflight, build, approval request -------------------------------
 
 function Read-Protection {
-    # R691: dev and main carry rulesets whose specification is the runbook's
+    # Dev and main carry rulesets whose specification is the runbook's
     # "Branch and tag protection". The preflight reads them back and warns;
     # it never writes one.
     $json = (& gh api "repos/$gitHubRepository/rulesets" 2>&1) -join "`n"
     $rulesets = @()
     if ($LASTEXITCODE -eq 0) { try { $rulesets = @($json | ConvertFrom-Json) } catch { $rulesets = @() } }
-    if ($rulesets.Count -eq 0) { Write-Host "Warning: no ruleset read back from $gitHubRepository (R691)." }
+    if ($rulesets.Count -eq 0) { Write-Host "Warning: no ruleset read back from $gitHubRepository." }
     foreach ($ruleset in $rulesets) { Write-Host "ruleset $($ruleset.name): $($ruleset.target), $($ruleset.enforcement)" }
     foreach ($name in 'dev', 'main') {
         if (@($rulesets | Where-Object { [string]$_.name -ceq $name -and [string]$_.enforcement -ceq 'active' }).Count -eq 0) {
-            Write-Host "Warning: $name has no active ruleset named $name (R691)."
+            Write-Host "Warning: $name has no active ruleset named $name."
         }
     }
 }
@@ -969,7 +969,7 @@ function Select-CurrentChecks {
     # later push or a re-run superseded stays in it, cancelled or failed. Each
     # workflow is judged by its latest run, and within that run each check by
     # its latest attempt; a commit status by its latest report. A latest run
-    # that is not green still counts, so nothing is waived (R691, R924).
+    # that is not green still counts, so nothing is waived.
     param([object[]] $Checks)
     $latestRun = @{}
     foreach ($check in @($Checks)) {
@@ -999,22 +999,22 @@ function Select-CurrentChecks {
 }
 
 function Read-CandidateChecks {
-    # The push-to-dev run on the candidate is its exact-head evidence (R683);
+    # The push-to-dev run on the candidate is its exact-head evidence;
     # the pull requests merged into dev in the range and their checks are
-    # listed with it, and what they close decides the proposed version step
-    # (R687, R1247). A run that is not green is counted and never waived
-    # (R691): the read-only run reports it and the approved run refuses before
+    # listed with it, and what they close decides the proposed version step.
+    # A run that is not green is counted and never waived
+    # the read-only run reports it and the approved run refuses before
     # any write.
     param([Parameter(Mandatory)][string] $MainSha, [Parameter(Mandatory)][string] $DevSha)
     $runsJson = (& gh run list --repo $gitHubRepository --workflow repository-check --branch dev --commit $devSha --json 'status,conclusion,url' 2>&1) -join "`n"
     $devRun = $null
     if ($LASTEXITCODE -eq 0) { try { $devRun = @($runsJson | ConvertFrom-Json) | Select-Object -First 1 } catch { $devRun = $null } }
-    if ($null -eq $devRun) { Write-Host "No repository-check run found for $devSha on dev: the candidate waits (R691)."; $notGreen = 1 }
+    if ($null -eq $devRun) { Write-Host "No repository-check run found for $devSha on dev: the candidate waits."; $notGreen = 1 }
     elseif ([string]$devRun.conclusion -cne 'success') { Write-Host "The dev run for $devSha is $($devRun.status)/$($devRun.conclusion): $($devRun.url)"; $notGreen = 1 }
     else { Write-Host "dev run for ${devSha}: success ($($devRun.url))"; $notGreen = 0 }
     Write-Host ''
     Write-Host '--- Pull requests merged into dev in the range ---'
-    # R1247: the pull requests counted are the ones merged into dev itself.
+    # The pull requests counted are the ones merged into dev itself.
     # GitHub is asked which pull request each commit on dev's own line is the
     # merge of, so no merge subject is read (#2189): a merge titled by hand is
     # found, and the members of a combined pull request, merged inside its
@@ -1032,10 +1032,10 @@ function Read-CandidateChecks {
         }
     }
     $pullNumbers = @($pullNumbers | Sort-Object -Unique)
-    # R687: what the pull requests close decides the proposed version step.
+    # What the pull requests close decides the proposed version step.
     # GitHub links a closing reference only on a pull request into the default
     # branch, and these target dev, so the body's own "Closes #N" lines are
-    # read as well as any linked reference (R470).
+    # read as well as any linked reference.
     $bugFixesOnly = $pullNumbers.Count -gt 0
     $bugFixesReason = if ($bugFixesOnly) { 'every pull request in the range closes only type:bug issues' } else { 'the range has no merged pull request' }
     foreach ($number in $pullNumbers) {
@@ -1075,7 +1075,7 @@ function Read-CandidateChecks {
         if ($checks.Count -eq 0 -or $failing.Count -gt 0) { $notGreen++ }
         Write-Host ("#{0} {1}: {2} checks, {3} not successful{4}" -f $pull.number, $pull.title, $checks.Count, $failing.Count, $(if ($checks.Count -eq 0) { ' (no check reported: not green)' } else { '' }))
     }
-    if ($notGreen -gt 0) { Write-Host "$notGreen run(s) are not green: the candidate waits; nothing is waived (R691)." }
+    if ($notGreen -gt 0) { Write-Host "$notGreen run(s) are not green: the candidate waits; nothing is waived." }
     return [pscustomobject]@{ NotGreen = $notGreen; BugFixesOnly = $bugFixesOnly; BugFixesReason = $bugFixesReason }
 }
 
@@ -1155,8 +1155,8 @@ function Invoke-Preflight {
         Assert-TestInstanceServes -Sha $devSha
     }
 
-    # The live version is the tag on main (R686, R688); the proposal is a
-    # proposal, the approval names the version (R687).
+    # The live version is the tag on main; the proposal is a
+    # proposal, the approval names the version.
     Write-Host ''
     Write-Host '--- Version ---'
     $live = Get-LiveVersion
@@ -1193,7 +1193,7 @@ function Invoke-Preflight {
     Write-Host "Provision: $(if ($provisionNeeded) { 'needed' } else { 'not needed' }) ($reason)"
     $lostSettings = @(if ($deployable.Count -gt 0) { Get-LostStartupSettings -LiveSha $mainSha -CandidateSha $devSha })
     if ($lostSettings.Count -gt 0) {
-        Write-Host "Web App settings: the candidate's template drops or changes $($lostSettings -join ', '), which the live package cannot start under. The normal route stops the Web App, deploys the package to the stopped site, provisions and starts it (R1248)."
+        Write-Host "Web App settings: the candidate's template drops or changes $($lostSettings -join ', '), which the live package cannot start under. The normal route stops the Web App, deploys the package to the stopped site, provisions and starts it."
     }
 
     return [pscustomobject]@{
@@ -1264,7 +1264,7 @@ function Write-ApprovalRequest {
     Write-Host "  Route              $($Preflight.Route)"
     Write-Host "  Provision          $(if ($Preflight.ProvisionNeeded) { 'yes' } else { 'no' })"
     if ($Preflight.LostStartupSettings.Count -gt 0) {
-        Write-Host "  Web App stopped    on the normal route, for the package deploy and provision: the template drops or changes $($Preflight.LostStartupSettings -join ', '), which the live package cannot start under (R1248)"
+        Write-Host "  Web App stopped    on the normal route, for the package deploy and provision: the template drops or changes $($Preflight.LostStartupSettings -join ', '), which the live package cannot start under"
     }
     Write-Host "  Targets            $webApp, $workerApp$(if ($Preflight.ClassifierPresent) { ", $classifierApp" }), SQL pegasus-prod-sql-252ow37gij/pegasus"
     Write-Host "  Old Web SHA        $($Preflight.ServingSha) (destructive route only; the approval names it and a window)"
@@ -1292,7 +1292,7 @@ function Invoke-NormalRoute {
     # The Worker is expected live and approved, as before any normal release:
     # a census disabled on purpose is refused, not quietly re-enabled.
     #
-    # R1248 (#2165): settings change only when the release provisions. When
+    # #2165: settings change only when the release provisions. When
     # the template then drops or changes a setting the live package cannot
     # start under, neither order of provision and deploy is safe on a running
     # site, so the site is stopped, takes the package and the settings, and is
@@ -1310,7 +1310,7 @@ function Invoke-NormalRoute {
             Write-Host 'Resuming: the Web App is already Stopped; it is not stopped again.'
         }
         else {
-            Write-Host "The template drops or changes $($lostSettings -join ', '), which the live package cannot start under: stopping the Web App for the package deploy and provision (R1248)."
+            Write-Host "The template drops or changes $($lostSettings -join ', '), which the live package cannot start under: stopping the Web App for the package deploy and provision."
             Invoke-Az -Failure "Unable to stop $webApp." -Arguments @('webapp', 'stop', '--subscription', $subscriptionId, '--resource-group', $resourceGroup, '--name', $webApp, '--output', 'none') | Out-Null
             Wait-WebStopped
             Write-Host 'Web App read back Stopped and unserved.'
@@ -1346,7 +1346,7 @@ function Invoke-NormalRoute {
 }
 
 function Invoke-DestructiveRoute {
-    # ADR-0046: the classifier, the Worker and the old Web are stopped and
+    # The classifier, the Worker and the old Web are stopped and
     # read back before SQL; after SQL, recovery is forward only. A run that
     # stopped part way is resumed from where the estate is, never from the
     # beginning.
@@ -1389,7 +1389,7 @@ function Invoke-DestructiveRoute {
     if ($stage -eq 'contain') {
         Set-WorkerCensus -Value 'true'
         # Proves every function is disabled before the new package is staged
-        # (ADR-0046: staged with all functions disabled, not activated).
+        # (staged with all functions disabled, not activated).
         Invoke-WorkerSmoke -Root $Root -Activation 'disabled'
         Publish-FunctionApp -Name $workerApp -PackagePath $workerPackagePath -Label 'Worker'
         # The classifier is a client of the Web App: it stops first.
@@ -1501,7 +1501,7 @@ switch ($PSCmdlet.ParameterSetName) {
         if ([string]$account.subscription -ne $subscriptionId -or [string]$account.tenant -ne $tenantId) {
             throw "The Azure CLI account is $($account.subscription)/$($account.tenant), not the fixed target."
         }
-        # R686, R687: the approved version is one step above the live one, or
+        # The approved version is one step above the live one, or
         # 1.0.0 before any tag; a resumed run after the promotion finds its own
         # tag live. Read before anything else.
         Invoke-Git -Arguments @('fetch', 'origin', '--prune') | Out-Null
@@ -1542,7 +1542,7 @@ switch ($PSCmdlet.ParameterSetName) {
         $webPackageSha256 = [string]@($manifest.artifacts | Where-Object name -eq 'web.zip')[0].sha256
         Set-RecordValue 'Packages' ("manifest $($actualManifestSha256.ToUpperInvariant()); " + (@($manifest.artifacts | ForEach-Object { "$($_.name) $($_.sha256)" }) -join '; '))
 
-        # R567 and R684: the approval named dev's head, and the instance must
+        # The approval named dev's head, and the instance must
         # be serving it; both are read before any write. A resumed run (the
         # Web App Stopped by the destructive route, or already serving the
         # release) proved both before its first write; dev may have taken a
@@ -1552,11 +1552,11 @@ switch ($PSCmdlet.ParameterSetName) {
         Assert-DevStillAt -Sha $ApprovedReleaseSha -Resumed:$resumed
         if ($resumed) { Write-Host "Resuming: the estate is part way through $ApprovedReleaseSha; the test instance was read before the first write and is not read again." }
         else { Assert-TestInstanceServes -Sha $ApprovedReleaseSha }
-        # R683, R691: the candidate's push-to-dev run and every pull request in
+        # The candidate's push-to-dev run and every pull request in
         # the range are read again here; one that is not green is a refusal,
         # never a waiver.
         $checks = Read-CandidateChecks -MainSha (@(Invoke-Git -Arguments @('rev-parse', 'origin/main'))[0].Trim()) -DevSha $ApprovedReleaseSha
-        if ($checks.NotGreen -gt 0) { throw "$($checks.NotGreen) run(s) on the candidate are not green: the candidate waits; nothing is waived (R691)." }
+        if ($checks.NotGreen -gt 0) { throw "$($checks.NotGreen) run(s) on the candidate are not green: the candidate waits; nothing is waived." }
         # The same completeness the preflight required, on the refreshed copy,
         # before any write (#1931).
         Assert-AzdEnvironmentComplete -Values (Get-AzdValues -Root $root) -Sha $ApprovedReleaseSha -ClassifierPresent (Test-ClassifierPresent)
@@ -1579,8 +1579,8 @@ switch ($PSCmdlet.ParameterSetName) {
         else {
             Invoke-DestructiveRoute -Root $root -Manifest $manifest -WebPackagePath $webPackagePath -WebPackageSha256 $webPackageSha256
         }
-        # main records what is live: it moves only now, after the full smoke
-        # (R682). A failed release has left it at the SHA still serving.
+        # main records what is live: it moves only now, after the full smoke.
+        # A failed release has left it at the SHA still serving.
         Invoke-Promotion -Sha $ApprovedReleaseSha -AfterSmoke
         Complete-Release -Root $root
         Write-Record

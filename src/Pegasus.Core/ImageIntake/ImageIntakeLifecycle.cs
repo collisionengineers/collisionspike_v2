@@ -17,7 +17,7 @@ public sealed class RegisterImageIntake(
     {
         ImageIntakeLifecycleRules.ValidateRegister(request);
         // Register images by hand is refused for a Principal API submission
-        // (R1361); the system worker's automatic registration is not.
+        // the system worker's automatic registration is not.
         IntakeChannelPolicy.RequireSortableBy(request.Actor, request.Origin.SourceIdentity);
         var replay = await _store.ProbeRegisterReplayAsync(request, cancellationToken);
         if (replay is not null)
@@ -118,8 +118,7 @@ public static class ImageIntakeLifecycleRules
     /// does not itself disqualify the route. A source carrying a recognised
     /// report, a PDF or a Word document is a document carrier, never Image
     /// Intake or Unidentified material; its photographs are still selected, so
-    /// they are filed with it once its Case is matched (operator, 22 October
-    /// 2026; a Word document, 11 November 2026, R940).
+    /// they are filed with it once its Case is matched.
     /// This is the one owner of the rule; the automation, intake surface and
     /// registration write path all consume it.
     /// </summary>
@@ -135,12 +134,12 @@ public static class ImageIntakeLifecycleRules
     /// <summary>
     /// A manual upload or an e-mail that is filed as a file and still carries
     /// photographs: a PDF with a text layer or images only, or a recognised
-    /// report, whose selected photographs are vehicle images all the same
-    /// (operator, 28 October 2026, R472). Its photographs are read for a
-    /// registration: the upload offers the Cases the read matches (R473), and
+    /// report, whose selected photographs are vehicle images all the same.
+    /// Its photographs are read for a
+    /// registration: the upload offers the Cases the read matches, and
     /// on mail the plate its photographs read, inside the PDF or attached
-    /// beside it, is a mail-linking signal (R474, R733). The file itself never
-    /// registers an Image intake or an Unidentified item (R296). A declared
+    /// beside it, is a mail-linking signal. The file itself never
+    /// registers an Image intake or an Unidentified item. A declared
     /// destination needs no identification.
     /// </summary>
     public static bool IsPhotographReadEligible(IntakeReceipt receipt)
@@ -158,12 +157,11 @@ public static class ImageIntakeLifecycleRules
 
     /// <summary>
     /// An e-mail that carries photographs instead of a PDF and that the
-    /// pipeline classified (operator, 6 November 2026, R733, "Also photos-only
-    /// mail"): no recognised document, no Case and no instruction draft, with
+    /// pipeline classified ("Also photos-only mail"): no recognised document, no Case and no instruction draft, with
     /// a category, so it is not the Unclassified mail image automation reads
     /// (<see cref="IsImageAutomationEligible"/>). Its photographs are read as
     /// a filed e-mail's are, and the plate they agree on is a mail-linking
-    /// signal (R474). A Triage request is
+    /// signal. A Triage request is
     /// <see cref="IsTriageRequestPhotographReadEligible"/>'s, which only
     /// records.
     /// </summary>
@@ -185,9 +183,9 @@ public static class ImageIntakeLifecycleRules
     /// <summary>
     /// A Triage request with no Case whose e-mail carries photographs: they
     /// are read and the reads recorded, for the classifier agent to open the
-    /// Triage with the agreed read (operator, 6 November 2026, R734). The read
+    /// Triage with the agreed read. The read
     /// feeds neither mail linking nor Triage opening; the pipeline still
-    /// leaves the request in No Case Found (R588). A request that opened its
+    /// leaves the request in No Case Found. A request that opened its
     /// Triage is not read; the caller asks, since the receipt does not say.
     /// </summary>
     public static bool IsTriageRequestPhotographReadEligible(IntakeReceipt receipt)
@@ -201,8 +199,8 @@ public static class ImageIntakeLifecycleRules
 
     /// <summary>
     /// The assets an e-mail's photograph read selects from: the images the
-    /// reader took from a PDF's pages (R474, R733) or from a Word document
-    /// (R940: a set of photographs is saved as a .docx as readily as a PDF),
+    /// reader took from a PDF's pages or from a Word document
+    /// (a set of photographs is saved as a .docx as readily as a PDF),
     /// and the attachments. An image in the e-mail's body is not among them.
     /// </summary>
     internal static IEnumerable<IntakeAssetRecord> MailedPhotographCandidates(IntakeReceipt receipt) =>
@@ -254,7 +252,7 @@ public static class ImageIntakeLifecycleRules
 
     /// <summary>
     /// The staff registration route: unlinked image-only material with no mail
-    /// category (FRD-19, operator 27 October 2026). A New instruction, Triage
+    /// category. A New instruction, Triage
     /// request or Cancellation is not registered as images. Automation never
     /// widens to it; staff offer and run it.
     /// </summary>

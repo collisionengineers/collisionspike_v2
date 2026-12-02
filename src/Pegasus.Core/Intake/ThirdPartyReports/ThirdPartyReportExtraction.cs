@@ -737,7 +737,7 @@ public static class ThirdPartyReportExtraction
                 [.. entry.Value.Rules.Select(rule => CompiledRule.Compile(rule, entry.Value.LabelBoundary))]);
 
     /// <summary>
-    /// A capture PDF's vehicle identity and nothing else (FRD-02 EXT-17):
+    /// A capture PDF's vehicle identity and nothing else:
     /// registration, make and model, VIN, mileage and accident date. Each
     /// label and its value print on one line, the make is labelled
     /// "Producer", and a bare "-" is an empty cell, never a value.

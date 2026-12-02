@@ -38,7 +38,7 @@ public sealed class OpeningModel(
 {
     public GlassRepairEstimateSession Session { get; private set; } = null!;
 
-    /// <summary>The Case the window belongs to, by reference and registration (v52 F, R1234).</summary>
+    /// <summary>The Case the window belongs to, by reference and registration (v52 F).</summary>
     public string? CaseLine { get; private set; }
 
     /// <summary>

@@ -32,7 +32,7 @@
     </div>
 }
 
-@* The record frame is the Case record's (operator, 20 November 2026; R1213): no page
+@* The record frame is the Case record's: no page
    header, a sticky ribbon whose first cell is the page's heading, the retained
    material in the wide column and the item's actions in the aside beside it. *@
 <article class="record unidentified-record" data-unidentified-record data-unidentified-state="@(Model.IsOpen ? "open" : Model.Item.IsClosed ? "closed" : "resolved")">
@@ -113,7 +113,7 @@
                             <span>@unreadable@(string.IsNullOrWhiteSpace(Model.Item.SafeDetail) ? null : " — " + Model.Item.SafeDetail)</span>
                         </div>
                     }
-                    @* The ribbon's Kind already says it when the source channel reads the same (U6; R599). *@
+                    @* The ribbon's Kind already says it when the source channel reads the same (U6). *@
                     @if (!string.Equals(Model.SourceLabel, Model.MaterialLabel, StringComparison.OrdinalIgnoreCase))
                     {
                         <dl class="fact-grid unidentified-facts">
@@ -149,7 +149,7 @@
                             }
                         </ul>
                     }
-                    @* A stored e-mail opens through Open message; only an unstored original reads unavailable (operator, 2 November 2026, R599). *@
+                    @* A stored e-mail opens through Open message; only an unstored original reads unavailable. *@
                     @if (Model.OpenFileHref is null && !Model.IsSourceStored && Model.SourceAsset is { } unavailableSource)
                     {
                         <p class="muted" data-unidentified-source-unavailable>

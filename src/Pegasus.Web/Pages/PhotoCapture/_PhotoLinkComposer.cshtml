@@ -4,9 +4,9 @@
 @using Pegasus.Web.Presentation
 @using Labels = Pegasus.Web.Presentation.OperatorLabels.PhotoCapture
 @*
-    The one photo-link composer (operator, 11 November 2026; v51 L, M; R948),
+    The one photo-link composer (v51 L, M),
     drawn by Send a photo link and Resend, on their pages and as the dialog
-    ?handler=Composer answers, in the one send-e-mail dialogue (R1330): its
+    ?handler=Composer answers, in the one send-e-mail dialogue: its
     Email / Text message / Link to copy switch first, then the shared From,
     To, Subject and Message for the e-mail. One channel shows at a time: the
     checked switch shows its recipient, its wording and its one button, by CSS
@@ -14,9 +14,9 @@
     form, so a link's facts (the customer's name, mobile, e-mail and accident
     date) are posted whichever channel sends; the server checks only the
     channel the button names. Nothing is sent before a button is pressed
-    (R915). It is a full-page post wherever it is drawn (data-no-inplace: over
+. It is a full-page post wherever it is drawn (data-no-inplace: over
     the Case it is not one of the Case's own in-place forms). The words and
-    wording are today's (R806, R808, R868, R918, R919).
+    wording are today's.
 *@
 @{
     var send = Model as SendModel;
@@ -67,8 +67,8 @@
             </fieldset>
             @if (send is not null)
             {
-                @* Mode, its Type when Quick (R808), and Lasts on one row (v51 S2).
-                   The lifetimes are the Administrators' (R817). *@
+                @* Mode, its Type when Quick, and Lasts on one row (v51 S2).
+                   The lifetimes are the Administrators'. *@
                 <div class="pc-send-opts">
                     <label class="pc-send-opt">
                         <span>@Labels.ComposerMode</span>
@@ -79,8 +79,8 @@
                             }
                         </select>
                     </label>
-                    @* Asked, and required, only when Quick is chosen (R808); a
-                       Quick link sent without one is refused here (R868). *@
+                    @* Asked, and required, only when Quick is chosen; a
+                       Quick link sent without one is refused here. *@
                     <fieldset class="pc-send-opt fieldset-plain" data-photo-link-type hidden="@(!quick)">
                         <label class="pc-send-opt">
                             <span>@Labels.QuickLinkType</span>
@@ -132,7 +132,7 @@
                 }
                 @if (Model.CanText || send is not null)
                 {
-                    @* The text goes to this mobile (R918); on Send it is also the link's own. *@
+                    @* The text goes to this mobile; on Send it is also the link's own. *@
                     <div class="field" data-photo-link-for="@(Model.CanText ? PhotoLinkComposerPageModel.ByText : PhotoLinkComposerPageModel.ToCopy)">
                         <label for="photo-link-compose-mobile">@Labels.Mobile</label>
                         <input id="photo-link-compose-mobile" name="@nameof(Model.Mobile)" value="@Model.Mobile" type="tel" inputmode="tel" autocomplete="off" class="@Invalid(nameof(Model.Mobile))" />
@@ -152,7 +152,7 @@
 
     Func<object?, object> standardWording = @<text>
         @* The standard wording with the name, registration, Principal and
-           expiry filled in; {photo link} stays until the link exists (R806). *@
+           expiry filled in; {photo link} stays until the link exists. *@
         <input type="hidden" id="photo-link-compose-standard" name="@nameof(Model.StandardBody)" value="@Model.StandardBody" data-photo-link-standard />
         <p class="field-hint" data-photo-link-edited hidden="@(!Model.BodyEdited)">
             @Labels.EditedForThisOneOnly
@@ -163,7 +163,7 @@
     Func<object?, object> afterMessage = @<text>
         @if (Model.CanText)
         {
-            @* The Photo link (text) wording (R918, R919). *@
+            @* The Photo link (text) wording. *@
             <div class="field mail-compose-message" data-photo-link-for="@PhotoLinkComposerPageModel.ByText" data-photo-link-wording>
                 <label for="photo-link-compose-text">@Labels.TextMessage</label>
                 <textarea id="photo-link-compose-text" name="@nameof(Model.TextBody)" rows="4" data-photo-link-message>@Model.TextBody</textarea>
@@ -206,7 +206,7 @@
                 <span>@Labels.SendByText</span>
             </button>
         }
-        @* Resend's link to copy asks nothing of the form; Send's still asks for a Quick link's Type first (R868). *@
+        @* Resend's link to copy asks nothing of the form; Send's still asks for a Quick link's Type first. *@
         <button type="submit" name="Submit" value="@PhotoLinkComposerPageModel.ToCopy" class="btn btn--primary" data-photo-link-for="@PhotoLinkComposerPageModel.ToCopy" formnovalidate="@(resend is not null)" data-busy-label="@OperatorLabels.Busy.Creating">
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-link")" /></svg>
             <span>@Labels.CreateLinkToCopy</span>
@@ -249,7 +249,7 @@
         FromChoices = [.. Model.Senders.Mailboxes.Select(mailbox => new MailComposerSender(mailbox.Id, mailbox.Address))],
         FromSelected = Model.FromMailboxId,
         // The e-mail goes to the link's one address, and a photo link copies
-        // no one (R915); Resend goes to the link's own address.
+        // no one; Resend goes to the link's own address.
         ToName = nameof(SendModel.Email),
         To = [send is not null ? send.Email ?? string.Empty : resend?.Capture.Email ?? string.Empty],
         ToReadOnly = resend is not null,

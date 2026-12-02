@@ -803,7 +803,7 @@ public sealed class CloseUnidentified(IResolveUnidentified resolve) : ICloseUnid
 
 /// <summary>
 /// Reopen (Received file D2): a member of staff or the Automation Actor
-/// (ADR-0064) withdraws a resolution — a closure or a destination — with a
+/// withdraws a resolution — a closure or a destination — with a
 /// reason, and the item returns to the open list. The store appends the
 /// "Resolved to Open" history row; the withdrawn destination stays on that
 /// history. Automation reconciliation reopens through the store under its own

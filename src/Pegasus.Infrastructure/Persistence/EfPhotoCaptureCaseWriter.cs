@@ -15,9 +15,9 @@ using Pegasus.Infrastructure.Custody;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The Case-side writes of a settled photo link (FRD-28): the images-complete
+/// The Case-side writes of a settled photo link: the images-complete
 /// transition, as system work under the Case's workflow lock, once per
-/// capture (R792) and keyed by the settle's operation key; and the fill of
+/// capture and keyed by the settle's operation key; and the fill of
 /// the Case's empty fields from the
 /// sender's details, as <see cref="EfVehicleCaptureFill"/> fills from a
 /// capture document. A closed, archived or Triage Case records nothing.
@@ -47,7 +47,7 @@ public sealed class EfPhotoCaptureCaseWriter(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
         await EfCaseWorkflowStore.AcquireWorkflowMutationLockAsync(context, caseId, cancellationToken);
-        // Once per capture (R792): the capture's marker is read and written
+        // Once per capture: the capture's marker is read and written
         // under the Case's workflow lock, in the transaction that completes the
         // images, so a later batch never completes them again.
         var capture = await context.PhotoCaptures
@@ -59,7 +59,7 @@ public sealed class EfPhotoCaptureCaseWriter(
             .SingleOrDefaultAsync(item => item.CaseId == caseId, cancellationToken);
         // A Triage Case has no workflow and records no image completeness,
         // and a closed or archived Case takes no system completion; the
-        // capture's marker is recorded all the same (R792, R841).
+        // capture's marker is recorded all the same.
         var completes = PhotoCaptureImages.Completes(
             capture.ImagesCompletedAtUtc,
             workflow?.Case.ImagesComplete ?? false,
@@ -164,7 +164,7 @@ public sealed class EfPhotoCaptureCaseWriter(
         var beforeVersion = workflow.Version;
         CaseMutationGuard.Advance(workflow);
         var resultJson = JsonSerializer.Serialize(new { Facts = filled }, JsonOptions);
-        // A replaced DVSA estimate keeps its value in the history (R843);
+        // A replaced DVSA estimate keeps its value in the history;
         // a fill into empty fields replaced nothing.
         var beforeJson = replaced.Count == 0 ? null : JsonSerializer.Serialize(new { Facts = replaced }, JsonOptions);
         const string reason = "The photo link's details filled the Case's empty fields.";
@@ -241,7 +241,7 @@ public sealed class EfPhotoCaptureCaseWriter(
     /// an extracted fact nor a confirmed value; a filled mileage brings its
     /// unit, as a looked-up one does. A typed mileage replaces the DVSA
     /// estimate, and only that, in its own fact row and its unit's
-    /// (<see cref="PhotoCaptureCaseFields.Replaces"/>; R843).
+    /// (<see cref="PhotoCaptureCaseFields.Replaces"/>).
     /// </summary>
     private static (List<string> Filled, List<ReplacedFact> Replaced) FillCaseData(
         PegasusDbContext context,
@@ -269,7 +269,7 @@ public sealed class EfPhotoCaptureCaseWriter(
             if (fact is not null)
             {
                 // The DVSA estimate's own row takes the typed reading, so the
-                // Case holds one mileage fact (R843).
+                // Case holds one mileage fact.
                 replaced.Add(new ReplacedFact(fact.FieldName, fact.Value, fact.SourceKind, fact.PolicyKey));
                 fact.ValueType = valueType;
                 fact.Value = value.Trim();

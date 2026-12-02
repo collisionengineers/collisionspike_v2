@@ -94,7 +94,7 @@ public sealed class UploadConfirmationWebTests
     /// evidence declares the Case before the upload, so processing links the
     /// file there in the operator's name, files the PDF and its photographs
     /// on the Case, identifies nothing and makes no Unidentified item; the
-    /// operator lands back on the Case's Files panel (FRD-18).
+    /// operator lands back on the Case's Files panel.
     /// </summary>
     [Fact]
     public async Task AddEvidenceFromACaseFilesThePdfAndItsPhotographsOnTheCaseWithNoUnidentifiedItem()
@@ -150,7 +150,7 @@ public sealed class UploadConfirmationWebTests
         }
 
         // The PDF and both photographs are the Case's documents; nothing was
-        // held. No type was chosen for the PDF, so it is Other (R565).
+        // held. No type was chosen for the PDF, so it is Other.
         var filed = await FiledDocumentsAsync(factory, receiptId, caseId);
         Assert.Equal(3, filed.Count);
         Assert.Equal(1, filed.Count(document => document.SemanticRole == Pegasus.Core.Documents.DocumentSemanticRole.Other));
@@ -202,8 +202,7 @@ public sealed class UploadConfirmationWebTests
     /// <summary>
     /// A Garage authorisation and invoice Audit that lacks only its External
     /// estimate enters Review when the estimate uploaded from the Case is
-    /// filed, in the same processing pass, not on the Worker's next sweep
-    /// (operator, 18 November 2026; R1196).
+    /// filed, in the same processing pass, not on the Worker's next sweep.
     /// </summary>
     [Fact]
     public async Task AnEstimateUploadedToAGarageAuditMovesItWhenItIsFiled()
@@ -228,7 +227,7 @@ public sealed class UploadConfirmationWebTests
             workflow.Case.CustodyState = "confirmed";
             workflow.Case.CustodyRootRemoteId = "case-root";
             // The registration came with the instruction; the mileage is
-            // recorded here, so only the garage's estimate is missing (R1141).
+            // recorded here, so only the garage's estimate is missing.
             if (!await context.CaseDataFields.AnyAsync(item =>
                     item.WorkId == caseId && item.FieldName == Pegasus.Core.Cases.CaseDataFieldNames.VehicleMileage))
             {
@@ -292,7 +291,7 @@ public sealed class UploadConfirmationWebTests
 
     /// <summary>
     /// A file added from a Case takes the type chosen for it on its row
-    /// (operator, 30 October 2026; R564, R565): the declared picker offers the
+    /// the declared picker offers the
     /// upload types with Other chosen, an ordinary upload offers none, the
     /// choice is recorded on the receipt and the file is filed as that type.
     /// A replay of the same upload keeps the type first recorded.
@@ -363,7 +362,7 @@ public sealed class UploadConfirmationWebTests
     /// <summary>
     /// Files added from a Case are on it in the same processing pass while
     /// the Case is being edited, whoever holds the lease, and the lease is
-    /// left standing (operator, 6 November 2026; R727).
+    /// left standing.
     /// </summary>
     [Fact]
     public async Task AFileAddedFromACaseBeingEditedIsFiledAtOnceAndTheLeaseStands()
@@ -795,7 +794,7 @@ public sealed class UploadConfirmationWebTests
         Assert.Equal(HttpStatusCode.Redirect, redirect);
 
         await AssertLinkedAsync(factory, receiptId, caseId);
-        // The link hands filing to the Worker (FRD-22): the request filed
+        // The link hands filing to the Worker: the request filed
         // nothing, and the Worker's replay of the receipt's work files it.
         Assert.Empty(await FiledDocumentsAsync(factory, receiptId, caseId));
         await using (var replayScope = factory.Services.CreateAsyncScope())
@@ -918,8 +917,8 @@ public sealed class UploadConfirmationWebTests
     {
         // The operator's case of 28 October 2026: an assessor's "Vehicle
         // Images" sheet carries letterhead text and the photographs. The text
-        // layer files it as a file (R296); the photographs are still read and
-        // the plate offers the Case for staff to confirm (R472, R473).
+        // layer files it as a file; the photographs are still read and
+        // the plate offers the Case for staff to confirm.
         using var factory = new IntakeWebApplicationFactory(
             "Development",
             true,
@@ -1317,7 +1316,7 @@ public sealed class UploadConfirmationWebTests
         // Exactly one decision surface: one Review action for the whole
         // upload and no per-file offers. The images the upload left in its one
         // Unidentified item get one Register images form for the whole upload,
-        // never one per file (operator, 28 October 2026, R463).
+        // never one per file.
         Assert.Single(SplitOccurrences(groupPage, "data-upload-review-button"));
         Assert.DoesNotContain(">Create a case<", groupPage, StringComparison.Ordinal);
         Assert.DoesNotContain(">Review<", groupPage, StringComparison.Ordinal);
@@ -1343,7 +1342,7 @@ public sealed class UploadConfirmationWebTests
     /// three members' reads and that one suggestion read. This fixture's
     /// images have no readable registration, so no Case is a candidate and
     /// the suggestions stop at the first receipt. The drawn page adds one
-    /// batched read of the members for the Register images offer (R463),
+    /// batched read of the members for the Register images offer,
     /// whose Unidentified item context reads every member in one statement,
     /// so the ceiling is five whatever the group's size.
     /// </summary>
@@ -1421,7 +1420,7 @@ public sealed class UploadConfirmationWebTests
     /// <summary>
     /// A Leave post on an upload whose Leave declines no image match writes
     /// nothing and returns to Upload, as the plain link the page shows there
-    /// does (R1092).
+    /// does.
     /// </summary>
     [Fact]
     public async Task ALeavePostWhereLeaveDeclinesNoImageMatchWritesNothingAndReturnsToUpload()

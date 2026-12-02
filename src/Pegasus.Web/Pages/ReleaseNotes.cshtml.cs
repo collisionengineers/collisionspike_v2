@@ -5,7 +5,7 @@ using Pegasus.Core.ReleaseNotes;
 namespace Pegasus.Web.Pages;
 
 /// <summary>
-/// Release notes for everyone (FRD-12): the published notes, newest first, and
+/// Release notes for everyone: the published notes, newest first, and
 /// the What's new dialog's acknowledgement. Got it records that this person
 /// has seen the note; the dialog then stops opening for them.
 /// </summary>

@@ -92,7 +92,7 @@ public sealed class EfIntakeSubmissionGroupStore(
     /// The group row with the SQL server's clock beside it, in the same
     /// statement: EF translates <see cref="DateTimeOffset.UtcNow"/> in a
     /// projection to <c>SYSUTCDATETIME()</c>, so no clock of this process is
-    /// read (R191, R379).
+    /// read.
     /// </summary>
     private static IQueryable<GroupRead> ReadWithStoreClock(IQueryable<IntakeSubmissionGroupEntity> groups) =>
         groups.AsNoTracking().Select(item => new GroupRead(item, DateTimeOffset.UtcNow));

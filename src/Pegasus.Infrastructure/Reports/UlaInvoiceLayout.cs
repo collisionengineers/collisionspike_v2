@@ -7,14 +7,14 @@ using QuestPDF.Infrastructure;
 namespace Pegasus.Infrastructure.Reports;
 
 /// <summary>
-/// The Principal's own invoice, the ULA Invoice (R1147 to R1150, R1157,
-/// R1160): an A4 page set as its draft <c>ULA_Invoice_257922_DRAFT.docx</c>
-/// is, composed from the report's frozen <see cref="AssessmentReportSnapshot"/>.
-/// The draft's measurements are kept in millimetres and points; its Rubik is
-/// set in the report's own Liberation Sans. Every word it prints is Core's
-/// (<see cref="UlaInvoiceWording"/>, <see cref="UlaInvoiceCalculation"/>) or
-/// data, and every figure is <see cref="UlaInvoiceCalculation"/>'s, so the
-/// invoice can never disagree with the report.
+/// The Principal's own invoice, the ULA Invoice: an A4 page set as its draft
+/// <c>ULA_Invoice_257922_DRAFT.docx</c> is, composed from the report's frozen
+/// <see cref="AssessmentReportSnapshot"/>. The draft's measurements are kept in
+/// millimetres and points; its Rubik is set in the report's own Liberation Sans.
+/// Every word it prints is Core's (<see cref="UlaInvoiceWording"/>, <see
+/// cref="UlaInvoiceCalculation"/>) or data, and every figure is <see
+/// cref="UlaInvoiceCalculation"/>'s, so the invoice can never disagree with the
+/// report.
 /// </summary>
 internal static class UlaInvoiceLayout
 {
@@ -93,7 +93,7 @@ internal static class UlaInvoiceLayout
     private const string FieldSpace = "          ";
 
     /// <summary>
-    /// <c>ULA_Invoice_{ClaimRef}.pdf</c> (R1148), the claim reference made
+    /// <c>ULA_Invoice_{ClaimRef}.pdf</c>, the claim reference made
     /// safe for a file name as the report's own names are.
     /// </summary>
     internal static string FileName(AssessmentReportSnapshot snapshot) =>
@@ -170,7 +170,7 @@ internal static class UlaInvoiceLayout
     /// The draft's two top cells: at the left the logo, the issuer and its
     /// VAT number; at the right the title and the invoice's references, each
     /// set against the right edge. A blank VAT number or payment terms leaves
-    /// its row out (R1148).
+    /// its row out.
     /// </summary>
     private static void Heading(
         ColumnDescriptor column, AssessmentReportSnapshot snapshot, UlaInvoiceSnapshot invoice, string claimReference)
@@ -236,8 +236,7 @@ internal static class UlaInvoiceLayout
 
     /// <summary>
     /// The shaded Subject bar with its accent at the left: the vehicle, its
-    /// registration in bold and the claim reference again as Ref (R1148,
-    /// R1149).
+    /// registration in bold and the claim reference again as Ref.
     /// </summary>
     private static void SubjectBar(
         IContainer container, AssessmentReportSnapshot snapshot, UlaInvoiceSnapshot invoice, string claimReference) =>

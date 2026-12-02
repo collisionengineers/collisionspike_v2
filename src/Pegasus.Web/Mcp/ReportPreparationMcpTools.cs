@@ -80,7 +80,7 @@ internal sealed record ImagePreparationToolResult(
     string CorrelationId);
 
 /// <summary>
-/// How the report prints, for the Automation Actor (FRD-10, ADR-0064): the
+/// How the report prints, for the Automation Actor: the
 /// Report section's wording blocks (v28 P30) and each image's preparation
 /// (crop, rotation, order and page of its own), read as the Case page reads
 /// them and written through the same Case save (<see cref="ISaveCaseWorkspace"/>)

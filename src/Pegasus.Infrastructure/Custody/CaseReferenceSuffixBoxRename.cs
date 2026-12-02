@@ -12,7 +12,7 @@ namespace Pegasus.Infrastructure.Custody;
 /// The Worker's one-off pass that renames the Box folders of every Case the
 /// <c>CaseReferenceSuffix</c> migration rewrote: <c>QDOS26157</c> becomes
 /// <c>QDOS26157-p</c>, and its Audit folder <c>a.QDOS26157</c> becomes
-/// <c>a.QDOS26157-p</c> (operator, 4 November 2026; R656). The Case folder is
+/// <c>a.QDOS26157-p</c>. The Case folder is
 /// proved by its name (<see cref="BoxContentClient.ProveCaseFolderAsync"/>),
 /// so custody work for an existing Case fails until its folder carries the
 /// new name; a failed work item retries and finds it renamed.

@@ -33,8 +33,7 @@ internal static class LoadRunner
             {
                 // The reference files carry no Principal Case defaults, so an
                 // existing Principal keeps its own: its default fee is required
-                // on every save, and a save without the rest would clear them
-                // (R1266, R1267).
+                // on every save, and a save without the rest would clear them.
                 var current = !write.Create && ReferenceFiles.RoleOf(write.Kind) == ContactRole.Principal
                     ? await ports.Contacts.GetAsync(settings.Actor, write.OrganizationId, cancellationToken)
                     : null;
@@ -90,7 +89,7 @@ internal static class LoadRunner
                         written++;
                         break;
                     default:
-                        // A stored row reviewed no earlier than this one is kept (FRD-06).
+                        // A stored row reviewed no earlier than this one is kept.
                         kept++;
                         break;
                 }

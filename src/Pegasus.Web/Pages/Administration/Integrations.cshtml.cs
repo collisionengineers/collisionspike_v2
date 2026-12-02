@@ -9,12 +9,11 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.Administration;
 
 /// <summary>
-/// The Integrations administration page (operator, 26 November 2026; R1289,
-/// R1296): one table of the five integrations, each row its account, when its
-/// login was replaced and its automatic switch (R546, R1286, R1287), with one
-/// Save for the switches, and a Settings dialog per login (R1288) whose fields
+/// The Integrations administration page: one table of the five integrations,
+/// each row its account, when its login was replaced and its automatic switch,
+/// with one Save for the switches, and a Settings dialog per login whose fields
 /// are only ever typed, never shown back. Brego's dialog carries its sign-in
-/// steps (R1290, R1294).
+/// steps.
 /// </summary>
 /// <remarks>
 /// The logins are stored whatever this host composes, so all five rows show
@@ -71,7 +70,7 @@ public sealed partial class IntegrationsModel(
 
     /// <summary>
     /// Whether Brego's dialog offers its sign-in steps: the host composes the
-    /// link and the account's e-mail is saved (R1290). An action that cannot
+    /// link and the account's e-mail is saved. An action that cannot
     /// work is absent.
     /// </summary>
     public bool BregoLinkOffered { get; private set; }
@@ -81,8 +80,7 @@ public sealed partial class IntegrationsModel(
 
     /// <summary>
     /// Whether Brego's dialog offers Refresh login: the steps are offered
-    /// and this host reads Brego's sign-in e-mail from the account's mailbox
-    /// (R1294).
+    /// and this host reads Brego's sign-in e-mail from the account's mailbox.
     /// </summary>
     public bool BregoRefreshOffered { get; private set; }
 
@@ -220,7 +218,7 @@ public sealed partial class IntegrationsModel(
             if (string.IsNullOrWhiteSpace(value))
             {
                 // An optional value left blank is not stored (Brego's
-                // password, R1290).
+                // password).
                 if (IntegrationLoginFields.IsRequired(target, field))
                 {
                     ModelState.AddModelError(string.Empty, OperatorLabels.Integrations.Required(field));
@@ -267,8 +265,8 @@ public sealed partial class IntegrationsModel(
         }
 
         // A Brego account saved with its password signs in with it at once
-        // (R1290); one saved without signs in from Brego's e-mail where this
-        // host reads the account's mailbox (R1294). Either runs at the version
+        // one saved without signs in from Brego's e-mail where this
+        // host reads the account's mailbox. Either runs at the version
         // the save left, and the credential stays saved whatever Brego answers.
         if (target == IntegrationLogin.Brego && BregoLink() is { } link)
         {
@@ -295,7 +293,7 @@ public sealed partial class IntegrationsModel(
 
     /// <summary>
     /// Refresh login: signs the saved account in from the sign-in e-mail Brego
-    /// sends to its mailbox, in one press (R1294).
+    /// sends to its mailbox, in one press.
     /// </summary>
     public async Task<IActionResult> OnPostRefreshBregoLoginAsync(
         string? expectedVersion,

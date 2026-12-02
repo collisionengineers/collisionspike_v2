@@ -36,8 +36,7 @@ namespace Pegasus.Core.ImageIntake;
 /// registration no Case holds: it waits in No Case Found with its
 /// photographs, so the caller registers nothing for it, not even an
 /// Unidentified item, and Register images, Link to case and the classifier
-/// agent's Pre-Pegasus case stay available on it (operator, 2 and
-/// 4 November 2026, R585, R663; FRD-02 EXT-17).
+/// agent's Pre-Pegasus case stay available on it.
 /// </param>
 /// <param name="GroupReading">
 /// The submission group as this pass read it, when the group resolved
@@ -81,11 +80,10 @@ public interface IImageIntakeAutomation
 
     /// <summary>
     /// The one registration an e-mail's photographs read for mail linking:
-    /// those inside its PDF, text layer or images only (operator, 28 October
-    /// 2026, R474), and those attached beside it (6 November 2026, R733).
-    /// It also reads a photos-only e-mail the pipeline classified (R733,
-    /// "Also photos-only mail"). Null when the e-mail is neither, or its
-    /// photographs read none or disagree.
+    /// those inside its PDF, text layer or images only, and those attached
+    /// beside it. It also reads a photos-only e-mail the pipeline classified
+    /// ("Also photos-only mail"). Null when the e-mail is neither, or
+    /// its photographs read none or disagree.
     /// </summary>
     Task<string?> ReadMailedPhotographsAsync(IntakeReceipt receipt, CancellationToken cancellationToken);
 }
@@ -119,7 +117,7 @@ public sealed class ImageIntakeAutomation(
         ArgumentNullException.ThrowIfNull(receipt);
         if (ImageIntakeLifecycleRules.IsPhotographReadEligible(receipt))
         {
-            // An e-mail's photographs were read before mail linking (R474, R733).
+            // An e-mail's photographs were read before mail linking.
             return receipt.SourceIdentity.Channel == IntakeSourceChannel.ManualUpload
                 ? await ReadFiledUploadPhotographsAsync(receipt, cancellationToken)
                 : new(receipt);
@@ -128,7 +126,7 @@ public sealed class ImageIntakeAutomation(
         if (ImageIntakeLifecycleRules.IsTriageRequestPhotographReadEligible(receipt))
         {
             // After Triage opening, on the first pass and on replay alike, so
-            // a request that opened its Triage is known and not read (R734).
+            // a request that opened its Triage is known and not read.
             await ReadTriageRequestPhotographsAsync(receipt, cancellationToken);
             return new(receipt);
         }
@@ -175,8 +173,8 @@ public sealed class ImageIntakeAutomation(
         if (await PrintedRegistrationAsync(receipt, cancellationToken) is { } printed)
         {
             // A capture PDF prints the vehicle's registration; its photographs
-            // pair on that, never on plate reads (FRD-02 EXT-17), and with no
-            // Case holding it nothing registers (R585).
+            // pair on that, never on plate reads, and with no
+            // Case holding it nothing registers.
             return await TryRegisterAndAssociateAsync(
                 receipt,
                 printed,
@@ -222,7 +220,7 @@ public sealed class ImageIntakeAutomation(
     }
 
     /// <summary>
-    /// A photo link's receipt (FRD-28): one with a Case already files through
+    /// A photo link's receipt: one with a Case already files through
     /// its declared destination and is not this automation's; one that is
     /// the origin of a registered Vehicle images record pairs as any origin
     /// does; one with no submission group yet waits for its capture to settle,
@@ -264,9 +262,9 @@ public sealed class ImageIntakeAutomation(
 
     /// <summary>
     /// A lone manual upload filed as a file whose photographs are still read
-    /// (operator, 28 October 2026, R472): every selected photograph gets its
+    /// every selected photograph gets its
     /// durable recognition outcome, and the upload's destination query turns
-    /// one confident read into Case suggestions for staff to confirm (R473).
+    /// one confident read into Case suggestions for staff to confirm.
     /// Nothing routes here: no registration, no association and no
     /// Unidentified item. A member of a multi-file batch is left to the
     /// group's own rule, which never scans a non-image member.
@@ -288,9 +286,9 @@ public sealed class ImageIntakeAutomation(
 
     /// <summary>
     /// A Triage request that opened no Triage has its photographs read and
-    /// every read recorded, for the classifier agent (operator, 6 November
-    /// 2026, R734). Nothing is returned: the read feeds neither mail linking
-    /// nor Triage opening (R588). Without a Triage read to ask, it is not read.
+    /// every read recorded, for the classifier agent. Nothing is returned:
+    /// the read feeds neither mail linking nor Triage opening. Without a
+    /// Triage read to ask, it is not read.
     /// </summary>
     private async Task ReadTriageRequestPhotographsAsync(
         IntakeReceipt receipt,
@@ -310,10 +308,10 @@ public sealed class ImageIntakeAutomation(
 
     /// <summary>
     /// An e-mail filed as a file has the photographs inside its PDF read
-    /// (operator, 28 October 2026, R474), those inside its Word document
-    /// (11 November 2026, R940) and those attached beside it
-    /// (6 November 2026, R733), and so does a photos-only e-mail the pipeline
-    /// classified (R733, "Also photos-only mail"). Every photograph gets its
+    /// those inside its Word document
+    /// and those attached beside it
+    /// and so does a photos-only e-mail the pipeline
+    /// classified ("Also photos-only mail"). Every photograph gets its
     /// durable recognition outcome; the one registration they agree on is a
     /// mail-linking signal. The read itself registers, links and holds
     /// nothing.
@@ -388,7 +386,7 @@ public sealed class ImageIntakeAutomation(
             // one member: a one-member group is a lone image and stays on
             // the single-image path below, whose exact-match candidate rule
             // (operator-directed 2026-08-03) differs from the group's, which
-            // never associates while it routes (R880).
+            // never associates while it routes.
             return null;
         }
 
@@ -426,7 +424,7 @@ public sealed class ImageIntakeAutomation(
         // later association, so its identity cannot be split into a second
         // Image intake.
         // A photo link's batch carries the registration its sender typed
-        // (FRD-28): every member, each a photograph (R803), reads as that
+        // every member, each a photograph, reads as that
         // registration and no plate is read.
         var declared = PhotoCapture.PhotoCaptureIntakeRules.UsesDeclaredRegistration(group);
         var imageReceipts = declared
@@ -517,7 +515,7 @@ public sealed class ImageIntakeAutomation(
         if (group.Channel == IntakeSourceChannel.ManualUpload)
         {
             // The eligible Cases serve only this wait: a group never
-            // associates while it routes (R880).
+            // associates while it routes.
             var registrationCandidates = VrmRecognitionProvisionalBar.DistinctAcceptedRegistrations(recognitions);
             IReadOnlyList<ImageIntakeCaseCandidate> eligibleCases = registrationCandidates.Length == 1
                 ? CaseAssociationEligibility.FormalCases(await caseCandidates.FindEligibleByRegistrationAsync(
@@ -576,12 +574,11 @@ public sealed class ImageIntakeAutomation(
     /// </summary>
     /// <remarks>
     /// No group associates a Case while it routes; it only registers its
-    /// read (R880). A manual submission keeps staff confirmation over the
+    /// read. A manual submission keeps staff confirmation over the
     /// Case link, even where one photograph read a unique existing Case, so a
     /// match waits for staff before it gets here. A photo link's batch was
     /// matched at its settle with its Principal and typed date, which this
-    /// path does not see, so it registers and its record pairs by those
-    /// (operator, 9 November 2026; R791).
+    /// path does not see, so it registers and its record pairs by those.
     /// </remarks>
     private async Task<bool> TryRegisterGroupAsync(
         IntakeSubmissionGroup group,
@@ -797,8 +794,7 @@ public sealed class ImageIntakeAutomation(
 
     /// <summary>
     /// Whether a plate read may be recorded as a registration. A read that is
-    /// digits alone, such as a taxi licence plate, never is (operator,
-    /// 28 October 2026, R461).
+    /// digits alone, such as a taxi licence plate, never is.
     /// </summary>
     private static bool IsUsableRegistration(string registration) =>
         !string.IsNullOrWhiteSpace(registration)
@@ -891,8 +887,7 @@ public sealed class ImageIntakeAutomation(
             // e-mail stays No Case Found with its photographs, for staff to
             // link or register and for the classifier agent to read; no Image
             // Intake is made for it, nor for a staff forward of it, and it is
-            // not registered Unidentified either (operator, 2 and 4 November
-            // 2026, R585, R663; FRD-02 EXT-17).
+            // not registered Unidentified either.
             return new(
                 receipt,
                 WaitsInNoCaseFound: receipt.SourceIdentity.Channel == IntakeSourceChannel.Mailbox);

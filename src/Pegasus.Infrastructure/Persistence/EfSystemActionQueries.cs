@@ -277,8 +277,8 @@ internal sealed class EfSystemActionQueries(
                 group =>
                 {
                     // The Case's accepted value, as the Case rows read it
-                    // (R1112): staff's, none where staff emptied the box
-                    // (R1077), else the extracted or looked-up one.
+                    // staff's, none where staff emptied the box
+                    // else the extracted or looked-up one.
                     string? Accepted(string fieldName) =>
                         group.FirstOrDefault(field => field.FieldName == fieldName
                                 && field.ValueKind == CaseDataCodes.Confirmed) is { } confirmed

@@ -16,7 +16,7 @@ namespace Pegasus.Core.Assessment;
 /// different from printing none, because only printing none lets the intake
 /// verdict stand in. <paramref name="Mileage"/> and <paramref name="MileageUnit"/>
 /// are the odometer reading the report states, in the Case's own unit words, or
-/// both null: it fills an empty Case mileage (R930).
+/// both null: it fills an empty Case mileage.
 /// </summary>
 public sealed record OriginalReportReading(
     string Sha256,
@@ -57,7 +57,7 @@ public sealed record PrintedOutcome(string? Value, SourceCandidateDisposition Di
 ///
 /// The mileage the report states is not a cell: it fills the Case's own
 /// mileage where the Case holds none, so a Case that waits only for its
-/// mileage moves to Review by itself (operator, 11 November 2026; R930).
+/// mileage moves to Review by itself.
 /// </summary>
 public static class OriginalReportPrefillPolicy
 {
@@ -67,7 +67,7 @@ public static class OriginalReportPrefillPolicy
     /// </summary>
     public const string RecorderId = "original-report-extraction";
 
-    /// <summary>The policy a Case mileage filled from the report records (R930).</summary>
+    /// <summary>The policy a Case mileage filled from the report records.</summary>
     public const string MileagePolicyKey = "original-report-mileage";
     public const int MileagePolicyVersion = 1;
 

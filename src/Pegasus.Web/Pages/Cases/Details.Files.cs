@@ -74,7 +74,7 @@ public sealed partial class DetailsModel
     /// Whether one of the Case's images can be read: the images window is
     /// offered from Files' Pop out and the Damage markers step's View images
     /// once it is, and is absent, never disabled, before (operator, 9 October
-    /// and 8 November 2026; R757).
+    /// and 8 November 2026).
     /// </summary>
     public bool HasReadableImage =>
         CaseImageFiles.Any(file => file.Version.CustodyStatus == DocumentCustodyStatus.Confirmed);
@@ -107,7 +107,7 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// Whether the Case viewer offers Take snapshot on a video: any open,
-    /// non-archived Case, in or out of Edit mode (R727, R964).
+    /// non-archived Case, in or out of Edit mode.
     /// </summary>
     public bool CanSnapshotVideos =>
         CurrentWorkflow is { Archive: null } workflow
@@ -150,21 +150,21 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// Every photo link whose items are on the Case, with the items, for the
-    /// Files → Images story (FRD-28, FRD-16): one read with the Files body,
+    /// Files → Images story: one read with the Files body,
     /// none while photo capture is not composed.
     /// </summary>
     public IReadOnlyList<Pegasus.Core.PhotoCapture.CasePhotoCaptureStory> PhotoCaptureStories { get; private set; } = [];
 
     /// <summary>
     /// Whether a photo link on the Case still takes photos, so its story
-    /// offers Cancel (R795) and, with nothing yet, Resend the link (R806). A
-    /// link on an archived Case is dead (R793).
+    /// offers Cancel and, with nothing yet, Resend the link. A
+    /// link on an archived Case is dead.
     /// </summary>
     public bool IsPhotoLinkLive(Pegasus.Core.PhotoCapture.PhotoCapture capture) =>
         Pegasus.Core.PhotoCapture.PhotoCaptureAccess.IsLive(capture, clock.GetUtcNow(), CurrentWorkflow?.Archive is not null);
 
     /// <summary>
-    /// A photo link's derived status beside it on the Case (R806), the way
+    /// A photo link's derived status beside it on the Case, the way
     /// the Photo capture lists derive it: from its record and what it still
     /// lacks, never stored.
     /// </summary>
@@ -178,7 +178,7 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// What a photo link on the Case still lacks, in the lists' words: what
-    /// decides its status, and the Images bar's Missing line (v51 I; R948).
+    /// decides its status, and the Images bar's Missing line (v51 I).
     /// </summary>
     public IReadOnlyList<Pegasus.Core.PhotoCapture.MissingCaptureItem> PhotoLinkMissing(Pegasus.Core.PhotoCapture.CasePhotoCaptureStory story)
     {
@@ -215,7 +215,7 @@ public sealed partial class DetailsModel
             : Task.FromResult<IReadOnlyList<ImageTag>>([]);
         var intakesAndImages = ReadIntakesAndImagesAsync(caseId, cancellationToken);
         // The photo links on the Case: one statement, with the Files body only
-        // (FRD-28), so its images can stand in story order.
+        // so its images can stand in story order.
         var photoCaptures = photoCaptureQueries is not null
             && configuration is not null
             && Pegasus.Web.Presentation.ShellRail.PhotoCaptureEnabled(configuration)

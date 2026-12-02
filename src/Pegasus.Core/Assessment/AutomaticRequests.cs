@@ -7,7 +7,7 @@ namespace Pegasus.Core.Assessment;
 
 /// <summary>
 /// The acts a new Case asks automatically, each behind its own Administrator
-/// switch (R545, R546; operator, 26 November 2026, R1286): the Glass's,
+/// switch: the Glass's,
 /// Brego, Cazana and CAP valuations and the Experian vehicle history check.
 /// </summary>
 public enum AutomaticRequestKind
@@ -20,10 +20,10 @@ public enum AutomaticRequestKind
 }
 
 /// <summary>
-/// The Administrator's switches for the automatic requests (R546, 29 October
-/// 2026; R1286 and R1287, 26 November 2026), held beside the Send to AI switch
-/// and in the same shape (<see cref="Pegasus.Core.AiWork.ISendToAiControl"/>).
-/// Case creation reads them: a Case created while a switch is off has no
+/// The Administrator's switches for the automatic requests, held beside the
+/// Send to AI switch and in the same shape
+/// (<see cref="Pegasus.Core.AiWork.ISendToAiControl"/>). Case creation reads
+/// them: a Case created while a switch is off has no
 /// request of that kind, then or later.
 /// </summary>
 public interface IAutomaticRequestControl
@@ -62,9 +62,9 @@ public sealed record AutomaticRequestTarget(
 /// <summary>
 /// The automatic requests and the Case they ask for. A request is recorded
 /// once, by Case creation, so a Case has one automatic request of each kind
-/// ever (R545, R1286); this store reads, waits, starts and settles it, and
+/// ever; this store reads, waits, starts and settles it, and
 /// records a valuation's card as system work: the Case version advances and
-/// the edit lease is left as it is (FRD-14).
+/// the edit lease is left as it is.
 /// </summary>
 public interface IAutomaticRequestStore
 {
@@ -131,7 +131,7 @@ public enum AutomaticRequestOutcome
     /// <summary>
     /// The Case is closed or archived, its current work already holds the
     /// answer (a card of the source, or Vehicle history text), or the source
-    /// has already been asked this month (R900).
+    /// has already been asked this month.
     /// </summary>
     NotNeeded,
 
@@ -152,10 +152,9 @@ public enum AutomaticRequestOutcome
 }
 
 /// <summary>
-/// The automatic requests (R465, 28 October 2026; R545 and R546, 29 October
-/// 2026; R1286 and R1287, 26 November 2026): one request per kind per Case,
-/// recorded at its creation while the kind's switch is on, beside the
-/// automatic vehicle lookup.
+/// The automatic requests: one request per kind per Case, recorded at its
+/// creation while the kind's switch is on, beside the automatic vehicle
+/// lookup.
 /// </summary>
 public static class AutomaticRequestPolicy
 {
@@ -225,12 +224,12 @@ public static class AutomaticRequestPolicy
     }
 
     /// <summary>
-    /// System work yields to a held edit lease (FRD-14), and the request waits
+    /// System work yields to a held edit lease, and the request waits
     /// for the facts it asks about (<see cref="HasFacts"/>): as the vehicle
     /// lookup waits for a registration, and so a mileage the vehicle lookup
     /// fills is the one valued. The history check is Run Experian check run by
     /// the system, which is offered only while the Vehicle history text is
-    /// editable (R746), so it also waits while the Case's state accepts no
+    /// editable, so it also waits while the Case's state accepts no
     /// assessment save, such as a Held Case; a valuation does not.
     /// </summary>
     public static bool Waits(
@@ -252,7 +251,7 @@ public static class AutomaticRequestPolicy
 /// the current month, so the report is filed and an empty VIN filled as they
 /// are for staff, and the figures are recorded as the card a Save records. The
 /// history check is Run Experian check run by the system under an edit lease
-/// it claims for that one command and gives back (R1286, R1291). Each provider
+/// it claims for that one command and gives back. Each provider
 /// is asked at most once per request; whatever it answers settles the request,
 /// and any later ask is staff-started.
 /// </summary>
@@ -291,7 +290,7 @@ public sealed class RunAutomaticRequest(
         var source = AutomaticRequestPolicy.Source(request.Kind);
 
         // Turning a switch off settles what is still waiting of its kind: a
-        // request is made only while its switch is on (R546).
+        // request is made only while its switch is on.
         if (!await _control.IsEnabledAsync(request.Kind, cancellationToken))
         {
             return await SettleAsync(request, AutomaticRequestOutcome.SwitchedOff, cancellationToken);
@@ -366,7 +365,7 @@ public sealed class RunAutomaticRequest(
         }
         catch (GuideValuationAlreadyFetchedException)
         {
-            // The source has already answered this month for these vehicle facts (R900).
+            // The source has already answered this month for these vehicle facts.
             return AutomaticRequestOutcome.NotNeeded;
         }
 
@@ -389,7 +388,7 @@ public sealed class RunAutomaticRequest(
     }
 
     /// <summary>
-    /// Run Experian check, asked by the system (R1286, R1291). The edit lease
+    /// Run Experian check, asked by the system. The edit lease
     /// is claimed before the request is marked asked, so a lease claimed by
     /// someone else first leaves the request waiting and unasked; once marked,
     /// Experian is asked once and the lease is given back whatever it answered.
@@ -478,7 +477,7 @@ public sealed class RunAutomaticRequest(
     /// <summary>
     /// Gives the lease back. The Automation Actor's write keeps its lease, so
     /// there is one to give; a lease staff took over meanwhile is theirs, and
-    /// one that cannot be given back lapses by itself (FRD-14).
+    /// one that cannot be given back lapses by itself.
     /// </summary>
     private async Task ReleaseAsync(OneCommandEditClaim claim, ActionActor actor)
     {

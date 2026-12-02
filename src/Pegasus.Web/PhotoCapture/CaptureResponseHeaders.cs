@@ -1,7 +1,7 @@
 namespace Pegasus.Web.PhotoCapture;
 
 /// <summary>
-/// The headers every capture page and API response carries (FRD-28, ADR-0090),
+/// The headers every capture page and API response carries,
 /// in every environment. The capture surface owns them: the staff shell's
 /// Content Security Policy skips these paths, so the two never meet on one
 /// response.

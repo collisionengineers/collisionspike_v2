@@ -69,7 +69,7 @@ public static class DependencyInjection
         services.AddLogging();
         services.AddScoped<IActionLogQueries, EfActionLogQueries>();
         services.AddScoped<ListActionLogs>();
-        // The classifier's runs (FRD-08, FRD-17; R1318). The live runs' read
+        // The classifier's runs. The live runs' read
         // is the hosted test instance's alone and is added by its Web.
         services.AddScoped<IClassifierRunStore, EfClassifierRunStore>();
         services.AddScoped<RecordClassifierRun>();
@@ -154,14 +154,14 @@ public static class DependencyInjection
         services.AddScoped<GetRetainedMailFreshness>();
         services.AddScoped<GetRetainedMailAttachmentText>();
         services.AddScoped<GetRetainedMailPhotoRegistrations>();
-        // The read-only old-system lookups (R561): Unavailable until a host
+        // The read-only old-system lookups: Unavailable until a host
         // composes the Graph and Box adapters, and the MCP tools say so.
         services.TryAddSingleton<IApprovedMailboxSearchSource, UnavailableApprovedMailboxSearchSource>();
         services.TryAddSingleton<IOldSystemCaseFolderSearch, UnavailableOldSystemCaseFolderSearch>();
         services.AddScoped<SearchApprovedMailboxes>();
         services.AddScoped<SearchOldSystemCaseFolders>();
         services.AddScoped<IDownloadIntakeSource, DownloadIntakeSource>();
-        // An e-mail as it was sent (R1277, R1279): its kept original, rendered safe.
+        // An e-mail as it was sent: its kept original, rendered safe.
         services.AddSingleton<IRenderMailAsSent, MimeKitMailAsSentRenderer>();
         services.AddScoped<GetMailAsSent>();
         services.AddScoped<ReadUploadedImage>();
@@ -194,7 +194,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IVrmRecognitionEngine, OnnxVrmRecognitionEngine>();
         services.AddScoped<IImageIntakeAutomation, ImageIntakeAutomation>();
         services.AddScoped<IImageIntakeCasePairing, ImageIntakeCasePairing>();
-        // Photo links (FRD-28). Registered for both hosts: the Web gates its
+        // Photo links. Registered for both hosts: the Web gates its
         // endpoints and pages, the Worker its settle sweep.
         services.AddScoped<IPhotoCaptureStore, EfPhotoCaptureStore>();
         services.AddScoped<IPhotoCaptureQueries, EfPhotoCaptureQueries>();
@@ -215,7 +215,7 @@ public static class DependencyInjection
         services.AddScoped<ReceivePhotoCaptureItem>();
         services.AddScoped<CompletePhotoCapture>();
         services.AddScoped<PhotoLinkActions>();
-        // A photo link text (R918): unavailable unless the host composes the
+        // A photo link text: unavailable unless the host composes the
         // Azure Communication Services send over a configured number.
         services.AddScoped<SendPhotoLinkText>();
         services.TryAddSingleton<IPhotoLinkTextSend, Pegasus.Infrastructure.TextMessages.UnavailablePhotoLinkTextSend>();
@@ -390,7 +390,7 @@ public static class DependencyInjection
         services.AddScoped<IRevokePrincipalCredential, RevokePrincipalCredential>();
         services.AddScoped<IGetPrincipalCredential, GetPrincipalCredential>();
         services.AddScoped<IAuthenticatePrincipalCredential, AuthenticatePrincipalCredential>();
-        // API-01: the submission row is both the idempotency record and the
+        // The submission row is both the idempotency record and the
         // Principal binding processing reads, so the Worker composes the
         // bindings port too.
         services.AddScoped<EfPrincipalSubmissionStore>();
@@ -484,7 +484,7 @@ public static class DependencyInjection
         services.AddScoped<EfCaseWorkflowStore>();
         services.AddScoped<ICaseWorkflowStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         // The garage authorisation milestone of a Garage authorisation and
-        // invoice Audit (R1141 to R1144): its two acts and the reconciliation
+        // invoice Audit: its two acts and the reconciliation
         // the Worker's sweep runs.
         services.AddScoped<IGarageAuthorisationStore>(
             provider => provider.GetRequiredService<EfCaseWorkflowStore>());
@@ -625,7 +625,7 @@ public static class DependencyInjection
         services.AddScoped<IGetAssessmentWorkspace, GetAssessmentWorkspace>();
         services.AddScoped<IGetAssessmentWorkspaceVersion, GetAssessmentWorkspaceVersion>();
         services.AddScoped<SaveAssessment>();
-        // Run Experian check (ADR-0089): offered only where a host has called
+        // Run Experian check: offered only where a host has called
         // AddExperianVehicleHistoryCheck; with no provider it says Experian is
         // not connected.
         services.AddScoped<RunVehicleHistoryCheck>();
@@ -755,7 +755,7 @@ public static class DependencyInjection
             services.AddScoped<IIncomingArtifactRetentionStore, EfIncomingArtifactRetentionStore>();
             services.AddScoped<RetainIncomingArtifact>();
             // The Principal API reader decorates the ordinary one: it answers for
-            // its own channel and defers for every other (API-01).
+            // its own channel and defers for every other.
             services.AddScoped<IIntakeSourceReader>(provider =>
                 new PrincipalApiIntakeSourceReader(
                     provider.GetRequiredService<MimeKitPdfPigOpenXmlIntakeSourceReader>()));
@@ -820,7 +820,7 @@ public static class DependencyInjection
             services.AddScoped<IReadOriginalReport, ReadOriginalReport>();
             services.AddScoped<RecordedOriginalReportReading>();
             services.AddScoped<MarkAsOriginalReport>();
-            // A document's type changed afterwards (R204); a change to Audit
+            // A document's type changed afterwards; a change to Audit
             // report reads the document first, as the Mark above does.
             services.AddScoped<ISetDocumentTypeStore>(provider =>
                 provider.GetRequiredService<EfDocumentCustodyStore>());
@@ -840,7 +840,7 @@ public static class DependencyInjection
                 provider.GetRequiredService<EfDocumentCustodyStore>());
             services.AddScoped<IMarketResearchAiJobCompletionStore, EfMarketResearchAiJobCompletionStore>();
             services.AddScoped<ICompleteMarketResearchAiJob, CompleteMarketResearchAiJob>();
-            // A document staged in parts for the call that adds it (R203).
+            // A document staged in parts for the call that adds it.
             services.AddScoped<DocumentUploads>();
             // Market research submitted from Pegasus Desktop (issue 2166).
             services.AddScoped<IMarketResearchSubmissionStore, EfMarketResearchSubmissionStore>();
@@ -853,7 +853,7 @@ public static class DependencyInjection
     /// The staff-identity surfaces only a host with ASP.NET Identity and Data
     /// Protection can construct: account administration and password change
     /// over <c>UserManager</c>, and the per-staff vendor credentials protected
-    /// with the host's key ring (ADR-0043). Web composes this after
+    /// with the host's key ring. Web composes this after
     /// <see cref="AddPegasusInfrastructure"/>; the Worker never does, and its
     /// host validates every registration at build in Development, so leaving
     /// these in the shared set made the Worker process exit before its first
@@ -897,7 +897,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// The integrations' logins (R1288, ADR-0091), protected with the host's
+    /// The integrations' logins, protected with the host's
     /// key ring, so only a host with Data Protection composes them: the Web.
     /// One singleton over the context factory, because the valuation and
     /// Experian providers that read it on each call are singletons too.
@@ -911,7 +911,7 @@ public static class DependencyInjection
 
     public static IServiceCollection AddPegasusReportRendering(this IServiceCollection services)
     {
-        // ADR-0050: the report engine is a library in this process. Its
+        // The report engine is a library in this process. Its
         // Community licence is declared once here, at composition, and the
         // renderer registers its own embedded faces, so no host font is read.
         QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
@@ -1075,7 +1075,7 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentContentStore>(provider => new BoxDocumentContentStore(
             provider.GetRequiredService<BoxContentClient>()));
         // The old-system folder search behind pegasus_old_system_folder_search
-        // (R561): Unavailable until Box:OldSystemRootFolderId names the folder.
+        // Unavailable until Box:OldSystemRootFolderId names the folder.
         services.Replace(ServiceDescriptor.Singleton<IOldSystemCaseFolderSearch>(provider =>
             new BoxOldSystemCaseFolderSearch(
                 provider.GetRequiredService<BoxContentClient>(),
@@ -1099,7 +1099,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// The Worker's one-off pass renaming the Box folders of the Cases the
-    /// temporary <c>-p</c> suffix rewrote (R656). Only a host composing Box
+    /// temporary <c>-p</c> suffix rewrote. Only a host composing Box
     /// custody calls this, and only the Worker does.
     /// </summary>
     public static IServiceCollection AddCaseReferenceSuffixBoxRename(this IServiceCollection services)
@@ -1110,11 +1110,11 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Connects Experian as the vehicle history check (ADR-0089) with the
-    /// Experian login that holds condition records (R1215). A host that does
+    /// Connects Experian as the vehicle history check with the
+    /// Experian login that holds condition records. A host that does
     /// not call this has no provider, so the Vehicle history area says
     /// Experian is not connected and offers no Run Experian check. The login
-    /// is read from the database on each check (R1288), so one not set leaves
+    /// is read from the database on each check, so one not set leaves
     /// the check unavailable rather than failing the host; the two addresses
     /// come from <paramref name="readSetting"/>.
     /// </summary>
@@ -1134,8 +1134,8 @@ public static class DependencyInjection
 
     /// <summary>
     /// Connects CAP as a guide valuation source, valued through Experian
-    /// (ADR-0089, R1201) with the Experian login that holds CAP valuations
-    /// (R1207). A host that does not call this has no CAP provider, so the
+    /// with the Experian login that holds CAP valuations.
+    /// A host that does not call this has no CAP provider, so the
     /// Case's CAP card says it is unavailable and offers no Get valuation. The
     /// login is read on each valuation, for the history check's reason.
     /// </summary>
@@ -1156,7 +1156,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// One Experian act's own client, keyed by the act. Experian issues its
-    /// permissions per account (R1207), so each act signs in with its own
+    /// permissions per account, so each act signs in with its own
     /// login and keeps its own token; neither reads the other's.
     /// </summary>
     private static void AddExperianClient(
@@ -1183,10 +1183,10 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Connects Cazana as a guide valuation source (ADR-0079). A host that
+    /// Connects Cazana as a guide valuation source. A host that
     /// does not call this has no Cazana provider, so the Case's Cazana card
     /// says it is unavailable and offers no Get valuation. The login is read
-    /// from the database on each valuation (R1288), so one not set leaves the
+    /// from the database on each valuation, so one not set leaves the
     /// card unavailable rather than failing the host.
     /// </summary>
     public static IServiceCollection AddCazanaGuideValuation(this IServiceCollection services)
@@ -1209,13 +1209,13 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Connects Brego as a guide valuation source (ADR-0084). A host that
+    /// Connects Brego as a guide valuation source. A host that
     /// does not call this has no Brego provider, so the Case's Brego card
     /// says it is unavailable and offers no Get valuation. The account and
     /// its stored sign-in are read from the database on each valuation, and a
-    /// renewed sign-in is written back there (R1288). The same host composes
+    /// renewed sign-in is written back there. The same host composes
     /// <see cref="IBregoAccountLink"/>, through which an Administrator signs
-    /// the account in on the Integrations page (R1290); a host without Brego
+    /// the account in on the Integrations page; a host without Brego
     /// has none.
     /// </summary>
     public static IServiceCollection AddBregoGuideValuation(this IServiceCollection services)
@@ -1247,7 +1247,7 @@ public static class DependencyInjection
         });
 
         // The Integrations page signs the account in over the same client
-        // and the same login row (R1290).
+        // and the same login row.
         services.TryAddSingleton<IBregoAccountLink>(provider => new BregoAccountLink(
             provider.GetRequiredService<IHttpClientFactory>(),
             provider.GetRequiredService<EfIntegrationLoginStore>(),
@@ -1258,10 +1258,10 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Connects Glass's as a guide valuation source (ADR-0060). A host that
+    /// Connects Glass's as a guide valuation source. A host that
     /// does not call this has no Glass's provider, so the Case's Glass's card
     /// says it is unavailable and offers no Get valuation. The login is read
-    /// from the database on each valuation (R1288), so one not set leaves the
+    /// from the database on each valuation, so one not set leaves the
     /// card unavailable rather than failing the host; the Glass's origin and
     /// request timeout are the estimate adapter's own.
     /// </summary>
@@ -1281,7 +1281,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// Brego's sign-in mail where the host composes the Web's Graph reads
-    /// (R1294): Production and the live-Graph test instance. None elsewhere,
+    /// Production and the live-Graph test instance. None elsewhere,
     /// so nothing there reads a mailbox or asks Brego to send one.
     /// </summary>
     private static BregoMailSignIn? ComposeBregoMailSignIn(IServiceProvider provider) =>
@@ -1290,7 +1290,7 @@ public static class DependencyInjection
             : null;
 
     /// <summary>
-    /// A provider's account, read from the database on each call (R1288): a
+    /// A provider's account, read from the database on each call: a
     /// login not set or unreadable reaches the account class as none, which
     /// refuses it as configuration, so the provider's card is unavailable.
     /// </summary>
@@ -1330,7 +1330,7 @@ public static class DependencyInjection
     /// <c>Features:LiveGraphMail</c> composes exactly this and adds the
     /// subscriptions only when its webhook is configured, so the hosted test
     /// instance has Graph parity with production on the mailboxes the operator
-    /// enables on it (ADR-0088 as amended, R675, R677).
+    /// enables on it.
     /// </summary>
     public static IServiceCollection AddGraphApprovedMail(
         this IServiceCollection services,
@@ -1341,8 +1341,8 @@ public static class DependencyInjection
 
         services.AddGraphApprovedMailReads(graphOptions);
         // The Worker alone may move a retained message: it tidies the instruction a
-        // confirmed report send answered (ADR-0071) and the Case's received e-mails
-        // after a ticked send (ADR-0071, R902). Web composes no mover.
+        // confirmed report send answered and the Case's received e-mails
+        // after a ticked send. Web composes no mover.
         services.Replace(ServiceDescriptor.Singleton<IRetainedMessageMover, GraphRetainedMessageMover>());
         // The Sent-evidence poll settles the Web's Submitted sends against the
         // Sent folder; the send itself is the Web's (AddProductionApprovedMailboxResolver).
@@ -1404,7 +1404,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// The Worker's tidy of a sent report's answered instruction (ADR-0071). It runs
+    /// The Worker's tidy of a sent report's answered instruction. It runs
     /// in both Worker profiles; the offline profile without
     /// <c>Features:LiveGraphMail</c> has the unavailable mover, so the use case
     /// does nothing there.
@@ -1420,7 +1420,7 @@ public static class DependencyInjection
 
     /// <summary>
     /// The Worker's tidy of a Case's received e-mails after a send that carried the
-    /// Delete case correspondence tick (ADR-0071, R902). It shares the instruction tidy's
+    /// Delete case correspondence tick. It shares the instruction tidy's
     /// mover, so it too does nothing where that mover is unavailable.
     /// </summary>
     public static IServiceCollection AddSentCaseCorrespondenceTidy(this IServiceCollection services)
@@ -1437,7 +1437,7 @@ public static class DependencyInjection
     /// and staff send, independent of <see cref="AddProductionExternalAdapters"/>,
     /// which composes the Worker-only pollers over database-backed approved mailbox
     /// leases. The Production Web and a DevelopmentOffline Web that opts into
-    /// <c>Features:LiveGraphMail</c> both compose this (ADR-0088 as amended, R675).
+    /// <c>Features:LiveGraphMail</c> both compose this.
     /// </summary>
     public static IServiceCollection AddProductionApprovedMailboxResolver(
         this IServiceCollection services,
@@ -1454,7 +1454,7 @@ public static class DependencyInjection
     /// <summary>
     /// The Web's Graph reads alone: resolving and access-checking an address the
     /// operator typed, and the approved-mailbox search behind
-    /// <c>pegasus_mail_mailbox_search</c> (R561). Only
+    /// <c>pegasus_mail_mailbox_search</c>. Only
     /// <see cref="AddProductionApprovedMailboxResolver"/> calls it; staff send
     /// comes with it.
     /// </summary>
@@ -1480,10 +1480,10 @@ public static class DependencyInjection
             provider.GetRequiredService<TokenCredential>(),
             baseUri,
             provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GraphMailClient))));
-        // The approved-mailbox search behind pegasus_mail_mailbox_search (R561).
+        // The approved-mailbox search behind pegasus_mail_mailbox_search.
         services.Replace(ServiceDescriptor.Scoped<IApprovedMailboxSearchSource, GraphApprovedMailboxSearchSource>());
         // Brego's sign-in mail, read from the Brego account's own mailbox
-        // (R1294): read only, and never an approved mailbox.
+        // read only, and never an approved mailbox.
         services.AddSingleton<IBregoSignInMailReader>(provider => new GraphBregoSignInMailReader(
             provider.GetRequiredService<GraphApprovedMailboxResolver>(),
             provider.GetRequiredService<GraphMailClient>()));
@@ -1549,7 +1549,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// EXT-06: the Glass's repair-estimate gateway, for a host that reaches the
+    /// The Glass's repair-estimate gateway, for a host that reaches the
     /// provider. The options arrive as a value, not a factory: none of them is
     /// a secret, so a malformed or missing <c>Glass:*</c> setting fails at host
     /// build naming its key, as <see cref="GlassRepairEstimateOptions"/> promises,

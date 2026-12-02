@@ -4,7 +4,7 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.PhotoCapture;
 
 /// <summary>
-/// How a photo link came to exist (FRD-28). <see cref="CaseLink"/> is the
+/// How a photo link came to exist. <see cref="CaseLink"/> is the
 /// link HQ sends for a Case it already has ("Links we sent"); the other three
 /// are photos "Coming in": an AMC's or bodyshop's own staff on their standing
 /// link, the customer they forwarded a link to, and a private customer on the
@@ -22,8 +22,8 @@ public enum PhotoCaptureOrigin
 /// Where a capture's photos file. A Case link, and a standing capture whose
 /// typed registration matches one eligible Case, file straight onto the Case
 /// as each photo arrives; a standing capture with no such Case becomes a
-/// Vehicle images record when it settles (operator, 9 November 2026:
-/// FRD-19 and FRD-22 as they stand).
+/// Vehicle images record when it settles (as the image intake and intake documents
+/// state it).
 /// </summary>
 public enum PhotoCaptureDestination
 {
@@ -40,7 +40,7 @@ public enum PhotoCaptureMode
 }
 
 /// <summary>
-/// Who a quick link sent from a Case is for (R808): the instructing firm's
+/// Who a quick link sent from a Case is for: the instructing firm's
 /// staff, or a bodyshop's. Each opens the handover app's own start page and
 /// form for that kind of firm; a guided link has none.
 /// </summary>
@@ -98,7 +98,7 @@ public enum StandingPhotoLinkKind
 /// words: nothing here is a Case fact until the settle fills an empty Case
 /// field from it with "Photo link" provenance (operator, 9 November 2026).
 /// <see cref="NoKeys"/> is the sender's "Don't have the keys?" skip of the
-/// dashboard (R799).
+/// dashboard.
 /// </summary>
 public sealed record PhotoCaptureDetails(
     string? Handler = null,
@@ -124,12 +124,11 @@ public sealed record PhotoCaptureDetails(
 /// One vehicle's photo link and everything it received: the capture. It is
 /// add-only until it expires, so the same link reopened adds to this record.
 /// <see cref="QuickLinkFor"/> is who a quick link sent from a Case is for
-/// (R808); null for every other link.
+/// null for every other link.
 /// <see cref="ImagesCompletedAtUtc"/> is when the capture's settle, or the
 /// merge of one of its records, first completed, or found complete, its
 /// Case's images: once per capture, so a later batch or record never
-/// completes them again (operator, 9 November 2026; R792; 10 November 2026;
-/// R841).
+/// completes them again.
 /// </summary>
 public sealed record PhotoCapture(
     Guid Id,
@@ -178,8 +177,8 @@ public sealed record PhotoCapture(
     /// <summary>
     /// Whether the open batch is due to settle, should it hold a photo: the
     /// sender has pressed Send since the last settle, or the link has expired
-    /// or was cancelled, whose photos still settle (operator, 9 November
-    /// 2026; R794). The store's settle listing reads the same rule in SQL.
+    /// or was cancelled, whose photos still settle. The store's settle
+    /// listing reads the same rule in SQL.
     /// </summary>
     public bool IsDueToSettle(DateTimeOffset nowUtc) =>
         IsRevoked
@@ -190,8 +189,7 @@ public sealed record PhotoCapture(
     /// Whether the phone sends full-size originals: only while the capture
     /// files on its Case as each photo arrives. Until there is a Case the app
     /// is told originals are off, and when a Vehicle images record later
-    /// reaches a Case the compressed pictures stand (operator, 9 November
-    /// 2026; R801).
+    /// reaches a Case the compressed pictures stand.
     /// </summary>
     public bool TakesOriginals =>
         OriginalsInBackground && Destination == PhotoCaptureDestination.Case && SubmissionGroupId is null;
@@ -269,7 +267,7 @@ public sealed record StandingPhotoLink(
     /// <summary>
     /// Whether the link starts captures: it is active and its contact is not
     /// deactivated. A deactivated contact's link answers like an unknown one
-    /// until the contact is active again (operator, 9 November 2026; R796).
+    /// until the contact is active again.
     /// </summary>
     public bool StartsCaptures => IsActive && ContactActive;
 }
@@ -277,14 +275,13 @@ public sealed record StandingPhotoLink(
 /// <summary>A saved address a standing link offers as an inspection location on its form.</summary>
 public sealed record StandingPhotoLinkAddress(string Name, string Address);
 
-/// <summary>One address staff saved on a standing link's Photo links tab, which they may edit or remove (R806).</summary>
+/// <summary>One address staff saved on a standing link's Photo links tab, which they may edit or remove.</summary>
 public sealed record SavedStandingPhotoLinkAddress(Guid Id, string Name, string Address);
 
 /// <summary>
 /// A standing link's saved addresses as its Photo links tab shows them: the
 /// ones Pegasus takes from the contact (its own address, or a Principal's
-/// inspection locations), read-only, and the ones staff saved on the tab
-/// (operator, 9 November 2026; R806, R815).
+/// inspection locations), read-only, and the ones staff saved on the tab.
 /// </summary>
 public sealed record StandingPhotoLinkAddressBook(
     IReadOnlyList<StandingPhotoLinkAddress> FromContact,
@@ -368,7 +365,7 @@ public sealed record PhotoCaptureSettleCursor(DateTimeOffset CreatedAtUtc, Guid 
 /// <summary>
 /// One capture the settle works on, with its items in story order and its
 /// own Case, when it has one. <see cref="CaseArchived"/> is whether that
-/// Case is archived (R793);
+/// Case is archived;
 /// <see cref="CaseIsTriage"/> whether it is a Triage Case, which keeps no
 /// Notes.
 /// </summary>
@@ -382,8 +379,7 @@ public sealed record PhotoCaptureSettleCandidate(
 /// <summary>
 /// The submission group a Vehicle images batch becomes when it closes: the
 /// registration and the accident date its sender typed, so the record never
-/// pairs with a Case whose date contradicts it (operator, 9 November 2026;
-/// R791).
+/// pairs with a Case whose date contradicts it.
 /// </summary>
 public sealed record PhotoCaptureDeclaredGroup(string Registration, DateOnly? IncidentDate);
 
@@ -392,7 +388,7 @@ public sealed record PhotoCaptureDeclaredGroup(string Registration, DateOnly? In
 /// it is still active, whether Pegasus made it (system work files only on a
 /// Case open to it, and only within the replay window; a link that follows a
 /// record's merge files as a member of staff's does and is not counted as
-/// Pegasus's, R844) and when it was made.
+/// Pegasus's) and when it was made.
 /// </summary>
 public sealed record PhotoCaptureItemLink(Guid CaseId, bool IsActive, bool BySystem, DateTimeOffset LinkedAtUtc);
 
@@ -451,7 +447,7 @@ public enum PhotoCaptureFilingState
 /// <see cref="BellOwed"/> records the Engineer's bell as owed for the batch in
 /// the close's own transaction; <see cref="CaseSideNote"/> is the note the
 /// Case side worked from, and a capture whose note has changed since waits so
-/// the next run writes it (R792: a changed note is appended).
+/// the next run writes it (a changed note is appended).
 /// <see cref="SystemFilingCutoff"/> is the latest Pegasus association whose
 /// filing replay has given up (<see cref="Intake.IntakeEscapeWindow.LatestClosedStart"/>).
 /// </summary>
@@ -514,8 +510,7 @@ public sealed record PhotoCaptureBellOwed(
     bool CaseArchived);
 
 /// <summary>
-/// The Direct links tab's workflow scopes (operator, 11 November 2026; v51 N;
-/// R948), which <see cref="PhotoCaptureStatus.InScope"/> decides.
+/// The Direct links tab's workflow scopes (v51 N), which <see cref="PhotoCaptureStatus.InScope"/> decides.
 /// </summary>
 public enum PhotoCaptureScope
 {
@@ -530,7 +525,7 @@ public enum PhotoCaptureScope
 /// One list's filter. <see cref="Direct"/> is the Direct links tab, the links
 /// HQ sent from a Case, filtered by <see cref="Scope"/>; otherwise it is the
 /// Standing links tab, the captures standing and website links started,
-/// narrowed to one link by <see cref="StandingLinkId"/> (v51 N, P; R948).
+/// narrowed to one link by <see cref="StandingLinkId"/> (v51 N, P).
 /// </summary>
 public sealed record PhotoCaptureListFilter(
     bool Direct,
@@ -543,27 +538,27 @@ public sealed record PhotoCaptureListFilter(
 /// <summary>
 /// One photograph a list row previews: settled, it is the intake asset
 /// <see cref="AssetId"/> of <see cref="ReceiptId"/>; before the settle it is
-/// the staged receipt <see cref="ReceiptId"/> alone (v51 N; R948).
+/// the staged receipt <see cref="ReceiptId"/> alone (v51 N).
 /// </summary>
 public sealed record PhotoCapturePreview(Guid ReceiptId, Guid? AssetId, string FileName, string MediaType, string ContentHash);
 
 /// <summary>
 /// One row of the Standing links directory: a link that is not retired and how
-/// many captures it has started (operator, 11 November 2026; v51 P; R948).
+/// many captures it has started (v51 P).
 /// </summary>
 public sealed record StandingPhotoLinkListing(StandingPhotoLink Link, int Submissions);
 
 /// <summary>
 /// One list row. <see cref="OrganizationName"/> is the standing link's
-/// contact, or for a Case link the Case's Principal (R805), read when the row
+/// contact, or for a Case link the Case's Principal, read when the row
 /// is shown. <see cref="CaseArchived"/> is whether the capture's Case is
-/// archived: its link is then dead and reads Expired (R793).
+/// archived: its link is then dead and reads Expired.
 /// <see cref="Photographs"/> is how many of its items are photographs, not
 /// paperwork or video: what the Photos column counts and what decides Opened
 /// or Photos coming in. <see cref="SentOnToCustomer"/> is whether a quick Case
-/// link's firm sent it on to their customer (R798), read with the tab because
-/// such a link asks no VIN (R874). <see cref="Preview"/> is the first few
-/// photographs, read only for the rows shown (v51 N; R948).
+/// link's firm sent it on to their customer, read with the tab because
+/// such a link asks no VIN. <see cref="Preview"/> is the first few
+/// photographs, read only for the rows shown (v51 N).
 /// </summary>
 public sealed record PhotoCaptureListRow(
     PhotoCapture Capture,
@@ -590,7 +585,7 @@ public sealed record PhotoCaptureListPage(
     int TotalCount,
     IReadOnlyDictionary<PhotoCaptureScope, int> CountsByScope);
 
-/// <summary>The staff acts on a link that name who did them in its history (FRD-28 Staff pages; R805).</summary>
+/// <summary>The staff acts on a link that name who did them in its history.</summary>
 public static class PhotoLinkActs
 {
     public const string Cancelled = "photo_link_cancelled";
@@ -608,7 +603,7 @@ public static class PhotoLinkActs
     /// <summary>A text was handed to the provider: written before it is, so one operation key sends one text.</summary>
     public const string TextSubmitted = "photo_link_text_submitted";
 
-    /// <summary>The provider accepted the text (R921): "Sent by text · name".</summary>
+    /// <summary>The provider accepted the text: "Sent by text · name".</summary>
     public const string TextSent = "photo_link_text_sent";
 
     /// <summary>The provider refused the text or could not be reached: "Text not sent · name".</summary>
@@ -623,8 +618,7 @@ public sealed record PhotoLinkAct(string Kind, DateTimeOffset AtUtc, string? Act
 
 /// <summary>
 /// The action history events a change to a standing link writes, as every
-/// other change to a contact writes one (FRD-04; operator, 10 November 2026;
-/// R846). The stored codes read as the operator's names on Administration ›
+/// other change to a contact writes one. The stored codes read as the operator's names on Administration ›
 /// Logs: "Photo link created", "Photo link paused" and so on.
 /// </summary>
 public static class StandingPhotoLinkActs
@@ -642,16 +636,16 @@ public static class StandingPhotoLinkActs
 
 /// <summary>
 /// Who changed a standing link, under which operation key, and when: what the
-/// change's action history event records (R846). A key already recorded for
+/// change's action history event records. A key already recorded for
 /// the same change of the same link changes nothing.
 /// </summary>
 public sealed record StandingPhotoLinkChange(ActionActor Actor, string OperationKey, DateTimeOffset AtUtc);
 
 /// <summary>
-/// Where a capture's items sit on a Case, for the Files → Images story
-/// (FRD-16). <see cref="StandingLinkIsRepairer"/> and <see cref="HandedOn"/>
+/// Where a capture's items sit on a Case, for the Files → Images story.
+/// <see cref="StandingLinkIsRepairer"/> and <see cref="HandedOn"/>
 /// are what the required items need to know (a repairer's own staff owe the
-/// VIN; a customer a quick link was handed on to does not, R874), so the Case
+/// VIN; a customer a quick link was handed on to does not), so the Case
 /// page derives the link's status in the lists' own way.
 /// </summary>
 public sealed record CasePhotoCaptureStory(
@@ -680,7 +674,7 @@ public interface IPhotoCaptureStore
 
     /// <summary>
     /// The capture one presented token names, with whether that token is
-    /// itself revoked, whether the capture's Case is archived (R793), and the
+    /// itself revoked, whether the capture's Case is archived, and the
     /// token's purpose.
     /// </summary>
     Task<(PhotoCapture Capture, bool TokenRevoked, bool CaseArchived, PhotoLinkTokenPurpose Purpose)?> FindByTokenDigestAsync(
@@ -727,7 +721,7 @@ public interface IPhotoCaptureStore
 
     /// <summary>
     /// Whether the capture was handed on to the firm's customer: a Handoff
-    /// token exists for it (R798). Such a link asks no VIN (R808, R874).
+    /// token exists for it. Such a link asks no VIN.
     /// </summary>
     Task<bool> IsHandedOnAsync(Guid captureId, CancellationToken cancellationToken);
 
@@ -822,8 +816,7 @@ public interface IPhotoCaptureStore
     /// the capture and the batch's row is written, with the bell owed when
     /// asked. With a group, the batch's evaluated photographs, and only they,
     /// become one submission group in the same transaction, its expected
-    /// count the number of them; paperwork and video wait outside it
-    /// (operator, 9 November 2026; R803).
+    /// count the number of them; paperwork and video wait outside it.
     /// </summary>
     Task<PhotoCaptureBatchClosed> CloseBatchAsync(
         Guid captureId,
@@ -866,7 +859,7 @@ public interface IPhotoCaptureStore
     /// <summary>
     /// Whether the operation key already recorded <paramref name="act"/> on
     /// this capture: the act above then replays, so a repeat is answered as
-    /// done even once the link no longer offers the act (R1092).
+    /// done even once the link no longer offers the act.
     /// </summary>
     Task<bool> HasRecordedActAsync(
         Guid captureId,
@@ -893,8 +886,8 @@ public interface IPhotoCaptureStore
     /// One page, oldest first after <paramref name="after"/>, of the captures
     /// whose open batch holds a received photograph and whose sender has
     /// pressed Send since the last settle, or whose link has expired or was
-    /// cancelled (operator, 9 November 2026; R794). Paperwork or video alone
-    /// lists nothing (R792).
+    /// cancelled. Paperwork or video alone
+    /// lists nothing.
     /// </summary>
     Task<IReadOnlyList<PhotoCaptureSettleCandidate>> ListAwaitingSettleAsync(
         DateTimeOffset nowUtc,
@@ -921,7 +914,7 @@ public interface IPhotoCaptureStore
     /// Records that a batch's record reached the Case, in one transaction
     /// under the capture row's update lock: the batch's Case and reach, its
     /// bell owed when asked, and, on a capture that has no Case yet, the Case.
-    /// The images marker is not its: the record's merge wrote it (R841).
+    /// The images marker is not its: the record's merge wrote it.
     /// False, writing nothing, when the batch's reach was recorded before.
     /// </summary>
     Task<bool> RecordBatchReachedAsync(
@@ -980,11 +973,11 @@ public interface IPhotoCaptureQueries
     /// <summary>
     /// The standing links that are not retired, contacts' by name and the
     /// website's last, each with how many captures it started: the Standing
-    /// links directory (v51 P; R948).
+    /// links directory (v51 P).
     /// </summary>
     Task<IReadOnlyList<StandingPhotoLinkListing>> ListStandingLinksAsync(CancellationToken cancellationToken);
 
-    /// <summary>How many Direct links are Awaiting: the Direct links tab's count (v51 N; R948).</summary>
+    /// <summary>How many Direct links are Awaiting: the Direct links tab's count (v51 N).</summary>
     Task<int> CountAwaitingAsync(CancellationToken cancellationToken);
 
     /// <summary>The staff acts on the link, oldest first, each with the name of who did it.</summary>
@@ -1002,7 +995,7 @@ public interface IStandingPhotoLinkStore
     Task<StandingPhotoLink?> FindWebsiteAsync(CancellationToken cancellationToken);
 
     // Each write below is one change of the link, saved with the one action
-    // history event it writes (StandingPhotoLinkActs; R846), its before and
+    // history event it writes (StandingPhotoLinkActs), its before and
     // after holding the fields it changed. A change whose operation key is
     // already recorded for the same change of the same link writes nothing
     // and answers the link as it is; a create whose key is recorded is
@@ -1032,7 +1025,7 @@ public interface IStandingPhotoLinkStore
     /// <summary>Pauses the link from the change's time, or resumes it.</summary>
     Task<StandingPhotoLink> SetPausedAsync(Guid id, long expectedVersion, bool paused, StandingPhotoLinkChange change, CancellationToken cancellationToken);
 
-    /// <summary>Ends the link for good: its slug answers like an unknown one and the lookups skip it (R796).</summary>
+    /// <summary>Ends the link for good: its slug answers like an unknown one and the lookups skip it.</summary>
     Task<StandingPhotoLink> SetRetiredAsync(Guid id, long expectedVersion, StandingPhotoLinkChange change, CancellationToken cancellationToken);
 
     /// <summary>
@@ -1045,7 +1038,7 @@ public interface IStandingPhotoLinkStore
     /// <summary>
     /// The saved addresses the link offers on its form: the contact's own
     /// address or a Principal's inspection locations first, then the ones
-    /// saved on its Photo links tab (R815).
+    /// saved on its Photo links tab.
     /// </summary>
     Task<IReadOnlyList<StandingPhotoLinkAddress>> ListAddressesAsync(Guid standingLinkId, CancellationToken cancellationToken);
 
@@ -1095,9 +1088,8 @@ public interface IPhotoCaptureCaseWriter
     /// Marks the Case's images complete as system work, once per capture: in
     /// the same transaction, under the Case's workflow lock, it records the
     /// capture's <see cref="PhotoCapture.ImagesCompletedAtUtc"/>, and a capture
-    /// that already has one changes nothing (operator, 9 November 2026;
-    /// R792). A Case that is closed, archived, a Triage or already complete
-    /// records only the capture's marker.
+    /// that already has one changes nothing. A Case that is closed, archived, a
+    /// Triage or already complete records only the capture's marker.
     /// </summary>
     Task CompleteImagesAsync(Guid caseId, Guid captureId, string operationKey, string reason, CancellationToken cancellationToken);
 
@@ -1105,7 +1097,7 @@ public interface IPhotoCaptureCaseWriter
     /// Fills each named Case field that holds neither an extracted fact nor a
     /// confirmed value, as a Fact with "Photo link" provenance; returns the
     /// field names it filled. Nothing already on the Case is replaced, except
-    /// a mileage that is the DVSA estimate (<see cref="PhotoCaptureCaseFields.Replaces"/>; R843).
+    /// a mileage that is the DVSA estimate (<see cref="PhotoCaptureCaseFields.Replaces"/>).
     /// </summary>
     Task<IReadOnlyList<string>> FillEmptyFieldsAsync(
         Guid caseId,

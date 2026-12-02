@@ -11,7 +11,7 @@ namespace Pegasus.Infrastructure.Persistence;
 internal static class CaseDataSnapshotFactory
 {
     /// <summary>
-    /// The source label of a contact the instruction's text named (R1264): it
+    /// The source label of a contact the instruction's text named: it
     /// came from the instruction as a whole, not from one of its lines.
     /// </summary>
     private const string InstructionTextSourceLabel = "instruction text";
@@ -38,7 +38,7 @@ internal static class CaseDataSnapshotFactory
     /// e-mail's subject, as its reader recorded it, then the message body and
     /// each attachment's text, as the search projection holds them. Null when
     /// the item holds none, as an upload, a Principal API instruction or an
-    /// image does not (R1264).
+    /// image does not.
     /// </summary>
     public static async Task<string?> ReadInstructionTextAsync(
         PegasusDbContext context,
@@ -59,7 +59,7 @@ internal static class CaseDataSnapshotFactory
 
     /// <summary>
     /// The Claim Source the received item establishes for its Case
-    /// (<see cref="EstablishedIntakeClaimSource"/>; R1014, R1017, R1264). The
+    /// (<see cref="EstablishedIntakeClaimSource"/>). The
     /// active Claim Sources are read only for an item that names one, came
     /// through an intermediary or has instruction text.
     /// </summary>
@@ -108,7 +108,7 @@ internal static class CaseDataSnapshotFactory
 
     /// <summary>
     /// The Repairer the received item establishes for its Case
-    /// (<see cref="EstablishedIntakeRepairer"/>; R1027, R1264). The active
+    /// (<see cref="EstablishedIntakeRepairer"/>). The active
     /// Repairers are read only for an item whose instruction names one or has
     /// instruction text.
     /// </summary>
@@ -207,7 +207,7 @@ internal static class CaseDataSnapshotFactory
 
     /// <summary>
     /// An image-based Principal's inspection mode, applied to a new Case
-    /// (ADR-0018): the exact Image Based Assessment address and mode, with the
+    /// the exact Image Based Assessment address and mode, with the
     /// Principal setting's provenance. A receipt-backed Case names its receipt
     /// as the source; a Case created directly names the actor who created it.
     /// </summary>
@@ -339,7 +339,7 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// The Principal a staff member or the Automation Actor (ADR-0064)
+    /// The Principal a staff member or the Automation Actor
     /// allocated the case to, where neither an accepted mail route nor a
     /// credential binding supplied one. A manual
     /// upload is the ordinary case: the uniquely selected document profile only
@@ -465,7 +465,7 @@ internal static class CaseDataSnapshotFactory
         // carries it, so the review field itself is the source — the same
         // route the vehicle description takes above. Unambiguous extracted
         // text becomes the Case's working repairer facts; AddRepairer links
-        // it to the Contacts directory Repairer of that name (R1027).
+        // it to the Contacts directory Repairer of that name.
         AddExtractedRepairerFact(snapshot, receipt, fields, CaseDataFieldNames.RepairerName);
         AddExtractedRepairerFact(snapshot, receipt, fields, CaseDataFieldNames.RepairerAddress);
 
@@ -490,8 +490,7 @@ internal static class CaseDataSnapshotFactory
     /// Case as a staff choice on the Case is: the directory record's identity,
     /// version, name and contact, as confirmed rows a later edit replaces or
     /// clears. Its provenance is the instruction that named it, the mail
-    /// route that proved its sender, or the instruction text that named it
-    /// (R1014, R1017, R1264).
+    /// route that proved its sender, or the instruction text that named it.
     /// </summary>
     private static void AddClaimSource(
         CaseDataSnapshotEntity snapshot,
@@ -585,8 +584,8 @@ internal static class CaseDataSnapshotFactory
     /// staff choice on the Case is: the directory record's identity, version
     /// and name, as confirmed rows a later edit replaces or clears. The
     /// address stays the one the instruction gave. Its provenance is the
-    /// instruction line that named it (R1027), or the instruction text that
-    /// named it (R1264).
+    /// instruction line that named it, or the instruction text that
+    /// named it.
     /// </summary>
     private static void AddRepairer(
         CaseDataSnapshotEntity snapshot,
@@ -698,7 +697,7 @@ internal static class CaseDataSnapshotFactory
         // accepted suggestion is the extraction the acceptance confirmed, and
         // both a correction and a supplied address are keyed values, as any
         // Case-data edit is. The label names who keyed it: a member of staff
-        // or the Automation actor (ADR-0064), never staff for the Actor.
+        // or the Automation actor, never staff for the Actor.
         var sourceKind = resolution.State == InspectionAddressResolutionState.Accepted
             ? CaseDataCodes.CaseAcceptance
             : CaseDataCodes.StaffCorrection;
@@ -866,7 +865,7 @@ internal static class CaseDataSnapshotFactory
     private static string SourceKindOf(IntakeEvidenceSource source) => source switch
     {
         IntakeEvidenceSource.StaffCorrection => CaseDataCodes.StaffCorrection,
-        // FRD-23 names the Principal API as a provenance in its own
+        // The Principal API is a provenance in its own
         // right. A value the instructing Principal stated is neither
         // something a document said nor something a person here keyed.
         IntakeEvidenceSource.PrincipalDeclaration => CaseDataCodes.PrincipalApi,

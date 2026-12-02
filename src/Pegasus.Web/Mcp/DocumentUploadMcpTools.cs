@@ -24,7 +24,7 @@ internal sealed record UploadPartToolResult(
 /// <summary>
 /// A document too large for one tool argument, staged in parts for
 /// <c>pegasus_document_add</c>, <c>pegasus_ai_job_complete_market_research</c>
-/// or <c>pegasus_market_research_submit</c> (operator, 22 October 2026, R203): staging is adapter mechanics, so a
+/// or <c>pegasus_market_research_submit</c>: staging is adapter mechanics, so a
 /// success writes no history row and only a refusal is appended. The upload
 /// belongs to whoever the call is made for
 /// (<see cref="AutomationActorContext.UploadOwner"/>): the Automation client,

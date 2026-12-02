@@ -15,8 +15,7 @@ public static class StaffMailReplyRecipients
     /// <summary>
     /// Reply answers the message's Reply-To, or From without one; a Collision
     /// Engineers staff forward held in instructions@ is answered as though the
-    /// original had arrived directly, to its original sender (operator, 3
-    /// November 2026; R651, R652).
+    /// original had arrived directly, to its original sender.
     /// </summary>
     public static (StaffMailRecipient[] To, StaffMailRecipient[] Cc) Reply(RetainedMailDetail detail)
     {
@@ -29,8 +28,7 @@ public static class StaffMailReplyRecipients
     /// <summary>
     /// Reply all adds the message's To and Cc, less <paramref name="ownAddress"/>;
     /// a staff forward held in instructions@ adds the original message's own,
-    /// read from its forwarded header, less the mailbox that forwarded it too
-    /// (operator, 3 November 2026; R652, R653).
+    /// read from its forwarded header, less the mailbox that forwarded it too.
     /// </summary>
     public static (StaffMailRecipient[] To, StaffMailRecipient[] Cc) ReplyAll(
         RetainedMailDetail detail,
@@ -64,7 +62,7 @@ public static class StaffMailReplyRecipients
     /// The Triage Case's reply answers the message's Reply-To, or From without
     /// one; a Collision Engineers staff forward, whichever mailbox holds it, is
     /// answered to its proven original sender instead of the forwarding desk
-    /// (FRD-21 Reply targets, issue 1042).
+    /// (issue 1042).
     /// </summary>
     public static StaffMailRecipient[] TriageReply(RetainedMailDetail detail)
     {
