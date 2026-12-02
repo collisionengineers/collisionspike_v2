@@ -86,7 +86,7 @@ stripe. Top to bottom:
    management".
 2. **"Work"** label, then the links in this order:
    1. Work Centre (`/`), `layout-dashboard`;
-   2. Inbox, `inbox`, and Upload, `upload`, where the deployment composes
+   2. Inbox, `inbox`, WhatsApp, `message-square` (where `WhatsApp:BridgeToken` is configured), and Upload, `upload`, where the deployment composes
       mail intake;
    3. Cases, `list-checks`, also current on Unidentified, Vehicle images
       and retained-source pages;
@@ -387,7 +387,7 @@ stroke. No emoji, Unicode dingbats, hand-drawn icons or infrastructure
 symbols. The provider-neutral label for AI handoff is "Send to AI".
 
 `src/Pegasus.Web/wwwroot/images/lucide-sprite.svg` is the glyph record: one
-fingerprinted file of 79 `<symbol>` elements, used as
+fingerprinted file of 80 `<symbol>` elements, used as
 `<svg class="icon"><use href="…#icon-…"/></svg>` through `IconSprite.Href`.
 The `.icon` rule applies the stroke and caps, which a `<use>` clone does not
 inherit. Every glyph carries `aria-hidden="true"`; an icon-only button
@@ -478,6 +478,7 @@ Each checksum is the SHA-256 of the glyph's UTF-8
 | aperture | 876FA54FB306FC79253303BBA33CFFF3544B66EA6B038DDD4B61F87C9692D242 | Viewer: Take snapshot from a video |
 | text | 34D0476D663BE4F0ED14BDF8542B0F64D0F11B37D5C77B989521FA05F4E215E1 | Message dialog: plain-text switch |
 | mail-search | 196F212500D2766A00FDD03AFBC1A79B6EB8E3726B2EB62BCFC034366CD90CED | Administration: Mail classifier |
+| message-square | 1CE1CA6906613F829DAC6E9D953C3BE0A32CB2FC650C9EAB8ADA2F02043BE8DB | Rail: WhatsApp; Case Files WhatsApp tab |
 
 ### Imagery and evidence
 
@@ -669,6 +670,7 @@ record of those classes.
 | `cases-index.css` | Cases | the Cases list |
 | `case-workspace.css`, `triage.css` | The Case record, Triage Cases and the images window | damage plan (`damage-*`, `dm`), `valuation-card`, `next-step`, `notes-timeline`, `doc-list`, `derived` |
 | `inbox.css` | Inbox, messages and a Case's mail | `inbox-*`, `dialog--mail`, `mail-stack`, `mail-settings-*`, `mail-sent` |
+| `whatsapp.css` | `/WhatsApp` and Case Files WhatsApp tab | `wa-*` |
 | `upload.css` | Upload, upload status and New case | `up-*` |
 | `unidentified.css`, `pre-case-images.css` | Unidentified record | `unidentified-*` |
 | `image-record.css`, `pre-case-images.css` | Vehicle images record | the image record |

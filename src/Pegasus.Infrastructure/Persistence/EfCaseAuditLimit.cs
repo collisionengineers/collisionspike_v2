@@ -25,7 +25,9 @@ internal static class EfCaseAuditLimit
         var recorded = await context.CaseDataFields.AsNoTracking()
             .Where(field => field.WorkId == workId
                 && field.FieldName == CaseDataFieldNames.ClaimSourceId
-                && field.ValueKind == CaseDataCodes.Confirmed)
+                && (field.ValueKind == CaseDataCodes.Confirmed || field.ValueKind == CaseDataCodes.Fact))
+            // Staff's confirmed row (an emptied box reads as none) before a fill's fact.
+            .OrderBy(field => field.ValueKind == CaseDataCodes.Confirmed ? 0 : 1)
             .Select(field => field.Value)
             .FirstOrDefaultAsync(cancellationToken);
         if (!Guid.TryParse(recorded, out var claimSourceId))

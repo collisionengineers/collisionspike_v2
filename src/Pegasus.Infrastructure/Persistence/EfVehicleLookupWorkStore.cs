@@ -843,7 +843,7 @@ internal sealed class EfVehicleLookupWorkStore(
     /// The Case-data fields system work filled since <paramref name="sinceVersion"/>
     /// (<see cref="CaseWorkspacePolicy.KeepSystemCaseDataFills"/>): a lookup's
     /// own facts, named by its observation among <paramref name="fields"/>; the
-    /// fields a capture document or a photo link named as filled; and the
+    /// fields a capture document, a photo link or a WhatsApp chat's contact named as filled; and the
     /// mileage an original report filled when it was recorded, named by the
     /// report's version among <paramref name="fields"/>
     /// (<see cref="OriginalReportPrefillWriter.FillMileage"/>); and the mileage
@@ -862,6 +862,7 @@ internal sealed class EfVehicleLookupWorkStore(
                 && (item.EventType.StartsWith("vehicle_lookup_")
                     || item.EventType == EfVehicleCaptureFill.EventType
                     || item.EventType == EfPhotoCaptureCaseWriter.FilledEventType
+                    || item.EventType == EfWhatsAppPartyFillStore.EventType
                     || item.EventType == EfDocumentCustodyStore.OriginalReportRecordedEventKind
                     || item.EventType == EfDocumentCustodyStore.EstimateReadEventKind)
                 && item.ResultJson != null)

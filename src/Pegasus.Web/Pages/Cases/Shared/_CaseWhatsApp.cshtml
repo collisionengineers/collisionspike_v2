@@ -1,0 +1,198 @@
+@model Pegasus.Web.Pages.Cases.CaseWhatsAppTabView
+@using Pegasus.Core.WhatsApp
+@using Pegasus.Web.Presentation
+@using Wa = Pegasus.Web.Presentation.OperatorLabels.WhatsApp
+@{
+    var isContact = Model.Mode == "contact";
+    var hasVrm = !string.IsNullOrWhiteSpace(Model.Registration);
+}
+
+<div class="stack" data-case-whatsapp-content data-mode="@Model.Mode">
+    <div class="wa-case-toolbar">
+        <div class="button-row">
+            <a class="btn btn--small @(!isContact ? "btn--dark" : null)"
+               href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "linked" })"
+               data-case-wa-load>@Wa.LinkedToCaseTab(Model.LinkedCount)</a>
+            <a class="btn btn--small @(isContact ? "btn--dark" : null)"
+               href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "contact" })"
+               data-case-wa-load>@Wa.AllFromContactTab(Model.SelectedContactName)</a>
+        </div>
+        <a class="btn btn--small" asp-page="/WhatsApp/Index">
+            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
+            <span>@Wa.OpenInWhatsApp</span>
+        </a>
+    </div>
+
+    @if (!isContact)
+    {
+        if (Model.HasEarlierMessages || Model.IsViewingEarlierPage)
+        {
+            <div class="button-row">
+                @if (Model.HasEarlierMessages && Model.OldestMessageUtc is { } bu && Model.OldestMessageId is { } bi)
+                {
+                    <a class="btn btn--small"
+                       href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "linked", beforeUtc = bu.ToString("O"), beforeId = bi })"
+                       data-case-wa-load>@Wa.LoadEarlierMessages</a>
+                }
+                @if (Model.IsViewingEarlierPage)
+                {
+                    <a class="btn btn--small"
+                       href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "linked" })"
+                       data-case-wa-load>@Wa.NewestMessages</a>
+                }
+            </div>
+        }
+
+        if (Model.LinkedMessages.Count == 0)
+        {
+            <p class="empty-line">@Wa.NoLinkedMessages</p>
+        }
+        else
+        {
+            <div class="wa-case-feed-list" data-case-wa-linked-list>
+                @foreach (var msg in Model.LinkedMessages)
+                {
+                    var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
+                    var sender = msg.FromMe
+                        ? (string.IsNullOrWhiteSpace(msg.SenderName) ? "Collision Engineers" : msg.SenderName)
+                        : (!string.IsNullOrWhiteSpace(msg.SenderName) ? msg.SenderName : (msg.SenderPhone ?? msg.ChatName));
+                    <article class="wa-msg wa-msg--no-tick @(isOutbound ? "wa-msg--outbound" : null) @(msg.Revoked ? "wa-msg--revoked" : null)" data-case-wa-msg="@msg.MessageId">
+                        <div class="wa-msg-card">
+                            <div class="wa-msg-head">
+                                <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
+                                <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
+                            </div>
+                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, HasConfirmedContact: true, CaseId: Model.CaseId))" />
+                            <div class="wa-msg-foot">
+                                <div class="wa-chips">
+                                    @foreach (var chip in msg.Cases.Where(c => c.CaseId == Model.CaseId))
+                                    {
+                                        if (chip.CaseManualChaseId is not null)
+                                        {
+                                            <span class="status status--navy status--plain">@Wa.ChaseRecorded</span>
+                                        }
+                                    }
+                                </div>
+                                @if (!Model.IsArchived)
+                                {
+                                    <form method="post" asp-page="/Cases/Details" asp-page-handler="UnlinkWhatsApp" asp-route-id="@Model.CaseId" class="inline-form">
+                                        <input type="hidden" name="messageId" value="@msg.MessageId" />
+                                        <input type="hidden" name="caseReference" value="@Model.CaseReference" />
+                                        <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                        <button type="submit" class="btn btn--small" data-case-wa-unlink="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Unlinking">@Wa.Unlink</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        if (Model.ContactOptions.Count == 0)
+        {
+            <p class="empty-line">@Wa.NoContactChats</p>
+        }
+        else
+        {
+            if (Model.ReceivedAtUtc is { } receivedAt)
+            {
+                <p class="muted">@Wa.KeptMessagesFrom(receivedAt)</p>
+            }
+            <form method="get"
+                  action="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId })"
+                  class="wa-case-feed-controls"
+                  data-no-inplace
+                  data-case-wa-contact-form>
+                <input type="hidden" name="mode" value="contact" />
+                <label class="sr-only" for="case-wa-contact-select">@Wa.Contact</label>
+                <select id="case-wa-contact-select" name="organizationId" data-case-wa-feed-select>
+                    @foreach (var opt in Model.ContactOptions)
+                    {
+                        <option value="@opt.OrganizationId" selected="@(Model.SelectedOrganizationId == opt.OrganizationId)">@opt.Label</option>
+                    }
+                </select>
+                <label class="sr-only" for="case-wa-filter-select">Filter messages</label>
+                <select id="case-wa-filter-select" name="filter" data-case-wa-filter-select>
+                    <option value="all" selected="@(Model.ContactFilter == "all")">@Wa.AllMessages</option>
+                    @if (hasVrm)
+                    {
+                        <option value="vrm" selected="@(Model.ContactFilter == "vrm")">@Wa.MentionsVrm(Model.Registration!)</option>
+                    }
+                    <option value="not-on-case" selected="@(Model.ContactFilter == "not-on-case")">@Wa.NotOnThisCase</option>
+                    @if (hasVrm)
+                    {
+                        <option value="vrm-not-on-case" selected="@(Model.ContactFilter == "vrm-not-on-case")">@Wa.MentionsVrmNotOnCase(Model.Registration!)</option>
+                    }
+                </select>
+                <label class="sr-only" for="case-wa-search-input">@Wa.SearchContactMessages</label>
+                <input id="case-wa-search-input" type="search" name="search" value="@Model.SearchText" placeholder="@Wa.SearchContactMessages" autocomplete="off" />
+                <button type="submit" class="btn btn--small">Apply</button>
+            </form>
+
+            if (Model.HasEarlierMessages || Model.IsViewingEarlierPage)
+            {
+                <div class="button-row">
+                    @if (Model.HasEarlierMessages && Model.OldestMessageUtc is { } bu && Model.OldestMessageId is { } bi)
+                    {
+                        <a class="btn btn--small"
+                           href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "contact", organizationId = Model.SelectedOrganizationId, filter = Model.ContactFilter, search = Model.SearchText, beforeUtc = bu.ToString("O"), beforeId = bi })"
+                           data-case-wa-load>@Wa.LoadEarlierMessages</a>
+                    }
+                    @if (Model.IsViewingEarlierPage)
+                    {
+                        <a class="btn btn--small"
+                           href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "contact", organizationId = Model.SelectedOrganizationId, filter = Model.ContactFilter, search = Model.SearchText })"
+                           data-case-wa-load>@Wa.NewestMessages</a>
+                    }
+                </div>
+            }
+
+            if (Model.ContactMessages.Count == 0)
+            {
+                <p class="empty-line">@Wa.NoMatchingMessages</p>
+            }
+            else
+            {
+                <div class="wa-case-feed-list" data-case-wa-contact-list>
+                    @foreach (var msg in Model.ContactMessages)
+                    {
+                        var onThisCase = msg.Cases.Any(c => c.CaseId == Model.CaseId);
+                        var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
+                        var sender = msg.FromMe
+                            ? (string.IsNullOrWhiteSpace(msg.SenderName) ? "Collision Engineers" : msg.SenderName)
+                            : (!string.IsNullOrWhiteSpace(msg.SenderName) ? msg.SenderName : (msg.SenderPhone ?? msg.ChatName));
+                        <article class="wa-msg wa-msg--no-tick @(isOutbound ? "wa-msg--outbound" : null) @(msg.Revoked ? "wa-msg--revoked" : null)" data-case-wa-contact-msg="@msg.MessageId">
+                            <div class="wa-msg-card">
+                                <div class="wa-msg-head">
+                                    <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
+                                    <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
+                                </div>
+                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, HasConfirmedContact: true, CaseId: Model.CaseId))" />
+                                <div class="wa-msg-foot">
+                                    <div class="wa-chips">
+                                        @if (onThisCase)
+                                        {
+                                            <span class="status status--green status--plain">@Wa.OnCase(Model.CaseReference)</span>
+                                        }
+                                    </div>
+                                    @if (!onThisCase && !Model.IsArchived && !msg.Revoked)
+                                    {
+                                        <form method="post" asp-page="/Cases/Details" asp-page-handler="LinkWhatsApp" asp-route-id="@Model.CaseId" class="inline-form">
+                                            <input type="hidden" name="messageIds" value="@msg.MessageId" />
+                                            <input type="hidden" name="caseReference" value="@Model.CaseReference" />
+                                            <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                            <button type="submit" class="btn btn--small btn--primary" data-case-wa-link="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Linking">@Wa.LinkToCase</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        }
+    }
+</div>

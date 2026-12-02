@@ -933,7 +933,9 @@ public sealed class EfCaseQueryStore(
                 ClaimSourceId = context.CaseDataFields
                     .Where(field => currentWorkIds.Contains(field.WorkId)
                         && field.FieldName == CaseDataFieldNames.ClaimSourceId
-                        && field.ValueKind == CaseDataCodes.Confirmed)
+                        && (field.ValueKind == CaseDataCodes.Confirmed || field.ValueKind == CaseDataCodes.Fact))
+                    // Staff's confirmed row (an emptied box reads as none) before a fill's fact.
+                    .OrderBy(field => field.ValueKind == CaseDataCodes.Confirmed ? 0 : 1)
                     .Select(field => field.Value)
                     .FirstOrDefault()
             })

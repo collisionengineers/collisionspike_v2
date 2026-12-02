@@ -970,6 +970,14 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
                     TransportIdentitiesJson = "[]",
                     OriginalIdentitiesJson = "[]"
                 });
+                context.IntakeSearchDocuments.Add(new()
+                {
+                    Id = Guid.NewGuid(),
+                    IntakeReceiptId = receipt.Id,
+                    Ordinal = 0,
+                    SourceLabel = "message body",
+                    Text = "Both messages say nearside."
+                });
             }
 
             var linked = receipts.Single(item => item.Id == qdosReceipt.Id);
@@ -1007,6 +1015,28 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
         Assert.Equal(CaseType.Inspection, summary.CaseType);
         Assert.Equal(queryId, summary.Query?.Id);
         Assert.True(summary.Query?.IsOpen);
+
+        // A search narrows to the Principal too, in the list and in the counts,
+        // whether the matches were read for that Principal or for every one.
+        var found = await queries.FindSearchMatchesAsync("nearside", "QDOS", CancellationToken.None);
+        Assert.Equal(summary.Id, Assert.Single(found.Hits).MessageId);
+        var everyPrincipal = await queries.FindSearchMatchesAsync("nearside", null, CancellationToken.None);
+        Assert.Equal(2, everyPrincipal.Hits.Count);
+        var searched = new MailWorkspaceScope(null, MailFolderScope.Inbox, "nearside", "QDOS");
+        foreach (var searchScope in new[]
+            {
+                searched,
+                searched with { SearchMatches = found },
+                searched with { SearchMatches = everyPrincipal }
+            })
+        {
+            Assert.Equal(summary.Id, Assert.Single(
+                (await queries.ListAsync(searchScope, 1, 25, CancellationToken.None)).Items).Id);
+        }
+        var counts = await queries.CountManyAsync(
+            [searched, searched with { PrincipalCode = null }, searched with { PrincipalCode = "OTHER" }],
+            CancellationToken.None);
+        Assert.Equal("1,2,1", string.Join(',', counts));
     }
 
     [Fact]

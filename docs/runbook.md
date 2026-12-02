@@ -951,6 +951,11 @@ reads up to 50 WhatsApp messages with no Case link for the Case they point
 at, and logs `Linked N of M WhatsApp messages to Cases.` only when it linked
 some; a failing pass logs `The WhatsApp case association step failed; the
 invocation fails after the other steps have run.` and the other steps still
+run. Every minute it also fills up to 50 Cases' empty Claim Source or
+Repairer from the contact of the chats their messages stand linked from, and
+logs `Filled N Case parties from WhatsApp chat contacts across M Cases.` only
+when it filled some; a failing pass logs `The WhatsApp party fill step failed;
+the invocation fails after the other steps have run.` and the other steps still
 run. The same sweep deletes
 expired WhatsApp messages and logs
 `Purged N WhatsApp messages and M staged files past retention.` only when it

@@ -391,7 +391,9 @@ and it is read-only wherever Case facts are. Sending rules read it
 
 ### Files
 
-- Documents, Images and Correspondence tabs, all in the page. Add evidence
+- Documents, Images and Correspondence tabs, all in the page; when WhatsApp is
+  configured, a fourth **WhatsApp · N** tab loads linked messages and the
+  **All from contact** feed lazily ([whatsapp](whatsapp.md)). Add evidence
   opens Upload for this Case ([intake](intake.md)).
 - Documents, while editing: remove; Change type (type and reason, posted at
   once under the session's lease); Mark as original report on an Audit

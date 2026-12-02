@@ -251,11 +251,11 @@ filed by the Worker's minute step as one submission per burst, channel
   own burst. It settles once its last image is 90 seconds old and every
   image's file has arrived; a file not sent within an hour is left out. Only
   images received (not sent from the office PC) of JPEG or PNG type count.
-- A burst every one of whose messages stands linked to the same one Case
-  files its images on that Case, as a member of staff's choice would, and
-  reads no plate. One message linked elsewhere, or not linked, and the burst
-  is read like any other. The
-  Intake log's reason is "Destination: the Case the WhatsApp message is
+- A burst whose messages all stand linked to a Case, with exactly one Case
+  common to every message's links, files its images on that Case, as a
+  member of staff's choice would, and reads no plate. A message linked to no
+  Case, or no single Case in common, and the burst is read like any other.
+  The Intake log's reason is "Destination: the Case the WhatsApp message is
   linked to."
 - Any other burst is identified from its photographs as a staff upload's
   batch is: one registration registers Vehicle images (which pair with the one

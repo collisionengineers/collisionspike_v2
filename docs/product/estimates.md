@@ -285,7 +285,7 @@ Both routes land the same spec.
   Glass's exports, which are already net of the deduction; its note is the
   changed guide price and time and Glass's own reason. Partial renew is a new
   part. Partial repair (`PR`), Paintless dent repair (`DP`) and both
-  Synthetics repairs (`PS`) are a repair. Dismantle and assemble (`DM`) is a
+  Synthetics repairs (the serious one prints `PS`) are a repair. Dismantle and assemble (`DM`) is a
   remove and refit. Adjustments (`A`), Sealing (`S`), Control and adjustment
   (`CA`), Remove air (`RA`), Cavity wax protection (`HO`), Diagnostic (`D`),
   Underbody coating (`UN`) and Wheel balancing (`WB`) are Other labour.
