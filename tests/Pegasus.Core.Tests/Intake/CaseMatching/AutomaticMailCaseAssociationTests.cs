@@ -132,7 +132,7 @@ public sealed class AutomaticMailCaseAssociationTests
         Assert.True(store.Request is not null, $"{row}: no association was requested.");
         Assert.Equal(expectedCaseId, store.Request!.CaseId);
         Assert.Equal(AssociateRetainedMailWithCase.PolicyKey, store.Request.MatchPolicyKey);
-        Assert.Equal(2, store.Request.MatchPolicyVersion);
+        Assert.Equal(3, store.Request.MatchPolicyVersion);
         Assert.Equal($"mail-case-association:{ReceiptId:N}", store.Request.OperationKey);
         Assert.Equal(evidence.Fingerprint, store.Request.ExpectedEvidenceFingerprint);
     }
