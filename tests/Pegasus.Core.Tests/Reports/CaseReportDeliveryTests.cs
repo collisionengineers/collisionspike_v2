@@ -385,7 +385,7 @@ public sealed class CaseReportDeliveryTests
                 new FixedGenerations(Generation()),
                 new FixedFiledEstimates(new FiledEstimateAttachment(AudatexEstimate, "Audatex")))
             .RequireReadyAsync(request, CancellationToken.None);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new ReportSendReadiness(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(() => new ReportSendReadiness(
                 new FixedGenerations(Generation()), new FixedFiledEstimates())
             .RequireReadyAsync(request, CancellationToken.None));
     }
@@ -413,7 +413,7 @@ public sealed class CaseReportDeliveryTests
             .RequireReadyAsync(request, CancellationToken.None);
         Assert.Equal(1, offered.OfferableReads);
         // A file no longer offerable (removed, or no longer confirmed) refuses.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new ReportSendReadiness(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(() => new ReportSendReadiness(
                 new FixedGenerations(Generation()), new FixedFiledEstimates())
             .RequireReadyAsync(request, CancellationToken.None));
 
@@ -426,7 +426,7 @@ public sealed class CaseReportDeliveryTests
     [Fact]
     public async Task ReadinessFailsClosedWhenTheGenerationIsMissing()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new ReportSendReadiness(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(() => new ReportSendReadiness(
                 new FixedGenerations(null), new FixedFiledEstimates())
             .RequireReadyAsync(ReadyRequest(), CancellationToken.None));
     }

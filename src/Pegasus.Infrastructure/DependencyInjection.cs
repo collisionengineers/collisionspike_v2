@@ -38,6 +38,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Azure.Core;
 
 namespace Pegasus.Infrastructure;
@@ -299,6 +300,7 @@ public static class DependencyInjection
         services.AddSingleton<IMailRoutePolicy, PrincipalMailRoutePolicy>();
         services.AddScoped<IIntermediaryRegistry, EfIntermediaryRegistry>();
         services.AddScoped<IPrincipalSenderDirectory, EfPrincipalSenderDirectory>();
+        services.AddScoped<IIntakeMailText, EfIntakeMailText>();
         services.AddSingleton<IEnumerable<IMailClassificationPolicy>>(provider =>
             provider.GetServices<IInstructionExtractionPolicy>()
                 .Select(policy => (IMailClassificationPolicy)new PrincipalMailClassificationPolicy(policy.PrincipalCode))
@@ -502,6 +504,11 @@ public static class DependencyInjection
         services.AddScoped<ICaseWorkflowQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<ICaseClosureReasonQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<IStaffNotificationStore, EfStaffNotificationStore>();
+        // The WhatsApp tables for the reader's endpoints and the hourly purge. Nothing
+        // reads them where WhatsApp is not composed.
+        services.AddScoped<IWhatsAppStore, EfWhatsAppStore>();
+        services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
+        services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
         services.AddScoped<RaiseStaffNotification>();
         services.AddScoped<ICaseStaffNotifier, CaseStaffNotifier>();
         services.AddScoped<IMyStaffNotifications, MyStaffNotifications>();
@@ -720,6 +727,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<FileSystemIntakeArtifactStore>());
             services.AddSingleton<IDocumentUploadStaging>(provider =>
                 new FileSystemDocumentUploadStaging(localArtifactRootFactory(provider)));
+            services.AddSingleton<IWhatsAppMediaStaging>(provider =>
+                new Pegasus.Infrastructure.WhatsApp.FileSystemWhatsAppMediaStaging(localArtifactRootFactory(provider)));
 
             services.AddSingleton(provider =>
                 new LocalDocumentContentStore(Path.Combine(localArtifactRootFactory(provider), "custody")));
@@ -969,6 +978,8 @@ public static class DependencyInjection
         services.AddSingleton<LocalApprovedInboxOptions>(optionsFactory);
         services.AddSingleton<IApprovedInboxSource, LocalDurableApprovedInboxSource>();
         services.AddScoped<IApprovedInboxPollStore, EfApprovedInboxPollStore>();
+        services.AddSingleton<IOwnReplyDropLog>(provider => new OwnReplyDropLog(
+            provider.GetService<ILogger<OwnReplyDropLog>>() ?? NullLogger<OwnReplyDropLog>.Instance));
         services.AddScoped<PollApprovedInbox>();
         return services;
     }
@@ -1011,6 +1022,10 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentUploadStaging>(provider => new AzureBlobDocumentUploadStaging(
             intakeContainerFactory(provider),
             allowContainerCreateIfNotExists(provider)));
+        services.AddSingleton<IWhatsAppMediaStaging>(provider =>
+            new Pegasus.Infrastructure.WhatsApp.AzureBlobWhatsAppMediaStaging(
+                intakeContainerFactory(provider),
+                allowContainerCreateIfNotExists(provider)));
         services.AddScoped(provider => new CachedDocumentContentStore(
             provider.GetRequiredService<IDbContextFactory<PegasusDbContext>>(),
             intakeContainerFactory(provider),
@@ -1122,6 +1137,17 @@ public static class DependencyInjection
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddHostedService<CaseReferenceSuffixBoxRename>();
+        return services;
+    }
+
+    /// <summary>
+    /// The Worker's pass giving every non-Triage Case its case-match index
+    /// row at each start. Only the Worker calls this.
+    /// </summary>
+    public static IServiceCollection AddCaseMatchIndexBackfill(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddHostedService<CaseMatchIndexBackfill>();
         return services;
     }
 
@@ -1390,6 +1416,8 @@ public static class DependencyInjection
         services.AddSingleton<IApprovedSentSource, GraphApprovedSentSource>();
         services.AddScoped<IApprovedInboxPollStore, EfApprovedInboxPollStore>();
         services.AddScoped<ISentEvidencePollStore, EfSentEvidencePollStore>();
+        services.AddSingleton<IOwnReplyDropLog>(provider => new OwnReplyDropLog(
+            provider.GetService<ILogger<OwnReplyDropLog>>() ?? NullLogger<OwnReplyDropLog>.Instance));
         services.AddScoped<PollApprovedInbox>();
         services.AddScoped<PollSentEvidence>();
         return services;

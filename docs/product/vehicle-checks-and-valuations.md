@@ -90,7 +90,8 @@ mileage.
 
 **404s are classified.** Only a 404 whose body is that provider's own
 vehicle-not-found error counts as not found. Any other 404 (a gateway, route
-or withdrawn subscription) is a failed lookup.
+or withdrawn subscription) is a failed lookup. A provider that does not answer
+in time is unavailable, and the lookup is tried again.
 
 **What the Case shows.** One line under the vehicle facts says what the
 latest lookup did: "Not yet looked up", "Looked up {time} · {freshness}",
@@ -146,7 +147,8 @@ with the Lookup tag until a mileage is entered.
 The estimator keeps every raw test and:
 
 - accepts only readings with a recognised mile or kilometre unit and a
-  non-negative value, setting the rest aside without deleting them;
+  non-negative value, setting the rest aside without deleting them; a test
+  DVSA marks as anything but read keeps its result and has no reading;
 - reads a failed test and its retests within 30 days as one episode;
 - sets aside an interval shorter than 90 days or faster than 300 miles a
   day;

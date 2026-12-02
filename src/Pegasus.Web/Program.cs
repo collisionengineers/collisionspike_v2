@@ -28,6 +28,7 @@ using Pegasus.Core.Operations;
 using Pegasus.Web.Mcp;
 using Pegasus.Web.PrincipalApi;
 using Pegasus.Web.PhotoCapture;
+using Pegasus.Web.WhatsApp;
 using Pegasus.Web;
 using Azure.Core;
 using Azure.Identity;
@@ -420,6 +421,8 @@ builder.Services.AddRateLimiter(options =>
                 ? "automation_rate_limited"
                 : PrincipalApiSurface.IsSurfacePath(rejectedPath)
                     ? "principal_api_rate_limited"
+                    : Pegasus.Web.WhatsApp.WhatsAppSurface.IsSurfacePath(rejectedPath)
+                    ? "whatsapp_bridge_rate_limited"
                     : rejectedPath.StartsWithSegments("/Integrations/Glass/Callback")
                         ? "glass_callback_rate_limited"
                     : PhotoCaptureSurface.IsPublicPath(rejectedPath)
@@ -441,7 +444,8 @@ builder.Services.AddRateLimiter(options =>
         {
             await CaptureEndpoints.WriteRateLimitedAsync(context.HttpContext);
         }
-        else if (PrincipalApiSurface.IsSurfacePath(rejectedPath))
+        else if (PrincipalApiSurface.IsSurfacePath(rejectedPath)
+            || Pegasus.Web.WhatsApp.WhatsAppSurface.IsSurfacePath(rejectedPath))
         {
             await PrincipalApiSurface.WriteRateLimitedAsync(context.HttpContext);
         }
@@ -494,6 +498,19 @@ builder.Services.AddRateLimiter(options =>
             {
                 AutoReplenishment = true,
                 PermitLimit = PrincipalApi.RequestsPerCallerPerMinute,
+                QueueLimit = 0,
+                Window = TimeSpan.FromMinutes(1)
+            }));
+    // The WhatsApp reader's surface: one office PC, 120 calls a minute, partitioned by
+    // calling address for the same reason as the Principal API's.
+    options.AddPolicy(
+        Pegasus.Web.WhatsApp.WhatsAppApi.RateLimitPolicy,
+        context => RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = Pegasus.Web.WhatsApp.WhatsAppApi.RequestsPerCallerPerMinute,
                 QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1)
             }));
@@ -986,12 +1003,12 @@ builder.Services.AddScoped<Pegasus.Core.Operations.IAutomationIngressStatusQueri
 // WhatsApp is composed only where the reader's bearer token is configured: the
 // Service health table then carries its row and Administration shows its
 // retention setting.
-var whatsAppBridge = new Pegasus.Web.WhatsApp.WhatsAppBridgeSettings(
-    builder.Configuration[Pegasus.Web.WhatsApp.WhatsAppBridgeSettings.BridgeTokenKey]);
+var whatsAppBridge = Pegasus.Web.WhatsApp.WhatsAppBridgeSettings.From(builder.Configuration);
 builder.Services.AddSingleton(whatsAppBridge);
 if (whatsAppBridge.IsConfigured)
 {
     builder.Services.AddWhatsAppBridgeState();
+    builder.Services.AddPegasusWhatsAppBridge();
 }
 
 builder.Services.AddScoped<Pegasus.Core.Operations.GetServiceHealth>();
@@ -1211,6 +1228,8 @@ if (!app.Environment.IsDevelopment())
 // page: this handler sits inside /Error and the developer exception page, so it
 // catches first in every environment.
 app.UsePrincipalApiFaults();
+// The same for /api/whatsapp, the office PC reader's surface.
+app.UseWhatsAppFaults();
 
 // The whole received-item surface — the list, an item, and its retained source
 // — is present only where intake is composed, and returns 404 everywhere else.
@@ -1290,6 +1309,9 @@ app.UseRateLimiter();
 // fallback policy can send it to sign-in. This is also the surface's absence
 // gate: off, it maps no endpoint, so every path under it is 404.
 app.UsePrincipalApiUnmatchedRoutes();
+// /api/whatsapp answers 404 the same way, and with no token configured that is
+// all it answers: no endpoint is mapped.
+app.UseWhatsAppUnmatchedRoutes();
 if (automationMcpOptions is not null)
 {
     app.Use(async (context, next) =>
@@ -1454,6 +1476,10 @@ if (principalApiEnabled)
 {
     app.MapPegasusPrincipalApi();
 }
+if (whatsAppBridge.IsConfigured)
+{
+    app.MapPegasusWhatsAppBridge();
+}
 if (photoCaptureEnabled)
 {
     app.MapPegasusPhotoCapture();
@@ -1481,6 +1507,7 @@ static bool IsMachineSurface(PathString path) =>
     || path.StartsWithSegments("/diagnostics")
     || AutomationMcp.IsIngressPath(path)
     || PrincipalApiSurface.IsSurfacePath(path)
+    || Pegasus.Web.WhatsApp.WhatsAppSurface.IsSurfacePath(path)
     || path.StartsWithSegments("/capture/api");
 
 static async Task BootstrapProductionAdministratorAsync(IServiceProvider services)

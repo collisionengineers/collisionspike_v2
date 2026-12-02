@@ -561,7 +561,7 @@ public sealed class PendingWorkRecoveryFunctionTests
                     Clock,
                     NullLogger<MaintainMailboxChangeSubscriptions>.Instance),
                 new PollApprovedInbox(
-                    mailboxes, null!, pollStore, null!, null!, null!, null!, null!, Clock),
+                    mailboxes, null!, pollStore, null!, null!, null!, null!, null!, null!, Clock),
                 new TidySentReportInstructions(tidyStore, new AvailableMover(), Clock),
                 new TidySentCaseCorrespondence(correspondenceTidyStore, new AvailableMover(), Clock),
                 Clock,

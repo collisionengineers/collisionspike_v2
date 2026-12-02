@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Azure.Core;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ModelContextProtocol;
 using ModelContextProtocol.AspNetCore.Authentication;
 using OpenIddict.Abstractions;
 using OpenIddict.Server;
@@ -18,6 +21,17 @@ namespace Pegasus.Web.Mcp;
 /// </summary>
 public static class AutomationMcpExtensions
 {
+    /// <summary>
+    /// How every tool writes its answer. A tool's output schema requires each
+    /// of its properties, so a null is written as null; the MCP library's own
+    /// options leave it out, and a client that checks refuses the answer.
+    /// Every <c>WithTools</c> below takes these.
+    /// </summary>
+    internal static readonly JsonSerializerOptions ToolJson = new(McpJsonUtilities.DefaultOptions)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.Never
+    };
+
     public static IServiceCollection AddPegasusAutomationMcp(
         this IServiceCollection services,
         AutomationMcpOptions options,
@@ -176,30 +190,30 @@ public static class AutomationMcpExtensions
             })
             .WithHttpTransport(transport => transport.Stateless = true)
             .WithRequestFilters(filters => filters.AddListToolsFilter(toolListing.Filter))
-            .WithTools<CaseMcpTools>()
-            .WithTools<CaseEditMcpTools>()
-            .WithTools<ValuationMcpTools>()
-            .WithTools<CaseLifecycleMcpTools>()
-            .WithTools<CaseQueryMcpTools>()
-            .WithTools<EditLeaseMcpTools>()
-            .WithTools<IntakeMcpTools>()
-            .WithTools<DocumentMcpTools>()
-            .WithTools<DocumentUploadMcpTools>()
-            .WithTools<DocumentActionMcpTools>()
-            .WithTools<ReportMcpTools>()
-            .WithTools<ReportPreparationMcpTools>()
-            .WithTools<AssessmentMcpTools>()
-            .WithTools<MailMcpTools>()
-            .WithTools<ClassifierRunMcpTools>()
-            .WithTools<UnidentifiedMcpTools>()
-            .WithTools<ImageIntakeMcpTools>()
-            .WithTools<UploadGroupMcpTools>()
-            .WithTools<TriageMcpTools>()
-            .WithTools<AiJobMcpTools>()
-            .WithTools<MarketResearchMcpTools>()
-            .WithTools<WorkCentreMcpTools>()
-            .WithTools<PhotoCaptureMcpTools>()
-            .WithTools<SendMcpTools>();
+            .WithTools<CaseMcpTools>(ToolJson)
+            .WithTools<CaseEditMcpTools>(ToolJson)
+            .WithTools<ValuationMcpTools>(ToolJson)
+            .WithTools<CaseLifecycleMcpTools>(ToolJson)
+            .WithTools<CaseQueryMcpTools>(ToolJson)
+            .WithTools<EditLeaseMcpTools>(ToolJson)
+            .WithTools<IntakeMcpTools>(ToolJson)
+            .WithTools<DocumentMcpTools>(ToolJson)
+            .WithTools<DocumentUploadMcpTools>(ToolJson)
+            .WithTools<DocumentActionMcpTools>(ToolJson)
+            .WithTools<ReportMcpTools>(ToolJson)
+            .WithTools<ReportPreparationMcpTools>(ToolJson)
+            .WithTools<AssessmentMcpTools>(ToolJson)
+            .WithTools<MailMcpTools>(ToolJson)
+            .WithTools<ClassifierRunMcpTools>(ToolJson)
+            .WithTools<UnidentifiedMcpTools>(ToolJson)
+            .WithTools<ImageIntakeMcpTools>(ToolJson)
+            .WithTools<UploadGroupMcpTools>(ToolJson)
+            .WithTools<TriageMcpTools>(ToolJson)
+            .WithTools<AiJobMcpTools>(ToolJson)
+            .WithTools<MarketResearchMcpTools>(ToolJson)
+            .WithTools<WorkCentreMcpTools>(ToolJson)
+            .WithTools<PhotoCaptureMcpTools>(ToolJson)
+            .WithTools<SendMcpTools>(ToolJson);
         return services;
     }
 

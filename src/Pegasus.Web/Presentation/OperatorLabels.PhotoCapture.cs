@@ -349,6 +349,8 @@ public static partial class OperatorLabels
         /// The sender's answers in short labels (v51 F, I): the
         /// inspection location, Roadworthy, Outcome, In hire, Mileage, Airbags
         /// and Steering, blank ones left out and the damaged areas omitted.
+        /// A sender who skipped the dashboard has that skip listed last, in the
+        /// review's own words.
         /// </summary>
         public static IReadOnlyList<(string Label, string Value)> KeyAnswers(CaptureRecord capture)
         {
