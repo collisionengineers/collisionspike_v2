@@ -49,6 +49,10 @@ const string AuthenticationRoutingScheme = "Pegasus";
 const string StaffSignInRateLimitPolicy = "StaffSignIn";
 const string GlassCallbackRateLimitPolicy = "GlassCallback";
 const int GlassCallbackRequestsPerClientPerMinute = 30;
+// The Glass's helper polls each open editor window every 2 seconds, and
+// an office's Engineers share one public address.
+const string GlassHelpRateLimitPolicy = "GlassHelp";
+const int GlassHelpRequestsPerClientPerMinute = 600;
 const string InitializeDevelopmentArgument = "--initialize-development";
 const string BootstrapProductionAdministratorArgument = "--bootstrap-production-administrator";
 const string BuildDiagnosticsArgument = "--diagnostics-version";
@@ -171,6 +175,23 @@ if (liveGuideValuation && !liveGlass)
 {
     throw new InvalidOperationException("Features:LiveGuideValuation requires Features:LiveGlass.");
 }
+// The Automation's own Glass's login is required wherever Glass's is
+// composed, so a host without it stops at start naming the key rather than
+// at the Automation's first start.
+if (liveGlass)
+{
+    foreach (var key in new[]
+    {
+        "Glass:AutomationAccount:Username",
+        "Glass:AutomationAccount:Password"
+    })
+    {
+        if (string.IsNullOrWhiteSpace(builder.Configuration[key]))
+        {
+            throw new InvalidOperationException($"{key} is required for Features:LiveGlass.");
+        }
+    }
+}
 if (!developmentOfflineProfile && !productionProfile)
 {
     throw new InvalidOperationException(
@@ -205,7 +226,10 @@ if (productionProfile)
         "Glass:EstimatorBaseUri",
         "Glass:CallbackBaseUri",
         "Glass:RepairProfileId",
-        // Experian's endpoints, read on each call. The Glass's,
+        // The Automation's own Glass's login, read on each of its acts.
+        "Glass:AutomationAccount:Username",
+        "Glass:AutomationAccount:Password",
+        // Experian's endpoints, read on each call. The Glass's valuation,
         // Cazana, Brego and Experian logins are the database's.
         "Experian:BaseUri",
         "Experian:TokenUri",
@@ -357,6 +381,10 @@ builder.Services.AddRazorPages()
             "/Integrations/Glass/Callback",
             model => model.EndpointMetadata.Add(
                 new EnableRateLimitingAttribute(GlassCallbackRateLimitPolicy)));
+        options.Conventions.AddPageApplicationModelConvention(
+            "/Integrations/Glass/Help",
+            model => model.EndpointMetadata.Add(
+                new EnableRateLimitingAttribute(GlassHelpRateLimitPolicy)));
         // The Case record's section fragment answers on its own
         // path, `/Cases/{id}/Section`, rather than on the record's own URL, so
         // a fragment response is never mistaken for the page itself. The
@@ -425,6 +453,8 @@ builder.Services.AddRateLimiter(options =>
                     ? "whatsapp_bridge_rate_limited"
                     : rejectedPath.StartsWithSegments("/Integrations/Glass/Callback")
                         ? "glass_callback_rate_limited"
+                    : rejectedPath.StartsWithSegments(Pegasus.Web.Pages.Integrations.Glass.HelpModel.BasePath)
+                        ? "glass_help_rate_limited"
                     : PhotoCaptureSurface.IsPublicPath(rejectedPath)
                         ? "capture_rate_limited"
                     : "authentication_rate_limited";
@@ -480,6 +510,18 @@ builder.Services.AddRateLimiter(options =>
             {
                 AutoReplenishment = true,
                 PermitLimit = GlassCallbackRequestsPerClientPerMinute,
+                QueueLimit = 0,
+                Window = TimeSpan.FromMinutes(1)
+            }));
+    // Its own budget, not the callback's: one window's polls would spend that.
+    options.AddPolicy(
+        GlassHelpRateLimitPolicy,
+        context => RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                AutoReplenishment = true,
+                PermitLimit = GlassHelpRequestsPerClientPerMinute,
                 QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1)
             }));
@@ -879,7 +921,8 @@ builder.Services.AddPegasusReportRendering();
 if (productionProfile || liveGlass)
 {
     builder.Services.AddGlassRepairEstimates(
-        GlassRepairEstimateOptions.Create(key => builder.Configuration[key]));
+        GlassRepairEstimateOptions.Create(key => builder.Configuration[key]),
+        _ => Pegasus.Infrastructure.Glass.GlassAutomationAccount.Create(key => builder.Configuration[key]));
 }
 else
 {
@@ -1513,7 +1556,8 @@ static bool IsMachineSurface(PathString path) =>
     || AutomationMcp.IsIngressPath(path)
     || PrincipalApiSurface.IsSurfacePath(path)
     || Pegasus.Web.WhatsApp.WhatsAppSurface.IsSurfacePath(path)
-    || path.StartsWithSegments("/capture/api");
+    || path.StartsWithSegments("/capture/api")
+    || path.StartsWithSegments(Pegasus.Web.Pages.Integrations.Glass.HelpModel.BasePath);
 
 static async Task BootstrapProductionAdministratorAsync(IServiceProvider services)
 {

@@ -16,6 +16,14 @@ namespace Pegasus.ArchitectureTests;
 /// </summary>
 public sealed partial class AutomationToolScopeTableTests
 {
+    private static readonly string[] GlassTools =
+    [
+        "pegasus_glass_catalogue_search",
+        "pegasus_glass_position_act",
+        "pegasus_glass_session_act",
+        "pegasus_glass_session_get",
+    ];
+
     [Fact]
     public void EveryRegisteredToolHasOneRowAndEveryRowIsATool()
     {
@@ -90,6 +98,11 @@ public sealed partial class AutomationToolScopeTableTests
         var assessmentTools = Listed(AutomationMcp.AssessmentScope);
         Assert.Equal(11, assessmentTools.Length);
         Assert.Contains("pegasus_market_research_submit", assessmentTools);
+        // The Automation's own Glass's sessions are their own scope, so a
+        // grant can hold casework without acting in Glass's.
+        Assert.Equal(GlassTools, Listed(AutomationMcp.GlassScope));
+        Assert.DoesNotContain("pegasus_glass_session_act", assessmentTools);
+        Assert.DoesNotContain("pegasus_glass_position_act", assessmentTools);
         Assert.Equal(AutomationToolScopes.Tools.Order(StringComparer.Ordinal).ToArray(), Listed([.. AutomationMcp.Scopes]));
         Assert.Empty(Listed());
     }
@@ -110,6 +123,10 @@ public sealed partial class AutomationToolScopeTableTests
         Assert.Equal(AutomationMcp.SendScope, AutomationToolScopes.RequiredScope("pegasus_report_send"));
         Assert.Equal(AutomationMcp.SendScope, AutomationToolScopes.RequiredScope("pegasus_photo_link_send"));
         Assert.Equal(AutomationMcp.CasesScope, AutomationToolScopes.RequiredScope("pegasus_photo_link_action"));
+        Assert.Equal(AutomationMcp.GlassScope, AutomationToolScopes.RequiredScope("pegasus_glass_session_act"));
+        Assert.Equal(AutomationMcp.GlassScope, AutomationToolScopes.RequiredScope("pegasus_glass_session_get"));
+        Assert.Equal(AutomationMcp.GlassScope, AutomationToolScopes.RequiredScope("pegasus_glass_catalogue_search"));
+        Assert.Equal(AutomationMcp.GlassScope, AutomationToolScopes.RequiredScope("pegasus_glass_position_act"));
         Assert.Throws<InvalidOperationException>(
             () => AutomationToolScopes.RequiredScope("pegasus_no_such_tool"));
     }

@@ -120,6 +120,41 @@ public sealed class SecretPathTelemetryInitializerTests
     }
 
     [Fact]
+    public void AnEditorRequestsSessionKeyAndReturnAddressLeaveTheDependencyUrl()
+    {
+        var editor = new DependencyTelemetry
+        {
+            Data = "https://glass.example/ere/aco/selected.php?ksid=abc123&url0=x&ere_session=zzz",
+        };
+        var launch = new DependencyTelemetry
+        {
+            Data = "https://glass.example/ere/start.php?caller=https%3A%2F%2Fpegasus.example%2FIntegrations%2FGlass%2FCallback%2Ftoken",
+        };
+
+        new SecretPathTelemetryInitializer().Initialize(editor);
+        new SecretPathTelemetryInitializer().Initialize(launch);
+
+        Assert.Equal("https://glass.example/ere/aco/selected.php", editor.Data);
+        Assert.Equal("https://glass.example/ere/start.php", launch.Data);
+    }
+
+    [Fact]
+    public void ACallbackTokenInADependencyPathBecomesItsTemplateAndAnotherQueryStays()
+    {
+        var callback = new DependencyTelemetry
+        {
+            Data = "https://pegasus.example/Integrations/Glass/Callback/secrettoken?x=1",
+        };
+        var other = new DependencyTelemetry { Data = "https://api.example/v1/things?page=2" };
+
+        new SecretPathTelemetryInitializer().Initialize(callback);
+        new SecretPathTelemetryInitializer().Initialize(other);
+
+        Assert.Equal("https://pegasus.example/Integrations/Glass/Callback/{correlation}", callback.Data);
+        Assert.Equal("https://api.example/v1/things?page=2", other.Data);
+    }
+
+    [Fact]
     public void ANonSecretOperationNameIsUntouched()
     {
         var dependency = new DependencyTelemetry();

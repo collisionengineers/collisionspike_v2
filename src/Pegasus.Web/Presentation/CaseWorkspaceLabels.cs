@@ -1418,6 +1418,18 @@ public static class CaseWorkspaceLabels
         public const string OpenOn = "Open on";
 
         /// <summary>
+        /// A session the Automation owns, as staff see it: on its Case the line reads "Glass's session ·
+        /// Open · the Automation, started 10:42"; its Close dialog's one
+        /// sentence; and, on every other Case for staff on the same login,
+        /// the line naming the Case it is open on.
+        /// </summary>
+        public const string AutomationStarted = "the Automation, started";
+
+        public const string AutomationClosePrompt = "The Automation is building this Glass's estimate. Closing ends its session without saving, and the Glass's account is free again.";
+
+        public const string HeldByAutomation = "The Glass's account is in use by the Automation";
+
+        /// <summary>
         /// The outcomes a launch, a return or a resume reports. A recorded
         /// estimate is named as recorded, not as the spec in use: the outcome
         /// stays on the section for as long as the session is the newest one,
@@ -1463,7 +1475,7 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// What the Case page says of the estimator window once Glass's has it
-        /// (operator, 10 October 2026; issue 1065): closed without a return,
+        /// (operator, 10 October 2026): closed without a return,
         /// or an estimator whose frames never loaded after the page's one
         /// automatic second press.
         /// </summary>
@@ -1490,6 +1502,81 @@ public static class CaseWorkspaceLabels
         /// </summary>
         public static string CaseLine(string reference, string? registration) =>
             string.IsNullOrWhiteSpace(registration) ? reference : $"{reference} · {registration}";
+
+        /// <summary>
+        /// The question Glass's asks on a repair spec made outside Pegasus,
+        /// and the window while the build runs, in the operator's words.
+        /// </summary>
+        public const string BuildTitle = "Import into Glass's?";
+
+        public const string BuildPrompt =
+            "This estimate was made outside Pegasus. Import it into Glass's and open it there?";
+
+        public const string BuildImport = "Import and open";
+
+        public const string BuildEmpty = "Open an empty estimate";
+
+        public const string Building = "Building the estimate in Glass's…";
+
+        /// <summary>How many of the build's acts are done, of how many: "12 of 34".</summary>
+        public static string BuildProgress(int done, int total) =>
+            string.Create(CultureInfo.InvariantCulture, $"{done} of {total}");
+
+        /// <summary>
+        /// The session line of the member of staff who ran a build that saved
+        /// nothing, because Glass's editor could not be opened or nothing
+        /// could be placed, while the empty estimate they were given instead
+        /// is the session the page shows them.
+        /// </summary>
+        public const string BuildOpenedEmpty = "The estimate could not be imported into Glass's, so an empty estimate was opened.";
+
+        /// <summary>
+        /// The built-or-not list on the rebuilt repair spec, for the member of
+        /// staff who ran the build: one row per line of the outside
+        /// estimate, what was sent or why not, and Glass's figures where they
+        /// differ from the outside estimate's.
+        /// </summary>
+        public const string BuildList = "Built in Glass's";
+
+        public const string BuildLine = "Outside estimate line";
+
+        public const string BuildResult = "In Glass's";
+
+        public const string BuildPrice = "Glass's price";
+
+        public const string BuildHours = "Glass's hours";
+
+        /// <summary>What became of one line, with the reason it was left off.</summary>
+        public static string BuildOutcome(GlassEstimateBuildAct act)
+        {
+            ArgumentNullException.ThrowIfNull(act);
+            return act.Outcome switch
+            {
+                GlassEstimateBuildOutcome.Added => "Added",
+                GlassEstimateBuildOutcome.NotConfirmed => "Sent, not confirmed",
+                GlassEstimateBuildOutcome.AddedByGlass => "Not sent: Glass's adds it itself",
+                // A build that landed tried every act; one never tried is not on the estimate.
+                _ => act.ReasonCode is { } reason ? "Left off: " + BuildReason(reason) : "Left off",
+            };
+        }
+
+        /// <summary>
+        /// Why a line was left off. A code with no sentence of its own, such
+        /// as a request Glass's did not answer, is shown as the code, as the
+        /// session line shows a failure.
+        /// </summary>
+        public static string BuildReason(string code) => code switch
+        {
+            GlassEstimateBuildPolicy.NotBuiltCode => "not built in this version",
+            GlassEstimateBuildPolicy.NoRowCode => "Glass's has no row for it",
+            GlassEstimateBuildPolicy.AmbiguousRowCode => "Glass's has more than one row for it",
+            GlassEstimateBuildPolicy.EquipmentCode => "it waits on an equipment answer",
+            GlassEstimateBuildPolicy.NoKeyCode => "it has no Glass's part code or part number",
+            GlassEstimateBuildPolicy.StoppedCode => "not sent after a line that was not confirmed",
+            "glass.editor.dialog" => "Glass's dialog could not be read",
+            "glass.editor.refused" => "Glass's dialog did not match the line",
+            _ => code,
+        };
 
         /// <summary>
         /// What a settled session reports, wherever it settled: the Estimate
