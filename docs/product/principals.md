@@ -293,7 +293,8 @@ in each policy.
 - **Oakwood (OAK).** Signature: "Oakwood" with "Client reg:" and "Client
   model:". Its "Introducer" names the Claim Source, and the Repairer when it
   is a garage held as one. The Introducer runs to the full stop that ends the
-  sentence; a full stop inside the name ("M.a Bodyshop Ltd.") is part of it.
+  sentence (one followed by whitespace or the end of the text); a full stop
+  followed by another character ("M.a Bodyshop Ltd.") stays in the name.
 - **Parkhouse (PHOUSE).** Its own Principal, not an alias of PCH. The Word
   letter `Instructing_Repairer.docx`, addressed to the repairer and copied to
   Collision Engineers, is known by its "Instructing repairer:" heading, its

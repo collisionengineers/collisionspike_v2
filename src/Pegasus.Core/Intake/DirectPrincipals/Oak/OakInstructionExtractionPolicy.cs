@@ -10,7 +10,7 @@ public sealed partial class OakInstructionExtractionPolicy
     : IInstructionExtractionPolicy, IInstructionDocumentProfile, IInstructionFieldRoles
 {
     public const string Key = "oak_instruction";
-    // 2: the Introducer keeps a full stop inside its name.
+    // 2: the Introducer keeps a full stop that another character follows.
     public const int Version = 2;
     public const string SupportedPrincipalCode = "OAK";
     public const string DocumentProfileKeyValue = "oak_instruction_document";
