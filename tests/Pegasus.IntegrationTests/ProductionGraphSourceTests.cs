@@ -2294,6 +2294,55 @@ public sealed class ProductionGraphSourceTests
         Assert.Equal($"Microsoft Graph returned 500; response length {body.Length}.", error.Message);
     }
 
+    /// <summary>
+    /// A Graph 5xx on any tidy read or move reaches the tidies as the fault of the
+    /// mailbox's server, with Graph's error code and request id still on it; any
+    /// other failure keeps its own type.
+    /// </summary>
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
+    public async Task AGraphServerErrorOnATidyCallIsTheFaultOfTheMailboxsServer(HttpStatusCode status)
+    {
+        var handler = new DelegateHandler(_ =>
+        {
+            var response = Response(status, """{"error":{"code":"ErrorServerBusy"}}""");
+            response.Headers.TryAddWithoutValidation("request-id", "11111111-aaaa-bbbb-cccc-222222222222");
+            return response;
+        });
+        using var http = new HttpClient(handler);
+        var mover = new GraphRetainedMessageMover(new GraphMailClient(new FixedCredential(), Options().BaseUri, http));
+
+        var reads = await Assert.ThrowsAsync<ApprovedMailboxServerFaultException>(
+            () => mover.GetParentFolderIdAsync("mailbox-id", "immutable-1", CancellationToken.None));
+        await Assert.ThrowsAsync<ApprovedMailboxServerFaultException>(
+            () => mover.ResolveDeletedItemsFolderIdAsync("mailbox-id", CancellationToken.None));
+        await Assert.ThrowsAsync<ApprovedMailboxServerFaultException>(
+            () => mover.FindMessagesAsync("mailbox-id", "<a@sender.example>", CancellationToken.None));
+        await Assert.ThrowsAsync<ApprovedMailboxServerFaultException>(
+            () => mover.MoveAsync(new("mailbox-id", "inbox", "immutable-1", "deleted"), CancellationToken.None));
+
+        var inner = Assert.IsType<HttpRequestException>(reads.InnerException);
+        Assert.Equal(status, inner.StatusCode);
+        Assert.Contains("ErrorServerBusy", reads.Message, StringComparison.Ordinal);
+        Assert.Contains("11111111-aaaa-bbbb-cccc-222222222222", reads.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AGraphClientErrorOnATidyCallKeepsItsOwnType()
+    {
+        var handler = new DelegateHandler(_ => Response(HttpStatusCode.BadRequest, "{}"));
+        using var http = new HttpClient(handler);
+        var mover = new GraphRetainedMessageMover(new GraphMailClient(new FixedCredential(), Options().BaseUri, http));
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(
+            () => mover.ResolveDeletedItemsFolderIdAsync("mailbox-id", CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.BadRequest, error.StatusCode);
+    }
+
     [Fact]
     public async Task AFailedStaffMailRequestNamesGraphsErrorCodeAndRequestIdsToo()
     {

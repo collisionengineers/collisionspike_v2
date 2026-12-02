@@ -193,13 +193,8 @@ public sealed class TidySentReportInstructionsTests
     /// attempt, the mailbox's later candidates are not tried this run, and the
     /// other mailboxes' candidates are tidied and recorded.
     /// </summary>
-    [Theory]
-    [InlineData(System.Net.HttpStatusCode.InternalServerError)]
-    [InlineData(System.Net.HttpStatusCode.BadGateway)]
-    [InlineData(System.Net.HttpStatusCode.ServiceUnavailable)]
-    [InlineData(System.Net.HttpStatusCode.GatewayTimeout)]
-    public async Task AServerErrorFromOneMailboxRecordsNoAttemptAndTheOtherMailboxesCarryOn(
-        System.Net.HttpStatusCode status)
+    [Fact]
+    public async Task AServerErrorFromOneMailboxRecordsNoAttemptAndTheOtherMailboxesCarryOn()
     {
         var instruction = Guid.NewGuid();
         var failing = Candidate("msg-1", retainedMessageId: instruction);
@@ -210,7 +205,8 @@ public sealed class TidySentReportInstructionsTests
         {
             Parent = "inbox-id",
             DeletedItems = "deleted-id",
-            MoveFailure = new HttpRequestException("Microsoft Graph returned a server error.", null, status),
+            MoveFailure = new ApprovedMailboxServerFaultException(
+                new HttpRequestException("Microsoft Graph returned a server error.", null, System.Net.HttpStatusCode.BadGateway)),
             FailMovesOf = "msg-1"
         };
 
