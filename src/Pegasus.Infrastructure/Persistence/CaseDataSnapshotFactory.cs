@@ -107,10 +107,10 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// The Repairer the received item establishes for its Case.
-    /// (<see cref="EstablishedIntakeRepairer"/>). The active
-    /// Repairers are read only for an item whose instruction names one or has
-    /// instruction text.
+    /// The Repairer the received item establishes for its Case
+    /// (<see cref="EstablishedIntakeRepairer"/>). The
+    /// active Repairers are read only for an item whose instruction names a
+    /// repairer or an introducer, or has instruction text.
     /// </summary>
     /// <param name="casePrincipalCode">The Principal the Case is made for.</param>
     /// <param name="instructionText">The text <see cref="ReadInstructionTextAsync"/> read.</param>
@@ -128,7 +128,7 @@ internal static class CaseDataSnapshotFactory
         InstructionReviewField[] fields = receipt.InstructionDraft is null
             ? []
             : EfIntakeReceiptStore.DeserializeFields(receipt.FieldsJson);
-        if (EstablishedIntakeRepairer.NamedIn(fields) is null && string.IsNullOrWhiteSpace(instructionText))
+        if (!EstablishedIntakeRepairer.HasEvidence(fields, instructionText))
         {
             return null;
         }
@@ -584,8 +584,8 @@ internal static class CaseDataSnapshotFactory
     /// staff choice on the Case is: the directory record's identity, version
     /// and name, as confirmed rows a later edit replaces or clears. The
     /// address stays the one the instruction gave. Its provenance is the
-    /// instruction line that named it, or the instruction text that
-    /// named it.
+    /// instruction line that named it, its repairer or its introducer, or the
+    /// instruction text that named it.
     /// </summary>
     private static void AddRepairer(
         CaseDataSnapshotEntity snapshot,

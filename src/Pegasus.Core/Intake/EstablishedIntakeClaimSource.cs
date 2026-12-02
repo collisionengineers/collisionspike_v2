@@ -32,12 +32,13 @@ public sealed record EstablishedClaimSource(
 /// The Claim Source a received item has established: the one owner of that
 /// answer for every route that makes a Case from the item. The instruction
 /// comes first: a claim source it names is the Case's when that name is an
-/// active Claim Source's, ignoring capitals. Otherwise the sender: mail
-/// accepted through an intermediary gives the one active Claim Source linked
-/// to the route's Principal that the sender
-/// matches. Otherwise the instruction's text: the one active Claim Source
-/// linked to the Case's Principal that its subject, body or attachment text
-/// names, ignoring capitals and spaces.
+/// active Claim Source's. Otherwise the sender: mail accepted through an
+/// intermediary gives the one active Claim Source linked to the route's
+/// Principal that the sender matches. Otherwise the instruction's text: the
+/// one active Claim Source linked to the Case's Principal that its subject,
+/// body or attachment text names. Names are compared ignoring capitals,
+/// spaces, punctuation, "&amp;"/"and" and Ltd/Limited
+/// (<see cref="NamedInText.NameKey"/>).
 /// Two or more matches, or none, establish nothing, and a name that is not a
 /// Claim Source never becomes one.
 /// </summary>
@@ -63,7 +64,8 @@ public static class EstablishedIntakeClaimSource
 
     /// <summary>
     /// The one claim source the instruction names, or null when it names none,
-    /// its field is conflicted, or two fields name different ones.
+    /// its field is conflicted, or two fields name different ones (compared
+    /// in <see cref="NamedInText.NameKey"/>).
     /// </summary>
     public static InstructionReviewField? NamedIn(IEnumerable<InstructionReviewField> fields)
     {
@@ -73,8 +75,8 @@ public static class EstablishedIntakeClaimSource
                 && !field.HasConflict
                 && !string.IsNullOrWhiteSpace(field.SuggestedValue))
             .ToArray();
-        return named.Select(field => field.SuggestedValue!.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        return named.Select(field => NamedInText.NameKey(field.SuggestedValue!))
+            .Distinct(StringComparer.Ordinal)
             .Count() == 1
                 ? named[0]
                 : null;
@@ -96,11 +98,11 @@ public static class EstablishedIntakeClaimSource
         string? instructionText = null)
     {
         ArgumentNullException.ThrowIfNull(activeClaimSources);
-        if (NamedIn(fields) is { } field)
+        if (NamedIn(fields) is { } field
+            && NamedInText.NameKey(field.SuggestedValue!) is { Length: > 0 } name)
         {
-            var name = field.SuggestedValue!.Trim();
             var named = activeClaimSources
-                .Where(source => string.Equals(source.Name.Trim(), name, StringComparison.OrdinalIgnoreCase))
+                .Where(source => string.Equals(NamedInText.NameKey(source.Name), name, StringComparison.Ordinal))
                 .Take(2)
                 .ToArray();
             if (named.Length == 1)
@@ -126,7 +128,8 @@ public static class EstablishedIntakeClaimSource
             }
         }
 
-        return NamedInText.LinkedContact(instructionText, casePrincipalCode, activeClaimSources) is { } mentioned
+        return NamedInText.LinkedContact(
+                instructionText, casePrincipalCode, activeClaimSources, NamedInText.NameKey) is { } mentioned
             ? new(mentioned, IntakeClaimSourceOrigin.InstructionText)
             : null;
     }

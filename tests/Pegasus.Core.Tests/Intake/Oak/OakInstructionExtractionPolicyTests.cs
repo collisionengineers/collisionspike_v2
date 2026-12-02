@@ -106,6 +106,35 @@ public sealed partial class OakInstructionExtractionPolicyTests
             && item.Signal.Contains("outcome", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Oakwood writes an introducer's initials with full stops. A full
+    /// stop inside the name is kept, and the one that ends the sentence is
+    /// not, so the name is not cut to its first letter.
+    /// </summary>
+    [Theory]
+    [InlineData("rta-recovery", "R.t.a Recovery And Storage Ltd")]
+    [InlineData("ma-bodyshop", "M.a Bodyshop Ltd")]
+    public void TheIntroducerKeepsAFullStopInsideItsName(string row, string introducer)
+    {
+        Assert.NotEmpty(row);
+        var text = $"""
+            Dear Sirs
+            Our Client: Mr Mohammad Butt
+            Accident: 3rd May 2026
+            Client reg: SG12 BLS
+            Client model: TOYOTA YARIS VVT-I SR
+            Source: {introducer}
+            Please arrange an inspection of my client’s vehicle as soon as possible.
+            The introducer is called {introducer}.
+            Yours sincerely
+            Oakwood Scotland Solicitors Limited
+            """;
+
+        var result = Extract(Read(text));
+
+        Assert.Equal(introducer, Field(result, "Introducer").SuggestedValue);
+    }
+
     [Fact]
     public void SelectorUsesDocumentEvidenceWithoutSenderRouteActivation()
     {
