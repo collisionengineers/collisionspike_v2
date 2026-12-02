@@ -60,9 +60,11 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 (message.Body != null && message.Body.Contains(text))
                 || (message.Caption != null && message.Caption.Contains(text))
                 || (message.FileName != null && message.FileName.Contains(text))
-                || (message.FreshRegistrationsJson != null
+                || (compact != ""
+                    && message.FreshRegistrationsJson != null
                     && message.FreshRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(compact))
-                || (message.QuotedRegistrationsJson != null
+                || (compact != ""
+                    && message.QuotedRegistrationsJson != null
                     && message.QuotedRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(compact)));
         }
 
@@ -469,7 +471,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
 
     private static readonly JsonSerializerOptions ReactionJson = new(JsonSerializerDefaults.Web);
 
-    private static IReadOnlyList<WhatsAppReactionView> ReactionsOf(string? json)
+    private static List<WhatsAppReactionView> ReactionsOf(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
         {
