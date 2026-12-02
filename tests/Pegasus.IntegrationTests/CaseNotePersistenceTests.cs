@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
 
 namespace Pegasus.IntegrationTests;
@@ -167,6 +168,134 @@ public sealed class CaseNotePersistenceTests
             .AsNoTracking()
             .Where(item => item.CaseId == caseId && item.OperationKey == "oversized-operation")
             .ToArrayAsync());
+    }
+
+    [Fact]
+    public async Task AnAlertIsOwedToEachPersonUntilAcknowledgedAndCancelledForEveryone()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database);
+        var raiser = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        var reader = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        var readerId = Guid.Parse(reader.SubjectId);
+        await using var scope = database.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var raise = new RaiseCaseAlertRequest(caseId, raiser, "raise", "Hold the figures.");
+
+        await services.GetRequiredService<RaiseCaseAlert>().ExecuteAsync(raise, CancellationToken.None);
+        await services.GetRequiredService<RaiseCaseAlert>().ExecuteAsync(raise, CancellationToken.None);
+        var alert = Assert.Single(await AlertsAsync());
+        Assert.Equal("Hold the figures.", alert.Text);
+        Assert.Equal(Guid.Parse(raiser.SubjectId), Assert.Single(alert.AcknowledgedBy));
+
+        var acknowledge = services.GetRequiredService<AcknowledgeCaseAlert>();
+        await acknowledge.ExecuteAsync(new(caseId, alert.AlertId, reader, "ack-one"), CancellationToken.None);
+        await acknowledge.ExecuteAsync(new(caseId, alert.AlertId, reader, "ack-two"), CancellationToken.None);
+        Assert.Contains(readerId, Assert.Single(await AlertsAsync()).AcknowledgedBy);
+
+        await services.GetRequiredService<CancelCaseAlert>().ExecuteAsync(
+            new(caseId, alert.AlertId, reader, "cancel"), CancellationToken.None);
+        Assert.Empty(await AlertsAsync());
+        var listed = Assert.Single((await services.GetRequiredService<ICaseAlertStore>()
+            .ListAsync(caseId, CancellationToken.None)).Alerts);
+        Assert.Equal(readerId, listed.Cancellation?.CancelledByStaffId);
+
+        await using var context = await database.CreateContextAsync();
+        var events = await context.CaseWorkflowEvents.AsNoTracking()
+            .Where(item => item.CaseId == caseId)
+            .ToArrayAsync();
+        Assert.Single(events, item => item.EventType == RaiseCaseAlert.EventType);
+        Assert.Single(events, item => item.EventType == AcknowledgeCaseAlert.EventType);
+        Assert.Single(events, item => item.EventType == CancelCaseAlert.EventType);
+        Assert.Equal(1, await context.CaseWorkflows.AsNoTracking()
+            .Where(item => item.CaseId == caseId)
+            .Select(item => item.Version)
+            .SingleAsync());
+
+        async Task<IReadOnlyList<CaseAlert>> AlertsAsync() =>
+            (await ReadForPageAsync(database, caseId)).Alerts;
+    }
+
+    [Fact]
+    public async Task AColleaguesEditSessionTakesAnAcknowledgementAndNoRaiseOrCancel()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database);
+        var raiser = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        var reader = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        await using var scope = database.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var store = services.GetRequiredService<ICaseAlertStore>();
+        await store.RaiseAsync(
+            new(caseId, raiser, "raise", "Hold the figures."),
+            Guid.Parse(raiser.SubjectId), FixedUtcNow, CancellationToken.None);
+        var alertId = Assert.Single((await store.ListAsync(caseId, CancellationToken.None)).Alerts).Alert.AlertId;
+        await using (var context = await database.CreateContextAsync())
+        {
+            await context.CaseWorkflows.Where(item => item.CaseId == caseId).ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.EditLeaseHolderKind, nameof(ActorKind.Staff))
+                .SetProperty(item => item.EditLeaseHolder, raiser.SubjectId)
+                .SetProperty(item => item.EditLeaseExpiresAtUtc, FixedUtcNow.AddMinutes(10)));
+        }
+
+        var readerId = Guid.Parse(reader.SubjectId);
+        await Assert.ThrowsAsync<CaseEditLeaseConflictException>(() => store.RaiseAsync(
+            new(caseId, reader, "raise-two", "Another."), readerId, FixedUtcNow, CancellationToken.None));
+        await Assert.ThrowsAsync<CaseEditLeaseConflictException>(() => store.CancelAsync(
+            new(caseId, alertId, reader, "cancel"), readerId, FixedUtcNow, CancellationToken.None));
+        await store.AcknowledgeAsync(
+            new(caseId, alertId, reader, "ack"), readerId, FixedUtcNow, CancellationToken.None);
+
+        var listed = Assert.Single((await store.ListAsync(caseId, CancellationToken.None)).Alerts);
+        Assert.Contains(readerId, listed.Alert.AcknowledgedBy);
+    }
+
+    [Fact]
+    public async Task ANoteIsPinnedAsItIsAddedAndUnpinnedAndAClosedCaseTakesNeither()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database);
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        await using var scope = database.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var notes = services.GetRequiredService<IAddCaseNote>();
+        var pins = services.GetRequiredService<SetCaseNotePin>();
+        var pages = services.GetRequiredService<ICaseQueryStore>();
+
+        await notes.ExecuteAsync(new(caseId, actor, "note", "Garage will ring.") { Pin = true }, CancellationToken.None);
+        var pinned = Assert.Single(await PinnedAsync());
+        Assert.Equal("Garage will ring.", pinned.Text);
+        var timeline = await pages.ListTimelineAsync(caseId, 1, 1, CancellationToken.None);
+        Assert.Equal(pinned.NoteId, Assert.Single(timeline.PinnedNoteIds));
+        Assert.Contains(timeline.History.Items, entry => entry.EventType == SetCaseNotePin.PinnedEventType);
+
+        await pins.ExecuteAsync(new(caseId, pinned.NoteId, actor, "unpin", Pinned: false), CancellationToken.None);
+        Assert.Empty(await PinnedAsync());
+        await pins.ExecuteAsync(new(caseId, pinned.NoteId, actor, "pin", Pinned: true), CancellationToken.None);
+        Assert.Single(await PinnedAsync());
+
+        await using (var context = await database.CreateContextAsync())
+        {
+            await context.CaseWorkflows.Where(item => item.CaseId == caseId).ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.State, nameof(CaseLifecycleState.PrincipalCancelled)));
+        }
+
+        await Assert.ThrowsAsync<CaseTerminalMutationException>(() => pins.ExecuteAsync(
+            new(caseId, pinned.NoteId, actor, "unpin-closed", Pinned: false), CancellationToken.None));
+        await Assert.ThrowsAsync<CaseTerminalMutationException>(() => notes.ExecuteAsync(
+            new(caseId, actor, "note-closed", "Late note.") { Pin = true }, CancellationToken.None));
+        Assert.Single(await PinnedAsync());
+
+        async Task<IReadOnlyList<CasePinnedNote>> PinnedAsync() =>
+            (await ReadForPageAsync(database, caseId)).PinnedNotes;
+    }
+
+    private static async Task<(IReadOnlyList<CaseAlert> Alerts, IReadOnlyList<CasePinnedNote> PinnedNotes)>
+        ReadForPageAsync(LocalDbTestDatabase database, Guid caseId)
+    {
+        await using var context = await database.CreateContextAsync();
+        var workflow = await context.CaseWorkflows.AsNoTracking().SingleAsync(item => item.CaseId == caseId);
+        return await EfCaseAlertStore.ReadForPageAsync(context, workflow, CancellationToken.None);
     }
 
     private static async Task<Guid> SeedCaseAsync(LocalDbTestDatabase database)

@@ -234,12 +234,13 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// Repairer list and the Send to AI switch (six statements) are no longer
     /// sent, so 37 - 6 = 31. The Valuation section, drawn in an edit session,
     /// reads the Case's market research submissions in one statement when it
-    /// has none (issue 2166, 27 November 2026): 31 + 1 = 32. It is a ceiling;
+    /// has none (issue 2166, 27 November 2026): 31 + 1 = 32. The Case's alerts
+    /// and pinned notes are one statement: 32 + 1 = 33. It is a ceiling;
     /// if a reference read still runs, the failure's
     /// <see cref="SqlStatementCounter.Describe"/> output in CI names it and
     /// corrects this figure.
     /// </summary>
-    private const int CasePageCommands = 32;
+    private const int CasePageCommands = 33;
 
     /// <summary>
     /// #1950: a read-only open of a Case sends no reference read once the first
@@ -284,14 +285,14 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
 
     /// <summary>
     /// A ceiling set by arithmetic, not measured: the edit-session figure
-    /// (<see cref="CasePageCommands"/>, 32), less the Claim Source and Repairer
-    /// lists the read-only page does not read (30), less the market research
+    /// (<see cref="CasePageCommands"/>, 33), less the Claim Source and Repairer
+    /// lists the read-only page does not read (31), less the market research
     /// submissions of the Valuation section it does not draw until it is
-    /// reached (29), plus one for the signature read the fixture's sign-off
-    /// Engineer adds to a cold page (30). The first CI run's
+    /// reached (30), plus one for the signature read the fixture's sign-off
+    /// Engineer adds to a cold page (31). The first CI run's
     /// <see cref="SqlStatementCounter.Describe"/> output corrects it.
     /// </summary>
-    private const int ReadOnlyCasePageCommands = 30;
+    private const int ReadOnlyCasePageCommands = 31;
 
     /// <summary>
     /// #1950: the Repairer list the edit-session page reads is one statement
@@ -372,6 +373,80 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
             warm < withSix,
             $"The Case page sent {warm} SQL commands with the directory lists kept, no fewer than the {withSix} it sent reading them."
             + Environment.NewLine + warmDescription);
+    }
+
+    /// <summary>
+    /// The page's alert and pin acts post without a lease, and each alert beyond
+    /// the first costs the Case page nothing: six read in the statements three do.
+    /// </summary>
+    [Fact]
+    public async Task AlertActsPostWithoutALeaseAndThePageReadsSixInTheStatementsOfThree()
+    {
+        var counter = new SqlStatementCounter();
+        using var factory = new IntakeWebApplicationFactory(
+            "Development", true, useIntegrationTestAuthentication: true, commandInterceptor: counter);
+        var caseId = await AcceptCaseAsync(factory, "accept-case-alerts", withMileage: false);
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var page = await GetHtmlAsync(client, $"/Cases/{caseId:D}");
+        var token = AntiforgeryValue(page);
+
+        async Task PostAsync(string path, params (string Name, string Value)[] values)
+        {
+            using var response = await client.PostAsync(path, Form(token, values));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        }
+
+        async Task RaiseThreeAsync(int first)
+        {
+            foreach (var index in Enumerable.Range(first, 3))
+            {
+                await PostAsync(
+                    $"/Cases/{caseId:D}?handler=RaiseCaseAlert",
+                    ("operationKey", Guid.NewGuid().ToString("N")),
+                    ("text", $"Alert fixture {index.ToString(CultureInfo.InvariantCulture)}"));
+            }
+            _ = await GetHtmlAsync(client, $"/Cases/{caseId:D}");
+            counter.Reset();
+            _ = await GetHtmlAsync(client, $"/Cases/{caseId:D}");
+        }
+
+        await RaiseThreeAsync(1);
+        var withThree = counter.Count;
+        await RaiseThreeAsync(4);
+        var withSix = counter.Count;
+        Assert.True(withThree == withSix, $"{withThree} commands for three alerts and {withSix} for six."
+            + Environment.NewLine + counter.Describe());
+
+        var dialog = await GetHtmlAsync(client, $"/Cases/{caseId:D}/Section?section=alerts");
+        Assert.Contains("Alert fixture 1", dialog, StringComparison.Ordinal);
+        Assert.Contains("handler=CancelCaseAlert", dialog, StringComparison.Ordinal);
+        // The raiser has acknowledged their own.
+        Assert.DoesNotContain("handler=AcknowledgeCaseAlert", dialog, StringComparison.Ordinal);
+
+        var alertId = Regex.Match(dialog, "data-cancel-alert=\"([^\"]+)\"").Groups[1].Value;
+        await PostAsync(
+            $"/Cases/{caseId:D}?handler=CancelCaseAlert",
+            ("operationKey", Guid.NewGuid().ToString("N")),
+            ("alertId", alertId),
+            ("fromDialog", "true"));
+        dialog = await GetHtmlAsync(client, $"/Cases/{caseId:D}/Section?section=alerts");
+        Assert.Contains($"data-past-alert=\"{alertId}\"", dialog, StringComparison.Ordinal);
+
+        await PostAsync(
+            $"/Cases/{caseId:D}/Tasks?handler=AddNote",
+            ("operationKey", Guid.NewGuid().ToString("N")),
+            ("note", "Pinned fixture note."),
+            ("pin", "true"));
+        await using var scope = factory.Services.CreateAsyncScope();
+        await using var context = await scope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+        var noteId = (await context.CaseNotePins.AsNoTracking().SingleAsync(pin => pin.CaseId == caseId)).NoteId;
+        await PostAsync(
+            $"/Cases/{caseId:D}?handler=PinCaseNote",
+            ("operationKey", Guid.NewGuid().ToString("N")),
+            ("noteId", noteId.ToString("D")),
+            ("pinned", "false"));
+        Assert.Empty(await context.CaseNotePins.AsNoTracking().Where(pin => pin.CaseId == caseId).ToArrayAsync());
     }
 
     private static async Task<(Guid Id, string Code)> CasePrincipalAsync(IServiceProvider services, Guid caseId)
@@ -627,10 +702,11 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// linked-Triage read, one statement each. 28 before #1951: the answer hands the frame the
     /// Case data the save projected, so the frame no longer reads the data row (-1), and the
     /// report snapshot's sign-off list is a kept one since #1950 (-1; this fixture resolves no
-    /// sign-off Engineer, so no signature is read): 28 - 2 = 26. It is a ceiling; CI's
+    /// sign-off Engineer, so no signature is read): 28 - 2 = 26. The frame's alerts and pinned notes
+    /// are one statement: 26 + 1 = 27. It is a ceiling; CI's
     /// <see cref="SqlStatementCounter.Describe"/> output corrects it.
     /// </summary>
-    private const int CommitAnswerCommands = 26;
+    private const int CommitAnswerCommands = 27;
 
     /// <summary>
     /// A save keeps the session's lease and issues its next token, so the token
