@@ -399,40 +399,45 @@ public sealed class CreateAuditPersistenceTests
     public async Task TheMigrationSetsTheTwoClaimSourcesOnceAndOnlyWhereTheyAreOnAllow()
     {
         await using var harness = await Harness.CreateAsync();
+        // The contacts migration already seeds Hastings Insurance as a Claim
+        // Source (the name and role are unique), so it is added only where a
+        // database lacks it, and every row starts on Allow.
         await harness.ExecuteSqlAsync(
             """
             INSERT INTO Organizations (Role, Id, Name, Version, AuditReports) VALUES
               (N'claim_source', '00000000-0000-4000-8000-0000000a0001', N'Right Choice Insurance Brokers', 0, N'allow'),
-              (N'claim_source', '00000000-0000-4000-8000-0000000a0002', N'Hastings Insurance', 0, N'allow'),
               (N'repairer', '00000000-0000-4000-8000-0000000a0003', N'Hastings Insurance', 0, N'allow'),
-              (N'claim_source', '00000000-0000-4000-8000-0000000a0004', N'Alder Direct', 0, N'allow')
+              (N'claim_source', '00000000-0000-4000-8000-0000000a0004', N'Alder Direct', 0, N'allow');
+            IF NOT EXISTS (SELECT 1 FROM Organizations WHERE Role = N'claim_source' AND Name = N'Hastings Insurance')
+                INSERT INTO Organizations (Role, Id, Name, Version, AuditReports)
+                VALUES (N'claim_source', '00000000-0000-4000-8000-0000000a0002', N'Hastings Insurance', 0, N'allow');
+            UPDATE Organizations SET AuditReports = N'allow' WHERE Role = N'claim_source' AND Name = N'Hastings Insurance';
             """);
 
-        Guid[] seeded =
-        [
-            Guid.Parse("00000000-0000-4000-8000-0000000a0001"), Guid.Parse("00000000-0000-4000-8000-0000000a0002"),
-            Guid.Parse("00000000-0000-4000-8000-0000000a0003"), Guid.Parse("00000000-0000-4000-8000-0000000a0004")
-        ];
         for (var run = 1; run <= 2; run++)
         {
             await harness.ExecuteSqlAsync(Pegasus.Infrastructure.Persistence.Migrations.ClaimSourceAuditLimit.SetSql);
-            await using var context = await harness.ContextAsync();
-            var settings = await context.Organizations.AsNoTracking()
-                .Where(item => seeded.Contains(item.Id))
-                .ToDictionaryAsync(item => item.Role + ":" + item.Name, item => item.AuditReports);
+            var settings = await SettingsAsync(harness);
             Assert.Equal("total_loss", settings["claim_source:Right Choice Insurance Brokers"]);
             Assert.Equal("never", settings["claim_source:Hastings Insurance"]);
             Assert.Equal("allow", settings["repairer:Hastings Insurance"]);
             Assert.Equal("allow", settings["claim_source:Alder Direct"]);
         }
 
+        // A setting an Administrator has changed since is left alone.
         await harness.ExecuteSqlAsync(
-            "UPDATE Organizations SET AuditReports = N'allow' WHERE Id = '00000000-0000-4000-8000-0000000a0002'");
+            "UPDATE Organizations SET AuditReports = N'total_loss' WHERE Role = N'claim_source' AND Name = N'Hastings Insurance'");
         await harness.ExecuteSqlAsync(Pegasus.Infrastructure.Persistence.Migrations.ClaimSourceAuditLimit.SetSql);
-        await using var after = await harness.ContextAsync();
-        Assert.Equal("never", await after.Organizations.AsNoTracking()
-            .Where(item => item.Id == Guid.Parse("00000000-0000-4000-8000-0000000a0002"))
-            .Select(item => item.AuditReports).SingleAsync());
+        Assert.Equal("total_loss", (await SettingsAsync(harness))["claim_source:Hastings Insurance"]);
+    }
+
+    private static async Task<Dictionary<string, string>> SettingsAsync(Harness harness)
+    {
+        await using var context = await harness.ContextAsync();
+        return await context.Organizations.AsNoTracking()
+            .Where(item => item.Name == "Right Choice Insurance Brokers" || item.Name == "Hastings Insurance"
+                || item.Name == "Alder Direct")
+            .ToDictionaryAsync(item => item.Role + ":" + item.Name, item => item.AuditReports);
     }
 
     [Fact]
