@@ -32,6 +32,9 @@ public sealed class SettleWhatsAppMediaBurstsTests
         Assert.Equal("wa-" + first.ToString("N"), WhatsAppBurstIntake.GroupToken(first));
         Assert.Equal(WhatsAppBurstIntake.GroupToken(first), WhatsAppBurstIntake.MemberToken(first, 0));
         Assert.Equal(WhatsAppBurstIntake.GroupToken(first) + ":2", WhatsAppBurstIntake.MemberToken(first, 2));
+        Assert.Equal(TimeSpan.FromMinutes(5), WhatsAppBurstIntake.UncachedFileWait);
+        Assert.Equal(TimeSpan.FromHours(1), WhatsAppBurstIntake.FileWait);
+        Assert.True(WhatsAppBurstIntake.Quiet < WhatsAppBurstIntake.UncachedFileWait);
     }
 
     [Fact]

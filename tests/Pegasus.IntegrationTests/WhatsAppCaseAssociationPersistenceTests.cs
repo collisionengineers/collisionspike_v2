@@ -236,6 +236,61 @@ public sealed class WhatsAppCaseAssociationPersistenceTests
                 "SELECT STRING_AGG(ProviderMessageId, N',') WITHIN GROUP (ORDER BY ProviderMessageId) FROM RetainedWhatsAppMessages"));
     }
 
+    [Fact]
+    public async Task NewlyRetainedMessagesLinkAheadOfAnUndecidedBacklogAcrossTicksAndMessagesWhoseCaseComesLaterStillLink()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAtAsync(
+            database,
+            At,
+            Message("old-1", At, "hello"),
+            Message("old-2", At.AddSeconds(10), "checking"),
+            Message("old-3", At.AddSeconds(20), "still checking"),
+            Message("old-4", At.AddSeconds(30), "thanks"),
+            Message("old-5", At.AddSeconds(40), "noted"),
+            Message("old-6", At.AddSeconds(50), "ok"),
+            Message("old-waiting", At.AddMinutes(1), "car is EF34 GHI"));
+        var store = new EfWhatsAppCaseAssociationStore(Factory(database));
+        var cursor = new WhatsAppAssociationSweepCursor();
+
+        // Tick 1 reads the newest 2 (old-waiting, old-6) and the oldest 2 (old-1, old-2); no Case exists yet.
+        var tick1 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(10)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(new WhatsAppAssociationSummary(4, 0), tick1);
+        Assert.Empty(await LinksOfAsync(database, "old-waiting"));
+
+        // A photo arrives first with no plate; Tick 2 tries it before its text arrives, so it cannot link yet.
+        await ApplyAtAsync(
+            database,
+            At.AddMinutes(10).AddSeconds(20),
+            Message("photo-first", At.AddMinutes(10).AddSeconds(20), null) with { AuthorJid = Author, MessageType = "image" });
+        var tick2 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(11)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(0, tick2.Linked);
+        Assert.Empty(await LinksOfAsync(database, "photo-first"));
+
+        // The plate text is stamped before Tick 2 started (in-flight commit / clock skew) and arrives for Tick 3.
+        var caseNow = await SeedCaseAsync(database, 61, registration: "AB12 CDE");
+        await ApplyAtAsync(
+            database,
+            At.AddMinutes(10).AddSeconds(55),
+            Message("plate-second", At.AddMinutes(10).AddSeconds(55), "photos for AB12 CDE") with { AuthorJid = Author });
+        var tick3 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(12)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(1, tick3.Linked);
+        Assert.Equal(caseNow, Assert.Single(await LinksOfAsync(database, "plate-second")).CaseId);
+
+        // On Tick 4, photo-first is still within the 3-minute overlap, sees plate-second linked, and links as its sibling;
+        // meanwhile the circular pass reaches old-waiting after its Case was created.
+        var caseLater = await SeedCaseAsync(database, 62, registration: "EF34 GHI");
+        var tick4 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(13)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(2, tick4.Linked);
+        Assert.Equal("burst_or_album_sibling", Assert.Single(await LinksOfAsync(database, "photo-first")).LinkReason);
+        Assert.Equal(caseNow, Assert.Single(await LinksOfAsync(database, "photo-first")).CaseId);
+        Assert.Equal(caseLater, Assert.Single(await LinksOfAsync(database, "old-waiting")).CaseId);
+    }
+
     private static async Task<WhatsAppCaseLinkError> ErrorAsync(Func<Task> action) =>
         (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(action)).Error;
 
@@ -248,20 +303,26 @@ public sealed class WhatsAppCaseAssociationPersistenceTests
             new WhatsAppAssociationSweepCursor(),
             new FixedTimeProvider(At));
 
-    private static async Task ApplyAsync(LocalDbTestDatabase database, params WhatsAppMessageInput[] messages) =>
+    private static Task ApplyAsync(LocalDbTestDatabase database, params WhatsAppMessageInput[] messages) =>
+        ApplyAtAsync(database, At, messages);
+
+    private static async Task ApplyAtAsync(
+        LocalDbTestDatabase database,
+        DateTimeOffset retainedAt,
+        params WhatsAppMessageInput[] messages) =>
         await new EfWhatsAppStore(Factory(database)).ApplyBatchAsync(
             new(
-                Guid.NewGuid(), false, At,
-                new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 1, 0, 0, 0, null, false, At, 1),
+                Guid.NewGuid(), false, retainedAt,
+                new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 1, 0, 0, 0, null, false, retainedAt, 1),
                 null,
-                [new WhatsAppChatInput(ChatJid, "A garage", false, null, null, null, null, null, false, At, 0, 0, null, false, false)],
+                [new WhatsAppChatInput(ChatJid, "A garage", false, null, null, null, null, null, false, retainedAt, 0, 0, null, false, false)],
                 null,
                 messages,
                 null,
                 null,
                 null),
             WhatsAppOwnNumbers.None,
-            At,
+            retainedAt,
             CancellationToken.None);
 
     private static WhatsAppMessageInput Message(string id, DateTimeOffset at, string? body) =>
