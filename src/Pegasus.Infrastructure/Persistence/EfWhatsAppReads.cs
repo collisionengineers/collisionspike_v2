@@ -53,12 +53,17 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
 
         if (filter.Text is { } text)
         {
+            // A registration is read without its spaces and hyphens on both sides.
+            var compact = text.Replace(" ", string.Empty, StringComparison.Ordinal)
+                .Replace("-", string.Empty, StringComparison.Ordinal);
             messages = messages.Where(message =>
                 (message.Body != null && message.Body.Contains(text))
                 || (message.Caption != null && message.Caption.Contains(text))
                 || (message.FileName != null && message.FileName.Contains(text))
-                || (message.FreshRegistrationsJson != null && message.FreshRegistrationsJson.Contains(text))
-                || (message.QuotedRegistrationsJson != null && message.QuotedRegistrationsJson.Contains(text)));
+                || (message.FreshRegistrationsJson != null
+                    && message.FreshRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(compact))
+                || (message.QuotedRegistrationsJson != null
+                    && message.QuotedRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(compact)));
         }
 
         if (filter.NotOnCaseId is { } notOnCase)
@@ -352,19 +357,18 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         var hasPosition = page.BeforeUtc is not null && page.BeforeId is not null;
         var beforeAt = page.BeforeUtc ?? DateTimeOffset.MaxValue;
         var beforeId = page.BeforeId ?? Guid.Empty;
+        // The database orders and compares the ids; the rows are kept in the
+        // order it returns them, so the position the next page starts from is
+        // the one this page ended on.
         var rows = await (
                 from message in messages
+                join chat in context.Set<WhatsAppChatEntity>() on message.ChatId equals chat.Id
                 where !hasPosition
                     || message.TimestampUtc < beforeAt
                     || (message.TimestampUtc == beforeAt && message.Id.CompareTo(beforeId) < 0)
                 orderby message.TimestampUtc descending, message.Id descending
-                select message)
+                select new { Message = message, chat.DisplayName, chat.IsGroup })
             .Take(page.Take)
-            .Join(
-                context.Set<WhatsAppChatEntity>(),
-                message => message.ChatId,
-                chat => chat.Id,
-                (message, chat) => new { Message = message, chat.DisplayName, chat.IsGroup })
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         if (rows.Count == 0)
@@ -420,8 +424,6 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         return
         [
             .. rows
-                .OrderByDescending(row => row.Message.TimestampUtc)
-                .ThenByDescending(row => row.Message.Id)
                 .Select(row => RowOf(
                     row.Message, row.DisplayName, row.IsGroup, chips[row.Message.Id].ToList(), ended[row.Message.Id].ToList()))
         ];

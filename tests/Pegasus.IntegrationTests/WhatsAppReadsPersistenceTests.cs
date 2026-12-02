@@ -248,7 +248,8 @@ public sealed class WhatsAppReadsPersistenceTests
             database,
             Message("old", ContactChat, At, "old news"),
             Message("plate", ContactChat, At.AddHours(1), "ours is AB12 CDE") with { FreshRegistrations = ["AB12 CDE"] },
-            Message("filed", ContactChat, At.AddHours(2), "already filed"));
+            Message("filed", ContactChat, At.AddHours(2), "already filed"),
+            Message("compact", ContactChat, At.AddHours(3), "pic") with { FreshRegistrations = ["XY34ZZZ"] });
         await ConfirmChatAsync(database, ContactChat, contact, WhatsAppLinkStates.Confirmed);
         await LinkAsync(database, caseId, "filed", automatic: false);
         var reads = new EfWhatsAppReads(Factory(database));
@@ -261,11 +262,63 @@ public sealed class WhatsAppReadsPersistenceTests
         var notOn = await reads.ListFromContactAsync(
             contact, new WhatsAppContactFeedFilter(null, null, caseId), page, CancellationToken.None);
 
-        Assert.Equal(2, since.Count);
-        Assert.Equal("plate", since[1].ProviderMessageId);
+        Assert.Equal(3, since.Count);
+        Assert.Equal("plate", since[2].ProviderMessageId);
         Assert.Equal("plate", Assert.Single(text).ProviderMessageId);
-        Assert.Equal(2, notOn.Count);
+        Assert.Equal(3, notOn.Count);
         Assert.DoesNotContain(notOn, row => row.ProviderMessageId == "filed");
+
+        var spacedForCompact = await reads.ListFromContactAsync(
+            contact, new WhatsAppContactFeedFilter(null, "XY34 ZZZ", null), page, CancellationToken.None);
+        var compactForSpaced = await reads.ListFromContactAsync(
+            contact, new WhatsAppContactFeedFilter(null, "ab12cde", null), page, CancellationToken.None);
+        Assert.Equal("compact", Assert.Single(spacedForCompact).ProviderMessageId);
+        Assert.Equal("plate", Assert.Single(compactForSpaced).ProviderMessageId);
+    }
+
+    [Fact]
+    public async Task MessagesAtTheSameTimeAreOrderedAndPagedByTheDatabasesOrderOfTheirIds()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAsync(database, Message("seed", ContactChat, At.AddDays(-1), "seed"));
+        var chatId = await database.ScalarAsync<Guid>($"SELECT Id FROM WhatsAppChats WHERE ChatJid = N'{ContactChat}'");
+        // SQL Server orders a uniqueidentifier by its last six bytes first, .NET by its first four: these disagree.
+        var first = new Guid("00000001-0000-0000-0000-000000000003");
+        var second = new Guid("00000002-0000-0000-0000-000000000002");
+        var third = new Guid("00000003-0000-0000-0000-000000000001");
+        await using (var context = await database.CreateContextAsync())
+        {
+            foreach (var (id, key) in new[] { (first, "burst-1"), (second, "burst-2"), (third, "burst-3") })
+            {
+                context.Add(new RetainedWhatsAppMessageEntity
+                {
+                    Id = id,
+                    ChatId = chatId,
+                    ProviderMessageId = key,
+                    TimestampUtc = At,
+                    MessageType = "image",
+                    TriageDisposition = "Undecided",
+                    RetainedAtUtc = At,
+                    UpdatedAtUtc = At,
+                    Version = 1
+                });
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        var reads = new EfWhatsAppReads(Factory(database));
+        var newest = await reads.ListThreadAsync(chatId, new(null, null, 2), CancellationToken.None);
+        var last = newest[^1].Message;
+        var rest = await reads.ListThreadAsync(chatId, new(last.TimestampUtc, last.MessageId, 2), CancellationToken.None);
+
+        Assert.Equal(2, newest.Count);
+        Assert.Equal(2, rest.Count);
+        var order = newest.Concat(rest).Select(item => item.Message.ProviderMessageId).ToList();
+        Assert.Equal("burst-1", order[0]);
+        Assert.Equal("burst-2", order[1]);
+        Assert.Equal("burst-3", order[2]);
+        Assert.Equal("seed", order[3]);
     }
 
     [Fact]
