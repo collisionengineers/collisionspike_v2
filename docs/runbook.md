@@ -1161,8 +1161,8 @@ its exception type and message once per attempt, as
 `Pending artifact custody recovery failed for version ...`; the version id is
 the `CorrelationId` of its `ArtifactCustodyReconciliationAttempt` row in
 `ActionHistory`. After a failure the item waits 1, 2, 4 and 8 minutes, then 10,
-before the next try (`PendingCustodyRetryPolicy` in Core). A retained outcome,
-such as a Case with no folder yet, never waits.
+before the next try (`PendingCustodyRetryPolicy` in Core). A Case found with
+no Box folder yet waits the same way; any other retained outcome never waits.
 
 The sweep skips a version recorded in the last two minutes: it still belongs
 to the request uploading it to Box, and a second upload would make Box refuse
