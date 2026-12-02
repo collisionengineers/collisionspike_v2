@@ -203,6 +203,25 @@ a history entry and is safe to send twice with the same operation key.
   Intake is a stored setting, on by default. It is not edited on a page; a
   chat's own setting, when it has one, wins.
 
+## Parties from a chat
+
+About every minute the system fills a Case's empty Claim Source or Repairer
+from the contact of the chats its messages stand linked from.
+
+- A chat's contact fills a Case when a message of that chat stands linked to
+  it (whoever linked it), the chat's link to a Claim Source or Repairer is
+  confirmed and that contact is active. A Principal's chat fills nothing.
+- Only an empty party is filled. Where the Case already holds a Claim Source
+  or Repairer, or only its name, or staff emptied the box, nothing is written.
+  Two different contacts of one type leave that party empty for staff.
+- The fill writes the contact's record, version and name (and, for a Claim
+  Source, its telephone and e-mail) as facts whose source is *WhatsApp chat
+  contact*, advances the Case once and leaves one history entry,
+  `whatsapp_party_filled`. Whoever is editing keeps their session, and a Save
+  prepared before the fill keeps it. A Case that is archived, ended without a
+  report (cancelled, rejected, created in error or its source e-mail
+  unlinked), or a Triage Case, takes none.
+
 ## Where it appears
 
 - **Administration › Configuration** has a WhatsApp panel with the number of

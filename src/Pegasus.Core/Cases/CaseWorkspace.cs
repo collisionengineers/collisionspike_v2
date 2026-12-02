@@ -1049,6 +1049,28 @@ public static class CaseWorkspacePolicy
         {
             kept = kept with { IncidentDate = persisted.IncidentDate };
         }
+        // A WhatsApp chat's contact filled the party with its version, name
+        // and contact details.
+        if (Kept(CaseDataFieldNames.ClaimSourceId, kept.ClaimSourceId))
+        {
+            kept = kept with
+            {
+                ClaimSourceId = persisted.ClaimSourceId,
+                ClaimSourceVersion = persisted.ClaimSourceVersion,
+                ClaimSourceName = persisted.ClaimSourceName,
+                ClaimSourceContactTelephone = persisted.ClaimSourceContactTelephone,
+                ClaimSourceContactEmailAddress = persisted.ClaimSourceContactEmailAddress
+            };
+        }
+        if (Kept(CaseDataFieldNames.RepairerId, kept.RepairerId))
+        {
+            kept = kept with
+            {
+                RepairerId = persisted.RepairerId,
+                RepairerVersion = persisted.RepairerVersion,
+                RepairerName = persisted.RepairerName
+            };
+        }
 
         return kept;
     }
