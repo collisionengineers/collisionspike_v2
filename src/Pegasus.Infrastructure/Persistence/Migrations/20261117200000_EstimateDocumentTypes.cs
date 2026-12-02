@@ -7,10 +7,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// The Estimate document type is split into CE estimate and External estimate,
-/// beside the new Repair invoice. The files
+/// beside the new Repair invoice (operator, 17 November 2026; R1139). The files
 /// a Glass's session retained read CE estimate; every other file typed
 /// Estimate reads External estimate, the declared type of an upload not yet
-/// filed included. Non-additive and forward only: it rewrites the
+/// filed included. Non-additive and forward only (R1153): it rewrites the
 /// stored type of those rows, and the application before this migration cannot
 /// read the new names. Case history keeps the name each change recorded.
 /// </summary>

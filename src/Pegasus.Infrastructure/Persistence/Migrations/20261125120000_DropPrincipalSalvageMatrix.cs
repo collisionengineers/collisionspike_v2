@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// A Principal has no salvage matrix: the
+/// A Principal has no salvage matrix (operator, 25 November 2026; R1263): the
 /// Contacts tab that kept it and the Case's Salvage value pre-fill it fed are
 /// removed, and its column goes. No production Principal held one (read 25
 /// November 2026). Non-additive and forward only: a stored matrix is not kept.

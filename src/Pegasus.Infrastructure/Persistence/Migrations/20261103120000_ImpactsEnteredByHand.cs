@@ -7,16 +7,16 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// Impacts are entered by hand and the damage markers are positions only (v46,
-/// operator, 3 November 2026). Every stored <c>damage.impacts</c> becomes its
-/// markers' discs, in order: a drawn disc is kept as drawn, a damage recorded
-/// by plan area alone becomes the disc its areas were drawn with (centred
-/// between the areas' centres and reaching them, as
-/// <c>DamageAreaGeometry.Disc</c> drew it before this release), and an
-/// Underside, Interior or Mechanical damage, which had no disc, is dropped. The
-/// derived <c>assessment.impact_location</c> and
+/// operator, 3 November 2026; superseding R639). Every stored
+/// <c>damage.impacts</c> becomes its markers' discs, in order: a drawn disc is
+/// kept as drawn, a damage recorded by plan area alone becomes the disc its
+/// areas were drawn with (centred between the areas' centres and reaching
+/// them, as <c>DamageAreaGeometry.Disc</c> drew it before this release), and
+/// an Underside, Interior or Mechanical damage, which had no disc, is dropped.
+/// The derived <c>assessment.impact_location</c> and
 /// <c>assessment.impact_severity</c> rows are deleted, and no Case starts with
-/// an entered impact (v46 item F). Forward only: each damage's areas, severity
-/// and note are not kept. A frozen report keeps what it printed.
+/// an entered impact (v46 item F). Forward only: each damage's areas,
+/// severity and note are not kept. A frozen report keeps what it printed.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
 [Migration("20261103120000_ImpactsEnteredByHand")]

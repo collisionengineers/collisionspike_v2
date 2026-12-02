@@ -9,7 +9,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// The Contact records follow the Report Sending Quick Reference of 29
-/// October 2026:
+/// October 2026 (operator, 13 November 2026; R1030 to R1036):
 /// the placeholder Claim Source "Paul Mandy / instructed garages" is retired
 /// and the introducers Oakwood's instructions name become Claim Sources linked
 /// to OAK; SBL never copies SBL@connexus.co.uk; PCH's iRevolution rule reads

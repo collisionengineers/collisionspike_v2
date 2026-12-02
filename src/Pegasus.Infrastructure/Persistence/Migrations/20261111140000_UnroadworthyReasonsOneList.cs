@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// The unroadworthy reason bank is one list for every Case, kept from
-/// Administration. Wordings saved
+/// Administration (operator, 11 November 2026; R952 to R954). Wordings saved
 /// under a Principal join the one list: a wording held under more than one
 /// Principal keeps its oldest row, and the Principal column goes. The seven
 /// standard wordings, until now fixed in code, become its first rows. The Web
@@ -45,7 +45,7 @@ public partial class UnroadworthyReasonsOneList : Migration
             column: "Text",
             unique: true);
 
-        // The standard wordings as they stood in code, dated ahead of
+        // The standard wordings as they stood in code (R756), dated ahead of
         // every saved wording so they keep listing first, in their order.
         migrationBuilder.Sql(
             """

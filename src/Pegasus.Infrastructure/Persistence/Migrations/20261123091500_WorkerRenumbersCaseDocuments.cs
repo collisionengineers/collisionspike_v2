@@ -7,9 +7,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// Initial custody moves a document filed before it off the numbers it gave
-/// the instruction's files, which updates <c>CaseDocuments.Ordinal</c>.
+/// the instruction's files (R719), which updates <c>CaseDocuments.Ordinal</c>.
 /// The Worker's role held only SELECT and INSERT on that table, so production
-/// refused the move on 23 November 2026. Additive: no row changes and
+/// refused the move on 23 November 2026 (R1227). Additive: no row changes and
 /// the Web role is unchanged. Production already holds the grant; granting it
 /// again changes nothing.
 /// </summary>

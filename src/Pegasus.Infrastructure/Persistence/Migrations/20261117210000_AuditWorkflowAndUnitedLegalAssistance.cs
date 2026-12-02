@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// The Garage authorisation and invoice Audit workflow and its first Principal.
-/// Principals
+/// The Garage authorisation and invoice Audit workflow and its first Principal
+/// (operator, 17 November 2026; R1138, R1145, R1147, R1148, R1152). Principals
 /// gain <c>AuditWorkflow</c>, <c>PrincipalInvoice</c>, <c>InvoiceVatNumber</c>
 /// and <c>InvoicePaymentTerms</c>; Cases gain <c>AuditWorkflow</c>, which a
 /// standalone Audit copies from its Principal when it is created. Every
@@ -88,10 +88,10 @@ public partial class AuditWorkflowAndUnitedLegalAssistance : Migration
 
     /// <summary>
     /// The United Legal Assistance record, as a Principal Contact saved in
-    /// Contacts would be: its address, telephone and e-mail,
+    /// Contacts would be (R1145, R1152): its address, telephone and e-mail,
     /// always Image Based Assessment, the standard default fee and report
     /// names, the default report sending rules with both Offer ticks on
-    /// the Garage authorisation and
+    /// (R1151), the Garage authorisation and
     /// invoice Audit workflow and the ULA Invoice, with no Invoice VAT number,
     /// payment terms or notes. A database that already holds the code or the
     /// name keeps what it has. Held apart so a test can run it a second time.

@@ -49,7 +49,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                 unique: true);
 
             // The runtime roles' grants on the new table (RuntimePermissions.csv):
-            // the Web claims, answers and releases a guide valuation ask;
+            // the Web claims, answers and releases a guide valuation ask (R900);
             // the Worker never touches one.
             migrationBuilder.Sql("""
                 GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[dbo].[GuideValuationFetches] TO [pegasus_web_runtime_role];

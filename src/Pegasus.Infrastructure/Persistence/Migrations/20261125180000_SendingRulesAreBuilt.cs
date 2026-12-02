@@ -6,21 +6,29 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// A Principal's report sending rules are built: an "On every Case" list of actions and numbered rules, each "If"
-/// groups of conditions joined by or, a group's conditions joined by and, "Then" actions. Send from and "Report
-/// carries vehicle images" leave the rules for their own columns, <c>Principals.SendFromMailbox</c> and
-/// <c>Principals.ReportImages</c>, filled from each row's stored rules. Every stored rules text is rewritten to the
-/// new shape: the fixed settings become every-Case actions in a fixed order (Send to, Send to only, Reply all, Cc,
-/// Never cc, one Attach per file that was on, Hold, one Add a Case task per reminder); each rule keeps its place,
-/// its "All" conditions one group and its "Any" conditions one group each, "Sender is not" becoming Sender with "is
-/// not"; "Instruction mentions" conditions are dropped and a rule left with none is dropped, except RJS's two,
-/// which become Claim Source is Claim Specialists and Claim Source is Accident Specialists where those Claim
-/// Sources exist ("Luton" is deferred, #2204); a rule's actions become Cc, Never cc, Attach or Do not attach per
-/// file it named, Hold, Stop, Add a Case task for its reminder and for its Rate card; and Garage figures becomes a
-/// last rule "If Outcome is Repairable, then Add a Case task". A text already in the new shape is left as it is, so
-/// the statement may run twice, and an old rule naming a condition kind this does not know, or adding and removing
-/// the same Cc address (which the built rules refuse, so the Principal could not be read), stops it. Non-additive
-/// and forward only: the old shape is not kept and no reader for it remains.
+/// A Principal's report sending rules are built (operator, 25 November 2026;
+/// R1267 to R1270): an "On every Case" list of actions and numbered rules,
+/// each "If" groups of conditions joined by or, a group's conditions joined
+/// by and, "Then" actions. Send from and "Report carries vehicle images" leave
+/// the rules for their own columns, <c>Principals.SendFromMailbox</c> and
+/// <c>Principals.ReportImages</c>, filled from each row's stored rules.
+/// Every stored rules text is rewritten to the new shape: the fixed settings
+/// become every-Case actions in a fixed order (Send to, Send to only, Reply
+/// all, Cc, Never cc, one Attach per file that was on, Hold, one Add a Case
+/// task per reminder); each rule keeps its place, its "All" conditions one
+/// group and its "Any" conditions one group each, "Sender is not" becoming
+/// Sender with "is not"; "Instruction mentions" conditions are dropped (R1075)
+/// and a rule left with none is dropped, except RJS's two, which become Claim
+/// Source is Claim Specialists and Claim Source is Accident Specialists where
+/// those Claim Sources exist (R1268; "Luton" is deferred, R1265, #2204); a
+/// rule's actions become Cc, Never cc, Attach or Do not attach per file it
+/// named, Hold, Stop, Add a Case task for its reminder and for its Rate card;
+/// and Garage figures becomes a last rule "If Outcome is Repairable, then Add
+/// a Case task" (R1270). A text already in the new shape is left as it is, so
+/// the statement may run twice, and an old rule naming a condition kind this
+/// does not know, or adding and removing the same Cc address (which the built
+/// rules refuse, so the Principal could not be read), stops it. Non-additive and forward only: the old shape is not
+/// kept and no reader for it remains.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
 [Migration("20261125180000_SendingRulesAreBuilt")]

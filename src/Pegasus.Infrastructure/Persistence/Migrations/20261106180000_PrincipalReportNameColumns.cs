@@ -7,14 +7,14 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// What a Principal's reports are called moves from its report sending rules
-/// to its report settings: four columns, an
+/// to its report settings (operator, 6 November 2026; R740): four columns, an
 /// Inspection report's and an Audit report's name for a first send and for a
 /// re-send. A Principal whose rules set an attachment name has its First and
 /// Re-send copied into both, with <c>{ref}</c>, <c>{reg}</c> and
 /// <c>{outcome}</c> rewritten as <c>{CASE REF}</c>, <c>{REG}</c> and
 /// <c>{OUTCOME}</c>; PCH's into its Inspection names only, so its Audit
 /// report keeps the standard name and a send carrying both of its reports
-/// never attaches two files of one name. Additive: nullable columns and the rows' copy into them;
+/// never attaches two files of one name (operator, 6 November 2026; R755). Additive: nullable columns and the rows' copy into them;
 /// the stored rules are not rewritten, and the old attachment name in them is
 /// never read again.
 /// </summary>

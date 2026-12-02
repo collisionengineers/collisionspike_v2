@@ -9,7 +9,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 {
     /// <summary>
     /// The schema as the 244-step chain left it, generated from the model on 28
-    /// October 2026. Hand-kept, because production carries them and
+    /// October 2026 (R481, R484). Hand-kept, because production carries them and
     /// the model does not say them: the two runtime roles, the grants and denials
     /// of <c>RuntimePermissions.csv</c> as the record stood, 40 default constraints
     /// the chain created when it added columns to populated tables, the
@@ -5262,7 +5262,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                 // RuntimePermissions.csv as the record stood when the Baseline
                 // was generated. A later migration that changes a role's rights
                 // carries its own statements and changes the record; this block
-                // never changes.
+                // never changes (R481, R482).
                 migrationBuilder.Sql("""
                     IF DATABASE_PRINCIPAL_ID(N'pegasus_web_runtime_role') IS NULL CREATE ROLE [pegasus_web_runtime_role] AUTHORIZATION [dbo];
                     IF DATABASE_PRINCIPAL_ID(N'pegasus_worker_runtime_role') IS NULL CREATE ROLE [pegasus_worker_runtime_role] AUTHORIZATION [dbo];

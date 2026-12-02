@@ -186,9 +186,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                 });
 
             // Two existing check constraints learn one value each: the photo
-            // link's source kind and the Photos received bell cause.
+            // link's source kind and the Photos received bell cause (FRD-28).
             // Widening a constraint drops nothing and rewrites no row, so the
-            // migration stays additive; it is written as SQL because a
+            // migration stays additive (R605); it is written as SQL because a
             // DropCheckConstraint operation would read as non-additive.
             migrationBuilder.Sql("""
                 ALTER TABLE [dbo].[StaffNotifications] DROP CONSTRAINT [CK_StaffNotifications_Cause];

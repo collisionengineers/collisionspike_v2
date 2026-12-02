@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// A Principal may carry the VAT number its fee notes print: one nullable column,
-/// null meaning the standard number, which is what every Principal starts with.
-/// Additive: no row is rewritten.
+/// A Principal may carry the VAT number its fee notes print (operator,
+/// 12 November 2026; R1006): one nullable column, null meaning the standard number,
+/// which is what every Principal starts with. Additive: no row is rewritten.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
 [Migration("20261112120000_PrincipalFeeNoteVatNumber")]

@@ -6,8 +6,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
-/// The mail classifier records its own runs: a table of runs and one of the
-/// messages each run dealt with. Additive: two new tables; no row is rewritten.
+/// The mail classifier records its own runs (FRD-08; operator, 27 November
+/// 2026; R1318): a table of runs and one of the messages each run dealt with.
+/// Additive: two new tables; no row is rewritten.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
 [Migration("20261127120000_ClassifierRuns")]

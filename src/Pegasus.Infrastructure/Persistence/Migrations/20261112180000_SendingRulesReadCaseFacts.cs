@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// Report sending rules ask staff nothing: every condition reads a fact the
-/// Case holds. The two condition
+/// Case holds (operator, 12 November 2026; R1023 to R1026). The two condition
 /// kinds that had no Case fact, "Bodyshop mentions" and "Images from", are
 /// retired, and the two rules that used them are restated as the operator
 /// chose: AX's is "Repairer is Easdons Bodyshop and Claim Source is Guardian
