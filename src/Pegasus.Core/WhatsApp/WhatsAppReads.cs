@@ -46,8 +46,7 @@ public sealed record WhatsAppEndedLink(
 /// <see cref="MediaFetchRequested"/> says the file was asked for: by staff, or
 /// by the message's standing link to a Case. <see cref="ChatCollectsFiles"/>
 /// is the chat's own file setting, null when it follows the standing one.
-/// <see cref="FileCanBeRequested"/> says the file is of a kind and size the
-/// reader can send; <see cref="HasThumbnail"/> says a small picture of it can
+/// <see cref="HasThumbnail"/> says a small picture of it can
 /// be opened (<see cref="ReadWhatsAppMedia.ThumbnailAsync"/>) whether or not
 /// Pegasus holds the file. A revoked message has neither a picture nor a place.
 /// </summary>
@@ -85,8 +84,6 @@ public sealed record WhatsAppMessageRow(
     bool ChatHasConfirmedContact,
     bool? ChatCollectsFiles)
 {
-    public bool FileCanBeRequested { get; init; }
-
     public bool HasThumbnail { get; init; }
 
     /// <summary>The words a shared location carries.</summary>

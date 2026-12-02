@@ -415,17 +415,13 @@ internal sealed class EfWhatsAppStore(
             .ToListAsync(cancellationToken);
         var links = context.Set<WhatsAppMessageCaseLinkEntity>();
         var types = StageWhatsAppMedia.AllowedTypes;
-        var never = StageWhatsAppMedia.NeverRequestedMessageTypes;
         // The files staff asked for, then those of messages that stand linked to a Case.
         var requested = await context.Set<RetainedWhatsAppMessageEntity>()
             .AsNoTracking()
             .Where(item => item.StagedBlobKey == null
                 && item.FileHash != null
                 && item.IsMediaLocallyCachedOnHost
-                && ((item.MediaFetchRequested
-                        && !never.Contains(item.MessageType)
-                        && (item.MimeType == null || types.Contains(item.MimeType))
-                        && (item.FileSize == null || item.FileSize <= StageWhatsAppMedia.MaximumBytes))
+                && (item.MediaFetchRequested
                     || (item.RevokedAtUtc == null
                         && item.MimeType != null
                         && types.Contains(item.MimeType)

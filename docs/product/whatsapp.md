@@ -58,8 +58,7 @@ minute from one address.
 - `GET /api/whatsapp/state` and `POST /api/whatsapp/heartbeat` answer with the
   retention days, the chats whose files Pegasus wants and up to 100 single
   files asked for: those staff asked for, then those of messages that stand
-  linked to a Case, except one staff asked for that is of a kind or size that
-  can no longer be asked for (below). A heartbeat also records the reader's report, once a minute
+  linked to a Case. A heartbeat also records the reader's report, once a minute
   when nothing else is due.
 - `POST /api/whatsapp/ingest` takes up to 250 messages and 500 directory
   items, up to 4 MiB: the directory (identities, chats, group members), the
@@ -221,7 +220,7 @@ and the Automation actor.
   (read without spaces or hyphens and without regard to case, in the words of
   the message or in what it quoted; it applies with the text, not instead of
   it), and to messages not linked to a given Case. A message also says whether
-  its file can be asked for and whether it was, whether it carries a small JPEG
+  its file was asked for, whether it carries a small JPEG
   that can be opened, the Cases it
   stands linked to (with what was filed or recorded from it), the links to
   Cases staff ended, and whether its chat has a confirmed contact and a file
@@ -236,9 +235,7 @@ own `automation.whatsapp` scope ([automation](automation.md#whatsapp)); none
 sends a message.
 
 Staff, and the Automation actor, can **ask for a file** the office PC has
-cached but not sent, unless it is an audio, video or sticker message's, is
-known not to be a JPEG, PNG, WebP or PDF, or is over 25 MiB; the reader hears
-of it in its next state answer. Asking
+cached but not sent; the reader hears of it in its next state answer. Asking
 leaves a history entry and takes no operation key: asking again for a file
 already asked for answers *already requested* and writes nothing. An
 Administrator can set, for one chat, whether its files are received into

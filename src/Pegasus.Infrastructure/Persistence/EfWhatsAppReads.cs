@@ -666,7 +666,6 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         bool chatHasConfirmedContact,
         bool? chatCollectsFiles)
     {
-        var canBeRequested = StageWhatsAppMedia.CanBeRequested(message.MessageType, message.MimeType, message.FileSize);
         var revoked = message.RevokedAtUtc is not null;
         return new(
             message.Id,
@@ -688,7 +687,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             message.FileHash is not null || message.FileName is not null,
             message.StagedBlobKey is not null,
             message.IsMediaLocallyCachedOnHost,
-            (message.MediaFetchRequested && canBeRequested) || (cases.Count > 0 && EfWhatsAppStore.LinkAsksForFile(message)),
+            message.MediaFetchRequested || (cases.Count > 0 && EfWhatsAppStore.LinkAsksForFile(message)),
             revoked,
             message.LatestEditTimestampUtc,
             message.AckStatus,
@@ -702,7 +701,6 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             chatHasConfirmedContact,
             chatCollectsFiles)
         {
-            FileCanBeRequested = canBeRequested,
             HasThumbnail = !revoked && message.Thumbnail is not null,
             LocationText = revoked ? null : message.LocationText,
             Latitude = revoked ? null : message.Latitude,

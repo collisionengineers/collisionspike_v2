@@ -10,7 +10,7 @@ public enum WhatsAppMediaRequestOutcome
     /// <summary>It already was asked; nothing changed.</summary>
     AlreadyRequested,
 
-    /// <summary>The message has no file the office PC has cached, or one of a kind or size it never sends, or Pegasus already holds it, or it is revoked.</summary>
+    /// <summary>The message has no file the office PC has cached, or Pegasus already holds it, or it is revoked.</summary>
     NotRequestable,
 
     MessageNotFound

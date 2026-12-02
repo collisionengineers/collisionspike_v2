@@ -491,7 +491,6 @@ public sealed class WhatsAppReadsPersistenceTests
             .ToDictionary(item => item.Message.ProviderMessageId, item => item.Message, StringComparer.Ordinal);
         var held = rows["picture"];
         Assert.True(held.HasThumbnail);
-        Assert.True(held.FileCanBeRequested);
         Assert.Equal("Unit 4, Example Road", held.LocationText);
         Assert.Equal(51.5, held.Latitude);
         Assert.Equal(-0.12, held.Longitude);
@@ -505,44 +504,11 @@ public sealed class WhatsAppReadsPersistenceTests
         Assert.Null(revoked.PollName);
         Assert.Null(revoked.EventName);
         Assert.False(rows["video"].HasThumbnail);
-        Assert.False(rows["video"].FileCanBeRequested);
 
         Assert.Equal(jpeg, await reads.FindThumbnailAsync(held.MessageId, CancellationToken.None));
         Assert.Null(await reads.FindThumbnailAsync(revoked.MessageId, CancellationToken.None));
         Assert.Null(await reads.FindThumbnailAsync(rows["video"].MessageId, CancellationToken.None));
         Assert.Null(await reads.FindThumbnailAsync(Guid.NewGuid(), CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task AFileTheReaderNeverSendsCannotBeAskedForAndOneAlreadyAskedForIsNoLongerListed()
-    {
-        await using var database = await LocalDbTestDatabase.CreateAsync();
-        await ApplyAsync(
-            database,
-            FileMessage("archive", At, "application/zip"),
-            FileMessage("sticker", At.AddMinutes(1), "image/webp") with { MessageType = "sticker" },
-            FileMessage("photo", At.AddMinutes(2), "image/jpeg"));
-        var commands = new EfWhatsAppChatCommands(Factory(database));
-        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
-
-        foreach (var id in new[] { "archive", "sticker" })
-        {
-            Assert.Equal(
-                WhatsAppMediaRequestOutcome.NotRequestable,
-                await commands.RequestAsync(staff, await MessageIdAsync(database, id), At, CancellationToken.None));
-        }
-
-        Assert.Equal(
-            WhatsAppMediaRequestOutcome.Requested,
-            await commands.RequestAsync(staff, await MessageIdAsync(database, "photo"), At, CancellationToken.None));
-
-        // Asked for before the rule: neither listed for the reader nor shown as on its way.
-        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET MediaFetchRequested = 1");
-        var instructions = await new EfWhatsAppStore(Factory(database)).GetInstructionsAsync(CancellationToken.None);
-        Assert.Equal("photo", Assert.Single(instructions.RequestedMedia).ProviderMessageId);
-        var chatId = await database.ScalarAsync<Guid>($"SELECT Id FROM WhatsAppChats WHERE ChatJid = N'{ContactChat}'");
-        var thread = await new EfWhatsAppReads(Factory(database)).ListThreadAsync(chatId, new(null, null, 10), CancellationToken.None);
-        Assert.Equal("photo", Assert.Single(thread, item => item.Message.MediaFetchRequested).Message.ProviderMessageId);
     }
 
     private static WhatsAppMessageInput FileMessage(string id, DateTimeOffset at, string mimeType) =>

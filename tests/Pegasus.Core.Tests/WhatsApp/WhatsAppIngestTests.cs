@@ -90,20 +90,6 @@ public sealed class WhatsAppIngestTests
         Assert.Null(WhatsAppIngestPolicy.Thumbnail(null));
     }
 
-    [Theory]
-    [InlineData("image", "image/jpeg", 1L, true)]
-    [InlineData("document", "APPLICATION/PDF", StageWhatsAppMedia.MaximumBytes, true)]
-    [InlineData("document", null, null, true)]
-    [InlineData("document", "application/pdf", StageWhatsAppMedia.MaximumBytes + 1, false)]
-    [InlineData("document", "application/zip", 1L, false)]
-    [InlineData("video", "video/mp4", 1L, false)]
-    [InlineData("audio", null, 1L, false)]
-    [InlineData("ptt", null, 1L, false)]
-    [InlineData("sticker", "image/webp", 1L, false)]
-    public void AFileOfAKindOrSizeTheReaderNeverSendsCannotBeAskedFor(
-        string messageType, string? mimeType, long? fileSize, bool expected) =>
-        Assert.Equal(expected, StageWhatsAppMedia.CanBeRequested(messageType, mimeType, fileSize));
-
     [Fact]
     public async Task AFileIsKeptOnlyWhenItsContentMatchesItsHashAndItsChatOrItselfIsWanted()
     {
