@@ -181,6 +181,21 @@ public sealed class RetainedMailTests
     }
 
     [Fact]
+    public async Task MatchesOfAnotherTermAreRefused()
+    {
+        var queries = new Queries();
+        var list = new ListRetainedMail(queries);
+        var found = await list.FindSearchMatchesAsync(Caseworker(), "  estimate  ");
+        var scope = new MailWorkspaceScope(MailboxA, MailFolderScope.Inbox, "estimate") { SearchMatches = found };
+
+        await list.ExecuteAsync(Caseworker(), scope, 1, 25);
+
+        Assert.Same(found, Assert.Single(queries.Scopes).Scope.SearchMatches);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            list.ExecuteAsync(Caseworker(), scope with { SearchTerm = "invoice" }, 1, 25));
+    }
+
+    [Fact]
     public async Task CountRequiresCaseworkAuthorization()
     {
         var queries = new Queries();
@@ -942,6 +957,9 @@ public sealed class RetainedMailTests
             TokenReads.Add(externalReceiptToken);
             return Task.FromResult(IdToReturnForToken);
         }
+
+        public Task<RetainedMailSearchMatches> FindSearchMatchesAsync(string searchTerm, CancellationToken cancellationToken) =>
+            Task.FromResult(new RetainedMailSearchMatches(searchTerm, []));
 
         public Task<RetainedMailPage> ListAsync(
             MailWorkspaceScope scope,
