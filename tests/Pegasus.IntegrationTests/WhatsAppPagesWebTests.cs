@@ -372,7 +372,7 @@ public sealed class WhatsAppPagesWebTests
         Assert.Contains("Note updated.", afterNoteHtml, StringComparison.Ordinal);
         Assert.Contains("Main claims desk", afterNoteHtml, StringComparison.Ordinal);
 
-        // Set per-chat file collection override to false.
+        // Set per-chat file collection override to false (chat version starts at 1 after ApplyBatchAsync).
         var collectToken = await IntakeWebDriver.GetAntiforgeryTokenAsync(client);
         using var collectRes = await client.PostAsync(
             "/WhatsApp?handler=SetFileCollection",
@@ -381,7 +381,7 @@ public sealed class WhatsAppPagesWebTests
                 new KeyValuePair<string, string>("__RequestVerificationToken", collectToken),
                 new KeyValuePair<string, string>("chatId", chatId.ToString("D")),
                 new KeyValuePair<string, string>("collect", "false"),
-                new KeyValuePair<string, string>("expectedVersion", "0"),
+                new KeyValuePair<string, string>("expectedVersion", "1"),
                 new KeyValuePair<string, string>("operationKey", "wa-admin-collect-1")
             ]));
         Assert.Equal(HttpStatusCode.Redirect, collectRes.StatusCode);
