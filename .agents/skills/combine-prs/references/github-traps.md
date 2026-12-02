@@ -18,10 +18,10 @@ Each of these cost an earlier combination run time or correctness.
   (`git merge-base --is-ancestor parent child`). It does not prove that the parent
   merges cleanly on its own; `mergeable` answers that. Pegasus's CI applies this
   by input tree, not by ancestry: a lane that has passed on its identical input
-  tree is skipped and counts as passed (R1249, R1366), so a docs-only follow-up
-  commit, a child merged into its parent, and the push to the target after the
-  merge repeat no lane whose own inputs did not change. Any change to a lane's
-  own inputs runs that lane.
+  tree is skipped and counts as passed, so a docs-only follow-up commit, a child
+  merged into its parent, and the push to the target after the merge repeat no
+  lane whose own inputs did not change. Any change to a lane's own inputs runs
+  that lane.
 - **Some repos run no CI on pushes** to the integration or target branch, only on
   PRs. The combined PR's run is then the only union evidence. Do not plan on
   "CI will run after the merge".
@@ -29,7 +29,7 @@ Each of these cost an earlier combination run time or correctness.
   deferred or skipped job is not evidence. Read which jobs actually ran.
   Pegasus defers nothing: a lane is skipped there only because no changed path
   needs it or because it passed on its identical input tree, and the `changes`
-  job's log says which and names the earlier run (R1249, R1366).
+  job's log says which and names the earlier run.
 
 ## Watching checks
 

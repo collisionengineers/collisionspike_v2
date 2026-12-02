@@ -49,7 +49,7 @@ moves the head away from what was tested.
   with it.
 - A deferred or skipped job (stack-aware CI) is not evidence. Read which jobs
   actually ran. In Pegasus a lane is skipped only because no changed path
-  needs it or because it already passed on its identical input tree (R1249,
-  R1366); the `changes` job's log says which, and names the run that passed it.
+  needs it or because it already passed on its identical input tree; the
+  `changes` job's log says which, and names the run that passed it.
 - Flaky-looking failures: check whether the same test failed on a recent
   integration-branch run (`gh run list --branch <base> --workflow ci.yml`).

@@ -28,14 +28,14 @@ the procedure.
 
 ## Inputs before drawing
 
-- [Design authority](../../../docs/design/README.md) binds; [FRD-12](../../../docs/frd/frd-12-operator-experience.md),
-  [FRD-15](../../../docs/frd/frd-15-work-centre-queues-and-search.md),
-  [FRD-16](../../../docs/frd/frd-16-case-record-workspace.md),
-  [FRD-17](../../../docs/frd/frd-17-administration-workspace.md)
-  and the owning FRDs settle behaviour; [CONTEXT.md](../../../CONTEXT.md) owns
-  reserved terms.
+- [Design authority](../../../docs/design/README.md) binds;
+  [work-centre](../../../docs/product/work-centre.md) (the shell, navigation,
+  queues and search), [case-workspace](../../../docs/product/case-workspace.md),
+  [administration](../../../docs/product/administration.md) and the owning
+  area docs under [docs/product](../../../docs/product/README.md) settle
+  behaviour; [CONTEXT.md](../../../CONTEXT.md) owns reserved terms.
 - The live Razor sources (`src/Pegasus.Web/Pages/**/*.cshtml`, the
-  `Shared/_Case*.cshtml` partials) and the `OperatorLabels` partial class files under `src/Pegasus.Web/Presentation/`
+  `Pages/Cases/Shared/_Case*.cshtml` partials) and the `OperatorLabels` partial class files under `src/Pegasus.Web/Presentation/`
   read from `origin/dev`, not the checked-out branch. In v25 the checkout was
   16 commits behind and carried defects dev had already fixed.
 - The operator's reference file when one is supplied (v24's dashboard, v27's
@@ -90,7 +90,7 @@ read date before proposing changes to that page.
 
 ## Sign-off protocol
 
-- Every decision that changes an FRD, an audit event, a vocabulary term, or
+- Every decision that changes an area doc rule, an audit event, a vocabulary term, or
   moves a control the operator has previously placed is a lettered item
   (A, B, C, C2 …) phrased "Confirm, or …". Never take it unilaterally.
 - Feedback rounds are logged in the discussion log with the operator's words,
@@ -112,8 +112,8 @@ instructions; do not restate them here.
 - `vNN_planning/` with `README.md`, `current/` and `pages/` at the root of
   [pegasus-design-archive](https://github.com/collisionengineers/pegasus-design-archive),
   cloned beside this repository as `../pegasus-design-archive/`. Commit the
-  round there on `main`. Never add it to this repository; `/design/` is ignored.
-- FRD, ADR and skill edits for the round go on `task/<slug>` from `origin/dev`
+  round there on its own `design/vNN-<slug>` branch. Never add it to this repository; `/design/` is ignored.
+- Area doc and skill edits for the round go on `task/<slug>` from `origin/dev`
   here. Link to the round with its full archive URL; relative links in this
   repository must resolve, and the Documentation links step of CI's
   `invariants` job checks them.

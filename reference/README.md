@@ -2,10 +2,9 @@
 
 Supplied and raw material is evidence, not a requirement, implementation proof,
 current directory, or authorization. Accepted behavior lives in
-[requirements](../docs/prd/README.md), current callers in
-[architecture](../docs/current-architecture.md), unresolved questions in
-[open decisions](../docs/open-decisions.md), operator truth in
-[product requirements](../docs/prd/pegasus-product.md), and UI rules in
+[the product docs](../docs/product/README.md), source structure in
+[architecture](../docs/architecture.md), unresolved questions in
+[open decisions](../docs/open-decisions.md), and UI rules in
 [design](../docs/design/README.md).
 
 Never infer currentness from a filename. Do not copy personal names, addresses,
@@ -34,8 +33,8 @@ authority.
 ## Retained reviewed reports
 
 These reports remain source-labelled evidence and accepted-decision provenance.
-Their current product clauses are centralized in
-[requirements](../docs/prd/README.md); retention does not make predecessor
+Their current product rules live in
+[the product docs](../docs/product/README.md); retention does not make predecessor
 implementation or raw source rows authoritative. Reports overtaken by current
 documentation are removed; git history retains them.
 
@@ -55,4 +54,4 @@ documentation are removed; git history retains them.
 - Any future import or directory use requires operator review, an accepted data
   contract, and separately authorized target operations. The accepted data
   contract is the reviewed register, loaded by the operator-run loader
-  ([ADR-0076](../docs/adr/0076-reviewed-register-is-the-contact-directory-data-contract.md)).
+  ([contacts and access](../docs/product/contacts-and-access.md)).

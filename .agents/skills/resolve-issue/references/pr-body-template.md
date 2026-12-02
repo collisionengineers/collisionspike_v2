@@ -13,19 +13,24 @@ and the body is what a later reader finds.
 ## Summary
 
 What changed and why, in a few sentences a non-author can follow. Name the
-capability or requirement ID the repo uses (FRD/ADR/capability) where one
-applies, and the one policy owner that changed.
+one policy owner that changed.
 
 Closes #<N>
 
-## Operator decisions applied
+## Docs updated
 
-Each decision the investigation raised and the answer given, with the date
-and where (issue comment, chat). "None" if the path was clear.
+The owning doc changed with the behaviour or structure, in this PR: the area
+doc under `docs/product/`, `docs/architecture.md`, or "None".
+
+## Operator decisions quoted
+
+Each decision the investigation raised, quoted in the operator's own words,
+where they gave it (issue comment, chat), and the doc that now states it.
+"None" if the path was clear.
 
 ## Migration
 
-<!-- None, or: additive / non-additive (list the operations) and the destructive route (R760, R761; docs/engineering.md#migrations) -->
+<!-- None, or: additive / non-additive (list the operations) and the destructive route (docs/engineering.md, Migrations) -->
 
 ## How verified
 
@@ -54,7 +59,7 @@ and where it went (a new issue, a question to the operator, out of scope).
 populates `closingIssuesReferences`, which `combine-prs` reads at landing to
 close the issue with a comment. On a non-default base branch the keyword
 does not close the issue by itself, and that is intended. The release's
-version proposal reads the same field (R687): a range whose pull requests
+version proposal reads the same field: a range whose pull requests
 close only `type:bug` issues proposes a PATCH, anything else a MINOR, so the
 `Closes` line and the issue's `type:*` label are what make a fix a PATCH.
 

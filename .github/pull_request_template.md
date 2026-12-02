@@ -1,6 +1,14 @@
 ## Summary
 
-<!-- What changed and why, in a few sentences. Reference a capability ID from docs/capabilities.md when one applies. -->
+<!-- What changed and why, in a few sentences. -->
+
+## Docs updated
+
+<!-- The owning doc this PR changed with the behaviour or structure: docs/product/<area>.md, docs/architecture.md, or None. -->
+
+## Operator decisions quoted
+
+<!-- Each operator decision this PR applies, in the operator's own words, and the doc that now states it. None if none. -->
 
 ## Migration
 
