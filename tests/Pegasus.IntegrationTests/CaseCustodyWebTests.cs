@@ -907,6 +907,35 @@ public sealed class CaseCustodyWebTests
         Assert.Equal(sha256, Convert.ToHexStringLower(SHA256.HashData(body)));
     }
 
+    [Fact]
+    public async Task AnExportOfAVersionBoxNoLongerHoldsIsRefusedWithItsSentence()
+    {
+        var store = new RecordingCaseDetailsStore();
+        using var workspace = await EnterEditModeAsync(store, services =>
+            Substitute<IExportCaseBundle>(services, new VersionNotHeldExport()));
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, $"/Cases/{store.CaseId:D}/Documents/Export?handler=Bundle")
+        {
+            Content = Form(workspace.AntiforgeryToken, ("operationKey", Guid.NewGuid().ToString("N")))
+        };
+        request.Headers.Add("X-Requested-With", "fetch");
+
+        using var response = await workspace.Client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal(
+            "This generation can no longer be opened: Box no longer holds version 3 of this file.",
+            await response.Content.ReadAsStringAsync());
+    }
+
+    private sealed class VersionNotHeldExport : IExportCaseBundle
+    {
+        public Task<ExportCaseBundleResult?> ExecuteAsync(
+            ExportCaseBundleRequest request,
+            CancellationToken cancellationToken = default) =>
+            throw new Pegasus.Core.Documents.RetainedVersionUnavailableException(3);
+    }
+
     private sealed class StubExportCaseBundle(CaseExportBundle bundle) : IExportCaseBundle
     {
         public Task<ExportCaseBundleResult?> ExecuteAsync(

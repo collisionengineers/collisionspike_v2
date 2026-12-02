@@ -363,6 +363,8 @@ internal sealed class ConfiguredWebApplicationFactory(
             ["Glass:EstimatorBaseUri"] = "https://ere.test/",
             ["Glass:CallbackBaseUri"] = "https://pegasus.test/",
             ["Glass:RepairProfileId"] = "4063",
+            ["Glass:AutomationAccount:Username"] = "automation-test",
+            ["Glass:AutomationAccount:Password"] = "synthetic-automation-password",
             // Experian's endpoints are settings; the integrations' logins are
             // the database's.
             ["Experian:BaseUri"] = "https://sandbox-uk-api.experian.com/ukci/automotive",

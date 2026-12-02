@@ -15,7 +15,9 @@ namespace Pegasus.Web;
 /// ping (<c>GET /</c> answered with a redirect), the capture app's static files (not its API), the SQL calls of the
 /// keep-warm passes, and the Case page's request-to-edit long poll
 /// (<c>WatchEditRequest</c>, held up to about 25 seconds) and its
-/// once-a-minute lease beat (<c>HeartbeatLease</c>) with their SQL calls, so
+/// once-a-minute lease beat (<c>HeartbeatLease</c>) with their SQL calls, and
+/// the Glass's helper extension's poll every two seconds while an editor
+/// window is open (<c>/Integrations/Glass/Help/Poll</c>), so
 /// they count against neither the page's budget nor the cap. A failed one (unsuccessful, or a 5xx) is always kept, so
 /// a failing probe still shows. It also drops an exception row that is only a
 /// cancellation (<see cref="ClientAbort"/>) raised while its request was
@@ -37,7 +39,8 @@ public sealed class QuietRequestTelemetryFilter(
         "/diagnostics",
         "/capture/capture.css",
         "/capture/capture.js",
-        "/capture/img"
+        "/capture/img",
+        "/Integrations/Glass/Help/Poll"
     ];
 
     public void Process(ITelemetry item)

@@ -29,17 +29,27 @@ internal static class AutomationDocumentStreaming
             new(caseId, occurrenceId, versionId, actor.Actor), cancellationToken);
         if (metadata is null) return Results.NotFound();
 
-        var content = await contentReader.OpenAsync(
-            new(
-                Actor: actor.Actor,
-                DocumentId: metadata.DocumentId,
-                VersionId: versionId,
-                IntakeAssetId: null,
-                CaseId: caseId,
-                IntakeReceiptId: null,
-                ExpectedSha256: metadata.Sha256,
-                ExpectedContentLength: metadata.ContentLength),
-            cancellationToken);
+        LogicalDocumentContent content;
+        try
+        {
+            content = await contentReader.OpenAsync(
+                new(
+                    Actor: actor.Actor,
+                    DocumentId: metadata.DocumentId,
+                    VersionId: versionId,
+                    IntakeAssetId: null,
+                    CaseId: caseId,
+                    IntakeReceiptId: null,
+                    ExpectedSha256: metadata.Sha256,
+                    ExpectedContentLength: metadata.ContentLength),
+                cancellationToken);
+        }
+        catch (RetainedVersionUnavailableException exception)
+        {
+            return Results.Problem(
+                detail: exception.Message,
+                statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
         httpContext.Response.Headers.ETag = $"\"{metadata.Sha256}\"";
         return Results.Stream(
             content.Content,

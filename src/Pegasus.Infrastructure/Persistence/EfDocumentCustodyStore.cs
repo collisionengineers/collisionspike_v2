@@ -589,20 +589,24 @@ internal sealed class EfDocumentCustodyStore(
                 afterJson: afterJson);
         }
 
-        var stream = await contentStore.OpenReadVersionAsync(
-            Address(
-                query.CaseId,
-                caseIdentity.Reference,
-                CaseCustodyFolders.RootOf(
-                    item.Folder,
-                    item.Subfolder,
-                    caseIdentity.CustodyRootRemoteId,
-                    caseIdentity.AuditCustodyRemoteId,
-                    caseIdentity.MarketResearchCustodyRemoteId),
-                item.Occurrence,
-                item.Version),
-            item.Version.Sha256,
-            item.Version.ContentLength,
+        var stream = await RetainedVersionReads.ReadAsync(
+            dbContextFactory,
+            item.Version.Id,
+            () => contentStore.OpenReadVersionAsync(
+                Address(
+                    query.CaseId,
+                    caseIdentity.Reference,
+                    CaseCustodyFolders.RootOf(
+                        item.Folder,
+                        item.Subfolder,
+                        caseIdentity.CustodyRootRemoteId,
+                        caseIdentity.AuditCustodyRemoteId,
+                        caseIdentity.MarketResearchCustodyRemoteId),
+                    item.Occurrence,
+                    item.Version),
+                item.Version.Sha256,
+                item.Version.ContentLength,
+                cancellationToken),
             cancellationToken);
         try
         {
@@ -2246,7 +2250,12 @@ internal sealed class EfDocumentCustodyStore(
         public ValueTask<ReadOnlyMemory<byte>> ReadContentAsync(
             int index,
             CancellationToken cancellationToken) =>
-            ManagedVersionBytes.ReadAsync(contentStore, cachedVersions: null, reads[index], cancellationToken);
+            new(RetainedVersionReads.ReadAsync(
+                dbContextFactory,
+                reads[index].Address.VersionId,
+                () => ManagedVersionBytes.ReadAsync(
+                    contentStore, cachedVersions: null, reads[index], cancellationToken).AsTask(),
+                cancellationToken));
 
         public async Task RecordDownloadedAsync(
             IReadOnlyCollection<int> indexes,

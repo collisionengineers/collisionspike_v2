@@ -6,7 +6,9 @@
 // estimator or hands the outcome back to the Case. The estimator address
 // never reaches this script. Without script, the page's timed reload goes to
 // Go instead. The window the Case page opens at the press names no addresses:
-// it only waits for the launch to answer into it.
+// it only waits for the launch to answer into it. While a build runs, each
+// answer carries how far it has gone ("12 of 34"), which replaces the progress
+// the page was drawn with.
 (function () {
     'use strict';
 
@@ -19,6 +21,7 @@
     var stateUrl = holder && holder.getAttribute('data-glass-opening-state');
     var goUrl = holder && holder.getAttribute('data-glass-opening-go');
     if (!stateUrl || !goUrl) { return; }
+    var progress = document.querySelector('[data-glass-opening-progress]');
 
     function go() { window.location.replace(goUrl); }
 
@@ -45,6 +48,7 @@
                 return response.json();
             })
             .then(function (state) {
+                if (progress && typeof state.building === 'string') { progress.textContent = state.building; progress.hidden = false; }
                 if (state.pending) { window.setTimeout(poll, 1000); return; }
                 if (state.open) { handOff(); } else { go(); }
             })

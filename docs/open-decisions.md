@@ -47,3 +47,109 @@ once its answer is written into the doc that owns it.
 
   Push or pull, and PCH's schemas for a completed result and a rejection,
   are also still to come from PCH.
+
+## Contacts: four details of the directory as the audit left it
+
+- **Owner**: the operator.
+- **Affects**: the directory rows and Principal settings
+  ([principals](product/principals.md),
+  [contacts and access](product/contacts-and-access.md)).
+- **Decision needed**: each is built and can be changed on the record's own
+  page.
+  - The sentence QCL's rule shows when it holds a Hackney Solutions job:
+    "Hackney hasn't said whether the vehicle is in hire, so the TL threshold
+    (74% in hire / 79% not in hire) can't be confirmed. Get it from Hackney,
+    with the inspection location, before sending." Keep it or give another.
+  - Eighteen Principals have a default fee of £180: sixteen because their
+    own fee notes read £180 (ABRAHAMS, AMS, AVI, BC, BLACK, DFD, KBS, MP,
+    OAK, QCL, QDOS, RJS, SWAN, TEN, WLS, YML), PW, which was added at £180,
+    and RC, which the fee list did not name. Six have their own figure (CW
+    £80; ALS and AX £100; ROZZII £125; NORTHONE and TA £200) and the rest
+    are at £150. Confirm, or name the ones that are wrong.
+  - STALLION's task after a report is sent carries its note's own words
+    ("Via Whatsapp - fee is paid prior to report writing"). Keep them or
+    reword.
+  - The Principal SWADE is inactive, and so is the contact record that
+    belongs to it; the Claim Source "Swade Solutions Ltd" linked to FRZ is
+    active. Confirm, or keep the Principal's contact record active.
+
+## Mail: which registrations a subject is read for
+
+- **Owner**: the operator.
+- **Affects**: which Case a follow-up joins
+  ([intake](product/intake.md)).
+- **Decision needed**: a subject is read for dated plates only (current,
+  prefix and suffix styles), a subject naming two or more registrations
+  names none, and a space is read only inside a current-style plate. The
+  instruction's own registration comes first, then the subject's, then a
+  plate read from the photographs. Whether dateless plates such as
+  `AB 1234` should be read in a subject too.
+
+## Intake: a Principal named for a sender who belongs to several
+
+- **Owner**: the operator.
+- **Affects**: the Automation's `accept` and the reason staff read on the
+  e-mail it leaves in No Case Found ([intake](product/intake.md)).
+- **Decision needed**: the three refusal sentences and the reason were
+  drafted without a ruling on their words. Accident Specialists' own work is
+  recognised only by the words "private report" or "private reports" in the
+  e-mail's own text; whether their claim form is also a sign of it, and
+  whether the subject line should be read for the words. Sixways' own work
+  is left to the classifier's judgement and is not checked.
+
+## Image Intake: a corrected registration keeps the Image reference
+
+- **Owner**: the operator.
+- **Affects**: Image Intake records and their Box folders
+  ([image intake](product/image-intake.md)).
+- **Decision needed**: a correction keeps the Image reference and the folder
+  name the record was registered under and shows the corrected registration
+  beside it; it asks for no reason and is offered only while the record is
+  Awaiting instruction. Whether a correction should give the record a new
+  reference instead.
+
+## Held Cases: Files stay usable
+
+- **Owner**: the operator.
+- **Affects**: the Case page on a Held Case
+  ([case workspace](product/case-workspace.md)).
+- **Decision needed**: on a Held Case the fields are read-only, and Files
+  (documents, tags and the In report tick) and scheduled chases still work;
+  cropping, rotating and reordering images and the DVLA/MOT lookup do not.
+  Whether Held should freeze Files as well.
+
+## Storage: a new Case's folder that Box refuses
+
+- **Owner**: the operator.
+- **Affects**: the first filing of a new Case
+  ([documents](product/documents.md)).
+- **Decision needed**: a first filing that fails is retried only by the
+  Automation's `retry_custody`; no page offers a retry. Whether Pegasus
+  should retry it by itself with a growing delay and show the failure, or
+  stay as it is with an alert.
+
+## WhatsApp: rules built without a ruling
+
+- **Owner**: the operator.
+- **Affects**: everything in [WhatsApp](product/whatsapp.md). None of it is
+  reachable until the reader's token is set.
+- **Decision needed**: confirm or change each.
+  - Which numbers are Collision Engineers' own (`WhatsApp:OwnNumbers`).
+  - Only Administrators confirm, dismiss or end a chat's link to a contact,
+    and a chat is confirmed to at most one contact of each type.
+  - How a link is suggested: a phone number, shared group members, then the
+    chat's name; a phone that matches two contacts suggests both and a name
+    two contacts share suggests neither.
+  - A message is linked to a Case by itself only when its signals (a quoted
+    message, a message of the same album or from the same sender within 75
+    seconds, a Case or claim reference, one registration) leave exactly one
+    Case; a registration two Cases share waits for staff, and the chat's
+    contact does not narrow it. Whether a neighbour should count only within
+    an album.
+  - Every message with no Case link in any state, and that no Image Intake
+    item was made from, is deleted after the retention days, whether or not
+    its chat is linked to a contact; a message deleted on the office PC for
+    that PC alone is kept in Pegasus until then.
+  - The words Administration shows for the reader's health and settings.
+  - Whether the audit's well-evidenced chat attributions start as confirmed
+    links in production or all start as suggestions.

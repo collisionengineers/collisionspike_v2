@@ -986,9 +986,11 @@ public sealed class BoxDocumentContentStoreTests
         var filesBefore = TemporaryDownloadFiles();
         var contentRequestsBefore = box.ContentRequestCount;
 
-        await Assert.ThrowsAsync(expected, () =>
+        var failure = await Assert.ThrowsAsync(expected, () =>
             store.OpenReadVersionAsync(address, hash, content.Length, default));
 
+        // Not the answer for a version Box dropped: the file itself failed.
+        Assert.IsNotType<BoxVersionNotHeldException>(failure.InnerException);
         Assert.Equal(1, box.ContentRequestCount - contentRequestsBefore);
         Assert.Empty(TemporaryDownloadFiles().Except(filesBefore));
     }
@@ -998,8 +1000,10 @@ public sealed class BoxDocumentContentStoreTests
     /// is the answer, as it was when the content was asked for afterwards, and
     /// it drops the remembered folder like any other not-found answer.
     /// </summary>
-    [Fact]
-    public async Task AMissingContentWithGoodMetadataSurfacesAsBeforeAndForgetsTheFolder()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AMissingContentWithGoodMetadataSurfacesAsBeforeAndForgetsTheFolder(bool superseded)
     {
         var box = new InMemoryBox();
         box.BindCaseRoot();
@@ -1011,9 +1015,15 @@ public sealed class BoxDocumentContentStoreTests
         Assert.Equal(2, await CountReadRequestsAsync(box, store, address, hash, content));
         var filesBefore = TemporaryDownloadFiles();
 
+        if (superseded)
+        {
+            box.AddVersion($"{CaseReference}/002 evidence.jpg", Encoding.UTF8.GetBytes("a later version"));
+        }
         box.ContentStatus = HttpStatusCode.NotFound;
-        await Assert.ThrowsAsync<FileNotFoundException>(() =>
+        var failure = await Assert.ThrowsAsync<FileNotFoundException>(() =>
             store.OpenReadVersionAsync(address, hash, content.Length, default));
+        // Box has dropped a version only when the file has moved on from it.
+        Assert.Equal(superseded, failure.InnerException is BoxVersionNotHeldException);
         box.ContentStatus = null;
 
         Assert.Empty(TemporaryDownloadFiles().Except(filesBefore));
