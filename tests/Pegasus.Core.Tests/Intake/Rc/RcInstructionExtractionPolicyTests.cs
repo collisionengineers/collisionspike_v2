@@ -19,6 +19,8 @@ public sealed class RcInstructionExtractionPolicyTests
 
     private const string LetterLabel = "rc.msg, attachment 2: To Engineer with instructions.DOC";
 
+    private static readonly string[] ExtractedFieldNames = ["Claim reference", "Claimant name", "Incident date"];
+
     [Theory]
     [InlineData("100001.001/AB1/CD2", "Mr Ainsley Example", "26/06/2031", "2031-06-26")]
     [InlineData("100002.001/CD2/CD2", "Ms Bea Sample", "27/05/2031", "2031-05-27")]
@@ -29,7 +31,7 @@ public sealed class RcInstructionExtractionPolicyTests
 
         Assert.Empty(result.MissingFields);
         Assert.Equal(
-            new[] { "Claim reference", "Claimant name", "Incident date" },
+            ExtractedFieldNames,
             result.Fields.Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.All(result.Fields, field => Assert.False(field.HasConflict));
         Assert.Equal("RC", draft.SuggestedPrincipalCode);
