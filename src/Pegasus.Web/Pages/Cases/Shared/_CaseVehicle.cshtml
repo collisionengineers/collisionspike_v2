@@ -21,7 +21,6 @@
     var summary = section?.Frame.Summary ?? Model.Case!.Summary;
     var data = section?.Data ?? Model.Case!.Data;
     var leaseToken = Model.LeaseToken;
-    var mayEdit = Model.CanEditCaseData;
     // The record's one Save form is rendered by the Overview section, and only
     // when there is Case data to edit; these controls join that form.
     var editFields = Model.CanEditCaseFields && data is not null;

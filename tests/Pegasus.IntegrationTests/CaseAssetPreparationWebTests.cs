@@ -1045,9 +1045,8 @@ public sealed class CaseAssetPreparationWebTests
 
 
     [Fact]
-    public async Task TheLazyFilesFragmentOffersImagePreparationFromWritableCaseFieldsNotAssessmentAccess()
+    public async Task TheLazyFilesFragmentOffersImagePreparationFromWritableCaseFields()
     {
-        // A Not ready Case: assessment cannot open, Case fields are writable under the lease.
         var writable = new PreparedImages().Store(CaseLifecycleState.NotReady);
         using var writableWorkspace = await EnterEditModeAsync(writable, services =>
             Substitute<ICaseAssetPreparationQueries>(services, writable));

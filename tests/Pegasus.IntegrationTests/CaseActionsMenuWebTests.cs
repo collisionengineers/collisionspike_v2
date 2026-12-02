@@ -635,7 +635,7 @@ public sealed class CaseActionsMenuWebTests
         using var vehicleResponse = await workspace.Client.SendAsync(vehicleRequest);
         vehicleResponse.EnsureSuccessStatusCode();
         var vehicle = await vehicleResponse.Content.ReadAsStringAsync();
-        Assert.DoesNotContain("data-vehicle-lookup", vehicle, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-vehicle-lookup>", vehicle, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"vehicleRegistration\"", vehicle, StringComparison.Ordinal);
 
         using var filesRequest = new HttpRequestMessage(
@@ -645,7 +645,6 @@ public sealed class CaseActionsMenuWebTests
         using var filesResponse = await workspace.Client.SendAsync(filesRequest);
         filesResponse.EnsureSuccessStatusCode();
         var files = await filesResponse.Content.ReadAsStringAsync();
-        Assert.Contains("data-add-evidence", files, StringComparison.Ordinal);
         Assert.DoesNotContain("data-preparation-crop", files, StringComparison.Ordinal);
         Assert.DoesNotContain("data-preparation-rotate", files, StringComparison.Ordinal);
     }

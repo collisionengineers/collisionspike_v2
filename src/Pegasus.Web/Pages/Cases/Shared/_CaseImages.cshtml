@@ -265,7 +265,7 @@
                                     <span>@ReportImageLabels.InReport</span>
                                 </button>
                             </form>
-                            @if (mayCrop)
+                            @if (mayPrepareImages && preparation is not null)
                             {
                                 <label class="image-tile-order" title="@ReportImageLabels.Order" data-image-report data-image-order-cell hidden>
                                     <span>@ReportImageLabels.Order</span>
@@ -295,7 +295,7 @@
                                      untagAction,
                                      createTagAction,
                                      Model.ViewRoute))" />
-                        @if (mayCrop)
+                        @if (mayPrepareImages && preparation is not null)
                         {
                             <button type="button" class="icon-button" data-preparation-crop data-preparation-crop-occurrence="@occurrence.Id" title="@TagLabels.Crop" aria-label="@TagLabels.Crop"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-crop")" /></svg></button>
                             <span class="image-tile-tools" data-image-report data-image-tools hidden>
