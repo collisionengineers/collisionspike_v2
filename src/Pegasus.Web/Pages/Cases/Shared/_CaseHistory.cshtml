@@ -69,12 +69,12 @@
                         }
                         @if (Model.MayPinNotes)
                         {
-                            <form method="post"
-                                  asp-page="/Cases/Details"
-                                  asp-page-handler="PinCaseNote"
-                                  asp-route-id="@workflow.CaseId"
-                                  id="pin-note-@entry.EntryId"
-                                  class="inline-form">
+                            @* Inside a non-async Razor local function, opt out of the form tag helper and write the antiforgery token directly. *@
+                            <!form method="post"
+                                   action="@Url.Page("/Cases/Details", "PinCaseNote", new { id = workflow.CaseId })"
+                                   id="pin-note-@entry.EntryId"
+                                   class="inline-form">
+                                @Html.AntiForgeryToken()
                                 <input type="hidden" name="noteId" value="@entry.EntryId" />
                                 <input type="hidden" name="pinned" value="@(isPinned ? "false" : "true")" />
                                 <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
@@ -84,7 +84,7 @@
                                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pin")" /></svg>
                                     <span>@(isPinned ? CaseWorkspaceLabels.PinnedNotes.Unpin : CaseWorkspaceLabels.PinnedNotes.Pin)</span>
                                 </button>
-                            </form>
+                            </!form>
                         }
                     </div>
                     <div class="note-text">@entry.Reason</div>
