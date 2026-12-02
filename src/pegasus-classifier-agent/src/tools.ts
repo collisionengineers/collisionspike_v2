@@ -717,12 +717,17 @@ export function createClassifierTools(options: ClassifierToolOptions) {
     }
   }
 
+  // E-mails whose sender has several Principals that create_case already
+  // listed once this run; a second call without one leaves the e-mail for staff.
+  const askedWhichPrincipal = new Set<string>();
+
   const createCase = tool(
     "create_case",
-    "Creates the Case for a listed e-mail that is classified new-instruction and has no Case, as staff Create case does on the received item: the e-mail becomes the Case's instruction. The work type is the classification's and the Principal is the one Pegasus knows for the e-mail; you never name one. Give claimantName, claimNumber, vehicleRegistration or incidentDate only when the instruction states them and Pegasus's draft lacks them; Pegasus keeps the values it extracted. Pegasus refuses the Case while the vehicle registration is missing or it knows no Principal for the sender; the e-mail then loses its type and waits in No Case Found for staff, with your reason and the refusal. A missing claimant name, claim number or inspection address does not stop the Case: it starts Not ready and staff record them. A website enquiry becomes a one-off Case for a private customer, linked to the e-mail: it needs claimantName and vehicleRegistration exactly as the enquiry writes them. A Case is never deleted.",
+    "Creates the Case for a listed e-mail that is classified new-instruction and has no Case, as staff Create case does on the received item: the e-mail becomes the Case's instruction. The work type is the classification's and the Principal is the one Pegasus knows for the e-mail; you never name one, except for a sender the directory ties to several Principals: then Pegasus answers a call without principalCode by listing the codes, and you call again with principalCode set to one of them only when the instruction says whose work it is; Pegasus checks the choice and the firm's own-work marker and refuses what does not hold. When the instruction does not say, call again without principalCode and the e-mail waits for staff. Give claimantName, claimNumber, vehicleRegistration or incidentDate only when the instruction states them and Pegasus's draft lacks them; Pegasus keeps the values it extracted. Pegasus refuses the Case while the vehicle registration is missing or it knows no Principal for the sender; the e-mail then loses its type and waits in No Case Found for staff, with your reason and the refusal. A missing claimant name, claim number or inspection address does not stop the Case: it starts Not ready and staff record them. A website enquiry becomes a one-off Case for a private customer, linked to the e-mail: it needs claimantName and vehicleRegistration exactly as the enquiry writes them. A Case is never deleted.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails"),
       reason: z.string().min(1).max(450),
+      principalCode: z.string().min(1).max(20).optional().describe("only for a sender the directory ties to several Principals: one of the codes Pegasus lists when you call create_case without it; omit otherwise"),
       claimantName: z.string().min(1).max(200).optional(),
       claimNumber: z.string().min(1).max(100).optional(),
       vehicleRegistration: z.string().min(1).max(20).optional(),
@@ -757,11 +762,31 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         // The Principal is the one the item established; failing that, the
         // one active Principal Contact its sender belongs to, which Pegasus
         // worked out from the directory. With neither, staff name it.
-        const senderPrincipal = intake.establishedPrincipalCode == null
+        // A sender tied to several Principals by the directory: the model
+        // names one of exactly those when the instruction says whose work it
+        // is; Pegasus checks the choice and the firm's own-work marker.
+        const choices = intake.establishedPrincipalCode == null ? intake.senderDirectoryPrincipalChoices ?? [] : [];
+        let senderPrincipal = intake.establishedPrincipalCode == null
           ? intake.senderDirectoryPrincipalCode ?? undefined
           : undefined;
+        if (choices.length > 0) {
+          const named = args.principalCode?.trim().toLowerCase();
+          const chosen = choices.find((code) => code.toLowerCase() === named);
+          if (named && chosen === undefined) {
+            return text(`${args.principalCode} is not one of the Principals Pegasus ties this sender to: ${choices.join(", ")}. Call create_case again with one of them, or without principalCode.`, true);
+          }
+          if (chosen === undefined && !askedWhichPrincipal.has(args.messageId)) {
+            askedWhichPrincipal.add(args.messageId);
+            return text(`Pegasus ties this sender to several Principals: ${choices.join(", ")}. Call create_case again with principalCode set to the one whose work the instruction is, only if the instruction says so; if it does not, call create_case again without principalCode and the e-mail waits for staff.`, true);
+          }
+          senderPrincipal = chosen;
+        } else if (args.principalCode) {
+          return text("Pegasus names the Principal for this e-mail; do not give principalCode.", true);
+        }
         if (intake.establishedPrincipalCode == null && senderPrincipal === undefined) {
-          const refusal = "Pegasus knows no Principal for this e-mail: its sender matched no route and belongs to no one active Principal Contact. The e-mail waits for staff.";
+          const refusal = choices.length > 0
+            ? `The e-mail's sender belongs to several Principals (${choices.join(", ")}) and the instruction does not say whose work it is. The e-mail waits for staff.`
+            : "Pegasus knows no Principal for this e-mail: its sender matched no route and belongs to no one active Principal Contact. The e-mail waits for staff.";
           await leftForStaff(refusal);
           log("create case left for staff", { messageId: args.messageId, missing: ["Principal"] });
           return text(refusal, true);

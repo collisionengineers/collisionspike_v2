@@ -516,9 +516,16 @@ plate read of its photographs.
    - The Principal is never the model's choice: the one the item
      established, else the one active Principal Contact the sender belongs
      to (exact domain, or whole address on a shared mail domain). For a
-     sender the directory ties to several Principals it may name one of
-     exactly those when the instruction says whose work it is; Core checks
-     the choice is in that set.
+     sender the directory ties to several Principals Pegasus lists their
+     codes when create_case is first called, and the agent calls it again
+     naming one of exactly those only when the instruction says whose work
+     it is (a request for a private report is Accident Specialists' own, a
+     Sixways form carrying an SWA reference is Sixways'). Core checks the
+     choice is in that set, that Accident Specialists' own work carries the
+     words "private report" in the e-mail's own text, and that Claim
+     Specialists' own is never chosen; a refusal removes the type and the
+     e-mail waits in No Case Found. When the instruction does not say, the
+     agent calls it again without a code and the e-mail waits there too.
    - It gives claimant name, claim number, registration or incident date
      only as stated and only where Pegasus's draft lacks them. It accepts
      Pegasus's suggested inspection address and never supplies one; an

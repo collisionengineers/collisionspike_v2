@@ -121,6 +121,18 @@ instruction profile selected for it conflicts with the route or is
 ambiguous. No route, no Principal. Open the Triage, Create case on the item,
 the Automation `accept` and automatic allocation use this one answer.
 
+**Sender Principals.** For an item with no established Principal, the
+Automation read names the one active Principal contact the sender belongs to
+(exact domain, or the whole address on a shared mail domain) unless the sender
+is also a Claim Source linked to another Principal. A sender the directory ties
+to several Principals, its own contact's and those it is a Claim Source for,
+has them all listed in code order instead, and `accept` takes one of exactly
+those, never another. Accident Specialists' own Principal is accepted only
+when the e-mail's own text (not the history quoted beneath) asks for a
+"private report"; Claim Specialists' own Principal is never accepted from an
+e-mail, because its work does not arrive by e-mail. The refusal leaves the
+item for staff. The website form's sender never has a Principal.
+
 **Identity-critical fields.** The vehicle registration, and for a private
 one-off the customer's name, must be given where a person or caller creates
 the Case: New case, Create case on a received item, a corrected draft, the

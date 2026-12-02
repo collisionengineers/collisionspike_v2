@@ -329,6 +329,166 @@ public sealed class AutomationQueueIngressTests
         }
     }
 
+    /// <summary>
+    /// A sender the directory ties to several Principals: the read lists
+    /// exactly those and names none; accept takes one of them only, Accident
+    /// Specialists' own only when the e-mail's text asks for a private report,
+    /// and never Claim Specialists'.
+    /// </summary>
+    [Fact]
+    public async Task ASenderTiedToSeveralPrincipalsMayHaveOneOfThemNamedWhenTheEmailSaysSo()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        _ = await SeedAcceptedCaseAsync(mcpFactory);
+        var database = await factory.DatabaseAsync;
+        await database.ExecuteAsync(
+            "UPDATE Principals SET IsActive = 1 WHERE Code IN (N'ACSP', N'CS', N'RJS')");
+        await database.ExecuteAsync(
+            "UPDATE Organizations SET Email = N'desk@shared-firm.example' WHERE Id IN (SELECT OrganizationId FROM Principals WHERE Code IN (N'ACSP', N'CS', N'RJS'))");
+        var withoutTheWords = await StoreUnprofiledReceiptAsync(
+            mcpFactory.Services, Route(MailRouteDisposition.NoMatch, null, "fee.earner@shared-firm.example"), [],
+            "Please can you inspect the vehicle for our client.");
+        var withTheWords = await StoreUnprofiledReceiptAsync(
+            mcpFactory.Services, Route(MailRouteDisposition.NoMatch, null, "fee.earner@shared-firm.example"), [],
+            "Our client needs a Private Report on the vehicle.");
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, "automation.intake");
+
+        long Version(System.Text.Json.JsonElement detail) => detail.GetProperty("version").GetInt64();
+        async Task<string> RefusedAsync(Guid receiptId, long version, string principalCode, int id)
+        {
+            using var refused = await PostMcpAsync(client, token, ToolCallPayload(id, "pegasus_intake_action", new
+            {
+                receiptId,
+                action = "accept",
+                expectedReceiptVersion = version,
+                principalCode,
+                claimantName = "Shared Claimant",
+                claimNumber = "SHARED-" + id,
+                vehicleRegistration = "SH12RED",
+                operationKey = "mcp:intake-accept-shared-" + id
+            }));
+            return await ReadErrorTextAsync(refused);
+        }
+
+        long versionWithout;
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_intake_get", new { receiptId = withoutTheWords.Id })))
+        {
+            var detail = await ReadStructuredContentAsync(response);
+            Assert.True(IsAbsent(detail, "senderDirectoryPrincipalCode"));
+            Assert.Equal(
+                SharedFirmPrincipals,
+                detail.GetProperty("senderDirectoryPrincipalChoices").EnumerateArray().Select(item => item.GetString()).ToArray());
+            versionWithout = Version(detail);
+        }
+
+        Assert.Contains("not one of the Principals", await RefusedAsync(withoutTheWords.Id, versionWithout, "QDOS", 2), StringComparison.Ordinal);
+        Assert.Contains("private report", await RefusedAsync(withoutTheWords.Id, versionWithout, "ACSP", 3), StringComparison.Ordinal);
+
+        long versionWith;
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(5, "pegasus_intake_get", new { receiptId = withTheWords.Id })))
+        {
+            versionWith = Version(await ReadStructuredContentAsync(response));
+        }
+
+        Assert.Contains("is never made from e-mail", await RefusedAsync(withTheWords.Id, versionWith, "CS", 4), StringComparison.Ordinal);
+
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(6, "pegasus_intake_action", new
+        {
+            receiptId = withTheWords.Id,
+            action = "accept",
+            expectedReceiptVersion = versionWith,
+            principalCode = "ACSP",
+            claimantName = "Shared Claimant",
+            claimNumber = "SHARED-6",
+            vehicleRegistration = "SH12RED",
+            operationKey = "mcp:intake-accept-shared-6"
+        })))
+        {
+            var accepted = await ReadStructuredContentAsync(response);
+            Assert.Equal("Succeeded", accepted.GetProperty("allocationStatus").GetString());
+            Assert.StartsWith("ACSP", accepted.GetProperty("caseReference").GetString(), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// The marker is read from a staff forward's original, not its header block:
+    /// a forward whose header subject says "Private Report" but whose message does
+    /// not is refused, and one whose message asks for it is accepted.
+    /// </summary>
+    [Fact]
+    public async Task AStaffForwardCarriesTheMarkerOnlyInItsOriginalMessage()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        _ = await SeedAcceptedCaseAsync(mcpFactory);
+        var database = await factory.DatabaseAsync;
+        await database.ExecuteAsync(
+            "UPDATE Principals SET IsActive = 1 WHERE Code IN (N'ACSP', N'RJS')");
+        await database.ExecuteAsync(
+            "UPDATE Organizations SET Email = N'desk@forward-firm.example' WHERE Id IN (SELECT OrganizationId FROM Principals WHERE Code IN (N'ACSP', N'RJS'))");
+        var forward = new MailRouteEvaluationResult(
+            MailRouteDisposition.NoMatch,
+            null,
+            [],
+            "Queue ingress test route.",
+            "queue-ingress-test-route",
+            1,
+            [new("desk@collisionengineers.co.uk", "outer message")],
+            [],
+            new("fee.earner@forward-firm.example", "forwarded message"));
+        const string header =
+            "From: fee.earner@forward-firm.example\nSent: 1 December 2026 10:00\nTo: desk@collisionengineers.co.uk\nSubject: ";
+        var headerOnly = await StoreUnprofiledReceiptAsync(
+            mcpFactory.Services, forward, [], header + "Private Report\n\nPlease inspect the vehicle.");
+        var asksForIt = await StoreUnprofiledReceiptAsync(
+            mcpFactory.Services, forward, [], header + "New job\n\nPlease do a private report on the vehicle.");
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, "automation.intake");
+
+        async Task<long> VersionAsync(Guid receiptId, int id)
+        {
+            using var response = await PostMcpAsync(client, token, ToolCallPayload(id, "pegasus_intake_get", new { receiptId }));
+            return (await ReadStructuredContentAsync(response)).GetProperty("version").GetInt64();
+        }
+
+        var headerOnlyVersion = await VersionAsync(headerOnly.Id, 1);
+        using (var refused = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_intake_action", new
+        {
+            receiptId = headerOnly.Id,
+            action = "accept",
+            expectedReceiptVersion = headerOnlyVersion,
+            principalCode = "ACSP",
+            claimantName = "Forward Claimant",
+            claimNumber = "FWD-1",
+            vehicleRegistration = "FW12ARD",
+            operationKey = "mcp:intake-accept-forward-header"
+        })))
+        {
+            Assert.Contains("private report", await ReadErrorTextAsync(refused), StringComparison.Ordinal);
+        }
+
+        var asksVersion = await VersionAsync(asksForIt.Id, 3);
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(4, "pegasus_intake_action", new
+        {
+            receiptId = asksForIt.Id,
+            action = "accept",
+            expectedReceiptVersion = asksVersion,
+            principalCode = "ACSP",
+            claimantName = "Forward Claimant",
+            claimNumber = "FWD-2",
+            vehicleRegistration = "FW12ARD",
+            operationKey = "mcp:intake-accept-forward-message"
+        })))
+        {
+            var accepted = await ReadStructuredContentAsync(response);
+            Assert.Equal("Succeeded", accepted.GetProperty("allocationStatus").GetString());
+        }
+    }
+
+    private static readonly string[] SharedFirmPrincipals = ["ACSP", "CS", "RJS"];
+
     private static bool IsAbsent(System.Text.Json.JsonElement element, string property) =>
         !element.TryGetProperty(property, out var value) || value.ValueKind == System.Text.Json.JsonValueKind.Null;
 
@@ -351,7 +511,8 @@ public sealed class AutomationQueueIngressTests
     private static async Task<IntakeReceipt> StoreUnprofiledReceiptAsync(
         IServiceProvider services,
         MailRouteEvaluationResult route,
-        IReadOnlyList<IntakeEvidence> evidence)
+        IReadOnlyList<IntakeEvidence> evidence,
+        string? messageBody = null)
     {
         var token = Guid.NewGuid().ToString("N");
         await using var scope = services.CreateAsyncScope();
@@ -384,7 +545,10 @@ public sealed class AutomationQueueIngressTests
                     "The sender asks for an inspection.",
                     "queue_ingress_test_classification",
                     1,
-                    CaseType.Inspection)),
+                    CaseType.Inspection),
+                SearchDocuments: messageBody is null
+                    ? null
+                    : (IReadOnlyList<IntakeSearchDocument>)[new IntakeSearchDocument("message body", null, messageBody)]),
             CancellationToken.None);
     }
 

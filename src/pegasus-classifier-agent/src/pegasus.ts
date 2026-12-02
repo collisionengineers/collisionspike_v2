@@ -133,6 +133,14 @@ export interface IntakeDetail {
    * Pegasus works it out; the model never names a Principal.
    */
   senderDirectoryPrincipalCode: string | null;
+  /**
+   * With none established and a sender the directory ties to several
+   * Principals (its own and those it is a Claim Source for): exactly those
+   * codes. accept takes one as principalCode when the instruction says whose
+   * work it is; Pegasus refuses any other, and a firm's own work without its
+   * marker. Empty otherwise.
+   */
+  senderDirectoryPrincipalChoices: string[];
   /** The firm's website form sent it: a private customer's enquiry. */
   websiteEnquiry: boolean;
   draft: InstructionDraft | null;
@@ -353,7 +361,8 @@ export class PegasusMail {
 
   /**
    * accept: Create case on the received item, as staff do. principalCode
-   * is given only as pegasus_intake_get's senderDirectoryPrincipalCode.
+   * is given only as pegasus_intake_get's senderDirectoryPrincipalCode or
+   * one of its senderDirectoryPrincipalChoices.
    * resolve_inspection_address: accept Pegasus's own suggested address, no other.
    * open_triage: Open the Triage on a Triage request, with the registration read.
    */
