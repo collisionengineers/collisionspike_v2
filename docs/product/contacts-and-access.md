@@ -223,7 +223,7 @@ data.
 
 | Role | May do |
 | --- | --- |
-| Administrator | Everything an Engineer may, plus application management: staff accounts and their sign-off settings; contacts and Principals, successor codes and Principal API credentials; workflow configuration; e-mail templates; approved mailboxes; Automation clients and the integrations' logins; management reports and logs; release notes |
+| Administrator | Everything an Engineer may, plus application management: staff accounts and their sign-off settings; contacts and Principals, successor codes and Principal API credentials; workflow configuration; templates; approved mailboxes; Automation clients and the integrations' logins; management reports and logs; release notes |
 | Engineer | All casework: Intake, Triage, Case, document, evidence, task and transition actions, including assignment, valuation, findings, estimates and reports |
 | User | The same casework as an Engineer |
 

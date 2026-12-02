@@ -104,6 +104,8 @@ public sealed class LocalIntakeAccessTests
     [InlineData("Glass:EstimatorBaseUri")]
     [InlineData("Glass:CallbackBaseUri")]
     [InlineData("Glass:RepairProfileId")]
+    [InlineData("Glass:AutomationAccount:Username")]
+    [InlineData("Glass:AutomationAccount:Password")]
     [InlineData("Experian:BaseUri")]
     [InlineData("Experian:TokenUri")]
     [InlineData("GitHub:ProblemReports:Token")]
@@ -134,6 +136,8 @@ public sealed class LocalIntakeAccessTests
             ["Glass:EstimatorBaseUri"] = "https://ere.test/",
             ["Glass:CallbackBaseUri"] = "https://pegasus.test/",
             ["Glass:RepairProfileId"] = "4063",
+            ["Glass:AutomationAccount:Username"] = "automation-test",
+            ["Glass:AutomationAccount:Password"] = "synthetic-automation-password",
             ["Experian:BaseUri"] = "https://sandbox-uk-api.experian.com/ukci/automotive",
             ["Experian:TokenUri"] = "https://sandbox-uk-api.experian.com/oauth2/v1/token",
             ["GitHub:ProblemReports:Token"] = "inert-test-token",

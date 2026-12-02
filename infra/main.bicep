@@ -86,6 +86,10 @@ param glassMarketValueAssessorBaseUri string
 param glassEstimatorBaseUri string
 @description('Numeric MVA repair-estimate profile id a new Glass estimate is started against. Account configuration; no default.')
 param glassRepairProfileId string
+@description('Versioned Key Vault secret URI containing the user name of the Glass account the Automation repair-estimate sessions sign in with.')
+param glassAutomationUsernameSecretUri string
+@description('Versioned Key Vault secret URI containing the password of the Glass account the Automation repair-estimate sessions sign in with.')
+param glassAutomationPasswordSecretUri string
 @description('Experian Automotive API root, for example https://sandbox-uk-api.experian.com/ukci/automotive.')
 param experianBaseUri string
 @description('Experian OAuth2 token endpoint, for example https://sandbox-uk-api.experian.com/oauth2/v1/token.')
@@ -143,6 +147,8 @@ module platform 'modules/platform.bicep' = if (activationAllowed) {
     glassMarketValueAssessorBaseUri: glassMarketValueAssessorBaseUri
     glassEstimatorBaseUri: glassEstimatorBaseUri
     glassRepairProfileId: glassRepairProfileId
+    glassAutomationUsernameSecretUri: glassAutomationUsernameSecretUri
+    glassAutomationPasswordSecretUri: glassAutomationPasswordSecretUri
     experianBaseUri: experianBaseUri
     experianTokenUri: experianTokenUri
     photoLinkTextFrom: photoLinkTextFrom

@@ -19,6 +19,9 @@ public sealed record GlassWaitingView(string Words, string? CaseLine)
 
     public string? ReturnUrl { get; init; }
 
+    /// <summary>How far a build has gone ("12 of 34"); null while none runs.</summary>
+    public string? Progress { get; init; }
+
     /// <summary>The line asking staff to keep the window open; absent as the window leaves.</summary>
     public bool KeepOpen { get; init; } = true;
 
