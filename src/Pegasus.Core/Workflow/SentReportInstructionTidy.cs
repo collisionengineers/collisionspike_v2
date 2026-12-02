@@ -7,6 +7,10 @@ namespace Pegasus.Core.Workflow;
 /// <summary>
 /// A Report sent whose instruction e-mail has not yet been tidied: the answered
 /// instruction still sits where Pegasus found it.
+/// <paramref name="InternetMessageId"/> is its Message-ID as retained and
+/// <paramref name="SentFolderIdentity"/> the mailbox's Sent Items folder: when the
+/// stored identity no longer resolves, the instruction is looked up by Message-ID,
+/// and the Sent copy, which carries the same Message-ID, is never touched.
 /// </summary>
 public sealed record SentReportInstructionCandidate(
     Guid OperationId,
@@ -15,7 +19,9 @@ public sealed record SentReportInstructionCandidate(
     Guid RetainedMessageId,
     string MailboxIdentity,
     string ImmutableMessageId,
-    int Attempts);
+    int Attempts,
+    string? InternetMessageId = null,
+    string? SentFolderIdentity = null);
 
 public enum SentReportInstructionTidyOutcome
 {
@@ -256,15 +262,18 @@ public sealed class TidySentReportInstructions(
                 cancellationToken);
             if (parent is null)
             {
-                return (SentReportInstructionTidyOutcome.MessageMissing, null);
+                // The stored identity no longer resolves, as it does not once another
+                // tidy has moved the message: find it by its Message-ID wherever it is.
+                if (candidate.InternetMessageId is not { } internetMessageId)
+                {
+                    return (SentReportInstructionTidyOutcome.MessageMissing, null);
+                }
+
+                return (await TidyByMessageIdAsync(
+                    candidate, internetMessageId, deletedItemsByMailbox, cancellationToken), null);
             }
 
-            // One lookup per mailbox per run, shared by candidates in flight together; a
-            // failed lookup is shared too, and each candidate records its own failure.
-            var deleted = await deletedItemsByMailbox.GetOrAdd(
-                candidate.MailboxIdentity,
-                mailbox => new Lazy<Task<string>>(
-                    () => mover.ResolveDeletedItemsFolderIdAsync(mailbox, cancellationToken))).Value;
+            var deleted = await DeletedItemsAsync(candidate.MailboxIdentity, deletedItemsByMailbox, cancellationToken);
 
             if (string.Equals(parent, deleted, StringComparison.Ordinal))
             {
@@ -291,6 +300,62 @@ public sealed class TidySentReportInstructions(
             return (SentReportInstructionTidyOutcome.Failed, FailureCode(exception));
         }
     }
+
+    /// <summary>
+    /// Moves every copy of the instruction's Message-ID in its mailbox, wherever
+    /// filed, except the Sent Items copy: Moved if any was moved, AlreadyMoved if
+    /// each sits in Deleted Items, MessageMissing if there is none.
+    /// </summary>
+    private async Task<SentReportInstructionTidyOutcome> TidyByMessageIdAsync(
+        SentReportInstructionCandidate candidate,
+        string internetMessageId,
+        ConcurrentDictionary<string, Lazy<Task<string>>> deletedItemsByMailbox,
+        CancellationToken cancellationToken)
+    {
+        var found = await mover.FindMessagesAsync(
+            candidate.MailboxIdentity, internetMessageId, cancellationToken);
+        var received = found
+            .Where(message => !string.Equals(message.ParentFolderId, candidate.SentFolderIdentity, StringComparison.Ordinal))
+            .ToArray();
+        if (received.Length == 0)
+        {
+            return SentReportInstructionTidyOutcome.MessageMissing;
+        }
+
+        var deleted = await DeletedItemsAsync(candidate.MailboxIdentity, deletedItemsByMailbox, cancellationToken);
+        var moved = false;
+        foreach (var message in received)
+        {
+            if (string.Equals(message.ParentFolderId, deleted, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            await mover.MoveAsync(
+                new RetainedMessageMove(
+                    candidate.MailboxIdentity,
+                    message.ParentFolderId,
+                    message.ImmutableMessageId,
+                    deleted),
+                cancellationToken);
+            moved = true;
+        }
+
+        return moved
+            ? SentReportInstructionTidyOutcome.Moved
+            : SentReportInstructionTidyOutcome.AlreadyMoved;
+    }
+
+    // One lookup per mailbox per run, shared by candidates in flight together; a
+    // failed lookup is shared too, and each candidate records its own failure.
+    private Task<string> DeletedItemsAsync(
+        string mailboxIdentity,
+        ConcurrentDictionary<string, Lazy<Task<string>>> deletedItemsByMailbox,
+        CancellationToken cancellationToken) =>
+        deletedItemsByMailbox.GetOrAdd(
+            mailboxIdentity,
+            mailbox => new Lazy<Task<string>>(
+                () => mover.ResolveDeletedItemsFolderIdAsync(mailbox, cancellationToken))).Value;
 
     /// <summary>Graph answered 5xx: Exchange failed, not the move, so it is no attempt.</summary>
     internal static bool IsGraphServerFault(Exception exception) =>

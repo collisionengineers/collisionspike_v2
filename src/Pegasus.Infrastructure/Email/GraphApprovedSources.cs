@@ -1016,7 +1016,9 @@ internal sealed partial class GraphApprovedInboxSource(
         {
             return null;
         }
-        var mime = await ReadMimeAsync(lease.GraphMailboxId, immutableMessageId, cancellationToken);
+        // The id the read itself answered, which is the one the sweep's delta reads
+        // name the message by, not the one the notification carried.
+        var mime = await ReadMimeAsync(lease.GraphMailboxId, item.Id, cancellationToken);
         var metadata = mime.Rejection is not null
             ? null
             : await ReadRetainedMetadataAsync(
@@ -1025,7 +1027,7 @@ internal sealed partial class GraphApprovedInboxSource(
                 lease.InboxFolderIdentity,
                 cancellationToken);
         return new(
-            immutableMessageId,
+            item.Id,
             EmailSourceFormat.RetainedMessageFileName(metadata?.Subject),
             mime.Content,
             item.ReceivedAtUtc.Value,

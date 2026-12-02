@@ -873,6 +873,8 @@ public sealed class ProductionGraphSourceTests
 
         Assert.Equal(HttpMethod.Post, observed!.Method);
         Assert.Equal("/v1.0/subscriptions", observed.RequestUri!.AbsolutePath);
+        // A new subscription notifies with immutable ids, as every read here asks for.
+        Assert.Equal("IdType=\"ImmutableId\"", string.Join(",", observed.Headers.GetValues("Prefer")));
         Assert.Contains("\"changeType\":\"created\"", body, StringComparison.Ordinal);
         Assert.Contains("users/mailbox-id/mailFolders/inbox-folder/messages", body, StringComparison.Ordinal);
         Assert.Contains("\"includeResourceData\":false", body, StringComparison.Ordinal);
@@ -912,6 +914,8 @@ public sealed class ProductionGraphSourceTests
         Assert.Equal(HttpMethod.Patch, observed!.Method);
         Assert.EndsWith("/subscriptions/11111111-2222-3333-4444-555555555555",
             observed.RequestUri!.AbsolutePath, StringComparison.Ordinal);
+        // A renewal keeps the id form the subscription was created with.
+        Assert.False(observed.Headers.Contains("Prefer"));
     }
 
     [Fact]

@@ -176,6 +176,10 @@ intake call and the retry outcome.
   Graph's error code and the `request-id` and `client-request-id` it
   answered with, so an outage can be told from a fault in one mailbox and the
   request quoted to Microsoft. No message body, address or token is added.
+- Every Graph read asks for immutable ids, and so does the creation of a
+  subscription, so a wake names a message by the same identity as the sweep.
+  A subscription keeps the id form it was created with; renewing it does not
+  change that.
 - A message over 150 MiB (157,286,400 bytes, Exchange Online's largest) is
   quarantined as `message_too_large`.
 - The intake queue's batch size rises only in steps the operator chooses at
@@ -454,7 +458,9 @@ and no staff action moves a chosen message.
 **The answered instruction.** A report send that replied to a retained
 instruction moves that instruction once its Sent item is confirmed. It is
 recorded on the send as moved, already in Deleted Items, missing from the
-mailbox, or failed, and written to the Case's history. Nothing else moves:
+mailbox, or failed, and written to the Case's history. When the stored
+identity no longer resolves it is looked up by its retained Message-ID as the
+correspondence tidy's messages are; the Sent Items copy is left. Nothing else moves:
 not for a send that is not a report, not for one never confirmed Sent, and
 not for a report sent without a retained instruction.
 

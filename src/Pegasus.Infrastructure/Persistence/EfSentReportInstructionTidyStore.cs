@@ -57,6 +57,8 @@ internal sealed class EfSentReportInstructionTidyStore(
                     RetainedMessageId = trio.message.Id,
                     MailboxIdentity = trio.mailbox.MailboxIdentity!,
                     trio.message.ImmutableMessageId,
+                    trio.message.InternetMessageIdentity,
+                    trio.mailbox.SentFolderIdentity,
                     trio.operation.InstructionMoveAttempts,
                     trio.operation.ObservedSentAtUtc
                 })
@@ -72,7 +74,9 @@ internal sealed class EfSentReportInstructionTidyStore(
                 row.RetainedMessageId,
                 row.MailboxIdentity,
                 row.ImmutableMessageId,
-                row.InstructionMoveAttempts))
+                row.InstructionMoveAttempts,
+                row.InternetMessageIdentity,
+                row.SentFolderIdentity))
             .ToArray();
     }
 
