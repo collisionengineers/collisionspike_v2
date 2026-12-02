@@ -13,13 +13,13 @@ public sealed record WhatsAppBurstImage(
 /// <summary>
 /// Images one sender sent together in a chat whose files Pegasus wants, quiet
 /// long enough to be filed as one. <paramref name="LinkedCaseIds"/> are the
-/// Cases its messages stand linked to.
+/// Cases each image's message stands linked to, by message, one entry for every image.
 /// </summary>
 public sealed record WhatsAppBurst(
     Guid FirstMessageId,
     Guid ChatId,
     IReadOnlyList<WhatsAppBurstImage> Images,
-    IReadOnlyList<Guid> LinkedCaseIds);
+    IReadOnlyDictionary<Guid, IReadOnlyList<Guid>> LinkedCaseIds);
 
 /// <summary>A message and the receipt token its image was submitted under.</summary>
 public sealed record WhatsAppBurstMember(Guid MessageId, string MemberToken);
@@ -56,7 +56,8 @@ public interface IWhatsAppBurstStore
 /// <param name="Bursts">Bursts submitted this pass.</param>
 /// <param name="Images">Images in them.</param>
 /// <param name="Receipts">Messages whose receipt was found this pass.</param>
-public sealed record WhatsAppBurstSummary(int Bursts, int Images, int Receipts);
+/// <param name="Skipped">Images that can never be filed and were set aside.</param>
+public sealed record WhatsAppBurstSummary(int Bursts, int Images, int Receipts, int Skipped = 0);
 
 /// <summary>
 /// Images sent together in a chat whose files Pegasus wants are filed as one
@@ -80,37 +81,35 @@ public sealed class SettleWhatsAppMediaBursts(
         var settled = await store.ListSettledAsync(now, maximumBursts, cancellationToken);
         var bursts = 0;
         var images = 0;
+        var skipped = 0;
         foreach (var burst in settled)
         {
-            int submitted;
-            try
-            {
-                submitted = await SubmitAsync(burst, now, cancellationToken);
-            }
-            catch (Exception exception) when (exception is InvalidDataException or IntakeSourceIdentityConflictException)
-            {
-                // A burst whose earlier submission no longer matches what it
-                // holds is left for staff; it does not stop the others.
-                continue;
-            }
-
-            if (submitted > 0)
+            var outcome = await SubmitAsync(burst, now, cancellationToken);
+            skipped += outcome.Skipped;
+            if (outcome.Submitted > 0)
             {
                 bursts++;
-                images += submitted;
+                images += outcome.Submitted;
             }
         }
 
         var receipts = await store.LinkReceiptsAsync(maximumBursts * IntakeEnvelopeLimits.MaximumBatchFileCount, cancellationToken);
-        return new(bursts, images, receipts);
+        return new(bursts, images, receipts, skipped);
     }
 
-    private async Task<int> SubmitAsync(WhatsAppBurst burst, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<(int Submitted, int Skipped)> SubmitAsync(
+        WhatsAppBurst burst,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
-        // The files are read now; one that cannot be read, or that would take
-        // the submission past its size, is left out and filed with the next.
+        // The files are read now. One that has no readable file, or is larger
+        // than a file may be, can never be filed and is set aside so it does
+        // not hold back newer bursts; one that only would take the submission
+        // past its size waits for the next pass, as a burst of its own.
         var files = new List<(WhatsAppBurstImage Image, byte[] Content)>();
+        var setAside = new List<WhatsAppBurstMember>();
         long total = 0;
+        var budget = IntakeEnvelopeLimits.MaximumBatchContentLength - IntakeEnvelopeLimits.MultipartOverhead;
         foreach (var image in burst.Images.OrderBy(item => item.TimestampUtc).ThenBy(item => item.MessageId))
         {
             if (files.Count == IntakeEnvelopeLimits.MaximumBatchFileCount)
@@ -119,8 +118,13 @@ public sealed class SettleWhatsAppMediaBursts(
             }
 
             var content = await staging.ReadAsync(image.StagedBlobKey, cancellationToken);
-            if (content is not { Length: > 0 } read
-                || total + read.Length > IntakeEnvelopeLimits.MaximumBatchContentLength - IntakeEnvelopeLimits.MultipartOverhead)
+            if (content is not { Length: > 0 } read || read.Length > IntakeEnvelopeLimits.MaximumContentLength)
+            {
+                setAside.Add(new(image.MessageId, WhatsAppBurstIntake.SkippedKey));
+                continue;
+            }
+
+            if (total + read.Length > budget)
             {
                 continue;
             }
@@ -129,39 +133,56 @@ public sealed class SettleWhatsAppMediaBursts(
             files.Add((image, read.ToArray()));
         }
 
-        if (files.Count == 0)
+        var submitted = 0;
+        if (files.Count > 0)
         {
-            return 0;
+            // The group is named by the first image that goes, so a retry of a
+            // pass that stopped part-way submits the same group and members.
+            var first = files[0].Image.MessageId;
+            try
+            {
+                await submission.ExecuteStreamedAsync(
+                    new(
+                        WhatsAppBurstIntake.GroupToken(first),
+                        IntakeActorIdentity.WhatsAppBurst,
+                        files[0].Image.TimestampUtc,
+                        [.. files.Select((file, ordinal) => new StreamedGroupedIntakeFile(
+                            ordinal,
+                            new(
+                                file.Image.FileName,
+                                file.Image.MimeType,
+                                file.Content.Length,
+                                _ => ValueTask.FromResult<Stream>(new MemoryStream(file.Content, writable: false)),
+                                file.Image.TimestampUtc,
+                                IntakeActorIdentity.WhatsAppBurst,
+                                new(IntakeSourceChannel.WhatsApp, WhatsAppBurstIntake.MemberToken(first, ordinal)))))],
+                        IntakeSourceChannel.WhatsApp,
+                        null,
+                        WhatsAppBurstIntake.DeclaredCase(
+                            [.. files.Select(file => burst.LinkedCaseIds.GetValueOrDefault(file.Image.MessageId) ?? [])])),
+                    cancellationToken);
+                await store.MarkSubmittedAsync(
+                    [.. files.Select((file, ordinal) => new WhatsAppBurstMember(
+                        file.Image.MessageId, WhatsAppBurstIntake.MemberToken(first, ordinal)))],
+                    now,
+                    cancellationToken);
+                submitted = files.Count;
+            }
+            catch (Exception exception) when (exception is InvalidDataException or IntakeSourceIdentityConflictException)
+            {
+                // The group this burst names was submitted before with other
+                // members or files than these: it cannot be submitted again,
+                // so its images are set aside rather than tried every minute.
+                setAside.AddRange(files.Select(file => new WhatsAppBurstMember(
+                    file.Image.MessageId, WhatsAppBurstIntake.SkippedKey)));
+            }
         }
 
-        // The group is named by the first image that goes, so a retry of a pass
-        // that stopped part-way submits the same group and the same members.
-        var first = files[0].Image.MessageId;
-        var declaredCase = WhatsAppBurstIntake.DeclaredCase(burst.LinkedCaseIds);
-        await submission.ExecuteStreamedAsync(
-            new(
-                WhatsAppBurstIntake.GroupToken(first),
-                IntakeActorIdentity.WhatsAppBurst,
-                files[0].Image.TimestampUtc,
-                [.. files.Select((file, ordinal) => new StreamedGroupedIntakeFile(
-                    ordinal,
-                    new(
-                        file.Image.FileName,
-                        file.Image.MimeType,
-                        file.Content.Length,
-                        _ => ValueTask.FromResult<Stream>(new MemoryStream(file.Content, writable: false)),
-                        file.Image.TimestampUtc,
-                        IntakeActorIdentity.WhatsAppBurst,
-                        new(IntakeSourceChannel.WhatsApp, WhatsAppBurstIntake.MemberToken(first, ordinal)))))],
-                IntakeSourceChannel.WhatsApp,
-                null,
-                declaredCase),
-            cancellationToken);
-        await store.MarkSubmittedAsync(
-            [.. files.Select((file, ordinal) => new WhatsAppBurstMember(
-                file.Image.MessageId, WhatsAppBurstIntake.MemberToken(first, ordinal)))],
-            now,
-            cancellationToken);
-        return files.Count;
+        if (setAside.Count > 0)
+        {
+            await store.MarkSubmittedAsync(setAside, now, cancellationToken);
+        }
+
+        return (submitted, setAside.Count);
     }
 }

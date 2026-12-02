@@ -97,7 +97,9 @@ internal sealed class EfWhatsAppBurstStore(IDbContextFactory<PegasusDbContext> c
                     item.StagedBlobKey!,
                     item.MimeType,
                     FileNameOf(item)))],
-                [.. burst.SelectMany(item => links[item.MessageId]).Distinct()]))
+                burst.ToDictionary(
+                    item => item.MessageId,
+                    item => (IReadOnlyList<Guid>)[.. links[item.MessageId].Distinct()])))
         ];
     }
 
@@ -129,7 +131,8 @@ internal sealed class EfWhatsAppBurstStore(IDbContextFactory<PegasusDbContext> c
         var found = await (
                 from message in context.Set<RetainedWhatsAppMessageEntity>()
                 join receipt in context.IntakeReceipts on message.MediaBurstKey equals receipt.ExternalReceiptToken
-                where message.IntakeReceiptId == null
+                where message.MediaBurstKey != null
+                    && message.IntakeReceiptId == null
                     && receipt.SourceChannel == channel
                 orderby message.TimestampUtc
                 select new { message.Id, ReceiptId = receipt.Id })
@@ -187,9 +190,9 @@ internal sealed class EfWhatsAppBurstStore(IDbContextFactory<PegasusDbContext> c
 
     private static string FileNameOf(Candidate item)
     {
-        if (!string.IsNullOrWhiteSpace(item.FileName))
+        if (WhatsAppFileNames.Usable(item.FileName) is { } given)
         {
-            return item.FileName.Trim();
+            return given;
         }
 
         var extension = string.Equals(item.MimeType, "image/png", StringComparison.Ordinal) ? ".png" : ".jpg";

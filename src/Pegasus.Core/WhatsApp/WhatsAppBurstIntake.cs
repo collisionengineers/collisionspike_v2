@@ -26,6 +26,13 @@ public static class WhatsAppBurstIntake
     /// <summary>How long a burst waits for the office PC to send a file before settling without it.</summary>
     public static readonly TimeSpan FileWait = TimeSpan.FromHours(1);
 
+    /// <summary>
+    /// What a message keeps instead of a token when its image can never be filed
+    /// (no file that can be read, one larger than a file may be, or a burst
+    /// whose group no longer matches what it holds), so it is not listed again.
+    /// </summary>
+    public const string SkippedKey = "wa-skipped";
+
     /// <summary>The submission token of one burst, named by its first message.</summary>
     public static string GroupToken(Guid firstMessageId) =>
         string.Create(CultureInfo.InvariantCulture, $"wa-{firstMessageId:N}");
@@ -34,7 +41,21 @@ public static class WhatsAppBurstIntake
     public static string MemberToken(Guid firstMessageId, int ordinal) =>
         GroupedIntakeMemberToken.Create(GroupToken(firstMessageId), ordinal);
 
-    /// <summary>The Case id a burst files to without reading it: the one Case every linked message of it stands linked to.</summary>
-    public static Guid? DeclaredCase(IReadOnlyCollection<Guid> linkedCaseIds) =>
-        linkedCaseIds.Distinct().ToList() is [var only] ? only : null;
+    /// <summary>
+    /// The Case a burst files to without reading it: the one Case that every
+    /// message of the burst stands linked to. One message of the burst linked
+    /// elsewhere, or none, and the burst is read like any other.
+    /// </summary>
+    public static Guid? DeclaredCase(IReadOnlyCollection<IReadOnlyCollection<Guid>> linkedCaseIdsByMessage)
+    {
+        if (linkedCaseIdsByMessage.Count == 0 || linkedCaseIdsByMessage.Any(item => item.Count == 0))
+        {
+            return null;
+        }
+
+        var common = linkedCaseIdsByMessage.Skip(1).Aggregate(
+            linkedCaseIdsByMessage.First().Distinct(),
+            (shared, next) => shared.Intersect(next)).ToList();
+        return common is [var only] ? only : null;
+    }
 }

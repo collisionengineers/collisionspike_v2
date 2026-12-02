@@ -978,6 +978,11 @@ public sealed partial class StagedArtifactReconciliationFunction(
             {
                 LogWhatsAppBursts(logger, settled.Bursts, settled.Images);
             }
+
+            if (settled.Skipped > 0)
+            {
+                LogWhatsAppImagesSkipped(logger, settled.Skipped);
+            }
         }, failures, cancellationToken);
 
         // Plain gallery thumbnails of newly filed photographs, made before
@@ -1276,6 +1281,11 @@ public sealed partial class StagedArtifactReconciliationFunction(
         Level = LogLevel.Information,
         Message = "Filed {Bursts} WhatsApp image bursts of {Images} images.")]
     private static partial void LogWhatsAppBursts(ILogger logger, int bursts, int images);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Set aside {Images} WhatsApp images that cannot be filed: no readable file, a file too large, or a burst whose earlier submission no longer matches.")]
+    private static partial void LogWhatsAppImagesSkipped(ILogger logger, int images);
 
     [LoggerMessage(
         Level = LogLevel.Information,
