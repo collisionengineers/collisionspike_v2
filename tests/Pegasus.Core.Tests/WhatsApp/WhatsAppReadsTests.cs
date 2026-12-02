@@ -115,7 +115,7 @@ public sealed class WhatsAppReadsTests
     }
 
     [Fact]
-    public async Task OnlyStaffAskForAFileAndOnlyAdministratorsSetAChatsFileCollection()
+    public async Task OnlyStaffAskForAFileAndOnlyAdministratorsSetAChatsFileIntake()
     {
         var requests = new RecordingCommands();
         var request = new RequestWhatsAppMedia(requests, new FixedTimeProvider(At));
