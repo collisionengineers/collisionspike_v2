@@ -19,7 +19,7 @@
             <input type="hidden" name="section" value="@Model.Section" />
             <label class="lbl req" for="case-alert-text-input">@AlertLabels.New</label>
             <input id="case-alert-text-input" name="text" required maxlength="@Pegasus.Core.Cases.RaiseCaseAlert.MaximumLength" data-dialog-initial-focus />
-            <button type="submit" class="btn btn--primary"><span>@AlertLabels.Raise</span></button>
+            <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--primary"><span>@AlertLabels.Raise</span></button>
         </form>
     }
     @if (section.Active.Count == 0)
@@ -40,7 +40,7 @@
                     <input type="hidden" name="fromDialog" value="true" />
                     <input type="hidden" name="view" value="@Model.ViewRoute" />
                     <input type="hidden" name="section" value="@Model.Section" />
-                    <button type="submit" class="btn btn--small" data-ack-alert="@item.Alert.AlertId"><span>@AlertLabels.Acknowledge</span></button>
+                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-ack-alert="@item.Alert.AlertId"><span>@AlertLabels.Acknowledge</span></button>
                 </form>
             }
             @if (Model.MayManageAlerts)
@@ -51,7 +51,7 @@
                     <input type="hidden" name="fromDialog" value="true" />
                     <input type="hidden" name="view" value="@Model.ViewRoute" />
                     <input type="hidden" name="section" value="@Model.Section" />
-                    <button type="submit" class="btn btn--small btn--danger" data-cancel-alert="@item.Alert.AlertId"><span>@AlertLabels.Cancel</span></button>
+                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small btn--danger" data-cancel-alert="@item.Alert.AlertId"><span>@AlertLabels.Cancel</span></button>
                 </form>
             }
         </div>
