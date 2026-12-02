@@ -28,7 +28,6 @@ public sealed class IndexModel(
     RequestWhatsAppMedia requestMedia,
     ISearchCases searchCases,
     IContactDirectoryQueries contactDirectory,
-    IWhatsAppStore whatsAppStore,
     TimeProvider clock,
     IWhatsAppBridgeStates? bridgeStates = null) : StaffPageModel
 {
@@ -69,9 +68,7 @@ public sealed class IndexModel(
     public WhatsAppThread? SelectedThread { get; private set; }
     public IReadOnlyList<WhatsAppThreadMessage> ChronologicalMessages { get; private set; } = [];
     public WhatsAppBridgeState? BridgeState { get; private set; }
-    public int RetentionDays { get; private set; } = WhatsAppRetention.DefaultDays;
     public DateTimeOffset NowUtc { get; private set; }
-    public DateTimeOffset RetentionCutoffUtc { get; private set; }
     public bool HasPreviousChats => ChatSkip > 0;
     public bool HasMoreChats => ChatSkip + ChatPage.Chats.Count < ChatPage.Total;
     public bool IsViewingEarlierPage => BeforeUtc is not null && BeforeId is not null;
@@ -102,7 +99,6 @@ public sealed class IndexModel(
     public static IReadOnlyList<string?> AvailableCategories { get; } =
     [
         null,
-        WhatsAppAuditCategories.Business,
         WhatsAppAuditCategories.CeInternal,
         WhatsAppAuditCategories.Private,
         WhatsAppAuditCategories.All
@@ -127,8 +123,6 @@ public sealed class IndexModel(
 
         try
         {
-            RetentionDays = await whatsAppStore.GetRetentionDaysAsync(cancellationToken);
-            RetentionCutoffUtc = NowUtc.AddDays(-RetentionDays);
             BridgeState = bridgeStates is null ? null : await bridgeStates.GetAsync(cancellationToken);
 
             var query = new WhatsAppChatQuery(Scope, Search, ChatSkip, DefaultChatTake, Contact, Category);

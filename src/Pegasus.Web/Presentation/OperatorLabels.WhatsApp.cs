@@ -118,14 +118,6 @@ public static partial class OperatorLabels
 
         public static string LinkedTo(string caseReference) => $"Linked to {caseReference}.";
 
-        public static string RetentionLine(int days) =>
-            days == 1
-                ? "Messages with no Case link kept 1 day"
-                : string.Create(CultureInfo.InvariantCulture, $"Messages with no Case link kept {days} days");
-
-        public static string RetentionCutoff(DateTimeOffset cutoffUtc) =>
-            $"{OfficeDate(cutoffUtc)} — retention cut-off";
-
         public static string ShowingChatsRange(int skip, int shown, int total)
         {
             if (shown == 0 || total == 0)
@@ -174,7 +166,7 @@ public static partial class OperatorLabels
 
         public static string CategoryLabel(string? category) => category switch
         {
-            null or "" => "Business (default)",
+            null or "" => "Business",
             WhatsAppAuditCategories.Business => "Business",
             WhatsAppAuditCategories.CeInternal => "CE internal",
             WhatsAppAuditCategories.Private => "Private",
