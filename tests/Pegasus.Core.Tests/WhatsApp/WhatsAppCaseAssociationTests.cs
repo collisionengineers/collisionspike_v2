@@ -101,7 +101,8 @@ public sealed class WhatsAppCaseAssociationTests
             .ExecuteAsync(2, CancellationToken.None);
 
         Assert.Equal(new WhatsAppAssociationSummary(0, 0), secondTick);
-        Assert.Equal([null, Now], store.Sinces);
+        Assert.Equal(TimeSpan.FromMinutes(3), WhatsAppCaseAssociationPolicy.RecentWindowOverlap);
+        Assert.Equal([null, Now - WhatsAppCaseAssociationPolicy.RecentWindowOverlap], store.Sinces);
         Assert.Equal(Now.AddMinutes(1), cursor.LastRunUtc);
         Assert.Null(cursor.After);
     }

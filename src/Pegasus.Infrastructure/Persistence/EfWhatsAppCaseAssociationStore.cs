@@ -50,14 +50,17 @@ internal sealed class EfWhatsAppCaseAssociationStore(
         CancellationToken cancellationToken)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var hasSince = sinceUtc is not null;
-        var since = sinceUtc ?? DateTimeOffset.MinValue;
-        var rows = await context.Set<RetainedWhatsAppMessageEntity>()
+        var query = context.Set<RetainedWhatsAppMessageEntity>()
             .AsNoTracking()
-            .Where(message => (!hasSince || message.RetainedAtUtc >= since)
-                && message.RevokedAtUtc == null
+            .Where(message => message.RevokedAtUtc == null
                 && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
-                && !context.Set<WhatsAppMessageCaseLinkEntity>().Any(link => link.MessageId == message.Id))
+                && !context.Set<WhatsAppMessageCaseLinkEntity>().Any(link => link.MessageId == message.Id));
+        if (sinceUtc is { } since)
+        {
+            query = query.Where(message => message.RetainedAtUtc >= since);
+        }
+
+        var rows = await query
             .OrderByDescending(message => message.RetainedAtUtc)
             .ThenByDescending(message => message.TimestampUtc)
             .ThenByDescending(message => message.Id)

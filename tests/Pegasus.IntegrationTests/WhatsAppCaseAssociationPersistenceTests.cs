@@ -237,7 +237,7 @@ public sealed class WhatsAppCaseAssociationPersistenceTests
     }
 
     [Fact]
-    public async Task NewlyRetainedMessagesLinkAheadOfAnUndecidedBacklogAndMessagesWhoseCaseComesLaterStillLink()
+    public async Task NewlyRetainedMessagesLinkAheadOfAnUndecidedBacklogAcrossTicksAndMessagesWhoseCaseComesLaterStillLink()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
         await ApplyAtAsync(
@@ -247,35 +247,47 @@ public sealed class WhatsAppCaseAssociationPersistenceTests
             Message("old-2", At.AddSeconds(10), "checking"),
             Message("old-3", At.AddSeconds(20), "still checking"),
             Message("old-4", At.AddSeconds(30), "thanks"),
+            Message("old-5", At.AddSeconds(40), "noted"),
+            Message("old-6", At.AddSeconds(50), "ok"),
             Message("old-waiting", At.AddMinutes(1), "car is EF34 GHI"));
         var store = new EfWhatsAppCaseAssociationStore(Factory(database));
         var cursor = new WhatsAppAssociationSweepCursor();
 
-        // Tick 1 reads the newest 2 (old-waiting, old-4) and the oldest 2 (old-1, old-2); no Case exists yet.
-        var tick1 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(2)))
+        // Tick 1 reads the newest 2 (old-waiting, old-6) and the oldest 2 (old-1, old-2); no Case exists yet.
+        var tick1 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(10)))
             .ExecuteAsync(2, CancellationToken.None);
         Assert.Equal(new WhatsAppAssociationSummary(4, 0), tick1);
         Assert.Empty(await LinksOfAsync(database, "old-waiting"));
 
-        // A new message and its burst photo arrive while old-3..old-waiting still sit ahead in the circular queue.
+        // A photo arrives first with no plate; Tick 2 tries it before its text arrives, so it cannot link yet.
+        await ApplyAtAsync(
+            database,
+            At.AddMinutes(10).AddSeconds(20),
+            Message("photo-first", At.AddMinutes(10).AddSeconds(20), null) with { AuthorJid = Author, MessageType = "image" });
+        var tick2 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(11)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(0, tick2.Linked);
+        Assert.Empty(await LinksOfAsync(database, "photo-first"));
+
+        // The plate text is stamped before Tick 2 started (in-flight commit / clock skew) and arrives for Tick 3.
         var caseNow = await SeedCaseAsync(database, 61, registration: "AB12 CDE");
         await ApplyAtAsync(
             database,
-            At.AddMinutes(2).AddSeconds(30),
-            Message("new-now", At.AddMinutes(2).AddSeconds(20), "photos for AB12 CDE") with { AuthorJid = Author },
-            Message("new-burst", At.AddMinutes(2).AddSeconds(28), null) with { AuthorJid = Author, MessageType = "image" });
-
-        var tick2 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(3)))
-            .ExecuteAsync(2, CancellationToken.None);
-        Assert.Equal(2, tick2.Linked);
-        Assert.Equal(caseNow, Assert.Single(await LinksOfAsync(database, "new-now")).CaseId);
-        Assert.Equal("burst_or_album_sibling", Assert.Single(await LinksOfAsync(database, "new-burst")).LinkReason);
-
-        // A Case created after old-waiting arrived is still found when the circular pass reaches old-waiting.
-        var caseLater = await SeedCaseAsync(database, 62, registration: "EF34 GHI");
-        var tick3 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(4)))
+            At.AddMinutes(10).AddSeconds(55),
+            Message("plate-second", At.AddMinutes(10).AddSeconds(55), "photos for AB12 CDE") with { AuthorJid = Author });
+        var tick3 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(12)))
             .ExecuteAsync(2, CancellationToken.None);
         Assert.Equal(1, tick3.Linked);
+        Assert.Equal(caseNow, Assert.Single(await LinksOfAsync(database, "plate-second")).CaseId);
+
+        // On Tick 4, photo-first is still within the 3-minute overlap, sees plate-second linked, and links as its sibling;
+        // meanwhile the circular pass reaches old-waiting after its Case was created.
+        var caseLater = await SeedCaseAsync(database, 62, registration: "EF34 GHI");
+        var tick4 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(13)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(2, tick4.Linked);
+        Assert.Equal("burst_or_album_sibling", Assert.Single(await LinksOfAsync(database, "photo-first")).LinkReason);
+        Assert.Equal(caseNow, Assert.Single(await LinksOfAsync(database, "photo-first")).CaseId);
         Assert.Equal(caseLater, Assert.Single(await LinksOfAsync(database, "old-waiting")).CaseId);
     }
 

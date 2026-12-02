@@ -23,10 +23,10 @@ public static class WhatsAppBurstIntake
     /// <summary>How long a burst stays quiet before it settles.</summary>
     public static readonly TimeSpan Quiet = TimeSpan.FromSeconds(90);
 
-    /// <summary>How long a burst waits for the office PC to send a file it has cached before settling without it.</summary>
+    /// <summary>How long after the message's time a burst waits for the office PC to send a file it has cached before settling without it.</summary>
     public static readonly TimeSpan FileWait = TimeSpan.FromHours(1);
 
-    /// <summary>How long a burst waits for a file the office PC does not have cached before settling without it.</summary>
+    /// <summary>How long after Pegasus retains a message a burst waits for a file the office PC does not have cached before settling without it.</summary>
     public static readonly TimeSpan UncachedFileWait = TimeSpan.FromMinutes(5);
 
     /// <summary>

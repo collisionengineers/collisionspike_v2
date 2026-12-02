@@ -58,6 +58,14 @@ public static class WhatsAppCaseAssociationPolicy
     /// <summary>How far apart in time one sender's messages are still one burst.</summary>
     public const int BurstSeconds = 75;
 
+    /// <summary>
+    /// How far back before <see cref="WhatsAppAssociationSweepCursor.LastRunUtc"/>
+    /// the recent pass looks, covering Web-to-Worker clock skew, batches that
+    /// commit after a run starts, and a burst image whose sibling text arrives
+    /// on the next minute's tick.
+    /// </summary>
+    public static readonly TimeSpan RecentWindowOverlap = TimeSpan.FromMinutes(3);
+
     public static WhatsAppAssociationTarget? SelectTarget(WhatsAppAssociationEvidence evidence)
     {
         ArgumentNullException.ThrowIfNull(evidence);
@@ -98,9 +106,12 @@ public sealed record WhatsAppAssociationPosition(DateTimeOffset TimestampUtc, Gu
 /// Where the Worker's association sweep resumes: <see cref="After"/> walks
 /// undecided messages oldest first so messages that never link cannot keep the
 /// front of the queue and a Case made after a message is still found, and
-/// <see cref="LastRunUtc"/> marks when the sweep last ran so messages retained
-/// since then are tried within a minute. A singleton, because the Worker
-/// builds the timer's function afresh for every tick; a restart begins again.
+/// <see cref="LastRunUtc"/> marks when the sweep last started so up to the
+/// batch limit of messages retained in the recent window are tried within a
+/// minute. A singleton, because the Worker builds the timer's function afresh
+/// for every tick; after a restart, <see cref="LastRunUtc"/> is null so the
+/// first tick reads the newest undecided messages retained overall and starts
+/// <see cref="After"/> at the oldest.
 /// </summary>
 public sealed class WhatsAppAssociationSweepCursor
 {
@@ -115,10 +126,12 @@ public sealed record WhatsAppAssociationSummary(int Read, int Linked);
 /// Links retained WhatsApp messages to the one Case their text and their
 /// neighbours point at. It reads a message that has no Case link at all,
 /// never one staff unlinked (a link that was ended stays as a row), and
-/// never a revoked one. Each tick tries the messages retained since the last
-/// run (bounded, newest first) so a new message is tried within a minute, then
-/// reads a few messages oldest first and resumes where it stopped so a Case
-/// made after a message is still found.
+/// never a revoked one. Each tick tries up to <c>maximumMessages</c> newest
+/// messages retained since <see cref="WhatsAppCaseAssociationPolicy.RecentWindowOverlap"/>
+/// before <see cref="WhatsAppAssociationSweepCursor.LastRunUtc"/> (or the
+/// newest <c>maximumMessages</c> overall on the first tick after a restart),
+/// then reads up to <c>maximumMessages</c> oldest first and resumes where it
+/// stopped so larger batches and Cases made after a message are still found.
 /// </summary>
 public sealed class AssociateRetainedWhatsAppWithCase(
     IWhatsAppCaseAssociationStore store,
@@ -132,7 +145,10 @@ public sealed class AssociateRetainedWhatsAppWithCase(
         var seen = new HashSet<Guid>();
         var linked = 0;
 
-        var recent = await store.ListRetainedSinceAsync(cursor.LastRunUtc, maximumMessages, cancellationToken);
+        var sinceUtc = cursor.LastRunUtc is { } lastRun
+            ? lastRun - WhatsAppCaseAssociationPolicy.RecentWindowOverlap
+            : (DateTimeOffset?)null;
+        var recent = await store.ListRetainedSinceAsync(sinceUtc, maximumMessages, cancellationToken);
         // Within the newest slice, earlier messages go before the replies and
         // burst siblings that follow them seconds later.
         foreach (var position in recent.OrderBy(item => item.TimestampUtc).ThenBy(item => item.MessageId))

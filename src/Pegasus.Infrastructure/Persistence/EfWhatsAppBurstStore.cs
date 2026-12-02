@@ -36,11 +36,12 @@ internal sealed class EfWhatsAppBurstStore(IDbContextFactory<PegasusDbContext> c
                     && (message.MimeType == "image/jpeg" || message.MimeType == "image/png")
                     && message.MessageType != "sticker"
                     // A file the office PC has cached is on its way and waits up to
-                    // an hour; one the PC does not have waits five minutes, then is
-                    // left out rather than holding the others.
+                    // an hour from the message's time; one the PC does not have
+                    // waits five minutes from when Pegasus retained the message, so
+                    // catch-up batches still get five minutes before settling without it.
                     && (message.StagedBlobKey != null
                         || (message.IsMediaLocallyCachedOnHost && message.TimestampUtc > cachedGiveUpBefore)
-                        || (!message.IsMediaLocallyCachedOnHost && message.TimestampUtc > uncachedGiveUpBefore))
+                        || (!message.IsMediaLocallyCachedOnHost && message.RetainedAtUtc > uncachedGiveUpBefore))
                 orderby message.TimestampUtc, message.Id
                 select new Candidate(
                     message.Id,

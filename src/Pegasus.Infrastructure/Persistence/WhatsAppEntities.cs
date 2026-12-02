@@ -312,10 +312,6 @@ internal static class WhatsAppModelConfiguration
             entity.HasIndex(item => new { item.ChatId, item.TimestampUtc })
                 .IsDescending(false, true)
                 .HasFilter("[TriageDisposition] = N'Undecided'");
-            // The minute Case-association pass reads newly retained undecided messages first.
-            entity.HasIndex(item => new { item.RetainedAtUtc, item.TimestampUtc, item.Id })
-                .IsDescending(true, true, true)
-                .HasFilter("[TriageDisposition] = N'Undecided' AND [RevokedAtUtc] IS NULL");
             entity.HasOne<WhatsAppChatEntity>()
                 .WithMany()
                 .HasForeignKey(item => item.ChatId)
