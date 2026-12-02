@@ -233,6 +233,9 @@ is refused without disclosing anything. A Case's detail pages its
 documents, history (one list) and estimates separately rather than cutting
 silently.
 
+**Answers.** A structured answer fits its tool's own output schema: a value
+there is none of is written as `null`, never left out.
+
 **Writes and leases.**
 
 - Every change takes an operation key, and a repeat with the same key and
