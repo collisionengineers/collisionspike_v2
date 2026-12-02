@@ -50,6 +50,8 @@ param sqlAdministratorLogin string
 
 @description('Email address for production platform and budget notifications.')
 param alertEmailAddress string
+@description('Second production alert address, outside Exchange. Empty adds no second receiver.')
+param alertSecondEmailAddress string = ''
 
 @description('Versioned Key Vault secret URI containing the Microsoft Graph notification clientState.')
 param graphChangeNotificationClientStateSecretUri string
@@ -125,6 +127,7 @@ module platform 'modules/platform.bicep' = if (activationAllowed) {
     sqlAdministratorObjectId: sqlAdministratorObjectId
     sqlAdministratorLogin: sqlAdministratorLogin
     alertEmailAddress: alertEmailAddress
+    alertSecondEmailAddress: alertSecondEmailAddress
     webActivation: webActivation
     workerActivation: workerActivation
     graphChangeNotificationClientStateSecretUri: graphChangeNotificationClientStateSecretUri

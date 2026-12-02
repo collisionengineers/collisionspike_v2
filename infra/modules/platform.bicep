@@ -5,6 +5,9 @@ param tags object
 param sqlAdministratorObjectId string
 param sqlAdministratorLogin string
 param alertEmailAddress string
+// The operator's address outside Exchange, so an alert about Exchange is not
+// delivered by Exchange alone.
+param alertSecondEmailAddress string = ''
 @allowed([
   'disabled'
   'approved'
@@ -119,13 +122,19 @@ resource actionGroup 'Microsoft.Insights/actionGroups@2023-01-01' = {
   properties: {
     groupShortName: 'PegProd'
     enabled: true
-    emailReceivers: [
+    emailReceivers: concat([
       {
         name: 'Pegasus production operator'
         emailAddress: alertEmailAddress
         useCommonAlertSchema: true
       }
-    ]
+    ], empty(alertSecondEmailAddress) ? [] : [
+      {
+        name: 'Pegasus operator outside Exchange'
+        emailAddress: alertSecondEmailAddress
+        useCommonAlertSchema: true
+      }
+    ])
   }
 }
 
@@ -223,12 +232,6 @@ resource authenticationRingContainer 'Microsoft.Storage/storageAccounts/blobServ
   properties: { publicAccess: 'None' }
 }
 
-resource boxLinkContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
-  parent: custodyBlobService
-  name: 'box-links'
-  properties: { publicAccess: 'None' }
-}
-
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01-preview' = {
   name: '${prefix}-sql-${suffix}'
   location: location
@@ -255,6 +258,34 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
   tags: tags
   sku: { name: 'S0', tier: 'Standard', capacity: 10 }
   properties: { maxSizeBytes: 268435456000, zoneRedundant: false }
+}
+
+// The point-in-time window recovery relies on, declared so it cannot drift.
+resource sqlBackupRetention 'Microsoft.Sql/servers/databases/backupShortTermRetentionPolicies@2023-08-01-preview' = {
+  parent: sqlDatabase
+  name: 'default'
+  properties: { retentionDays: 7 }
+}
+
+// A lock holds for everything under its resource: a release that deletes the
+// resource, one of its containers or a role assignment on either lifts the
+// lock by name first. Blob data is not covered.
+resource sqlDatabaseLock 'Microsoft.Authorization/locks@2020-05-01' = {
+  name: '${prefix}-sql-database-lock'
+  scope: sqlDatabase
+  properties: { level: 'CanNotDelete', notes: 'Lift by name before deleting this resource.' }
+}
+
+resource transportStorageLock 'Microsoft.Authorization/locks@2020-05-01' = {
+  name: '${prefix}-transport-storage-lock'
+  scope: transportStorage
+  properties: { level: 'CanNotDelete', notes: 'Lift by name before deleting this resource.' }
+}
+
+resource custodyStorageLock 'Microsoft.Authorization/locks@2020-05-01' = {
+  name: '${prefix}-custody-storage-lock'
+  scope: custodyStorage
+  properties: { level: 'CanNotDelete', notes: 'Lift by name before deleting this resource.' }
 }
 
 resource sqlAzureServicesFirewall 'Microsoft.Sql/servers/firewallRules@2023-08-01-preview' = {
@@ -371,12 +402,6 @@ resource workerTransientCustodyOwner 'Microsoft.Authorization/roleAssignments@20
   properties: { roleDefinitionId: blobDataOwnerRole, principalId: workerIdentity.properties.principalId, principalType: 'ServicePrincipal' }
 }
 
-resource workerBoxLinkContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(boxLinkContainer.id, workerIdentity.id, blobDataContributorRole)
-  scope: boxLinkContainer
-  properties: { roleDefinitionId: blobDataContributorRole, principalId: workerIdentity.properties.principalId, principalType: 'ServicePrincipal' }
-}
-
 resource webTransientCustodyOwner 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(transientIntakeContainer.id, webIdentity.id, blobDataOwnerRole)
   scope: transientIntakeContainer
@@ -386,12 +411,6 @@ resource webTransientCustodyOwner 'Microsoft.Authorization/roleAssignments@2022-
 resource webAuthenticationRingContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(authenticationRingContainer.id, webIdentity.id, blobDataContributorRole)
   scope: authenticationRingContainer
-  properties: { roleDefinitionId: blobDataContributorRole, principalId: webIdentity.properties.principalId, principalType: 'ServicePrincipal' }
-}
-
-resource webBoxLinkContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(boxLinkContainer.id, webIdentity.id, blobDataContributorRole)
-  scope: boxLinkContainer
   properties: { roleDefinitionId: blobDataContributorRole, principalId: webIdentity.properties.principalId, principalType: 'ServicePrincipal' }
 }
 
@@ -898,6 +917,46 @@ resource webReadinessAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' =
             '''
           timeAggregation: 'Total'
           metricMeasureColumn: 'FailedProbes'
+          operator: 'GreaterThanOrEqual'
+          threshold: 3
+          failingPeriods: {
+            numberOfEvaluationPeriods: 1
+            minFailingPeriodsToAlert: 1
+          }
+        }
+      ]
+    }
+    autoMitigate: true
+    actions: {
+      actionGroups: [actionGroup.id]
+    }
+  }
+}
+
+// A stale Inbox. The minute timer fails its run when the approved Inbox poll
+// fails, so three failed runs in 15 minutes is mail not being read.
+resource staleInboxAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+  name: '${prefix}-stale-inbox'
+  location: location
+  tags: tags
+  properties: {
+    displayName: 'Pegasus production stale Inbox'
+    severity: 1
+    enabled: true
+    evaluationFrequency: 'PT15M'
+    scopes: [logAnalytics.id]
+    targetResourceTypes: ['Microsoft.OperationalInsights/workspaces']
+    windowSize: 'PT15M'
+    criteria: {
+      allOf: [
+        {
+          query: '''
+            AppRequests
+              | where Name == "PendingWorkRecoveryFunction" and Success == false
+              | summarize FailedRuns=sum(ItemCount)
+            '''
+          timeAggregation: 'Total'
+          metricMeasureColumn: 'FailedRuns'
           operator: 'GreaterThanOrEqual'
           threshold: 3
           failingPeriods: {
