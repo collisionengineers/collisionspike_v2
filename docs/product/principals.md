@@ -155,7 +155,6 @@ API."
 | KBS | knightsbridgesolicitors.co.uk |
 | KERR | kerrbrown.co.uk |
 | KMR | kmrlaw.co.uk |
-| MOTORX | motorx.uk |
 | MP | montrealprestige.co.uk |
 | OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
 | PCH | pch-ltd.com |
@@ -306,14 +305,6 @@ in each policy.
   hand. From "Vehicle Reg:" the registration is taken out and the vehicle
   description is MP's words either side of it joined with a comma ("Toyota
   Prius Plus, Private Hire").
-- **Motor X Assistance (MOTORX).** The RTA claim form attached to its "new
-  instructions" e-mail, known by its "RTA Claim Form" title with the "Clients
-  Vehicle Reg" and "Accident Description" labels (the form prints no firm
-  name). The claim reference is the number after "Ref", the claimant is the
-  First Name and Surname lines joined, the incident date is the "Date" line,
-  the address is the block between the DOB and NI No lines and the accident
-  circumstances run to the Google Link line. The form names no work, so the
-  e-mail waits for staff.
 - **Oakwood (OAK).** Signature: "Oakwood" with "Client reg:" and "Client
   model:". Its "Introducer" names the Claim Source, and the Repairer when it
   is a garage held as one. The Introducer runs to the full stop that ends the
