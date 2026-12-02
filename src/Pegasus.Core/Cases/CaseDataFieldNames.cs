@@ -57,4 +57,8 @@ public static class CaseDataFieldNames
     // while the record notes are read live from the record and never copied.
     public const string PrincipalNotes = "principal_notes";
     public const string ClaimSourceNotes = "claim_source_notes";
+
+    // Whether the claimant's vehicle is in hire: staff set it on the Case (yes
+    // or no), and a Case where it is absent has not been told.
+    public const string InHire = "in_hire";
 }

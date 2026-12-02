@@ -151,6 +151,18 @@ public static class CaseWorkspaceLabels
         public const string ContactPhone = "Contact phone";
         public const string Address = "Address";
         public const string VatStatus = "Claimant VAT status";
+        public const string InHire = "In hire";
+        public const string InHireYes = "Yes";
+        public const string InHireNo = "No";
+        public const string InHireNotTold = "Not told";
+
+        /// <summary>What the In hire fact reads as, and its choice in a sending rule: unset is Not told.</summary>
+        public static string InHireValue(string value) => value switch
+        {
+            Pegasus.Core.Cases.CaseInHire.Yes => InHireYes,
+            Pegasus.Core.Cases.CaseInHire.No => InHireNo,
+            _ => InHireNotTold
+        };
         public const string PrincipalNotes = "Principal notes";
         public const string PrincipalNotesThisCase = "Principal notes · this Case";
         public const string ClaimSourceNotes = "Claim source notes";

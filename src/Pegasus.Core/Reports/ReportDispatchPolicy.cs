@@ -104,6 +104,12 @@ public sealed record ReportDispatchFacts(
     public bool PreviousJob { get; init; }
 
     /// <summary>
+    /// The Case's In hire fact as staff set it: null is not told, which "In
+    /// hire" conditions read as Not told (<see cref="CaseInHire.Of"/>).
+    /// </summary>
+    public bool? InHire { get; init; }
+
+    /// <summary>
     /// The names of the contacts the Case chose and the rules name, by id,
     /// for the rule labels; a contact not here is labelled by its id.
     /// </summary>
@@ -227,7 +233,9 @@ public static class ReportDispatchPolicy
             facts.Sender?.Trim().ToUpperInvariant() ?? "",
             facts.ClaimSourceId?.ToString("N") ?? "",
             facts.RepairerId?.ToString("N") ?? "",
-            facts.Outcome?.Trim() ?? "");
+            facts.Outcome?.Trim() ?? "",
+            // A fact no rule names changes nothing a send reads.
+            facts.Rules.Names(ReportSendingFact.InHire) ? CaseInHire.Of(facts.InHire) : "");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(material)));
     }
 
@@ -516,6 +524,7 @@ public static class ReportDispatchPolicy
             ReportSendingFact.RefPrefix => condition.Values.Any(prefix =>
                 facts.CaseReference.StartsWith($"{prefix}.", StringComparison.OrdinalIgnoreCase)),
             ReportSendingFact.PreviousJob => facts.PreviousJob,
+            ReportSendingFact.InHire => Contains(condition.Values, CaseInHire.Of(facts.InHire)),
             _ => false
         };
 
