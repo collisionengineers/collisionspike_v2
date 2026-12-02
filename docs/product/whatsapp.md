@@ -323,10 +323,16 @@ from the contact of the chats its messages stand linked from.
   Messages group by day and sender run with Collision Engineers' office
   account labelled **Collision Engineers** (and colleagues' own numbers
   keeping their name on the outbound side), consecutive images from one sender
-  with the same Case links grouped and selected as an album, quoted replies
-  linking to in-thread parents, unknown message types carrying a fallback
-  label, kept files in the shared viewer (`/WhatsApp/Media/{messageId}`,
-  `NoStore`), members and receipts in dialogs, and Case chips with unlink.
+  with the same Case links grouped and selected as an album (a part with only
+  an inline thumbnail takes its cell in the grid), quoted replies linking to
+  in-thread parents, shared locations showing their text and coordinates as
+  plain text (no map or outbound link), polls and events showing their name,
+  unknown message types carrying a fallback label, kept files in the shared
+  viewer (`/WhatsApp/Media/{messageId}`, `NoStore`), unheld image or video
+  thumbnails drawn as non-expanding previews
+  (`/WhatsApp/Media/{messageId}?thumbnail=true`, `NoStore`) with their
+  not-held state word, revoked messages showing none of those, members and
+  receipts in dialogs, and Case chips with unlink.
 - **A Case's Files.** On a Case, a Triage Case included, **Files** has a
   **WhatsApp · N** tab. N, the count of linked messages, is one read on the
   Case page where WhatsApp is configured; the linked messages and the **All

@@ -29,6 +29,7 @@ public sealed class WhatsAppPagesWebTests
     private const string PrivateChatJid = "447700900402@s.whatsapp.net";
     private static readonly DateTimeOffset At = IntakeWebApplicationFactory.FixedUtcNow;
     private static readonly string[] ColleagueOwnPhones = ["+447700900555"];
+    private static readonly byte[] SampleThumbnailJpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
 
     [Fact]
     public async Task WhenUnconfiguredWhatsAppRoutesReturn404AndShellItemsAreAbsent()
@@ -1041,6 +1042,196 @@ public sealed class WhatsAppPagesWebTests
         Assert.DoesNotContain($"data-wa-confirm-contact=\"{competingOrgId:D}\"", html, StringComparison.Ordinal);
         Assert.Contains($"data-wa-dismiss-contact=\"{competingOrgId:D}\"", html, StringComparison.Ordinal);
         Assert.Contains("Unlink existing Principal first.", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReaderFieldsDrawThumbnailLocationPollEventAndHideWhenRevoked()
+    {
+        using var baseFactory = new IntakeWebApplicationFactory();
+        using var factory = baseFactory.WithWebHostBuilder(builder =>
+            builder.UseSetting("WhatsApp:BridgeToken", "test-whatsapp-pages-token"));
+        using var client = IntakeWebDriver.CreateClient(factory);
+
+        var thumbB64 = Convert.ToBase64String(SampleThumbnailJpeg);
+        Guid chatId;
+        Guid singleThumbId;
+        Guid videoThumbId;
+        Guid albumKeptId;
+        Guid albumThumbId;
+        Guid revokedId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var store = scope.ServiceProvider.GetRequiredService<IWhatsAppStore>();
+            var staging = scope.ServiceProvider.GetRequiredService<IWhatsAppMediaStaging>();
+            var hashKept = new string('7', 64);
+            var hashThumb = new string('8', 64);
+            var hashVideo = new string('9', 64);
+            var hashRevoked = new string('A', 64);
+
+            await store.ApplyBatchAsync(
+                new(
+                    Guid.NewGuid(), false, At,
+                    new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 0, 0, 0, 0, null, false, At, 1),
+                    null,
+                    [new WhatsAppChatInput(BusinessChatJid, "Field Desk", false, null, null, null, null, null, false, At, 0, 0, null, false, false)],
+                    null,
+                    [
+                        EmptyMessage("wa-rf-thumb-only", BusinessChatJid, At) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            FileName = "yard-photo.jpg",
+                            MimeType = "image/jpeg",
+                            FileSize = 1048576,
+                            FileHash = hashThumb,
+                            IsMediaLocallyCached = false,
+                            InlineThumbnailBase64 = thumbB64
+                        },
+                        EmptyMessage("wa-rf-video-thumb", BusinessChatJid, At.AddMinutes(3)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "video",
+                            FileName = "walkaround.mp4",
+                            MimeType = "video/mp4",
+                            FileSize = 4194304,
+                            FileHash = hashVideo,
+                            IsMediaLocallyCached = false,
+                            InlineThumbnailBase64 = thumbB64
+                        },
+                        EmptyMessage("wa-rf-alb-kept", BusinessChatJid, At.AddMinutes(6)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            FileName = "alb-kept.jpg",
+                            MimeType = "image/jpeg",
+                            FileSize = SampleThumbnailJpeg.Length,
+                            FileHash = hashKept,
+                            IsMediaLocallyCached = true
+                        },
+                        EmptyMessage("wa-rf-alb-thumb", BusinessChatJid, At.AddMinutes(6).AddSeconds(15)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            FileName = "alb-thumb.jpg",
+                            MimeType = "image/jpeg",
+                            FileSize = 524288,
+                            FileHash = hashThumb,
+                            IsMediaLocallyCached = false,
+                            InlineThumbnailBase64 = thumbB64
+                        },
+                        EmptyMessage("wa-rf-location", BusinessChatJid, At.AddMinutes(10)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "location",
+                            LocationText = "Unit 4, Example Road",
+                            Latitude = 51.50125,
+                            Longitude = -0.12345
+                        },
+                        EmptyMessage("wa-rf-poll", BusinessChatJid, At.AddMinutes(11)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "poll_creation",
+                            PollName = "Which day for inspection?"
+                        },
+                        EmptyMessage("wa-rf-event", BusinessChatJid, At.AddMinutes(12)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "event_creation",
+                            EventName = "Site visit at storage yard"
+                        },
+                        EmptyMessage("wa-rf-revoked", BusinessChatJid, At.AddMinutes(13)) with
+                        {
+                            SenderDisplayName = "Sam",
+                            MessageType = "image",
+                            FileName = "secret-revoked.jpg",
+                            MimeType = "image/jpeg",
+                            FileHash = hashRevoked,
+                            InlineThumbnailBase64 = thumbB64,
+                            LocationText = "Secret revoked address",
+                            Latitude = 52.11111,
+                            Longitude = -1.22222,
+                            PollName = "Secret revoked poll",
+                            EventName = "Secret revoked event",
+                            RevokedAtUtc = At.AddMinutes(14)
+                        }
+                    ],
+                    null, null, null),
+                WhatsAppOwnNumbers.None, At, CancellationToken.None);
+
+            var keptKey = await staging.StoreAsync(hashKept, SampleThumbnailJpeg, "image/jpeg", CancellationToken.None);
+            await store.RecordStagedMediaAsync("wa-rf-alb-kept", keptKey, hashKept, At, CancellationToken.None);
+
+            var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
+            await using var context = await dbFactory.CreateDbContextAsync();
+            chatId = await context.Set<WhatsAppChatEntity>()
+                .Where(c => c.ChatJid == BusinessChatJid)
+                .Select(c => c.Id)
+                .SingleAsync();
+            singleThumbId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-thumb-only")
+                .Select(m => m.Id)
+                .SingleAsync();
+            videoThumbId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-video-thumb")
+                .Select(m => m.Id)
+                .SingleAsync();
+            albumKeptId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-alb-kept")
+                .Select(m => m.Id)
+                .SingleAsync();
+            albumThumbId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-alb-thumb")
+                .Select(m => m.Id)
+                .SingleAsync();
+            revokedId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-rf-revoked")
+                .Select(m => m.Id)
+                .SingleAsync();
+        }
+
+        using var pageRes = await client.GetAsync($"/WhatsApp?chatId={chatId:D}");
+        pageRes.EnsureSuccessStatusCode();
+        var html = await pageRes.Content.ReadAsStringAsync();
+
+        // Single image and video with thumbnail and no held file draw non-expanding preview via Media?thumbnail=true (never data:).
+        Assert.Contains($"/WhatsApp/Media/{singleThumbId:D}?thumbnail=true", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"/WhatsApp/Media/{videoThumbId:D}?thumbnail=true", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(OperatorLabels.WhatsApp.NotOnOfficePc, html, StringComparison.Ordinal);
+        Assert.Contains(OperatorLabels.WhatsApp.NotCollectedVideo, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data:image/", html, StringComparison.OrdinalIgnoreCase);
+
+        // Album keeps held photo and thumbnail-only photo together in one grid.
+        Assert.Contains($"data-wa-album-ids=\"{albumKeptId:D},{albumThumbId:D}\"", html, StringComparison.Ordinal);
+        Assert.Contains($"/WhatsApp/Media/{albumThumbId:D}?thumbnail=true", html, StringComparison.OrdinalIgnoreCase);
+
+        // Shared location draws text and coordinates with no outbound link.
+        Assert.Contains("data-wa-location", html, StringComparison.Ordinal);
+        Assert.Contains("Unit 4, Example Road", html, StringComparison.Ordinal);
+        Assert.Contains("51.50125, -0.12345", html, StringComparison.Ordinal);
+
+        // Poll and event draw their names.
+        Assert.Contains("data-wa-poll", html, StringComparison.Ordinal);
+        Assert.Contains("Which day for inspection?", html, StringComparison.Ordinal);
+        Assert.Contains("data-wa-event", html, StringComparison.Ordinal);
+        Assert.Contains("Site visit at storage yard", html, StringComparison.Ordinal);
+
+        // Revoked message shows none of thumbnail, location, coordinates, poll name or event name.
+        Assert.Contains(OperatorLabels.WhatsApp.MessageDeleted, html, StringComparison.Ordinal);
+        Assert.DoesNotContain($"/WhatsApp/Media/{revokedId:D}?thumbnail=true", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Secret revoked address", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("52.11111", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Secret revoked poll", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Secret revoked event", html, StringComparison.Ordinal);
+
+        // Media thumbnail handler serves the JPEG with NoStore and 404s when revoked.
+        using var thumbRes = await client.GetAsync($"/WhatsApp/Media/{singleThumbId:D}?thumbnail=true");
+        thumbRes.EnsureSuccessStatusCode();
+        Assert.Equal("image/jpeg", thumbRes.Content.Headers.ContentType?.MediaType);
+        Assert.True(thumbRes.Headers.CacheControl?.NoStore);
+        Assert.Equal(SampleThumbnailJpeg, await thumbRes.Content.ReadAsByteArrayAsync());
+
+        using var revokedThumbRes = await client.GetAsync($"/WhatsApp/Media/{revokedId:D}?thumbnail=true");
+        Assert.Equal(HttpStatusCode.NotFound, revokedThumbRes.StatusCode);
     }
 
     private static async Task SetContactLinkStateAsync(IServiceProvider services, Guid chatId, string state)
