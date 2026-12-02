@@ -1637,8 +1637,9 @@ public sealed class CaseArtifactCustodyRecoveryTests
     }
 
     /// <summary>
-    /// A retained outcome is not a failure. It never delays the version, whether
-    /// it is the only attempt or newer than the failures before it.
+    /// A retained outcome that is not "its Case has no Box root" is not a
+    /// failure. It never delays the version, whether it is the only attempt or
+    /// newer than the failures before it.
     /// </summary>
     [Fact]
     public async Task ARetainedCandidateIsNeverSkipped()
@@ -1665,6 +1666,118 @@ public sealed class CaseArtifactCustodyRecoveryTests
 
         Assert.Equal(2, result.Candidates);
         Assert.Equal(2, artifacts.ReadCount);
+    }
+
+    /// <summary>
+    /// A version whose Case has no Box root is retained, and waits as a failed
+    /// filing does (1, 2, 4, 8, then 10 minutes by consecutive attempts), so a
+    /// Case that stays without a root costs one row per wait, not one per sweep.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 30, false)]
+    [InlineData(1, 61, true)]
+    [InlineData(2, 90, false)]
+    [InlineData(2, 121, true)]
+    [InlineData(5, 599, false)]
+    [InlineData(5, 601, true)]
+    public async Task AVersionWhoseCaseHasNoRootWaitsLikeAFailedFiling(
+        int consecutiveAttempts, int lastAttemptSecondsAgo, bool triedAgain)
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database);
+        var clock = new FixedClock(new DateTimeOffset(2031, 5, 1, 12, 0, 0, TimeSpan.Zero));
+        await using (var db = await database.CreateContextAsync())
+        {
+            var versionId = AddPendingVersion(db, caseId, 1);
+            for (var attempt = 0; attempt < consecutiveAttempts; attempt++)
+            {
+                AddAttempt(db, versionId, "Retained",
+                    clock.GetUtcNow().AddSeconds(-lastAttemptSecondsAgo).AddMinutes(-15 * attempt),
+                    retainedReason: "CaseRootUnavailable");
+            }
+            await db.SaveChangesAsync();
+        }
+        await using var scope = database.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
+        var artifacts = new CountingArtifactStore();
+
+        var result = await new ReconcilePendingArtifactCustody(
+            factory, new SuccessfulContentStore(), artifacts, clock).ExecuteAsync(50, default);
+
+        Assert.Equal(triedAgain ? 1 : 0, result.Candidates);
+        Assert.Equal(triedAgain ? 1 : 0, artifacts.ReadCount);
+    }
+
+    /// <summary>
+    /// On a Case with no root the sweeps in a minute add one row for the
+    /// version, not one each; the next sweep after the wait adds the second.
+    /// </summary>
+    [Fact]
+    public async Task SweepsInsideTheWaitAddNoRowForAVersionOnACaseWithNoRoot()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database);
+        var start = new DateTimeOffset(2031, 5, 1, 12, 0, 0, TimeSpan.Zero);
+        await using (var db = await database.CreateContextAsync())
+        {
+            var caseEntity = await db.Cases.SingleAsync(value => value.Id == caseId);
+            caseEntity.CustodyRootRemoteId = null;
+            AddPendingVersion(db, caseId, 1);
+            await db.SaveChangesAsync();
+        }
+        await using var scope = database.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
+        var artifacts = new CountingArtifactStore();
+
+        async Task<int> SweepAtAsync(TimeSpan after) =>
+            (await new ReconcilePendingArtifactCustody(
+                factory, new SuccessfulContentStore(), artifacts, new FixedClock(start + after))
+                .ExecuteAsync(50, default)).Retained;
+
+        async Task<int> RowsAsync()
+        {
+            await using var verify = await database.CreateContextAsync();
+            return await verify.ActionHistory.CountAsync(
+                value => value.EventKind == "ArtifactCustodyReconciliationAttempt");
+        }
+
+        Assert.Equal(1, await SweepAtAsync(TimeSpan.Zero));
+        Assert.Equal(0, await SweepAtAsync(TimeSpan.FromSeconds(20)));
+        Assert.Equal(0, await SweepAtAsync(TimeSpan.FromSeconds(50)));
+        Assert.Equal(1, await RowsAsync());
+        Assert.Equal(1, await SweepAtAsync(TimeSpan.FromSeconds(61)));
+        Assert.Equal(2, await RowsAsync());
+        Assert.Equal(0, await SweepAtAsync(TimeSpan.FromSeconds(100)));
+        Assert.Equal(2, await RowsAsync());
+        Assert.Equal(0, artifacts.ReadCount);
+    }
+
+    /// <summary>
+    /// Another retained outcome ends the count: the wait after the Case's root
+    /// went missing does not carry past it.
+    /// </summary>
+    [Fact]
+    public async Task AnotherRetainedOutcomeEndsTheNoRootWait()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database);
+        var clock = new FixedClock(new DateTimeOffset(2031, 5, 1, 12, 0, 0, TimeSpan.Zero));
+        await using (var db = await database.CreateContextAsync())
+        {
+            var versionId = AddPendingVersion(db, caseId, 1);
+            AddAttempt(db, versionId, "Retained", clock.GetUtcNow().AddSeconds(-30),
+                retainedReason: "CaseRootUnavailable");
+            AddAttempt(db, versionId, "Retained", clock.GetUtcNow().AddSeconds(-10));
+            await db.SaveChangesAsync();
+        }
+        await using var scope = database.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
+        var artifacts = new CountingArtifactStore();
+
+        var result = await new ReconcilePendingArtifactCustody(
+            factory, new SuccessfulContentStore(), artifacts, clock).ExecuteAsync(50, default);
+
+        Assert.Equal(1, result.Candidates);
     }
 
     /// <summary>
@@ -1884,8 +1997,16 @@ public sealed class CaseArtifactCustodyRecoveryTests
         return versionId;
     }
 
+    /// <summary>
+    /// A retained attempt defaults to a reason that does not delay the version
+    /// (a contended series file); pass <c>CaseRootUnavailable</c> for the one that does.
+    /// </summary>
     private static void AddAttempt(
-        PegasusDbContext db, Guid versionId, string outcome, DateTimeOffset occurredAtUtc) =>
+        PegasusDbContext db,
+        Guid versionId,
+        string outcome,
+        DateTimeOffset occurredAtUtc,
+        string? retainedReason = null) =>
         db.Add(new ActionHistoryEntity
         {
             Id = Guid.NewGuid(),
@@ -1898,7 +2019,7 @@ public sealed class CaseArtifactCustodyRecoveryTests
             OccurredAtUtc = occurredAtUtc,
             Outcome = outcome,
             CorrelationId = versionId.ToString(),
-            Reason = outcome == "Failed" ? "IOException" : "CaseRootUnavailable"
+            Reason = outcome == "Failed" ? "IOException" : retainedReason ?? "SeriesFileContended"
         });
 
     [Fact]
