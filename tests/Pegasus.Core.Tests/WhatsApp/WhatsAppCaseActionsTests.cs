@@ -200,7 +200,7 @@ public sealed class WhatsAppCaseActionsTests
             throw new NotSupportedException();
 
         public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken) =>
-            Task.FromResult<ReadOnlyMemory<byte>?>(content is null ? null : new ReadOnlyMemory<byte>(content));
+            Task.FromResult<ReadOnlyMemory<byte>?>(content is null ? default(ReadOnlyMemory<byte>?) : new ReadOnlyMemory<byte>(content));
 
         public Task DeleteAsync(string storageKey, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
