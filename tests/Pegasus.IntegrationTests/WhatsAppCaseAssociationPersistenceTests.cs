@@ -236,6 +236,49 @@ public sealed class WhatsAppCaseAssociationPersistenceTests
                 "SELECT STRING_AGG(ProviderMessageId, N',') WITHIN GROUP (ORDER BY ProviderMessageId) FROM RetainedWhatsAppMessages"));
     }
 
+    [Fact]
+    public async Task NewlyRetainedMessagesLinkAheadOfAnUndecidedBacklogAndMessagesWhoseCaseComesLaterStillLink()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAtAsync(
+            database,
+            At,
+            Message("old-1", At, "hello"),
+            Message("old-2", At.AddSeconds(10), "checking"),
+            Message("old-3", At.AddSeconds(20), "still checking"),
+            Message("old-4", At.AddSeconds(30), "thanks"),
+            Message("old-waiting", At.AddMinutes(1), "car is EF34 GHI"));
+        var store = new EfWhatsAppCaseAssociationStore(Factory(database));
+        var cursor = new WhatsAppAssociationSweepCursor();
+
+        // Tick 1 reads the newest 2 (old-waiting, old-4) and the oldest 2 (old-1, old-2); no Case exists yet.
+        var tick1 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(2)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(new WhatsAppAssociationSummary(4, 0), tick1);
+        Assert.Empty(await LinksOfAsync(database, "old-waiting"));
+
+        // A new message and its burst photo arrive while old-3..old-waiting still sit ahead in the circular queue.
+        var caseNow = await SeedCaseAsync(database, 61, registration: "AB12 CDE");
+        await ApplyAtAsync(
+            database,
+            At.AddMinutes(2).AddSeconds(30),
+            Message("new-now", At.AddMinutes(2).AddSeconds(20), "photos for AB12 CDE") with { AuthorJid = Author },
+            Message("new-burst", At.AddMinutes(2).AddSeconds(28), null) with { AuthorJid = Author, MessageType = "image" });
+
+        var tick2 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(3)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(2, tick2.Linked);
+        Assert.Equal(caseNow, Assert.Single(await LinksOfAsync(database, "new-now")).CaseId);
+        Assert.Equal("burst_or_album_sibling", Assert.Single(await LinksOfAsync(database, "new-burst")).LinkReason);
+
+        // A Case created after old-waiting arrived is still found when the circular pass reaches old-waiting.
+        var caseLater = await SeedCaseAsync(database, 62, registration: "EF34 GHI");
+        var tick3 = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(At.AddMinutes(4)))
+            .ExecuteAsync(2, CancellationToken.None);
+        Assert.Equal(1, tick3.Linked);
+        Assert.Equal(caseLater, Assert.Single(await LinksOfAsync(database, "old-waiting")).CaseId);
+    }
+
     private static async Task<WhatsAppCaseLinkError> ErrorAsync(Func<Task> action) =>
         (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(action)).Error;
 
@@ -248,20 +291,26 @@ public sealed class WhatsAppCaseAssociationPersistenceTests
             new WhatsAppAssociationSweepCursor(),
             new FixedTimeProvider(At));
 
-    private static async Task ApplyAsync(LocalDbTestDatabase database, params WhatsAppMessageInput[] messages) =>
+    private static Task ApplyAsync(LocalDbTestDatabase database, params WhatsAppMessageInput[] messages) =>
+        ApplyAtAsync(database, At, messages);
+
+    private static async Task ApplyAtAsync(
+        LocalDbTestDatabase database,
+        DateTimeOffset retainedAt,
+        params WhatsAppMessageInput[] messages) =>
         await new EfWhatsAppStore(Factory(database)).ApplyBatchAsync(
             new(
-                Guid.NewGuid(), false, At,
-                new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 1, 0, 0, 0, null, false, At, 1),
+                Guid.NewGuid(), false, retainedAt,
+                new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 1, 0, 0, 0, null, false, retainedAt, 1),
                 null,
-                [new WhatsAppChatInput(ChatJid, "A garage", false, null, null, null, null, null, false, At, 0, 0, null, false, false)],
+                [new WhatsAppChatInput(ChatJid, "A garage", false, null, null, null, null, null, false, retainedAt, 0, 0, null, false, false)],
                 null,
                 messages,
                 null,
                 null,
                 null),
             WhatsAppOwnNumbers.None,
-            At,
+            retainedAt,
             CancellationToken.None);
 
     private static WhatsAppMessageInput Message(string id, DateTimeOffset at, string? body) =>

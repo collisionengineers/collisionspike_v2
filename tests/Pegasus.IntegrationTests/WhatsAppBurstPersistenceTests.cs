@@ -39,30 +39,29 @@ public sealed class WhatsAppBurstPersistenceTests
     }
 
     [Fact]
-    public async Task ABurstWaitsWhileItIsNotQuietOrAFileHasNotComeAndAFileLongMissingIsLeftOutOfItsSiblingsBurst()
+    public async Task ABurstWaitsFiveMinutesForAnUncachedFileAndAnHourForACachedOneBeforeSettlingWithoutIt()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
         await ApplyAsync(
             database,
-            Image("old-ok", At),
-            Image("old-missing", At.AddSeconds(60)),
-            Image("recent-missing", At.AddMinutes(100)),
-            Image("recent-ok", At.AddMinutes(100).AddSeconds(60)));
+            Image("uncached-ok", At),
+            Image("uncached-missing", At.AddSeconds(60)),
+            Image("cached-missing", At.AddMinutes(10)) with { IsMediaLocallyCached = true },
+            Image("cached-ok", At.AddMinutes(10).AddSeconds(60)));
         await ReadyAsync(database, wanted: true);
-        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET StagedBlobKey = NULL WHERE ProviderMessageId IN (N'old-missing', N'recent-missing')");
+        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET StagedBlobKey = NULL WHERE ProviderMessageId IN (N'uncached-missing', N'cached-missing')");
         var store = StoreOf(database);
 
-        // Not yet quiet, and a file has not come.
-        Assert.Empty(await store.ListSettledAsync(At.AddSeconds(100), 10, CancellationToken.None));
+        // Quiet (>90s), but under 5 minutes: even an uncached file still waits.
+        Assert.Empty(await store.ListSettledAsync(At.AddMinutes(4), 10, CancellationToken.None));
 
-        // The first burst's missing file has waited over an hour: its sibling goes without it.
-        // The second burst's has not, so the second burst waits.
-        var early = await store.ListSettledAsync(At.AddMinutes(100).AddSeconds(180), 10, CancellationToken.None);
-        Assert.Equal(["old-ok"], await Task.WhenAll(early.Select(burst => NamesAsync(database, burst))));
+        // Past 5 minutes for the uncached file, so its sibling goes; the cached file (at +10m) has waited 16m (<1h), so its burst still waits.
+        var afterUncachedWait = await store.ListSettledAsync(At.AddMinutes(26), 10, CancellationToken.None);
+        Assert.Equal(["uncached-ok"], await Task.WhenAll(afterUncachedWait.Select(burst => NamesAsync(database, burst))));
 
-        // Its missing file has now waited over an hour too.
-        var late = await store.ListSettledAsync(At.AddMinutes(170), 10, CancellationToken.None);
-        Assert.Equal(["old-ok", "recent-ok"], await Task.WhenAll(late.Select(burst => NamesAsync(database, burst))));
+        // Past an hour for the cached file as well: its sibling now settles without it.
+        var afterCachedWait = await store.ListSettledAsync(At.AddMinutes(72), 10, CancellationToken.None);
+        Assert.Equal(["uncached-ok", "cached-ok"], await Task.WhenAll(afterCachedWait.Select(burst => NamesAsync(database, burst))));
     }
 
     [Fact]

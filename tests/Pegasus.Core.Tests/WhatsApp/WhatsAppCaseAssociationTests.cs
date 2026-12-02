@@ -74,6 +74,39 @@ public sealed class WhatsAppCaseAssociationTests
     }
 
     [Fact]
+    public async Task NewlyRetainedMessagesRunInTimeOrderAheadOfTheOldestQueueWithoutReadingAnyMessageTwice()
+    {
+        var old = new WhatsAppAssociationPosition(Now.AddHours(-2), Guid.NewGuid());
+        var parent = new WhatsAppAssociationPosition(Now.AddSeconds(10), Guid.NewGuid());
+        var reply = new WhatsAppAssociationPosition(Now.AddSeconds(20), Guid.NewGuid());
+        var store = new RecordingStore();
+        // The store returns recent messages newest first; the sweep walks them in time order.
+        store.RecentPages.Enqueue([reply, parent]);
+        store.Pages.Enqueue([old, parent]);
+        store.Pages.Enqueue([]);
+        store.Evidence[parent.MessageId] = Evidence(parent.MessageId, registration: [CaseA]);
+        store.Evidence[reply.MessageId] = Evidence(reply.MessageId, quoted: [CaseA]);
+        var cursor = new WhatsAppAssociationSweepCursor();
+
+        var firstTick = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(Now))
+            .ExecuteAsync(2, CancellationToken.None);
+
+        Assert.Equal(new WhatsAppAssociationSummary(3, 2), firstTick);
+        Assert.Equal([parent.MessageId, reply.MessageId, old.MessageId], store.ReadOrder);
+        Assert.Equal([parent.MessageId, reply.MessageId], store.Linked);
+        Assert.Equal(parent, cursor.After);
+        Assert.Equal(Now, cursor.LastRunUtc);
+
+        var secondTick = await new AssociateRetainedWhatsAppWithCase(store, cursor, new FixedTimeProvider(Now.AddMinutes(1)))
+            .ExecuteAsync(2, CancellationToken.None);
+
+        Assert.Equal(new WhatsAppAssociationSummary(0, 0), secondTick);
+        Assert.Equal([null, Now], store.Sinces);
+        Assert.Equal(Now.AddMinutes(1), cursor.LastRunUtc);
+        Assert.Null(cursor.After);
+    }
+
+    [Fact]
     public async Task OnlyStaffWhoDoCaseworkLinkAndUnlinkAndTheRequestIsChecked()
     {
         var store = new RecordingStore();
@@ -127,12 +160,23 @@ public sealed class WhatsAppCaseAssociationTests
 
     private sealed class RecordingStore : IWhatsAppCaseAssociationStore
     {
+        public Queue<IReadOnlyList<WhatsAppAssociationPosition>> RecentPages { get; } = new();
         public Queue<IReadOnlyList<WhatsAppAssociationPosition>> Pages { get; } = new();
+        public List<DateTimeOffset?> Sinces { get; } = [];
         public List<WhatsAppAssociationPosition?> Afters { get; } = [];
+        public List<Guid> ReadOrder { get; } = [];
         public Dictionary<Guid, WhatsAppAssociationEvidence> Evidence { get; } = new();
         public List<Guid> Linked { get; } = [];
         public WhatsAppManualCaseLink? ManualLink { get; private set; }
         public WhatsAppManualCaseUnlink? ManualUnlink { get; private set; }
+
+        public Task<IReadOnlyList<WhatsAppAssociationPosition>> ListRetainedSinceAsync(
+            DateTimeOffset? sinceUtc, int maximum, CancellationToken cancellationToken)
+        {
+            Sinces.Add(sinceUtc);
+            return Task.FromResult<IReadOnlyList<WhatsAppAssociationPosition>>(
+                RecentPages.Count > 0 ? RecentPages.Dequeue() : []);
+        }
 
         public Task<IReadOnlyList<WhatsAppAssociationPosition>> ListUnlinkedAsync(
             WhatsAppAssociationPosition? after, int maximum, CancellationToken cancellationToken) =>
@@ -144,8 +188,11 @@ public sealed class WhatsAppCaseAssociationTests
             return Pages.Dequeue();
         }
 
-        public Task<WhatsAppAssociationEvidence?> ReadEvidenceAsync(Guid messageId, CancellationToken cancellationToken) =>
-            Task.FromResult(Evidence.TryGetValue(messageId, out var evidence) ? evidence : null);
+        public Task<WhatsAppAssociationEvidence?> ReadEvidenceAsync(Guid messageId, CancellationToken cancellationToken)
+        {
+            ReadOrder.Add(messageId);
+            return Task.FromResult(Evidence.TryGetValue(messageId, out var evidence) ? evidence : null);
+        }
 
         public Task<bool> LinkAutomaticallyAsync(
             Guid messageId, WhatsAppAssociationTarget target, DateTimeOffset nowUtc, CancellationToken cancellationToken)

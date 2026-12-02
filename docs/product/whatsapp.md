@@ -131,8 +131,11 @@ and who ended it and why; ending one keeps the row, so the message is kept
 past retention with it and the system never links it again.
 
 - **The system** links a message that has no Case link in any state, is
-  not revoked and is undecided (not marked, below), every minute, a few messages at a time, each pass resuming
-  where the last stopped, so a Case made after a message is still found. It
+  not revoked and is undecided (not marked, below), every minute: first a
+  bounded newest-first pass over messages retained since the last run, so a
+  new message is tried within a minute of arriving, and then a bounded
+  oldest-first pass resuming where the last stopped, so a Case made after a
+  message is still found. It
   asks each of four signals for the Cases it points at, counting only Cases
   that are not archived (a Triage Case counts): the message quotes a message
   already linked to a Case; another message of the same album, or from the
@@ -165,8 +168,9 @@ past retention with it and the system never links it again.
 Where the office PC has sent the files of a chat whose files are wanted, its
 received JPEG and PNG images go to Image Intake as bursts, described in
 [image-intake](image-intake.md#whatsapp-bursts), with channel *WhatsApp*.
-A burst's file waits at most an hour for the office PC; a message sent by
-Collision Engineers is never filed. Documents and video from a chat are kept,
+A burst's file waits at most an hour when the office PC has it cached and at
+most five minutes when it does not; a message sent by Collision Engineers is
+never filed. Documents and video from a chat are kept,
 and filed only by a member of staff.
 
 ## Reading

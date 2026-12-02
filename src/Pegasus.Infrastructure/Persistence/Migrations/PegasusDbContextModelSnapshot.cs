@@ -9054,6 +9054,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsDescending(false, true)
                         .HasFilter("[TriageDisposition] = N'Undecided'");
 
+                    b.HasIndex("RetainedAtUtc", "TimestampUtc", "Id")
+                        .IsDescending(true, true, true)
+                        .HasFilter("[TriageDisposition] = N'Undecided' AND [RevokedAtUtc] IS NULL");
+
                     b.HasIndex("IntakeReceiptId");
 
                     b.ToTable("RetainedWhatsAppMessages", (string)null);

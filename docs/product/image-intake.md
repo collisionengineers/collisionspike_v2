@@ -249,8 +249,10 @@ filed by the Worker's minute step as one submission per burst, channel
 - A **burst** is one sender's images in a chat with no gap over 75 seconds
   (or one WhatsApp album), at most 20. A group's image with no author is its
   own burst. It settles once its last image is 90 seconds old and every
-  image's file has arrived; a file not sent within an hour is left out. Only
-  images received (not sent from the office PC) of JPEG or PNG type count.
+  image's file has arrived; a file the office PC has cached is left out if not
+  sent within an hour, and one the PC does not have cached is left out after
+  five minutes. Only images received (not sent from the office PC) of JPEG or
+  PNG type count.
 - A burst whose messages all stand linked to a Case, with exactly one Case
   common to every message's links, files its images on that Case, as a
   member of staff's choice would, and reads no plate. A message linked to no

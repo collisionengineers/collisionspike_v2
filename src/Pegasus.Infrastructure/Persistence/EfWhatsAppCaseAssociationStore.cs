@@ -44,6 +44,29 @@ internal sealed class EfWhatsAppCaseAssociationStore(
         return [.. rows.Select(row => new WhatsAppAssociationPosition(row.TimestampUtc, row.Id))];
     }
 
+    public async Task<IReadOnlyList<WhatsAppAssociationPosition>> ListRetainedSinceAsync(
+        DateTimeOffset? sinceUtc,
+        int maximum,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var hasSince = sinceUtc is not null;
+        var since = sinceUtc ?? DateTimeOffset.MinValue;
+        var rows = await context.Set<RetainedWhatsAppMessageEntity>()
+            .AsNoTracking()
+            .Where(message => (!hasSince || message.RetainedAtUtc >= since)
+                && message.RevokedAtUtc == null
+                && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
+                && !context.Set<WhatsAppMessageCaseLinkEntity>().Any(link => link.MessageId == message.Id))
+            .OrderByDescending(message => message.RetainedAtUtc)
+            .ThenByDescending(message => message.TimestampUtc)
+            .ThenByDescending(message => message.Id)
+            .Take(maximum)
+            .Select(message => new { message.TimestampUtc, message.Id })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(row => new WhatsAppAssociationPosition(row.TimestampUtc, row.Id))];
+    }
+
     public async Task<WhatsAppAssociationEvidence?> ReadEvidenceAsync(
         Guid messageId,
         CancellationToken cancellationToken)
