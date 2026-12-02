@@ -85,6 +85,20 @@ internal static class AutomationMcpErrors
                     + $"{exception.CaseVersion}; the Case is still held, ask again later."
             });
         }
+        catch (EditScopeRequestRefusedException exception)
+        {
+            throw new McpException(exception.Refusal switch
+            {
+                CaseEditRequestRefusal.AlreadyAsked =>
+                    "Refused: another editor has already asked to edit this Image Intake record; ask again later.",
+                CaseEditRequestRefusal.Declined =>
+                    "Refused: the member of staff editing this Image Intake record declined; ask again later "
+                    + "or wait for the record to be free.",
+                _ =>
+                    "Refused: no answer to the request within 45 seconds; the Image Intake record is still held, "
+                    + "ask again later."
+            });
+        }
         catch (Exception exception) when (
             exception is ArgumentException
                 or InvalidOperationException

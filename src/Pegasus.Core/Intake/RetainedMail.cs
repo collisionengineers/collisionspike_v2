@@ -44,7 +44,30 @@ public sealed record MailWorkspaceScope(
     bool NoCaseFound = false,
     bool UnreadOnly = false,
     bool OldestFirst = false,
-    bool DismissedOnly = false);
+    bool DismissedOnly = false)
+{
+    /// <summary>
+    /// What <see cref="SearchTerm"/> matched, where one page reads several
+    /// scopes of the same search and pays for the text match once. Null leaves
+    /// each read to match the term itself.
+    /// </summary>
+    public RetainedMailSearchMatches? SearchMatches { get; init; }
+}
+
+/// <summary>Every retained message one search term matched, whatever the scope.</summary>
+public sealed record RetainedMailSearchMatches(
+    string SearchTerm,
+    IReadOnlyList<RetainedMailSearchHit> Hits);
+
+/// <summary>
+/// One match. A null <paramref name="Kind"/> is a Sent item's own subject,
+/// sender or text, which only the Sent scope searches.
+/// </summary>
+public sealed record RetainedMailSearchHit(
+    Guid MessageId,
+    MailSearchMatchKind? Kind,
+    string? AttachmentFileName,
+    int? AttachmentOrdinal);
 
 public enum MailSearchMatchKind
 {
@@ -563,6 +586,11 @@ public interface IRetainedMailQueries
         IReadOnlyList<MailWorkspaceScope> scopes,
         CancellationToken cancellationToken);
 
+    /// <summary>The one read of the search text; the scopes of a page share its answer.</summary>
+    Task<RetainedMailSearchMatches> FindSearchMatchesAsync(
+        string searchTerm,
+        CancellationToken cancellationToken);
+
     /// <summary>
     /// One retained message in full. With <paramref name="withConversation"/> the
     /// detail also carries the whole conversation the dialogue stacks; without it
@@ -693,6 +721,22 @@ public sealed class ListRetainedMail(IRetainedMailQueries queries)
             cancellationToken);
     }
 
+    /// <summary>
+    /// What a search term matched, for <see cref="MailWorkspaceScope.SearchMatches"/>
+    /// of every scope the caller reads with it.
+    /// </summary>
+    public async Task<RetainedMailSearchMatches> FindSearchMatchesAsync(
+        ActionActor actor,
+        string searchTerm,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(searchTerm);
+        StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
+        return await queries.FindSearchMatchesAsync(
+            NormalizeSearchTerm(searchTerm, nameof(searchTerm))!,
+            cancellationToken);
+    }
+
     public Task<int> CountAwaitingAutomationDecisionAsync(
         ActionActor actor,
         CancellationToken cancellationToken = default)
@@ -716,6 +760,11 @@ public sealed class ListRetainedMail(IRetainedMailQueries queries)
         if (scope.MailboxId == Guid.Empty)
         {
             throw new ArgumentException("The mailbox identity is required.", nameof(scope));
+        }
+        if (scope.SearchMatches is { } matches
+            && !string.Equals(matches.SearchTerm, searchTerm, StringComparison.Ordinal))
+        {
+            throw new ArgumentException("The search matches are another term's.", nameof(scope));
         }
 
         return scope with

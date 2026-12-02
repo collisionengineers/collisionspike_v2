@@ -247,7 +247,7 @@ Write-Output ("Built-in image tags before: {0}" -f $builtInImageTagsBefore)
 
 if (-not $Execute) {
     $resetSummary = if ($ResetTestEstate) { ' Accounts and the QDOS counter were not changed.' } else { '' }
-    Write-Output ("Dry run only (-Execute not set).{0} Not touched: authentication-ring, box-links, pegtrans252ow37gij, Outlook, Box." -f $resetSummary)
+    Write-Output ("Dry run only (-Execute not set).{0} Not touched: authentication-ring, pegtrans252ow37gij, Outlook, Box." -f $resetSummary)
     $connection.Close()
     return
 }
@@ -354,4 +354,4 @@ if ($sequenceChanges.Count -gt 0 -or $valuationPresetRowsBefore -ne $valuationPr
     throw 'Post-wipe protected-state verification failed; do not resume the Worker.'
 }
 
-Write-Output 'Not touched: authentication-ring, box-links, pegtrans252ow37gij, Outlook, Box.'
+Write-Output 'Not touched: authentication-ring, pegtrans252ow37gij, Outlook, Box.'

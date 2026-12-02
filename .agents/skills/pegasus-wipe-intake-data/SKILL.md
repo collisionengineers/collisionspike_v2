@@ -57,8 +57,6 @@ zero, so the next allocation is `QDOSyy001`.
   (`keys.xml`, persisted by `PersistKeysToAzureBlobStorage` in
   `src/Pegasus.Web/Program.cs`, about line 250). Deleting it would invalidate every live auth cookie
   and every stored login it protects. Not test data.
-- **`box-links`** — provisioned but currently unreferenced by any
-  application code; not part of the intake artifact path.
 - **`pegtrans252ow37gij`** (separate storage account) — Azure Functions
   runtime storage (`app-package`, `azure-webjobs-*`, work queues). Intake wake
   and work identifiers do live here; the wipe leaves them intact. On resume,
@@ -161,7 +159,7 @@ enumerate old messages whose occurrence identities the wipe removed.
 
 5. **Record it** as one row in `docs/operations-history.md`, following the
    phrasing of prior wipe rows: date, exact blob and row/table counts,
-   preserve count, confirmation that `authentication-ring`, `box-links`,
+   preserve count, confirmation that `authentication-ring`,
    `pegtrans252ow37gij`, Outlook and Box were untouched, and the unchanged
    sequence values and committed mail cutoff. Update in place the
    current-estate facts in `docs/operations.md` that the wipe changed (with

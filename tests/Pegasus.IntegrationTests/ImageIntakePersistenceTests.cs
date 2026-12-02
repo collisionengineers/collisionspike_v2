@@ -2094,9 +2094,11 @@ public sealed class ImageIntakePersistenceTests
     [Fact]
     public async Task StaffImageIntakeMutationRequiresItsOwnLiveEditScope()
     {
+        var clock = new CaseWorkflowPersistenceTests.MutableTimeProvider(IntakeWebApplicationFactory.FixedUtcNow);
         using var factory = new IntakeWebApplicationFactory(
             "Development",
             true,
+            timeProvider: clock,
             recognitionEngine: new FakeVrmRecognitionEngine());
         using var client = IntakeWebDriver.CreateClient(factory);
         var receiptId = await UploadImageAsync(factory, client);
@@ -2125,6 +2127,29 @@ public sealed class ImageIntakePersistenceTests
                 "image-intake-scope-other"),
             CancellationToken.None));
 
+        // A colleague's scope is asked for: taking it over needs an unanswered request, so a
+        // take-over before the request is made, or before its window closes, is refused.
+        await Assert.ThrowsAsync<EditScopeConflictException>(() => leases.ClaimAsync(
+            new ClaimEditScopeRequest(EditScopeKind.ImageIntake, detail.Record.Id,
+                detail.LifecycleVersion, other, "image-intake-scope-early-takeover")
+            {
+                TakeOver = true
+            },
+            CancellationToken.None));
+        var requests = services.GetRequiredService<IEditScopeRequests>();
+        var raised = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, other,
+                "image-intake-scope-takeover"),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.Pending, raised.Outcome);
+        await Assert.ThrowsAsync<EditScopeConflictException>(() => leases.ClaimAsync(
+            new ClaimEditScopeRequest(EditScopeKind.ImageIntake, detail.Record.Id,
+                detail.LifecycleVersion, other, "image-intake-scope-takeover")
+            {
+                TakeOver = true
+            },
+            CancellationToken.None));
+        clock.Advance(CaseEditAuthority.RequestAnswerWindow + TimeSpan.FromSeconds(1));
         var takeover = await leases.ClaimAsync(
             new ClaimEditScopeRequest(EditScopeKind.ImageIntake, detail.Record.Id,
                 detail.LifecycleVersion, other, "image-intake-scope-takeover")
@@ -2200,6 +2225,200 @@ public sealed class ImageIntakePersistenceTests
         Assert.Equal(ActorKind.Staff, history.Actor.Kind);
         Assert.Equal(staff.SubjectId, history.Actor.SubjectId);
         Assert.Equal("Edit lease taken over from AI.", history.Reason);
+    }
+
+    /// <summary>
+    /// A colleague asks the member of staff holding a Vehicle images record's scope; the holder's
+    /// Accept hands it over under a new token, in the record's history, and the old token is
+    /// refused. A second colleague is refused while the first is being answered.
+    /// </summary>
+    [Fact]
+    public async Task AcceptingARequestHandsTheImageScopeOverAndRecordsIt()
+    {
+        var (factory, services, detail) = await RegisteredRecordAsync("accept-request");
+        using var _ = factory;
+        var leases = services.GetRequiredService<IEditScopeLeases>();
+        var requests = services.GetRequiredService<IEditScopeRequests>();
+        var store = services.GetRequiredService<IImageIntakeStore>();
+        var owner = StaffActor();
+        var asker = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        var third = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+
+        var held = await leases.ClaimAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, owner, "accept-request-owner"),
+            CancellationToken.None);
+        var raised = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, asker, "accept-request-ask"),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.Pending, raised.Outcome);
+        var request = Assert.IsType<CaseEditRequestSnapshot>(raised.Request);
+
+        var again = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, asker, "accept-request-ask"),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.Pending, again.Outcome);
+        Assert.Equal(request.Id, again.Request!.Id);
+        var refused = await Assert.ThrowsAsync<EditScopeRequestRefusedException>(() => requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, third, "accept-request-third"),
+            CancellationToken.None));
+        Assert.Equal(CaseEditRequestRefusal.AlreadyAsked, refused.Refusal);
+
+        // Only the holder, by their own token, answers.
+        await Assert.ThrowsAnyAsync<Exception>(() => requests.AnswerRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, asker, request.Id,
+                CaseEditRequestAnswer.Accepted, held.Token),
+            CancellationToken.None));
+        await requests.AnswerRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, owner, request.Id,
+                CaseEditRequestAnswer.Accepted, held.Token),
+            CancellationToken.None);
+
+        var handed = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, asker, "accept-request-ask"),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.Accepted, handed.Outcome);
+        var lease = Assert.IsType<EditScopeLease>(handed.Lease);
+        Assert.NotEqual(held.Token, lease.Token);
+        Assert.Equal(asker.SubjectId, lease.Holder);
+        var history = Assert.Single(
+            await store.ListHistoryAsync(detail.Record.Id, CancellationToken.None),
+            entry => entry.EventType == "edit_lease_taken_over");
+        Assert.StartsWith("Edit lease handed over to ", history.Reason, StringComparison.Ordinal);
+        Assert.EndsWith(" at their request.", history.Reason, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<EditScopeConflictException>(() => leases.HeartbeatAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, owner, held.Token),
+            CancellationToken.None));
+        await leases.HeartbeatAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, asker, lease.Token),
+            CancellationToken.None);
+    }
+
+    /// <summary>
+    /// A declined request ends the matter: the asker gets the refusal on asking again and cannot
+    /// take the scope over, and a request the asker withdrew leaves nothing to take over by.
+    /// </summary>
+    [Fact]
+    public async Task ADeclinedOrWithdrawnRequestNeverLetsTheAskerTakeOver()
+    {
+        var clock = new CaseWorkflowPersistenceTests.MutableTimeProvider(IntakeWebApplicationFactory.FixedUtcNow);
+        var (factory, services, detail) = await RegisteredRecordAsync("decline-request", clock);
+        using var _ = factory;
+        var leases = services.GetRequiredService<IEditScopeLeases>();
+        var requests = services.GetRequiredService<IEditScopeRequests>();
+        var owner = StaffActor();
+        var asker = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        var held = await leases.ClaimAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, owner, "decline-request-owner"),
+            CancellationToken.None);
+
+        var raised = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, asker, "decline-request-ask"),
+            CancellationToken.None);
+        await requests.AnswerRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, owner, raised.Request!.Id,
+                CaseEditRequestAnswer.Declined, held.Token),
+            CancellationToken.None);
+        var declined = await Assert.ThrowsAsync<EditScopeRequestRefusedException>(() => requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, asker, "decline-request-ask"),
+            CancellationToken.None));
+        Assert.Equal(CaseEditRequestRefusal.Declined, declined.Refusal);
+        clock.Advance(CaseEditAuthority.RequestAnswerWindow + TimeSpan.FromSeconds(1));
+        await Assert.ThrowsAsync<EditScopeConflictException>(() => leases.ClaimAsync(
+            new ClaimEditScopeRequest(EditScopeKind.ImageIntake, detail.Record.Id,
+                detail.LifecycleVersion, asker, "decline-request-takeover")
+            {
+                TakeOver = true
+            },
+            CancellationToken.None));
+
+        // A new ask under a new key is a new request; withdrawing it leaves it unanswerable.
+        var second = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, asker, "withdraw-request-ask"),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.Pending, second.Outcome);
+        await requests.AnswerRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, asker, second.Request!.Id,
+                CaseEditRequestAnswer.Withdrawn, LeaseToken: null),
+            CancellationToken.None);
+        clock.Advance(CaseEditAuthority.RequestAnswerWindow + TimeSpan.FromSeconds(1));
+        await Assert.ThrowsAsync<EditScopeConflictException>(() => leases.ClaimAsync(
+            new ClaimEditScopeRequest(EditScopeKind.ImageIntake, detail.Record.Id,
+                detail.LifecycleVersion, asker, "withdraw-request-takeover")
+            {
+                TakeOver = true
+            },
+            CancellationToken.None));
+    }
+
+    /// <summary>
+    /// Nobody is asked for a free scope or one the Automation Actor holds: the first is free to
+    /// claim and the second is taken by staff at once. A Triage Case's scope takes no requests.
+    /// </summary>
+    [Fact]
+    public async Task ARequestOnAFreeOrAutomationHeldScopeIsAnsweredWithoutAsking()
+    {
+        var (factory, services, detail) = await RegisteredRecordAsync("free-request");
+        using var _ = factory;
+        var leases = services.GetRequiredService<IEditScopeLeases>();
+        var requests = services.GetRequiredService<IEditScopeRequests>();
+        var staff = StaffActor();
+        var automation = ActionActor.Automation($"grant:{Guid.NewGuid():N}");
+
+        var free = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, staff, "free-request-ask"),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.Free, free.Outcome);
+        Assert.Null(free.Request);
+
+        await leases.ClaimAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, automation, "free-request-automation"),
+            CancellationToken.None);
+        var automationHeld = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, staff, "free-request-automation-ask"),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.AutomationHeld, automationHeld.Outcome);
+        var taken = await leases.ClaimAsync(
+            new ClaimEditScopeRequest(EditScopeKind.ImageIntake, detail.Record.Id,
+                detail.LifecycleVersion, staff, "free-request-staff-takeover")
+            {
+                TakeOver = true
+            },
+            CancellationToken.None);
+        Assert.Equal(staff.SubjectId, taken.Holder);
+
+        // The Automation Actor asks the member of staff who now holds it, and never forces.
+        var asked = await requests.RaiseRequestAsync(
+            new(EditScopeKind.ImageIntake, detail.Record.Id, detail.LifecycleVersion, automation, "free-request-automation-asks"),
+            CancellationToken.None);
+        Assert.Equal(CaseEditRequestOutcome.Pending, asked.Outcome);
+        await Assert.ThrowsAsync<EditScopeConflictException>(() => leases.ClaimAsync(
+            new ClaimEditScopeRequest(EditScopeKind.ImageIntake, detail.Record.Id,
+                detail.LifecycleVersion, automation, "free-request-automation-force")
+            {
+                TakeOver = true
+            },
+            CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => requests.RaiseRequestAsync(
+            new(EditScopeKind.Triage, detail.Record.Id, 0, staff, "free-request-triage"),
+            CancellationToken.None));
+    }
+
+    private static async Task<(IntakeWebApplicationFactory Factory, IServiceProvider Services, ImageIntakeDetail Detail)>
+        RegisteredRecordAsync(string key, TimeProvider? clock = null)
+    {
+        var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            timeProvider: clock,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        var client = IntakeWebDriver.CreateClient(factory);
+        var receiptId = await UploadImageAsync(factory, client);
+        var services = factory.Services.CreateAsyncScope().ServiceProvider;
+        await RegisterAsync(services, receiptId, "AB12CDE", $"{key}-registration");
+        var detail = Assert.IsType<ImageIntakeDetail>(
+            await services.GetRequiredService<IImageIntakeQueries>()
+                .GetByOriginReceiptAsync(receiptId, CancellationToken.None));
+        return (factory, services, detail);
     }
 
     private static async Task<Guid> UploadImageAsync(

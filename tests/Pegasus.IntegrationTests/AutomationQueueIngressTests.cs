@@ -817,6 +817,7 @@ public sealed class AutomationQueueIngressTests
         var version = await database.ScalarAsync<long>(
             $"SELECT Version FROM {versions} WHERE CaseId = '{caseId:D}'");
 
+        long rearmedVersion;
         using (var response = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_document_action", new
         {
             caseId,
@@ -829,7 +830,39 @@ public sealed class AutomationQueueIngressTests
         {
             var retried = await ReadStructuredContentAsync(response);
             Assert.Equal("Pending", retried.GetProperty("outcome").GetString());
-            Assert.True(retried.GetProperty("caseVersion").GetInt64() > version);
+            rearmedVersion = retried.GetProperty("caseVersion").GetInt64();
+            Assert.True(rearmedVersion > version);
+        }
+
+        if (isTriage)
+        {
+            // The same command again claims a scope of its own and answers the
+            // first call's version; a changed command under the key is refused.
+            foreach (var (reason, outcome) in new[]
+            {
+                ("The storage failure was reviewed.", "Replay"),
+                ("The storage failure was reviewed.", "Replay"),
+                ("A different reason.", "Conflict")
+            })
+            {
+                using var response = await PostMcpAsync(client, token, ToolCallPayload(3, "pegasus_document_action", new
+                {
+                    caseId,
+                    action = "retry_custody",
+                    retryTarget = "case_source",
+                    reason,
+                    expectedVersion = version,
+                    operationKey = $"mcp:retry-custody-{caseType}"
+                }));
+                var repeated = await ReadStructuredContentAsync(response);
+                Assert.Equal(outcome, repeated.GetProperty("outcome").GetString());
+                if (outcome == "Replay")
+                {
+                    Assert.Equal(rearmedVersion, repeated.GetProperty("caseVersion").GetInt64());
+                }
+            }
+            Assert.Equal(rearmedVersion, await database.ScalarAsync<long>(
+                $"SELECT Version FROM Triage WHERE CaseId = '{caseId:D}'"));
         }
 
         Assert.Equal(1, await database.ScalarAsync<int>(

@@ -43,17 +43,12 @@ internal sealed class EfExternalWorkStore(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
         await EfCaseWorkflowStore.AcquireWorkflowMutationLockAsync(context, request.CaseId, cancellationToken);
-        var replay = await context.CaseWorkflowEvents
-            .AsNoTracking()
-            .SingleOrDefaultAsync(item => item.CaseId == request.CaseId
-                && item.OperationKey == request.OperationKey, cancellationToken);
+        var replay = await FindRetryAsync(context, request, requestHash, cancellationToken);
         if (replay is not null)
         {
             return policy.Decide(new(
                 OperationExists: true,
-                OperationMatches: string.Equals(
-                    replay.EventType, "custody_retry_requested", StringComparison.Ordinal)
-                    && string.Equals(replay.RequestHash, requestHash, StringComparison.Ordinal),
+                OperationMatches: replay.Matches,
                 replay.AfterVersion,
                 CaseExists: false, null, WorkExists: false, null,
                 AnotherRetryWon: false, null,
@@ -196,7 +191,8 @@ internal sealed class EfExternalWorkStore(
             AfterJson = JsonSerializer.Serialize(new
             {
                 workflowVersion = authority.Version,
-                state = ExternalWorkStatePersistence.Pending
+                state = ExternalWorkStatePersistence.Pending,
+                requestHash
             }),
             PolicyVersion = "custody-recovery-v1"
         });
@@ -219,12 +215,8 @@ internal sealed class EfExternalWorkStore(
         CancellationToken cancellationToken)
     {
         await using var verification = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var exact = await verification.CaseWorkflowEvents.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.CaseId == request.CaseId
-                && item.OperationKey == request.OperationKey, cancellationToken);
-        if (exact is not null
-            && string.Equals(exact.EventType, "custody_retry_requested", StringComparison.Ordinal)
-            && string.Equals(exact.RequestHash, requestHash, StringComparison.Ordinal))
+        var exact = await FindRetryAsync(verification, request, requestHash, cancellationToken);
+        if (exact is { Matches: true })
         {
             return new(RetryCaseCustodyOutcome.Replay, exact.AfterVersion,
                 "The original custody retry request is already pending.");
@@ -232,6 +224,52 @@ internal sealed class EfExternalWorkStore(
         return new(RetryCaseCustodyOutcome.Conflict, null,
             "Another authorized custody retry changed the case. Reload before retrying.");
     }
+
+    /// <summary>
+    /// The earlier command of this operation key on the Case: its workflow
+    /// event, or, for a retry on a Triage Case, which has no workflow, its
+    /// Action History row.
+    /// </summary>
+    private static async Task<EarlierRetry?> FindRetryAsync(
+        PegasusDbContext context,
+        RetryCaseCustodyRequest request,
+        string requestHash,
+        CancellationToken cancellationToken)
+    {
+        var workflowEvent = await context.CaseWorkflowEvents
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.CaseId == request.CaseId
+                && item.OperationKey == request.OperationKey, cancellationToken);
+        if (workflowEvent is not null)
+        {
+            return new(
+                string.Equals(workflowEvent.EventType, "custody_retry_requested", StringComparison.Ordinal)
+                    && string.Equals(workflowEvent.RequestHash, requestHash, StringComparison.Ordinal),
+                workflowEvent.AfterVersion);
+        }
+
+        var aggregateId = request.CaseId.ToString("D");
+        var afterJson = await context.ActionHistory
+            .AsNoTracking()
+            .Where(item => item.AggregateType == "case"
+                && item.CorrelationId == request.OperationKey
+                && item.AggregateId == aggregateId
+                && item.EventKind == "custody_retry_requested")
+            .Select(item => item.AfterJson)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (afterJson is null)
+        {
+            return null;
+        }
+
+        using var recorded = JsonDocument.Parse(afterJson);
+        return new(
+            recorded.RootElement.TryGetProperty("requestHash", out var recordedHash)
+                && string.Equals(recordedHash.GetString(), requestHash, StringComparison.Ordinal),
+            recorded.RootElement.GetProperty("workflowVersion").GetInt64());
+    }
+
+    private sealed record EarlierRetry(bool Matches, long AfterVersion);
 
     private static bool IsRetryConcurrencyConflict(Exception exception)
     {
