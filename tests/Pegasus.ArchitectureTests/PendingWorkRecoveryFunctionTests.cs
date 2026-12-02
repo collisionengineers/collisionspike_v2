@@ -570,7 +570,8 @@ public sealed class PendingWorkRecoveryFunctionTests
                 photoCaptureGate is null
                     ? null
                     : new SettlePhotoCaptures(
-                        photoCaptureStore, null!, new RoutePhotoCapture(null!), null!, null!, null!, null!, null!, null!, Clock));
+                        photoCaptureStore, null!, new RoutePhotoCapture(null!), null!, null!, null!, null!, null!, null!, Clock,
+                        new StoreClockOf(Clock)));
         }
 
         public string[] Calls => Log.Snapshot();
@@ -597,6 +598,12 @@ public sealed class PendingWorkRecoveryFunctionTests
     }
 
     /// <summary>A clock stopped at one minute past ten on a fixed day, whose timers fire when a test says.</summary>
+    private sealed class StoreClockOf(TimeProvider time) : IIntakeStoreClock
+    {
+        public Task<DateTimeOffset> GetUtcNowAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(time.GetUtcNow());
+    }
+
     private sealed class ClockAtMinute(int minute) : TimeProvider
     {
         private int minute = minute;
