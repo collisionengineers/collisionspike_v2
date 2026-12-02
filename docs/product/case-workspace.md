@@ -293,7 +293,11 @@ the first that applies:
 
 The Claimant: name, contact, address and Claimant VAT status (the
 instruction's words, not the repairer's), with the Engineer's decision on the
-claimant's VAT registration beside them.
+claimant's VAT registration beside them, and **In hire**: whether the
+claimant's vehicle is in hire. Staff set it with the other Case facts (Not
+told, Yes or No); it carries no source tag, a Case never set reads Not told,
+and it is read-only wherever Case facts are. Sending rules read it
+([reports-and-sending](reports-and-sending.md)).
 
 ### Original report
 

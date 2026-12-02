@@ -215,7 +215,8 @@ public sealed class EfCaseDataStore(
                     : null,
             new(data.RepairerId, data.RepairerVersion, data.RepairerName),
             data.PrincipalNotes,
-            data.ClaimSourceNotes);
+            data.ClaimSourceNotes,
+            data.InHire);
     }
 
     private static CaseField<string> TextField(
@@ -433,6 +434,7 @@ internal static class CaseDataFieldWriter
         Text(CaseDataFieldNames.InspectionNotes, data.InspectionNotes);
         Text(CaseDataFieldNames.PrincipalNotes, data.PrincipalNotes);
         Text(CaseDataFieldNames.ClaimSourceNotes, data.ClaimSourceNotes);
+        Text(CaseDataFieldNames.InHire, Flag(data.InHire));
         snapshot.ClaimSourceOverrideContactName = data.ClaimSourceOverrideContactName;
         snapshot.ClaimSourceOverrideContactTelephone = data.ClaimSourceOverrideContactTelephone;
         snapshot.ClaimSourceOverrideContactEmailAddress = data.ClaimSourceOverrideContactEmailAddress;
@@ -530,7 +532,8 @@ internal static class CaseDataFieldWriter
         DueBy: null,
         ClaimSourceOverrideContactName: snapshot.ClaimSourceOverrideContactName,
         ClaimSourceOverrideContactTelephone: snapshot.ClaimSourceOverrideContactTelephone,
-        ClaimSourceOverrideContactEmailAddress: snapshot.ClaimSourceOverrideContactEmailAddress);
+        ClaimSourceOverrideContactEmailAddress: snapshot.ClaimSourceOverrideContactEmailAddress,
+        InHire: AcceptedFlag(snapshot, CaseDataFieldNames.InHire));
 
     private static void SetConfirmed(
         PegasusDbContext context,
