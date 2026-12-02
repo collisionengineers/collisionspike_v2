@@ -21,7 +21,7 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class AutomationMcpIngressTests
 {
-    // The approved inventory, 90 tools on the one server: the
+    // The approved inventory, 100 tools on the one server: the
     // edit-lease tools once, the shared reads once, sorted as a list is read.
     // A member of staff signed in from Pegasus Desktop is listed the same.
     internal static readonly string[] ExpectedTools =
@@ -115,6 +115,16 @@ public sealed class AutomationMcpIngressTests
         "pegasus_valuation_list",
         "pegasus_valuation_save",
         "pegasus_vocabulary_get",
+        "pegasus_whatsapp_chat_get",
+        "pegasus_whatsapp_chat_list",
+        "pegasus_whatsapp_link_case",
+        "pegasus_whatsapp_mark_no_case",
+        "pegasus_whatsapp_media_download",
+        "pegasus_whatsapp_message_list",
+        "pegasus_whatsapp_message_window",
+        "pegasus_whatsapp_search",
+        "pegasus_whatsapp_status",
+        "pegasus_whatsapp_unlink_case",
         "pegasus_work_centre_dismiss"
     ];
 
@@ -202,7 +212,7 @@ public sealed class AutomationMcpIngressTests
                     .ToArray());
         }
 
-        // A token holding all eight scopes lists the whole inventory.
+        // A token holding all nine scopes lists the whole inventory.
         var accessToken = await RequestTokenAsync(client, string.Join(' ', AutomationMcp.Scopes));
         var rpcId = 2;
         using var toolsResponse = await PostMcpAsync(client, accessToken, ToolsListPayload(rpcId));
