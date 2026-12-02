@@ -186,7 +186,8 @@ Staff and the Automation Actor may change a filed document's type.
   version, operation key) and moves the Case version, so it is on the Case's
   timeline. A change to or from Image marks a report whose images it changes
   as stale.
-- The type control is on the Case page's Documents tab and on a Triage Case.
+- The type control is on the Case page's Documents tab; a Triage Case's Files
+  tab offers view and download only.
 
 ### Images complete
 
