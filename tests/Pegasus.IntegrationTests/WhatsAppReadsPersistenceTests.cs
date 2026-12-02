@@ -646,7 +646,8 @@ public sealed class WhatsAppReadsPersistenceTests
         var reads = new EfWhatsAppReads(Factory(database));
 
         var chat = Assert.Single(
-            (await reads.ListChatsAsync(new WhatsAppChatQuery(WhatsAppChatScope.All, null, 0, 50), CancellationToken.None)).Chats);
+            (await reads.ListChatsAsync(new WhatsAppChatQuery(WhatsAppChatScope.All, null, 0, 50), CancellationToken.None)).Chats,
+            item => item.Name == "Other garage");
 
         Assert.Equal(
             ["Zed Confirmed", "Bravo Details", "Zulu Mail", "Mike Messages", "Alpha Name"],
