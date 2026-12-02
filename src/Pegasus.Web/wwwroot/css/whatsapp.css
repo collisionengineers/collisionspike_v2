@@ -1,5 +1,5 @@
 /* WhatsApp workspace (/WhatsApp) and Case Files -> WhatsApp tab (v58 Stage 2).
-   Uses live site.css tokens exclusively; restrained desktop operational UI. */
+   Follows live site.css tokens and surface patterns; restrained desktop operational UI. */
 
 .wa-header-meta {
   display: flex;
@@ -33,15 +33,11 @@
 
 .wa-scope-tabs {
   display: flex;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
   padding: 0 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
   flex: 0 0 auto;
-}
-.wa-scope-tabs::-webkit-scrollbar {
-  display: none;
 }
 .wa-scope-tab {
   flex: 0 0 auto;
@@ -410,6 +406,8 @@
   z-index: 40;
   width: 356px;
   max-width: calc(100vw - 36px);
+  max-height: min(460px, calc(100vh - 240px));
+  overflow-y: auto;
   padding: 4px 14px;
   display: grid;
   border: 1px solid var(--line);
@@ -747,22 +745,17 @@ a.wa-quote:hover {
   font-size: 10px;
   font-weight: 600;
 }
-.wa-album-tile--uncached {
+.wa-album-uncached-list {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px;
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: 11px;
-  text-align: center;
+  gap: 5px;
 }
-.wa-album-tile--uncached .icon {
-  width: 16px;
-  height: 16px;
-  color: var(--quiet);
+.wa-album-part-cases {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 3px;
 }
 
 .wa-media-row {

@@ -40,7 +40,19 @@ else if (!string.IsNullOrWhiteSpace(msg.QuotedStanzaId))
 else
 {
     var text = !string.IsNullOrWhiteSpace(msg.Body) ? msg.Body : msg.Caption;
-    if (msg.HasFile)
+    var isAudio = string.Equals(msg.MessageType, "audio", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(msg.MessageType, "ptt", StringComparison.OrdinalIgnoreCase);
+    var isSticker = string.Equals(msg.MessageType, "sticker", StringComparison.OrdinalIgnoreCase);
+
+    if (isAudio)
+    {
+        <div class="wa-msg-body wa-msg-body--muted">@Wa.AudioNotCollected</div>
+    }
+    else if (isSticker && !msg.FileKept)
+    {
+        <div class="wa-msg-body wa-msg-body--muted">@Wa.Sticker</div>
+    }
+    else if (msg.HasFile)
     {
         var fileName = string.IsNullOrWhiteSpace(msg.FileName) ? "File" : msg.FileName;
         var sizeText = Wa.FormatFileSizeMb(msg.FileSize);
@@ -145,7 +157,7 @@ else
     {
         <div class="wa-msg-body">@text</div>
     }
-    else if (!msg.HasFile)
+    else if (!msg.HasFile && !isAudio && !(isSticker && !msg.FileKept))
     {
         <div class="wa-msg-body wa-msg-body--muted">@Wa.FallbackMessageTypeLabel(msg.MessageType)</div>
     }

@@ -46,7 +46,7 @@
       const countEl = bar.querySelector('[data-wa-selected-count]');
       if (countEl) {
         countEl.textContent = selectedIds.length === 0
-          ? (countEl.dataset.waEmptyHint || 'Select messages to link to a Case')
+          ? (countEl.dataset.waEmptyHint || '')
           : `${selectedIds.length} selected`;
       }
       const linkBtn = bar.querySelector('[data-wa-prepare-link]');

@@ -143,14 +143,20 @@ public static partial class OperatorLabels
             string? senderPhone,
             string fallbackChatName)
         {
-            if (fromMe || isCollisionEngineersSender)
+            if (fromMe)
             {
                 return "Collision Engineers";
             }
 
-            if (!string.IsNullOrWhiteSpace(senderName))
+            if (!string.IsNullOrWhiteSpace(senderName)
+                && !(isCollisionEngineersSender && string.Equals(senderName.Trim(), "Me", StringComparison.OrdinalIgnoreCase)))
             {
                 return senderName;
+            }
+
+            if (isCollisionEngineersSender)
+            {
+                return "Collision Engineers";
             }
 
             return !string.IsNullOrWhiteSpace(senderPhone) ? senderPhone : fallbackChatName;

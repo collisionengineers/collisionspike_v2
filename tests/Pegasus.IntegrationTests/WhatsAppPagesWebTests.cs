@@ -28,6 +28,7 @@ public sealed class WhatsAppPagesWebTests
     private const string BusinessChatJid = "447700900401@s.whatsapp.net";
     private const string PrivateChatJid = "447700900402@s.whatsapp.net";
     private static readonly DateTimeOffset At = IntakeWebApplicationFactory.FixedUtcNow;
+    private static readonly string[] ColleagueOwnPhones = ["+447700900555"];
 
     [Fact]
     public async Task WhenUnconfiguredWhatsAppRoutesReturn404AndShellItemsAreAbsent()
@@ -769,14 +770,30 @@ public sealed class WhatsAppPagesWebTests
         Assert.Contains(OperatorLabels.WhatsApp.NoChatsYet, emptyHtml, StringComparison.Ordinal);
 
         Guid chatId;
+        Guid quoteParentId;
         Guid firstImageId;
         Guid secondImageId;
+        Guid partLinkedAId;
+        Guid partLinkedBId;
         Guid competingOrgId;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var store = scope.ServiceProvider.GetRequiredService<IWhatsAppStore>();
+            var createCase = scope.ServiceProvider.GetRequiredService<ICreateManualCase>();
+            var linkMessages = scope.ServiceProvider.GetRequiredService<LinkWhatsAppMessagesToCase>();
+            var actor = ActionActor.Staff(DevelopmentOfflineIdentity.AdministratorId, [StaffRole.Administrator]);
+            var linkedCase = await createCase.ExecuteAsync(
+                new(actor, "wa-redesign-case-1", "QDOS", CaseType.Inspection,
+                    new(ClaimantName: "Pat Reed", ClaimNumber: "WA-RD-1", VehicleRegistration: "RD12ABC")),
+                CancellationToken.None);
+
             var hash1 = new string('1', 64);
             var hash2 = new string('2', 64);
+            var hash3 = new string('3', 64);
+            var hash4 = new string('4', 64);
+            var hash5 = new string('5', 64);
+            var hashVoice = new string('6', 64);
+            var ownNumbers = new WhatsAppOwnNumbers(ColleagueOwnPhones);
             await store.ApplyBatchAsync(
                 new(
                     Guid.NewGuid(), false, At,
@@ -785,21 +802,49 @@ public sealed class WhatsAppPagesWebTests
                     [new WhatsAppChatInput(BusinessChatJid, "Northgate Desk", true, null, "Northgate Desk", "Main claims group description", null, null, false, At, 0, 0, null, false, false)],
                     null,
                     [
-                        EmptyMessage("wa-redesign-me", BusinessChatJid, At) with
+                        EmptyMessage("false_447700900401@g.us_3EB0REALSTANZA_447700900999@s.whatsapp.net", BusinessChatJid, At) with
+                        {
+                            SenderDisplayName = "Ray",
+                            SenderPhoneNormalized = "447700900999",
+                            Body = "Parent question for quote test."
+                        },
+                        EmptyMessage("wa-redesign-me", BusinessChatJid, At.AddSeconds(5)) with
                         {
                             FromMe = true,
                             SenderDisplayName = "Me",
+                            QuotedStanzaId = "3EB0REALSTANZA",
+                            QuotedBody = "Parent question for quote test.",
                             Body = "Confirmed, thanks."
+                        },
+                        EmptyMessage("wa-redesign-colleague", BusinessChatJid, At.AddSeconds(8)) with
+                        {
+                            FromMe = false,
+                            SenderDisplayName = "Alex Colleague",
+                            SenderPhoneNormalized = "447700900555",
+                            Body = "Colleague follow-up."
                         },
                         EmptyMessage("wa-redesign-poll", BusinessChatJid, At.AddSeconds(10)) with
                         {
                             MessageType = "poll_creation",
                             Body = null
                         },
+                        EmptyMessage("wa-redesign-ptt", BusinessChatJid, At.AddSeconds(12)) with
+                        {
+                            SenderDisplayName = "Ray",
+                            SenderPhoneNormalized = "447700900999",
+                            MessageType = "ptt",
+                            FileName = "voice.ogg",
+                            MimeType = "audio/ogg",
+                            FileSize = 4096,
+                            FileHash = hashVoice,
+                            IsMediaLocallyCached = true
+                        },
                         EmptyMessage("wa-redesign-alb-1", BusinessChatJid, At.AddSeconds(20)) with
                         {
                             SenderDisplayName = "Ray",
+                            SenderPhoneNormalized = "447700900999",
                             MessageType = "image",
+                            Caption = "First photo caption",
                             FileName = "front.jpg",
                             MimeType = "image/jpeg",
                             FileSize = 2048,
@@ -809,16 +854,51 @@ public sealed class WhatsAppPagesWebTests
                         EmptyMessage("wa-redesign-alb-2", BusinessChatJid, At.AddSeconds(30)) with
                         {
                             SenderDisplayName = "Ray",
+                            SenderPhoneNormalized = "447700900999",
                             MessageType = "image",
                             FileName = "side.jpg",
                             MimeType = "image/jpeg",
                             FileSize = 2048,
                             FileHash = hash2,
                             IsMediaLocallyCached = true
+                        },
+                        EmptyMessage("wa-redesign-alb-3-captioned", BusinessChatJid, At.AddSeconds(40)) with
+                        {
+                            SenderDisplayName = "Ray",
+                            SenderPhoneNormalized = "447700900999",
+                            MessageType = "image",
+                            Caption = "Second photo caption must not drop",
+                            FileName = "rear.jpg",
+                            MimeType = "image/jpeg",
+                            FileSize = 2048,
+                            FileHash = hash3,
+                            IsMediaLocallyCached = true
+                        },
+                        EmptyMessage("wa-redesign-part-a", BusinessChatJid, At.AddMinutes(5)) with
+                        {
+                            SenderDisplayName = "Ray",
+                            SenderPhoneNormalized = "447700900999",
+                            MessageType = "image",
+                            FileName = "linked-a.jpg",
+                            MimeType = "image/jpeg",
+                            FileSize = 2048,
+                            FileHash = hash4,
+                            IsMediaLocallyCached = true
+                        },
+                        EmptyMessage("wa-redesign-part-b", BusinessChatJid, At.AddMinutes(5).AddSeconds(10)) with
+                        {
+                            SenderDisplayName = "Ray",
+                            SenderPhoneNormalized = "447700900999",
+                            MessageType = "image",
+                            FileName = "unlinked-b.jpg",
+                            MimeType = "image/jpeg",
+                            FileSize = 2048,
+                            FileHash = hash5,
+                            IsMediaLocallyCached = true
                         }
                     ],
                     null, null, null),
-                WhatsAppOwnNumbers.None, At, CancellationToken.None);
+                ownNumbers, At, CancellationToken.None);
 
             var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
             await using var context = await dbFactory.CreateDbContextAsync();
@@ -833,12 +913,24 @@ public sealed class WhatsAppPagesWebTests
             });
             var chat = await context.Set<WhatsAppChatEntity>().SingleAsync(c => c.ChatJid == BusinessChatJid);
             chatId = chat.Id;
+            quoteParentId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "false_447700900401@g.us_3EB0REALSTANZA_447700900999@s.whatsapp.net")
+                .Select(m => m.Id)
+                .SingleAsync();
             firstImageId = await context.Set<RetainedWhatsAppMessageEntity>()
                 .Where(m => m.ProviderMessageId == "wa-redesign-alb-1")
                 .Select(m => m.Id)
                 .SingleAsync();
             secondImageId = await context.Set<RetainedWhatsAppMessageEntity>()
                 .Where(m => m.ProviderMessageId == "wa-redesign-alb-2")
+                .Select(m => m.Id)
+                .SingleAsync();
+            partLinkedAId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-redesign-part-a")
+                .Select(m => m.Id)
+                .SingleAsync();
+            partLinkedBId = await context.Set<RetainedWhatsAppMessageEntity>()
+                .Where(m => m.ProviderMessageId == "wa-redesign-part-b")
                 .Select(m => m.Id)
                 .SingleAsync();
 
@@ -866,25 +958,42 @@ public sealed class WhatsAppPagesWebTests
                 Version = 1
             });
             await context.SaveChangesAsync();
+
+            // Link only part A of the second image pair so it must not group with unlinked part B.
+            await linkMessages.ExecuteAsync(
+                new WhatsAppManualCaseLink(actor, linkedCase.CaseId, [partLinkedAId], null, "wa-redesign-part-link-1"),
+                CancellationToken.None);
         }
 
         using var pageRes = await client.GetAsync($"/WhatsApp?chatId={chatId:D}");
         pageRes.EnsureSuccessStatusCode();
         var html = await pageRes.Content.ReadAsStringAsync();
 
-        // Outbound messages always read Collision Engineers, never Me.
+        // Outbound FromMe reads Collision Engineers (never Me); colleague's own phone keeps colleague's name on outbound side.
         Assert.Contains("<div class=\"wa-run-sender\">Collision Engineers</div>", html, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"wa-run-sender\">Alex Colleague</div>", html, StringComparison.Ordinal);
         Assert.DoesNotContain(">Me<", html, StringComparison.Ordinal);
 
-        // Unknown/non-text message type renders a fallback label rather than an empty body.
-        Assert.Contains(OperatorLabels.WhatsApp.Poll, html, StringComparison.Ordinal);
+        // Bare stanza quote links to real-shaped stored provider id and shows parent sender name.
+        Assert.Contains($"<a class=\"wa-quote\" href=\"#wa-msg-{quoteParentId:D}\">", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"wa-quote-sender\">Ray</span>", html, StringComparison.Ordinal);
+
+        // Unknown/non-text message type renders exact muted element; voice note with file hash renders Audio not collected.
+        Assert.Contains($"<div class=\"wa-msg-body wa-msg-body--muted\">{OperatorLabels.WhatsApp.Poll}</div>", html, StringComparison.Ordinal);
+        Assert.Contains($"<div class=\"wa-msg-body wa-msg-body--muted\">{OperatorLabels.WhatsApp.AudioNotCollected}</div>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("voice.ogg", html, StringComparison.Ordinal);
 
         // Group description is rendered.
         Assert.Contains("Main claims group description", html, StringComparison.Ordinal);
 
-        // Consecutive images from one sender group into one album selected as one.
+        // Consecutive uncaptioned images group as one album; a subsequent captioned photo breaks the album so its caption is kept.
         Assert.Contains("data-wa-album=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains($"data-wa-album-ids=\"{firstImageId:D},{secondImageId:D}\"", html, StringComparison.Ordinal);
+        Assert.Contains("First photo caption", html, StringComparison.Ordinal);
+        Assert.Contains("Second photo caption must not drop", html, StringComparison.Ordinal);
+
+        // Part-linked pair must not group into one album.
+        Assert.DoesNotContain($"data-wa-album-ids=\"{partLinkedAId:D},{partLinkedBId:D}\"", html, StringComparison.Ordinal);
 
         // Confirm is omitted for a second suggested Principal while one is already confirmed.
         Assert.DoesNotContain($"data-wa-confirm-contact=\"{competingOrgId:D}\"", html, StringComparison.Ordinal);

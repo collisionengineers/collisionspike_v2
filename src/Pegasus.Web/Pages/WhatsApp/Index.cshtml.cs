@@ -69,8 +69,6 @@ public sealed class IndexModel(
     public IReadOnlyList<WhatsAppThreadMessage> ChronologicalMessages { get; private set; } = [];
     public IReadOnlyList<WhatsAppThreadItem> ThreadItems { get; private set; } = [];
     public IReadOnlyList<WhatsAppThreadGroup> ThreadGroups { get; private set; } = [];
-    public IReadOnlyDictionary<string, WhatsAppQuoteTarget> QuoteTargets { get; private set; } =
-        new Dictionary<string, WhatsAppQuoteTarget>(StringComparer.Ordinal);
     public WhatsAppBridgeState? BridgeState { get; private set; }
     public DateTimeOffset NowUtc { get; private set; }
     public bool HasActiveFilters =>
@@ -78,6 +76,7 @@ public sealed class IndexModel(
         || Contact != WhatsAppContactFilter.Any
         || !string.IsNullOrEmpty(Category)
         || !string.IsNullOrWhiteSpace(Search);
+    public bool IsEmptyDeployment => !HasActiveFilters && ChatSkip == 0 && ChatPage.Total == 0;
     public bool HasPreviousChats => ChatSkip > 0;
     public bool HasMoreChats => ChatSkip + ChatPage.Chats.Count < ChatPage.Total;
     public bool IsViewingEarlierPage => BeforeUtc is not null && BeforeId is not null;
@@ -157,7 +156,6 @@ public sealed class IndexModel(
                     }
 
                     ChronologicalMessages = [.. slice.Reverse()];
-                    QuoteTargets = BuildQuoteTargets(ChronologicalMessages, raw.Header.Chat.Name);
                     ThreadItems = BuildThreadItems(ChronologicalMessages, raw.Header.Chat.Name);
                     ThreadGroups = BuildThreadGroups(ThreadItems, raw.Header.Chat.Name);
                 }
@@ -566,28 +564,49 @@ public sealed class IndexModel(
             played = r.PlayedAtUtc is { } p ? OperatorLabels.OfficeTime(p) : "—"
         }));
 
-    private static Dictionary<string, WhatsAppQuoteTarget> BuildQuoteTargets(
-        IReadOnlyList<WhatsAppThreadMessage> messages,
-        string chatName)
+    /// <summary>
+    /// Resolves a quoted reply's bare stanza id against stored provider ids
+    /// (<c>{fromMe}_{chatJid}_{stanzaId}</c>, optionally followed by <c>_{authorJid}</c> in groups).
+    /// </summary>
+    public WhatsAppQuoteTarget? FindQuoteTarget(string? quotedStanzaId)
     {
-        var map = new Dictionary<string, WhatsAppQuoteTarget>(StringComparer.Ordinal);
-        foreach (var item in messages)
+        var stanza = quotedStanzaId?.Trim();
+        if (string.IsNullOrEmpty(stanza) || SelectedThread is null)
+        {
+            return null;
+        }
+
+        var suffix = "_" + stanza;
+        var middle = suffix + "_";
+        var chatName = SelectedThread.Header.Chat.Name;
+
+        foreach (var item in ChronologicalMessages)
         {
             var msg = item.Message;
-            if (!string.IsNullOrWhiteSpace(msg.ProviderMessageId) && !map.ContainsKey(msg.ProviderMessageId))
+            var providerId = msg.ProviderMessageId;
+            if (string.IsNullOrEmpty(providerId))
+            {
+                continue;
+            }
+
+            if (string.Equals(providerId, stanza, StringComparison.Ordinal)
+                || providerId.EndsWith(suffix, StringComparison.Ordinal)
+                || providerId.Contains(middle, StringComparison.Ordinal))
             {
                 var sender = OperatorLabels.WhatsApp.SenderDisplayName(
                     msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, chatName);
-                map[msg.ProviderMessageId] = new WhatsAppQuoteTarget(msg.MessageId, sender);
+                return new WhatsAppQuoteTarget(msg.MessageId, sender);
             }
         }
 
-        return map;
+        return null;
     }
 
     /// <summary>
-    /// Groups consecutive non-revoked image messages from the same sender within 90 seconds
-    /// on the same day into one album item so albums display as a thumbnail grid and select as one.
+    /// Groups consecutive non-revoked image messages from the same sender within Core's
+    /// burst gap (<see cref="WhatsAppBurstIntake.Gap"/>) on the same day with identical
+    /// standing Case links into one album item so albums display as a grid and select as one.
+    /// Breaks when a subsequent part carries its own text or quoted reply so no content is lost.
     /// </summary>
     private static List<WhatsAppThreadItem> BuildThreadItems(
         IReadOnlyList<WhatsAppThreadMessage> messages,
@@ -613,9 +632,22 @@ public sealed class IndexModel(
                         break;
                     }
 
+                    if (!string.IsNullOrWhiteSpace(next.Message.Body)
+                        || !string.IsNullOrWhiteSpace(next.Message.Caption)
+                        || !string.IsNullOrWhiteSpace(next.Message.QuotedBody)
+                        || !string.IsNullOrWhiteSpace(next.Message.QuotedStanzaId))
+                    {
+                        break;
+                    }
+
+                    if (!SameStandingCases(first.Message.Cases, next.Message.Cases))
+                    {
+                        break;
+                    }
+
                     if (!string.Equals(SenderKey(next.Message, chatName), firstSender, StringComparison.Ordinal)
                         || !string.Equals(OperatorLabels.OfficeDate(next.Message.TimestampUtc), firstDay, StringComparison.Ordinal)
-                        || (next.Message.TimestampUtc - lastTime) > TimeSpan.FromSeconds(90))
+                        || (next.Message.TimestampUtc - lastTime) > WhatsAppBurstIntake.Gap)
                     {
                         break;
                     }
@@ -643,6 +675,20 @@ public sealed class IndexModel(
         && msg.HasFile
         && OperatorLabels.WhatsApp.IsImageMime(msg.MimeType, msg.MessageType)
         && !string.Equals(msg.MessageType, "sticker", StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameStandingCases(
+        IReadOnlyList<WhatsAppCaseChip> left,
+        IReadOnlyList<WhatsAppCaseChip> right)
+    {
+        if (left.Count == 0 && right.Count == 0)
+        {
+            return true;
+        }
+
+        var leftIds = left.Select(c => c.CaseId).ToHashSet();
+        var rightIds = right.Select(c => c.CaseId).ToHashSet();
+        return leftIds.SetEquals(rightIds);
+    }
 
     private static List<WhatsAppThreadGroup> BuildThreadGroups(
         IReadOnlyList<WhatsAppThreadItem> items,
@@ -706,7 +752,7 @@ public sealed class IndexModel(
             var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
             var sender = OperatorLabels.WhatsApp.SenderDisplayName(
                 msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, chatName);
-            var runKey = isOutbound ? "out:Collision Engineers" : $"in:{sender}";
+            var runKey = SenderKey(msg, chatName);
             var canAppend = currentRunItems is not null
                 && !isNewDay
                 && string.Equals(currentRunKey, runKey, StringComparison.Ordinal)
@@ -737,10 +783,20 @@ public sealed class IndexModel(
 
     private static string SenderKey(WhatsAppMessageRow msg, string chatName)
     {
-        var outbound = msg.FromMe || msg.IsCollisionEngineersSender;
+        if (msg.FromMe)
+        {
+            return "me";
+        }
+
+        var side = msg.IsCollisionEngineersSender ? "ce" : "in";
+        if (!string.IsNullOrWhiteSpace(msg.SenderPhone))
+        {
+            return $"{side}:phone:{msg.SenderPhone.Trim()}";
+        }
+
         var name = OperatorLabels.WhatsApp.SenderDisplayName(
             msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, chatName);
-        return outbound ? "out:Collision Engineers" : $"in:{name}";
+        return $"{side}:name:{name}";
     }
 
     private RedirectToPageResult RedirectToCurrent() =>

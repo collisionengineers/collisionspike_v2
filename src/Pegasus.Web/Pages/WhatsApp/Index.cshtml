@@ -112,7 +112,7 @@
             {
                 <div class="wa-empty">
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
-                    <p>@(Model.HasActiveFilters ? Wa.NoMatchingChats : Wa.NoChatsYet)</p>
+                    <p>@(Model.IsEmptyDeployment ? Wa.NoChatsYet : Wa.NoMatchingChats)</p>
                 </div>
             }
             else
@@ -216,7 +216,7 @@
         {
             <div class="wa-empty">
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
-                <p>@(!Model.HasActiveFilters && Model.ChatPage.Total == 0 ? Wa.NoChatsYet : Wa.SelectChat)</p>
+                <p>@(Model.IsEmptyDeployment ? Wa.NoChatsYet : Wa.SelectChat)</p>
             </div>
         }
         else
@@ -539,11 +539,13 @@
                             {
                                 var primary = threadItem.Primary;
                                 var msg = primary.Message;
-                                var lastMsg = threadItem.Messages[^1].Message;
+                                var lastItem = threadItem.Messages[^1];
+                                var lastMsg = lastItem.Message;
+                                var anyEdited = threadItem.Messages.Any(x => x.Message.EditedAtUtc is not null);
                                 var albumIds = threadItem.IsAlbum
                                     ? string.Join(",", threadItem.Messages.Select(x => x.Message.MessageId.ToString("D")))
                                     : null;
-                                var ackWord = msg.FromMe ? Wa.AckLabel(lastMsg.AckStatus) : string.Empty;
+                                var ackWord = lastMsg.FromMe ? Wa.AckLabel(lastMsg.AckStatus) : string.Empty;
                                 var ackCss = lastMsg.AckStatus switch
                                 {
                                     3 or 4 => "wa-ack--read",
@@ -551,11 +553,13 @@
                                     0 => "wa-ack--pending",
                                     _ => string.Empty
                                 };
-                                var allCases = threadItem.Messages
-                                    .SelectMany(x => x.Message.Cases.Select(c => (MessageId: x.Message.MessageId, Chip: c)))
-                                    .GroupBy(x => x.Chip.CaseId)
-                                    .Select(g => g.First())
-                                    .ToList();
+                                var allCases = threadItem.IsAlbum
+                                    ? threadItem.Messages
+                                        .SelectMany(x => x.Message.Cases.Select(c => (MessageId: x.Message.MessageId, FileName: x.Message.FileName, Chip: c)))
+                                        .ToList()
+                                    : msg.Cases
+                                        .Select(c => (MessageId: msg.MessageId, FileName: msg.FileName, Chip: c))
+                                        .ToList();
                                 var allEnded = threadItem.Messages
                                     .SelectMany(x => x.Message.EndedLinks)
                                     .GroupBy(x => x.CaseId)
@@ -570,10 +574,7 @@
                                     .GroupBy(r => r.Emoji)
                                     .ToList();
                                 var hasTags = allCases.Count > 0 || allEnded.Count > 0 || allRegs.Count > 0 || allReactions.Count > 0;
-                                WhatsAppQuoteTarget? quoteTarget = !string.IsNullOrWhiteSpace(msg.QuotedStanzaId)
-                                    && Model.QuoteTargets.TryGetValue(msg.QuotedStanzaId, out var qt)
-                                    ? qt
-                                    : null;
+                                var quoteTarget = Model.FindQuoteTarget(msg.QuotedStanzaId);
 
                                 <article id="wa-msg-@msg.MessageId"
                                          class="wa-msg @(group.IsOutbound ? "wa-msg--outbound" : null) @(msg.Revoked ? "wa-msg--revoked" : null)"
@@ -590,23 +591,43 @@
                                     <div class="wa-bubble">
                                         @if (threadItem.IsAlbum)
                                         {
-                                            var gridClass = threadItem.Messages.Count >= 3 ? "wa-album-grid wa-album-grid--3" : "wa-album-grid";
-                                            var albumCaption = threadItem.Messages
-                                                .Select(x => !string.IsNullOrWhiteSpace(x.Message.Caption) ? x.Message.Caption : x.Message.Body)
-                                                .FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
-                                            <div class="@gridClass" data-wa-album-grid>
-                                                @foreach (var part in threadItem.Messages)
+                                            var keptParts = threadItem.Messages.Where(x => x.Message.FileKept).ToList();
+                                            var uncachedParts = threadItem.Messages.Where(x => !x.Message.FileKept).ToList();
+                                            var albumCaption = !string.IsNullOrWhiteSpace(msg.Caption) ? msg.Caption : msg.Body;
+
+                                            @if (!string.IsNullOrWhiteSpace(msg.QuotedBody))
+                                            {
+                                                if (quoteTarget is not null)
                                                 {
-                                                    var pm = part.Message;
-                                                    var pName = string.IsNullOrWhiteSpace(pm.FileName) ? "Image" : pm.FileName;
-                                                    var pSize = Wa.FormatFileSizeMb(pm.FileSize);
-                                                    var pFiled = pm.Cases.Any(c => c.PromotedCaseDocumentId is not null);
-                                                    if (pm.FileKept)
+                                                    <a class="wa-quote" href="#wa-msg-@quoteTarget.MessageId">
+                                                        <span class="wa-quote-sender">@quoteTarget.SenderName</span>
+                                                        <span>@msg.QuotedBody</span>
+                                                    </a>
+                                                }
+                                                else
+                                                {
+                                                    <div class="wa-quote"><span>@msg.QuotedBody</span></div>
+                                                }
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(msg.QuotedStanzaId))
+                                            {
+                                                <div class="wa-quote wa-quote--missing">@Wa.EarlierMessageRemoved</div>
+                                            }
+
+                                            @if (keptParts.Count > 0)
+                                            {
+                                                var gridClass = keptParts.Count >= 3 ? "wa-album-grid wa-album-grid--3" : "wa-album-grid";
+                                                <div class="@gridClass" data-wa-album-grid>
+                                                    @foreach (var part in keptParts)
                                                     {
+                                                        var pm = part.Message;
+                                                        var pName = string.IsNullOrWhiteSpace(pm.FileName) ? "Image" : pm.FileName;
+                                                        var pFiled = pm.Cases.Any(c => c.PromotedCaseDocumentId is not null);
                                                         var viewHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId })!;
                                                         var dlHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId, download = true })!;
                                                         var mediaType = string.IsNullOrWhiteSpace(pm.MimeType) ? "image/jpeg" : pm.MimeType;
-                                                        <a class="wa-album-tile"
+                                                        <a id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
+                                                           class="wa-album-tile"
                                                            href="@viewHref"
                                                            data-evidence-item
                                                            data-download-href="@dlHref"
@@ -621,8 +642,17 @@
                                                             }
                                                         </a>
                                                     }
-                                                    else
+                                                </div>
+                                            }
+
+                                            @if (uncachedParts.Count > 0)
+                                            {
+                                                <div class="wa-album-uncached-list">
+                                                    @foreach (var part in uncachedParts)
                                                     {
+                                                        var pm = part.Message;
+                                                        var pName = string.IsNullOrWhiteSpace(pm.FileName) ? "Image" : pm.FileName;
+                                                        var pSize = Wa.FormatFileSizeMb(pm.FileSize);
                                                         var uncachedLabel = pm.MediaFetchRequested
                                                             ? Wa.WaitingForUpload
                                                             : !pm.CachedOnOfficePc
@@ -632,9 +662,16 @@
                                                                     : header.AutoIngestImagesOverride == false
                                                                         ? Wa.NotCollectedOff
                                                                         : Wa.NotCollected;
-                                                        <div class="wa-album-tile wa-album-tile--uncached" data-media-state="uncached">
-                                                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-image")" /></svg>
-                                                            <span>@uncachedLabel@(!string.IsNullOrEmpty(pSize) ? $" · {pSize}" : null)</span>
+                                                        <div id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
+                                                             class="wa-media-row wa-media-row--uncached"
+                                                             data-media-state="uncached">
+                                                            <span class="wa-media-row-icon">
+                                                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-image")" /></svg>
+                                                            </span>
+                                                            <div class="wa-media-row-info">
+                                                                <span class="wa-media-row-name">@pName</span>
+                                                                <span class="wa-media-row-sub">@uncachedLabel@(!string.IsNullOrEmpty(pSize) ? $" · {pSize}" : null)</span>
+                                                            </div>
                                                             @if (pm.CachedOnOfficePc && !pm.MediaFetchRequested)
                                                             {
                                                                 <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="RequestMedia" class="inline-form">
@@ -655,8 +692,9 @@
                                                             }
                                                         </div>
                                                     }
-                                                }
-                                            </div>
+                                                </div>
+                                            }
+
                                             @if (!string.IsNullOrWhiteSpace(albumCaption))
                                             {
                                                 <div class="wa-msg-body">@albumCaption</div>
@@ -675,8 +713,11 @@
                                                     @foreach (var entry in allCases)
                                                     {
                                                         var chip = entry.Chip;
+                                                        var unlinkLabel = threadItem.IsAlbum && !string.IsNullOrWhiteSpace(entry.FileName)
+                                                            ? $"{Wa.UnlinkFrom(chip.CaseReference)} ({entry.FileName})"
+                                                            : Wa.UnlinkFrom(chip.CaseReference);
                                                         <span class="wa-case-chip" data-wa-case-chip="@chip.CaseId">
-                                                            <a asp-page="/Cases/Details" asp-route-id="@chip.CaseId" asp-route-section="files">@chip.CaseReference</a>
+                                                            <a asp-page="/Cases/Details" asp-route-id="@chip.CaseId" asp-route-section="files">@chip.CaseReference@(threadItem.IsAlbum && !string.IsNullOrWhiteSpace(entry.FileName) ? $" · {entry.FileName}" : null)</a>
                                                             <form method="post" asp-page-handler="UnlinkMessage" class="inline-form">
                                                                 <input type="hidden" name="Scope" value="@Model.Scope" />
                                                                 <input type="hidden" name="Contact" value="@Model.Contact" />
@@ -693,7 +734,7 @@
                                                                 <input type="hidden" name="messageId" value="@entry.MessageId" />
                                                                 <input type="hidden" name="caseReference" value="@chip.CaseReference" />
                                                                 <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
-                                                                <button type="submit" class="wa-chip-unlink" aria-label="@Wa.UnlinkFrom(chip.CaseReference)" title="@Wa.UnlinkFrom(chip.CaseReference)" data-busy-label="@OperatorLabels.Busy.Unlinking">×</button>
+                                                                <button type="submit" class="wa-chip-unlink" aria-label="@unlinkLabel" title="@unlinkLabel" data-busy-label="@OperatorLabels.Busy.Unlinking">×</button>
                                                             </form>
                                                         </span>
                                                         @if (chip.CaseManualChaseId is not null)
@@ -728,7 +769,7 @@
 
                                         <div class="wa-msg-meta-foot">
                                             <span class="tabular">@OperatorLabels.OfficeClock(lastMsg.TimestampUtc)</span>
-                                            @if (lastMsg.EditedAtUtc is not null)
+                                            @if (anyEdited)
                                             {
                                                 <span>· @Wa.Edited</span>
                                             }
@@ -737,14 +778,14 @@
                                                 <span>·</span>
                                                 <span class="@ackCss">@ackWord</span>
                                             }
-                                            @if (msg.FromMe && primary.Receipts.Count > 0)
+                                            @if (lastMsg.FromMe && lastItem.Receipts.Count > 0)
                                             {
                                                 <span>·</span>
                                                 <button type="button"
                                                         class="wa-receipts-link"
                                                         data-wa-receipts-open
                                                         data-dialog-open="wa-receipts-dialog"
-                                                        data-wa-receipts="@Model.SerializeReceipts(primary.Receipts)">@Wa.Receipts</button>
+                                                        data-wa-receipts="@Model.SerializeReceipts(lastItem.Receipts)">@Wa.Receipts</button>
                                             }
                                         </div>
                                     </div>
