@@ -142,7 +142,7 @@ public sealed class ProductionGraphSourceTests
         Assert.Equal("\"a \\\"quoted\\\" term\"", GraphMailClient.QuoteSearchTerm("a \"quoted\" term"));
     }
 
-    /// <summary>A folder whose search fails fails its mailbox rather than hiding the folder (R1416).</summary>
+    /// <summary>A folder whose search fails fails its mailbox rather than hiding the folder.</summary>
     [Fact]
     public async Task AFolderSearchThatFailsMakesItsMailboxUnavailable()
     {

@@ -34,8 +34,8 @@ public sealed record RetainedMailAttachmentText(
 /// retained message, for a caseworker or the Automation actor: a PDF's text
 /// layer or a Word document's text, never the bytes. A scanned PDF has no text
 /// layer; intake OCR'd those very bytes, so its completed OCR reading is
-/// found by their hash and its pages' text returned instead (operator,
-/// 1 December 2026, R1423). The attachment is named by its position in the
+/// found by their hash and its pages' text returned instead. The
+/// attachment is named by its position in the
 /// message's attachment list, which is the ordinal the search projection keys
 /// on. Nothing is written.
 /// </summary>

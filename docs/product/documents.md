@@ -344,9 +344,12 @@ The old system's case folders sit outside the custody root. Pegasus only
 searches them, for the Pre-Pegasus case lookup: Box's search for the term
 as an exact phrase over the folders' names and the names and text of what
 is filed in them, each hit answered as the job folder it is filed in,
-names and identities only; a reference-shaped term matches a folder by
-its own name only as a whole token. Nothing below the folders is read,
-written, moved or filed ([mailbox](mailbox.md)).
+names and identities only. The job folders sit two levels below the
+old-system folder; a match above them is not answered. The folders are
+named by the firm's own Case reference, and a reference-shaped term
+matches a folder by its own name only as a whole token. Pegasus opens
+nothing below them and writes, moves or files nothing there
+([mailbox](mailbox.md)).
 
 ## How Box is read and written
 

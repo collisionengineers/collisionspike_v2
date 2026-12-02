@@ -7,8 +7,7 @@ namespace Pegasus.Core.Tests.Intake;
 /// <summary>
 /// One attachment's text for a caseworker or the Automation actor: the
 /// reader's text when it has some, else, for a scanned PDF, the text intake's
-/// OCR already read from the same bytes, found by their hash (operator,
-/// 1 December 2026, R1423).
+/// OCR already read from the same bytes, found by their hash.
 /// </summary>
 public sealed class RetainedMailAttachmentTextTests
 {

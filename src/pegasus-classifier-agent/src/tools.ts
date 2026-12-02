@@ -10,8 +10,8 @@
 // A write whose answer is lost, such as a timed-out call, is settled by
 // reading the message again: its own effect there is a done write, not a
 // refusal (#1963). The lookups read the old system's Box folders, by name and
-// by what is filed in them (R1413), and every folder of the approved mailboxes
-// (R1416) through Pegasus's own read-only tools, and search
+// by what is filed in them, and every folder of the approved mailboxes
+// through Pegasus's own read-only tools, and search
 // Pegasus's Cases as the staff Link to case dialog does. create_case is staff
 // Create case on the received item, for an unlinked e-mail classified
 // New instruction; open_triage is staff Open the Triage on an unlinked Triage

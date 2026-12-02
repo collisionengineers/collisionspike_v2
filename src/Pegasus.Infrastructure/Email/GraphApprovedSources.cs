@@ -667,8 +667,8 @@ internal sealed class GraphMailClient(
     /// Searches every folder of one mailbox that holds mail, child and hidden
     /// folders included, and returns the newest hits up to the cap. Graph's
     /// search over <c>users/{id}/messages</c> answered from Sent Items alone,
-    /// so the handled inbound mail in Deleted Items was never found (operator,
-    /// 1 December 2026, R1416). Any folder that fails fails the mailbox.
+    /// so the handled inbound mail in Deleted Items was never found. Any
+    /// folder that fails fails the mailbox.
     /// </summary>
     public async Task<IReadOnlyList<GraphSearchHit>> SearchMessagesAsync(
         string mailboxId,

@@ -485,19 +485,22 @@ plate read of its photographs.
    every folder of one or every approved mailbox that holds mail, Deleted
    Items and Sent Items included, never the mailboxes' In-Place Archives,
    which Graph's mail API cannot read; and the old-system folder search
-   ([documents](documents.md)), where a reference-shaped term matches a
-   folder by its own name only as a whole token (for a PRIVATE one-off,
-   its registration). A lookup that fails answers `unavailable`, never
-   nothing found. An old-system folder for the job is evidence on its
-   own: when the mailbox search finds no other mail about the job, the
-   agent searches the folders with the reference, claim number or
-   registration the e-mail names, and a folder found makes a Pre-Pegasus
-   case named in its reason. When nothing is found it searches once more
-   with the claimant's full name as the e-mail writes it; a name can be
-   on more than one job, so with several folders back it uses one only
-   when the e-mail plainly points to it.
+   ([documents](documents.md)). The folders are named by the firm's own
+   Case reference (for a PRIVATE one-off, its registration); a
+   reference-shaped term matches a folder's own name only as a whole
+   token. A lookup that fails answers `unavailable`, never nothing
+   found. An old-system folder for the job is evidence on its own: when
+   the mailbox search finds no other mail about the job, the agent
+   searches the folders with the reference, claim number or registration
+   the e-mail names, and a folder found makes the e-mail a Pre-Pegasus
+   case, the folder named in its reason. When none of those finds a
+   folder it searches the folders once more with the claimant's full
+   name as the e-mail writes it; a name can be on more than one job, so
+   with several folders back it uses one only when the e-mail plainly
+   points to it.
 4. **Lookups down.** With the mailbox search unavailable it searches the
-   folders by the reference or registration the e-mail names. An
+   folders by the reference, claim number or registration the e-mail
+   names. An
    Unclassified e-mail is left unchanged, no attempt counted, only when both
    of its own lookups were unavailable, and is looked at next sweep. Every
    other Unclassified e-mail it reviews ends typed, with a reason.

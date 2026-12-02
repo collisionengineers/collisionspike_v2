@@ -176,9 +176,9 @@ public sealed class OldSystemLookupTests
         Assert.True(result.IsTruncated);
     }
 
-    // R1413: the search also matches what is filed in a folder, so a
+    // The search also matches what is filed in a folder, so a
     // registration or the Principal's reference finds a job folder whose own
-    // name is the firm's reference; the R592 filter judges names only.
+    // name is the firm's reference; the name filter judges names only.
     [Fact]
     public async Task AFolderFoundThroughWhatIsFiledInItIsKeptForAReferenceShapedTerm()
     {

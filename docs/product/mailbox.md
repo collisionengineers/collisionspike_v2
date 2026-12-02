@@ -252,10 +252,14 @@ pipeline left Unclassified or linked to no Case, under these rules:
   ends with no type and waits in No Case Found, its reason naming the
   refusal.
 - Cancellation is given only when the agent links the Case it cancels.
-- A cancellation, chase or reference to a job Pegasus holds no Case for, with
-  other mail about the job in the approved mailboxes, is a Pre-Pegasus case.
-  Other mail counts wherever it sits, the e-mail's own conversation included;
-  the e-mail itself and text quoted in it do not. No cutover date is tested.
+- A cancellation, chase or reference to a job Pegasus holds no Case for,
+  with other mail about the job in the approved mailboxes, or an
+  old-system folder for the job, is a Pre-Pegasus case. Other mail counts
+  wherever it sits, the e-mail's own conversation included; the e-mail
+  itself and text quoted in it do not. No cutover date is tested. The
+  agent's mailbox search reads every folder of an approved mailbox that
+  holds mail; the mailboxes' In-Place Archives are out of its reach, as
+  Graph's mail API cannot read them.
 - A website enquiry asking for work is New instruction. With a name and a
   registration the agent creates the private customer's one-off Case and
   links the e-mail; with either missing it waits for staff.

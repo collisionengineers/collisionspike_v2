@@ -642,7 +642,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
     /// <summary>
     /// For a scanned attachment the read also names the content hash of
     /// intake's copy of it, paired with the search document by their shared
-    /// label as custody pairs them, so its OCR reading can be found (R1423).
+    /// label as custody pairs them, so its OCR reading can be found.
     /// Another attachment's copy is never named.
     /// </summary>
     [Fact]

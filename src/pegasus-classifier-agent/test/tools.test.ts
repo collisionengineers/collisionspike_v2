@@ -147,7 +147,7 @@ describe("leave_email (#1915)", () => {
   });
 });
 
-describe("search_old_system_folders (R1413)", () => {
+describe("search_old_system_folders", () => {
   it("finds a job folder through what is filed in it, by the Principal's reference", async () => {
     const detail = mail();
     const pegasus = new FixturePegasus({
