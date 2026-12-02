@@ -240,7 +240,7 @@ public sealed record WhatsAppContactFeedFilter(
 /// its Repairer. <see cref="Role"/> is the directory's own code: principal,
 /// claim_source or repairer.
 /// </summary>
-public sealed record WhatsAppCaseContact(Guid OrganizationId, string Name, string Role)
+public sealed record WhatsAppCaseContact(Guid OrganizationId, string Name, string Role);
 
 /// <summary>A chat and its newest page of messages.</summary>
 public sealed record WhatsAppThread(WhatsAppChatHeader Header, IReadOnlyList<WhatsAppThreadMessage> Messages);
