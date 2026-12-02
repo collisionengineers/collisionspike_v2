@@ -126,7 +126,7 @@ main [id]{scroll-margin-top:92px}
 .page-title h1{font-size:21px}
 .eyebrow{margin:0;font-size:10.5px;color:var(--quiet);font-weight:650;letter-spacing:.09em;text-transform:uppercase}
 h1{font-size:20px;line-height:1.25;letter-spacing:-.01em;margin:0;font-weight:650}
-.page-actions,.button-row,.toolbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.page-actions,.button-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .page-actions{justify-content:flex-end}
 .freshness{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:7px;white-space:nowrap}
 .freshness .health-dot{box-shadow:none;width:7px;height:7px}
@@ -161,7 +161,7 @@ strong{font-weight:650}
 .btn--danger:hover{background:var(--danger-bg)}
 .btn--small{min-height:32px;padding:5px 9px;font-size:11px}
 .btn .icon{width:16px;height:16px}
-.btn.is-disabled,.btn:disabled{opacity:.45;background:var(--surface-3);color:var(--muted);border-color:var(--line);pointer-events:none;cursor:not-allowed}
+.btn:disabled{opacity:.45;background:var(--surface-3);color:var(--muted);border-color:var(--line);pointer-events:none;cursor:not-allowed}
 /* Action feedback (site.js pegasusBusy). The pressed control keeps its own
    colours and says what it is doing beside the turning loader glyph, the
    Refresh icon's spin at the Refresh icon's speed; the form's other submit
@@ -222,7 +222,7 @@ details[open]>summary.panel-head::after{content:"−"}
 .metric{min-height:86px;padding:12px 14px;border:0;border-right:1px solid var(--line);background:#fff;text-align:left;color:inherit;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
 .metric:last-child{border-right:0}
 .metric:hover{background:var(--surface-2);text-decoration:none}
-.metric[aria-pressed="true"],.metric.is-active{box-shadow:inset 0 -3px var(--red);background:#fff9f8}
+.metric[aria-pressed="true"]{box-shadow:inset 0 -3px var(--red);background:#fff9f8}
 .metric-label{font-size:11px;color:var(--muted);font-weight:750;display:flex;align-items:center;gap:6px}
 .metric-label .icon{width:14px;height:14px}
 .metric-value{font-size:26px;line-height:1;font-weight:800;letter-spacing:-.04em}
@@ -370,19 +370,12 @@ tbody tr:hover{background:#f3f6f7}
    action row and the jump-nav ride together in `.case-sticky`, whose measured
    height (`--case-sticky-h`, set by site.js) is what the section anchors and
    the context column are offset by. */
-.case-more-actions{position:relative;flex:0 0 auto}
-.case-more-actions > summary{list-style:none;cursor:pointer}
-.case-more-actions > summary::-webkit-details-marker{display:none}
-.case-more-actions-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:25;display:grid;gap:4px;min-width:190px;padding:6px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
-.case-more-actions-menu form,.case-more-actions-menu .btn{width:100%}
-.case-more-actions-menu .btn{justify-content:flex-start}
 .case-sticky{position:sticky;top:var(--utility-h);z-index:20;background:#fff;border-bottom:1px solid var(--line)}
 .case-sticky .record-bar{border-bottom:0}
 /* WP6: three rows carry the whole frame — identity (with the record's own two
    controls at its end), one action row, the section nav. ~52 + ~44 + 40px, so
    the record itself starts within the first screen at 1440px. */
 .case-identity{display:flex;align-items:stretch;min-width:0;border-bottom:1px solid var(--line)}
-.case-identity-tools{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:0 10px}
 .case-sticky .ribbon-item{min-height:0;padding:7px 11px;justify-content:center}
 .case-sticky .ribbon-label{font-size:9.5px}
 .case-sticky .ribbon-value{font-size:13px;margin-top:2px;line-height:1.25}
@@ -390,21 +383,17 @@ tbody tr:hover{background:#f3f6f7}
 .case-sticky .record-bar{min-height:0;padding:4px 10px;gap:6px}
 .case-sticky .presence-strip{margin:0;padding:4px 11px;border-width:0 0 1px;border-left-width:4px}
 .case-edit-badge{display:inline-flex;align-items:center;margin-right:2px}
-.case-inspection-form{max-width:64rem}
 .section-nav{display:flex;gap:2px;padding:0 10px;border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .section-nav::-webkit-scrollbar{display:none}
 .section-link{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:40px;padding:0 9px;border-bottom:2px solid transparent;color:var(--muted);text-decoration:none;font-size:13px;font-weight:550;white-space:nowrap}
 .section-link:hover{color:var(--ink);background:#f5f7f8;text-decoration:none}
-.section-link[aria-current="true"],.case-section-nav[role="tablist"] .section-link[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--red)}
-.case-section-navigation{display:flex;min-width:0;border-top:1px solid var(--line)}
-.case-section-navigation .section-nav{flex:1;min-width:0;border-top:0}
+.section-link[aria-current="true"]{color:var(--ink);border-bottom-color:var(--red)}
 .case-layout-switch{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;align-self:center;margin-inline:8px;border:1px solid var(--line);border-radius:var(--radius);padding:2px}.case-layout-switch button{height:24px;padding:0 8px;border:0;background:transparent;border-radius:2px;font-size:11.5px;color:var(--muted)}.case-layout-switch button[aria-pressed="true"]{background:var(--nav-2);color:var(--nav-text)}
-@media(max-width:760px){.case-section-navigation{flex-wrap:wrap}.case-layout-switch{margin-block:4px}}
+@media(max-width:760px){.case-layout-switch{margin-block:4px}}
 .section-link .icon{width:16px;height:16px;flex:none}
 .case-workspace{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:10px;align-items:start;padding:14px}
 .case-context{position:sticky;top:calc(var(--utility-h) + var(--case-sticky-h,190px) + 10px)}
 .case-main{min-width:0;display:grid;gap:10px}
-.case-section{scroll-margin-top:calc(var(--utility-h) + var(--case-sticky-h,190px) + 8px)}
 .section-placeholder{min-height:320px;border:1px dashed var(--line);background:repeating-linear-gradient(45deg,transparent 0 11px,#f4f6f7 11px 22px)}
 .blocker-list{list-style:none;padding:0;margin:0;display:grid;gap:7px}
 .blocker{padding:9px 10px;border:1px solid var(--line);border-left:4px solid var(--amber);background:var(--amber-bg)}
@@ -417,7 +406,6 @@ tbody tr:hover{background:#f3f6f7}
 .definition dt{font-size:10px;color:var(--muted);font-weight:750}
 .definition dd{margin:4px 0 0;font-size:12px;font-weight:650;overflow-wrap:anywhere}
 .definition .provenance{margin-left:5px}
-.case-overview-panel .panel-body{padding:0}
 .case-overview-grid{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
 .case-overview-grid>section{padding:15px}
 .case-overview-grid>section+section{border-left:1px solid var(--line)}
@@ -453,9 +441,6 @@ tbody tr:hover{background:#f3f6f7}
    Mail (§1.3)
    --------------------------------------------------------------------------- */
 
-.mail-subject{font-size:19px;font-weight:780;line-height:1.3}
-.attachment-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2);padding:6px 8px;font-size:10px;margin:3px 4px 3px 0}
-.attachment-chip .icon{width:14px;height:14px}
 .decision-card{border:1px solid #cbd2d5;background:#fff}
 .decision-card+.decision-card{margin-top:9px}
 .decision-head{padding:10px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff 0%,#f5f7f7 100%);box-shadow:inset 0 -1px 0 rgba(255,255,255,.75);font-size:11px;font-weight:820}
@@ -586,8 +571,6 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .preset-table .preset-actions{width:1%;white-space:nowrap}
 .preset-table .row-actions form{margin:0}
 @media(max-width:540px){.settings-line{align-items:flex-start;flex-direction:column}}
-.unidentified-workspace{align-items:start}
-.unidentified-resolution-panel .panel-body{align-items:flex-start}
 .dialog.mail-compose-dialog{width:min(660px,calc(100vw - 32px));height:min(700px,calc(100vh - 40px));max-height:none;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
 .mail-compose-dialog .dialog-head{padding:10px 16px}
 .mail-compose-dialog .dialog-head .eyebrow{margin:0 0 2px;font-size:10px}
@@ -788,11 +771,6 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
    --------------------------------------------------------------------------- */
 
 .report-preview{background:#dad9d6;padding:22px;min-height:520px;overflow:auto}
-.report-page{width:min(100%,650px);min-height:780px;margin:auto;background:#fff;padding:42px;box-shadow:0 5px 22px rgba(0,0,0,.16);font-family:Georgia,serif;color:#222}
-.report-brand{font-family:var(--font);font-weight:850;letter-spacing:.08em;border-bottom:3px solid var(--red);padding-bottom:10px}
-.report-page h2{font-size:24px;margin:32px 0 20px}
-.report-page p{font-size:12px;line-height:1.7}
-.report-stamp{display:inline-block;border:2px solid var(--amber);color:var(--amber);padding:5px 8px;font:800 10px var(--font);letter-spacing:.08em;text-transform:uppercase}
 
 /* ---------------------------------------------------------------------------
    Queue (§1.4) and search (§1.7) layouts
@@ -834,8 +812,6 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .estimate-form-grid .field:nth-child(1),.estimate-form-grid .field:nth-child(2){grid-column:span 2}
 .estimate-form-grid .field label{font-size:9px}
 .estimate-form-grid input{min-height:35px;padding:6px 7px;font-size:11px}
-.estimate-table-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 7px}
-.estimate-table-head h3{font-size:12px}
 .estimate-table{overflow:auto}
 .estimate-table table{min-width:780px;table-layout:fixed}
 .estimate-table th:nth-child(1){width:92px}
@@ -846,16 +822,11 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .estimate-table th:nth-child(8){width:42px}
 .estimate-table td{padding:5px}
 .estimate-table input,.estimate-table select{min-height:32px;padding:4px 6px;font-size:10px;border-color:var(--line)}
-.estimate-remove{color:var(--danger)}
-.estimate-bottom{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:12px;align-items:start}
-.estimate-notes textarea{min-height:120px}
 .estimate-totals{margin:0;border:1px solid var(--line);background:var(--surface-2)}
 .estimate-totals>div{display:flex;justify-content:space-between;gap:16px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:10px}
 .estimate-totals>div:last-child{border-bottom:0}
 .estimate-totals dt{color:var(--muted)}
 .estimate-totals dd{margin:0;font-weight:790;font-variant-numeric:tabular-nums}
-.estimate-totals .estimate-total{padding:10px;background:var(--nav);color:#fff;font-size:13px}
-.estimate-totals .estimate-total dt{color:#dce1e3;font-weight:760}
 
 /* ---------------------------------------------------------------------------
    Utilities. Every one replaces an inline style="" the prototype carried; the
@@ -1004,7 +975,7 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 .photo-capture-note{margin:0}
 .photo-capture-note blockquote{margin:0;padding:8px 10px;border-left:3px solid var(--amber);background:var(--amber-bg);border-radius:var(--radius);white-space:pre-line;overflow-wrap:anywhere}
 @media(max-width:1180px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}.fc.span2,.fc.span3,.fc.span4{grid-column:auto}}
+@media(max-width:760px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}.fc.span2,.fc.span4{grid-column:auto}}
 
 /* Record frame (v26 frame rules 1-2). The sticky block is the 56px ribbon
    and the 40px section row; case-workspace.js measures [data-sticky-block] into
@@ -1196,7 +1167,6 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 }
 @media(max-width:900px){
   .estimate-form-grid{grid-template-columns:1fr 1fr}
-  .estimate-bottom{grid-template-columns:1fr}
 }
 @media(max-width:760px){
   :root{--page-pad:12px;--utility-h:96px}
@@ -1224,11 +1194,10 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
      viewport. */
   .record-head{grid-template-columns:1fr;gap:7px}.record-head-end{justify-self:start}
   .record-bar-end{margin-left:0;width:100%;padding-top:4px;border-top:1px solid var(--line)}
-  .case-identity{flex-wrap:wrap}.case-identity-tools{width:100%;padding:4px 10px;justify-content:flex-end}
+  .case-identity{flex-wrap:wrap}
   .dialog-backdrop{padding:10px}.dialog-body{padding:13px}
   .toast-region{bottom:10px}
   .table-wrap{border-left:0;border-right:0}
-  .report-page{padding:26px;min-height:620px}
   .case-search-layout .table-wrap table{min-width:640px}
   .inbox-messages-head{white-space:normal;flex-wrap:wrap}.inbox-messages-head .sort-toggle{margin-left:auto}
 }
@@ -1241,8 +1210,8 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
   .nav-link[aria-current="page"],.tab[aria-selected="true"],.section-link[aria-current="true"]{outline:2px solid CanvasText}
   .btn--primary,.btn--dark{border:2px solid ButtonText}
   .app-rail::before,.brand::after,.record-head::after,.page-title h1::after{display:none}
-  .app-rail,.brand,.utility-bar,.record-head,.toast,.utility-search input,.utility-bar .btn,.btn--primary,.btn--dark,.nav-link,.nav-link[aria-current="page"],.rail-health,.avatar,.shortcut-hint,.estimate-totals .estimate-total{background:Canvas;color:CanvasText;text-shadow:none}
-  .brand-copy span,.nav-label,.rail-health,.rail-user small,.shortcut-hint,.record-identity,.record-identity b,.estimate-totals .estimate-total dt{color:CanvasText}
+  .app-rail,.brand,.utility-bar,.record-head,.toast,.utility-search input,.utility-bar .btn,.btn--primary,.btn--dark,.nav-link,.nav-link[aria-current="page"],.rail-health,.avatar,.shortcut-hint{background:Canvas;color:CanvasText;text-shadow:none}
+  .brand-copy span,.nav-label,.rail-health,.rail-user small,.shortcut-hint,.record-identity,.record-identity b{color:CanvasText}
   .app-rail,.utility-bar,.nav-link[aria-current="page"],.rail-health,.utility-search input{border-color:CanvasText}
   .utility-search:focus-within>.icon{color:CanvasText}
   .nav-link .icon,.scope-visual-icon,.admin-nav a .icon{border:1px solid CanvasText;background:Canvas;color:CanvasText}
@@ -1269,68 +1238,6 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
   --t-metric:1.75rem;--t-h1:1.25rem;--t-h2:.9375rem;--t-h3:.875rem;--t-body:.84375rem;--t-sm:.8125rem;--t-xs:.78125rem;--t-eyebrow:.6875rem;
   --radius-sm:5px;--border:1px solid var(--line);--focus-ring:3px solid rgba(219,8,22,.38);
   --shadow-soft:0 1px 2px rgba(22,25,29,.06);--scrim:rgba(22,25,29,.62);--shadow-modal:0 18px 60px rgba(22,25,29,.24);
-  --state-line:var(--line);--state-bg:var(--paper);--state-fg:var(--muted);
-}
-/* ---------------------------------------------------------------------------
-   State channel. One vocabulary drives rails, chips, and icon tints so a state
-   never depends on colour alone: every consumer also carries an icon and text.
-   --------------------------------------------------------------------------- */
-
-[data-state="review"],
-[data-queue-state="review"] {
-  --state-line: var(--navy-line);
-  --state-bg: var(--navy-bg);
-  --state-fg: var(--navy-fg);
-}
-
-[data-state="not-ready"],
-[data-state="needs-sorting"],
-[data-state="pending"],
-[data-state="held"],
-[data-state="stale"],
-[data-state="partial"],
-[data-queue-state="stale"],
-[data-queue-state="partial"] {
-  --state-line: var(--amber-line);
-  --state-bg: var(--amber-bg);
-  --state-fg: var(--amber-fg);
-}
-
-[data-state="blocked"],
-[data-state="failed"],
-[data-state="denied"],
-[data-state="conflict"],
-[data-state="lease-lost"],
-[data-state="stale-version"],
-[data-queue-state="failed"] {
-  --state-line: var(--ce-red);
-  --state-bg: var(--ce-red-tint);
-  --state-fg: var(--ce-red-dark);
-}
-
-[data-state="completed"] {
-  --state-line: var(--success);
-  --state-bg: var(--panel);
-  --state-fg: var(--success);
-}
-
-/* Neutral is correct for unavailable, loading, current, cancelled and
-   created-in-error: green is reserved for confirmed completion, and an absent
-   query must never read as an outcome.
-
-   `data-queue-state="unavailable"` is listed last on purpose. A queue tile
-   carries both what it is (data-state, e.g. blocked) and whether its datum
-   loaded (data-queue-state). When the datum is absent, absence wins: an
-   unavailable tile must not borrow the urgency of the queue it stands for.
-   `current` is deliberately absent here so a loaded tile keeps its own tone. */
-[data-state="unavailable"],
-[data-state="loading"],
-[data-state="cancelled"],
-[data-state="created-in-error"],
-[data-queue-state="unavailable"] {
-  --state-line: var(--line);
-  --state-bg: var(--paper);
-  --state-fg: var(--muted);
 }
 .lede { margin: var(--sp-2) 0 0; max-width: 68ch; color: var(--muted); }
 .updated { color: var(--muted); font-size: var(--t-sm); }
@@ -1365,7 +1272,7 @@ textarea[data-notes-fit]{resize:vertical;overflow:hidden;line-height:1.5}
 caption { padding: var(--sp-3); color: var(--muted); font-size: var(--t-sm); text-align: left; }
 td a { color: var(--navy-fg); font-weight: 700; }
 td time, .tabular { font-variant-numeric: tabular-nums; }
-.form-panel label, .form-grid label { display: grid; gap: var(--sp-1); color: var(--ink); font-size: var(--t-sm); font-weight: 700; }
+.form-grid label { display: grid; gap: var(--sp-1); color: var(--ink); font-size: var(--t-sm); font-weight: 700; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-4) var(--sp-5); }
 .form-grid > div, .form-grid > label { min-width: 0; }
 .form-grid > div { display: grid; align-content: start; gap: var(--sp-1); }
@@ -1377,10 +1284,6 @@ td time, .tabular { font-variant-numeric: tabular-nums; }
 
 input[readonly], input:disabled, select:disabled, textarea:disabled { border-color: var(--line); background: var(--paper); color: var(--muted); }
 input[type="checkbox"], input[type="radio"] { width: 1.125rem; height: 1.125rem; accent-color: var(--ce-red); }
-.icon--lg { width: 1.25rem; height: 1.25rem; }
-.icon--sm { width: .875rem; height: .875rem; }
-
-.status-card--error { --state-line: var(--ce-red); --state-bg: var(--ce-red-tint); }
 
 /* The tag helpers emit `validation-summary-errors` and `field-validation-error`;
    the bare `.validation-summary`/`.field-validation` names never matched
@@ -1407,7 +1310,7 @@ input[type="checkbox"], input[type="radio"] { width: 1.125rem; height: 1.125rem;
 .validation-summary-valid { display: none; }
 .validation-summary:empty, .field-validation:empty { display: none; }
 
-/* Qualified with the element so it outranks `.form-panel label`, which is also
+/* Qualified with the element so it outranks `.form-grid label`, which is also
    a class-plus-type selector and would otherwise stack the box above its text. */
 label.choice { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--t-sm); font-weight: 600; }
 label.choice input { flex: 0 0 auto; margin: 0; }
@@ -1434,41 +1337,6 @@ label.choice input { flex: 0 0 auto; margin: 0; }
    file: no new colour, spacing step, radius, border, focus value, transition
    or animation is introduced here.
    --------------------------------------------------------------------------- */
-
-/* Section nav. Mirrors the shell's active-route treatment: colour is paired
-   with a weight change and an underline, never used alone. */
-.section-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1);
-  margin-bottom: var(--sp-5);
-  border-bottom: var(--border);
-}
-
-.section-tabs a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--sp-3);
-  color: var(--charcoal);
-  font-size: var(--t-sm);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.section-tabs a:hover { color: var(--ce-red); }
-.section-tabs a[aria-current="page"] { color: var(--ce-red); font-weight: 700; }
-
-.section-tabs a[aria-current="page"]::after {
-  position: absolute;
-  right: var(--sp-3);
-  bottom: -1px;
-  left: var(--sp-3);
-  height: 2px;
-  background: var(--ce-red);
-  content: "";
-}
 
 /* A calculated total is separated from the components it came from. */
 table tfoot td,
@@ -1614,11 +1482,6 @@ pre.mail-body {
 .stack small { color: var(--muted); }
 .stack > a { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Unread is carried by weight and by the word "Unread" in the row, never by
-   weight alone. */
-tbody tr[data-state="unread"] .stack > a,
-tbody tr[data-state="unread"] .stack > strong { font-weight: 800; }
-
 /* ---------------------------------------------------------------------------
    Estimate tabs (Later / 1.0.0 — inactive).
 
@@ -1627,45 +1490,6 @@ tbody tr[data-state="unread"] .stack > strong { font-weight: 800; }
    rather than pills, because the panel below is the inside of the selected
    one, not a filtered view of a list.
    --------------------------------------------------------------------------- */
-
-/* Retained vehicle images: a grid of previews that each open the same
-   authorised image full-size in place. Thumbnails are the real image
-   CSS-constrained (no derived thumbnail store) and lazy-loaded. */
-.image-gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--sp-4);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.image-gallery a {
-  display: grid;
-  gap: var(--sp-1);
-  text-decoration: none;
-  border: var(--border);
-  border-radius: var(--radius);
-  background: var(--paper);
-  padding: var(--sp-2);
-}
-
-.image-gallery img {
-  display: block;
-  width: 100%;
-  height: 130px;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  background: var(--line);
-}
-
-.image-gallery__name {
-  font-size: 0.8rem;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* Sortable column headers. */
 th[aria-sort] a::after { content: " \2193"; }
