@@ -58,12 +58,19 @@ public sealed class PdfEstimateDocumentParser : IEstimateDocumentParser
             throw new EstimateParseRejectedException("The file could not be read as a PDF, so nothing was imported.");
         }
 
-        var glass = rows.Any(row => row.JoinedText == "Glass's Information Services");
+        var glass = rows.Any(row => IsGlassProvider(row.JoinedText));
         var audatex = rows.Any(row => row.JoinedText.StartsWith("Audatex System", StringComparison.Ordinal));
         if (glass == audatex)
             throw new EstimateParseRejectedException(NotOneProvider);
         return (rows, glass);
     }
+
+    /// <summary>
+    /// Glass's calculation sheets print <c>Glass's Information Services</c>; a
+    /// third-party print substitutes a backtick for the apostrophe.
+    /// </summary>
+    private static bool IsGlassProvider(string text) =>
+        text is "Glass's Information Services" or "Glass`s Information Services";
 
     internal sealed record PlacedWord(double X, string Text);
     internal sealed record VisualRow(int Page, double Y, IReadOnlyList<PlacedWord> Words, string JoinedText);
