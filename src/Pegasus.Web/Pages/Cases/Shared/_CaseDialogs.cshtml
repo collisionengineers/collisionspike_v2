@@ -544,3 +544,77 @@
 {
     <div class="dialog-backdrop" data-dialog="photo-link-compose" hidden></div>
 }
+
+@* Case alert pop-up (v57 C1): shown on open for the oldest active alert this
+   person has not acknowledged. Closing dismisses for this visit only;
+   Acknowledge records this person's acknowledgement; Cancel alert removes it
+   for everyone (when MayManageAlerts is true). *@
+@if (Model.UnacknowledgedAlerts.Count > 0)
+{
+    var alert = Model.UnacknowledgedAlerts[0];
+    var alertCount = Model.UnacknowledgedAlerts.Count;
+    <div id="case-alert-dialog"
+         class="dialog-backdrop"
+         data-dialog="case-alert-dialog"
+         data-dialog-open-on-load="@(Model.OpenDialog is null ? "true" : null)"
+         hidden>
+        <section class="dialog dialog--compact" role="dialog" aria-modal="true" aria-labelledby="case-alert-dialog-title">
+            <div class="dialog-head">
+                <h2 id="case-alert-dialog-title" tabindex="-1">@CaseWorkspaceLabels.Alerts.PopupTitle</h2>
+                <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+                </button>
+            </div>
+            <div class="dialog-body stack">
+                @if (alertCount > 1)
+                {
+                    <p class="muted" data-case-alert-counter>@CaseWorkspaceLabels.Alerts.FirstOf(alertCount)</p>
+                }
+                <p class="alert-popup-text" data-case-alert-text>@alert.Text</p>
+                <p class="muted">@CaseWorkspaceLabels.Alerts.RaisedBy(alert.RaisedByName, OperatorLabels.OfficeTime(alert.RaisedAtUtc))</p>
+            </div>
+            <div class="dialog-foot">
+                <button type="button" class="btn" data-dialog-close>Close</button>
+                @if (Model.MayManageAlerts)
+                {
+                    <form method="post" asp-page="/Cases/Details" asp-page-handler="CancelCaseAlert" asp-route-id="@workflow.CaseId" class="inline-form" data-no-inplace>
+                        <input type="hidden" name="alertId" value="@alert.AlertId" />
+                        <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                        <input type="hidden" name="fromDialog" value="false" />
+                        <input type="hidden" name="view" value="@Model.ViewRoute" />
+                        <input type="hidden" name="section" value="@Model.Section" />
+                        <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--danger" data-popup-cancel-alert="@alert.AlertId"><span>@CaseWorkspaceLabels.Alerts.Cancel</span></button>
+                    </form>
+                }
+                @if (Model.MayAcknowledgeAlerts)
+                {
+                    <form method="post" asp-page="/Cases/Details" asp-page-handler="AcknowledgeCaseAlert" asp-route-id="@workflow.CaseId" class="inline-form" data-no-inplace>
+                        <input type="hidden" name="alertId" value="@alert.AlertId" />
+                        <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                        <input type="hidden" name="fromDialog" value="false" />
+                        <input type="hidden" name="view" value="@Model.ViewRoute" />
+                        <input type="hidden" name="section" value="@Model.Section" />
+                        <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--primary" data-popup-ack-alert="@alert.AlertId" data-dialog-initial-focus><span>@CaseWorkspaceLabels.Alerts.Acknowledge</span></button>
+                    </form>
+                }
+            </div>
+        </section>
+    </div>
+}
+
+@* Case alerts management dialog (v57 C1): lazy-fetched from ?handler=Section&section=alerts
+   on first open, or rendered inline when ?dialog=alerts is open on load. *@
+@if (Model.MayManageAlerts || Model.ActiveAlertCount > 0 || Model.OpenDialog == "alerts")
+{
+    <div id="case-alerts-dialog"
+         class="dialog-backdrop"
+         data-dialog="case-alerts-dialog"
+         data-dialog-open-on-load="@(Model.OpenDialog == "alerts" ? "true" : null)"
+         data-dialog-fragment="@(Model.AlertsSection is null ? Url.Page("/Cases/Details", "Section", new { id = workflow.CaseId, section = "alerts", view = Model.ViewRoute }) : null)"
+         hidden>
+        @if (Model.AlertsSection is not null)
+        {
+            <partial name="Cases/Shared/_CaseAlerts" model="Model" />
+        }
+    </div>
+}

@@ -408,6 +408,13 @@
                         <span>@OperatorLabels.PhotoCapture.SendPhotoLink</span>
                     </a>
                 }
+                @if (Model.MayManageAlerts)
+                {
+                    <button type="button" class="btn" data-dialog-open="case-alerts-dialog" data-case-alerts-menu-item>
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-bell")" /></svg>
+                        <span>@CaseWorkspaceLabels.Alerts.MenuItem(Model.ActiveAlertCount)</span>
+                    </button>
+                }
                 @if (offersHoldGroup || offersCreateAudit)
                 {
                     <div class="menu-sep"></div>

@@ -57,9 +57,30 @@
         var automation = entry.ActorKind == nameof(ActorKind.Automation);
         if (entry.EventType == AddCaseNote.EventType)
         {
-            <div class="note" data-history-event="@entry.EventType">
+            var isPinned = Model.IsPinned(entry);
+            <div class="note" data-history-event="@entry.EventType" data-note-id="@entry.EntryId">
                 <span class="nw">@clock</span>
-                <div class="nb">@{ Who(entry.ActorDisplayName, automation); }<div class="note-text">@entry.Reason</div></div>
+                <div class="nb">
+                    <div class="note-row-head">
+                        @{ Who(entry.ActorDisplayName, automation); }
+                        @if (isPinned)
+                        {
+                            <span class="status status--navy status--plain" data-note-pinned-badge="@entry.EntryId">@CaseWorkspaceLabels.PinnedNotes.Pinned</span>
+                        }
+                        @if (Model.MayPinNotes)
+                        {
+                            <form method="post" asp-page="/Cases/Details" asp-page-handler="PinCaseNote" asp-route-id="@workflow.CaseId" class="inline-form">
+                                <input type="hidden" name="noteId" value="@entry.EntryId" />
+                                <input type="hidden" name="pinned" value="@(isPinned ? "false" : "true")" />
+                                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                                <input type="hidden" name="view" value="@Model.ViewRoute" />
+                                <input type="hidden" name="section" value="notes" />
+                                <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-pin-note="@entry.EntryId">@(isPinned ? CaseWorkspaceLabels.PinnedNotes.Unpin : CaseWorkspaceLabels.PinnedNotes.Pin)</button>
+                            </form>
+                        }
+                    </div>
+                    <div class="note-text">@entry.Reason</div>
+                </div>
             </div>
             return;
         }
@@ -146,6 +167,13 @@
                 <label class="lbl" for="case-note">Case note</label>
                 <textarea id="case-note" name="note" rows="2" required
                           maxlength="@Pegasus.Core.Cases.AddCaseNote.MaximumLength"></textarea>
+                @if (Model.MayPinNotes)
+                {
+                    <label class="check-inline">
+                        <input type="checkbox" name="pin" value="true" data-pin-to-sidebar-checkbox />
+                        <span>@CaseWorkspaceLabels.PinnedNotes.PinToSidebar</span>
+                    </label>
+                }
                 <div class="button-row">
                     @* A secondary button: Files' Add evidence is the one red primary on this screen (v36 item Q, 9 October 2026). *@
                     <button type="submit" data-busy-label="@OperatorLabels.Busy.Adding" class="btn">

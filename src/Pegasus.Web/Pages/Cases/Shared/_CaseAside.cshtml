@@ -55,6 +55,35 @@
    design 8, operator, 8 October 2026). Once Report sent is recorded,
    Next action also lists the Case's open tasks. *@
 <aside class="workspace-aside" aria-label="Case context" data-case-aside>
+    @* Pinned notes (v57 C1): first card in the sidebar when the Case has pinned notes. *@
+    @if (Model.PinnedNotes.Count > 0)
+    {
+        <section class="panel context-card" id="aside-pinned-notes" data-pinned-notes>
+            <div class="panel-head"><h2>@CaseWorkspaceLabels.PinnedNotes.Title</h2></div>
+            <div class="panel-body stack">
+                @foreach (var pinned in Model.PinnedNotes)
+                {
+                    <div class="pinned-note-item" data-pinned-note="@pinned.NoteId">
+                        <div class="pinned-note-head">
+                            <span class="muted"><strong>@pinned.ActorDisplayName</strong> · @OperatorLabels.OfficeDate(pinned.PinnedAtUtc)</span>
+                            @if (Model.MayPinNotes)
+                            {
+                                <form method="post" asp-page="/Cases/Details" asp-page-handler="PinCaseNote" asp-route-id="@workflow.CaseId" class="inline-form">
+                                    <input type="hidden" name="noteId" value="@pinned.NoteId" />
+                                    <input type="hidden" name="pinned" value="false" />
+                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                                    <input type="hidden" name="view" value="@Model.ViewRoute" />
+                                    <input type="hidden" name="section" value="@Model.Section" />
+                                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-unpin-aside-note="@pinned.NoteId">@CaseWorkspaceLabels.PinnedNotes.Unpin</button>
+                                </form>
+                            }
+                        </div>
+                        <p class="pinned-note-text">@pinned.Text</p>
+                    </div>
+                }
+            </div>
+        </section>
+    }
     @* Views (v29 option 4): once the Case has its Audit, its two views,
        each named by the reference its report carries; the current one
        plain, the other a link. The Audit row reads the Case's state

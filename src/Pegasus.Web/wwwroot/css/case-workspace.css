@@ -877,3 +877,14 @@ body.case-images-window{margin:0;background:var(--surface-2)}
 @media (forced-colors: active) {
     .case-record .is-jump-target{outline-color:Highlight}
 }
+/* v57 C1 · Case alerts and pinned notes */
+.alert-card{padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.alert-card--past{background:var(--surface-2)}
+.alert-card-text,.alert-popup-text{margin:0;white-space:pre-wrap;line-height:1.45}
+.alert-card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.pinned-note-item{padding:8px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.pinned-note-item:first-child{border-top:0;padding-top:0}
+.pinned-note-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.pinned-note-text{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.4}
+.note-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.check-inline{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
