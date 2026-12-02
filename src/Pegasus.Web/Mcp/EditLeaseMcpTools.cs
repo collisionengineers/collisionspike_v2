@@ -47,7 +47,7 @@ internal sealed record EditLeaseReleaseToolResult(
 /// <c>automation.intake</c>, as the records' own tools do. The lease stands
 /// through every write made under it until <c>pegasus_edit_end</c> releases it
 /// (operator, 8 October 2026). A single write needs none of this: a write tool
-/// given no token holds the lease for that one command (<see
+/// given no token holds the lease for that one command (<see.
 /// cref="Pegasus.Web.Presentation.OneCommandEdit"/>).
 /// <para>
 /// For a member of staff signed in from Pegasus Desktop the staff rules of
@@ -351,7 +351,7 @@ internal sealed class EditLeaseMcpTools(
     private static string Scope(EditLeaseRecordKind kind) =>
         kind == EditLeaseRecordKind.Case ? AutomationMcp.CasesScope : AutomationMcp.IntakeScope;
 
-    /// <summary>The record edit scope a Triage or Image Intake lease is (docs/product/case-workspace.md, Record edit scopes).</summary>
+    /// <summary>The record edit scope a Triage or Image Intake lease is (docs/product/case-workspace.md, Triage and Image Intake scopes).</summary>
     private static EditScopeKind ScopeKind(EditLeaseRecordKind kind) =>
         kind == EditLeaseRecordKind.ImageIntake ? EditScopeKind.ImageIntake : EditScopeKind.Triage;
 

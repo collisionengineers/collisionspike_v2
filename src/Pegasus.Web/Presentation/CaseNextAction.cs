@@ -37,7 +37,7 @@ public static class CaseNextAction
     /// The next permitted lifecycle action and the section it links to. In
     /// Review, and With Engineer while the Case has no Engineer (#1213), it is
     /// Assign Engineer, which opens the Actions menu's dialog (issue 1025). A
-    /// Report sent Case with an open query resolves it (operator, 11 October
+    /// Report sent Case with an open query resolves it (operator, 11 October.
     /// 2026). With Engineer, while the report is not ready, it names the first
     /// blocker at the section that clears it, and at the Report section when
     /// that blocker has none, and carries that blocker. Once the report is

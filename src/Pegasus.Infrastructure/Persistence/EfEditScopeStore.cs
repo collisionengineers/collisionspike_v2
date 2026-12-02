@@ -45,7 +45,7 @@ public sealed class EfEditScopeStore(
     /// <summary>
     /// Claims, resumes or takes over the record's scope as <see cref="EditScopeAuthority.RequireClaim"/>
     /// decides, at the record's current version. A claim replayed with the operation key and
-    /// details of the claim that issued the retained scope returns its token and writes nothing
+    /// details of the claim that issued the retained scope returns its token and writes nothing;
     /// the claim that last issued or resumed the scope is the one a replay matches.
     /// </summary>
     public async Task<EditScopeLease> ClaimAsync(

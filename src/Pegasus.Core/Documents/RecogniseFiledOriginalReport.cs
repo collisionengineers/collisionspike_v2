@@ -166,7 +166,7 @@ public interface IOriginalReportRecognitionDeferrals
 public sealed record RetryDeferredOriginalReportRecognitionResult(int Candidates, int Settled, int Waiting, int Failures);
 
 /// <summary>
-/// Tries again each original report recording that waited for a Case editor
+/// Tries again each original report recording that waited for a Case editor,
 /// (#1981), on the Worker's one-minute timer. A wait ends when the report
 /// is recorded, or when the Case no longer awaits it, or when the receipt is
 /// gone. An editor still holding the Case leaves it waiting. A fault that

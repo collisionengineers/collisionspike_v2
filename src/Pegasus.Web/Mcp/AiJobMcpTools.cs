@@ -57,7 +57,7 @@ internal enum AiJobTransitionAction
 /// The AI job ledger tools:
 /// the ledger for an external AI client. Every tool requires the
 /// <c>automation.jobs</c> scope. The Automation Actor creates any kind, through
-/// the same Core command and subject checks as the staff action that starts it
+/// the same Core command and subject checks as the staff action that starts it;
 /// (a job is how an external agent picks up work); take and progress
 /// are refused while the Administrator Send to AI switch is off. The
 /// transitions of a job are one tool with an action, since each is the same

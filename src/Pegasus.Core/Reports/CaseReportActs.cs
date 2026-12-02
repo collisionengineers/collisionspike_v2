@@ -14,7 +14,7 @@ public enum CaseReportActAccess
 }
 
 /// <summary>
-/// What the Case page's Generate and the Automation Actor's report acts share
+/// What the Case page's Generate and the Automation Actor's report acts share:
 /// the reason each artifact's request records, the fee
 /// note, the Principal's own invoice and the companion documents the
 /// Principal's rules require a report request goes on to make, and

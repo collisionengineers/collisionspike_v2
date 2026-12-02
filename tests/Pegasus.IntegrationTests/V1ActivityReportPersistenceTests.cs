@@ -7,7 +7,7 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Reports by Principal, Turnaround and Queues read from the real stores
+/// Reports by Principal, Turnaround and Queues read from the real stores:
 /// each report counts once in Reports sent, at
 /// its first observed send, with the fee frozen in the report that send
 /// carried and its time from the instruction's receipt, or for an

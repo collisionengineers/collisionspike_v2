@@ -190,7 +190,7 @@ public static partial class StaffForwardBodyCleaner
     /// Cuts the Principal's trailing signature footer — image placeholders,
     /// decorated contact links, the corporate disclaimer, membership and
     /// registered-office lines — from an already-cleaned display body. The
-    /// boundary is the earliest line matching a measured footer marker
+    /// boundary is the earliest line matching a measured footer marker;
     /// (measured on the corpus); the sign-off above it stays. Fails open:
     /// a body with no marker, or one that would lose every line, is returned
     /// unchanged. Display-side only — retained and searchable text never

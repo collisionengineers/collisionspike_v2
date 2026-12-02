@@ -384,7 +384,7 @@ public static class ReportWordingComposition
 
     /// <summary>
     /// The opening of the unroadworthy sentence, the same words the Case page
-    /// shows before the reason box so the Engineer finishes the sentence. It
+    /// shows before the reason box so the Engineer finishes the sentence. It.
     /// ends at "unroadworthy" so the Engineer's reason chooses its own
     /// joining word.
     /// </summary>

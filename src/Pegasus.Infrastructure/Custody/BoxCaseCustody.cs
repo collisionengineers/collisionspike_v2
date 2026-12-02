@@ -442,7 +442,7 @@ internal sealed partial class BoxContentClient(
     /// What an upload of a series file's next version came to: the version
     /// (<paramref name="Upload"/>), or none, either because the file is no
     /// longer live in the folder (<see cref="BoxNextVersion.NotLive"/>) or
-    /// because Box took another version of it during the upload twice over
+    /// because Box took another version of it during the upload twice over.
     /// (<see cref="BoxNextVersion.Contended"/>).
     /// </summary>
     internal sealed record BoxNextVersion(BoxUpload? Upload, bool IsContended)

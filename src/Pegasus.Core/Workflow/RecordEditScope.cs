@@ -168,7 +168,7 @@ public static class EditScopeAuthority
     /// What a claim on a record scope does, by the Case rules. A scope that is not held is claimed
     /// afresh. A live scope refuses every claim that does not ask to take it over, the holder's own
     /// one-off claim included, so a one-off command never ends the holder's open window. Asked, the
-    /// staff holder's own live scope resumes with the same token and nothing recorded
+    /// staff holder's own live scope resumes with the same token and nothing recorded,
     /// (<see cref="CaseEditAuthority.CanResume"/>), and a colleague's is taken
     /// over where <see cref="CaseEditAuthority.CanTakeOver"/> allows it: the Automation Actor never
     /// takes over an Automation holder, itself included, and a holder whose kind was never recorded

@@ -12,7 +12,7 @@ namespace Pegasus.Web.Pages.PhotoCapture;
 /// One photo link: its photographs as tiles that open the evidence viewer in
 /// place, the paperwork and video beside them, what is missing on a Direct
 /// link, and a Summary of its facts, what the sender told us and its key
-/// history, with Resend, Log call, Extend and Cancel (v51 A to G, Q, R). Resend
+/// history, with Resend, Log call, Extend and Cancel (v51 A to G, Q, R). Resend.
 /// opens the composer (<see cref="ResendModel"/>), since no button sends an
 /// e-mail on its own. A standing or website capture is not chased: it reads
 /// Uploading, then Received, and nothing on this page makes it a one-off link

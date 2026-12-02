@@ -739,7 +739,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
     }
 
     /// <summary>
-    /// All lists every message not dismissed, No Case Found mail included
+    /// All lists every message not dismissed, No Case Found mail included;
     /// No Case Found lists the unlinked mail.
     /// </summary>
     [Fact]

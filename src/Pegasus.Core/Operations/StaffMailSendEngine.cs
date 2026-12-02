@@ -573,7 +573,7 @@ public sealed class StaffMailSend(
         {
             throw new ArgumentException("Reply, reply-all and forward require an original message; new mail must not name one.", nameof(command));
         }
-        // A reply may leave another mailbox than the one holding the original
+        // A reply may leave another mailbox than the one holding the original;
         // (staff choose any send-ready mailbox); a forward carries the
         // original itself, so only its own mailbox sends it.
         if (command.ComposeMode == StaffMailComposeMode.Forward

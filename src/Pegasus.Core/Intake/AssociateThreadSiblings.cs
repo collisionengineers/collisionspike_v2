@@ -31,7 +31,7 @@ public interface IThreadSiblingAssociationCandidates
 /// conversation has since come to hold a Case. Two messages of one
 /// conversation are processed in parallel. One may read the thread before the
 /// other's Case commits, so it finds no Case and is never looked at again
-/// (#1831). This runs within the two hours after the e-mail's own processing
+/// (#1831). This runs within the two hours after the e-mail's own processing.
 /// (<see cref="IntakeEscapeWindow"/>). The
 /// association is the e-mail's own: <see cref="AssociateRetainedMailWithCase"/>
 /// decides it on all four signals, under the same operation key, so a pass

@@ -129,7 +129,7 @@
         FormId = "mailComposerForm",
         Hidden = hidden,
         FromName = nameof(Model.CorrespondenceFromMailboxId),
-        // Reply and Reply all: staff choose From, starting on the default
+        // Reply and Reply all: staff choose From, starting on the default;
         // a forward leaves the mailbox
         // that holds the original.
         FixedFrom = forward ? Model.CorrespondenceMailbox?.Address : null,

@@ -143,7 +143,7 @@ public sealed partial class CazanaGuideValuationProvider(
     /// up, which is the caller's own outcome and passes through.
     /// </summary>
     private static bool Unavailable(Exception exception) =>
-        // An InvalidOperationException is a login not set or unreadable
+        // An InvalidOperationException is a login not set or unreadable:
         // the reason is logged by name, never shown on the card.
         exception is CazanaCompanionFailure or InvalidOperationException;
 

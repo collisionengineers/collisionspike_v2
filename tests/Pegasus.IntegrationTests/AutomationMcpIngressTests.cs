@@ -231,7 +231,7 @@ public sealed class AutomationMcpIngressTests
         Assert.DoesNotContain("principalCode", required);
 
         // Market research carries its retail value only, so the tool
-        // takes no trade value; its arguments are exactly these. It is listed
+        // takes no trade value; its arguments are exactly these. It is listed,
         // and the findings document comes as
         // contentBase64 or a staged uploadId.
         using var jobsResponse = await PostMcpAsync(client, accessToken, ToolsListPayload(rpcId + 1));

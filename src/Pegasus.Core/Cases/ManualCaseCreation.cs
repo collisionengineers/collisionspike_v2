@@ -22,9 +22,8 @@ public sealed record CreateManualCaseRequest(
 /// <summary>
 /// What a Case created directly must carry before it can be created, by
 /// Case type: a Triage its registration; a one-off for a private customer
-/// the claimant's name and the registration, with no claim number
-/// every other Case
-/// its registration. A missing claimant name or claim number does not refuse
+/// the claimant's name and the registration, with no claim number; every
+/// other Case its registration. A missing claimant name or claim number does not refuse
 /// it: its instruction starts incomplete.
 /// </summary>
 public static class ManualCaseCreationPolicy

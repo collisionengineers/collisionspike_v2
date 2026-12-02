@@ -106,7 +106,7 @@ public static class GarageAuthorisationPolicy
 
     /// <summary>
     /// Whether a Case waiting for its repair invoice returns to With Engineer
-    /// now: a confirmed Repair invoice is filed, the Outcome waives it
+    /// now: a confirmed Repair invoice is filed, the Outcome waives it,
     /// or the authorisation was undone.
     /// </summary>
     public static bool WaitIsOver(CaseLifecycleState state, CaseGarageFacts garage) =>

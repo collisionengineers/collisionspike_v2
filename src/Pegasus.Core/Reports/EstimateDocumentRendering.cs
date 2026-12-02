@@ -15,7 +15,7 @@ public static class EstimateDocumentContract
     /// </summary>
     public const string PayloadVersion = "estimate-payload-v2";
     /// <summary>
-    /// v3 (6 November 2026): the Repair Spec printout is the EVA breakdown
+    /// v3 (6 November 2026): the Repair Spec printout is the EVA breakdown,
     /// not the report's page.
     /// </summary>
     public const string TemplateVersion = "estimate-v3";

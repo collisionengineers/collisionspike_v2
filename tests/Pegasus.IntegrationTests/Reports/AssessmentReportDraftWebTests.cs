@@ -235,7 +235,7 @@ public sealed partial class AssessmentReportDraftWebTests
     }
 
     /// <summary>
-    /// docs/product/cases.md (issue #834): every report blocker is a row that names what is
+    /// docs/product/reports-and-sending.md (issue #834): every report blocker is a row that names what is
     /// missing and links to the Case section that clears it. With Engineer
     /// the rows are the Next action itself (issue 899): no one-line summary
     /// beside them, and no second list in the Report section.

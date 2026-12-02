@@ -123,7 +123,7 @@ public sealed record PhotoCaptureDetails(
 /// <summary>
 /// One vehicle's photo link and everything it received: the capture. It is
 /// add-only until it expires, so the same link reopened adds to this record.
-/// <see cref="QuickLinkFor"/> is who a quick link sent from a Case is for
+/// <see cref="QuickLinkFor"/> is who a quick link sent from a Case is for;
 /// null for every other link.
 /// <see cref="ImagesCompletedAtUtc"/> is when the capture's settle, or the
 /// merge of one of its records, first completed, or found complete, its

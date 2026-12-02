@@ -733,7 +733,7 @@ public sealed record CaseArtifactCustodyResult(
     string? MediaType, string? FailureCode, string? PendingContentStorageKey);
 
 /// <summary>
-/// Content filed as the next version of a Case image that is already filed
+/// Content filed as the next version of a Case image that is already filed:
 /// (see docs/product/photo-capture.md): the occurrence the image stands as keeps its
 /// identity, tags, report place and preparation and names the new version,
 /// and Box takes the bytes as the next version of the same file, which keeps

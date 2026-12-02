@@ -5,7 +5,7 @@ public sealed record DueCaptureReminder(string Code, string Label);
 
 /// <summary>
 /// One list row with what is derived from it as it is read (never
-/// stored), the same for the Photo capture pages and the photo link tools
+/// stored), the same for the Photo capture pages and the photo link tools.
 /// (#2130). <see cref="IsLive"/> is whether the link still takes
 /// photos, which Resend needs (Core refuses it on a dead link); a link whose
 /// Case is archived is dead.

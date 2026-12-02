@@ -1109,7 +1109,7 @@ public sealed partial class AssessmentReportDraftWebTests
     /// when the work's report was already sent and from which mailbox this
     /// one leaves, seeds To and Cc from the plan and says what set the Cc and
     /// what the rules removed, states its warnings, and gives each hold its
-    /// Done tick. It shows nothing for a Case task a rule adds after sending
+    /// Done tick. It shows nothing for a Case task a rule adds after sending.
     /// (operator, 25 November 2026; D14). It asks nothing: a rule whose fact the Case has not set,
     /// here the Repairer and the Claim Source, does not apply, so neither its
     /// copy, its hold nor its Stop is on the form. The form carries the

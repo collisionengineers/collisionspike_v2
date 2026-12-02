@@ -2044,7 +2044,7 @@ public sealed class CaseArtifactCustodyRecoveryTests
     }
 
     /// <summary>
-    /// A full-size original is the next version of its photo's own Case image
+    /// A full-size original is the next version of its photo's own Case image:
     /// (docs/product/photo-capture.md Routing and filing): one document, two versions, the one
     /// occurrence now naming the original, with its tags and report place
     /// untouched; Box takes the bytes as the next version of the photo's file.

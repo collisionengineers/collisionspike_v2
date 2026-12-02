@@ -718,7 +718,7 @@ public sealed partial class CaseCreateWebTests
     }
 
     /// <summary>
-    /// Files chosen on the direct form go through the declared-Case upload
+    /// Files chosen on the direct form go through the declared-Case upload:
     /// one press creates the Case,
     /// then submits its files for it with the type chosen for each, and the
     /// operator lands on the Case's Files.

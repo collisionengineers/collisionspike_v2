@@ -290,7 +290,7 @@ public sealed class UploadConfirmationWebTests
     }
 
     /// <summary>
-    /// A file added from a Case takes the type chosen for it on its row
+    /// A file added from a Case takes the type chosen for it on its row:
     /// the declared picker offers the
     /// upload types with Other chosen, an ordinary upload offers none, the
     /// choice is recorded on the receipt and the file is filed as that type.

@@ -9,7 +9,7 @@ using Pegasus.Infrastructure.TextMessages;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The photo link text through the Azure Communication Services SMS REST API
+/// The photo link text through the Azure Communication Services SMS REST API,
 /// against a stand-in transport: the request the adapter makes,
 /// and how each answer becomes Sent or a failure code rather than an
 /// exception, so the link's history records what happened.

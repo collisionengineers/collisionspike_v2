@@ -31,7 +31,7 @@ public static class ReportColumnTitles
 /// <summary>
 /// The Management Reports' headings and column titles, one copy: the page
 /// draws its section headings, column headers and the totals they head from
-/// these, and each CSV and workbook sheet is named and headed with them
+/// these, and each CSV and workbook sheet is named and headed with them.
 /// (the CSVs and the workbook use the page's headings).
 /// </summary>
 public static class AdministrationReportHeadings
@@ -262,7 +262,7 @@ public static class AdministrationReportTables
 /// <summary>
 /// One Principal's reports in one London month (the periods feeding
 /// invoice generation): the reports first sent that month, the re-sends, and
-/// the agreed fees frozen in the reports those first sends carried
+/// the agreed fees frozen in the reports those first sends carried.
 /// (<see cref="ReportSendPolicy"/>).
 /// </summary>
 public sealed record MonthlyReportActivity(

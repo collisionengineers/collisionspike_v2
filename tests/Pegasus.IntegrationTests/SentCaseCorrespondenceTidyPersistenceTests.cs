@@ -327,7 +327,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
 
     /// <summary>
     /// An original Pegasus retained is never looked for in the mailbox: it is
-    /// moved by its own identity, or left because it holds another Case
+    /// moved by its own identity, or left because it holds another Case,
     /// whichever the retained path decides.
     /// </summary>
     [Fact]
@@ -353,7 +353,7 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
 
     /// <summary>
     /// The bounds of an unretained original are the retained one's: only a
-    /// mailbox that is Approved, identified and activated is written to
+    /// mailbox that is Approved, identified and activated is written to,
     /// the forwarder must be an approved mailbox, only a forward held
     /// in instructions@ or pegasustest@ names an original, and only mail held
     /// when the send was prepared counts.

@@ -37,7 +37,7 @@ public sealed record ReportInstructionMessage(
 public sealed record FiledEstimateAttachment(StaffMailAttachment Attachment, string? Provider, Guid OccurrenceId = default);
 
 /// <summary>
-/// One of the Case's files a Principal's Offer ticks may offer with the report
+/// One of the Case's files a Principal's Offer ticks may offer with the report:
 /// a confirmed, current, kept External
 /// estimate or Repair invoice that Pegasus did not generate, named by its
 /// occurrence on the Case, with its type and the attachment it sends as.

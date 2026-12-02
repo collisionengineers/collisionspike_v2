@@ -17,7 +17,7 @@ namespace Pegasus.IntegrationTests;
 /// CAP as a guide valuation source through Experian: the
 /// CAP-valuation Custom Search at the Case's mileage in whole miles, CAP's
 /// retail and clean as the card's retail and trade, the current month
-/// whatever month was asked, Experian's own "not found" as no data
+/// whatever month was asked, Experian's own "not found" as no data,
 /// an answer without CAP's figures as CAP not valuing the vehicle
 /// for Experian's reason and every other failure as unavailable,
 /// nothing but figures on the

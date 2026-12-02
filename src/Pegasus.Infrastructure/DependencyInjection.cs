@@ -1074,7 +1074,7 @@ public static class DependencyInjection
             provider.GetService<ILogger<BoxCaseCustody>>()));
         services.AddSingleton<IDocumentContentStore>(provider => new BoxDocumentContentStore(
             provider.GetRequiredService<BoxContentClient>()));
-        // The old-system folder search behind pegasus_old_system_folder_search
+        // The old-system folder search behind pegasus_old_system_folder_search:
         // Unavailable until Box:OldSystemRootFolderId names the folder.
         services.Replace(ServiceDescriptor.Singleton<IOldSystemCaseFolderSearch>(provider =>
             new BoxOldSystemCaseFolderSearch(
@@ -1280,7 +1280,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Brego's sign-in mail where the host composes the Web's Graph reads
+    /// Brego's sign-in mail where the host composes the Web's Graph reads:
     /// Production and the live-Graph test instance. None elsewhere,
     /// so nothing there reads a mailbox or asks Brego to send one.
     /// </summary>
@@ -1482,7 +1482,7 @@ public static class DependencyInjection
             provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GraphMailClient))));
         // The approved-mailbox search behind pegasus_mail_mailbox_search.
         services.Replace(ServiceDescriptor.Scoped<IApprovedMailboxSearchSource, GraphApprovedMailboxSearchSource>());
-        // Brego's sign-in mail, read from the Brego account's own mailbox
+        // Brego's sign-in mail, read from the Brego account's own mailbox:
         // read only, and never an approved mailbox.
         services.AddSingleton<IBregoSignInMailReader>(provider => new GraphBregoSignInMailReader(
             provider.GetRequiredService<GraphApprovedMailboxResolver>(),

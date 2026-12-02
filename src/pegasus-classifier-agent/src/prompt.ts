@@ -1,5 +1,5 @@
 // The agent's instructions. The categories and the agent's rules are owned by
-// docs/product/mailbox.md ("Mail categories and correction"), with the
+// docs/product/mailbox.md ("Mail categories"), with the
 // classifier agent in docs/product/automation.md; this restates them for the
 // model and adds no rule of its own. The reference shapes are owned by
 // docs/product/cases.md.

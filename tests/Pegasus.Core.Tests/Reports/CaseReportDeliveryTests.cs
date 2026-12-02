@@ -721,7 +721,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// Each report a send carries is named by the Principal's name for it
+    /// Each report a send carries is named by the Principal's name for it:
     /// the Audit report by the Audit name and the Inspection report
     /// beside it by the Inspection name.
     /// </summary>
@@ -1263,7 +1263,7 @@ public sealed class CaseReportDeliveryTests
     /// <summary>
     /// An identifier the plan does not offer is refused with the refusal of
     /// an attachment no longer available, and nothing is sent: another
-    /// Case's or a removed file, a file the Estimate tick already attaches
+    /// Case's or a removed file, a file the Estimate tick already attaches,
     /// or a file of a type the Principal's rules do not offer.
     /// </summary>
     [Fact]

@@ -5,7 +5,7 @@ namespace Pegasus.Core.PrincipalApi;
 
 /// <summary>
 /// What a Principal says it is instructing (see
-/// docs/product/principals.md): the Case type, the verdict on the original report an
+/// docs/product/principal-api.md): the Case type, the verdict on the original report an
 /// Audit audits, and the instruction fields as the draft every downstream
 /// owner already reads.
 ///

@@ -15,7 +15,7 @@ public enum AiJobConfirmRefusal
 }
 
 /// <summary>
-/// The one confirm of a staff act that consumes a Draft ready job's result
+/// The one confirm of a staff act that consumes a Draft ready job's result:
 /// **Use repair spec** for an Estimate job, and the
 /// accepted send of a reply composed on a Query response draft. Only a Draft
 /// ready job is confirmed. A job that was cancelled, that another act

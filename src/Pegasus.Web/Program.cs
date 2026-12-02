@@ -688,7 +688,7 @@ static Task AppendAutomationDeniedSecurityEventAsync(
             CancellationToken.None);
     }
 
-    // A token that names a member of staff is never the Automation client's
+    // A token that names a member of staff is never the Automation client's:
     // a call it made that the transport refused is recorded under
     // that person, with the desktop reason the Automation activity read does
     // not count.
@@ -848,7 +848,7 @@ documentStorage: composesLocalArtifactRoot
 // The staff-identity surfaces need this host's Identity and key ring.
 builder.Services.AddPegasusStaffIdentity();
 // Glass's, Cazana and Brego valuation:
-// Production, and the hosted test instance under Features:LiveGuideValuation
+// Production, and the hosted test instance under Features:LiveGuideValuation;
 // any other offline host reaches no vendor. Each login, and Brego's
 // stored sign-in, is read from the database on each valuation.
 if (productionProfile || liveGuideValuation)
@@ -864,7 +864,7 @@ if (productionProfile || liveGuideValuation)
 // connected and its CAP card is unavailable. Experian issues an account per
 // permission: the history check signs in with the history login (condition
 // records) and CAP with the CAP login (CAP valuations); neither reads the
-// other's. Both logins are read from the database on each call
+// other's. Both logins are read from the database on each call;
 // the two addresses are settings.
 if (productionProfile || liveExperian)
 {

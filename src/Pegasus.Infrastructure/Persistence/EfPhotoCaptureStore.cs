@@ -1154,7 +1154,7 @@ public sealed class EfPhotoCaptureStore(
         var video = PhotoCaptureCodes.ToCode(PhotoCaptureItemKind.Video);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         // A received photograph in the open batch, and PhotoCapture.IsDueToSettle
-        // as SQL: a Send since the last settle, an expiry or a cancellation
+        // as SQL: a Send since the last settle, an expiry or a cancellation,
         // as a cancelled link's photos still settle. The OR
         // cannot seek, so the page is read in (created, id) order from the
         // cursor on IX_PhotoCaptures_CreatedAtUtc_Id, which includes the

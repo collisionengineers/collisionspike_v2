@@ -641,7 +641,7 @@ public sealed class IndexModel(
         // Current work is the Case's Next action, the one the Case page's
         // aside states (issue 896), read from the same facts. In Not ready
         // and Held it is the first outstanding requirement in the aside's
-        // order: Original report missing on an Audit without its report
+        // order: Original report missing on an Audit without its report,
         // then the completeness facts the configuration requires,
         // the registration and the mileage among them, behind a
         // failed document storage, which holds the Case whatever else it has.

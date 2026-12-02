@@ -1404,7 +1404,7 @@ public sealed class CaseReportGenerationTests
 
     /// <summary>
     /// Generate report goes on to make each companion Send report would
-    /// require and is not yet confirmed, images before the Repair Spec
+    /// require and is not yet confirmed, images before the Repair Spec,
     /// from the Principal's rules as they read the Case now.
     /// </summary>
     [Fact]

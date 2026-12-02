@@ -155,7 +155,7 @@ public sealed partial class DevelopmentOfflineLiveOptInTests
 
     /// <summary>
     /// Features:LiveGuideValuation keeps Brego's stored sign-in where
-    /// Production keeps it, with the account in the run's own database
+    /// Production keeps it, with the account in the run's own database,
     /// so a Web start reuses it instead of signing in through Brego's
     /// device-approval challenge (#2062).
     /// </summary>

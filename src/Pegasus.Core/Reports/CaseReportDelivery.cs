@@ -322,7 +322,7 @@ public static class CaseReportDeliveryNaming
     }
 
     /// <summary>
-    /// The attachments of one send with no two sharing a name, case ignored
+    /// The attachments of one send with no two sharing a name, case ignored:
     /// a later document whose name an
     /// earlier attachment already carries gains " (2)", " (3)" and so on
     /// before its extension, its stem cut so the name stays within

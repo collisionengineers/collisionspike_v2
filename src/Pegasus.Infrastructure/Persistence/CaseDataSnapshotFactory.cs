@@ -58,7 +58,7 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// The Claim Source the received item establishes for its Case
+    /// The Claim Source the received item establishes for its Case.
     /// (<see cref="EstablishedIntakeClaimSource"/>). The
     /// active Claim Sources are read only for an item that names one, came
     /// through an intermediary or has instruction text.
@@ -107,7 +107,7 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// The Repairer the received item establishes for its Case
+    /// The Repairer the received item establishes for its Case.
     /// (<see cref="EstablishedIntakeRepairer"/>). The active
     /// Repairers are read only for an item whose instruction names one or has
     /// instruction text.
@@ -206,7 +206,7 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// An image-based Principal's inspection mode, applied to a new Case
+    /// An image-based Principal's inspection mode, applied to a new Case:
     /// the exact Image Based Assessment address and mode, with the
     /// Principal setting's provenance. A receipt-backed Case names its receipt
     /// as the source; a Case created directly names the actor who created it.

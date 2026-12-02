@@ -61,7 +61,7 @@ public static partial class OperatorLabels
     }
 
     /// <summary>
-    /// Workflow configuration's panels, one per concern, each with its own Save
+    /// Workflow configuration's panels, one per concern, each with its own Save.
     /// (v50 A to E).
     /// </summary>
     public static class WorkflowConfiguration

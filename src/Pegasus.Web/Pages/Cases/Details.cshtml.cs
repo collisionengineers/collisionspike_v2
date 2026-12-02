@@ -1464,7 +1464,7 @@ public sealed partial class DetailsModel(
         string? section,
         CancellationToken cancellationToken)
     {
-        // A commit made by the page script is answered with the parts it swaps
+        // A commit made by the page script is answered with the parts it swaps;
         // every other post is answered by the redirect it always was.
         if (IsScriptRequest)
         {
@@ -1880,7 +1880,7 @@ public sealed partial class DetailsModel(
 
     /// <summary>
     /// What every section command on the record requires before it touches
-    /// the case: an authorized actor, an assessment this command may open
+    /// the case: an authorized actor, an assessment this command may open,
     /// (never a read-only one), a live form, and an edit lease unless
     /// the command claims one for itself. Only the section the refusal lands on
     /// differs between the Report, Valuation and Files commands, so the

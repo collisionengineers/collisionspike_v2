@@ -24,7 +24,7 @@ internal sealed class QuestPdfAssessmentReportRenderer(ReportRenderGate gate, IM
     /// read-ahead). Two, fixed: one photo's blob read overlaps
     /// the other's decode, and on a two-core plan both decode together. Not the
     /// processor count, so the memory bound is the same on every host. Each
-    /// photo in flight holds its source bytes (a few MB), the decoded bitmap (a
+    /// photo in flight holds its source bytes (a few MB), the decoded bitmap (a,
     /// 12 MP source decoded at half scale for a 2000 px page is 12 MB; a tight
     /// crop forces the whole 48 MB) and the output bitmap (up to 16 MB): about
     /// 60 MB for two ordinary photos and about 150 MB at worst. The gate admits

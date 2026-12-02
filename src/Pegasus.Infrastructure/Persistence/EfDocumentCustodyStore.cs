@@ -1336,7 +1336,7 @@ internal sealed class EfDocumentCustodyStore(
     /// <summary>
     /// Fills the work's empty mileage from the mileage the recorded report
     /// states, and returns the fields filled. A Not ready Case whose own
-    /// work it filled has its readiness re-checked, as a lookup's mileage does
+    /// work it filled has its readiness re-checked, as a lookup's mileage does:
     /// the mileage was empty before, so the Case moves to Review by
     /// itself when nothing else is missing. Only a Not ready Case is
     /// re-checked, so a Case past it is never sent back.

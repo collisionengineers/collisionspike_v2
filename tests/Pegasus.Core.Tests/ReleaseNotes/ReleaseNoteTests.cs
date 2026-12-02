@@ -153,7 +153,7 @@ public sealed class ReleaseNoteTests
 
     /// <summary>
     /// The Administrator's list reads its notes 50 a page, newest change first,
-    /// says whether another page follows, and refuses a page outside its range
+    /// says whether another page follows, and refuses a page outside its range.
     /// (#1542).
     /// </summary>
     [Fact]

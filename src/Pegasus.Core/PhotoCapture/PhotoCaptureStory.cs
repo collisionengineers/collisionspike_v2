@@ -285,7 +285,7 @@ public static class PhotoCaptureStory
     public static bool IsPhotographKind(PhotoCaptureItemKind kind) => kind is not (PhotoCaptureItemKind.Paperwork or PhotoCaptureItemKind.Video);
 
     /// <summary>
-    /// The order a Case's photo links stand in on its Files → Images
+    /// The order a Case's photo links stand in on its Files → Images:
     /// (v51 J): first the primary link, the
     /// latest that holds a photograph and is not cancelled, or else the
     /// latest; then the others, latest first. The Images bar shows the first

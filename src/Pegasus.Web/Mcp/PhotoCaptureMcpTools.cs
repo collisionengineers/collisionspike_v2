@@ -370,7 +370,7 @@ internal sealed class PhotoCaptureMcpTools(
                 }
 
                 // Core takes each act only where the link offers it, and a
-                // repeated key that already recorded it is answered as done
+                // repeated key that already recorded it is answered as done.
                 // (#2130).
                 switch (verb)
                 {

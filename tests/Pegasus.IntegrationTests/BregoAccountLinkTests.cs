@@ -12,7 +12,7 @@ using static Pegasus.IntegrationTests.BregoGuideValuationProviderTests;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Brego valuation account signed in on the Integrations page
+/// The Brego valuation account signed in on the Integrations page:
 /// (issue #2180): the e-mailed link asked for and
 /// redeemed, the saved password, and the six-digit code Brego e-mails when
 /// it asks to approve Pegasus's device, against a scripted Brego and Cognito

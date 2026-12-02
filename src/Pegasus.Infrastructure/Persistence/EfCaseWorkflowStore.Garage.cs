@@ -246,7 +246,7 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
 
     /// <summary>
     /// Applies a Not ready Case's stored facts to its state, writing no
-    /// history: a garage wait that is over returns the Case to With Engineer
+    /// history: a garage wait that is over returns the Case to With Engineer,
     /// and a Case with no Engineer that lacks nothing enters
     /// Review (on a garage Audit). Readiness is asked before
     /// anything is written, so a Case still missing its mileage, say, keeps

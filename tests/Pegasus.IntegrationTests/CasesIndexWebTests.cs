@@ -932,7 +932,7 @@ public sealed class CasesIndexWebTests
 
         Assert.Matches(CurrentWork(Pegasus.Web.Presentation.OperatorLabels.RequirementIncomplete("Images")), inspection);
         Assert.Matches(CurrentWork(Pegasus.Web.Presentation.OperatorLabels.OriginalReportMissing), audit);
-        // The Not ready queue reads what holds its Cases once for the page
+        // The Not ready queue reads what holds its Cases once for the page,
         // so neither selection adds a document read of its own.
         Assert.InRange(inspectionDocumentReads, 0, 1);
         Assert.InRange(auditDocumentReads, 0, inspectionDocumentReads);

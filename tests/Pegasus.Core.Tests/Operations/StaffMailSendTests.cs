@@ -533,7 +533,7 @@ public sealed class StaffMailSendTests
                     report with { Artifacts = [custodyAttachment, companion] }),
                 CancellationToken.None));
 
-        // A Case file staff renamed travels under its own extension
+        // A Case file staff renamed travels under its own extension;
         // one that drops it is refused.
         var photo = filedCompanion with { FileName = "invoice.jpg", MediaType = "image/jpeg" };
         var photoReport = report with { Artifacts = [custodyAttachment, photo] };

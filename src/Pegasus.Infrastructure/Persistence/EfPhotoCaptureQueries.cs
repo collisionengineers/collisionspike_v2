@@ -482,7 +482,7 @@ public sealed class EfPhotoCaptureQueries(
     /// What the lists need of the captures' items, in one statement for all
     /// of them and never the item rows themselves (#2020). Only photographs
     /// are read: they are what the Photos column counts and what decides
-    /// Opened or Photos coming in, paperwork or video alone not being photos
+    /// Opened or Photos coming in, paperwork or video alone not being photos,
     /// and the required items rule asks for nothing else. They are
     /// grouped by capture and kind with only the columns the rule reads of
     /// that kind, a damage photo's area and stage and an overview's position,
@@ -665,7 +665,7 @@ public sealed class EfPhotoCaptureQueries(
 
     /// <summary>
     /// The quick Case links among <paramref name="captures"/> their firm
-    /// handed on to their customer, which a Handoff token on it records
+    /// handed on to their customer, which a Handoff token on it records:
     /// one statement, and none when no capture is a quick Case link.
     /// </summary>
     private static async Task<HashSet<Guid>> HandedOnAsync(

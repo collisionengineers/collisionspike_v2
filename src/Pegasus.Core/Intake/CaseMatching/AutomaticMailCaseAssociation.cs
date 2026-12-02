@@ -80,7 +80,7 @@ public interface IAutomaticMailCaseAssociationEvidenceQueries
 /// contributes its whole candidate set and the sets are intersected, so a
 /// broader signal no longer vetoes a narrower one that agrees with it. The
 /// receipt's recorded case-match decision still outranks them: a Case it
-/// eliminated is never the target, and an Ambiguous decision links nothing
+/// eliminated is never the target, and an Ambiguous decision links nothing.
 /// (the shared eliminator). The
 /// target may be a Triage Case: a reply links to the Triage as a reply links
 /// to a Case. The plate the message's photographs read, inside its PDF or

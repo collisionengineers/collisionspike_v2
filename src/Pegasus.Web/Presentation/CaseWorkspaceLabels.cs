@@ -164,7 +164,7 @@ public static class CaseWorkspaceLabels
 
     // The Case editor's assessment-field membership and labels. Types, allowed
     // codes and finding authority remain owned by AssessmentVocabulary and the
-    // workspace command. The Automation MCP write reuses this membership
+    // workspace command. The Automation MCP write reuses this membership,
     // (HasStaffEditor), so adding an editor here widens what
     // automation may write.
     public static class Editors
@@ -744,7 +744,7 @@ public static class CaseWorkspaceLabels
             "The Experian check is unavailable. Contact an administrator or report a problem.";
 
         /// <summary>
-        /// Run Experian check when Experian holds no vehicle for the registration
+        /// Run Experian check when Experian holds no vehicle for the registration,
         /// shown as information: the Vehicle
         /// history text is unchanged.
         /// </summary>
@@ -869,7 +869,7 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// Get valuation when the source answers without a valuation and
-        /// without a more specific reason, CAP's message 107 among them
+        /// without a more specific reason, CAP's message 107 among them.
         /// (operator-approved wording).
         /// </summary>
         public static string DeclinedNotValued(ValuationSource source) =>

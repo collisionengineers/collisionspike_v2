@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// The migration class guard CI runs on a pull request's changed migrations
+/// The migration class guard CI runs on a pull request's changed migrations.
 /// (engineering#migrations; #1845).
 /// </summary>
 public sealed class MigrationClassGuardTests : IDisposable

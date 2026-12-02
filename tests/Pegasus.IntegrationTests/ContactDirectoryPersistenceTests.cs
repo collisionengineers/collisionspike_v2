@@ -173,7 +173,7 @@ public sealed class ContactDirectoryPersistenceTests
         await using var context = await scope.ServiceProvider
             .GetRequiredService<IDbContextFactory<PegasusDbContext>>()
             .CreateDbContextAsync();
-        // The mode is the Principal's, so its version moves with the contact's
+        // The mode is the Principal's, so its version moves with the contact's;
         // the Cases already made keep the mode they took.
         var principal = await context.Principals
             .Where(item => item.OrganizationId == request.OrganizationId)

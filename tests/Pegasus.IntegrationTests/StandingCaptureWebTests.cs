@@ -19,7 +19,7 @@ using CaptureRecord = Pegasus.Core.PhotoCapture.PhotoCapture;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// A contact's standing link through the composed Web host, up to the settle
+/// A contact's standing link through the composed Web host, up to the settle:
 /// (docs/product/photo-capture.md "Standing photo links" and "Routing and filing"): the phone starts
 /// or hands on a capture with <c>X-Capture-Link: s.{slug}</c> and sends its
 /// photos on the capture's token, and the in-process drain stands in for the
@@ -144,7 +144,7 @@ public sealed partial class StandingCaptureWebTests
     }
 
     /// <summary>
-    /// Until its first photo a capture is routed again on each details call
+    /// Until its first photo a capture is routed again on each details call:
     /// (docs/product/photo-capture.md "Registration"): a changed registration a Case holds sends it
     /// to that Case. Once a photo is in, a different registration is refused
     /// and nothing is written, and the same details sent again are taken.
@@ -600,7 +600,7 @@ public sealed partial class StandingCaptureWebTests
     }
 
     /// <summary>
-    /// A settled capture whose record later reaches a Case finishes there
+    /// A settled capture whose record later reaches a Case finishes there:
     /// the note is written, the kept paperwork files as Other,
     /// the capture records the Case and the bell rings once. The record is
     /// merged by staff as the merge tests do, and its fold run as the Worker

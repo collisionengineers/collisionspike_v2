@@ -57,7 +57,7 @@ public sealed class EfManualCaseCreationStore(
         // The Case number is allocated first, so the sequence row is this
         // transaction's first lock; a replay or refusal below releases it.
         // A one-off names no Principal: it belongs to the one active Principal
-        // referenced by registration, the standing Private customer record
+        // referenced by registration, the standing Private customer record;
         // none, or more than one, is that record unavailable.
         var principal = request.IsPrivateCustomer
             ? await context.Principals

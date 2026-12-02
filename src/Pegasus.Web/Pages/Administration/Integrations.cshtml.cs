@@ -264,7 +264,7 @@ public sealed partial class IntegrationsModel(
             return RedirectToPage();
         }
 
-        // A Brego account saved with its password signs in with it at once
+        // A Brego account saved with its password signs in with it at once;
         // one saved without signs in from Brego's e-mail where this
         // host reads the account's mailbox. Either runs at the version
         // the save left, and the credential stays saved whatever Brego answers.

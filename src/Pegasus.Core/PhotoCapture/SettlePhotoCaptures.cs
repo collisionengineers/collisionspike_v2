@@ -471,7 +471,7 @@ public sealed class SettlePhotoCaptures(
 
     /// <summary>
     /// The Case-side effects of a capture's photos being on its Case, each
-    /// keyed so a repeat writes nothing twice: the images once per capture
+    /// keyed so a repeat writes nothing twice: the images once per capture,
     /// the note once per wording, and the fill of empty fields only.
     /// A Triage Case keeps no Case Notes, so it takes the same words as its
     /// own Triage notes.
@@ -621,7 +621,7 @@ public sealed class SettlePhotoCaptures(
 /// it only until each has a receipt and is linked; a Vehicle images batch
 /// waits only for its photos' evaluation. A batch whose record merged into a
 /// Case records its reach once each of its kept files has filed there or
-/// its filing has ended, as a photograph holds its batch
+/// its filing has ended, as a photograph holds its batch.
 /// (<see cref="KeptFilesSettled"/>).
 /// </summary>
 public static class PhotoCaptureFiling

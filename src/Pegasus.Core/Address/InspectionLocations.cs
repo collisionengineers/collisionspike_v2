@@ -6,7 +6,7 @@ namespace Pegasus.Core.Address;
 
 /// <summary>
 /// A reviewed inspection location as a Case offers it: one of the register's
-/// remainder locations held in the <c>InspectionLocations</c> reference table
+/// remainder locations held in the <c>InspectionLocations</c> reference table,
 /// linked to the Case's Principal.
 /// </summary>
 public sealed record DirectoryInspectionLocation(Guid Id, string Name, string Address);

@@ -55,7 +55,7 @@ public enum CaseEditRequestOutcome
     Held,
 
     /// <summary>
-    /// The Automation Actor holds the lease. Nobody can be asked: staff take it over at once
+    /// The Automation Actor holds the lease. Nobody can be asked: staff take it over at once,
     /// and another Automation session is refused.
     /// </summary>
     AutomationHeld,

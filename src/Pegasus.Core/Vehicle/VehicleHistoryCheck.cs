@@ -23,7 +23,7 @@ public sealed record VehicleWriteOffRecord(
 public sealed record VehicleImportRecord(int? FirstRegisteredInUkYear, int? ManufactureYear);
 
 /// <summary>
-/// A history check's answer: the vehicle was found, with its MIAFTR entries
+/// A history check's answer: the vehicle was found, with its MIAFTR entries,
 /// (none for a clean vehicle), whether a plate change is on record,
 /// whether it was imported from outside the EU and whether it has no DVLA
 /// registration; or the provider holds no vehicle for the registration.

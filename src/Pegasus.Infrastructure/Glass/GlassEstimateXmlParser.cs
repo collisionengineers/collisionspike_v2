@@ -591,7 +591,7 @@ public sealed class GlassEstimateXmlParser : IEstimateDocumentParser
 
     /// <summary>
     /// <c>Rate/LabourRate/PanelBeater</c>, the panel labour rate per hour, as
-    /// printed. It only picks the labour-rate card a new spec starts on
+    /// printed. It only picks the labour-rate card a new spec starts on,
     /// so an absent, unreadable or non-positive rate is none and
     /// never refuses the export.
     /// </summary>

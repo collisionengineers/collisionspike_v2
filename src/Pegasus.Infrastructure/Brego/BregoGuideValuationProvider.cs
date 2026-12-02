@@ -72,7 +72,7 @@ public sealed partial class BregoGuideValuationProvider(
     public ValuationSource Source => ValuationSource.Brego;
 
     /// <summary>
-    /// Brego's sign-in mail where this host can read the account's mailbox
+    /// Brego's sign-in mail where this host can read the account's mailbox;
     /// none where Graph is not composed.
     /// </summary>
     internal BregoMailSignIn? MailSignIn { get; init; }

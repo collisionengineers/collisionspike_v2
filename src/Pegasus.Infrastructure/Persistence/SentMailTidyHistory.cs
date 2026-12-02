@@ -6,7 +6,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Where the two sent-mail tidies record what they did so that staff see it
+/// Where the two sent-mail tidies record what they did so that staff see it:
 /// on the Case's Notes tab, which reads
 /// <c>CaseWorkflowEvents</c>, or on a Triage Case's, which reads
 /// <c>TriageHistory</c>. Neither is a Case mutation, so neither carries a

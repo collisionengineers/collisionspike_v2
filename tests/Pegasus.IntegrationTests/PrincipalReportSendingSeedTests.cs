@@ -263,7 +263,7 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Equal(
             ["Ontrack789@gmail.com"],
             principals["SWADE"].Rules.EveryCase.Single(action => action.Kind == Act.SendTo).Addresses!.ToArray());
-        // Send from and Report images left the rules for their own columns
+        // Send from and Report images left the rules for their own columns:
         // CS names its mailbox and MP's reports carry no images; no
         // other Principal does either.
         Assert.Equal(

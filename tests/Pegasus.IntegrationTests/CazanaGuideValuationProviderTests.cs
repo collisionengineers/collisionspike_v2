@@ -10,7 +10,7 @@ using Pegasus.Infrastructure.Cazana;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Cazana as a guide valuation source through the Companion account
+/// Cazana as a guide valuation source through the Companion account:
 /// the guest sign-in, the one metered lookup, the retail and
 /// trade (<c>remarket</c>) figures, the Companion Report and VIN carried on
 /// the quote, the date a month is valued on, the credentials and JWT kept out

@@ -1081,7 +1081,7 @@ public sealed class AutomationAiJobIngressTests
     }
 
     /// <summary>
-    /// The Engineer who asked for the research stays in their edit session
+    /// The Engineer who asked for the research stays in their edit session:
     /// the result is filed without any Case lease, does not take or
     /// end theirs, and does not move the Case version their Save is checked
     /// against.

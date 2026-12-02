@@ -5,7 +5,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Web.Pages.Administration;
 
 /// <summary>
-/// The former AI jobs address. The list is on the Automation &amp; AI page
+/// The former AI jobs address. The list is on the Automation &amp; AI page,
 /// so this route redirects there, keeping the page asked for.
 /// </summary>
 [Authorize(Policy = StaffRoleNames.Administrator)]

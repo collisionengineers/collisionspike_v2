@@ -5,7 +5,7 @@ using Azure.Storage.Blobs;
 namespace Pegasus.Infrastructure.Brego;
 
 /// <summary>
-/// Keeps the Brego valuation account signed in across Web host restarts
+/// Keeps the Brego valuation account signed in across Web host restarts:
 /// the Cognito refresh token Pegasus renews its 24-hour tokens
 /// from, and the 1-year <c>brego-session</c> cookie, so Brego's browser
 /// device-approval challenge is not re-triggered on container recycles or

@@ -55,7 +55,7 @@ public static class LocalGraphCredential
     /// keys present and well formed. With neither, the run is poll-only and the
     /// maintenance pass has no provider to call; with one, the start fails naming
     /// the other, rather than every five-minute pass failing before the inbox
-    /// poll. The URL is the Funnelled webhook path on the instance's public host
+    /// poll. The URL is the Funnelled webhook path on the instance's public host,
     /// which Microsoft Graph must reach from the internet.
     /// </summary>
     public static bool HasChangeNotifications(Func<string, string?> read)

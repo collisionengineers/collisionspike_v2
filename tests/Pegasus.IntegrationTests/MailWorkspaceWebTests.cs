@@ -1416,7 +1416,7 @@ public sealed class MailWorkspaceWebTests
         Assert.Contains("reports@collisionengineers.co.uk", html, StringComparison.Ordinal);
         Assert.Contains("Message 1 from instructions", html, StringComparison.Ordinal);
         // The ledger row (v42 I): the unread dot and class, the Type of an
-        // unlinked message with no category as the neutral No Case Found chip
+        // unlinked message with no category as the neutral No Case Found chip,
         // the subject with its one-line
         // excerpt beneath, the sender, and the received date with its clock.
         Assert.Equal(3, CountOccurrences(html, "inbox-ledger-row unread"));

@@ -281,7 +281,7 @@ public sealed class PrincipalSubmissionTests
         Assert.Equal("12345/1", paused.PrincipalReference);
 
         // Another Principal's submission and one that does not exist are the
-        // same answer: nothing (docs/product/principals.md fails closed on cross-principal reads).
+        // same answer: nothing (docs/product/principal-api.md fails closed on cross-principal reads).
         var foreign = new PrincipalCredentialAuthentication(
             OtherPrincipalId, KeyId, PrincipalCredentialState.Active);
         Assert.Null(await result.ExecuteAsync(foreign, receipt.SubmissionId, CancellationToken.None));

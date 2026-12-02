@@ -450,8 +450,8 @@
 
 @if (Model.Registration is { } registration)
 {
-    @* Register images, the same act and fields as on the Unidentified record
-. Without script, ?register=true opens it on load. *@
+    @* Register images, the same act and fields as on the Unidentified record.
+    Without script, ?register=true opens it on load. *@
     <div id="upload-register" class="dialog-backdrop" data-dialog="upload-register" @(Model.OpenRegister ? Html.Raw("data-dialog-open-on-load=\"true\"") : Html.Raw("hidden"))>
         <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="upload-register-title">
             <div class="dialog-head">

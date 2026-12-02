@@ -98,7 +98,7 @@ public sealed class AudatexEstimateCorpusTests(ITestOutputHelper output)
         if (Has("parts"))
         {
             // The printed parts lines less the parts discount, to the penny,
-            // plus the one Sundry Parts line make the document's Total Parts
+            // plus the one Sundry Parts line make the document's Total Parts;
             // an older report's lines make its Sub Total.
             var sundry = parsed.Lines
                 .Where(line => line.SourceRowIdentity!.StartsWith("parts:", StringComparison.Ordinal)

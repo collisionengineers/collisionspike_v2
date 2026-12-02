@@ -44,7 +44,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// </remarks>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
-// The direct form's Files panel posts the same batch the Upload sheet does
+// The direct form's Files panel posts the same batch the Upload sheet does,
 // so it takes the same request limits.
 [RequestSizeLimit(IntakeEnvelopeLimits.MaximumBatchContentLength)]
 [RequestFormLimits(

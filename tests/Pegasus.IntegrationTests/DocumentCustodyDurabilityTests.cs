@@ -648,7 +648,7 @@ public sealed class DocumentCustodyDurabilityTests
     }
 
     /// <summary>
-    /// A mileage the Case already holds is never replaced by the report's
+    /// A mileage the Case already holds is never replaced by the report's,
     /// and a fill that does not happen re-checks nothing.
     /// </summary>
     [Fact]
@@ -685,10 +685,10 @@ public sealed class DocumentCustodyDurabilityTests
     }
 
     /// <summary>
-    /// A recognised garage estimate mailed to the Case is typed by its header
+    /// A recognised garage estimate mailed to the Case is typed by its header:
     /// its Correspondence file becomes an External estimate, the
     /// Case's empty mileage and VIN are filled from it, one history
-    /// line says "Estimate read: <file>" and the VIN its own line
+    /// line says "Estimate read: <file>" and the VIN its own line,
     /// and a mileage-only Not ready Case moves to Review.
     /// Read again, it records nothing more.
     /// </summary>

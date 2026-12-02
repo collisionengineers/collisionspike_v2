@@ -1821,7 +1821,7 @@ public sealed class AutomationAssessmentIngressTests
     }
 
     /// <summary>
-    /// Core refuses a repairer VAT status that is no choice for every caller
+    /// Core refuses a repairer VAT status that is no choice for every caller,
     /// by name, by number or undefined, and nothing is saved.
     /// </summary>
     [Theory]

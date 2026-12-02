@@ -238,7 +238,7 @@ function New-Estate {
         # The pull request's rollup as gh returns it, when a case needs more than one green check.
         [string] $PullChecksJson = '',
         [string[]] $Rulesets = @('dev', 'main', 'release tags'),
-        # The commit on dev that GitHub reports as the one pull request's merge
+        # The commit on dev that GitHub reports as the one pull request's merge;
         # empty until the fixture has merged it.
         [string] $PullMergeSha = $script:fixturePullMergeSha,
         [Parameter(Mandatory)][string] $NewSha
@@ -466,7 +466,7 @@ exit $LASTEXITCODE
     & git clone --quiet $bare $work
     & git -C $work checkout --quiet dev
     if ($LASTEXITCODE -ne 0) { throw 'Unable to build the fixture repository.' }
-    # The release script tags in this checkout as the operator's identity does
+    # The release script tags in this checkout as the operator's identity does;
     # the fixture's identity stands in for it.
     & git -C $work config user.name 'fixture'
     & git -C $work config user.email 'fixture@example.test'

@@ -444,7 +444,7 @@ public static partial class OperatorLabels
         /// <summary>
         /// The captions of a capture's photographs, in the order given: the
         /// story's own words (<see cref="PhotoCaptureStory"/>), an overview by
-        /// its angle and a damage photo by its area and stage ("Front driver
+        /// its angle and a damage photo by its area and stage ("Front driver;
         /// corner · closer"); an overview past the eight angles is numbered on
         /// from them ("Overview 9"), and any other name that repeats is
         /// numbered ("Number plate 1", "Number plate 2"). No time.

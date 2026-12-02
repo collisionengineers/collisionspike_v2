@@ -222,7 +222,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// A story orders only an image in the report nobody has ordered
+    /// A story orders only an image in the report nobody has ordered,
     /// so once an engineer has ordered a
     /// photo link's photos the Case's preparation read sends no statement to
     /// the capture items, and no more statements than it did while the photos

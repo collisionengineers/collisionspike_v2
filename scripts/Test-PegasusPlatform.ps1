@@ -227,7 +227,7 @@ finally {
 # The hosted test instance's host: the origin is fixed, and
 # only the Tailscale node that owns its name is the host.
 if ((Get-PegasusTestInstanceOrigin) -cne 'https://cemattypc-1.tail432b53.ts.net/') {
-    throw 'The hosted test instance origin must be the one docs/architecture.md records, with one trailing slash.'
+    throw 'The hosted test instance origin must be the one scripts/PegasusPlatform.ps1 records, with one trailing slash.'
 }
 foreach ($accepted in @('https://cemattypc-1.tail432b53.ts.net', 'https://cemattypc-1.tail432b53.ts.net/', 'HTTPS://CEMATTYPC-1.tail432b53.ts.net/')) {
     if (-not (Test-PegasusTestInstanceOrigin -Origin $accepted)) { throw "The instance origin '$accepted' must be accepted." }

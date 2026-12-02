@@ -1817,7 +1817,7 @@
                 var hidden = (triage && field.hasAttribute('data-triage-hidden'))
                     || (isPrivate && field.hasAttribute('data-private-hidden'))
                     || (!isPrivate && field.hasAttribute('data-private-only'));
-                // A one-off's customer name is asked of a private customer only
+                // A one-off's customer name is asked of a private customer only;
                 // a Case for a Principal is created without it.
                 var privateRequired = field.hasAttribute('data-private-required');
                 field.hidden = hidden;
@@ -2553,7 +2553,7 @@
 // each open of the dialog and each change of Outcome shows or hides it, and
 // hiding unticks it. Without script it stays in view, and the handler ignores it
 // for any other outcome. Ticked, the close is a plain post and not one the Case
-// page answers in place (case-workspace.js): the page it lands on opens the
+// page answers in place (case-workspace.js): the page it lands on opens the:
 // e-mail dialogue as it loads, which a page updated in place never does.
 (function () {
     'use strict';

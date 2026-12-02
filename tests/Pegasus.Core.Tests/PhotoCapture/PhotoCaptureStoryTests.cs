@@ -224,7 +224,7 @@ public sealed class PhotoCaptureStoryTests
         Assert.Equal(accepted, PhotoCaptureStory.AcceptsMediaType(kind, mediaType));
 
     /// <summary>
-    /// A full-size original is the next version of its photo's own image
+    /// A full-size original is the next version of its photo's own image,
     /// (docs/product/photo-capture.md Routing and filing), so it takes the photo's name; only an
     /// original of another type changes the extension.
     /// </summary>

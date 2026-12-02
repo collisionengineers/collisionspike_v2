@@ -193,7 +193,7 @@ public sealed class ReportSendingRulesException(
 /// not name has <see cref="Default"/>.
 /// </summary>
 /// <remarks>
-/// What the report is called is the Principal's report names
+/// What the report is called is the Principal's report names,
 /// (<see cref="PrincipalReportNames"/>), and the mailbox a send starts
 /// on and whether the report carries vehicle images are the Principal's own
 /// settings, not sending rules.

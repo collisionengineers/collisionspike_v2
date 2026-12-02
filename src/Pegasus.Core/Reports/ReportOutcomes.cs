@@ -3,7 +3,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Reports;
 
 /// <summary>
-/// One report first sent in the period, as Reports sent counts it
+/// One report first sent in the period, as Reports sent counts it:
 /// (<see cref="ReportSendPolicy"/>): its Principal, the outcome frozen
 /// in the report that send carried, whether it is an Audit report
 /// (<c>CaseWorkPolicy.IsAuditReport</c>), and for an Audit report the

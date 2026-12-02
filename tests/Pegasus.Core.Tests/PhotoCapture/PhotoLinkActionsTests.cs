@@ -19,7 +19,7 @@ public sealed class PhotoLinkActionsTests
         ActionActor.Staff(Guid.Parse("44444444-4444-4444-4444-444444444444"), [StaffRole.Administrator]);
 
     /// <summary>
-    /// A closed Case cannot send a photo link, with the existing sentence
+    /// A closed Case cannot send a photo link, with the existing sentence,
     /// and no capture is made.
     /// </summary>
     [Fact]

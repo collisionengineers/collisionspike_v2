@@ -2045,7 +2045,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
         var second = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]);
         var held = await harness.Store.ClaimAsync(
             new ClaimCaseEditLeaseRequest(harness.CaseId, 0, first, "first-claim"), default);
-        // A colleague takes over only after asking and being left unanswered through the window
+        // A colleague takes over only after asking and being left unanswered through the window;
         // before that the takeover is refused.
         await harness.Store.RaiseRequestAsync(
             new RaiseCaseEditRequestRequest(harness.CaseId, 0, second, "colleague-asks"), default);
@@ -3436,7 +3436,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// Correct principal never lands on the standing Private customer record
+    /// Correct principal never lands on the standing Private customer record:
     /// the replacement is refused with the
     /// one-off message and the original Case is untouched.
     /// </summary>

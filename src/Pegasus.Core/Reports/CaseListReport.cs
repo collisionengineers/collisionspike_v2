@@ -28,7 +28,7 @@ public enum CaseListFacts
 /// <summary>
 /// One work's facts: its own accepted case-data values and recorded
 /// findings for the fields and paths asked for, the repair cost and
-/// signatory of its latest confirmed report, and its report's sends
+/// signatory of its latest confirmed report, and its report's sends:
 /// (<see cref="ReportSendPolicy"/>): the first, who made it and the
 /// agreed fee frozen in the report it carried (the fee the Administration reports add up), and
 /// how many re-sends followed.

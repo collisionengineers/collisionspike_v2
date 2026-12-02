@@ -14,7 +14,7 @@ namespace Pegasus.Web.Mcp;
 /// instead of assuming the Automation Actor: the Core actor, the scopes the
 /// token holds, and the labels a document, an estimate, a staged upload and a
 /// submitted source carry. A call is made for the Automation Actor (one of
-/// its grants) or for a member of staff signed in from Pegasus Desktop
+/// its grants) or for a member of staff signed in from Pegasus Desktop;
 /// the resolver builds the one that applies and nothing else does.
 /// <para>
 /// What the assistant in Pegasus Desktop does for a member of staff is recorded

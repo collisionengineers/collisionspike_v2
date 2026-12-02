@@ -18,7 +18,7 @@ internal sealed class EfRetainedMailboxMessageStore(
     IMemoryCache cache)
     : IRetainedMailboxMessageStore, IRetainedMailQueries, IRetainedMailClassificationStore
 {
-    // The mailbox list is kept in IMemoryCache like a person's release note
+    // The mailbox list is kept in IMemoryCache like a person's release note.
     // (a 30 s sliding window under the 300 s ceiling). A Mail settings save
     // evicts it; a mailbox first seen by a poll shows once the entry expires.
     private static readonly TimeSpan MailboxListSlidingWindow = TimeSpan.FromSeconds(30);
@@ -1453,7 +1453,7 @@ internal sealed class EfRetainedMailboxMessageStore(
                     caseEntity.Id,
                     caseEntity.Type,
                     PrincipalCode = principal.Code,
-                    // The Case's accepted registration, as the Case rows read it
+                    // The Case's accepted registration, as the Case rows read it:
                     // staff's, none where staff emptied it, else
                     // the extracted one, else the instruction draft's.
                     Registration = registration != null

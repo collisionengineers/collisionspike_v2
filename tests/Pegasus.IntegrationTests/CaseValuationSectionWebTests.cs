@@ -1149,7 +1149,7 @@ public sealed partial class CaseValuationSectionWebTests
 
     /// <summary>
     /// CAP connected: its card is offered Get valuation, and because
-    /// CAP is valued only as it stands today every ask is the current month's
+    /// CAP is valued only as it stands today every ask is the current month's,
     /// so a press for another month asks nothing more.
     /// </summary>
     [Fact]

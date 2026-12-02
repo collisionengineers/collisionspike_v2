@@ -72,7 +72,7 @@ public sealed class MarkAsOriginalReportTests
     }
 
     /// <summary>
-    /// A Garage authorisation and invoice Audit has no original report
+    /// A Garage authorisation and invoice Audit has no original report:
     /// none is missing, none awaits
     /// recognition and none may be marked.
     /// </summary>

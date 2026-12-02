@@ -213,8 +213,8 @@ public sealed partial class GlassCredentialAdministrationWebTests
     }
 
     /// <summary>
-    /// The Staff accounts list shows 50 accounts a page with Previous and Next
-    /// its heading counts every account on every page
+    /// The Staff accounts list shows 50 accounts a page with Previous and Next,
+    /// its heading counts every account on every page,
     /// and the 101st account's row and its Settings are on the last
     /// page (#1542). No page reads more than a page and one row of accounts.
     /// </summary>

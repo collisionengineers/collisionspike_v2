@@ -821,7 +821,7 @@ public sealed class AutomationSendIngressTests
     }
 
     /// <summary>
-    /// triage_reply takes deleteCaseCorrespondence for the outcome reply alone
+    /// triage_reply takes deleteCaseCorrespondence for the outcome reply alone:
     /// while the Triage's reply is still the chaser it is refused
     /// before anything is sent.
     /// </summary>

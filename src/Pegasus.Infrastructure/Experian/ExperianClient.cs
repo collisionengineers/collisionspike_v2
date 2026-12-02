@@ -14,7 +14,7 @@ namespace Pegasus.Infrastructure.Experian;
 ///
 /// <para>
 /// The account is read on each query, never when the client is built, and
-/// the kept token is used only while the login is the one it was issued to
+/// the kept token is used only while the login is the one it was issued to:
 /// a replaced login signs in afresh on the next call. Neither the
 /// credentials nor the token ever reaches a URL or log, and the registration
 /// travels in the body. A call that stops is an <see cref="ExperianFailure"/>

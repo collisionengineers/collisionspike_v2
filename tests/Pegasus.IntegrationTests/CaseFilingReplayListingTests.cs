@@ -13,7 +13,7 @@ namespace Pegasus.IntegrationTests;
 /// The Case-filing replay's page against SQL Server: one statement for the
 /// page and one grouped read of its plans, eligibility decided in SQL as
 /// <see cref="CaseFilingTargetRule"/> decides it, the pipeline's associations
-/// windowed from the cutoff Core passes in, and the replay history it records
+/// windowed from the cutoff Core passes in, and the replay history it records.
 /// (#1498, #1499).
 /// </summary>
 [Trait("Category", "SqlServer")]

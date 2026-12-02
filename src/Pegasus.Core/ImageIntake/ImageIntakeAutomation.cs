@@ -261,7 +261,7 @@ public sealed class ImageIntakeAutomation(
     }
 
     /// <summary>
-    /// A lone manual upload filed as a file whose photographs are still read
+    /// A lone manual upload filed as a file whose photographs are still read:
     /// every selected photograph gets its
     /// durable recognition outcome, and the upload's destination query turns
     /// one confident read into Case suggestions for staff to confirm.
@@ -307,9 +307,9 @@ public sealed class ImageIntakeAutomation(
     }
 
     /// <summary>
-    /// An e-mail filed as a file has the photographs inside its PDF read
+    /// An e-mail filed as a file has the photographs inside its PDF read,
     /// those inside its Word document
-    /// and those attached beside it
+    /// and those attached beside it,
     /// and so does a photos-only e-mail the pipeline
     /// classified ("Also photos-only mail"). Every photograph gets its
     /// durable recognition outcome; the one registration they agree on is a
@@ -423,7 +423,7 @@ public sealed class ImageIntakeAutomation(
         // group remains in the evidence set for replay stability even after a
         // later association, so its identity cannot be split into a second
         // Image intake.
-        // A photo link's batch carries the registration its sender typed
+        // A photo link's batch carries the registration its sender typed:
         // every member, each a photograph, reads as that
         // registration and no plate is read.
         var declared = PhotoCapture.PhotoCaptureIntakeRules.UsesDeclaredRegistration(group);

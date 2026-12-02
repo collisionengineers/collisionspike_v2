@@ -4,7 +4,7 @@ using Pegasus.Core.Intake.ThirdPartyReports;
 namespace Pegasus.Core.Tests.Intake.ThirdPartyReports;
 
 /// <summary>
-/// A Tractable capture PDF is a document type, not a Principal or an issuer
+/// A Tractable capture PDF is a document type, not a Principal or an issuer:
 /// its vehicle identity is read and nothing else, and it
 /// yields no report verdict.
 /// </summary>

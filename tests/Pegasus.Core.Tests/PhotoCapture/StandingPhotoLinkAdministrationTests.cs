@@ -8,7 +8,7 @@ namespace Pegasus.Core.Tests.PhotoCapture;
 /// The staff changes to a standing photo link (docs/product/photo-capture.md Standing photo links) have one owner: a contact gets one link and the website one,
 /// each with the defaults a new link takes; every change needs the contacts
 /// right; a change over a stale read is the store's typed refusal. A link
-/// whose contact is deactivated starts nothing and a retired one never again
+/// whose contact is deactivated starts nothing and a retired one never again;
 /// the website's address is the one the Administrator typed.
 /// </summary>
 public sealed class StandingPhotoLinkAdministrationTests

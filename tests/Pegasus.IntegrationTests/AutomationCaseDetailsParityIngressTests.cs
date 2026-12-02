@@ -16,7 +16,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// Caller evidence that the Automation tools follow what the Case page gained
-/// between 10 and 12 November 2026: a Principal's linked contacts first
+/// between 10 and 12 November 2026: a Principal's linked contacts first,
 /// the Repairer link the Case holds kept as held, the
 /// Sign-off Engineer pick removed, and the one unroadworthy wordings
 /// bank. Real HTTP against /mcp and real persistence.

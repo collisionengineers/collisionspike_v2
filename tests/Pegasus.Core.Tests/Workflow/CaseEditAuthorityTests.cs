@@ -58,7 +58,7 @@ public sealed class CaseEditAuthorityTests
     }
 
     /// <summary>
-    /// A record edit scope (an Image Intake record or a Triage Case) keeps the immediate takeover
+    /// A record edit scope (an Image Intake record or a Triage Case) keeps the immediate takeover:
     /// a staff-held scope may be taken over by a colleague or the
     /// Automation Actor (operator, 7 October 2026), and a scope the Automation Actor holds by a
     /// member of staff only (operator, 15 and 16 October 2026). A scope retained without a kind

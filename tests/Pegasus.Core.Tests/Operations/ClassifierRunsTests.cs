@@ -4,7 +4,7 @@ using Pegasus.Core.Operations;
 namespace Pegasus.Core.Tests.Operations;
 
 /// <summary>
-/// The classifier's record of its runs and the Administrator's page over it
+/// The classifier's record of its runs and the Administrator's page over it:
 /// only the Automation Actor records a run;
 /// a run's outcome is read from what the classifier reports; the health row
 /// counts failures in a row past a run still running; and the test instance

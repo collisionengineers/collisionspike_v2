@@ -11,7 +11,7 @@ namespace Pegasus.IntegrationTests;
 /// Send a photo link's settings on Administration › Photo links in the
 /// product owner's words of 10 November 2026: "Send a photo link" over them,
 /// since "Photo links" is the page's own title (v50 G), "Lifetimes
-/// offered" over the ticked lifetimes and "Link lasts" over the starting one
+/// offered" over the ticked lifetimes and "Link lasts" over the starting one,
 /// and each refused rule said beside its own setting. The page
 /// is a photo capture page: absent while photo capture is off.
 /// </summary>
@@ -36,7 +36,7 @@ public sealed partial class WorkflowConfigurationWebTests
     /// <summary>
     /// While photo capture is on, Photo links is listed in the Administration
     /// hub and rail and holds the website link and Send a photo link's
-    /// settings; while it is off the page answers 404 and neither lists it
+    /// settings; while it is off the page answers 404 and neither lists it.
     /// (v50 F; docs/product/photo-capture.md Feature off).
     /// </summary>
     [Fact]

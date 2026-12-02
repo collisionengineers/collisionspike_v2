@@ -13,7 +13,7 @@ using Labels = Pegasus.Web.Presentation.OperatorLabels.PhotoCapture;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Caller-equivalent evidence for the Automation Actor's photo links
+/// Caller-equivalent evidence for the Automation Actor's photo links:
 /// real HTTP against /mcp and real LocalDB
 /// persistence. The link acts go through the Core commands the Photo capture
 /// pages call and record the Automation Actor; sending is the photo link's

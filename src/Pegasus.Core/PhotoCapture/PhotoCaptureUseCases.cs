@@ -476,7 +476,7 @@ public sealed class ReceivePhotoCaptureItem(
         }
 
         // A damage photo taken outside any marked area ("Add more", the
-        // phone's own camera) is kept as a loose damage photo, not refused
+        // phone's own camera) is kept as a loose damage photo, not refused;
         // its stage stays as sent.
         var area = PhotoCaptureStory.ItemArea(request.Kind, request.Area);
         var hash = await HashAsync(capture, request, "item", now, cancellationToken);

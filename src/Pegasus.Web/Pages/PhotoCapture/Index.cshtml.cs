@@ -17,7 +17,7 @@ namespace Pegasus.Web.Pages.PhotoCapture;
 /// <b>Direct links</b>, the links HQ sent for a Case, filtered by workflow
 /// scope; and <b>Standing links</b>, the directory of standing and website
 /// links, which any member of staff may copy or show as a QR code, beside the
-/// captures they started. The list and the scopes' counts are one query (<see
+/// captures they started. The list and the scopes' counts are one query (<see,
 /// cref="IPhotoCaptureQueries.ListAsync"/>), newest first.
 /// </summary>
 [Authorize(

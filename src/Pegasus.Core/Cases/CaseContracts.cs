@@ -40,7 +40,7 @@ public sealed record Principal(
     // instruction e-mail arrived in can send it; staff may change it, as they
     // may any From. Its own setting since 25 November 2026.
     string? SendFromMailbox = null,
-    // Whether its reports carry vehicle images; false generates them without
+    // Whether its reports carry vehicle images; false generates them without.
     // (operator, 6 October 2026). Its own setting since 25 November 2026.
     bool ReportImages = true)
 {
@@ -178,7 +178,7 @@ public readonly record struct CaseVehicleGate(bool RegistrationRecorded, bool Mi
 }
 
 /// <summary>
-/// What a Garage authorisation and invoice Audit holds towards its two waits
+/// What a Garage authorisation and invoice Audit holds towards its two waits:
 /// whether the Case is one, whether its garage is
 /// authorised, whether its recorded Outcome waives the authorisation and the
 /// invoice (total loss or cash in lieu), and whether a confirmed External

@@ -16,7 +16,7 @@ namespace Pegasus.Infrastructure.Brego;
 /// the code is entered or the access token it holds expires. A finished
 /// sign-in mints the one-year <c>brego-session</c> and is stored with the
 /// account under its next generation, which the valuation provider then
-/// renews from. Where this host can read the account's own mailbox
+/// renews from. Where this host can read the account's own mailbox,
 /// Refresh login does all of it from Brego's e-mail
 /// (<see cref="BregoMailSignIn"/>), and every sign-in reads the code from the
 /// mailbox before it falls back to waiting for it. No token, password, link or

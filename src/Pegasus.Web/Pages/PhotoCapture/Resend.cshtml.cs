@@ -19,7 +19,7 @@ namespace Pegasus.Web.Pages.PhotoCapture;
 /// cannot just send an email on its own"). It is the Send chaser's composer:
 /// From, To (the link's address), Subject and Message in the standard Photo
 /// link wording with <c>{photo link}</c> kept until the link exists, "Edited
-/// for this one only." and Put the standard wording back <b>Send by e-mail</b>
+/// for this one only." and Put the standard wording back <b>Send by e-mail</b>;
 /// or <b>Create link to copy</b>. Core's <see
 /// cref="PhotoLinkActions.ResendAsync"/> makes the link and counts the
 /// reminder. A sent message returns to where it was asked from with "Link sent

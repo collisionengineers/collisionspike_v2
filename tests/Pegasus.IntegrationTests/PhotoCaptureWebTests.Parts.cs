@@ -92,7 +92,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// A part the commit would refuse is refused before it is read or kept,
-    /// with the commit's own answer: an original on a link that takes none
+    /// with the commit's own answer: an original on a link that takes none,
     /// and a file that would carry the link past its bytes.
     /// </summary>
     [Fact]

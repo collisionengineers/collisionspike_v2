@@ -878,7 +878,7 @@ public sealed class EfCaseQueryStore(
         };
 
     /// <summary>
-    /// The request to edit as the page sees it: only one addressed to the live holder stands
+    /// The request to edit as the page sees it: only one addressed to the live holder stands;
     /// a request the holder has moved on from is nobody's.
     /// </summary>
     private static CaseEditRequestSnapshot? ResolveStandingRequest(CaseWorkflowEntity workflow, DateTimeOffset now)
@@ -1943,7 +1943,7 @@ public sealed class EfCaseQueryStore(
     }
 
     /// <summary>
-    /// A staff member or the Automation Actor: both perform casework
+    /// A staff member or the Automation Actor: both perform casework,
     /// so an approval, archive or link either recorded reads back.
     /// </summary>
     private static ActionActor MapStaffActor(string kind, string subjectId, string rolesJson)

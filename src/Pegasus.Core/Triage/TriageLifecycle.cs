@@ -28,7 +28,7 @@ public sealed class CreateTriageFromIntake(
         Activity.Current?.SetTag("triage.pairing_failures", result.Failures);
         Activity.Current?.SetTag("triage.failure_type", result.FirstFailure);
         // Registered vehicle images waiting for this vehicle merge into the
-        // Triage Case, unless a link to an instruction Case has just closed it
+        // Triage Case, unless a link to an instruction Case has just closed it;
         // the reconciliation timer retries what this leaves.
         try
         {

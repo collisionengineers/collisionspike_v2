@@ -215,7 +215,7 @@ public sealed class CaseEditModeWebTests
     /// Save as you go (operator, 29 September 2026): the ribbon offers Done
     /// and the Case form's default Save now, never a Save that ends editing,
     /// and no unsaved-changes dialog is rendered. Every save is a commit of
-    /// the open session: the save keeps the lease and issues its next token
+    /// the open session: the save keeps the lease and issues its next token,
     /// which the page carries on with, whatever the form posts.
     /// </summary>
     [Fact]

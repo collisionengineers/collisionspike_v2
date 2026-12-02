@@ -37,7 +37,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// its fragment and selection, Compare and the snapshots, its own
 /// commands (edit line, scaling, restore, duplicate, discard, set current,
 /// import, Send to AI) and the Glass's session controls. Moved out of
-/// Details.cshtml.cs unchanged so the section has its own file
+/// Details.cshtml.cs unchanged so the section has its own file.
 /// (#1730).
 /// </summary>
 public sealed partial class DetailsModel

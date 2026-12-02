@@ -400,7 +400,7 @@ public sealed class StaffCorrespondenceWebTests
     }
 
     /// <summary>
-    /// Send chaser opens in the one send-e-mail dialogue over the Case
+    /// Send chaser opens in the one send-e-mail dialogue over the Case:
     /// the composer is fetched into the Case's e-mail dialogue mount,
     /// and a send from it lands back on the Case with the dialogue reopening
     /// on the send's status.
@@ -834,7 +834,7 @@ public sealed class StaffCorrespondenceWebTests
     /// <summary>
     /// A staff forward held in instructions@ is answered as though the
     /// original had arrived in the mailbox that forwarded it: Reply all's From starts on that mailbox,
-    /// or on none when it cannot send, and it leaves the mailbox staff choose
+    /// or on none when it cannot send, and it leaves the mailbox staff choose,
     /// goes to the original sender and the
     /// original's own Cc, drops the forward's "FW:", and still names the
     /// message it answers. The forwarded header's To names the forwarding

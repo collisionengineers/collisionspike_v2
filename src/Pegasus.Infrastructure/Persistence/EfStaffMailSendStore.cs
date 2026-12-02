@@ -417,7 +417,7 @@ internal sealed class EfStaffMailSendStore(
     }
 
     /// <summary>
-    /// The management event of a report send whose Sent item is observed
+    /// The management event of a report send whose Sent item is observed:
     /// one row on the Case,
     /// credited to the sender the send recorded (a member of staff, with the
     /// roles their prepared send recorded, or the Automation Actor). It

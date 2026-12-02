@@ -1027,7 +1027,7 @@ internal sealed class EfCaseArtifactCustody(
 
     /// <summary>
     /// Marks the Case's images complete once its photographs are confirmed in
-    /// Case custody, and re-evaluates readiness from the stored facts
+    /// Case custody, and re-evaluates readiness from the stored facts:
     /// a Not ready Case with nothing else missing moves to Review.
     /// The caller owns the Case version and the history line.
     /// </summary>

@@ -240,7 +240,7 @@ public sealed class EfPhotoCaptureCaseWriter(
     /// replaced rather than filled into an empty field. A field fills where the Case holds neither
     /// an extracted fact nor a confirmed value; a filled mileage brings its
     /// unit, as a looked-up one does. A typed mileage replaces the DVSA
-    /// estimate, and only that, in its own fact row and its unit's
+    /// estimate, and only that, in its own fact row and its unit's.
     /// (<see cref="PhotoCaptureCaseFields.Replaces"/>).
     /// </summary>
     private static (List<string> Filled, List<ReplacedFact> Replaced) FillCaseData(

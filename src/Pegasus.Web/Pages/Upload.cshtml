@@ -8,7 +8,7 @@
         .Select(error => error.ErrorMessage)
         .Where(message => !string.IsNullOrWhiteSpace(message))
         .ToArray();
-    // Add evidence on a Case page declares the destination before the upload
+    // Add evidence on a Case page declares the destination before the upload:
     // the head then names that Case and offers the way back to it.
     var declaredCase = Model.DeclaredCaseId is not null ? Model.Destination : null;
 }

@@ -73,7 +73,7 @@
     // the lookup names the work it was asked from.
     var offersLookup = mayEdit && !string.IsNullOrWhiteSpace(registration) && !Model.IsInspectionView;
     // Run Experian check replaces the Vehicle history text, so it is offered
-    // only where that text is editable and there is a registration to check
+    // only where that text is editable and there is a registration to check;
     // otherwise it is absent, never disabled.
     var offersExperianCheck = Model.ExperianConnected && canEditHistory && !string.IsNullOrWhiteSpace(registration);
 

@@ -21,7 +21,7 @@ namespace Pegasus.Web.Pages.Connect;
 /// MCP connector, open only to the manage-automation-clients right: the
 /// Administrator sees who is asking and for which scopes, each with a tick
 /// box ticked by default; approving issues a code for the Automation Actor
-/// principal — never for the staff member — holding the ticked scopes
+/// principal — never for the staff member — holding the ticked scopes,
 /// and the decision is permanent history. Denying, or approving
 /// with no scope ticked, returns <c>access_denied</c> to the connector.
 /// </para>

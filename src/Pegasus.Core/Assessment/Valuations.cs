@@ -174,7 +174,7 @@ public static class ValuationPolicy
     /// <summary>
     /// The sources staff may type in. Collision Engineers may record the
     /// Glass's, Brego, Super CAP, CAP and Cazana guides by hand (v28 P8 and
-    /// P13, 18 September 2026), including the two Get valuation can fetch
+    /// P13, 18 September 2026), including the two Get valuation can fetch:
     /// (Glass's; Cazana): a fetched figure and a typed
     /// one are the same record. AI market research
     /// is written only by a research result from the AI job list or a

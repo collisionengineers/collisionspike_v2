@@ -25,7 +25,7 @@ public sealed class PhotoCaptureListScaleSerialTests
 }
 
 /// <summary>
-/// The Photo capture lists' speed at 500 and at 2,000 captures of 30 items
+/// The Photo capture lists' speed at 500 and at 2,000 captures of 30 items:
 /// (#2020): the captures are written straight to CI's own database, both
 /// tabs are loaded 2 times to warm and 20 times timed at each size, and p50
 /// and p95 are written to the test output and to the run's step summary. It

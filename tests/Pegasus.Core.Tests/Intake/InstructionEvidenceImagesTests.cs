@@ -456,7 +456,7 @@ public sealed class InstructionEvidenceImagesTests
     }
 
     /// <summary>
-    /// The Automation Actor is the connector's identity. The architecture (docs/architecture.md) grants it the
+    /// The Automation Actor is the connector's identity. docs/product/automation.md grants it the
     /// ordinary operational casework surface, which is exactly this boundary.
     /// </summary>
     [Fact]

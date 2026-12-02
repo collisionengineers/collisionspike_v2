@@ -214,7 +214,7 @@ public sealed partial class DetailsModel
             ? readImageTagVocabulary.ListAsync(cancellationToken)
             : Task.FromResult<IReadOnlyList<ImageTag>>([]);
         var intakesAndImages = ReadIntakesAndImagesAsync(caseId, cancellationToken);
-        // The photo links on the Case: one statement, with the Files body only
+        // The photo links on the Case: one statement, with the Files body only,
         // so its images can stand in story order.
         var photoCaptures = photoCaptureQueries is not null
             && configuration is not null

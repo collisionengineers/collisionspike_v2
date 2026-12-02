@@ -28,7 +28,7 @@ public interface IGenerateCaseReport
 
     /// <summary>
     /// One custody batch for the artifacts generated until it is disposed: the
-    /// report and its fee note prove the Case folder once between them
+    /// report and its fee note prove the Case folder once between them.
     /// (#1952). Opened in the flow that awaits both generations, so it
     /// reaches each filing. A fake that files nothing has nothing to batch.
     /// </summary>
@@ -679,7 +679,7 @@ public sealed record CaseReportReadinessInput(
     AppliedValuation? AppliedValuation,
     IReadOnlyList<CaseAssetPreparation> Preparations,
     IReadOnlyDictionary<Guid, DocumentVersion> ConfirmedImageSources,
-    // What a Garage authorisation and invoice Audit's report waits for
+    // What a Garage authorisation and invoice Audit's report waits for;
     // none on any other Case.
     CaseGarageFacts Garage = default);
 

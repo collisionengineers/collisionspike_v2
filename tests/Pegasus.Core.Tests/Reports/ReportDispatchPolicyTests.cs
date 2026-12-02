@@ -8,7 +8,7 @@ namespace Pegasus.Core.Tests.Reports;
 
 /// <summary>
 /// The one report dispatch plan (Report Sending SOP v8, rule R12; operator,
-/// 6 October 2026), built from an every-Case list and "If … Then …" rules
+/// 6 October 2026), built from an every-Case list and "If … Then …" rules:
 /// nothing happens unless an action says
 /// so, the every-Case actions apply first and then each applying rule's in
 /// order, an "is" condition reads only what the Case holds and its
@@ -989,7 +989,7 @@ public sealed class ReportDispatchPolicyTests
     }
 
     /// <summary>
-    /// A file the Estimate file already attaches is not offered a second time
+    /// A file the Estimate file already attaches is not offered a second time;
     /// without it the file is offered.
     /// </summary>
     [Fact]

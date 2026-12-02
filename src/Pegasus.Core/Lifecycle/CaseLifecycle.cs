@@ -95,7 +95,7 @@ public sealed class AssignCaseEngineer(
 }
 
 /// <summary>
-/// The history reason Assign Engineer records, composed once for every caller
+/// The history reason Assign Engineer records, composed once for every caller:
 /// (no full stops): "Taken by {name}"
 /// when the Engineer is the actor, "Assigned to {name}" for another Engineer,
 /// and "Set to Unassigned" when the Case is handed to nobody.

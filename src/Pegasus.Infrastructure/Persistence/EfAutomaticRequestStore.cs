@@ -10,7 +10,7 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// A Case's automatic requests: one external work item per kind whose
-/// Administrator switch is on recorded by Case creation in the creation's own
+/// Administrator switch is on recorded by Case creation in the creation's own,
 /// transaction and beside its automatic vehicle lookup. Each operation key names
 /// the kind and the Case, and the key is unique, so a replayed creation or any
 /// later path cannot record a second. The Web host runs them (<see

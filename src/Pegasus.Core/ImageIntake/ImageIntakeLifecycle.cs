@@ -16,7 +16,7 @@ public sealed class RegisterImageIntake(
         CancellationToken cancellationToken)
     {
         ImageIntakeLifecycleRules.ValidateRegister(request);
-        // Register images by hand is refused for a Principal API submission
+        // Register images by hand is refused for a Principal API submission;
         // the system worker's automatic registration is not.
         IntakeChannelPolicy.RequireSortableBy(request.Actor, request.Origin.SourceIdentity);
         var replay = await _store.ProbeRegisterReplayAsync(request, cancellationToken);
@@ -199,7 +199,7 @@ public static class ImageIntakeLifecycleRules
 
     /// <summary>
     /// The assets an e-mail's photograph read selects from: the images the
-    /// reader took from a PDF's pages or from a Word document
+    /// reader took from a PDF's pages or from a Word document,
     /// (a set of photographs is saved as a .docx as readily as a PDF),
     /// and the attachments. An image in the e-mail's body is not among them.
     /// </summary>

@@ -77,7 +77,7 @@ public sealed partial class ExperianVehicleHistoryProvider(
 
     /// <summary>
     /// The vehicle's answer. <c>vehicle.provenance.condition[]</c>
-    /// holds its MIAFTR entries, without the ones the insurer has removed
+    /// holds its MIAFTR entries, without the ones the insurer has removed:
     /// category is <c>losstype</c>, else <c>status</c>, with the
     /// entry's <c>theftindicator</c> and <c>lossdate</c>. Experian
     /// leaves the condition block out when the vehicle has none, so an answer

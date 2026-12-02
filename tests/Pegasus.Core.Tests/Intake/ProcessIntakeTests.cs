@@ -548,7 +548,7 @@ public sealed class ProcessIntakeTests
     public async Task IncompleteReadWithPhotographsRegistersUnidentifiedWithoutDeferringToImageAutomation()
     {
         // An incomplete read never enters image automation
-        // (docs/architecture.md), so this hook registers it itself.
+        // (docs/product/image-intake.md), so this hook registers it itself.
         var photograph = new IntakeAssetCandidate(
             "incomplete.pdf, page 1, image 1",
             "page-1-image-1.jpg",

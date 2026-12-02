@@ -318,7 +318,7 @@ public sealed class MessageModel(
     public long ExpectedCorrespondenceCaseVersion { get; set; }
 
     /// <summary>
-    /// One box per address, which staff change before sending on every mode
+    /// One box per address, which staff change before sending on every mode:
     /// a Reply starts on the original's
     /// reply targets, Reply all on all its recipients, a Forward empty.
     /// </summary>

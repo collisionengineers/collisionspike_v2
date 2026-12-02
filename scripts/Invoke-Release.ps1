@@ -227,7 +227,7 @@ function Get-WebVersion {
 }
 
 function Assert-TestInstanceServes {
-    # "Vetted on the test server" is the instance serving the candidate SHA
+    # "Vetted on the test server" is the instance serving the candidate SHA:
     # read over the tailnet, never assumed. The operator's approval
     # message stays the acceptance; this proves it saw the same bytes.
     param([Parameter(Mandatory)][string] $Sha)
@@ -1002,7 +1002,7 @@ function Read-CandidateChecks {
     # The push-to-dev run on the candidate is its exact-head evidence;
     # the pull requests merged into dev in the range and their checks are
     # listed with it, and what they close decides the proposed version step.
-    # A run that is not green is counted and never waived
+    # A run that is not green is counted and never waived:
     # the read-only run reports it and the approved run refuses before
     # any write.
     param([Parameter(Mandatory)][string] $MainSha, [Parameter(Mandatory)][string] $DevSha)
@@ -1388,7 +1388,7 @@ function Invoke-DestructiveRoute {
 
     if ($stage -eq 'contain') {
         Set-WorkerCensus -Value 'true'
-        # Proves every function is disabled before the new package is staged
+        # Proves every function is disabled before the new package is staged.
         # (staged with all functions disabled, not activated).
         Invoke-WorkerSmoke -Root $Root -Activation 'disabled'
         Publish-FunctionApp -Name $workerApp -PackagePath $workerPackagePath -Label 'Worker'

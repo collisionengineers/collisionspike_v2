@@ -80,7 +80,7 @@ internal sealed class EfMarketResearchSubmissionStore(
             .Include(item => item.Case)
             .SingleOrDefaultAsync(item => item.CaseId == command.CaseId, cancellationToken)
             ?? throw new InvalidOperationException("The case was not found.");
-        // Research is filed in every state but Closed, Report sent included
+        // Research is filed in every state but Closed, Report sent included,
         // and without the Case edit lease or a Case version:
         // it is no Case field edit and the Case is not moved.
         CaseMutationGuard.RequireOpen(workflow, command.Actor);

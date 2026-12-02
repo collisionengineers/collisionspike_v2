@@ -61,7 +61,7 @@ public static class StaffMailReplyRecipients
     /// <summary>
     /// The Triage Case's reply answers the message's Reply-To, or From without
     /// one; a Collision Engineers staff forward, whichever mailbox holds it, is
-    /// answered to its proven original sender instead of the forwarding desk
+    /// answered to its proven original sender instead of the forwarding desk.
     /// (issue 1042).
     /// </summary>
     public static StaffMailRecipient[] TriageReply(RetainedMailDetail detail)

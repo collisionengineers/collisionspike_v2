@@ -33,7 +33,7 @@ namespace Pegasus.Web.Pages.Cases;
 
 /// <summary>
 /// The Decisions section's members: the unroadworthy reason wordings. Moved
-/// out of Details.cshtml.cs unchanged so the section has its own file
+/// out of Details.cshtml.cs unchanged so the section has its own file.
 /// (#1730).
 /// </summary>
 public sealed partial class DetailsModel

@@ -336,7 +336,7 @@ internal sealed class TableProductionClassifierRuns(HttpClient httpClient, Token
 }
 
 /// <summary>
-/// The hosted test instance's read of the live classifier's runs
+/// The hosted test instance's read of the live classifier's runs,
 /// (<c>Features:LiveClassifierRuns</c>), a DevelopmentOffline opt-in
 /// like the others: the Web refuses it in Production, and a missing endpoint
 /// or Graph key fails the start naming it.

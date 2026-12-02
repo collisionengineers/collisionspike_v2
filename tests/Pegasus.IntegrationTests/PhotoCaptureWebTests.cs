@@ -298,7 +298,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// A damage photo with no area and no stage is a loose damage photo
+    /// A damage photo with no area and no stage is a loose damage photo:
     /// accepted, named in the Damage group after every area the app
     /// can mark, with no area of its own, so the marked area still asks for
     /// its three stages when the sender presses Send.
@@ -757,7 +757,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// The website link is created at the address the Administrator typed
+    /// The website link is created at the address the Administrator typed,
     /// on Administration › Photo links (v50 F): an address of
     /// the wrong shape, and one a link already holds, are each refused and
     /// write nothing; its defaults save, and its mode stays guided whatever is

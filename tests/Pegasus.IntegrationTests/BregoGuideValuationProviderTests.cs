@@ -13,7 +13,7 @@ using Pegasus.Infrastructure.Brego;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Brego as a guide valuation source through the Brego valuation account
+/// Brego as a guide valuation source through the Brego valuation account:
 /// Cognito token renewal from the stored refresh token
 /// (<c>GetTokensFromRefreshToken</c>), sign-in with a saved password
 /// (<c>USER_SRP_AUTH</c>) when there is none or it is refused,

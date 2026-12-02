@@ -309,7 +309,7 @@ public sealed class TriageFromIntakeIntegrationTests
     [Fact]
     public async Task StaffCorrectingAMessageToTriageRequestOpensTheTriageFromTheMessage()
     {
-        // docs/product/intake.md's third way, from the message itself: the route read nothing
+        // Opening the Triage from the message itself (docs/product/intake.md): the route read nothing
         // in this message, staff correct it to Triage request, and the message
         // record then offers Open the Triage against the same receipt.
         using var factory = new IntakeWebApplicationFactory();

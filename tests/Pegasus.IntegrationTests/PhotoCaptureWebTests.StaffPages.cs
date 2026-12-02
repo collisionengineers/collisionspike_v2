@@ -293,7 +293,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// A link's History shows one "Reminded · name" line for each reminder
+    /// A link's History shows one "Reminded · name" line for each reminder,
     /// folded in its Summary (v51 G).
     /// </summary>
     [Fact]

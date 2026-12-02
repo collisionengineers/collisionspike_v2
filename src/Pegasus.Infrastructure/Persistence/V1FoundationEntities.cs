@@ -106,7 +106,7 @@ internal sealed class StaffMailSendOperationEntity : IApplicationManagedConcurre
     public bool TidiesCaseCorrespondence { get; set; }
 
     /// <summary>
-    /// The tidy of the Case's received e-mails after a ticked send is confirmed
+    /// The tidy of the Case's received e-mails after a ticked send is confirmed:
     /// null while due, then Done, or Failed (the third failed run).
     /// </summary>
     public string? CorrespondenceMoveState { get; set; }

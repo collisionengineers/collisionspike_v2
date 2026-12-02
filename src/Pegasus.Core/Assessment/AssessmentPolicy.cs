@@ -450,7 +450,7 @@ public static class AssessmentPolicy
         // reads "tbc" by construction and the report says it is to be
         // confirmed. The former item could only fire when staff recorded a
         // source for a mileage they had not entered, which is no longer
-        // possible. A Case with no mileage is held before Review instead
+        // possible. A Case with no mileage is held before Review instead.
         // (CaseCompletenessPolicy.VehicleGate).
 
         if (fields.TryGetValue(AssessmentVocabulary.LegalStatus, out var legalStatus)

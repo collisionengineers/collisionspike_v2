@@ -294,7 +294,7 @@ public static partial class OperatorLabels
             AuditWorkflowKind.GarageAuthorisationAndInvoice => "Garage authorisation & invoice",
             _ => throw new ArgumentOutOfRangeException(nameof(workflow))
         };
-        // The invoice Generate report also makes in the Principal's own name
+        // The invoice Generate report also makes in the Principal's own name,
         // and the two values it prints.
         public const string PrincipalOwnInvoice = "Principal's own invoice";
         public static string PrincipalInvoiceChoice(PrincipalInvoiceKind invoice) => invoice switch
@@ -437,7 +437,7 @@ public static partial class OperatorLabels
         public const string LocationLabelField = "location label";
 
         /// <summary>
-        /// A code the principal code rule refuses: ASCII letters and digits only
+        /// A code the principal code rule refuses: ASCII letters and digits only.
         /// (<c>OrganizationAdministrationPolicy.NormalizePrincipalCode</c>).
         /// </summary>
         public static string CodeLettersAndDigitsOnly(string field) => $"The {field} must use letters and digits only.";
@@ -918,7 +918,7 @@ public static partial class OperatorLabels
         public const string CaseUnavailable = "Case unavailable";
 
         /// <summary>
-        /// A Draft ready reply opens the message's composer on the draft
+        /// A Draft ready reply opens the message's composer on the draft:
         /// the Case's Next action, the Work Centre row, the Queries
         /// row and the message record all say the same thing.
         /// </summary>

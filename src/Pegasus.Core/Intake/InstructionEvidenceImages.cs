@@ -123,7 +123,7 @@ public static class InstructionEvidenceImages
     internal static IEqualityComparer<ReadOnlyMemory<byte>> SameBytes { get; } = new SameBytesComparer();
 
     /// <summary>
-    /// The embedded images a Word document places in a header or footer
+    /// The embedded images a Word document places in a header or footer,
     /// and those whose content is placed on every page of a PDF of
     /// two or more pages. U76's only "photograph" was the first kind: a
     /// 1112x1414 letterhead laid behind the text from the header of an

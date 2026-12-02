@@ -2094,7 +2094,7 @@
     // A tag or In report can move every image's place (operator, 7 October
     // 2026), so the whole grid is drawn again in the order and with the
     // places the server now holds; staged rotation and crop stay on the form.
-    // A Case with photo links draws its images as the links' story
+    // A Case with photo links draws its images as the links' story,
     // one [data-image-story] block in place of the one grid; the
     // whole block is drawn again, as the grid is.
     function redrawImageTile(parsed, id, focusInReport) {

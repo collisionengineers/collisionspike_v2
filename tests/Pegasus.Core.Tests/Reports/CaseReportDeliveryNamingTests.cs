@@ -38,7 +38,7 @@ public sealed class CaseReportDeliveryNamingTests
             CaseReportDeliveryNaming.ReportName("QDOS26001", "PK12TMZ", "Total loss", sentCount));
 
     /// <summary>
-    /// A one-off Case's reference is its registration, printed once
+    /// A one-off Case's reference is its registration, printed once;
     /// a repeat's reference differs from
     /// the registration, so both print.
     /// </summary>

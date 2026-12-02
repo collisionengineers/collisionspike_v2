@@ -319,7 +319,7 @@ public static class MarketResearchSubmissionPolicy
 
     /// <summary>
     /// The one card a submission writes: AI market research for the guide
-    /// month, its retail value the record's proposed value and no trade value
+    /// month, its retail value the record's proposed value and no trade value,
     /// recorded at the office's date and time. It is
     /// written whether or not a report came with the research, and it
     /// never sets the Engineer's Value.
@@ -515,9 +515,8 @@ public interface IMarketResearchSubmissionQueries
 }
 
 /// <summary>
-/// One submission as the Valuation section's market research space shows it
-/// (26 and 27 November 2026): who submitted
-/// it and when, its proposed value, its adverts and its files. Which way it
+/// One submission as the Valuation section's market research space shows it:
+/// who submitted it and when, its proposed value, its adverts and its files. Which way it
 /// came is not part of it: the space says nothing of acceptance or review.
 /// </summary>
 /// <param name="Adverts">The record's adverts by number; none when the record cannot be read.</param>
