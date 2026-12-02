@@ -30,7 +30,7 @@
 
 <div class="page-header">
     <div class="page-title">
-        <span class="eyebrow">@Wa.Eyebrow</span>
+        <p class="eyebrow">@OperatorLabels.Nav.Administration</p>
         <h1>@Wa.Title</h1>
     </div>
     <div class="page-actions">
@@ -38,6 +38,13 @@
             <span class="status @healthTone">@healthText</span>
             <span class="wa-retention-line">@retentionLine</span>
         </div>
+        @if (User.IsInRole(Pegasus.Core.Identity.StaffRoleNames.Administrator))
+        {
+            <a class="btn" asp-page="/Administration/Integrations" data-wa-back-integrations>
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-chevron-left")" /></svg>
+                <span>@Wa.BackToIntegrations</span>
+            </a>
+        }
         <partial name="Shared/_RefreshButton" />
     </div>
 </div>

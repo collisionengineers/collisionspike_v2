@@ -56,6 +56,11 @@ public sealed class WhatsAppPagesWebTests
         var commandHtml = await commandDialog.Content.ReadAsStringAsync();
         Assert.DoesNotContain("data-command-whatsapp", commandHtml, StringComparison.Ordinal);
 
+        using var integrationsPage = await client.GetAsync("/Administration/Integrations");
+        integrationsPage.EnsureSuccessStatusCode();
+        var integrationsHtml = await integrationsPage.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("data-integrations-whatsapp", integrationsHtml, StringComparison.Ordinal);
+
         using var waPage = await client.GetAsync("/WhatsApp");
         Assert.Equal(HttpStatusCode.NotFound, waPage.StatusCode);
 
@@ -75,12 +80,27 @@ public sealed class WhatsAppPagesWebTests
         using var client = IntakeWebDriver.CreateClient(factory);
 
         await SeedChatsAsync(factory.Services);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var bridge = scope.ServiceProvider.GetRequiredService<IWhatsAppBridgeStates>();
+            await bridge.RecordAsync(
+                new WhatsAppBridgeHealthReport("OFFICE-PC", true, 2, 1, 0, 0, 0, null, false, At, 1),
+                batchAccepted: true,
+                At,
+                CancellationToken.None);
+        }
 
         using var defaultPage = await client.GetAsync("/WhatsApp");
         defaultPage.EnsureSuccessStatusCode();
         var defaultHtml = await defaultPage.Content.ReadAsStringAsync();
 
-        Assert.Contains("data-nav-whatsapp", defaultHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-nav-whatsapp", defaultHtml, StringComparison.Ordinal);
+        Assert.Matches(
+            @"<a\b[^>]*class=""nav-link""[^>]*aria-current=""page""[^>]*href=""/Administration""|<a\b[^>]*href=""/Administration""[^>]*aria-current=""page""",
+            defaultHtml);
+        Assert.Contains($"<p class=\"eyebrow\">{OperatorLabels.Nav.Administration}</p>", defaultHtml, StringComparison.Ordinal);
+        Assert.Contains("data-wa-back-integrations", defaultHtml, StringComparison.Ordinal);
+        Assert.Contains("href=\"/Administration/Integrations\"", defaultHtml, StringComparison.Ordinal);
         Assert.Contains("data-whatsapp-workbench", defaultHtml, StringComparison.Ordinal);
         Assert.Contains("Messages with no Case link kept", defaultHtml, StringComparison.Ordinal);
         Assert.Contains("Oakwood Repairs", defaultHtml, StringComparison.Ordinal);
@@ -89,7 +109,15 @@ public sealed class WhatsAppPagesWebTests
         using var commandDialog = await client.GetAsync("/Notifications?handler=ShellDialog&name=command");
         commandDialog.EnsureSuccessStatusCode();
         var commandHtml = await commandDialog.Content.ReadAsStringAsync();
-        Assert.Contains("data-command-whatsapp", commandHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-command-whatsapp", commandHtml, StringComparison.Ordinal);
+
+        using var integrationsPage = await client.GetAsync("/Administration/Integrations");
+        integrationsPage.EnsureSuccessStatusCode();
+        var integrationsHtml = await integrationsPage.Content.ReadAsStringAsync();
+        Assert.Contains("data-integrations-whatsapp", integrationsHtml, StringComparison.Ordinal);
+        Assert.Contains("data-integrations-whatsapp-open", integrationsHtml, StringComparison.Ordinal);
+        Assert.Contains("href=\"/WhatsApp\"", integrationsHtml, StringComparison.Ordinal);
+        Assert.Contains("Current · Last report", integrationsHtml, StringComparison.Ordinal);
 
         using var allPage = await client.GetAsync($"/WhatsApp?category={WhatsAppAuditCategories.All}");
         allPage.EnsureSuccessStatusCode();
@@ -477,6 +505,7 @@ public sealed class WhatsAppPagesWebTests
         Assert.DoesNotContain("data-wa-file-collection-form", engHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("data-wa-link-contact-open", engHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("data-wa-confirm-contact=", engHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-wa-back-integrations", engHtml, StringComparison.Ordinal);
 
         using var engOptions = await engClient.GetAsync($"/WhatsApp?handler=ContactOptions&chatId={chatId:D}&q=QDOS");
         Assert.Equal(HttpStatusCode.Redirect, engOptions.StatusCode);

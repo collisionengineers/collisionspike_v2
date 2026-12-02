@@ -315,6 +315,10 @@ stored whatever the host composes. What each does is in
   Glass's starts on; the other four start off. One Save ("Save automatic
   requests") writes only the switches that changed, each as attributed
   history.
+- Where `WhatsApp:BridgeToken` is configured, a **WhatsApp** panel stands
+  below the table with the reader's state chip and an **Open WhatsApp** link
+  opening `/WhatsApp` ([whatsapp](whatsapp.md)). Where WhatsApp is not
+  configured, the panel is absent and nothing is read for it.
 
 ### Logins
 

@@ -278,16 +278,22 @@ from the contact of the chats its messages stand linked from.
 
 ## Where it appears
 
-- **The rail and the WhatsApp page.** Where `WhatsApp:BridgeToken` is
-  configured, **WhatsApp** stands in the left rail after **Inbox** (and in the
-  command palette), with no count, and opens `/WhatsApp`: the chat list (by
-  scope, contact, audit category and search) beside the chosen chat's thread,
-  with its members and a message's receipts in dialogs, kept files in the
-  shared viewer (`/WhatsApp/Media/{messageId}`, `NoStore`), **Request file**
-  on cached uncollected files, linking messages to a Case and unlinking one,
-  and Administrator-only chat-contact controls (**Confirm**, **Dismiss**,
-  **Unlink**, **Edit note**, **Add contact link** / **Link to contact**, and
-  per-chat **File collection** override: *Follow setting*, *On*, or *Off*).
+- **Administration › Integrations and the WhatsApp page.** WhatsApp is not in
+  the left rail or command palette. Where `WhatsApp:BridgeToken` is
+  configured, **Administration › Integrations** shows a **WhatsApp** panel
+  with the reader's state and a link opening `/WhatsApp`. `/WhatsApp` shows
+  under Administration (the rail marks **Administration** current, its eyebrow
+  reads **Administration**, and Administrators have a **Back to Integrations**
+  link; it keeps the full content width without the Administration side
+  navigation so the two-pane workbench fits at 1366 px). The page shows the
+  chat list (by scope, contact, audit category and search) beside the chosen
+  chat's thread, with its members and a message's receipts in dialogs, kept
+  files in the shared viewer (`/WhatsApp/Media/{messageId}`, `NoStore`),
+  **Request file** on cached uncollected files, linking messages to a Case and
+  unlinking one, and Administrator-only chat-contact controls (**Confirm**,
+  **Dismiss**, **Unlink**, **Edit note**, **Add contact link** / **Link to
+  contact**, and per-chat **File collection** override: *Follow setting*,
+  *On*, or *Off*).
 - **A Case's Files.** On a Case, a Triage Case included, **Files** has a
   **WhatsApp · N** tab. N, the count of linked messages, is one read on the
   Case page where WhatsApp is configured; the linked messages and the **All

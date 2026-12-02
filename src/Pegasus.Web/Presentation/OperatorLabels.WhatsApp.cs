@@ -13,7 +13,7 @@ public static partial class OperatorLabels
     public static class WhatsApp
     {
         public const string Title = "WhatsApp";
-        public const string Eyebrow = "Messages";
+        public const string BackToIntegrations = "Back to Integrations";
         public const string TabLabel = "WhatsApp";
         public const string OpenInWhatsApp = "Open in WhatsApp";
         public const string ChatList = "Chat list";
