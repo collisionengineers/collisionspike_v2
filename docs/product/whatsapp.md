@@ -151,6 +151,43 @@ A burst's file waits at most an hour for the office PC; a message sent by
 Collision Engineers is never filed. Documents and video from a chat are kept,
 and filed only by a member of staff.
 
+## Reading
+
+What a page shows of the retained messages is read, never changed, by Staff
+and the Automation actor.
+
+- A **Case's** WhatsApp messages are the ones that stand linked to it, newest
+  first, each with the Cases it stands linked to; the count is the number of
+  messages that stand linked. For one of the Case's contacts, everything said
+  in the chats confirmed to that contact can be read too, linked to the Case
+  or not.
+- The **chat list** is the chats by latest activity, with each chat's message
+  count, how many of its messages need a Case (not revoked, no Case link in
+  any state), its latest message and its suggested and confirmed contacts. It
+  can be limited to groups, to direct chats, to chats with unread messages,
+  to chats with a suggested contact or to chats with messages that need a
+  Case; to chats with a confirmed Principal, Claim Source or Repairer
+  contact, with a suggested contact and no confirmed one, or with none; and to
+  an audit category; and searched by chat name or by the words of a message, a
+  caption or a file name. It also says how many chats match in all.
+- A **thread** is a chat's header (its members and contacts) and its messages
+  newest first, with the receivers of what Collision Engineers sent.
+- A contact's feed can be narrowed to messages since a date, to messages whose
+  words or registrations hold a text, and to messages not linked to a given
+  Case. A message also says whether its file was asked for, the Cases it
+  stands linked to (with what was filed or recorded from it) and the links to
+  Cases staff ended.
+- A page is at most 100 messages, 50 unless asked; the next page is asked for
+  by the last message's time and id. A search reads at most 100 characters.
+- A message's **file** can be opened when Pegasus keeps it and the message is
+  not revoked; any other message has nothing to open.
+
+Staff can **ask for a file** the office PC has cached but not sent; the
+reader hears of it in its next state answer. An Administrator can set, for
+one chat, whether its files are received into Image Intake (on, off, or
+following the standing setting), from the version they read; each leaves
+a history entry and is safe to send twice with the same operation key.
+
 ## Retention
 
 - A message with no Case link, and the file staged for it, are kept for the
@@ -163,7 +200,8 @@ and filed only by a member of staff.
   item was made from, the files filed from them, and everything in the
   directory are kept permanently.
 - Whether photos from chats linked to a contact are received into Image
-  Intake is a stored setting, on by default. It is not edited on a page.
+  Intake is a stored setting, on by default. It is not edited on a page; a
+  chat's own setting, when it has one, wins.
 
 ## Where it appears
 

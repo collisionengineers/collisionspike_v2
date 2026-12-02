@@ -14,7 +14,7 @@ namespace Pegasus.Infrastructure.Persistence;
 internal sealed class EfWhatsAppCaseAssociationStore(
     IDbContextFactory<PegasusDbContext> contextFactory) : IWhatsAppCaseAssociationStore
 {
-    private const string SystemActorId = "whatsapp-association";
+    internal const string SystemActorId = "whatsapp-association";
     private const string DefaultManualReason = "staff";
     private const string PolicyVersion = "whatsapp-case-association/v1";
     private static readonly ActionActor SystemActor = ActionActor.SystemWorker(SystemActorId);
