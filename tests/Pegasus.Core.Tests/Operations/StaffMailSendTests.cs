@@ -330,11 +330,11 @@ public sealed class StaffMailSendTests
             new ExecutionLock(), NoJobs, NoConfirm);
 
         var operation = await send.SendValidatedAsync(
-            command, _ => throw new InvalidDataException("report changed"), CancellationToken.None);
+            command, _ => throw new ReportSendNotReadyException("report changed"), CancellationToken.None);
 
         Assert.Equal(0, transport.SendCount);
         Assert.Equal(StaffMailState.Failed, operation.State);
-        Assert.Equal("staff_send_content_invalid", operation.FailureCode);
+        Assert.Equal("report_not_ready", operation.FailureCode);
         Assert.Equal(StaffMailState.Failed, store.Operation!.State);
         Assert.Equal(StaffMailAttemptStage.Attach, store.Operation.AttemptStage);
     }

@@ -10,7 +10,7 @@
     var workflow = Model.Case!.Workflow;
     var data = Model.Case.Data;
 }
-@if (Model.CanEditCaseData && data is not null)
+@if (Model.CanEditCaseFields && data is not null)
 {
     @* Submitted workspace sections retain unshown accepted values;
        these hidden controls also use Confirmed then Fact, never the

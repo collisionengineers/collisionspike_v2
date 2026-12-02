@@ -99,11 +99,11 @@ public sealed partial class DetailsModel
         AssetPreparations.FirstOrDefault(item => item.OccurrenceId == occurrenceId);
 
     /// <summary>
-    /// U5a: an image is croppable whenever this browser holds the Case edit
-    /// lease and the image has a preparation record, not only in report
-    /// preparation and not only for an Engineer.
+    /// Image preparation (Crop, Rotate, order, drag and Print on its own page)
+    /// stages into the Case save form, so it is live whenever Case fields may
+    /// save (Not ready, Review, With Engineer and Report sent, not Held or closed).
     /// </summary>
-    public bool MayPrepareImages => CanEditCaseData;
+    public bool MayPrepareImages => CanEditCaseFields;
 
     /// <summary>
     /// Whether the Case viewer offers Take snapshot on a video: any open,

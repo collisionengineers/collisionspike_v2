@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
+using Pegasus.Core.Cases;
 using Pegasus.Core.Custody;
 using Pegasus.Core.Documents;
 using Pegasus.Core.Workflow;
@@ -36,6 +37,7 @@ internal sealed class DocumentActionMcpTools(
     ILogicallyRemoveDocument removeDocument,
     IRetryCaseCustody retryCustody,
     ICaseWorkflowQueries workflowQueries,
+    IGetCaseKind getCaseKind,
     AutomationMcpAuditor auditor,
     Pegasus.Web.Presentation.OneCommandEdit leases)
 {
@@ -157,47 +159,48 @@ internal sealed class DocumentActionMcpTools(
                     }
                     : CustodyTargetKind.CaseSource;
 
-                var retry = await leases.RunCaseAsync(
-                    caseId,
-                    version,
-                    editLeaseToken,
-                    actor,
-                    key,
-                    async token =>
+                Func<string, Task<RetryCaseCustodyResult?>> run = async token =>
+                {
+                    switch (verb)
                     {
-                        switch (verb)
-                        {
-                            case "tag":
-                                await tagImage.ExecuteAsync(
-                                    new(caseId, occurrence, tag, actor, key, version, token), cancellationToken);
-                                return null;
-                            case "untag":
-                                await untagImage.ExecuteAsync(
-                                    new(caseId, occurrence, tag, actor, key, version, token), cancellationToken);
-                                return null;
-                            case "set_in_report":
-                                await setImageInReport.ExecuteAsync(
-                                    new(caseId, occurrence, putInReport, actor, key, version, token), cancellationToken);
-                                return null;
-                            case "mark_original_report":
-                                await markAsOriginalReport.ExecuteAsync(
-                                    new(caseId, version, actor, key, token, occurrence, documentVersion), cancellationToken);
-                                return null;
-                            case "set_type":
-                                await setDocumentType.ExecuteAsync(
-                                    new(caseId, occurrence, documentVersion, newRole, actor, reasonText, key, version, token),
-                                    cancellationToken);
-                                return null;
-                            case "remove":
-                                await removeDocument.ExecuteAsync(
-                                    new(caseId, occurrence, actor, reasonText, key, version, token), cancellationToken);
-                                return null;
-                            default:
-                                return (RetryCaseCustodyResult?)await retryCustody.ExecuteAsync(
-                                    new(caseId, version, actor, key, reasonText, token, target), cancellationToken);
-                        }
-                    },
-                    cancellationToken);
+                        case "tag":
+                            await tagImage.ExecuteAsync(
+                                new(caseId, occurrence, tag, actor, key, version, token), cancellationToken);
+                            return null;
+                        case "untag":
+                            await untagImage.ExecuteAsync(
+                                new(caseId, occurrence, tag, actor, key, version, token), cancellationToken);
+                            return null;
+                        case "set_in_report":
+                            await setImageInReport.ExecuteAsync(
+                                new(caseId, occurrence, putInReport, actor, key, version, token), cancellationToken);
+                            return null;
+                        case "mark_original_report":
+                            await markAsOriginalReport.ExecuteAsync(
+                                new(caseId, version, actor, key, token, occurrence, documentVersion), cancellationToken);
+                            return null;
+                        case "set_type":
+                            await setDocumentType.ExecuteAsync(
+                                new(caseId, occurrence, documentVersion, newRole, actor, reasonText, key, version, token),
+                                cancellationToken);
+                            return null;
+                        case "remove":
+                            await removeDocument.ExecuteAsync(
+                                new(caseId, occurrence, actor, reasonText, key, version, token), cancellationToken);
+                            return null;
+                        default:
+                            return await retryCustody.ExecuteAsync(
+                                new(caseId, version, actor, key, reasonText, token, target), cancellationToken);
+                    }
+                };
+                // A Triage Case's failed storage is retried under its Triage
+                // edit scope, at the Triage version; it has no Case lease.
+                var retry = verb == "retry_custody"
+                    && await getCaseKind.ExecuteAsync(caseId, cancellationToken) == CaseType.Triage
+                        ? await leases.RunTriageAsync(
+                            caseId, version, editLeaseToken, actor, key, run, cancellationToken)
+                        : await leases.RunCaseAsync(
+                            caseId, version, editLeaseToken, actor, key, run, cancellationToken);
                 var workflow = await workflowQueries.GetAsync(caseId, cancellationToken);
                 return new DocumentActionToolResult(
                     caseId,
