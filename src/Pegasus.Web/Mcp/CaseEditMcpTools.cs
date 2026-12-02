@@ -246,7 +246,8 @@ internal sealed class CaseEditMcpTools(
                                 Text(principalNotes, persisted?.PrincipalNotes),
                                 Text(claimSourceNotes, persisted?.ClaimSourceNotes),
                                 Date(dueBy, nameof(dueBy),
-                                    current.Workflow.DueWork?.DueBy ?? Accepted(data.Inspection.Deadline)));
+                                    current.Workflow.DueWork?.DueBy ?? Accepted(data.Inspection.Deadline)),
+                                persisted?.InHire);
                         }
 
                         CaseWorkspaceInspection? inspection = null;

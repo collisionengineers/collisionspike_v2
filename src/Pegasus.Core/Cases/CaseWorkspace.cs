@@ -233,7 +233,8 @@ public sealed record CaseWorkspaceOverview(
     CaseWorkspaceRepairer? Repairer = null,
     string? PrincipalNotes = null,
     string? ClaimSourceNotes = null,
-    DateOnly? DueBy = null);
+    DateOnly? DueBy = null,
+    bool? InHire = null);
 
 public sealed record CaseWorkspaceInspection(
     CaseReportAddressTreatment? AddressTreatment,
@@ -1167,6 +1168,7 @@ public static class CaseWorkspacePolicy
                 ClaimSourceContactTelephone = overview.ClaimSource?.ContactTelephone,
                 ClaimSourceContactEmailAddress = overview.ClaimSource?.ContactEmailAddress,
                 DueBy = overview.DueBy,
+                InHire = overview.InHire,
                 ClaimSourceOverrideContactName = claimSourceChanged
                     ? null
                     : CaseWorkspaceClaimSource.SubmittedOverride(overview.ClaimSource?.OverrideContactName, overview.ClaimSource?.ContactName)
