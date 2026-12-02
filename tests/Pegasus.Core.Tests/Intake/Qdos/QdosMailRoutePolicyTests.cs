@@ -30,6 +30,7 @@ public sealed class PrincipalMailRoutePolicyTests
     [InlineData("SS", "tm@savasandsavage.co.uk")]
     [InlineData("SWAN", "instructions@swansolicitors.co.uk")]
     [InlineData("TEN", "instructions@tenlegal.co.uk")]
+    [InlineData("TP", "tj@taylorprice.co.uk")]
     [InlineData("ULA", "claims@united-legal.co.uk")]
     [InlineData("WLS", "AS@woodlands-solicitors.com")]
     [InlineData("YML", "networkhduk@gmail.com")]

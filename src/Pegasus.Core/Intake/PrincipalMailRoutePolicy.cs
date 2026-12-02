@@ -72,6 +72,7 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
             ["SS"] = ["savasandsavage.co.uk"],
             ["SWAN"] = ["swansolicitors.co.uk"],
             ["TEN"] = ["tenlegal.co.uk"],
+            ["TP"] = ["taylorprice.co.uk"],
             ["ULA"] = ["united-legal.co.uk"],
             ["WLS"] = ["woodlands-solicitors.com"],
             ["YML"] = ["networkhduk@gmail.com"]

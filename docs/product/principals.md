@@ -166,6 +166,7 @@ API."
 | SS | savasandsavage.co.uk |
 | SWAN | swansolicitors.co.uk |
 | TEN | tenlegal.co.uk |
+| TP | taylorprice.co.uk |
 | ULA | united-legal.co.uk |
 | WLS | woodlands-solicitors.com |
 | YML | networkhduk@gmail.com (that mailbox only) |
@@ -330,6 +331,13 @@ in each policy.
   Third Party", "Registration No.", "Accident Date", make and model); it
   names no work, so the e-mail waits for staff.
 - **Smart Business Link (SBL).** Its "Introducer" names the Claim Source.
+- **Taylor Price Solicitors (TP).** The Word letter "To Engineer with
+  instructions", known by "Taylor Price Solicitors" with its "Our Client:",
+  "Client VRN:" and "Date of Accident:" lines. The claim reference is the
+  whole "Our Reference:" line (file number, initials and fee earner); the
+  "Your Reference:" line is never read. Its subjects start "Re:" on fresh
+  instructions, which does not stop them. The vehicle make is read; the
+  vehicle location, contact and circumstances are not.
 - **United Legal Assistance (ULA).** The Word letter attached to mail from
   its route, known by its domain in the contact block and its "Our
   Reference:", "Our Client", "Vehicle:" and "Accident:" rows, whoever it is
