@@ -13,8 +13,9 @@ Case.
   and images to Pegasus over HTTPS. WhatsApp Desktop's session and settings
   are left as they are.
 - Text from every chat is kept. Images and documents are kept only from
-  chats whose files are wanted: a chat with a confirmed contact link while
-  the setting for linked chats is on, or a chat staff switched on by itself.
+  chats whose files are wanted (a chat with a confirmed contact link while
+  the setting for linked chats is on, or a chat staff switched on by itself)
+  and for a file staff asked for one by one.
 - A phone number may suggest that a chat belongs to a contact; staff confirm
   or dismiss the suggestion.
 - WhatsApp shows nowhere in Pegasus, and its endpoints answer 404, unless
@@ -31,7 +32,8 @@ Case.
   state, quoted reply, reactions, edits and revocations, the registrations
   the reader found in them, and per-recipient receipts for group messages.
   Each message has one provider id, so a batch sent twice stores once.
-- **Images and documents** from chats whose files are wanted (below), held
+- **Images and documents** from chats whose files are wanted (below), and any
+  file staff asked for one by one, held
   in the intake staging container by their SHA-256 until they are filed on
   a Case or expire.
 - **Chat–contact links**, one per chat and contact, each *Suggested*,
@@ -281,8 +283,8 @@ from the contact of the chats its messages stand linked from.
   count, and opens `/WhatsApp`: the chat list (by scope, contact, audit
   category and search) beside the chosen chat's thread, with its members and
   a message's receipts in dialogs, kept files in the shared viewer
-  (`/WhatsApp/Media/{messageId}`), and linking and unlinking a message and a
-  Case.
+  (`/WhatsApp/Media/{messageId}`), and linking messages to a Case and
+  unlinking one.
 - **A Case's Files.** On a Case, a Triage Case included, **Files** has a
   **WhatsApp · N** tab. N, the count of linked messages, is one read on the
   Case page where WhatsApp is configured; the linked messages and the **All

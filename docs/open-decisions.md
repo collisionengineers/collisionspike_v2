@@ -158,7 +158,17 @@ once its answer is written into the doc that owns it.
     and PNG only; a burst whose messages share exactly one linked Case is
     filed on it without reading a plate; the two Intake log reasons.
   - Work from a message: a file is filed to the Case once, as an image only
-    when JPEG or PNG; one chase and one query are kept on a message's link.
+    when JPEG or PNG and otherwise as an Other document, shown as uploaded
+    by the member of staff; one chase and one query are kept on a message's
+    link.
+  - A chat's contact filling a Case's empty Claim Source or Repairer: any
+    linked message counts, whoever linked it; two contacts of one type leave
+    the party empty; empty means no record, no name and not cleared by
+    staff; the source reads "WhatsApp chat contact".
+  - The reads: who may ask the office PC for a file; that only an
+    Administrator sets a chat's file collection; what Needs Case, Unread and
+    the contact filter count; and that a deleted message's file can no
+    longer be opened.
   - Marking a message as needing no Case or as a job from before Pegasus,
     and that marking does not change how long it is kept.
   - The Automation's WhatsApp scope: its consent sentence, and that linking,
@@ -193,15 +203,17 @@ once its answer is written into the doc that owns it.
 - **Affects**: the routes and readers in
   [principals](product/principals.md).
 - **Decision needed**:
-  - Countrywide: whether "arrange a desktop inspection" and "prepare a
-    desktop report" are an Inspection, as "arrange a physical inspection" is.
+  - Countrywide: whether "arrange a physical inspection", "arrange a
+    desktop inspection" and "prepare a desktop report" are each an
+    Inspection.
   - Savas & Savage: whether an Inspection Request Sheet is always an
     Inspection, and whose name its "Client or Third Party" cell is.
   - Parkers: what work a "Desktop Report" is.
   - Rees Clayton: whether the client's address is the inspection address.
-  - Parkers and Rees Clayton on a database that holds neither: the record
-    the migration creates (name, Physical address, the standard fee, the
-    default sending rules).
+  - Parkers and Rees Clayton, each created where a database holds neither
+    its code nor its name: the record the migration creates (name, Physical
+    address, the standard fee, the default sending rules, the original
+    engineer's report workflow, no invoice and no contact details).
   - Turnamms, Midas and Motor X have no route: Turnamms sends no one form,
     and Midas and Motor X send the same third-party claim form, which names
     neither firm and no work.
@@ -212,8 +224,11 @@ once its answer is written into the doc that owns it.
 - **Affects**: the import of [estimates](product/estimates.md).
 - **Decision needed**: how a Glass's calculation sheet that prints a
   "Sundry items" row in its Summary lands (as the XML's small material is
-  noted, as a line, or refused as now); and whether an Audatex print in
-  invoice form, which carries no assessment number, is an estimate.
+  noted, as a line, or refused as now); and, for the Audatex print in invoice
+  form, which is filed as an External estimate
+  ([documents](product/documents.md)) and carries no assessment number,
+  whether its Claim Reference stands for that number, so that prints are
+  versions of one estimate, or each print is its own estimate.
 
 ## Image Intake: asking the holder to hand over a record
 
@@ -222,3 +237,13 @@ once its answer is written into the doc that owns it.
   ([image intake](product/image-intake.md)).
 - **Decision needed**: the one sentence the request shows that the Case's
   own does not already supply.
+
+## Not ready Cases moved on after a requirement is relaxed
+
+- **Owner**: the operator.
+- **Affects**: the Cases an Administrator's change to the requirements
+  releases ([cases](product/cases.md)).
+- **Decision needed**: that each moved Case's History line reads "Workflow
+  configuration updated", the existing label of that event; and that a Case
+  staff sent back to Not ready after it had met its requirements stays where
+  staff put it.
