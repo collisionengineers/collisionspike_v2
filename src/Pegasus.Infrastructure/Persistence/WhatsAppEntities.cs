@@ -98,8 +98,9 @@ internal sealed class WhatsAppChatContactLinkEntity
 }
 
 /// <summary>
-/// One WhatsApp message Pegasus retains. Rows nobody linked to a contact or a
-/// Case are deleted once they pass the retention days; the rest are kept.
+/// One WhatsApp message Pegasus retains. A row not linked to a Case, and not
+/// the source of an Image Intake item, is deleted once it passes the
+/// retention days; the rest are kept.
 /// </summary>
 internal sealed class RetainedWhatsAppMessageEntity
 {
@@ -218,6 +219,7 @@ internal static class WhatsAppModelConfiguration
             entity.Property(item => item.GroupDescription).HasMaxLength(2000);
             entity.Property(item => item.GroupOwnerJid).HasMaxLength(128);
             entity.Property(item => item.AuditSeedCategory).HasMaxLength(40);
+            entity.Property(item => item.Version).IsConcurrencyToken();
             entity.HasIndex(item => item.ChatJid).IsUnique();
             entity.HasIndex(item => new { item.LastActivityUtc, item.Id })
                 .IsDescending(true, false);
@@ -254,6 +256,7 @@ internal static class WhatsAppModelConfiguration
             entity.Property(item => item.RelationshipNote).HasMaxLength(300);
             entity.Property(item => item.DecidedByActor).HasMaxLength(200);
             entity.Property(item => item.OperationKey).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Version).IsConcurrencyToken();
             entity.HasIndex(item => new { item.ChatId, item.OrganizationId }).IsUnique();
             entity.HasIndex(item => item.OrganizationId)
                 .HasFilter("[State] = N'Confirmed'");
@@ -283,6 +286,7 @@ internal static class WhatsAppModelConfiguration
             entity.Property(item => item.FileName).HasMaxLength(300);
             entity.Property(item => item.MimeType).HasMaxLength(128);
             entity.Property(item => item.FileHash).HasMaxLength(64);
+            entity.Property(item => item.Version).IsConcurrencyToken();
             entity.Property(item => item.StagedBlobKey).HasMaxLength(200);
             entity.Property(item => item.StagedBlobSha256).HasMaxLength(64).IsFixedLength();
             entity.Property(item => item.ParentAlbumMessageKey).HasMaxLength(200);
