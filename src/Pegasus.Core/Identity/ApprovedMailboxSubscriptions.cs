@@ -57,6 +57,16 @@ public interface IApprovedMailboxSubscriptionStore
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Retires to Removed the subscription row of every mailbox that takes no
+    /// Incoming mail, whatever its expiry says: only an Incoming mailbox keeps a
+    /// subscription, and nothing else would ever maintain such a row. A row already
+    /// Removed is left. Returns how many rows it retired.
+    /// </summary>
+    Task<int> RetireWithoutIncomingAsync(
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken);
+
     Task SaveAsync(
         ApprovedMailboxSubscription subscription,
         string? expectedPriorSubscriptionId,

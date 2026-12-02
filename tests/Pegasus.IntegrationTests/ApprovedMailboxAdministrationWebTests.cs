@@ -565,6 +565,31 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         Assert.Contains("<dt>Subscription</dt><dd>None.</dd>", normalizedEditing, StringComparison.Ordinal);
     }
 
+    /// <summary>A subscription past its expiry is never shown as Active.</summary>
+    [Theory]
+    [InlineData(ApprovedMailboxSubscriptionLifecycleState.Active, 1, null, "Active. Expires 02 Sep 2026 10:05.")]
+    [InlineData(ApprovedMailboxSubscriptionLifecycleState.Active, 0, null, "Expired 02 Sep 2026 10:05.")]
+    [InlineData(ApprovedMailboxSubscriptionLifecycleState.Active, -1, null, "Expired 02 Sep 2026 10:05.")]
+    [InlineData(ApprovedMailboxSubscriptionLifecycleState.Missed, -1, "graph_subscription_renew_failed",
+        "Missed. Expired 02 Sep 2026 10:05. Last failure: Graph subscription renew failed.")]
+    [InlineData(ApprovedMailboxSubscriptionLifecycleState.Removed, -1, null, "Removed. Expired 02 Sep 2026 10:05.")]
+    public void ASubscriptionPastItsExpiryReadsExpiredNotActive(
+        ApprovedMailboxSubscriptionLifecycleState state,
+        int minutesBeforeExpiry,
+        string? failureCode,
+        string expected)
+    {
+        var expiresAtUtc = new DateTimeOffset(2026, 9, 2, 9, 5, 0, TimeSpan.Zero);
+        var subscription = new ApprovedMailboxSubscription(
+            Guid.NewGuid(), "subscription-id", "users/mailbox-id/messages", expiresAtUtc, state,
+            expiresAtUtc.AddDays(-5), failureCode, 1);
+
+        // Positive is before the expiry, zero the expiry itself, negative after it.
+        var nowUtc = expiresAtUtc.AddMinutes(-minutesBeforeExpiry);
+
+        Assert.Equal(expected, OperatorLabels.MailSettings.SubscriptionStatus(subscription, nowUtc));
+    }
+
     [Fact]
     public async Task ThePageShowsActivationAndSubscriptionHealthPerMailbox()
     {
@@ -572,7 +597,7 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         using var client = IntakeWebDriver.CreateClient(factory);
         var mailboxId = TestMailboxId.From("instructions");
         var activatedAtUtc = new DateTimeOffset(2026, 8, 27, 10, 20, 33, TimeSpan.Zero);
-        var expiresAtUtc = new DateTimeOffset(2026, 9, 2, 9, 5, 0, TimeSpan.Zero);
+        var expiresAtUtc = new DateTimeOffset(2031, 9, 2, 9, 5, 0, TimeSpan.Zero);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var contextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
@@ -629,7 +654,7 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         // Office time (Europe/London) for both instants: BST is UTC+1.
         Assert.Contains("<dt>Activation</dt><dd>27 Aug 2026 11:20</dd>", normalizedEditing, StringComparison.Ordinal);
         Assert.Contains(
-            "<dt>Subscription</dt><dd>Missed. Expires 02 Sep 2026 10:05. Last failure: Graph subscription renew failed.</dd>",
+            "<dt>Subscription</dt><dd>Missed. Expires 02 Sep 2031 10:05. Last failure: Graph subscription renew failed.</dd>",
             normalizedEditing,
             StringComparison.Ordinal);
         Assert.DoesNotContain("subscription-id", editing, StringComparison.Ordinal);

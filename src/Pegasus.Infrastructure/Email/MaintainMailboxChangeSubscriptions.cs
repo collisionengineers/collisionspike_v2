@@ -38,6 +38,14 @@ public sealed partial class MaintainMailboxChangeSubscriptions(
             UriKind.Absolute);
         var clientState = configuration["Graph:ChangeNotificationClientState"]
             ?? throw new InvalidOperationException("Graph:ChangeNotificationClientState is required.");
+        // A mailbox that takes no Incoming mail keeps no subscription; nothing else
+        // would ever maintain its row, which would otherwise read Active for ever.
+        var retired = await subscriptions.RetireWithoutIncomingAsync(now, cancellationToken);
+        if (retired > 0)
+        {
+            LogSubscriptionsRetired(logger, retired);
+        }
+
         var candidates = await subscriptions.ListMaintenanceCandidatesAsync(
             now,
             cancellationToken);
@@ -80,6 +88,11 @@ public sealed partial class MaintainMailboxChangeSubscriptions(
             }
         }
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Retired {Count} subscription rows of mailboxes that take no Incoming mail.")]
+    private static partial void LogSubscriptionsRetired(ILogger logger, int count);
 
     [LoggerMessage(
         Level = LogLevel.Information,

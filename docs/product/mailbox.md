@@ -102,6 +102,9 @@ subscription. Its row, keyed by the approved mailbox, stores the
 subscription id, resource scope, expiry, lifecycle state and last
 maintenance result. The shared client-state secret is protected
 configuration: never stored on the row, logged, sent to a browser or queued.
+A mailbox that takes no Incoming mail keeps no subscription: each maintenance
+pass retires its row to Removed. Mail settings never shows a row past its
+expiry as Active; it reads "Expired" with the time.
 
 **The webhook** (`POST /hooks/microsoft-graph/mail` on the Web host) is a
 wake-up endpoint, not a mail reader.

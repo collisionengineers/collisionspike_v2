@@ -556,15 +556,26 @@ public static partial class OperatorLabels
             var code => Humanise(code)
         };
 
-        public static string SubscriptionStatus(ApprovedMailboxSubscription? subscription)
+        public static string SubscriptionStatus(
+            ApprovedMailboxSubscription? subscription,
+            DateTimeOffset nowUtc)
         {
             if (subscription is null)
             {
                 return NoSubscription;
             }
 
-            var state = $"{Humanise(subscription.LifecycleState.ToString())}.";
-            var expires = $" Expires {OfficeTime(subscription.ExpiresAtUtc)}.";
+            // A row past its expiry is never shown Active, whatever it was last stored as.
+            var expired = subscription.ExpiresAtUtc <= nowUtc;
+            var activeAndExpired = expired
+                && subscription.LifecycleState == ApprovedMailboxSubscriptionLifecycleState.Active;
+            var state = activeAndExpired
+                ? string.Empty
+                : $"{Humanise(subscription.LifecycleState.ToString())}.";
+            var when = OfficeTime(subscription.ExpiresAtUtc);
+            var expires = expired
+                ? activeAndExpired ? $"Expired {when}." : $" Expired {when}."
+                : $" Expires {when}.";
             var failure = subscription.LastMaintenanceFailureCode is { } code
                 ? $" Last failure: {Humanise(code)}."
                 : string.Empty;

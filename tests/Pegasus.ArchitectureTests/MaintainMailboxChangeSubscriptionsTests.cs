@@ -27,6 +27,22 @@ public sealed class MaintainMailboxChangeSubscriptionsTests
         await pass.ExecuteAsync(default);
 
         Assert.Empty(store.Reads);
+        Assert.Empty(store.Retirements);
+    }
+
+    [Fact]
+    public async Task EveryPassRetiresTheRowsOfMailboxesWithoutIncomingBeforeReadingWhatIsDue()
+    {
+        var store = new FakeStore { RetiredCount = 3 };
+        var fake = new FakeGraph();
+        var pass = Pass(store, fake);
+
+        await pass.ExecuteAsync(default);
+
+        Assert.Equal(Now, Assert.Single(store.Retirements));
+        Assert.Single(store.Reads);
+        // Retiring a row writes nothing to Graph.
+        Assert.Empty(fake.Requests);
     }
 
     [Theory]
@@ -234,6 +250,17 @@ public sealed class MaintainMailboxChangeSubscriptionsTests
         {
             Reads.Add(nameof(ListMaintenanceCandidatesAsync));
             return Task.FromResult<IReadOnlyList<ApprovedMailboxSubscriptionMaintenanceCandidate>>(candidates);
+        }
+
+        public List<DateTimeOffset> Retirements { get; } = [];
+        public int RetiredCount { get; init; }
+
+        public Task<int> RetireWithoutIncomingAsync(
+            DateTimeOffset nowUtc,
+            CancellationToken cancellationToken)
+        {
+            Retirements.Add(nowUtc);
+            return Task.FromResult(RetiredCount);
         }
 
         public Task SaveAsync(

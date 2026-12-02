@@ -440,6 +440,10 @@ public sealed class GraphMailWebhookTests
                 CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ApprovedMailboxSubscriptionMaintenanceCandidate>>([]);
 
+        public Task<int> RetireWithoutIncomingAsync(DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(0);
+
         public Task SaveAsync(ApprovedMailboxSubscription value,
             string? expectedPriorSubscriptionId, CancellationToken cancellationToken) =>
             Task.CompletedTask;

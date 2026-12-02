@@ -80,6 +80,21 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
             .ToArray();
     }
 
+    public async Task<int> RetireWithoutIncomingAsync(
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var removed = ApprovedMailboxSubscriptionLifecycleState.Removed.ToString();
+        return await context.ApprovedMailboxSubscriptions
+            .Where(item => item.LifecycleState != removed && !item.ApprovedMailbox.AllowIncoming)
+            .ExecuteUpdateAsync(
+                set => set
+                    .SetProperty(item => item.LifecycleState, removed)
+                    .SetProperty(item => item.LastMaintainedAtUtc, nowUtc),
+                cancellationToken);
+    }
+
     public async Task SaveAsync(
         ApprovedMailboxSubscription subscription,
         string? expectedPriorSubscriptionId,

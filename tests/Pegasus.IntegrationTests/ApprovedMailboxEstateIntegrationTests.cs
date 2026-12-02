@@ -693,6 +693,59 @@ public sealed class ApprovedMailboxEstateIntegrationTests
         Assert.Null(unsubscribed.Subscription);
     }
 
+    /// <summary>
+    /// A mailbox that takes no Incoming mail keeps no subscription: its row is
+    /// retired to Removed whatever its expiry, so it is never read as Active.
+    /// </summary>
+    [Theory]
+    [InlineData("Active")]
+    [InlineData("Missed")]
+    [InlineData("ReauthorizationRequired")]
+    public async Task TheRowOfAMailboxWithoutIncomingIsRetiredToRemoved(string state)
+    {
+        await using var database = await CreateInitialSubscriptionDatabaseAsync();
+        var nowUtc = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+        await database.ExecuteAsync(
+            $"""
+            UPDATE ApprovedMailboxes SET AllowIncoming = 0 WHERE Id = '{TestMailboxId.From("instructions"):D}';
+            UPDATE ApprovedMailboxSubscriptions
+            SET LifecycleState = '{state}', ExpiresAtUtc = '2026-11-05T14:00:00+00:00';
+            """);
+        await using var scope = database.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<IApprovedMailboxSubscriptionStore>();
+
+        Assert.Equal(1, await store.RetireWithoutIncomingAsync(nowUtc, CancellationToken.None));
+
+        Assert.Equal("Removed", await database.ScalarAsync<string>(
+            "SELECT LifecycleState FROM ApprovedMailboxSubscriptions"));
+        Assert.Equal("old-subscription", await CurrentSubscriptionIdAsync(database));
+        // Nothing is left to retire on the next pass.
+        Assert.Equal(0, await store.RetireWithoutIncomingAsync(nowUtc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheRowOfAMailboxThatTakesIncomingIsNotRetiredEvenWhenItsExpiryHasPassed()
+    {
+        await using var database = await CreateInitialSubscriptionDatabaseAsync();
+        await database.ExecuteAsync(
+            $"""
+            UPDATE ApprovedMailboxes SET AllowIncoming = 1 WHERE Id = '{TestMailboxId.From("instructions"):D}';
+            UPDATE ApprovedMailboxSubscriptions
+            SET LifecycleState = 'Active', ExpiresAtUtc = '2026-11-05T14:00:00+00:00';
+            """);
+        await using var scope = database.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<IApprovedMailboxSubscriptionStore>();
+
+        Assert.Equal(0, await store.RetireWithoutIncomingAsync(
+            new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), CancellationToken.None));
+
+        Assert.Equal("Active", await database.ScalarAsync<string>(
+            "SELECT LifecycleState FROM ApprovedMailboxSubscriptions"));
+        // It is the maintenance pass's to renew, so it is still due.
+        Assert.Single(await store.ListMaintenanceCandidatesAsync(
+            new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero), CancellationToken.None));
+    }
+
     private static readonly ActionActor WorkerActor =
         ActionActor.SystemWorker("approved-inbox-poller");
 
