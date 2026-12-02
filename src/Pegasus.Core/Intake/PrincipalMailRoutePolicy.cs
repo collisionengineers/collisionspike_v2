@@ -72,6 +72,7 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
             ["SWAN"] = ["swansolicitors.co.uk"],
             ["TEN"] = ["tenlegal.co.uk"],
             ["ULA"] = ["united-legal.co.uk"],
+            ["WLS"] = ["woodlands-solicitors.com"],
             ["YML"] = ["networkhduk@gmail.com"]
         }.ToImmutableDictionary(StringComparer.Ordinal);
 

@@ -141,20 +141,33 @@ the Principal's contact shows its entries read-only, or, with none, "No
 accepted e-mail route. Instructions arrive by upload, Triage or the Principal
 API."
 
-| Code | Accepted sender | Code | Accepted sender |
-| --- | --- | --- | --- |
-| ABRAHAMS | abrahamssolicitors.co.uk | MP | montrealprestige.co.uk |
-| ALISON | alison-law.co.uk | OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
-| ALS | autologistic.co.uk | PCH | pch-ltd.com |
-| AMS | amssolicitors.co.uk | PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
-| AX | ax-uk.com | QCL | qc-law.co.uk |
-| BC | bakercoleman.co.uk | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
-| BLACK | blackstone-legal.co.uk | RJS | robertjameslaw.co.uk |
-| DFD | dfd-solicitors.co.uk | SBL | smartbusinesslink.com |
-| FW | fairwaylegal.co.uk | SWAN | swansolicitors.co.uk |
-| KBS | knightsbridgesolicitors.co.uk | TEN | tenlegal.co.uk |
-| KERR | kerrbrown.co.uk | ULA | united-legal.co.uk |
-| KMR | kmrlaw.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
+| Code | Accepted sender |
+| --- | --- |
+| ABRAHAMS | abrahamssolicitors.co.uk |
+| ALISON | alison-law.co.uk |
+| ALS | autologistic.co.uk |
+| AMS | amssolicitors.co.uk |
+| AX | ax-uk.com |
+| BC | bakercoleman.co.uk |
+| BLACK | blackstone-legal.co.uk |
+| DFD | dfd-solicitors.co.uk |
+| FW | fairwaylegal.co.uk |
+| KBS | knightsbridgesolicitors.co.uk |
+| KERR | kerrbrown.co.uk |
+| KMR | kmrlaw.co.uk |
+| MP | montrealprestige.co.uk |
+| OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
+| PCH | pch-ltd.com |
+| PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
+| QCL | qc-law.co.uk |
+| QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
+| RJS | robertjameslaw.co.uk |
+| SBL | smartbusinesslink.com |
+| SWAN | swansolicitors.co.uk |
+| TEN | tenlegal.co.uk |
+| ULA | united-legal.co.uk |
+| WLS | woodlands-solicitors.com |
+| YML | networkhduk@gmail.com (that mailbox only) |
 
 - A domain matches only by exact, whole-domain equality, ignoring capitals.
   An identity containing `@` is one mailbox, never its domain. No suffix or
@@ -315,6 +328,12 @@ in each policy.
   vehicle, accident date, VAT status, circumstances and the repairer ULA
   instructed. Its reference is the standard `a.ULA26001` shape. Pegasus has
   no functionality around ULA's Funding Matrix.
+- **Woodlands Solicitors (WLS).** The attached PDF letter, known by "Woodlands
+  Solicitors" with its "Our Client:", "Vehicle Registration:" and "Date of
+  Accident:" lines. The reference is the "Our Ref:" printed above the client
+  block, never one below it; the client's address is read from "Client
+  Address:". The letter asks for a desktop inspection ("arrange an
+  inspection") and gives no inspection address.
 
 ### Matching to an existing Case
 
