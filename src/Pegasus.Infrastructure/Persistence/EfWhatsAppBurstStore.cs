@@ -24,7 +24,7 @@ internal sealed class EfWhatsAppBurstStore(IDbContextFactory<PegasusDbContext> c
         var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
         var chats = EfWhatsAppStore.EligibleChats(context, configuration.WhatsAppAutoIngestLinkedChatImages);
         var cachedGiveUpBefore = nowUtc - WhatsAppBurstIntake.FileWait;
-        var uncachedGiveUpBefore = nowUtc - WhatsAppBurstIntake.UncachedFileWait;
+        var retentionGiveUpBefore = nowUtc - WhatsAppBurstIntake.UncachedFileWait;
         var candidates = await (
                 from message in context.Set<RetainedWhatsAppMessageEntity>()
                 join chat in chats on message.ChatId equals chat.Id
@@ -35,13 +35,12 @@ internal sealed class EfWhatsAppBurstStore(IDbContextFactory<PegasusDbContext> c
                     && message.IntakeReceiptId == null
                     && (message.MimeType == "image/jpeg" || message.MimeType == "image/png")
                     && message.MessageType != "sticker"
-                    // A file the office PC has cached is on its way and waits up to
-                    // an hour from the message's time; one the PC does not have
-                    // waits five minutes from when Pegasus retained the message, so
-                    // catch-up batches still get five minutes before settling without it.
+                    // An unstaged file waits up to an hour from the message's time
+                    // when the office PC has it cached, and never less than five
+                    // minutes from when Pegasus retained it, before settling without it.
                     && (message.StagedBlobKey != null
-                        || (message.IsMediaLocallyCachedOnHost && message.TimestampUtc > cachedGiveUpBefore)
-                        || (!message.IsMediaLocallyCachedOnHost && message.RetainedAtUtc > uncachedGiveUpBefore))
+                        || message.RetainedAtUtc > retentionGiveUpBefore
+                        || (message.IsMediaLocallyCachedOnHost && message.TimestampUtc > cachedGiveUpBefore))
                 orderby message.TimestampUtc, message.Id
                 select new Candidate(
                     message.Id,

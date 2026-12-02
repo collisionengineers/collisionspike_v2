@@ -55,10 +55,14 @@ public sealed class WhatsAppBurstPersistenceTests
         await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET StagedBlobKey = NULL WHERE ProviderMessageId IN (N'catchup-missing', N'cached-missing')");
         var store = StoreOf(database);
 
-        // 4 minutes after retention: catchup-missing is 3 hours old by message time, but still gets its 5-minute retention wait.
+        // 4 minutes after retention: catchup-missing is 3 hours old by message time, but still gets its 5-minute retention wait,
+        // and keeps that wait when the office PC caches it during those 5 minutes.
+        Assert.Empty(await store.ListSettledAsync(At.AddHours(3).AddMinutes(4), 10, CancellationToken.None));
+        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET IsMediaLocallyCachedOnHost = 1 WHERE ProviderMessageId = N'catchup-missing'");
         Assert.Empty(await store.ListSettledAsync(At.AddHours(3).AddMinutes(4), 10, CancellationToken.None));
 
-        // 20 minutes after retention: uncached catchup-missing (>5m) is left out so catchup-ok settles; cached-missing (<1h) still waits.
+        // 20 minutes after retention: catchup-missing (>5m from retention and >1h from message time) is left out so catchup-ok settles;
+        // cached-missing (<1h from message time) still waits.
         var afterUncachedWait = await store.ListSettledAsync(At.AddHours(3).AddMinutes(20), 10, CancellationToken.None);
         Assert.Equal(["catchup-ok"], await Task.WhenAll(afterUncachedWait.Select(burst => NamesAsync(database, burst))));
 
