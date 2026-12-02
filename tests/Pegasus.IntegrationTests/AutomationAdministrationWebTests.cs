@@ -63,6 +63,7 @@ public sealed partial class AutomationAdministrationWebTests
                 StringComparison.Ordinal);
         }
         Assert.Equal("Glass's", OperatorLabels.AutomationAdmin.AutomationScope(AutomationMcp.GlassScope));
+        Assert.Equal("WhatsApp", OperatorLabels.AutomationAdmin.AutomationScope(AutomationMcp.WhatsAppScope));
         Assert.Equal(OperatorLabels.AiJobs.Counts(new(2, 1), sendToAiEnabled: true), CountsText(html));
         Assert.Equal("2 active · 1 failed · Send to AI on", CountsText(html));
         Assert.Contains("Stop automation", html, StringComparison.Ordinal);

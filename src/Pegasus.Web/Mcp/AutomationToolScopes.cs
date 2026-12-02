@@ -135,6 +135,19 @@ internal static class AutomationToolScopes
             "pegasus_glass_session_act",
             "pegasus_glass_catalogue_search",
             "pegasus_glass_position_act"
+        ]),
+        (AutomationMcp.WhatsAppScope,
+        [
+            "pegasus_whatsapp_status",
+            "pegasus_whatsapp_chat_list",
+            "pegasus_whatsapp_chat_get",
+            "pegasus_whatsapp_message_list",
+            "pegasus_whatsapp_message_window",
+            "pegasus_whatsapp_search",
+            "pegasus_whatsapp_media_download",
+            "pegasus_whatsapp_link_case",
+            "pegasus_whatsapp_unlink_case",
+            "pegasus_whatsapp_mark_no_case"
         ])
     ];
 

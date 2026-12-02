@@ -111,7 +111,7 @@ public enum WhatsAppChatScope
     /// <summary>Chats with at least one suggested contact link.</summary>
     SuggestedLinks,
 
-    /// <summary>Chats with at least one message that is not revoked and has no Case link in any state.</summary>
+    /// <summary>Chats with at least one message that is not revoked, is undecided and has no Case link in any state.</summary>
     NeedsCase,
 
     /// <summary>Chats the office PC reports unread messages in.</summary>
@@ -139,7 +139,29 @@ public enum WhatsAppContactFilter
     NoContact
 }
 
-/// <summary>A page of the chat list: newest activity first, by position.</summary>
+/// <summary>The audit categories a chat may carry, as the audit seeded them.</summary>
+public static class WhatsAppAuditCategories
+{
+    public const string Business = "Business";
+    public const string CeInternal = "CE internal";
+    public const string Private = "Private";
+
+    /// <summary>Asks for every chat whatever its category, those hidden by default included.</summary>
+    public const string All = "All";
+
+    /// <summary>Whether a chat of the category is left out of the chat list unless the list asks for a category.</summary>
+    public static bool HiddenByDefault(string? category) =>
+        string.Equals(category, CeInternal, StringComparison.Ordinal)
+        || string.Equals(category, Private, StringComparison.Ordinal);
+}
+
+/// <summary>
+/// A page of the chat list: newest activity first, by position. With no
+/// <see cref="AuditSeedCategory"/>, chats whose audit category is Private or
+/// CE internal are left out and chats with no category are kept; with one,
+/// the list holds the chats of that category, and with
+/// <see cref="WhatsAppAuditCategories.All"/> every chat.
+/// </summary>
 public sealed record WhatsAppChatQuery(
     WhatsAppChatScope Scope,
     string? Search,
@@ -192,20 +214,55 @@ public sealed record WhatsAppChatHeader(
 public sealed record WhatsAppContactFeedFilter(
     DateTimeOffset? SinceUtc,
     string? Text,
-    Guid? NotOnCaseId)
+    Guid? NotOnCaseId,
+    string? Registration = null)
 {
     public static WhatsAppContactFeedFilter None { get; } = new(null, null, null);
 
+    /// <summary>
+    /// The text and the registration cut to the search length; a blank one is
+    /// none. A registration is kept as typed: the store reads it without its
+    /// spaces and hyphens, and without regard to case.
+    /// </summary>
     public WhatsAppContactFeedFilter Normalized() => this with
     {
         Text = string.IsNullOrWhiteSpace(Text)
             ? null
-            : Text.Trim()[..Math.Min(Text.Trim().Length, WhatsAppChatQuery.MaximumSearchLength)]
+            : Text.Trim()[..Math.Min(Text.Trim().Length, WhatsAppChatQuery.MaximumSearchLength)],
+        Registration = string.IsNullOrWhiteSpace(Registration)
+            ? null
+            : Registration.Trim()[..Math.Min(Registration.Trim().Length, WhatsAppChatQuery.MaximumSearchLength)]
     };
 }
 
+/// <summary>
+/// A contact a Case names: its Principal's organisation, its Claim Source or
+/// its Repairer. <see cref="Role"/> is the directory's own code: principal,
+/// claim_source or repairer.
+/// </summary>
+public sealed record WhatsAppCaseContact(Guid OrganizationId, string Name, string Role);
+
 /// <summary>A chat and its newest page of messages.</summary>
 public sealed record WhatsAppThread(WhatsAppChatHeader Header, IReadOnlyList<WhatsAppThreadMessage> Messages);
+
+/// <summary>
+/// A message and the messages sent just before and after it in its chat,
+/// oldest first.
+/// </summary>
+public sealed record WhatsAppMessageWindow(
+    Guid ChatId,
+    string ChatName,
+    Guid TargetMessageId,
+    IReadOnlyList<WhatsAppThreadMessage> Messages)
+{
+    /// <summary>The most messages asked for on either side of the one.</summary>
+    public const int MaximumSide = 20;
+
+    public const int DefaultSide = 5;
+
+    public static int NormalizedSide(int? side) =>
+        side is null ? DefaultSide : Math.Clamp(side.Value, 0, MaximumSide);
+}
 
 /// <summary>Where a message's kept file is, for opening it.</summary>
 public sealed record WhatsAppMediaReference(string StorageKey, string? MimeType, string? FileName);
@@ -218,6 +275,9 @@ public interface IWhatsAppReads
 {
     /// <summary>How many messages stand linked to the Case.</summary>
     Task<int> CountForCaseAsync(Guid caseId, CancellationToken cancellationToken);
+
+    /// <summary>The contacts the Case names, Principal first, then Claim Source, then Repairer; none for an unknown Case.</summary>
+    Task<IReadOnlyList<WhatsAppCaseContact>> ListCaseContactsAsync(Guid caseId, CancellationToken cancellationToken);
 
     /// <summary>The messages that stand linked to the Case.</summary>
     Task<IReadOnlyList<WhatsAppMessageRow>> ListForCaseAsync(
@@ -239,6 +299,17 @@ public interface IWhatsAppReads
 
     /// <summary>The chat's header, or null when there is no such chat.</summary>
     Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The message and up to <paramref name="before"/> messages before it and
+    /// <paramref name="after"/> after it in its chat, or null when there is no
+    /// such message.
+    /// </summary>
+    Task<WhatsAppMessageWindow?> ReadWindowAsync(
+        Guid messageId,
+        int before,
+        int after,
+        CancellationToken cancellationToken);
 
     Task<IReadOnlyList<WhatsAppThreadMessage>> ListThreadAsync(
         Guid chatId,
@@ -280,6 +351,23 @@ public sealed class ReadWhatsAppChats(IWhatsAppReads reads)
             : new WhatsAppThread(
                 header,
                 await reads.ListThreadAsync(chatId, (page ?? WhatsAppPage.Newest).Normalized(), cancellationToken));
+    }
+
+    /// <summary>The message and the messages around it in its chat, or null when there is no such message.</summary>
+    public Task<WhatsAppMessageWindow?> WindowAsync(
+        ActionActor actor, Guid messageId, int? before, int? after, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        if (messageId == Guid.Empty)
+        {
+            throw new ArgumentException("A message is needed.");
+        }
+
+        return reads.ReadWindowAsync(
+            messageId,
+            WhatsAppMessageWindow.NormalizedSide(before),
+            WhatsAppMessageWindow.NormalizedSide(after),
+            cancellationToken);
     }
 
     /// <summary>Messages that hold the text; a blank text finds none.</summary>
@@ -325,6 +413,15 @@ public sealed class ReadCaseWhatsApp(IWhatsAppReads reads)
         Authorize(actor);
         RequireId(caseId, "Case");
         return reads.ListForCaseAsync(caseId, (page ?? WhatsAppPage.Newest).Normalized(), cancellationToken);
+    }
+
+    /// <summary>The contacts the Case names: whose chats the Case's "all from this contact" feed can be read for.</summary>
+    public Task<IReadOnlyList<WhatsAppCaseContact>> ContactsAsync(
+        ActionActor actor, Guid caseId, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        RequireId(caseId, "Case");
+        return reads.ListCaseContactsAsync(caseId, cancellationToken);
     }
 
     public Task<IReadOnlyList<WhatsAppMessageRow>> FromContactAsync(

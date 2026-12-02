@@ -78,6 +78,13 @@ public static class AutomationMcp
     /// so a grant can hold casework without acting in Glass's.
     /// </summary>
     public const string GlassScope = "automation.glass";
+
+    /// <summary>
+    /// The WhatsApp messages Pegasus keeps: read them, link them to Cases,
+    /// and mark chatter that needs no Case. Its own scope with its own
+    /// consent tick; no tool in it sends a WhatsApp message.
+    /// </summary>
+    public const string WhatsAppScope = "automation.whatsapp";
     public const string GrantIdentityClaim = "pegasus_automation_grant";
 
     /// <summary>
@@ -120,7 +127,7 @@ public static class AutomationMcp
     public static readonly TimeSpan DesktopSignInLifetime = TimeSpan.FromHours(8);
 
     public static IReadOnlyList<string> Scopes { get; } =
-        [CasesScope, IntakeScope, DocumentsScope, AssessmentScope, MailScope, JobsScope, SendScope, GlassScope];
+        [CasesScope, IntakeScope, DocumentsScope, AssessmentScope, MailScope, JobsScope, SendScope, GlassScope, WhatsAppScope];
 
     /// <summary>
     /// The bearer-only automation surface a program calls: the token and

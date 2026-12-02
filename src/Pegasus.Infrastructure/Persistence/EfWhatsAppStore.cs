@@ -14,7 +14,7 @@ internal sealed class EfWhatsAppStore(
     IDbContextFactory<PegasusDbContext> contextFactory) : IWhatsAppStore
 {
     private const string ConfirmedLinkState = "Confirmed";
-    private const string UndecidedDisposition = "Undecided";
+    internal const string UndecidedDisposition = "Undecided";
     private const int RequestedMediaPerAnswer = 100;
     private static readonly JsonSerializerOptions ReactionJson = new(JsonSerializerDefaults.Web);
 
