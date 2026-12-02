@@ -89,9 +89,28 @@
         return isNaN(top) ? readingLine() : Math.min(readingLine(), top + block.offsetHeight);
     }
 
+    function syncTaskWhen(select) {
+        var form = select && select.closest('[data-case-task-form]');
+        if (!form) { return; }
+        var wrap = form.querySelector('[data-task-stage-takeover]');
+        if (!wrap) { return; }
+        var isStage = (select.value || '').indexOf('stage:') === 0;
+        wrap.hidden = !isStage;
+        var box = wrap.querySelector('input[type="checkbox"]');
+        if (box && !isStage) { box.checked = false; }
+    }
     function bindMounted(root) {
         (window.pegasusMountBinders || []).forEach(function (bind) { bind(root); });
+        if (root && root.querySelectorAll) {
+            root.querySelectorAll('[data-task-when]').forEach(syncTaskWhen);
+        }
     }
+    document.querySelectorAll('[data-task-when]').forEach(syncTaskWhen);
+    document.addEventListener('change', function (event) {
+        if (event.target && event.target.matches && event.target.matches('[data-task-when]')) {
+            syncTaskWhen(event.target);
+        }
+    });
 
     // A report blocker names the tab inside its section that clears it
     // (operator, 1 October 2026): Files opens on Images, Report on Fee. The

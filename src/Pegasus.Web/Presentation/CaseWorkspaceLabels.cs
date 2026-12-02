@@ -1129,6 +1129,7 @@ public static class CaseWorkspaceLabels
         public static string StateTone(Pegasus.Core.Tasks.CaseTaskState state) => state switch
         {
             Pegasus.Core.Tasks.CaseTaskState.Open => "status--amber",
+            Pegasus.Core.Tasks.CaseTaskState.Scheduled => "status--navy",
             Pegasus.Core.Tasks.CaseTaskState.Completed => "status--green",
             _ => "status--neutral"
         };

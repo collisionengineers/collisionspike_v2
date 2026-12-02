@@ -13,6 +13,8 @@
     date yet.
 *@
 @model Pegasus.Web.Pages.Cases.DetailsModel
+@using Pegasus.Core.Tasks
+@using Pegasus.Web.Pages.Cases
 @using Pegasus.Web.Presentation
 @using TaskLabels = Pegasus.Web.Presentation.CaseWorkspaceLabels.Tasks
 @{
@@ -49,7 +51,7 @@
         {
         if (mayChange)
         {
-            <form method="post" asp-page="/Cases/Details" asp-page-handler="CreateCaseTask" asp-route-id="@workflow.CaseId"
+            <form id="case-task-form" method="post" asp-page="/Cases/Details" asp-page-handler="CreateCaseTask" asp-route-id="@workflow.CaseId"
                   class="note-form" data-case-task-form>
                 <input type="hidden" name="id" value="@workflow.CaseId" />
                 <input type="hidden" name="taskId" value="@(Guid.NewGuid().ToString("D"))" />
@@ -58,9 +60,28 @@
                 <input type="hidden" name="editLeaseToken" value="@leaseToken" />
                 <input type="hidden" name="view" value="@Model.ViewRoute" />
                 <input type="hidden" name="section" value="@Model.Section" />
-                <label class="lbl" for="case-task-description">@TaskLabels.NewTask</label>
-                <div class="task-compose-row">
-                    <input id="case-task-description" name="description" required />
+                <div class="task-schedule-grid">
+                    <div class="field">
+                        <label class="lbl req" for="case-task-description">@TaskLabels.NewTask</label>
+                        <input id="case-task-description" name="description" required data-dialog-initial-focus />
+                    </div>
+                    <div class="field">
+                        <label class="lbl" for="case-task-when">@TaskLabels.When</label>
+                        <select id="case-task-when" name="taskWhen" data-task-when>
+                            <option value="@CaseTaskWhen.Ordinary">@TaskLabels.OrdinaryTask</option>
+                            <option value="@CaseTaskWhen.Current">@TaskLabels.CurrentStageTakesOver</option>
+                            @foreach (var stage in CaseTaskWhen.StageChoices)
+                            {
+                                <option value="@($"{CaseTaskWhen.Stage}:{stage.Value}")">@TaskLabels.WhenStageReached(stage.Label)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="task-schedule-options">
+                    <label class="choice" id="case-task-stage-takeover-wrap" data-task-stage-takeover hidden>
+                        <input type="checkbox" id="case-task-stage-takeover" name="takeOverNextAction" value="true" />
+                        <span>@TaskLabels.TakeOverNextAction</span>
+                    </label>
                     <button type="submit" data-busy-label="@OperatorLabels.Busy.Adding" class="btn btn--primary">
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-plus")" /></svg>
                         <span>@TaskLabels.AddTask</span>
@@ -83,6 +104,7 @@
                     <thead>
                         <tr>
                             <th>@TaskLabels.Description</th>
+                            <th>@TaskLabels.When</th>
                             <th>@TaskLabels.Assignee</th>
                             <th>@TaskLabels.State</th>
                             @if (mayChange)
@@ -97,19 +119,34 @@
                             var assignee = task.AssigneeId is { } assigneeId && names is not null && names.TryGetValue(assigneeId, out var assigneeName)
                                 ? assigneeName
                                 : null;
+                            var stageWhen = task.ScheduledStage is { } scheduledStage
+                                ? TaskLabels.WhenStageReached(OperatorLabels.CaseStage(scheduledStage))
+                                : null;
+                            var whenText = task.State == CaseTaskState.Scheduled && stageWhen is not null
+                                ? TaskLabels.ScheduledTask(stageWhen)
+                                : stageWhen ?? (task.TakesOverNextAction ? TaskLabels.CurrentStageTakesOver : TaskLabels.OrdinaryTask);
+                            var actionable = task.State is CaseTaskState.Open or CaseTaskState.Scheduled;
+                            var taskKey = task.Id.ToString("N");
                             <tr data-case-task="@task.Id" data-task-state="@task.State">
-                                <td>@task.Description</td>
+                                <td>
+                                    @task.Description
+                                    @if (task.TakesOverNextAction && actionable)
+                                    {
+                                        <span class="status status--navy status--plain">@CaseWorkspaceLabels.Frame.NextAction</span>
+                                    }
+                                </td>
+                                <td class="muted">@whenText</td>
                                 <td>@(assignee ?? TaskLabels.Unassigned)</td>
                                 <td><span class="status status--plain @TaskLabels.StateTone(task.State)">@TaskLabels.StateText(task.State)</span></td>
                                 @if (mayChange)
                                 {
                                     <td class="task-actions">
-                                        @if (task.State == Pegasus.Core.Tasks.CaseTaskState.Open)
+                                        @if (actionable)
                                         {
                                             <div class="row-actions">
                                                 @if (assigneeChoices.Count > 0)
                                                 {
-                                                    <form method="post" asp-page="/Cases/Details" asp-page-handler="AssignCaseTask" asp-route-id="@workflow.CaseId"
+                                                    <form id="case-task-assign-@taskKey" method="post" asp-page="/Cases/Details" asp-page-handler="AssignCaseTask" asp-route-id="@workflow.CaseId"
                                                           class="task-assign" data-case-task-assign>
                                                         <input type="hidden" name="id" value="@workflow.CaseId" />
                                                         <input type="hidden" name="taskId" value="@task.Id" />
@@ -135,10 +172,12 @@
                                                     </form>
                                                 }
                                                 <div class="task-outcomes">
-                                                @foreach (var action in new[] { "CompleteCaseTask", "CancelCaseTask" })
+                                                @foreach (var action in task.State == CaseTaskState.Open
+                                                    ? new[] { "CompleteCaseTask", "CancelCaseTask" }
+                                                    : new[] { "CancelCaseTask" })
                                                 {
                                                     var completing = action == "CompleteCaseTask";
-                                                    <form method="post" asp-page="/Cases/Details" asp-page-handler="@action" asp-route-id="@workflow.CaseId" class="@(completing ? null : "task-cancel")">
+                                                    <form id="case-task-@(completing ? "complete" : "cancel")-@taskKey" method="post" asp-page="/Cases/Details" asp-page-handler="@action" asp-route-id="@workflow.CaseId" class="@(completing ? null : "task-cancel")">
                                                         <input type="hidden" name="id" value="@workflow.CaseId" />
                                                         <input type="hidden" name="taskId" value="@task.Id" />
                                                         <input type="hidden" name="expectedVersion" value="@workflow.Version" />
