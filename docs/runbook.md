@@ -890,6 +890,41 @@ without a release, as an Azure write under exact-target approval:
 3. Read the reference back as `Resolved` and the app as healthy. Record the
    version ids, never the value.
 
+## WhatsApp reader
+
+WhatsApp is off until the Web carries `WhatsApp:BridgeToken`
+([configuration](engineering/configuration.md#whatsapp)); until then
+`/api/whatsapp` answers 404. To turn it on, set the token as a secret on the
+Web App, set the same value in the reader's configuration on the office PC,
+and restart the Web. Rotating it is the same two edits; the old token is
+refused at once and the refusal is a `whatsapp_bridge_token_rejected`
+security event.
+
+The reader reports to Administration › Health. A WhatsApp row that reads
+"No recorded activity" means nothing has reached Pegasus since the token was
+set; "Needs attention" with a reason means the reader reported records it
+could not decrypt or decode; the same state without a reason means the
+reader has been silent for five minutes or WhatsApp Desktop is closed on the
+office PC. The row raises no alert.
+
+The hourly sweep offers each chat's likely contacts to staff as Suggested
+links and logs `Suggested N WhatsApp chat links to contacts.` only when it
+added some; a failing pass logs `The WhatsApp contact suggestions step
+failed; the invocation fails after the other steps have run.` and the other
+steps still run. It reads every chat and every active contact, so a contact
+given a number later is matched on the next pass. Every minute the sweep also
+reads up to 50 WhatsApp messages with no Case link for the Case they point
+at, and logs `Linked N of M WhatsApp messages to Cases.` only when it linked
+some; a failing pass logs `The WhatsApp case association step failed; the
+invocation fails after the other steps have run.` and the other steps still
+run. The same sweep deletes
+expired WhatsApp messages and logs
+`Purged N WhatsApp messages and M staged files past retention.` only when it
+deleted something. A failing purge logs `The WhatsApp retention purge step
+failed; the invocation fails after the other steps have run.` and the other
+steps still run. What is deleted is in
+[WhatsApp](product/whatsapp.md#retention).
+
 ## Photo capture on a custom domain
 
 Photo links print `PhotoCapture:PublicOrigin`, which production sets to the

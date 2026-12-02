@@ -504,6 +504,11 @@ public static class DependencyInjection
         services.AddScoped<ICaseWorkflowQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<ICaseClosureReasonQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<IStaffNotificationStore, EfStaffNotificationStore>();
+        // The WhatsApp tables for the reader's endpoints and the hourly purge. Nothing
+        // reads them where WhatsApp is not composed.
+        services.AddScoped<IWhatsAppStore, EfWhatsAppStore>();
+        services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
+        services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
         services.AddScoped<RaiseStaffNotification>();
         services.AddScoped<ICaseStaffNotifier, CaseStaffNotifier>();
         services.AddScoped<IMyStaffNotifications, MyStaffNotifications>();
@@ -722,6 +727,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<FileSystemIntakeArtifactStore>());
             services.AddSingleton<IDocumentUploadStaging>(provider =>
                 new FileSystemDocumentUploadStaging(localArtifactRootFactory(provider)));
+            services.AddSingleton<IWhatsAppMediaStaging>(provider =>
+                new Pegasus.Infrastructure.WhatsApp.FileSystemWhatsAppMediaStaging(localArtifactRootFactory(provider)));
 
             services.AddSingleton(provider =>
                 new LocalDocumentContentStore(Path.Combine(localArtifactRootFactory(provider), "custody")));
@@ -1013,6 +1020,10 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentUploadStaging>(provider => new AzureBlobDocumentUploadStaging(
             intakeContainerFactory(provider),
             allowContainerCreateIfNotExists(provider)));
+        services.AddSingleton<IWhatsAppMediaStaging>(provider =>
+            new Pegasus.Infrastructure.WhatsApp.AzureBlobWhatsAppMediaStaging(
+                intakeContainerFactory(provider),
+                allowContainerCreateIfNotExists(provider)));
         services.AddScoped(provider => new CachedDocumentContentStore(
             provider.GetRequiredService<IDbContextFactory<PegasusDbContext>>(),
             intakeContainerFactory(provider),

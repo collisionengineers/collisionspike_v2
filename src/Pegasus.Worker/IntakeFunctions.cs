@@ -12,6 +12,7 @@ using Pegasus.Core.PhotoCapture;
 using Pegasus.Core.PrincipalApi;
 using Pegasus.Core.Reports;
 using Pegasus.Core.Tasks;
+using Pegasus.Core.WhatsApp;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Email;
 using Pegasus.Infrastructure.Transport;
@@ -502,6 +503,14 @@ public sealed class StaffNotificationPurgeSchedule(TimeProvider timeProvider)
 public sealed class DocumentUploadSweepSchedule(TimeProvider timeProvider)
     : HourlyStepSchedule(timeProvider);
 
+/// <summary>When the WhatsApp retention purge last ran, as its gate.</summary>
+public sealed class WhatsAppRetentionPurgeSchedule(TimeProvider timeProvider)
+    : HourlyStepSchedule(timeProvider);
+
+/// <summary>When WhatsApp chats were last matched to contacts, as its gate.</summary>
+public sealed class WhatsAppLinkSuggestionSchedule(TimeProvider timeProvider)
+    : HourlyStepSchedule(timeProvider);
+
 /// <summary>
 /// The gate of a sweep step that runs about hourly on the minute timer; each
 /// step has its own singleton.
@@ -546,6 +555,11 @@ public sealed partial class StagedArtifactReconciliationFunction(
     StaffNotificationPurgeSchedule staffNotificationPurgeSchedule,
     SweepAbandonedDocumentUploads sweepAbandonedDocumentUploads,
     DocumentUploadSweepSchedule documentUploadSweepSchedule,
+    PurgeExpiredWhatsAppData purgeExpiredWhatsAppData,
+    WhatsAppRetentionPurgeSchedule whatsAppRetentionPurgeSchedule,
+    SuggestWhatsAppContactLinks suggestWhatsAppContactLinks,
+    WhatsAppLinkSuggestionSchedule whatsAppLinkSuggestionSchedule,
+    AssociateRetainedWhatsAppWithCase associateRetainedWhatsAppWithCase,
     PrepareDocumentThumbnails prepareDocumentThumbnails,
     RecogniseFiledEstimates recogniseFiledEstimates,
     RetryDeferredOriginalReportRecognition retryDeferredOriginalReportRecognition,
@@ -561,6 +575,12 @@ public sealed partial class StagedArtifactReconciliationFunction(
 
     /// <summary>How many Cases a relaxed requirement held one run reads at a time.</summary>
     private const int RelaxedRequirementsPerRun = 25;
+
+    /// <summary>
+    /// How many unlinked WhatsApp messages one run reads for a Case. The sweep
+    /// runs every minute and resumes where it stopped.
+    /// </summary>
+    private const int WhatsAppMessagesPerRun = 50;
 
     /// <summary>
     /// How many plain thumbnails one run makes. The sweep runs every minute,
@@ -617,7 +637,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
         [TimerTrigger("%IntakeStagedArtifactReconciliationSchedule%", RunOnStartup = false, UseMonitor = false)] TimerInfo timer,
         CancellationToken cancellationToken)
     {
-        // Steps 1 to 3 and 5 to 12 each run under RunStepAsync: a step that throws
+        // Steps 1 to 3 and 5 to 15 each run under RunStepAsync: a step that throws
         // is logged and the steps after it still run, then the tick fails after
         // the last step so the failed request reaches the exception alert.
         var failures = new List<ExceptionDispatchInfo>();
@@ -895,6 +915,52 @@ public sealed partial class StagedArtifactReconciliationFunction(
                         swept.Deleted,
                         swept.Failures);
                 }
+            }
+        }, failures, cancellationToken);
+
+        // WhatsApp messages past the retention days that no Case link and no
+        // Image Intake item names are deleted, up to 500 an hour, with the staged
+        // files nothing names any more. Same existing timer trigger
+        // deliberately; this is not a new schedule. An idle run logs nothing.
+        await RunStepAsync("WhatsApp retention purge", async () =>
+        {
+            if (whatsAppRetentionPurgeSchedule.TryStart())
+            {
+                var purged = await purgeExpiredWhatsAppData.ExecuteAsync(cancellationToken);
+                if (purged.DeletedMessages > 0 || purged.DeletedFiles > 0)
+                {
+                    LogWhatsAppRetentionPurge(logger, purged.DeletedMessages, purged.DeletedFiles);
+                }
+            }
+        }, failures, cancellationToken);
+
+        // Chats are matched to the contacts their numbers and names point at and
+        // offered to staff as Suggested links, up to 500 an hour. Same existing
+        // timer trigger deliberately; this is not a new schedule. An idle run
+        // logs nothing.
+        await RunStepAsync("WhatsApp contact suggestions", async () =>
+        {
+            if (whatsAppLinkSuggestionSchedule.TryStart())
+            {
+                var added = await suggestWhatsAppContactLinks.ExecuteAsync(cancellationToken);
+                if (added > 0)
+                {
+                    LogWhatsAppContactSuggestions(logger, added);
+                }
+            }
+        }, failures, cancellationToken);
+
+        // A few retained WhatsApp messages with no Case link are read for the one
+        // Case their text and their neighbours point at, and linked to it. Same
+        // existing timer trigger deliberately; this is not a new schedule. An
+        // idle run logs nothing.
+        await RunStepAsync("WhatsApp case association", async () =>
+        {
+            var associated = await associateRetainedWhatsAppWithCase.ExecuteAsync(
+                WhatsAppMessagesPerRun, cancellationToken);
+            if (associated.Linked > 0)
+            {
+                LogWhatsAppCaseAssociation(logger, associated.Linked, associated.Read);
             }
         }, failures, cancellationToken);
 
@@ -1179,6 +1245,21 @@ public sealed partial class StagedArtifactReconciliationFunction(
         Level = LogLevel.Information,
         Message = "Purged {Purged} staff notifications past retention.")]
     private static partial void LogStaffNotificationPurge(ILogger logger, int purged);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Purged {Messages} WhatsApp messages and {Files} staged files past retention.")]
+    private static partial void LogWhatsAppRetentionPurge(ILogger logger, int messages, int files);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Linked {Linked} of {Read} WhatsApp messages to Cases.")]
+    private static partial void LogWhatsAppCaseAssociation(ILogger logger, int linked, int read);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Suggested {Links} WhatsApp chat links to contacts.")]
+    private static partial void LogWhatsAppContactSuggestions(ILogger logger, int links);
 
     [LoggerMessage(
         Message = "Swept abandoned document uploads: {Deleted} staged objects deleted, {Failures} failures.")]
