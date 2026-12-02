@@ -593,6 +593,8 @@ public static class DependencyInjection
             provider.GetRequiredService<EfGlassRepairEstimateSessionStore>());
         services.AddScoped<IGlassRepairEstimateSessionReader>(provider =>
             provider.GetRequiredService<EfGlassRepairEstimateSessionStore>());
+        services.AddScoped<IGlassSessionHelpStore>(provider =>
+            provider.GetRequiredService<EfGlassRepairEstimateSessionStore>());
         // The Glass's gateway itself is composed by the host, which decides
         // whether this process reaches the provider at all (AddGlassRepairEstimates
         // or AddUnavailableGlassRepairEstimates). The session store and the
@@ -1600,20 +1602,33 @@ public static class DependencyInjection
     /// provider. The options arrive as a value, not a factory: none of them is
     /// a secret, so a malformed or missing <c>Glass:*</c> setting fails at host
     /// build naming its key, as <see cref="GlassRepairEstimateOptions"/> promises,
-    /// rather than at an Engineer's Launch on a Case record.
+    /// rather than at an Engineer's Launch on a Case record. The Automation's
+    /// own login (<see cref="GlassAutomationAccount"/>) is a secret, so it
+    /// comes through a factory read on each Automation act; a host that names
+    /// none refuses those acts naming the missing key.
     /// </summary>
     public static IServiceCollection AddGlassRepairEstimates(
         this IServiceCollection services,
-        GlassRepairEstimateOptions options)
+        GlassRepairEstimateOptions options,
+        Func<IServiceProvider, GlassAutomationAccount>? automationAccount = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(options);
 
         services.AddSingleton(options);
+        services.AddSingleton(provider => new GlassAutomationAccountSource(
+            () => automationAccount is null
+                ? GlassAutomationAccount.Create(static _ => null)
+                : automationAccount(provider)));
         services.AddSingleton(GlassRepairEstimateAvailability.Configured);
         // The handler must not follow redirects and must not manage cookies: a
         // Glass's session's cookie jar is per session and durable, so the adapter
         // carries it in protected state rather than in a pooled handler.
+        // No default logging: its lines carry the request address, whose query
+        // holds a live editor key or a return address.
+        services.AddLogging(logging => logging.AddFilter(
+            "System.Net.Http.HttpClient." + GlassRepairEstimateOptions.HttpClientName,
+            LogLevel.None));
         services.AddHttpClient(GlassRepairEstimateOptions.HttpClientName)
             .ConfigureHttpClient(client => client.Timeout = options.RequestTimeout)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
@@ -1622,6 +1637,12 @@ public static class DependencyInjection
                 UseCookies = false,
             });
         services.AddScoped<IGlassRepairEstimateGateway, GlassRepairEstimateGateway>();
+        // The editor keys the Pegasus helper hands over live in this host's
+        // memory alone: one holder for the process.
+        services.AddSingleton<GlassHelpKeys>();
+        // The Automation's help in a member of staff's open session: the keys,
+        // an editor client and the help store's history rows, nothing more.
+        services.AddScoped<GlassSessionHelp>();
         return services;
     }
 

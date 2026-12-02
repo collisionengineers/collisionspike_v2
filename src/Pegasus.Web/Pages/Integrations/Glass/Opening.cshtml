@@ -10,13 +10,15 @@
     {
         StateUrl = Url.Page("/Integrations/Glass/Opening", "State", new { sessionId }),
         GoUrl = go,
+        Progress = Model.Building,
     };
 }
 @* The Glass's window while its provider work runs in the background. The
    script asks the owner-only State handler until nothing runs, then continues
    to Go, which answers with the estimator or hands the outcome back to the
    Case window (Shared/_GlassReturn). A browser without script is carried to
-   Go by the timed reload in the head; there is no link (v52 B). *@
+   Go by the timed reload in the head; there is no link. While a build runs
+   the script keeps the progress line current. *@
 @section Styles {
     <meta name="robots" content="noindex" />
     <noscript><meta http-equiv="refresh" content="2;url=@go" /></noscript>

@@ -510,6 +510,11 @@ public sealed class LogsModel(
             or "pegasus_case_note_add"
             or "pegasus_valuation_list"
             or "pegasus_valuation_save"
+            // The Automation's own Glass's session is found by its Case.
+            or "pegasus_glass_session_get"
+            or "pegasus_glass_session_act"
+            or "pegasus_glass_catalogue_search"
+            or "pegasus_glass_position_act"
             or "pegasus_market_research_submit"
             or "pegasus_document_add"
             or "pegasus_document_download"

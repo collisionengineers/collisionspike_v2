@@ -213,7 +213,8 @@ public static class AutomationMcpExtensions
             .WithTools<MarketResearchMcpTools>(ToolJson)
             .WithTools<WorkCentreMcpTools>(ToolJson)
             .WithTools<PhotoCaptureMcpTools>(ToolJson)
-            .WithTools<SendMcpTools>(ToolJson);
+            .WithTools<SendMcpTools>(ToolJson)
+            .WithTools<GlassMcpTools>(ToolJson);
         return services;
     }
 
