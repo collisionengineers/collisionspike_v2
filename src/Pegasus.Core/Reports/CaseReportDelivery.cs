@@ -243,14 +243,17 @@ public static class CaseReportDeliveryNaming
             // A name whose every token is empty names nothing, so the
             // standard name below applies.
         }
-        // A one-off Case's reference is its registration, printed once.
+        // The registration is dropped whenever the reference already contains
+        // it: a one-off, its -p suffix, a repeat and an a. Audit print it once.
         var reference = caseReference.Trim();
+        var registrationText = registration?.Trim();
         var parts = new[]
         {
             reference,
-            string.Equals(reference, registration?.Trim(), StringComparison.OrdinalIgnoreCase)
+            string.IsNullOrEmpty(registrationText)
+                || reference.Contains(registrationText, StringComparison.OrdinalIgnoreCase)
                 ? null
-                : registration?.Trim(),
+                : registrationText,
             string.IsNullOrWhiteSpace(outcome) ? "report" : $"{outcome.Trim()} report",
         };
         return FileSafe(string.Join(" ", parts.Where(part => !string.IsNullOrWhiteSpace(part)))
