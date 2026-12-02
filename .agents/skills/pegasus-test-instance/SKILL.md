@@ -75,8 +75,9 @@ change together in one PR, whose body quotes the operator's words.
   file of production's data is kept on the machine.
 - **No Box write outside the local-test root `425169015650`.** The custody
   fence enforces it; the holding folder is a child the operator created.
-  The one read outside it is the folder-name search under the old-system
-  folder `3220448509`, for the classifier's Pre-Pegasus lookup.
+  The one read outside it is the search under the old-system folder
+  `3220448509` (folder names and what is filed in them, names returned),
+  for the classifier's Pre-Pegasus lookup.
 
 ## Approvals
 
@@ -170,6 +171,18 @@ PhotoCapture__PublicOrigin=https://<host>.<tailnet>.ts.net:8443/
 `PhotoCapture__PublicOrigin` is the `:8443` Funnel origin, so the links the
 instance prints open from a phone off the tailnet; the three capture
 paths are Funnelled in section 3 before the line goes in.
+
+For the WhatsApp reader on the office PC
+([WhatsApp](../../../docs/product/whatsapp.md)), when the operator turns it
+on there, also append:
+
+```text
+WhatsApp__BridgeToken=<a long random token>
+```
+
+It is a secret: never print it. Without the line nothing of WhatsApp is
+composed and the reader's endpoints answer 404. The same token goes in the
+reader's own configuration on the office PC.
 
 For sign-in from Pegasus Desktop
 ([automation](../../../docs/product/automation.md)), when

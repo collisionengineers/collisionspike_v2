@@ -1,7 +1,8 @@
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// An immutable Image-intake registration. Case association deliberately does
+/// An Image-intake registration, changed only by a staff correction of its
+/// registration (its Image reference never changes). Case association deliberately does
 /// not live here: it derives from the origin receipt's single current
 /// association, so the two records can never disagree.
 /// </summary>

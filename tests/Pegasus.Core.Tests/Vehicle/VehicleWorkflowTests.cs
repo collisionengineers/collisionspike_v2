@@ -217,6 +217,38 @@ public sealed class VehicleWorkflowTests
     }
 
     [Fact]
+    public async Task ATimeoutIsRecordedAndRescheduledAndTheCallersCancellationThrows()
+    {
+        var workId = Guid.NewGuid();
+        var store = new RecordingWorkStore(new(
+            workId,
+            Guid.NewGuid(),
+            "AB12CDE",
+            "vehicle-request",
+            VehicleLookupWorkState.Processing,
+            1,
+            FixedUtcNow,
+            "lease-token",
+            FixedUtcNow.AddMinutes(5)));
+        var processor = new ProcessQueuedVehicleLookup(
+            store,
+            new ThrowingLookupAdapter(new TaskCanceledException("timeout", new TimeoutException())),
+            new FixedTimeProvider(FixedUtcNow));
+
+        await processor.ExecuteAsync(workId, CancellationToken.None);
+
+        var recorded = Assert.Single(store.Recorded);
+        Assert.Equal(VehicleLookupWorkState.RetryScheduled, recorded.State);
+        Assert.Equal(FixedUtcNow.AddSeconds(30), recorded.DueAtUtc);
+
+        using var caller = new CancellationTokenSource();
+        await caller.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            processor.ExecuteAsync(workId, caller.Token));
+        Assert.Single(store.Recorded);
+    }
+
+    [Fact]
     public async Task TypedDispatcherInvokesExactlyOneHandlerAndDeniesUnknownKinds()
     {
         var workId = Guid.NewGuid();
@@ -379,6 +411,13 @@ public sealed class VehicleWorkflowTests
         public Task<VehicleLookupResult> LookupAsync(
             VehicleLookupRequest request,
             CancellationToken cancellationToken) => Task.FromResult(result);
+    }
+
+    private sealed class ThrowingLookupAdapter(Exception exception) : IVehicleLookupAdapter
+    {
+        public Task<VehicleLookupResult> LookupAsync(
+            VehicleLookupRequest request,
+            CancellationToken cancellationToken) => Task.FromException<VehicleLookupResult>(exception);
     }
 
     private sealed class RecordingWorkStore(VehicleLookupWorkItem work) : IVehicleLookupWorkStore

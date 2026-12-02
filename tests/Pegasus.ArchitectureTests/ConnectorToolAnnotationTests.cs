@@ -136,6 +136,22 @@ public sealed partial class ConnectorToolAnnotationTests
     }
 
     /// <summary>
+    /// A group of tools registered without the server's own JSON options
+    /// leaves its nulls out, and its answers fail their output schemas.
+    /// </summary>
+    [Fact]
+    public void EveryGroupOfToolsIsRegisteredWithTheServersJsonOptions()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "Mcp", "AutomationMcpExtensions.cs"));
+        var groups = source.Split(".WithTools<").Skip(1).ToArray();
+
+        Assert.NotEmpty(groups);
+        Assert.All(groups, group => Assert.Contains(
+            ">(ToolJson)", group.Split('\n')[0], StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// The inputs only a change carries: the caller's idempotency key, an
     /// edit lease token, and the version the caller observed.
     /// </summary>

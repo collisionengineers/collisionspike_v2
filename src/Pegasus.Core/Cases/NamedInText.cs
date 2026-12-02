@@ -1,11 +1,13 @@
 namespace Pegasus.Core.Cases;
 
 /// <summary>
-/// The one rule for whether a text names a name: capitals and spaces are
-/// ignored, so "Car Claims" names the contact "CarClaims". The fill of a new
-/// Case's Claim Source and Repairer from the one linked contact its
-/// instruction's text names reads it;
-/// report sending rules no longer read the instruction's text.
+/// The one rule for whether a text names a name, in the key its caller
+/// chooses. The fill of a new Case's Claim Source and Repairer from the one
+/// linked contact its instruction's text names reads it: the Repairer fill in
+/// <see cref="Compact"/>, where capitals and spaces are ignored, so "Car
+/// Claims" names the contact "CarClaims"; the Claim Source fill in
+/// <see cref="NameKey"/>, which also ignores punctuation, "&amp;"/"and" and
+/// Ltd/Limited. Report sending rules do not read the instruction's text.
 /// </summary>
 public static class NamedInText
 {
@@ -15,12 +17,12 @@ public static class NamedInText
     /// </summary>
     public const string PolicyKey = "intake-contact-named-in-text";
 
-    /// <summary>The version of <see cref="PolicyKey"/>.</summary>
-    public const int PolicyVersion = 1;
+    /// <summary>The version of <see cref="PolicyKey"/>: 2 since the Claim Source fill compares in <see cref="NameKey"/>.</summary>
+    public const int PolicyVersion = 2;
 
     /// <summary>
     /// <paramref name="value"/> without its whitespace and in capitals: the
-    /// form a text and a name are compared in.
+    /// form the Repairer fill compares a text and a name in.
     /// </summary>
     public static string Compact(string value)
     {
@@ -29,37 +31,60 @@ public static class NamedInText
     }
 
     /// <summary>
-    /// Whether <paramref name="compactText"/>, already <see cref="Compact"/>,
-    /// names <paramref name="name"/>. A name with nothing but whitespace names
-    /// nothing.
+    /// <paramref name="value"/> as the Claim Source fill compares names
+    /// in capitals, "&amp;" read as "AND", cut into its runs of letters and
+    /// digits, without the words "LTD" and "LIMITED", and joined.
+    /// So "M.a Bodyshop Ltd", "M A Bodyshop" and "MA BODYSHOP LIMITED" are one
+    /// name, as are "Smith &amp; Sons" and "Smith and Sons".
     /// </summary>
-    public static bool Names(string compactText, string name)
+    public static string NameKey(string value)
     {
-        ArgumentNullException.ThrowIfNull(compactText);
-        var needle = Compact(name);
-        return needle.Length > 0 && compactText.Contains(needle, StringComparison.Ordinal);
+        ArgumentNullException.ThrowIfNull(value);
+        var spaced = value.ToUpperInvariant()
+            .Replace("&", " AND ", StringComparison.Ordinal)
+            .Select(character => char.IsLetterOrDigit(character) ? character : ' ')
+            .ToArray();
+        return string.Concat(new string(spaced)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => word is not ("LTD" or "LIMITED")));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="keyedText"/>, already in <paramref name="key"/>,
+    /// names <paramref name="name"/>. A name with nothing left in the key
+    /// names nothing.
+    /// </summary>
+    public static bool Names(string keyedText, string name, Func<string, string> key)
+    {
+        ArgumentNullException.ThrowIfNull(keyedText);
+        ArgumentNullException.ThrowIfNull(key);
+        var needle = key(name);
+        return needle.Length > 0 && keyedText.Contains(needle, StringComparison.Ordinal);
     }
 
     /// <summary>
     /// The one contact of <paramref name="activeContacts"/> linked to the
     /// Principal with <paramref name="principalCode"/> that
-    /// <paramref name="text"/> names, or null when it names none of them or
-    /// two or more.
+    /// <paramref name="text"/> names, compared in <paramref name="key"/>
+    /// (<see cref="Compact"/> or <see cref="NameKey"/>), or null when it names
+    /// none of them or two or more.
     /// </summary>
     public static ContactChoice? LinkedContact(
         string? text,
         string? principalCode,
-        IReadOnlyList<ContactChoice> activeContacts)
+        IReadOnlyList<ContactChoice> activeContacts,
+        Func<string, string> key)
     {
         ArgumentNullException.ThrowIfNull(activeContacts);
+        ArgumentNullException.ThrowIfNull(key);
         if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(principalCode))
         {
             return null;
         }
 
-        var compactText = Compact(text);
+        var keyedText = key(text);
         var named = activeContacts
-            .Where(contact => contact.IsLinkedTo(principalCode) && Names(compactText, contact.Name))
+            .Where(contact => contact.IsLinkedTo(principalCode) && Names(keyedText, contact.Name, key))
             .Take(2)
             .ToArray();
         return named.Length == 1 ? named[0] : null;

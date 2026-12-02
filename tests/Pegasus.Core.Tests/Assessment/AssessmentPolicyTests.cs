@@ -986,7 +986,17 @@ public sealed class AssessmentPolicyTests
     [InlineData(AssessmentVocabulary.ImpactsSkipped, "true", false)]
     [InlineData(AssessmentVocabulary.DamageMarkers, "[{\"x\":0.5,\"y\":0.1,\"r\":0.12}]", false)]
     [InlineData(AssessmentVocabulary.LegalStatus, "false", false)]
-    public void OnlyWhatAnUntouchedDamageControlPostsIsUnchosen(string path, string value, bool unchosen)
+    [InlineData(AssessmentVocabulary.ReportDiscloseGuideSource, "false", true)]
+    [InlineData(AssessmentVocabulary.ReportDiscloseGuideSource, "true", false)]
+    [InlineData(AssessmentVocabulary.ReportValuationCommentary, "false", true)]
+    [InlineData(AssessmentVocabulary.ReportIncludeUnrelatedDamage, "false", true)]
+    [InlineData(AssessmentVocabulary.ReportIncludeUnrelatedDamage, "true", false)]
+    [InlineData(AssessmentVocabulary.ReportFaoTheCourt, "true", true)]
+    [InlineData(AssessmentVocabulary.ReportFaoTheCourt, "false", false)]
+    [InlineData(AssessmentVocabulary.ReportIncludeStatementOfTruth, "true", true)]
+    [InlineData(AssessmentVocabulary.ReportIncludeStatementOfTruth, "false", false)]
+    [InlineData(AssessmentVocabulary.SettlementClaimantVatRegistered, "false", false)]
+    public void OnlyWhatAnUntouchedControlPostsIsUnchosen(string path, string value, bool unchosen)
     {
         Assert.Equal(unchosen, AssessmentPolicy.IsUnchosen(path, value));
     }

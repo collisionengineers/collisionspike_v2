@@ -121,6 +121,18 @@ instruction profile selected for it conflicts with the route or is
 ambiguous. No route, no Principal. Open the Triage, Create case on the item,
 the Automation `accept` and automatic allocation use this one answer.
 
+**Sender Principals.** For an item with no established Principal, the
+Automation read names the one active Principal contact the sender belongs to
+(exact domain, or the whole address on a shared mail domain) unless the sender
+is also a Claim Source linked to another Principal. A sender the directory ties
+to several Principals, its own contact's and those it is a Claim Source for,
+has them all listed in code order instead, and `accept` takes one of exactly
+those, never another. Accident Specialists' own Principal is accepted only
+when the e-mail's own text (not the history quoted beneath) asks for a
+"private report"; Claim Specialists' own Principal is never accepted from an
+e-mail, because its work does not arrive by e-mail. The refusal leaves the
+item for staff. The website form's sender never has a Principal.
+
 **Identity-critical fields.** The vehicle registration, and for a private
 one-off the customer's name, must be given where a person or caller creates
 the Case: New case, Create case on a received item, a corrected draft, the
@@ -149,6 +161,14 @@ report is a Case requirement, not a gate ([cases](cases.md)). A Principal API
 instruction matching existing Case work of its Principal is refused, never
 allocated or associated; a Principal with no e-mail instruction profile is
 matched, and its Cases indexed, by the default full-reference normalisation.
+
+**Index rows for older Cases.** A Case gets its match-index row when a writer
+saves it, so a Case written before its Principal had matching rules, and never
+edited since, has none. At every start the Worker gives each non-Triage Case
+without a row the row a save would make, from its current case data, in
+batches. It adds rows only: a Case that has a row is not read, so a second run
+changes nothing. It logs the Cases without a row before and after; a Case with
+no Principal code recorded stays without one.
 
 ## Matching
 
@@ -185,10 +205,11 @@ still has no Case is decided on four signals:
   items, in any approved mailbox, its In-Reply-To and References point at;
 - **claim reference**: a bounded token in its subject or current body against
   each Case's indexed claim token, across every Principal;
-- **registration**: the Cases carrying its registration, or when it names
-  none the plate its photographs read. Among several, those with a different
-  incident date drop and an equal date wins if one remains; a date leaving
-  none removes this signal.
+- **registration**: the Cases carrying its registration: the
+  instruction's, else the one its subject names, else the plate its
+  photographs read. Among several, those with a different incident date drop
+  and an equal date wins if one remains; a date leaving none removes this
+  signal.
 
 Every signal with candidates contributes its whole set, and the message is
 linked only when the intersection is exactly one current, unarchived Case.
@@ -196,6 +217,17 @@ Pegasus abstains when nothing has a candidate, the signals disagree or leave
 several, the evidence changes before the write, the case match was
 Ambiguous, or the target is a Case the case match eliminated.
 
+- The subject's registration is read for every sender, so a follow-up with
+  no instruction (an insurer's report forwarded under "Your Reg: …") files on
+  the one Case that carries it. It is a current, prefix or suffix plate,
+  written whole or with one hyphen between its two parts, and a current plate
+  may also use one space ("AB12 CDE"); a space inside a prefix or suffix plate
+  is not read, because it matches vehicle models and ordinary words ("BMW
+  320D"). A dateless shape, a token inside a longer reference, and a token
+  that is the claim reference of a Case still open to the message are not
+  read. A subject naming two or more registrations names none. A
+  registration two Cases share files nothing, and a thread or reply header
+  that names one of them decides between them.
 - The thread is the exact mailbox conversation id, with no
   Principal-and-registration refusal.
 - Thread and reply headers can name a Triage: a reply into a thread that
@@ -270,13 +302,15 @@ own reference and history.
 At Case creation, on every route:
 
 1. **Claim Source**: the one the instruction names ("Claim source" or
-   "Introducer") when it equals an active Claim Source's name, ignoring
-   capitals; else, for mail through an intermediary, the one active Claim
-   Source linked to the route's Principal that the sender matches; else the
-   one active Claim Source linked to the Principal that the instruction's
-   subject, body or attachment text names, ignoring capitals and spaces.
-2. **Repairer**: the repairer the instruction names, matched the same way,
-   else the instruction's text; there is no sender step.
+   "Introducer") when its name key equals an active Claim Source's; else, for
+   mail through an intermediary, the one active Claim Source linked to the
+   route's Principal that the sender matches; else the one active Claim
+   Source linked to the Principal that the instruction's subject, body or
+   attachment text names, by name key
+   ([contacts-and-access](contacts-and-access.md)).
+2. **Repairer**: the repairer the instruction names, else the Introducer
+   when it is a garage held as a Repairer, else the instruction's text;
+   there is no sender step.
 
 Several matches or none leave it blank. New Cases only; no contact is ever
 created; staff can change the result. Sending rules read the contact, not

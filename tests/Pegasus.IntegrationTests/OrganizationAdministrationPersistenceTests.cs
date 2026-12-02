@@ -666,7 +666,8 @@ public sealed class OrganizationAdministrationPersistenceTests
     /// other 17 SOP Principals, the contact SOP seed the 20 job-sheet
     /// Principals, the SOP v8 sync FRZ, the one-off migration the standing
     /// Private customer record PRIVATE and the ULA seed United Legal
-    /// Assistance, so a fresh database holds 55.
+    /// Assistance, and the attribution audit adds seven more, so a fresh database
+    /// holds 63.
     /// </summary>
     [Fact]
     public async Task FreshDatabaseSeedsTheFifteenFrozenPrincipalsOnce()
@@ -701,7 +702,7 @@ public sealed class OrganizationAdministrationPersistenceTests
             .Select(principal => new { principal.Id, principal.Code })
             .ToListAsync();
 
-        Assert.Equal(56, seeded.Count);
+        Assert.Equal(63, seeded.Count);
         foreach (var (code, principalId) in expected)
         {
             var matches = seeded.Where(row => row.Id == principalId).ToArray();

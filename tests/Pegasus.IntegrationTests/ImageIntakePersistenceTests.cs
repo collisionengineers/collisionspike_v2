@@ -1925,6 +1925,172 @@ public sealed class ImageIntakePersistenceTests
         Assert.Equal(ImageInitiatedCaseState.AwaitingInstruction, afterClear.State);
     }
 
+    /// <summary>
+    /// A corrected registration is recorded in the record's history under the
+    /// same Image reference, and the registration that was first read still
+    /// answers: a replay of the original registration returns the record and
+    /// conflicts with nothing.
+    /// </summary>
+    [Fact]
+    public async Task ACorrectedRegistrationKeepsTheReferenceRecordsItAndStillAnswersTheOriginalReplay()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var receiptId = await UploadImageAsync(factory, client);
+        var actor = StaffActor();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var origin = await services.GetRequiredService<IImageIntakeOriginResolver>()
+            .ResolveOriginAsync(receiptId, CancellationToken.None);
+        var registration = new RegisterImageIntakeRequest(
+            origin!,
+            "XY34ZZZ",
+            actor,
+            "correction-register",
+            "Staff confirmed the registration from the retained image.");
+        var register = services.GetRequiredService<IRegisterImageIntake>();
+        var registered = await register.ExecuteAsync(registration, CancellationToken.None);
+        var store = services.GetRequiredService<IImageIntakeStore>();
+        var queries = services.GetRequiredService<IImageIntakeQueries>();
+        var correct = services.GetRequiredService<CorrectImageIntakeRegistration>();
+
+        var corrected = await correct.ExecuteAsync(
+            new(registered.Id, "AB12CDE", actor, registered.LifecycleVersion)
+            {
+                EditLeaseToken = await ClaimImageEditLeaseAsync(
+                    services, registered.Id, registered.LifecycleVersion, actor, "correction-lease-1")
+            },
+            CancellationToken.None);
+
+        Assert.Equal("AB12CDE", corrected.NormalizedVehicleRegistration);
+        Assert.Equal(registered.ImageIntakeReference, corrected.ImageIntakeReference);
+        Assert.Equal(registered.LifecycleVersion + 1, corrected.LifecycleVersion);
+        Assert.Equal(ImageInitiatedCaseState.AwaitingInstruction, corrected.State);
+        var entry = Assert.Single(await store.ListHistoryAsync(registered.Id, CancellationToken.None));
+        Assert.Equal("image_intake_registration_corrected", entry.EventType);
+        Assert.Equal("Registration corrected from XY34ZZZ to AB12CDE.", entry.Reason);
+        Assert.Equal(registered.LifecycleVersion, entry.BeforeVersion);
+        Assert.Equal(corrected.LifecycleVersion, entry.AfterVersion);
+        Assert.Equal(actor.SubjectId, entry.Actor.SubjectId);
+        Assert.Equal(
+            registered.Id,
+            Assert.Single(await queries.SearchByRegistrationAsync("AB12CDE", CancellationToken.None)).Id);
+        Assert.Empty(await queries.SearchByRegistrationAsync("XY34ZZZ", CancellationToken.None));
+
+        var replayed = await register.ExecuteAsync(registration, CancellationToken.None);
+        Assert.Equal(registered.Id, replayed.Id);
+        Assert.Equal("AB12CDE", replayed.NormalizedVehicleRegistration);
+        Assert.Single(await store.ListHistoryAsync(registered.Id, CancellationToken.None));
+
+        // The same registration again is a no-op that leaves the version alone.
+        var repeated = await correct.ExecuteAsync(
+            new(registered.Id, "AB12CDE", actor, corrected.LifecycleVersion)
+            {
+                EditLeaseToken = await ClaimImageEditLeaseAsync(
+                    services, registered.Id, corrected.LifecycleVersion, actor, "correction-lease-2")
+            },
+            CancellationToken.None);
+        Assert.Equal(corrected.LifecycleVersion, repeated.LifecycleVersion);
+        Assert.Single(await store.ListHistoryAsync(registered.Id, CancellationToken.None));
+
+        // A stale version, a missing edit scope and an unnormalised value are refused.
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => correct.ExecuteAsync(
+            new(registered.Id, "QR56STU", actor, registered.LifecycleVersion),
+            CancellationToken.None));
+        await Assert.ThrowsAsync<EditScopeExpiredException>(() => correct.ExecuteAsync(
+            new(registered.Id, "QR56STU", actor, corrected.LifecycleVersion),
+            CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => correct.ExecuteAsync(
+            new(registered.Id, "QR-56", actor, corrected.LifecycleVersion),
+            CancellationToken.None));
+        Assert.Equal(
+            "AB12CDE",
+            Assert.IsType<ImageIntakeDetail>(
+                await queries.GetAsync(registered.Id, CancellationToken.None)).Record.NormalizedVehicleRegistration);
+    }
+
+    [Fact]
+    public async Task ARegistrationOfAClosedRecordCannotBeCorrected()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var receiptId = await UploadImageAsync(factory, client);
+        var actor = StaffActor();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        await RegisterAsync(services, receiptId, "XY34ZZZ", "closed-correction-register");
+        var store = services.GetRequiredService<IImageIntakeStore>();
+        var detail = Assert.IsType<ImageIntakeDetail>(await services.GetRequiredService<IImageIntakeQueries>()
+            .GetByOriginReceiptAsync(receiptId, CancellationToken.None));
+        var closed = await store.CloseAsync(
+            new(detail.Record.Id, actor, "closed-correction-close", "Formal instructions will not arrive.",
+                detail.LifecycleVersion)
+            {
+                EditLeaseToken = await ClaimImageEditLeaseAsync(
+                    services, detail.Record.Id, detail.LifecycleVersion, actor, "closed-correction-lease-1")
+            },
+            CancellationToken.None);
+
+        var lease = await ClaimImageEditLeaseAsync(
+            services, detail.Record.Id, closed.LifecycleVersion, actor, "closed-correction-lease-2");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => services
+            .GetRequiredService<CorrectImageIntakeRegistration>().ExecuteAsync(
+                new(detail.Record.Id, "AB12CDE", actor, closed.LifecycleVersion)
+                {
+                    EditLeaseToken = lease
+                },
+                CancellationToken.None));
+        Assert.Equal(
+            "XY34ZZZ",
+            Assert.IsType<ImageIntakeDetail>(
+                await store.GetAsync(detail.Record.Id, CancellationToken.None)).Record.NormalizedVehicleRegistration);
+    }
+
+    /// <summary>
+    /// Pairing runs again on the corrected registration: a record that read a
+    /// Case's plate wrongly joins the Case once staff correct it.
+    /// </summary>
+    [Fact]
+    public async Task ACorrectedRegistrationPairsWithTheCaseItNowMatches()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var receiptId = await UploadImageAsync(factory, client);
+        var caseOrigin = await UploadCaseOriginAsync(factory, client, "AUTO-LINK-01");
+        var actor = StaffActor();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        await RegisterAsync(services, receiptId, "XY34ZZZ", "pairing-correction-register");
+        var caseId = await SeedCaseAsync(services, caseOrigin, "IMG26011",
+            nameof(CaseLifecycleState.Review), "AB12CDE", CreatedAfterRegistration);
+        var store = services.GetRequiredService<IImageIntakeStore>();
+        var detail = Assert.IsType<ImageIntakeDetail>(
+            await store.GetByOriginReceiptAsync(receiptId, CancellationToken.None));
+        Assert.Equal(ImageInitiatedCaseState.AwaitingInstruction, detail.State);
+        Assert.Null(detail.AssociatedCaseId);
+
+        await services.GetRequiredService<CorrectImageIntakeRegistration>().ExecuteAsync(
+            new(detail.Record.Id, "AB12CDE", actor, detail.LifecycleVersion)
+            {
+                EditLeaseToken = await ClaimImageEditLeaseAsync(
+                    services, detail.Record.Id, detail.LifecycleVersion, actor, "pairing-correction-lease")
+            },
+            CancellationToken.None);
+
+        var paired = Assert.IsType<ImageIntakeDetail>(
+            await store.GetByOriginReceiptAsync(receiptId, CancellationToken.None));
+        Assert.Equal(caseId, paired.AssociatedCaseId);
+    }
+
     [Fact]
     public async Task StaffImageIntakeMutationRequiresItsOwnLiveEditScope()
     {

@@ -10,11 +10,12 @@ acceptance.
 | --- | --- |
 | Business terms | [CONTEXT](../CONTEXT.md) |
 | What Pegasus does, area by area | [Product overview](product/README.md) and the area docs beside it |
+| What WhatsApp stores, keeps and shows | [WhatsApp](product/whatsapp.md) |
 | How it is built: hosting, data, ports, caching, tests, CI | [Architecture](architecture.md) |
 | Engineering and verification policy, page budgets, migrations, branches and releases | [Engineering](engineering.md) |
 | What each configuration setting means | [Configuration](engineering/configuration.md) |
 | What the test instance's verification walk proves | [Local live verification](engineering/local-live-verification.md) |
-| How to run, verify and diagnose: local runs, the test instance, restore | [Runbook](runbook.md) and the skills in `.agents/skills/` |
+| How to run, verify and diagnose: local runs, the test instance, an Exchange or Graph outage, restore | [Runbook](runbook.md) and the skills in `.agents/skills/` |
 | The deployed estate now | [Operations](operations.md) |
 | Past releases | [Operations history](operations-history.md) |
 | Visual design: tokens, components, icons | [Design](design/README.md) |

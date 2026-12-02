@@ -1097,6 +1097,87 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
         Assert.StartsWith("No field changed", line, StringComparison.Ordinal);
     }
 
+    private static readonly string[] ReportSwitchPaths =
+    [
+        AssessmentVocabulary.ReportDiscloseGuideSource,
+        AssessmentVocabulary.ReportValuationCommentary,
+        AssessmentVocabulary.ReportIncludeUnrelatedDamage,
+        AssessmentVocabulary.ReportFaoTheCourt,
+        AssessmentVocabulary.ReportIncludeStatementOfTruth
+    ];
+
+    /// <summary>
+    /// The Case page posts every switch as it drew it. A first save that
+    /// changes something else records no row for the five report content
+    /// switches (each drawn at the setting a Case with no row reads) and
+    /// names none in its history line; a switch staff then change is recorded.
+    /// </summary>
+    [Fact]
+    public async Task AFirstSaveRecordsNoReportSwitchNobodyChose()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        var engineer = Engineer(harness, StaffRole.User);
+        var signOffEngineerId = Guid.Parse(engineer.SubjectId);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE CaseWorkflows SET State = {nameof(CaseLifecycleState.ReportPreparation)}, AssignedEngineerId = {signOffEngineerId} WHERE CaseId = {harness.CaseId}");
+        }
+
+        var opened = await harness.GetRequiredDataAsync();
+        var token = (await harness.AcquireLeaseAsync(opened.Version, engineer, "switch-claim")).Token;
+
+        var drawn = await harness.WorkspaceStore.SaveAsync(
+            Request(harness, opened.Version, token, "switch-save-1", engineer) with
+            {
+                Overview = Overview("Jane Example"),
+                Report = new(new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    [AssessmentVocabulary.ReportDiscloseGuideSource] = "false",
+                    [AssessmentVocabulary.ReportValuationCommentary] = "false",
+                    [AssessmentVocabulary.ReportIncludeUnrelatedDamage] = "false",
+                    [AssessmentVocabulary.ReportFaoTheCourt] = "true",
+                    [AssessmentVocabulary.ReportIncludeStatementOfTruth] = "true"
+                }, null, null),
+                ContinuesSession = true
+            },
+            CancellationToken.None);
+
+        Assert.All(ReportSwitchPaths, path => Assert.Null(drawn.Assessment.Field(path)));
+        var line = (await new EfCaseQueryStore(harness.Factory, harness.TimeProvider)
+                .ListHistoryAsync(harness.CaseId, CancellationToken.None))
+            .Single(entry => entry.EventType == "case_workspace_saved").Reason ?? string.Empty;
+        foreach (var label in new[]
+        {
+            "Disclose guide source", "Valuation commentary", "Include unrelated damage",
+            "FAO The Court", "Include statement of truth"
+        })
+        {
+            Assert.DoesNotContain(label, line, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var changed = await harness.WorkspaceStore.SaveAsync(
+            Request(harness, drawn.Version, drawn.SessionLease!.Token, "switch-save-2", engineer) with
+            {
+                Report = new(new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    [AssessmentVocabulary.ReportDiscloseGuideSource] = "true",
+                    [AssessmentVocabulary.ReportValuationCommentary] = "false",
+                    [AssessmentVocabulary.ReportIncludeUnrelatedDamage] = "false",
+                    [AssessmentVocabulary.ReportFaoTheCourt] = "false",
+                    [AssessmentVocabulary.ReportIncludeStatementOfTruth] = "true"
+                }, null, null),
+                ContinuesSession = true
+            },
+            CancellationToken.None);
+
+        Assert.Equal("true", changed.Assessment.Field(AssessmentVocabulary.ReportDiscloseGuideSource)?.Value);
+        Assert.Equal("false", changed.Assessment.Field(AssessmentVocabulary.ReportFaoTheCourt)?.Value);
+        Assert.Null(changed.Assessment.Field(AssessmentVocabulary.ReportValuationCommentary));
+        Assert.Null(changed.Assessment.Field(AssessmentVocabulary.ReportIncludeUnrelatedDamage));
+        Assert.Null(changed.Assessment.Field(AssessmentVocabulary.ReportIncludeStatementOfTruth));
+    }
+
     /// <summary>
     /// One note per save session. The
     /// session is the lease's lifetime: each session save keeps the lease and

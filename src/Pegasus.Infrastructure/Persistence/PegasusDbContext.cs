@@ -1175,6 +1175,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         WorkCentreDismissalModelConfiguration.Configure(builder);
         GuideValuationFetchModelConfiguration.Configure(builder);
         PhotoCaptureModelConfiguration.Configure(builder);
+        WhatsAppModelConfiguration.Configure(builder);
     }
 }
 

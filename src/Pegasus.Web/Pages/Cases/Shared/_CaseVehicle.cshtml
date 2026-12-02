@@ -21,10 +21,9 @@
     var summary = section?.Frame.Summary ?? Model.Case!.Summary;
     var data = section?.Data ?? Model.Case!.Data;
     var leaseToken = Model.LeaseToken;
-    var mayEdit = Model.CanEditCaseData;
     // The record's one Save form is rendered by the Overview section, and only
     // when there is Case data to edit; these controls join that form.
-    var editFields = mayEdit && data is not null;
+    var editFields = Model.CanEditCaseFields && data is not null;
     var headTools = new Pegasus.Web.Pages.Cases.CaseSectionHeadView(Model, "vehicle");
 
     // Confirmed ?? Fact only. A lookup now fills an empty field as a fact
@@ -71,7 +70,7 @@
     var lookupLine = VehicleLabels.LookupLine(observation);
     // The lookup fills the current work: the Inspection view offers it once
     // the lookup names the work it was asked from.
-    var offersLookup = mayEdit && !string.IsNullOrWhiteSpace(registration) && !Model.IsInspectionView;
+    var offersLookup = Model.CanEditCaseFields && !string.IsNullOrWhiteSpace(registration) && !Model.IsInspectionView;
     // Run Experian check replaces the Vehicle history text, so it is offered
     // only where that text is editable and there is a registration to check;
     // otherwise it is absent, never disabled.

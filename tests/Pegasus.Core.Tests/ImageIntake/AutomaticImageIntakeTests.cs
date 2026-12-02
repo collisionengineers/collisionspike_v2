@@ -1337,6 +1337,85 @@ public sealed class AutomaticImageIntakeTests
     }
 
     /// <summary>
+    /// A capture document staff upload by hand, with no Case holding its
+    /// printed registration, registers an Image intake under that registration
+    /// so staff have a record to link: only mail, or a staff forward of it,
+    /// waits in No Case Found.
+    /// </summary>
+    [Fact]
+    public async Task AHandUploadedCapturePdfWhosePrintedRegistrationMatchesNoCaseRegisters()
+    {
+        var harness = new Harness(
+            sourceChannel: IntakeSourceChannel.ManualUpload,
+            retainedAssets:
+            [
+                Asset("LINE_LEVEL_ESTIMATE.pdf", "application/pdf", IntakeAssetKind.Source, IntakeAssetDisposition.Source),
+                Asset("page-3-image-1.jpg", "image/jpeg", IntakeAssetKind.EmbeddedImage,
+                    IntakeAssetDisposition.Embedded, contentLength: 30_236, width: 800, height: 600)
+            ],
+            printedRegistration: "LS74JYY");
+        harness.CaseCandidates.Candidates = [];
+
+        var outcome = await harness.ApplyAsync();
+
+        var registration = Assert.Single(harness.Register.Requests);
+        Assert.Equal("LS74JYY", registration.NormalizedVehicleRegistration);
+        Assert.False(outcome.WaitsInNoCaseFound);
+        Assert.False(outcome.AssociatedCase);
+        Assert.Empty(harness.AssociationStore.Requests);
+        Assert.Equal(0, harness.Engine.Calls);
+    }
+
+    /// <summary>
+    /// A hand upload still waits for staff when a Case holds the printed
+    /// registration, as any upload does.
+    /// </summary>
+    [Fact]
+    public async Task AHandUploadedCapturePdfWhosePrintedRegistrationMatchesACaseWaitsForStaff()
+    {
+        var harness = new Harness(
+            sourceChannel: IntakeSourceChannel.ManualUpload,
+            retainedAssets:
+            [
+                Asset("LINE_LEVEL_ESTIMATE.pdf", "application/pdf", IntakeAssetKind.Source, IntakeAssetDisposition.Source),
+                Asset("page-3-image-1.jpg", "image/jpeg", IntakeAssetKind.EmbeddedImage,
+                    IntakeAssetDisposition.Embedded, contentLength: 30_236, width: 800, height: 600)
+            ],
+            inGroup: true,
+            printedRegistration: "LS74JYY");
+        harness.CaseCandidates.Candidates =
+        [
+            new(Guid.NewGuid(), "QDS26001", 3, "LS74JYY", DateTimeOffset.UnixEpoch)
+        ];
+
+        var outcome = await harness.ApplyAsync();
+
+        Assert.True(outcome.AwaitingStaffDecision);
+        Assert.Empty(harness.Register.Requests);
+        Assert.Empty(harness.AssociationStore.Requests);
+    }
+
+    /// <summary>
+    /// A hand-uploaded group that holds a capture document registers from its
+    /// photographs' plate reads, as every group does: the printed registration
+    /// is not read for a group.
+    /// </summary>
+    [Fact]
+    public async Task AHandUploadedGroupHoldingACapturePdfRegistersFromItsPlateReads()
+    {
+        var harness = new GroupHarness(memberCount: 2, firstMemberPrintedRegistration: "ZZ99ZZZ");
+        harness.Engine.Enqueue(Suggested("AB12CDE", 0.95));
+        harness.Engine.Enqueue(Suggested("AB12CDE", 0.95));
+
+        var outcome = await harness.ApplyAsync(triggerOrdinal: 1);
+
+        Assert.False(outcome.WaitsInNoCaseFound);
+        var registration = Assert.Single(harness.Register.Requests);
+        Assert.Equal("AB12CDE", registration.NormalizedVehicleRegistration);
+        Assert.Equal(harness.GroupId, registration.SubmissionGroupId);
+    }
+
+    /// <summary>
     /// Through the queued caller, on its first pass and on a completed
     /// redelivery, a capture e-mail whose printed registration no Case holds
     /// gets no Image intake, no Case and no Unidentified item: it stays
@@ -2465,9 +2544,11 @@ public sealed class AutomaticImageIntakeTests
             IReadOnlyDictionary<int, string>? mediaTypeByOrdinal = null,
             IntakeSourceChannel sourceChannel = IntakeSourceChannel.ManualUpload,
             DateTimeOffset? receivedAtUtc = null,
-            ImageMatchDeclined? imageMatchDeclined = null)
+            ImageMatchDeclined? imageMatchDeclined = null,
+            string? firstMemberPrintedRegistration = null)
         {
             const string submissionToken = "group-token";
+            var captureAnalyses = new VehicleCaptureFixture.Analyses();
             var groupId = Guid.NewGuid();
             GroupId = groupId;
             var members = new List<IntakeSubmissionGroupMember>(memberCount);
@@ -2495,11 +2576,32 @@ public sealed class AutomaticImageIntakeTests
                     asset.FileName,
                     asset.ContentLength);
 
+                IReadOnlyList<IntakeAssetRecord> memberAssets = [asset];
+                if (firstMemberPrintedRegistration is not null && ordinal == 0)
+                {
+                    // The first member is a vehicle-capture document: its PDF
+                    // prints a registration and carries one photograph.
+                    var capturePdf = Asset(
+                        "LINE_LEVEL_ESTIMATE.pdf", "application/pdf", IntakeAssetKind.Source, IntakeAssetDisposition.Source);
+                    memberAssets =
+                    [
+                        capturePdf,
+                        Asset("page-3-image-1.jpg", "image/jpeg", IntakeAssetKind.EmbeddedImage,
+                            IntakeAssetDisposition.Embedded, contentLength: 30_236, width: 800, height: 600)
+                    ];
+                    foreach (var memberAsset in memberAssets)
+                    {
+                        ArtifactStore.Content[memberAsset.StorageKey] = ContentFor(
+                            memberAsset.FileName,
+                            memberAsset.ContentLength);
+                    }
+                }
+
                 var token = GroupedIntakeMemberToken.Create(submissionToken, ordinal);
                 var receipt = new IntakeReceipt(
                     Guid.NewGuid(),
                     $"vehicle-{ordinal}.jpg",
-                    mediaType,
+                    memberAssets[0].MediaType,
                     DefaultImageContentLength,
                     HashFor($"vehicle-{ordinal}.jpg", DefaultImageContentLength),
                     new IntakeSourceIdentity(sourceChannel, token),
@@ -2518,8 +2620,16 @@ public sealed class AutomaticImageIntakeTests
                     "1",
                     null,
                     null,
-                    [asset]);
+                    memberAssets);
                 Receipts.Add(receipt);
+                if (firstMemberPrintedRegistration is not null && ordinal == 0)
+                {
+                    captureAnalyses.Record(
+                        receipt,
+                        memberAssets[0],
+                        VehicleCaptureFixture.Rows((ThirdPartyReportFields.Registration, firstMemberPrintedRegistration)));
+                }
+
                 ReceiptQueries.Receipts.Add(receipt);
                 OriginResolver.Origins[receipt.Id] = new ImageIntakeOrigin(
                     receipt.Id,
@@ -2563,7 +2673,10 @@ public sealed class AutomaticImageIntakeTests
                     ReceiptQueries),
                 TimeProvider.System,
                 AssociationStore,
-                GroupStore);
+                GroupStore,
+                captureReadings: firstMemberPrintedRegistration is null
+                    ? null
+                    : new RecordedVehicleCaptureReading(captureAnalyses));
         }
 
         public Guid GroupId { get; }

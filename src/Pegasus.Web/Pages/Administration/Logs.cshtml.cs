@@ -155,6 +155,17 @@ public sealed class LogsModel(
         try
         {
             IntakeCounts = await listIntakeLog.CountsAsync(actor, cancellationToken);
+            if (IntakeFrom > IntakeTo)
+            {
+                ModelState.AddModelError(string.Empty, OperatorLabels.IntakeLog.PeriodInvalid);
+                return Page();
+            }
+            if (filter.Text is { Length: > IntakeLogPolicy.MaximumTextLength })
+            {
+                ModelState.AddModelError(
+                    string.Empty, OperatorLabels.TooLong("search", IntakeLogPolicy.MaximumTextLength));
+                return Page();
+            }
             IntakeLog = await listIntakeLog.ExecuteAsync(actor, filter, IntakePage.Value, cancellationToken);
             if (Receipt is { } receiptId && receiptId != Guid.Empty)
             {
@@ -164,10 +175,6 @@ public sealed class LogsModel(
         catch (StaffAuthorizationException)
         {
             return Forbid();
-        }
-        catch (ArgumentException exception)
-        {
-            ModelState.AddModelError(string.Empty, exception.Message);
         }
 
         return Page();

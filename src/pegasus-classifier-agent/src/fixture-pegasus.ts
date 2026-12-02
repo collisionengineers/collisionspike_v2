@@ -12,13 +12,18 @@
 //                  preview; a term matches a header whose subject or preview
 //                  contains it, case-insensitively. Absent: the search is
 //                  unavailable.
-//   folders        what search_old_system_folders may find: folder names; a
+//   folders        what search_old_system_folders may find: folder names and,
+//                  in contents, the names or text of what is filed in them; a
 //                  term matches a folder whose name contains it as a whole
-// token, as Pegasus matches a reference-shaped term.
-//                  Absent: the search is unavailable.
+//                  token, as Pegasus matches a reference-shaped term, or
+//                  whose contents contain it as a phrase,
+//                  case-insensitively. Absent: the search is unavailable.
 //   cases          what search_cases may find: link destinations; a term
 //                  matches a reference, registration, claimant or claim
 //                  number containing it, case-insensitively. Absent: none.
+//   linkedCases    per Case id, what read_case and open_query's guard read: the
+//                  Case's reference, stage (state ReportSent once its report is
+//                  sent) and open query. Absent: the Case is not found.
 //   intake         per intakeReceiptId, what pegasus_intake_get returns for
 //                  create_case and open_triage. Absent: a draft with every
 //                  identity fact, an established Principal and a settled
@@ -30,6 +35,7 @@ import type {
   IntakeActionResult,
   IntakeDetail,
   LinkDestination,
+  LinkedCase,
   MailAttachmentText,
   MailboxSearch,
   MailClassification,
@@ -56,9 +62,11 @@ export type FixtureCandidate = Candidate & {
 export interface Fixture {
   candidates: FixtureCandidate[];
   mailboxCorpus?: CorpusItem[];
-  folders?: { name: string; modifiedAtUtc: string | null }[];
+  folders?: { name: string; modifiedAtUtc: string | null; contents?: string[] }[];
   cases?: (LinkDestination & { claimNumber?: string | null })[];
   intake?: Record<string, Partial<IntakeDetail>>;
+  /** what pegasus_case_get returns per Case id; absent: the Case is not found. */
+  linkedCases?: Record<string, Omit<LinkedCase, "caseId">>;
 }
 
 export interface Write {
@@ -166,6 +174,14 @@ export class FixturePegasus implements ClassifierPegasus {
     };
   }
 
+  async caseGet(caseId: string): Promise<LinkedCase> {
+    const found = this.fixture.linkedCases?.[caseId];
+    if (!found) {
+      throw new Error("The case was not found.");
+    }
+    return { caseId, ...found };
+  }
+
   async openQuery(args: { messageId: string; operationKey: string }): Promise<{ queryId: string }> {
     await this.require(args.messageId);
     const queryId = randomUUID();
@@ -188,7 +204,8 @@ export class FixturePegasus implements ClassifierPegasus {
     }
     const wanted = query.trim().toLowerCase();
     const hits = folders
-      .filter((folder) => folder.name.toLowerCase().split(/[\s_\-,()[\]/;]+/).includes(wanted))
+      .filter((folder) => folder.name.toLowerCase().split(/[\s_\-,()[\]/;]+/).includes(wanted)
+        || (folder.contents ?? []).some((item) => item.toLowerCase().includes(wanted)))
       .map((folder) => ({ folderId: randomUUID(), name: folder.name, modifiedAtUtc: folder.modifiedAtUtc }));
     return { query, items: hits.slice(0, pageSize), isTruncated: hits.length > pageSize, state: "available" };
   }
@@ -232,6 +249,7 @@ export class FixturePegasus implements ClassifierPegasus {
       classifiedCaseType: null,
       establishedPrincipalCode: "REPLAY",
       senderDirectoryPrincipalCode: null,
+      senderDirectoryPrincipalChoices: [],
       websiteEnquiry: false,
       draft: { claimantName: "Replay", claimNumber: "Replay", vehicleRegistration: "AB12CDE", dateOfIncident: "2026-01-01" },
       missingIdentityFields: [],
@@ -277,6 +295,10 @@ export class FixturePegasus implements ClassifierPegasus {
     }
     if (!(args.principalCode ?? intake.establishedPrincipalCode)) {
       throw new Error("A principal code is required.");
+    }
+    if (args.principalCode && intake.establishedPrincipalCode == null && intake.senderDirectoryPrincipalChoices.length > 0
+      && !intake.senderDirectoryPrincipalChoices.includes(args.principalCode)) {
+      throw new Error(`${args.principalCode} is not one of the Principals the Contacts directory ties this e-mail's sender to (${intake.senderDirectoryPrincipalChoices.join(", ")}). The e-mail waits for staff.`);
     }
     const caseId = randomUUID();
     this.created.set(args.receiptId, caseId);

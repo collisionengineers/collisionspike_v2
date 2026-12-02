@@ -35,6 +35,27 @@ public sealed class RegisterImageIntake(
     }
 }
 
+/// <summary>
+/// Staff correct the as-read registration of a registered Image intake: the
+/// store records the new registration and the correction in the record's
+/// history, then pairing runs again on it. Pairing failing after the
+/// correction is committed leaves the next reconciliation pass to retry it.
+/// </summary>
+public sealed class CorrectImageIntakeRegistration(
+    IImageIntakeStore store,
+    IImageIntakeCasePairing pairing)
+{
+    public async Task<ImageIntakeRecord> ExecuteAsync(
+        CorrectImageIntakeRegistrationRequest request,
+        CancellationToken cancellationToken)
+    {
+        ImageIntakeLifecycleRules.ValidateCorrectRegistration(request);
+        var corrected = await store.CorrectRegistrationAsync(request, cancellationToken);
+        await pairing.PairRegisteredReceiptAsync(corrected.Origin.ReceiptId, cancellationToken);
+        return corrected;
+    }
+}
+
 public static class ImageIntakeLifecycleRules
 {
     /// <summary>
@@ -54,6 +75,21 @@ public static class ImageIntakeLifecycleRules
             throw new ArgumentException("A principal identifier cannot be empty.", nameof(request));
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegative(request.ExpectedVersion);
+    }
+
+    /// <summary>
+    /// Correcting the registration is a staff casework act on the record, the
+    /// same right as the Principal; the registration is the normalised form
+    /// <see cref="NormalizeRegistrationInput"/> produces.
+    /// </summary>
+    public static void ValidateCorrectRegistration(CorrectImageIntakeRegistrationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Actor, nameof(request));
+        StaffAuthorization.Require(request.Actor, StaffAccessRight.PerformCasework);
+        RequireId(request.ImageIntakeId, nameof(request.ImageIntakeId));
+        ValidateNormalizedRegistration(request.NormalizedVehicleRegistration);
         ArgumentOutOfRangeException.ThrowIfNegative(request.ExpectedVersion);
     }
 

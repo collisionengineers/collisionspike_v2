@@ -6836,7 +6836,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)")
-                        .HasDefaultValue(180.00m);
+                        .HasDefaultValue(150.00m);
 
                     b.Property<string>("DefaultInspectionAddress")
                         .HasMaxLength(1000)
@@ -8843,6 +8843,556 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.ToTable("WorkCentreDismissals", (string)null);
                 });
 
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.RetainedWhatsAppMessageEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("AckStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AuthorJid")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Body")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Caption")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FileHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("FileName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<long?>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FreshRegistrationsJson")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("FromMe")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("IntakeReceiptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsCollisionEngineersSender")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsMediaLocallyCachedOnHost")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUnreadInChat")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LatestEditTimestampUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("MediaBurstKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("MediaFetchRequested")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("MimeType")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("ParentAlbumMessageKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ProviderMessageId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("QuotedBody")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("QuotedParticipantJid")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("QuotedRegistrationsJson")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("QuotedStanzaId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ReactionsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("RetainedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("RevokedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long?>("RowId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SenderDisplayName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("SenderPhoneNormalized")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("StagedBlobKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("StagedBlobSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Subtype")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("TimestampUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("TriageDecidedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("TriageDecidedByActor")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TriageDisposition")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderMessageId")
+                        .IsUnique();
+
+                    b.HasIndex("ChatId", "TimestampUtc", "Id")
+                        .IsDescending(false, true, false);
+
+                    b.HasIndex("TimestampUtc", "Id")
+                        .HasFilter("[IntakeReceiptId] IS NULL");
+
+                    b.HasIndex("FileHash")
+                        .HasFilter("[FileHash] IS NOT NULL");
+
+                    b.HasIndex("MediaBurstKey")
+                        .HasFilter("[MediaBurstKey] IS NOT NULL AND [IntakeReceiptId] IS NULL");
+
+                    b.HasIndex("ChatId", "TimestampUtc")
+                        .IsDescending(false, true)
+                        .HasFilter("[TriageDisposition] = N'Undecided'");
+
+                    b.HasIndex("IntakeReceiptId");
+
+                    b.ToTable("RetainedWhatsAppMessages", (string)null);
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppBridgeStateEntity", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("DecryptionFailureCount")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("DiskFreeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("HostMachineName")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("LastFailureCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("LastHeartbeatUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("LastSuccessfulBatchUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("LastWalWriteUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("LoadedKeyCount")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ManifestFileNumber")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ProtobufFailureCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("StoreResetDetected")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UndecodedRecordCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UnresolvedKeyIdsJson")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("WhatsAppProcessRunning")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("WhatsAppBridgeStates", (string)null);
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppChatContactLinkEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DecidedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DecidedByActor")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EvidenceKind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("EvidenceSummary")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("OperationKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RelationshipNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatId", "OrganizationId")
+                        .IsUnique();
+
+                    b.HasIndex("OrganizationId")
+                        .HasFilter("[State] = N'Confirmed'");
+
+                    b.ToTable("WhatsAppChatContactLinks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WhatsAppChatContactLinks_State", "[State] IN (N'Suggested', N'Confirmed', N'Dismissed')");
+                        });
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppChatEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuditSeedCategory")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool?>("AutoIngestImagesOverride")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ChatJid")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("CounterpartyPhoneNormalized")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("GroupDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("GroupOwnerJid")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool>("IsAnnounceOnly")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsGroup")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsMuted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LastActivityUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("LastChatOpenedUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("MemberCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UnreadCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UnreadMentionCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatJid")
+                        .IsUnique();
+
+                    b.HasIndex("LastActivityUtc", "Id")
+                        .IsDescending(true, false);
+
+                    b.ToTable("WhatsAppChats", (string)null);
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppGroupParticipantEntity", b =>
+                {
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ParticipantJid")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSuperAdmin")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhoneNormalized")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("ChatId", "ParticipantJid");
+
+                    b.HasIndex("PhoneNormalized")
+                        .HasFilter("[PhoneNormalized] IS NOT NULL");
+
+                    b.ToTable("WhatsAppGroupParticipants", (string)null);
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppIdentityMappingEntity", b =>
+                {
+                    b.Property<string>("LidJid")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsAddressBookContact")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NormalizedUkPhone")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("PhoneJid")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("PushName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VerifiedBusinessName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("LidJid");
+
+                    b.HasIndex("NormalizedUkPhone")
+                        .HasFilter("[NormalizedUkPhone] IS NOT NULL");
+
+                    b.ToTable("WhatsAppIdentityMappings", (string)null);
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppMessageCaseLinkEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CaseManualChaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CaseQueryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LinkReason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("LinkedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LinkedByActor")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("OperationKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PolicyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("PolicyVersion")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("PromotedCaseDocumentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UnlinkReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("UnlinkedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UnlinkedByActor")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessageId", "CaseId")
+                        .IsUnique()
+                        .HasFilter("[UnlinkedAtUtc] IS NULL");
+
+                    b.HasIndex("CaseId", "OperationKey")
+                        .IsUnique();
+
+                    b.HasIndex("CaseId", "LinkedAtUtc")
+                        .IsDescending(false, true);
+
+                    b.ToTable("WhatsAppMessageCaseLinks", (string)null);
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppMessageReceiptEntity", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReceiverJid")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTimeOffset?>("DeliveredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("PlayedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ReadAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReceiverDisplayName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("MessageId", "ReceiverJid");
+
+                    b.ToTable("WhatsAppMessageReceipts", (string)null);
+                });
+
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WorkflowConfigurationEntity", b =>
                 {
                     b.Property<string>("Id")
@@ -8922,6 +9472,16 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("int");
 
+                    b.Property<bool>("WhatsAppAutoIngestLinkedChatImages")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("WhatsAppRetentionDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(14);
+
                     b.HasKey("Id");
 
                     b.ToTable("WorkflowConfigurations", null, t =>
@@ -8933,6 +9493,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_WorkflowConfigurations_PhotoLinkStartMode", "[PhotoLinkStartMode] IN ('guided', 'quick')");
 
                             t.HasCheckConstraint("CK_WorkflowConfigurations_TargetDays", "[UnidentifiedTargetDays] BETWEEN 0 AND 365 AND [TriageTargetDays] BETWEEN 0 AND 365 AND [HeldTargetDays] BETWEEN 0 AND 365 AND [ReviewTargetDays] BETWEEN 0 AND 365 AND [AiDraftTargetDays] BETWEEN 0 AND 365");
+
+                            t.HasCheckConstraint("CK_WorkflowConfigurations_WhatsAppRetentionDays", "[WhatsAppRetentionDays] BETWEEN 1 AND 30");
                         });
 
                     b.HasData(
@@ -8952,7 +9514,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                             ReviewTargetDays = 1,
                             TriageTargetDays = 1,
                             UnidentifiedTargetDays = 0,
-                            Version = 1
+                            Version = 1,
+                            WhatsAppAutoIngestLinkedChatImages = true,
+                            WhatsAppRetentionDays = 14
                         });
                 });
 
@@ -10386,6 +10950,68 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Navigation("Principals");
 
                     b.Navigation("Sequences");
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.RetainedWhatsAppMessageEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.IntakeReceiptEntity", null)
+                        .WithMany()
+                        .HasForeignKey("IntakeReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Pegasus.Infrastructure.Persistence.WhatsAppChatEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ChatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppChatContactLinkEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.OrganizationEntity", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Pegasus.Infrastructure.Persistence.WhatsAppChatEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ChatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppGroupParticipantEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.WhatsAppChatEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ChatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppMessageCaseLinkEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.CaseEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Pegasus.Infrastructure.Persistence.RetainedWhatsAppMessageEntity", null)
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.WhatsAppMessageReceiptEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.RetainedWhatsAppMessageEntity", null)
+                        .WithMany()
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.RetainedMailboxMessageEntity", b =>

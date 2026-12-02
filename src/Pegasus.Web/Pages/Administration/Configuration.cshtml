@@ -72,6 +72,31 @@
                 </form>
             </section>
 
+            @if (Model.WhatsAppConfigured)
+            {
+                var (whatsAppSetting, whatsAppPosted) = Model.WhatsAppRetentionSetting;
+                var whatsAppInputId = $"setting-{whatsAppSetting.Field}";
+                var whatsAppInvalid = Model.ModelState.GetFieldValidationState(whatsAppSetting.Field) == Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid;
+                <section class="panel" aria-labelledby="workflow-whatsapp-title">
+                    <form method="post" asp-page-handler="SaveWhatsApp">
+                        <input type="hidden" name="WorkflowExpectedVersion" value="@Model.WorkflowExpectedVersion" />
+                        <input type="hidden" name="WorkflowOperationKey" value="@Model.WorkflowOperationKey" />
+                        <div class="panel-head">
+                            <h2 id="workflow-whatsapp-title">@Labels.WhatsApp</h2>
+                            <div class="panel-actions"><button type="submit" class="btn btn--small btn--primary" data-busy-label="@OperatorLabels.Busy.Saving">@Labels.Save</button></div>
+                        </div>
+                        <div class="panel-body workflow-days">
+                            <div class="workflow-day@(whatsAppInvalid ? " is-invalid" : null)">
+                                <label for="@whatsAppInputId">@whatsAppSetting.Label</label>
+                                <input id="@whatsAppInputId" name="@whatsAppSetting.Field" type="number" min="@whatsAppSetting.Minimum" max="@whatsAppSetting.Maximum" step="1" value="@Model.WorkflowInputValue(whatsAppSetting.Field, whatsAppPosted)" required aria-describedby="@(whatsAppInputId)-unit" />
+                                <span class="workflow-day__unit" id="@(whatsAppInputId)-unit">@Labels.Days</span>
+                                <span asp-validation-for="@whatsAppSetting.Field" class="field-error"></span>
+                            </div>
+                        </div>
+                    </form>
+                </section>
+            }
+
             <section class="panel" aria-labelledby="workflow-rates-title">
                 <form method="post" asp-page-handler="SaveCards">
                     <div class="panel-head">

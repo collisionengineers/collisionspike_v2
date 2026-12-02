@@ -212,7 +212,7 @@ category. Unidentified is not a category, and a query is not one either.
 | New instruction | Accepted Principal Audit, diminution or Inspection instruction evidence; initial work from a client with no accepted route; a website enquiry asking for work. A body keyword or a quoted old instruction is not enough | Route predicate, staff, Automation Actor or classifier agent | Carries a work type (Inspection, Audit, or Inspection and Audit). Offers Create case, and automatic allocation goes by the work type ([intake](intake.md)) |
 | Triage request | An accepted Triage request. Never a request for a report (reports come only from standard Cases) and never a website enquiry | Same | Opens the Triage workflow on its accepted Triage match ([intake](intake.md)); never an Unidentified item |
 | Cancellation | An explicit cancellation; it wins over quoted old instructions | Same | The Case's Cancellation received row and staff notice ([cases](cases.md)) |
-| Pre-Pegasus case | Mail about a job still run in the old system, which has no Case in Pegasus | Staff, the Automation Actor or the classifier agent; no predicate assigns it | Leaves No Case Found and lists in All; Link to case, Create case and Register images are unchanged |
+| Pre-Pegasus case | Mail about a job still run in the old system, which has no Case in Pegasus; other mail about it in the approved mailboxes, or an old-system folder for the job, is evidence enough | Staff, the Automation Actor or the classifier agent; no predicate assigns it | Leaves No Case Found and lists in All; Link to case, Create case and Register images are unchanged |
 | None | Everything else: garage allocation, repairs authorised, report chases, automatic replies | Default | Case correspondence when linked; No Case Found when not |
 
 - **Unclassified** is the abstention, not a category: no accepted predicate
@@ -252,10 +252,14 @@ pipeline left Unclassified or linked to no Case, under these rules:
   ends with no type and waits in No Case Found, its reason naming the
   refusal.
 - Cancellation is given only when the agent links the Case it cancels.
-- A cancellation, chase or reference to a job Pegasus holds no Case for, with
-  other mail about the job in the approved mailboxes, is a Pre-Pegasus case.
-  Other mail counts wherever it sits, the e-mail's own conversation included;
-  the e-mail itself and text quoted in it do not. No cutover date is tested.
+- A cancellation, chase or reference to a job Pegasus holds no Case for,
+  with other mail about the job in the approved mailboxes, or an
+  old-system folder for the job, is a Pre-Pegasus case. Other mail counts
+  wherever it sits, the e-mail's own conversation included; the e-mail
+  itself and text quoted in it do not. No cutover date is tested. The
+  agent's mailbox search reads every folder of an approved mailbox that
+  holds mail; the mailboxes' In-Place Archives are out of its reach, as
+  Graph's mail API cannot read them.
 - A website enquiry asking for work is New instruction. With a name and a
   registration the agent creates the private customer's one-off Case and
   links the e-mail; with either missing it waits for staff.

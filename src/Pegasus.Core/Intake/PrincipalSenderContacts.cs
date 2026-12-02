@@ -47,6 +47,31 @@ public sealed class PrincipalSenderContacts
                 ? codes[0]
                 : null;
     }
+
+    /// <summary>
+    /// Every Principal the directory ties the sender to: the active Principal
+    /// Contacts it belongs to and those it is a Claim Source for, in code
+    /// order, when there is more than one; otherwise none (a sender tied to
+    /// one Principal or none is <see cref="SingleFor"/>'s). The classifier may
+    /// name one of exactly these when the instruction says whose work it is
+    /// (<see cref="SenderPrincipalChoice"/>).
+    /// </summary>
+    public IReadOnlyList<string> ChoicesFor(string? senderAddress, IntermediaryDomains intermediaries)
+    {
+        ArgumentNullException.ThrowIfNull(intermediaries);
+        var sender = senderAddress?.Trim();
+        if (IntermediaryDomains.IdentityOf(sender) is not { } identity)
+        {
+            return [];
+        }
+
+        var codes = principalCodesByIdentity[identity]
+            .Concat(intermediaries.PrincipalCodesFor(sender!))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        return codes.Length > 1 ? codes : [];
+    }
 }
 
 /// <summary>

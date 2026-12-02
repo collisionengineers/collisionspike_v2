@@ -69,4 +69,48 @@ public sealed class PrincipalSenderContactsTests
         Assert.Contains("QDOS", codes);
         Assert.Empty(intermediaries.PrincipalCodesFor("reports@elsewhere.example"));
     }
+
+    [Fact]
+    public void ASenderTiedToSeveralPrincipalsNamesEveryOneOfThemInCodeOrder()
+    {
+        var contacts = new PrincipalSenderContacts([("desk@firm.example", "OWN")]);
+        var intermediaries = new IntermediaryDomains(
+            [("desk@firm.example", "ZED"), ("accounts@firm.example", "ALPHA"), ("desk@firm.example", "OWN")]);
+
+        var choices = contacts.ChoicesFor(" Fee.Earner@FIRM.example ", intermediaries);
+
+        Assert.Equal(["ALPHA", "OWN", "ZED"], choices);
+    }
+
+    [Fact]
+    public void TwoPrincipalsOnOneDomainAreTheSendersChoices()
+    {
+        var contacts = new PrincipalSenderContacts(
+            [("desk@first-law.example", "ONE"), ("accounts@first-law.example", "TWO"), (null, "THREE")]);
+
+        Assert.Equal(["ONE", "TWO"], contacts.ChoicesFor("fee.earner@first-law.example", IntermediaryDomains.Empty));
+    }
+
+    [Fact]
+    public void ASenderTiedToOneOrNoPrincipalHasNoChoices()
+    {
+        var contacts = new PrincipalSenderContacts([("desk@first-law.example", "ONE")]);
+        var sameFirm = new IntermediaryDomains([("claims@first-law.example", "ONE")]);
+        var claimSourceForOne = new IntermediaryDomains([("claims@other.example", "TWO")]);
+
+        Assert.Empty(contacts.ChoicesFor("fee.earner@first-law.example", sameFirm));
+        Assert.Empty(contacts.ChoicesFor("someone@other.example", claimSourceForOne));
+        Assert.Empty(contacts.ChoicesFor("someone@unknown.example", sameFirm));
+        Assert.Empty(contacts.ChoicesFor("not an address", sameFirm));
+        Assert.Empty(contacts.ChoicesFor(null, sameFirm));
+    }
+
+    [Fact]
+    public void AClaimSourceLinkedToSeveralPrincipalsHasThemAsChoices()
+    {
+        var intermediaries = new IntermediaryDomains(
+            [("desk@source.example", "ONE"), ("desk@source.example", "TWO")]);
+
+        Assert.Equal(["ONE", "TWO"], PrincipalSenderContacts.Empty.ChoicesFor("anyone@source.example", intermediaries));
+    }
 }

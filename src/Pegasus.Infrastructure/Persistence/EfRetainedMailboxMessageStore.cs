@@ -962,6 +962,17 @@ internal sealed class EfRetainedMailboxMessageStore(
                     .Select(document => document.Text == null
                         ? null
                         : document.Text.Trim().Substring(0, length))
+                    .FirstOrDefault(),
+                // Intake's copy of the attachment shares its search document's
+                // label, as custody pairs them; its hash finds the OCR reading.
+                context.IntakeReceipts
+                    .Where(receipt => receipt.SourceChannel == "mailbox"
+                        && receipt.ExternalReceiptToken == item.ExternalReceiptToken)
+                    .SelectMany(receipt => receipt.SearchDocuments
+                        .Where(document => document.AttachmentOrdinal == attachmentOrdinal)
+                        .SelectMany(document => receipt.Assets
+                            .Where(asset => asset.Kind == "attachment" && asset.SourceLabel == document.SourceLabel)
+                            .Select(asset => asset.ContentHash)))
                     .FirstOrDefault()))
             .SingleOrDefaultAsync(cancellationToken);
     }
@@ -1258,17 +1269,20 @@ internal sealed class EfRetainedMailboxMessageStore(
     {
         // The Message-ID is unique per folder: the Sent copy of a message the
         // mailbox also received is its own item, not the Inbox row.
+        // Each half matches one row at most, and they can be two rows: the item
+        // itself is then the one already retained.
         var canonicalIdentity = CanonicalInternetMessageIdentity(message);
         var folder = ToCode(message.Folder);
         return await context.RetainedMailboxMessages
             .AsNoTracking()
-            .SingleOrDefaultAsync(
-                item => item.MailboxId == message.MailboxId
-                    && (item.ImmutableMessageId == message.ImmutableMessageId
-                        || (canonicalIdentity != null
-                            && item.FolderScope == folder
-                            && item.CanonicalInternetMessageIdentity == canonicalIdentity)),
-                cancellationToken);
+            .Where(item => item.MailboxId == message.MailboxId
+                && (item.ImmutableMessageId == message.ImmutableMessageId
+                    || (canonicalIdentity != null
+                        && item.FolderScope == folder
+                        && item.CanonicalInternetMessageIdentity == canonicalIdentity)))
+            .OrderBy(item => item.ImmutableMessageId == message.ImmutableMessageId ? 0 : 1)
+            .ThenBy(item => item.RetainedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     private static void VerifySameMessage(

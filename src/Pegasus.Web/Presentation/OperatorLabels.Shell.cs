@@ -69,6 +69,7 @@ public static partial class OperatorLabels
         public const string RequiredBeforeReview = "Required before Review";
         public const string CasePo = "Case/PO";
         public const string ChasingAndDueTargets = "Chasing and due targets";
+        public const string WhatsApp = "WhatsApp";
         public const string LabourRateCards = "Labour-rate cards";
         public const string Instructions = "Instructions";
         public const string Images = "Images";

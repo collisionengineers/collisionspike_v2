@@ -4,6 +4,7 @@ using Pegasus.Core.Custody;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
 using Pegasus.Core.Operations;
+using Pegasus.Core.WhatsApp;
 
 namespace Pegasus.Core.Tests.Operations;
 
@@ -253,7 +254,69 @@ public sealed class ServiceHealthTests
         Assert.False(sources.Read);
     }
 
-    private static GetServiceHealth Build(Sources sources) =>
+    [Fact]
+    public async Task ADeploymentWithoutTheWhatsAppReaderHasNoWhatsAppRow()
+    {
+        var snapshot = await Build(new Sources()).ExecuteAsync(StaffActor(), CancellationToken.None);
+
+        Assert.DoesNotContain(snapshot.Rows, row => row.Area == ServiceHealthArea.WhatsApp);
+    }
+
+    [Fact]
+    public async Task TheWhatsAppRowIsLastAndNamesTheReadersLastReport()
+    {
+        var reported = FixedUtcNow.AddMinutes(-2);
+        var bridge = new FakeBridge(new WhatsAppBridgeState(
+            new WhatsAppBridgeHealthReport("OFFICE-PC", true, 41, 12, 0, 0, 0, null, false, reported, null),
+            reported,
+            reported,
+            null));
+
+        var snapshot = await Build(new Sources(), bridge).ExecuteAsync(StaffActor(), CancellationToken.None);
+
+        var row = Assert.Single(snapshot.Rows, item => item.Area == ServiceHealthArea.WhatsApp);
+        Assert.Same(row, snapshot.Rows[^1]);
+        Assert.Equal(ServiceHealthPolicy.WhatsAppService, row.Service);
+        Assert.Equal(ServiceHealthState.Current, row.State);
+        Assert.Equal(reported, row.LatestEvidenceAtUtc);
+        Assert.Equal(ServiceHealthDependency.WhatsAppReader, row.Dependency);
+        Assert.Null(row.FailureCode);
+    }
+
+    [Fact]
+    public async Task TheWhatsAppRowCarriesTheFailureAndHasNoEvidenceBeforeTheFirstReport()
+    {
+        var reported = FixedUtcNow.AddMinutes(-1);
+        var failing = new FakeBridge(new WhatsAppBridgeState(
+            new WhatsAppBridgeHealthReport("OFFICE-PC", true, 41, 12, 2, 0, 0, null, false, reported, null),
+            reported,
+            reported,
+            WhatsAppBridgeHealthPolicy.DecryptFailureCode));
+        var failed = await Build(new Sources(), failing).ExecuteAsync(StaffActor(), CancellationToken.None);
+        var silent = await Build(new Sources(), new FakeBridge(null)).ExecuteAsync(StaffActor(), CancellationToken.None);
+
+        var failedRow = Assert.Single(failed.Rows, item => item.Area == ServiceHealthArea.WhatsApp);
+        Assert.Equal(ServiceHealthState.Failed, failedRow.State);
+        Assert.Equal(WhatsAppBridgeHealthPolicy.DecryptFailureCode, failedRow.FailureCode);
+        var silentRow = Assert.Single(silent.Rows, item => item.Area == ServiceHealthArea.WhatsApp);
+        Assert.Equal(ServiceHealthState.Configured, silentRow.State);
+        Assert.Null(silentRow.LatestEvidenceAtUtc);
+    }
+
+    private sealed class FakeBridge(WhatsAppBridgeState? state) : IWhatsAppBridgeStates
+    {
+        public Task<WhatsAppBridgeState?> GetAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(state);
+
+        public Task RecordAsync(
+            WhatsAppBridgeHealthReport report,
+            bool batchAccepted,
+            DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The snapshot only reads.");
+    }
+
+    private static GetServiceHealth Build(Sources sources, IWhatsAppBridgeStates? whatsAppBridge = null) =>
         new(
             sources,
             sources,
@@ -262,7 +325,8 @@ public sealed class ServiceHealthTests
             sources,
             sources,
             sources,
-            new FixedTimeProvider(FixedUtcNow));
+            new FixedTimeProvider(FixedUtcNow),
+            whatsAppBridge);
 
     private static ActionActor StaffActor() =>
         ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);

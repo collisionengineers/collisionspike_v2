@@ -87,8 +87,8 @@ owns the rule.
 ### Default fee
 
 - Every Principal has a default fee: more than £0, at most two decimal places.
-  A new Principal starts at £180.00. An existing Principal's save must carry
-  one.
+  A new Principal starts at £150.00, before VAT. An existing Principal's save
+  must carry one.
 - A new Case starts with its Principal's default fee as its agreed fee
   ([findings-and-settlement](findings-and-settlement.md)); a change applies
   to Cases made afterwards.
@@ -291,7 +291,10 @@ in each policy.
   description is MP's words either side of it joined with a comma ("Toyota
   Prius Plus, Private Hire").
 - **Oakwood (OAK).** Signature: "Oakwood" with "Client reg:" and "Client
-  model:". Its "Introducer" names the Claim Source.
+  model:". Its "Introducer" names the Claim Source, and the Repairer when it
+  is a garage held as one. The Introducer runs to the full stop that ends the
+  sentence (one followed by whitespace or the end of the text); a full stop
+  followed by another character ("M.a Bodyshop Ltd.") stays in the name.
 - **Parkhouse (PHOUSE).** Its own Principal, not an alias of PCH. The Word
   letter `Instructing_Repairer.docx`, addressed to the repairer and copied to
   Collision Engineers, is known by its "Instructing repairer:" heading, its
@@ -424,12 +427,15 @@ facts are fixed for particular Principals:
   linked to OAK, spelt as Oakwood spells it.
 - **PCH.** The contact is "PCH / Connexus". Its rule reads the Repairer
   iRevolution Repair Network, a Repairer linked to PCH: it copies
-  repairs@irevolutionrepairnetwork.co.uk and adds Case tasks to authorise the
-  garage and to check the estimate against the Connexus Repair Rate Card.
+  repairs@irevolutionrepairnetwork.co.uk, holds the send until the estimate
+  has been checked against the Connexus Repair Rate Card ("Check the
+  report's estimate against the Connexus Repair Rate Card.") and adds the
+  Case task to authorise the garage.
 - **QCL.** Notes on every Case carry the Quick Reference's Hackney note word
   for word (73% when Hackney is not involved; Hackney must say on every job
   whether the vehicle is in hire and where it is; 74% in hire, 79% not, noted
-  as a contract repair). No rule reads it.
+  as a contract repair). A rule holds a job whose Claim Source is Hackney
+  Solutions until staff have confirmed whether the vehicle is in hire.
 - **RJS.** Two Cc rules: "Claim Source is Claim Specialists", which copies
   accounts@claimsspecialists.co.uk, and "Claim Source is Accident
   Specialists", where that Claim Source exists; "Luton" is not a condition. Staff set
@@ -443,8 +449,21 @@ facts are fixed for particular Principals:
 - **AA.** The code is AA Motor Claims only; AA Taxis Ltd's work goes under
   PRIVATE. AA has no Cc rule.
 - **KBS.** The Quick Reference's Harry's Auto Replacement Cc rule is not
-  followed; there is no such rule.
+  followed; there is no such rule. Rapidlongton@gmail.com is copied when the
+  Claim Source is Rapid Claims Bureau, a Claim Source linked to KBS with no
+  e-mail, so its mail is not routed as an intermediary's. Rapid Rental
+  Solutions is linked to BC.
 - **PARKERS.** No Cc rule for Six Ways or Onecall.
+- **ALS and AX.** A total loss is held until staff have confirmed with Paul
+  Mandy whether it moves to Oakwood (hire only).
+- **FRZ.** The after-send task is to WhatsApp On Track to say the report has
+  been sent. On Track is also a Claim Source with no e-mail, linked to AMS
+  and GG, each of which copies ontrack789@gmail.com when it is the Claim
+  Source.
+- **CHAUS, MCADE and MIDAS.** Each holds every report until Midas has been
+  asked on WhatsApp to check it, and attaches the separate fee note as well
+  as the fee note in the report. CHAUS and MCADE are Principals of their own,
+  separate from MIDAS.
 
 ## What Pegasus does not do
 

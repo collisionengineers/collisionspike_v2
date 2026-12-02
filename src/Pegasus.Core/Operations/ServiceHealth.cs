@@ -2,6 +2,7 @@ using Pegasus.Core.AiWork;
 using Pegasus.Core.Custody;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
+using Pegasus.Core.WhatsApp;
 
 namespace Pegasus.Core.Operations;
 
@@ -18,7 +19,8 @@ public enum ServiceHealthArea
     Intake,
     Custody,
     Ai,
-    Automation
+    Automation,
+    WhatsApp
 }
 
 public enum ServiceHealthState
@@ -48,7 +50,8 @@ public enum ServiceHealthDependency
     Worker,
     Box,
     AiConnector,
-    AutomationClient
+    AutomationClient,
+    WhatsAppReader
 }
 
 public sealed record ServiceHealthRow(
@@ -115,6 +118,7 @@ public static class ServiceHealthPolicy
     public const string ExternalWorkService = "External work";
     public const string AiJobsService = "AI jobs";
     public const string AutomationService = "Automation ingress";
+    public const string WhatsAppService = "WhatsApp";
 
     /// <summary>
     /// A poll cursor: a recorded failure code wins, a cursor that has never
@@ -257,7 +261,8 @@ public sealed class GetServiceHealth(
     ISendToAiControl sendToAiControl,
     IAutomationIngressStatusQueries automationIngress,
     IAutomationActivityQueries automationActivity,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IWhatsAppBridgeStates? whatsAppBridge = null)
 {
     private readonly IApprovedMailboxPollStatusQueries mailboxPolls =
         mailboxPolls ?? throw new ArgumentNullException(nameof(mailboxPolls));
@@ -275,6 +280,10 @@ public sealed class GetServiceHealth(
         automationActivity ?? throw new ArgumentNullException(nameof(automationActivity));
     private readonly TimeProvider timeProvider =
         timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+
+    // Composed only where the WhatsApp bridge token is configured; without
+    // it the table has no WhatsApp row at all.
+    private readonly IWhatsAppBridgeStates? whatsAppBridge = whatsAppBridge;
 
     public async Task<ServiceHealthSnapshot> ExecuteAsync(
         ActionActor actor,
@@ -301,6 +310,7 @@ public sealed class GetServiceHealth(
         // PerformCasework reader.
         var newestActivityRead = automationActivity.GetNewestActivityAtUtcAsync(
             cancellationToken);
+        var bridgeRead = whatsAppBridge?.GetAsync(cancellationToken);
         await Task.WhenAll(
             mailboxPollRead,
             sentPollRead,
@@ -309,7 +319,8 @@ public sealed class GetServiceHealth(
             aiCountsRead,
             recentJobsRead,
             sendToAiRead,
-            newestActivityRead);
+            newestActivityRead,
+            bridgeRead ?? Task.CompletedTask);
 
         // The ingress switch reads through the request's own scoped context,
         // which is not safe beside another read, so it runs alone.
@@ -368,6 +379,21 @@ public sealed class GetServiceHealth(
             ServiceHealthPolicy.AutomationState(ingressEnabled),
             await newestActivityRead,
             ServiceHealthDependency.AutomationClient));
+
+        if (bridgeRead is not null)
+        {
+            var bridge = await bridgeRead;
+            var bridgeState = WhatsAppBridgeHealthPolicy.State(bridge, nowUtc);
+            rows.Add(new(
+                ServiceHealthArea.WhatsApp,
+                ServiceHealthPolicy.WhatsAppService,
+                bridgeState,
+                bridge?.LastHeartbeatUtc,
+                ServiceHealthDependency.WhatsAppReader,
+                FailureCode: bridge is not null && bridgeState == ServiceHealthState.Failed
+                    ? WhatsAppBridgeHealthPolicy.FailureCode(bridge.Report)
+                    : null));
+        }
 
         return new(nowUtc, rows);
     }

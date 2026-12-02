@@ -28,7 +28,7 @@ public sealed class ConcurrencyTokenPersistenceTests
         var factory = new PooledDbContextFactory<PegasusDbContext>(options);
         await using (var context = await factory.CreateDbContextAsync())
         {
-            Assert.False(context.Database.HasPendingModelChanges());
+            ModelSnapshotDifferences.AssertNone(context);
             Assert.Empty(await context.Database.GetPendingMigrationsAsync());
         }
 

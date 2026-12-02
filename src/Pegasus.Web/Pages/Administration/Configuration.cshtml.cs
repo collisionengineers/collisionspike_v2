@@ -6,6 +6,7 @@ using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Workflow;
+using Pegasus.Web.WhatsApp;
 using Labels = Pegasus.Web.Presentation.OperatorLabels.WorkflowConfiguration;
 
 namespace Pegasus.Web.Pages.Administration;
@@ -23,13 +24,17 @@ public sealed class ConfigurationModel(
     GetWorkflowConfiguration getWorkflowConfiguration,
     UpdateWorkflowConfiguration updateWorkflowConfiguration,
     LabourRateCardAdministration rateCards,
-    ICaseReferenceSuffixControl caseReferenceSuffix) : AdministrationPageModel
+    ICaseReferenceSuffixControl caseReferenceSuffix,
+    WhatsAppBridgeSettings whatsApp) : AdministrationPageModel
 {
     /// <summary>The panel a post came from.</summary>
-    private enum Panel { Review, Reference, Targets }
+    private enum Panel { Review, Reference, Targets, WhatsApp }
 
     public CaseWorkflowConfiguration Configuration { get; private set; } = null!;
     public IReadOnlyList<LabourRateCard> RateCards { get; private set; } = [];
+
+    /// <summary>Whether this deployment takes WhatsApp, and so shows its retention setting.</summary>
+    public bool WhatsAppConfigured => whatsApp.IsConfigured;
 
     /// <summary>The temporary Case/PO suffix switch as stored.</summary>
     public bool CaseReferenceSuffixStored { get; private set; }
@@ -45,6 +50,7 @@ public sealed class ConfigurationModel(
     [BindProperty] public int? HeldTargetDays { get; set; }
     [BindProperty] public int? ReviewTargetDays { get; set; }
     [BindProperty] public int? AiDraftTargetDays { get; set; }
+    [BindProperty] public int? WhatsAppRetentionDays { get; set; }
 
     // The labour-rate cards save together (v50 E): one row per card, each
     // with its own version and operation key.
@@ -69,6 +75,10 @@ public sealed class ConfigurationModel(
         (WorkflowDaySetting.ReviewTarget, ReviewTargetDays),
         (WorkflowDaySetting.AiDraftTarget, AiDraftTargetDays)
     ];
+
+    /// <summary>The WhatsApp retention box, with the value the form carries.</summary>
+    public (WorkflowDaySetting Setting, int? Posted) WhatsAppRetentionSetting =>
+        (WorkflowDaySetting.WhatsAppRetention, WhatsAppRetentionDays);
 
     public string WorkflowInputValue(string field, int? posted) =>
         ModelState.TryGetValue(field, out var entry) && entry.AttemptedValue is { } attempted
@@ -100,6 +110,11 @@ public sealed class ConfigurationModel(
     public Task<IActionResult> OnPostSaveTargetsAsync(CancellationToken cancellationToken) =>
         SavePanelAsync(Panel.Targets, cancellationToken);
 
+    public Task<IActionResult> OnPostSaveWhatsAppAsync(CancellationToken cancellationToken) =>
+        whatsApp.IsConfigured
+            ? SavePanelAsync(Panel.WhatsApp, cancellationToken)
+            : Task.FromResult<IActionResult>(NotFound());
+
     private async Task<IActionResult> SavePanelAsync(Panel panel, CancellationToken cancellationToken)
     {
         if (!TryGetActor(out var actor)) return Forbid();
@@ -109,6 +124,7 @@ public sealed class ConfigurationModel(
         var operationKey = WorkflowOperationKey;
         var (instructions, images, suffix) = (RequireInstructions, RequireImages, CaseReferenceSuffix);
         var days = WorkflowSettings.Select(entry => entry.Posted).ToArray();
+        var retention = WhatsAppRetentionDays;
         await LoadAsync(actor, cancellationToken);
         DrawStored();
         WorkflowExpectedVersion = version;
@@ -124,6 +140,10 @@ public sealed class ConfigurationModel(
             case Panel.Targets:
                 (ChaseIntervalDays, UnidentifiedTargetDays, TriageTargetDays, HeldTargetDays, ReviewTargetDays, AiDraftTargetDays) =
                     (days[0], days[1], days[2], days[3], days[4], days[5]);
+                ValidateWorkflowRanges();
+                break;
+            case Panel.WhatsApp:
+                WhatsAppRetentionDays = retention;
                 ValidateWorkflowRanges();
                 break;
         }
@@ -161,6 +181,8 @@ public sealed class ConfigurationModel(
                         HeldTargetDays = HeldTargetDays!.Value,
                         ReviewTargetDays = ReviewTargetDays!.Value,
                         AiDraftTargetDays = AiDraftTargetDays!.Value,
+                        WhatsAppRetentionDays = WhatsAppRetentionDays!.Value,
+                        WhatsAppAutoIngestLinkedChatImages = Configuration.WhatsAppAutoIngestLinkedChatImages,
                         PhotoLinkStartMode = Configuration.PhotoLinkStartMode,
                         PhotoLinkStartLiveCameraOnly = Configuration.PhotoLinkStartLiveCameraOnly,
                         PhotoLinkStartOriginals = Configuration.PhotoLinkStartOriginals,
@@ -259,7 +281,7 @@ public sealed class ConfigurationModel(
     // omitted or out-of-range value is refused with the setting's range.
     private void ValidateWorkflowRanges()
     {
-        foreach (var (setting, posted) in WorkflowSettings)
+        foreach (var (setting, posted) in WorkflowSettings.Append(WhatsAppRetentionSetting))
         {
             if (!setting.Accepts(posted)
                 && ModelState.GetFieldValidationState(setting.Field) != ModelValidationState.Invalid)
@@ -296,5 +318,6 @@ public sealed class ConfigurationModel(
         HeldTargetDays = Configuration.HeldTargetDays;
         ReviewTargetDays = Configuration.ReviewTargetDays;
         AiDraftTargetDays = Configuration.AiDraftTargetDays;
+        WhatsAppRetentionDays = Configuration.WhatsAppRetentionDays;
     }
 }

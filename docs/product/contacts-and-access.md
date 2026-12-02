@@ -154,19 +154,30 @@ over the two parts are [case-workspace](case-workspace.md)'s.
 
 When a Case is made from a received item, by any route, its Claim Source is:
 
-1. the active Claim Source whose name equals the claim source the
-   instruction names (DFD's "Claim source", SBL's and OAK's "Introducer"),
-   ignoring capitals; otherwise
+1. the active Claim Source whose name key equals that of the claim source
+   the instruction names (DFD's "Claim source", SBL's and OAK's
+   "Introducer"); otherwise
 2. for mail accepted through an intermediary, the one active Claim Source
    linked to the route's Principal that the sender matches, by the rule that
    made it an intermediary; otherwise
 3. the one active Claim Source linked to the Case's Principal that the
-   instruction's text (subject, body and attachment text) names, ignoring
-   capitals and spaces ("Car Claims" names "CarClaims").
+   instruction's text (subject, body and attachment text) names, by name key
+   ("Car Claims" names "CarClaims").
 
-Its Repairer is the active Repairer whose name equals the instruction's
-repairer name, ignoring capitals; otherwise the one active Repairer linked to
-the Case's Principal that the instruction's text names, as in step 3.
+A name key is a name's letters and digits in capitals, with "&" read as
+"and" and the words Ltd and Limited left out, so "M.a Bodyshop Ltd", "M A
+Bodyshop" and "MA BODYSHOP LIMITED" share one key, as do "Smith & Sons" and
+"Smith and Sons".
+
+Its Repairer is, in order:
+
+1. the active Repairer whose name equals the instruction's repairer name,
+   ignoring capitals;
+2. the one active Repairer whose name key equals that of the instruction's
+   Introducer (SBL's and OAK's), when the introducer is a garage held as a
+   Repairer; it need not be linked to the Principal;
+3. the one active Repairer linked to the Case's Principal that the
+   instruction's text names, ignoring capitals and spaces.
 
 - Two or more matches, or none, fill nothing. A name that is not a contact
   never creates one.
@@ -329,6 +340,9 @@ page and its confirmation are [administration](administration.md)'s.
 
 - A WhatsApp group is named as its Pegasus contact, and people are saved as
   `<Person> (<Pegasus contact name>)`.
-- The WhatsApp number goes on the contact.
+- The WhatsApp number goes on the contact. A chat's phone number that is the
+  contact's telephone number may suggest that the chat belongs to the
+  contact, for an Administrator to confirm or dismiss; it never creates or
+  changes a contact ([WhatsApp](whatsapp.md#chat-links)).
 - A group for a person at a firm says so in its description.
 - There is no standing photo link trial with image senders.

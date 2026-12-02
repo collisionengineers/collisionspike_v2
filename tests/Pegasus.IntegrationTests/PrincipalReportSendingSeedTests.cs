@@ -22,7 +22,7 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class PrincipalReportSendingSeedTests
 {
-    private const string SopYamlSha256 = "83ced76c64f9d8cea7c02babb4f9a643ec7d26a0fae677c50256f2924f07f16c";
+    private const string SopYamlSha256 = "7e84c00f7136844f566ad197aa05a629c64c1882bff1584ef5ffefb38eac40c2";
 
     private static readonly ReportSendingAction ReplyAll = new(Act.ReplyAll);
     private static readonly ReportSendingAction FeeNoteSeparate = Attach(SendingFile.FeeNoteSeparate);
@@ -37,6 +37,16 @@ public sealed class PrincipalReportSendingSeedTests
     private static ReportSendingAction NeverCc(IReadOnlyList<string> addresses) => new(Act.NeverCc, addresses);
     private static ReportSendingAction Attach(SendingFile file) => new(Act.Attach, File: file);
     private static ReportSendingAction AddTask(string text) => new(Act.Task, Text: text);
+    private static ReportSendingAction AddHold(string text) => new(Act.Hold, Text: text);
+
+    /// <summary>ALS and AX hold a total loss until Paul Mandy has said whether it moves to Oakwood.</summary>
+    private static readonly ReportSendingRule TotalLossHold = new(
+        [[new(SendingFact.Outcome, ["total_loss"])]],
+        [AddHold("Confirm with Paul Mandy whether this total loss moves to Oakwood (hire only).")]);
+
+    /// <summary>QCL holds a Hackney Solutions job until Hackney has said whether the vehicle is in hire.</summary>
+    private const string HackneyHold =
+        "Hackney hasn't said whether the vehicle is in hire, so the TL threshold (74% in hire / 79% not in hire) can't be confirmed. Get it from Hackney, with the inspection location, before sending.";
 
     private static PrincipalReportSendingRules EveryCase(IReadOnlyList<ReportSendingAction> actions) => new(actions, []);
 
@@ -49,7 +59,8 @@ public sealed class PrincipalReportSendingSeedTests
     /// column of its own. A <c>source</c> condition is that Claim Source by
     /// name, except ACSP and CS: they are Principals only.
     /// <c>report_status</c> is the Outcome and <c>rate_card</c> the Rate card
-    /// task. PCH's notes name its report. Two rules no longer follow the YAML:
+    /// task, held before sending for PCH. PCH's notes name its report. Two
+    /// rules no longer follow the YAML:
     /// its <c>bodyshop_mentions</c> (AX) and <c>images_from</c> (YML)
     /// conditions had no Case fact and were only ever asked of staff, so the
     /// operator restated them on the Case's Repairer and Claim Source. Two more follow the Report Sending
@@ -80,8 +91,10 @@ public sealed class PrincipalReportSendingSeedTests
             ["ALISON"] = sop,
             ["ALS"] = new(
                 [ReplyAll, Cc(["claims@autologistic.co.uk", "p.mandy@oakwoodscotland.co.uk"]), Attach(SendingFile.Estimate)],
-                [GarageFigures]),
-            ["AMS"] = sop,
+                [GarageFigures, TotalLossHold]),
+            ["AMS"] = new(
+                sop.EveryCase,
+                [new([[new(SendingFact.ClaimSource, [claimSource("On Track")])]], [Cc(["ontrack789@gmail.com"])])]),
             ["AX"] = new(
                 [
                     SendTo(["engineersreports@ax-uk.com", "engineersinspections@ax-uk.com"]),
@@ -95,7 +108,8 @@ public sealed class PrincipalReportSendingSeedTests
                             new(SendingFact.ClaimSource, [claimSource("Guardian Accident Claims"), claimSource("James Claims")])
                         ]],
                         [NeverCc(["p.mandy@oakwoodscotland.co.uk"])]),
-                    GarageFigures
+                    GarageFigures,
+                    TotalLossHold
                 ]),
             ["BC"] = EveryCase([ReplyAll, Cc(["a.nawaz@bakercoleman.co.uk", "h.ahmed@bakercoleman.co.uk"]), FeeNoteSeparate]),
             ["BLACK"] = EveryCase([ReplyAll, FeeNoteSeparate, Attach(SendingFile.Estimate)]),
@@ -109,18 +123,18 @@ public sealed class PrincipalReportSendingSeedTests
                         [new(Act.Stop, Text: "CarClaims job. This needs checking with Andy before it is sent.")])
                 ]),
             ["FRZ"] = EveryCase(
-                [SendTo(["Ontrack789@gmail.com"]), ReplyAll, FeeNoteSeparate, AddTask("WhatsApp Swade to say the report has been sent.")]),
+                [SendTo(["Ontrack789@gmail.com"]), ReplyAll, FeeNoteSeparate, AddTask("WhatsApp On Track to say the report has been sent.")]),
             ["FW"] = EveryCase([ReplyAll, Cc(["info@fairwaylegal.co.uk"])]),
             ["HTU"] = sop,
             ["KBS"] = new(
                 [ReplyAll, Cc(["info@knightsbridgesolicitors.co.uk"]), FeeNoteSeparate],
                 [
                     new([[new(SendingFact.ClaimSource, [claimSource("Expert Claims")])]], [Cc(["gabbas@knightsbridgesolicitors.co.uk"])]),
-                    new([[new(SendingFact.ClaimSource, [claimSource("Rapid Rental Solutions")])]], [Cc(["Rapidlongton@gmail.com"])])
+                    new([[new(SendingFact.ClaimSource, [claimSource("Rapid Claims Bureau")])]], [Cc(["Rapidlongton@gmail.com"])])
                 ]),
             ["KERR"] = sop,
             ["KMR"] = EveryCase([ReplyAll, Cc(["info@kmrlaw.co.uk"]), FeeNoteSeparate]),
-            ["MIDAS"] = EveryCase([ReplyAll, new(Act.Hold, Text: "WhatsApp the report to Midas to check before it is sent.")]),
+            ["MIDAS"] = EveryCase([ReplyAll, AddHold("WhatsApp the report to Midas to check before it is sent."), FeeNoteSeparate]),
             ["MOTORX"] = EveryCase([ReplyAll]),
             ["MP"] = EveryCase(
                 [
@@ -138,13 +152,15 @@ public sealed class PrincipalReportSendingSeedTests
                         [
                             Cc(["repairs@irevolutionrepairnetwork.co.uk"]),
                             AddTask("Authorise the garage"),
-                            AddTask(ReportDispatchPolicy.RateCardTask)
+                            AddHold(ReportDispatchPolicy.RateCardTask)
                         ]),
                     new(
                         [[new(SendingFact.RefPrefix, ["a"])], [new(SendingFact.PreviousJob, [])]],
                         [NeverCc(["repairs@irevolutionrepairnetwork.co.uk"])])
                 ]),
-            ["QCL"] = EveryCase([ReplyAll, NeverCc(["credithire@hackneysolutions.co.uk"])]),
+            ["QCL"] = new(
+                [ReplyAll, NeverCc(["credithire@hackneysolutions.co.uk"])],
+                [new([[new(SendingFact.ClaimSource, [claimSource("Hackney Solutions")])]], [AddHold(HackneyHold)])]),
             ["QDOS"] = new([ReplyAll, Cc(["engineers@qdosassist.co.uk"])], [GarageFigures]),
             ["RJS"] = new([ReplyAll, Cc(["engreport@robertjameslaw.co.uk"]), FeeNoteSeparate], rjsRules),
             ["SBL"] = new(
@@ -174,6 +190,24 @@ public sealed class PrincipalReportSendingSeedTests
         ["QDOS"] = "78%",
         ["RJS"] = "70%",
         ["SBL"] = "66%"
+    };
+
+    /// <summary>
+    /// The job-sheet Principals whose rules are not the default: each
+    /// "Sending Report:" sentence became the rule it states, in the sentence's
+    /// own words.
+    /// </summary>
+    private static readonly Dictionary<string, PrincipalReportSendingRules> JobSheetRulesTheAuditChanged = new()
+    {
+        ["ALL"] = EveryCase([ReplyAll, FeeNoteSeparate, Cc(["lamiaa.fadl@ac-solicitors.co.uk"])]),
+        ["BAKER"] = EveryCase([ReplyAll, FeeNoteSeparate, AddTask("Send Omar a copy via Whatsapp")]),
+        ["CASTLE"] = EveryCase([ReplyAll, FeeNoteSeparate, AddTask("Send back to Castle on Whats app group")]),
+        ["LEX"] = EveryCase([ReplyAll, NeverCc(["credithire@hackneysolutions.co.uk"])]),
+        ["LPS"] = EveryCase([ReplyAll, FeeNoteSeparate, AddTask("Send Omar a copy via Whatsapp")]),
+        ["MATT"] = EveryCase(
+            [ReplyAll, FeeNoteSeparate, AddHold("Check with Castle first if they are ok for us to disclose report before sending to solicitors.")]),
+        ["MBH"] = EveryCase([ReplyAll, Cc(["Alisonnorris@wigansolicitors.com"])]),
+        ["STALLION"] = EveryCase([ReplyAll, AddTask("Via Whatsapp - fee is paid prior to report writing")])
     };
 
     private static readonly string[] NewCodes =
@@ -489,9 +523,8 @@ public sealed class PrincipalReportSendingSeedTests
                 .Select(item => new { item.PrincipalId, item.OrganizationId }).ToArrayAsync()
         });
 
-        Assert.Equal(
-            ContactsFollowQuickReference.OakIntroducers.Select(item => item.Name).Order(StringComparer.Ordinal).ToArray(),
-            await LinkedAsync("OAK", "claim_source"));
+        var oakSources = await LinkedAsync("OAK", "claim_source");
+        Assert.All(ContactsFollowQuickReference.OakIntroducers, item => Assert.Contains(item.Name, oakSources));
         Assert.Equal(["iRevolution Repair Network"], await LinkedAsync("PCH", "repairer"));
 
         // The records production holds and a fresh database does not.
@@ -564,14 +597,14 @@ public sealed class PrincipalReportSendingSeedTests
         foreach (var code in NewCodes)
         {
             var principal = principals[code].Principal;
-            Assert.True(principal.IsActive, code);
+            Assert.Equal(code != "SWADE", principal.IsActive);
             Assert.Equal("physical_address", principal.InspectionMode);
             Assert.Equal(0, principal.Version);
             Assert.Null(principal.PredecessorId);
             Assert.Null(principal.SuccessorId);
             var organization = organizations[principal.OrganizationId];
             Assert.Equal("principal", organization.Role);
-            Assert.True(organization.Active, code);
+            Assert.Equal(code != "SWADE", organization.Active);
             Assert.Equal(0, organization.Version);
         }
         Assert.Equal(
@@ -633,7 +666,7 @@ public sealed class PrincipalReportSendingSeedTests
 
         // AX: Repairer is Easdons Bodyshop and Claim Source is Guardian
         // Accident Claims or James Claims, then Garage figures last.
-        Assert.Equal(2, Rules("AX").Rules.Count);
+        Assert.Equal(3, Rules("AX").Rules.Count);
         var ax = Rules("AX").Rules[0];
         var axGroup = Assert.Single(ax.If);
         Assert.Equal([SendingFact.Repairer, SendingFact.ClaimSource], axGroup.Select(condition => condition.Fact).ToArray());
@@ -726,14 +759,31 @@ public sealed class PrincipalReportSendingSeedTests
             "ABRAHAMS", "ASLS", "ALL", "AS", "AVI", "BAKER", "CASTLE", "CW", "GG", "LEX",
             "LPS", "MATT", "MBH", "RL", "RELAY", "ROZZII", "STALLION", "TA", "WIL", "ZEN"
         ];
+        // GG copies On Track, whose id the migration chose, where a Claim Source says so.
+        var jobSheetRules = new Dictionary<string, PrincipalReportSendingRules>(JobSheetRulesTheAuditChanged)
+        {
+            ["GG"] = new(
+                PrincipalReportSendingRules.Default.EveryCase,
+                [
+                    new(
+                        [[new(
+                            SendingFact.ClaimSource,
+                            [Assert.Single(organizations.Values, item => item.Name == "On Track" && item.Role == "claim_source").Id.ToString("D")])]],
+                        [Cc(["ontrack789@gmail.com"])])
+                ])
+        };
         foreach (var code in jobSheetCodes)
         {
             var principal = principals[code].Principal;
             Assert.True(principal.IsActive, code);
             Assert.Equal("physical_address", principal.InspectionMode);
-            Assert.Equal(PrincipalReportSendingRules.Default, principals[code].Rules);
+            Assert.Equal(
+                jobSheetRules.GetValueOrDefault(code, PrincipalReportSendingRules.Default),
+                principals[code].Rules);
             Assert.Equal("principal", organizations[principal.OrganizationId].Role);
             Assert.Contains("Inbox: ", Notes(code), StringComparison.Ordinal);
+            // Each sentence of the job sheet is now the rule it states.
+            Assert.DoesNotContain("Sending Report:", Notes(code), StringComparison.Ordinal);
         }
         Assert.Equal("Graham Coffey", organizations[principals["GG"].Principal.OrganizationId].Name);
         // Address and Postcode from contactseva_combined.csv, as written.
@@ -753,13 +803,11 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Contains("Solicitors Instructions: Claim Specialists", Notes("RJS"), StringComparison.Ordinal);
         Assert.Contains("Solicitors Instructions: Accident Specialist", Notes("RJS"), StringComparison.Ordinal);
         // The Report sending tab says how a report goes, so the job sheet's
-        // "Sending Report:" passages are gone from the Principals the quick
-        // reference names and stay on the others.
+        // "Sending Report:" passages are gone from every Principal.
         Assert.EndsWith("Image based or address: Inspection address listed in report", Notes("MP"), StringComparison.Ordinal);
         Assert.All(
             ContactsFollowQuickReference.SendingPassages.Select(item => item.Code).Distinct(),
             code => Assert.DoesNotContain("Sending Report:", Notes(code), StringComparison.Ordinal));
-        Assert.Contains("Sending Report: ", Notes("LEX"), StringComparison.Ordinal);
         // The v5 notes and received-via the sheet lacks.
         Assert.Contains("\"[reg] Initial\" or \"[reg] Supplementary\"", Notes("PCH"), StringComparison.Ordinal);
         Assert.Equal("Inbox: Engineers", Notes("SWADE"));
@@ -781,7 +829,7 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Equal("registration", principal.ReferenceScheme);
         Assert.True(principal.IsActive);
         Assert.Equal("physical_address", principal.InspectionMode);
-        Assert.Equal(180.00m, principal.DefaultFee);
+        Assert.Equal(150.00m, principal.DefaultFee);
         Assert.Null(principal.PredecessorId);
         Assert.Equal(PrincipalReportSendingRules.Default, principals["PRIVATE"].Rules);
         var organization = organizations[principal.OrganizationId];
@@ -821,7 +869,7 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Equal("ula_invoice", principal.PrincipalInvoice);
         Assert.Null(principal.InvoiceVatNumber);
         Assert.Null(principal.InvoicePaymentTerms);
-        Assert.Equal(180.00m, principal.DefaultFee);
+        Assert.Equal(150.00m, principal.DefaultFee);
         Assert.Null(principal.InspectionReportNameFirst);
         Assert.Null(principal.AuditReportNameFirst);
         var offering = EveryCase(
@@ -858,7 +906,7 @@ public sealed class PrincipalReportSendingSeedTests
     }
 
     /// <summary>
-    /// Parkhouse:
+    /// Parkhouse Assist:
     /// one active Principal, code PHOUSE, with a physical inspection address,
     /// the standard default fee and the default sending rules, and the
     /// Repairer "Parkhouse Bodyshop" linked to it with the address Parkhouse
@@ -877,11 +925,11 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Equal("physical_address", principal.InspectionMode);
         Assert.Equal("original_engineer_report", principal.AuditWorkflow);
         Assert.Equal("none", principal.PrincipalInvoice);
-        Assert.Equal(180.00m, principal.DefaultFee);
+        Assert.Equal(150.00m, principal.DefaultFee);
         Assert.Equal(PrincipalReportSendingRules.Default, principals["PHOUSE"].Rules);
         Assert.Equal(EfOrganizationAdministration.DefaultReportSendingJson, principal.ReportSendingRulesJson);
         var organization = organizations[principal.OrganizationId];
-        Assert.Equal("Parkhouse", organization.Name);
+        Assert.Equal("Parkhouse Assist", organization.Name);
         Assert.Equal("principal", organization.Role);
         Assert.True(organization.Active);
         Assert.Equal("C/O Parkhouse Assist Ltd, Brulimar House, Jubilee Road, Middleton", organization.Address);
@@ -904,7 +952,9 @@ public sealed class PrincipalReportSendingSeedTests
         var contextFactory = factory.Services.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
         await using var context = await contextFactory.CreateDbContextAsync();
         var links = context.Set<ContactPrincipalLinkEntity>().AsNoTracking();
-        Assert.Equal(principal.Id, (await links.SingleAsync(link => link.OrganizationId == repairer.Id)).PrincipalId);
+        Assert.Contains(
+            principal.Id,
+            await links.Where(link => link.OrganizationId == repairer.Id).Select(link => link.PrincipalId).ToListAsync());
         var linkCount = await links.CountAsync();
 
         // ExecuteSqlRaw reads braces as placeholders, and the rules are JSON.
@@ -918,7 +968,7 @@ public sealed class PrincipalReportSendingSeedTests
 
     /// <summary>
     /// Easy Claim: one active Claim
-    /// Source with its name and nothing else, linked to RJS and no other
+    /// Source with its name and its e-mail, linked to RJS and no other
     /// Principal, and RJS's sending rules do not copy it. The seed met again
     /// changes nothing.
     /// </summary>
@@ -934,7 +984,7 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.True(easyClaim.Active);
         Assert.Null(easyClaim.Address);
         Assert.Null(easyClaim.Postcode);
-        Assert.Null(easyClaim.Email);
+        Assert.Equal("sundeep@easyclaim.net", easyClaim.Email);
         Assert.Null(easyClaim.Telephone);
         Assert.Null(easyClaim.NotesOnEveryCase);
         Assert.Single(organizations.Values, item => item.Role == "claim_source" && item.NormalizedName == "EASY CLAIM");

@@ -166,6 +166,34 @@ public sealed class ImageIntakeLifecycleTests
     }
 
     [Fact]
+    public void ARegistrationCorrectionRequiresStaffAndTheNormalisedForm()
+    {
+        var request = new CorrectImageIntakeRegistrationRequest(
+            Guid.NewGuid(),
+            "AB12CDE",
+            StaffActor(),
+            0);
+
+        ImageIntakeLifecycleRules.ValidateCorrectRegistration(request);
+
+        Assert.Throws<StaffAuthorizationException>(() =>
+            ImageIntakeLifecycleRules.ValidateCorrectRegistration(
+                request with { Actor = ActionActor.Principal(Guid.NewGuid()) }));
+        Assert.Throws<ArgumentException>(() =>
+            ImageIntakeLifecycleRules.ValidateCorrectRegistration(
+                request with { ImageIntakeId = Guid.Empty }));
+        Assert.Throws<ArgumentException>(() =>
+            ImageIntakeLifecycleRules.ValidateCorrectRegistration(
+                request with { NormalizedVehicleRegistration = "ab12 cde" }));
+        Assert.Throws<ArgumentException>(() =>
+            ImageIntakeLifecycleRules.ValidateCorrectRegistration(
+                request with { NormalizedVehicleRegistration = string.Empty }));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ImageIntakeLifecycleRules.ValidateCorrectRegistration(
+                request with { ExpectedVersion = -1 }));
+    }
+
+    [Fact]
     public void AnIncompleteReadNeverEntersImageAutomation()
     {
         var photos = PhotoReceipt();

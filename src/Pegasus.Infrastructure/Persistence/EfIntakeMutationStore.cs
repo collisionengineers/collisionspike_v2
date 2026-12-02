@@ -1503,15 +1503,6 @@ internal sealed class EfIntakeMutationStore(
             return null;
         }
 
-        // A message that names no registration has the one its photographs
-        // read, inside its PDF or attached beside it.
-        var normalizedRegistration = Pegasus.Core.Cases.CaseRegistration.Normalize(
-            receipt.VehicleRegistration ?? photographRegistration);
-        var registrationCandidates = await RegistrationCandidatesAsync(
-            context,
-            normalizedRegistration,
-            cancellationToken);
-
         Guid[] threadCaseIds = [];
         if (!string.IsNullOrWhiteSpace(message.ConversationIdentity))
         {
@@ -1530,9 +1521,26 @@ internal sealed class EfIntakeMutationStore(
         var replyCaseIds = await ReplyCaseIdsAsync(context, replyIdentities, cancellationToken);
 
         var claimTokens = MailClaimReferenceTokens.Extract(message.Subject, message.BodyPlainText);
-        var claimReferenceCaseIds = await ClaimReferenceCaseIdsAsync(
+        var (claimReferenceCaseIds, matchedClaimTokens) = await ClaimReferenceCaseIdsAsync(
             context,
             claimTokens,
+            cancellationToken);
+
+        // The registration the message names: the instruction's, else the one
+        // its subject names alone (a token that is a Case's claim reference is
+        // not one, however it is shaped), else the one its photographs read,
+        // inside its PDF or attached beside it.
+        var normalizedRegistration = Pegasus.Core.Cases.CaseRegistration.Normalize(receipt.VehicleRegistration);
+        if (normalizedRegistration is null)
+        {
+            normalizedRegistration = MessageRegistrationExtractor
+                .Extract(message.Subject, matchedClaimTokens) is [var onlySubjectRegistration]
+                    ? onlySubjectRegistration
+                    : Pegasus.Core.Cases.CaseRegistration.Normalize(photographRegistration);
+        }
+        var registrationCandidates = await RegistrationCandidatesAsync(
+            context,
+            normalizedRegistration,
             cancellationToken);
 
         // Every signal's candidate set is cut to the Cases that can take an
@@ -1583,7 +1591,7 @@ internal sealed class EfIntakeMutationStore(
     /// is the only candidate, and is dropped by a narrowing that has a date to
     /// compare.
     /// </summary>
-    private static async Task<MailAssociationRegistrationCandidate[]> RegistrationCandidatesAsync(
+    internal static async Task<MailAssociationRegistrationCandidate[]> RegistrationCandidatesAsync(
         PegasusDbContext context,
         string? normalizedRegistration,
         CancellationToken cancellationToken)
@@ -1699,29 +1707,35 @@ internal sealed class EfIntakeMutationStore(
 
     /// <summary>
     /// The Cases whose indexed durable claim token the message's subject or
-    /// body names, across every Principal (D14). The index holds the durable
+    /// body names, across every Principal (D14), an archived Case left out so
+    /// it can neither take the association nor stop a token being read as a
+    /// registration. The index holds the durable
     /// tail a full reference normalises to, so both the token and its tail are
     /// offered.
     /// </summary>
-    private static async Task<Guid[]> ClaimReferenceCaseIdsAsync(
+    internal static async Task<(Guid[] CaseIds, string[] MatchedTokens)> ClaimReferenceCaseIdsAsync(
         PegasusDbContext context,
         IReadOnlyList<string> claimTokens,
         CancellationToken cancellationToken)
     {
         if (claimTokens.Count == 0)
         {
-            return [];
+            return ([], []);
         }
 
         var tokens = claimTokens.ToArray();
-        return await context.CaseMatchIndex
+        var matches = await context.CaseMatchIndex
             .AsNoTracking()
             .Where(item => item.DurableClaimToken != null
-                && tokens.Contains(item.DurableClaimToken))
-            .Select(item => item.CaseId)
-            .Distinct()
-            .Order()
-            .ToArrayAsync(cancellationToken);
+                && tokens.Contains(item.DurableClaimToken)
+                && (context.CaseWorkflows.Any(workflow => workflow.CaseId == item.CaseId
+                        && workflow.ArchivedAtUtc == null)
+                    || context.Triage.Any(triage => triage.CaseId == item.CaseId)))
+            .Select(item => new { item.CaseId, item.DurableClaimToken })
+            .ToListAsync(cancellationToken);
+        return (
+            matches.Select(item => item.CaseId).Distinct().Order().ToArray(),
+            matches.Select(item => item.DurableClaimToken!).Distinct().ToArray());
     }
 
     internal static string[] DeserializeReplyIdentities(string? json) =>

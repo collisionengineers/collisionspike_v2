@@ -1334,8 +1334,8 @@ function Get-PegasusDatabaseConnectionString {
 $script:PegasusLocalSettingsFileName = 'local.settings.env'
 
 $script:PegasusLocalSettingsHostPrefixes = @{
-    Web = @('Features__', 'Box__', 'Glass__', 'Experian__', 'Graph__', 'GitHub__', 'DevelopmentOffline__', 'AutomationMcp__', 'PhotoCapture__', 'ClassifierRuns__')
-    Worker = @('Features__', 'Box__', 'Dvla__', 'Dvsa__', 'Graph__', 'DocumentIntelligence__')
+    Web = @('Features__', 'Box__', 'Glass__', 'Experian__', 'Graph__', 'GitHub__', 'DevelopmentOffline__', 'AutomationMcp__', 'PhotoCapture__', 'ClassifierRuns__', 'WhatsApp__')
+    Worker = @('Features__', 'Box__', 'Dvla__', 'Dvsa__', 'Graph__', 'DocumentIntelligence__', 'WhatsApp__')
 }
 
 $script:PegasusLiveIntegrationFlagKeys = [ordered]@{

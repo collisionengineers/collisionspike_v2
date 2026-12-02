@@ -28,6 +28,10 @@ internal static class AdministrationPolicyModelConfiguration
                 table.HasCheckConstraint(
                     "CK_WorkflowConfigurations_TargetDays",
                     "[UnidentifiedTargetDays] BETWEEN 0 AND 365 AND [TriageTargetDays] BETWEEN 0 AND 365 AND [HeldTargetDays] BETWEEN 0 AND 365 AND [ReviewTargetDays] BETWEEN 0 AND 365 AND [AiDraftTargetDays] BETWEEN 0 AND 365");
+                // Core holds the kept days to 1-14; the table allows a month so
+                // widening the rule needs no schema change.
+                table.HasCheckConstraint(
+                    "CK_WorkflowConfigurations_WhatsAppRetentionDays", "[WhatsAppRetentionDays] BETWEEN 1 AND 30");
                 // Send starts on one of the two modes, with one of the
                 // lifetimes a link may have: no new numbers.
                 table.HasCheckConstraint(
@@ -48,6 +52,8 @@ internal static class AdministrationPolicyModelConfiguration
             entity.Property(item => item.HeldTargetDays).HasDefaultValue(7);
             entity.Property(item => item.ReviewTargetDays).HasDefaultValue(1);
             entity.Property(item => item.AiDraftTargetDays).HasDefaultValue(1);
+            entity.Property(item => item.WhatsAppRetentionDays).HasDefaultValue(14);
+            entity.Property(item => item.WhatsAppAutoIngestLinkedChatImages).HasDefaultValue(true);
             entity.Property(item => item.PhotoLinkStartMode).HasMaxLength(10).HasDefaultValue(PhotoLinkStartModeDefault);
             entity.Property(item => item.PhotoLinkStartLiveCameraOnly).HasDefaultValue(true);
             entity.Property(item => item.PhotoLinkStartOriginals).HasDefaultValue(true);

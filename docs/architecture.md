@@ -68,6 +68,7 @@ off and seven-day blob soft delete; none has a lifecycle rule.
 - `src/Pegasus.Core`: business policy, use cases and ports in feature
   folders (Intake, Cases, Workflow, Lifecycle, Assessment, Documents,
   Reports, Tasks, Triage, ImageIntake, PhotoCapture, AiWork, PrincipalApi,
+  WhatsApp,
   Identity, Operations and others); per-Principal extraction policies are
   under `Intake/DirectPrincipals/`. References no package or project.
 - `src/Pegasus.Infrastructure`: adapters for Core ports, one folder per
@@ -188,6 +189,13 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   the release bootstrap applies and checks the file, and a test proves a
   fresh database holds exactly it. **Why.** Least privilege stated once and
   checked by CI and the release.
+- **Decision.** WhatsApp chats and messages are stored in Pegasus, sent by the
+  office PC's reader, never read from WhatsApp at view time. The chat
+  directory is permanent; a message nobody linked to a Case is deleted after
+  the retention setting's days, and a linked one never is. Provider message
+  ids and JIDs are compared byte for byte, so a replayed batch stores once.
+  **Why.** Staff see WhatsApp without Pegasus holding a session in it, and
+  unlinked chatter does not accumulate.
 - **Decision.** A state change and its outbound work row commit together;
   queue messages carry only ids, never file bytes; the caller publishes after
   commit (Web after its response) and the one-minute recovery publishes
@@ -303,7 +311,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   and a kill switch.
 - **Decision.** The classifier agent calls an Anthropic model through the
   Claude Agent SDK (model in an app setting, key in Key Vault), acts as the
-  Automation client under `automation.mail` and `automation.intake`, and
+  Automation client under `automation.mail`, `automation.intake` and
+  `automation.cases` (one read of the Case an e-mail is linked to), and
   records each run in Pegasus and its `runs` table. **Why.** Its writes pass
   Core's checks, and a prompt change is replayed over exported mail first.
 

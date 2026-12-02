@@ -146,6 +146,12 @@ public interface IRetainedMailboxMessageStore
         CancellationToken cancellationToken);
 }
 
+/// <summary>Writes the one log line of an own-reply copy the Inbox poll dropped.</summary>
+public interface IOwnReplyDropLog
+{
+    void Dropped(Guid approvedMailboxId, string immutableMessageId);
+}
+
 public sealed record ApprovedInboxPage(
     IReadOnlyList<ApprovedInboxMessage> Messages,
     string NextCursor);
@@ -297,6 +303,7 @@ public sealed class PollApprovedInbox(
     IIntakeQuarantineArtifactStore quarantineArtifactStore,
     ReceiveIntake receiveIntake,
     IRetainedMailboxMessageStore retainedMessageStore,
+    IOwnReplyDropLog ownReplyDropLog,
     TimeProvider timeProvider,
     long maximumContentLength = IntakeEnvelopeLimits.MaximumMailboxContentLength)
 {
@@ -517,7 +524,7 @@ public sealed class PollApprovedInbox(
             var notificationHandled = false;
             if (message is not null
                 && message.ReceivedAtUtc >= EffectiveStartBoundary(lease)
-                && !IsOwnReplyCopy(lease, message))
+                && !await IsOwnReplyCopyAsync(lease, message, cancellationToken))
             {
                 try
                 {
@@ -748,7 +755,8 @@ public sealed class PollApprovedInbox(
         var handledMessages = 0;
         foreach (var message in page.Messages)
         {
-            if (message.ReceivedAtUtc < EffectiveStartBoundary(lease) || IsOwnReplyCopy(lease, message))
+            var beforeStart = message.ReceivedAtUtc < EffectiveStartBoundary(lease);
+            if (beforeStart || await IsOwnReplyCopyAsync(lease, message, cancellationToken))
             {
                 await pollStore.AdvanceAsync(
                     lease.ApprovedMailboxId,
@@ -756,6 +764,13 @@ public sealed class PollApprovedInbox(
                     message.NextCursor,
                     timeProvider.GetUtcNow(),
                     cancellationToken);
+                if (!beforeStart)
+                {
+                    // The wake leaves the same copy for this sweep to meet, so
+                    // the drop is logged here alone, once the cursor is past it.
+                    ownReplyDropLog.Dropped(lease.ApprovedMailboxId, message.ImmutableMessageId);
+                }
+
                 handledMessages++;
                 continue;
             }
@@ -1065,13 +1080,21 @@ public sealed class PollApprovedInbox(
     /// The Inbox copy of the mailbox's own reply: a message whose sender is the
     /// receiving approved mailbox itself, as when staff put desk@ in To or Cc
     /// of desk@'s answer. It is not handed to intake; the Sent copy is the
-    /// record. The rule keys on the
+    /// record, so only where the mailbox is also Outgoing, which is what reads
+    /// its Sent Items. The rule keys on the
     /// receiving mailbox alone, so a staff forward from one approved mailbox
     /// into another is unaffected.
     /// </summary>
-    private static bool IsOwnReplyCopy(ApprovedInboxPollLease lease, ApprovedInboxMessage message) =>
+    private async Task<bool> IsOwnReplyCopyAsync(
+        ApprovedInboxPollLease lease,
+        ApprovedInboxMessage message,
+        CancellationToken cancellationToken) =>
         message.RetainedMetadata?.SenderAddress is { } sender
-        && string.Equals(sender.Trim(), lease.MailboxAddress.Trim(), StringComparison.OrdinalIgnoreCase);
+        && string.Equals(sender.Trim(), lease.MailboxAddress.Trim(), StringComparison.OrdinalIgnoreCase)
+        && await approvedMailboxPolicy.IsApprovedAsync(
+            lease.MailboxAddress,
+            ApprovedMailboxRouteScope.Outgoing,
+            cancellationToken);
 
     private static PreparedMessage PrepareMessage(
         ApprovedInboxPollLease lease,
