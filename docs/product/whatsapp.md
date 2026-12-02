@@ -168,12 +168,21 @@ and the Automation actor.
   Case; to chats with a confirmed Principal, Claim Source or Repairer
   contact, with a suggested contact and no confirmed one, or with none; and to
   an audit category; and searched by chat name or by the words of a message, a
-  caption or a file name. It also says how many chats match in all.
+  caption or a file name. It also says how many chats match in all. Unless an
+  audit category is asked for, chats the audit called Private or CE internal
+  are left out and chats with no category are kept; asking for a category
+  lists the chats of that category, those two included.
 - A **thread** is a chat's header (its members and contacts) and its messages
   newest first, with the receivers of what Collision Engineers sent.
+- A Case's **contacts** are its Principal's organisation and the Claim Source
+  and Repairer the Case names, each with its name and role; a Case that names
+  neither has its Principal alone. They are the contacts whose feeds the Case
+  can read.
 - A contact's feed can be narrowed to messages since a date, to messages whose
-  words or registrations hold a text, and to messages not linked to a given
-  Case. A message also says whether its file was asked for, the Cases it
+  words or registrations hold a text, to messages that name a registration
+  (read without spaces or hyphens and without regard to case, in the words of
+  the message or in what it quoted; it applies with the text, not instead of
+  it), and to messages not linked to a given Case. A message also says whether its file was asked for, the Cases it
   stands linked to (with what was filed or recorded from it) and the links to
   Cases staff ended.
 - A page is at most 100 messages, 50 unless asked; the next page is asked for

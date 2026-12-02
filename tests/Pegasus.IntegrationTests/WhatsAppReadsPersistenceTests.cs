@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Tasks;
 using Pegasus.Core.WhatsApp;
@@ -451,6 +452,114 @@ public sealed class WhatsAppReadsPersistenceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => links.RecordQueryAsync(
             staff, caseId, shot, Guid.NewGuid(), At, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task TheDefaultChatListLeavesOutPrivateAndCeInternalChatsAndAnAskedForCategoryShowsThem()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAsync(
+            database,
+            Message("a1", ContactChat, At, "one"),
+            Message("b1", OtherChat, At.AddMinutes(1), "two"),
+            Message("g1", GroupChat, At.AddMinutes(2), "three"));
+        await database.ExecuteAsync($"UPDATE WhatsAppChats SET AuditSeedCategory = N'Private' WHERE ChatJid = N'{ContactChat}'");
+        await database.ExecuteAsync($"UPDATE WhatsAppChats SET AuditSeedCategory = N'CE internal' WHERE ChatJid = N'{OtherChat}'");
+        var reads = new EfWhatsAppReads(Factory(database));
+
+        async Task<string[]> Names(string? category) =>
+            [.. (await reads.ListChatsAsync(
+                    new WhatsAppChatQuery(WhatsAppChatScope.All, null, 0, 50, WhatsAppContactFilter.Any, category),
+                    CancellationToken.None)).Chats.Select(chat => chat.Name).Order(StringComparer.Ordinal)];
+
+        Assert.Equal(["Oakwood group"], await Names(null));
+        Assert.Equal(["A garage"], await Names("Private"));
+        Assert.Equal(["Other garage"], await Names("CE internal"));
+        Assert.Empty(await Names("Business"));
+        await database.ExecuteAsync($"UPDATE WhatsAppChats SET AuditSeedCategory = N'Business' WHERE ChatJid = N'{GroupChat}'");
+        Assert.Equal(["Oakwood group"], await Names(null));
+        Assert.Equal(["Oakwood group"], await Names("Business"));
+    }
+
+    [Fact]
+    public async Task AContactsFeedCanBeNarrowedByRegistrationAndTheRegistrationIsAndedWithTheText()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var contact = await AddContactAsync(database, "Oakwood Repairs");
+        await ApplyAsync(
+            database,
+            Message("fresh", ContactChat, At, "ours is the red one") with { FreshRegistrations = ["AB12 CDE"] },
+            Message("quoted", ContactChat, At.AddHours(1), "and this") with { QuotedRegistrations = ["ab12-cde"] },
+            Message("other", ContactChat, At.AddHours(2), "red one again") with { FreshRegistrations = ["XY34ZZZ"] },
+            Message("none", ContactChat, At.AddHours(3), "red one, no plate"));
+        await ConfirmChatAsync(database, ContactChat, contact, WhatsAppLinkStates.Confirmed);
+        var reads = new EfWhatsAppReads(Factory(database));
+        var page = new WhatsAppPage(null, null, 10);
+
+        async Task<string[]> Ids(WhatsAppContactFeedFilter filter) =>
+            [.. (await reads.ListFromContactAsync(contact, filter, page, CancellationToken.None))
+                .Select(row => row.ProviderMessageId).Order(StringComparer.Ordinal)];
+
+        Assert.Equal(["fresh", "quoted"], await Ids(new(null, null, null, "ab12 cde")));
+        Assert.Equal(["fresh", "quoted"], await Ids(new(null, null, null, "AB12CDE")));
+        Assert.Equal(["fresh"], await Ids(new(null, "red one", null, "ab12cde")));
+        Assert.Equal(["other"], await Ids(new(null, null, null, "xy34")));
+        Assert.Empty(await Ids(new(null, "no plate", null, "ab12cde")));
+        Assert.Empty(await Ids(new(null, null, null, "ZZ99")));
+        Assert.Equal(4, (await Ids(new(null, null, null, null))).Length);
+    }
+
+    [Fact]
+    public async Task ACasesContactsAreItsPrincipalsOrganisationAndTheClaimSourceAndRepairerItNames()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 59);
+        var source = await AddContactAsync(database, "Claims Co", "claim_source");
+        var repairer = await AddContactAsync(database, "Oakwood Repairs");
+        Guid principalOrganization;
+        await using (var context = await database.CreateContextAsync())
+        {
+            principalOrganization = (await SeededPrincipals.QdosAsync(context)).OrganizationId;
+            context.Add(new CaseDataSnapshotEntity
+            {
+                WorkId = caseId,
+                CompletenessPolicyKey = "case_completeness",
+                CompletenessPolicyVersion = 1,
+                CompletenessPolicySatisfied = false,
+                AcceptedAtUtc = At,
+                Fields =
+                [
+                    Field(caseId, CaseDataFieldNames.ClaimSourceId, source),
+                    Field(caseId, CaseDataFieldNames.RepairerId, repairer)
+                ]
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var reads = new EfWhatsAppReads(Factory(database));
+        var contacts = await reads.ListCaseContactsAsync(caseId, CancellationToken.None);
+
+        Assert.Equal(["principal", "claim_source", "repairer"], contacts.Select(item => item.Role).ToArray());
+        Assert.Equal([principalOrganization, source, repairer], contacts.Select(item => item.OrganizationId).ToArray());
+        Assert.Equal(["Claims Co", "Oakwood Repairs"], contacts.Skip(1).Select(item => item.Name).ToArray());
+        Assert.Empty(await reads.ListCaseContactsAsync(Guid.NewGuid(), CancellationToken.None));
+
+        var bare = await SeedCaseAsync(database, 60);
+        Assert.Equal("principal", Assert.Single(await reads.ListCaseContactsAsync(bare, CancellationToken.None)).Role);
+    }
+
+    private static CaseDataFieldEntity Field(Guid workId, string name, Guid organizationId) => new()
+    {
+        WorkId = workId,
+        FieldName = name,
+        ValueKind = "fact",
+        ValueType = "text",
+        Value = organizationId.ToString("D"),
+        SourceKind = "intake_evidence",
+        SourceIdentity = "whatsapp-test",
+        SourceLabel = "Test",
+        PolicyKey = "test",
+        PolicyVersion = 1
+    };
 
     [Fact]
     public async Task AChaseAndAQueryAreKeptOnTheStandingLinkOnceReplayedAndRefusedOnAnEndedOne()

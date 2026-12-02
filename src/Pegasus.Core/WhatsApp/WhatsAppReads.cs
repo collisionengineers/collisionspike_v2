@@ -139,7 +139,25 @@ public enum WhatsAppContactFilter
     NoContact
 }
 
-/// <summary>A page of the chat list: newest activity first, by position.</summary>
+/// <summary>The audit categories a chat may carry, as the audit seeded them.</summary>
+public static class WhatsAppAuditCategories
+{
+    public const string Business = "Business";
+    public const string CeInternal = "CE internal";
+    public const string Private = "Private";
+
+    /// <summary>Whether a chat of the category is left out of the chat list unless the list asks for a category.</summary>
+    public static bool HiddenByDefault(string? category) =>
+        string.Equals(category, CeInternal, StringComparison.Ordinal)
+        || string.Equals(category, Private, StringComparison.Ordinal);
+}
+
+/// <summary>
+/// A page of the chat list: newest activity first, by position. With no
+/// <see cref="AuditSeedCategory"/>, chats whose audit category is Private or
+/// CE internal are left out and chats with no category are kept; with one,
+/// the list holds the chats of that category.
+/// </summary>
 public sealed record WhatsAppChatQuery(
     WhatsAppChatScope Scope,
     string? Search,
@@ -192,17 +210,33 @@ public sealed record WhatsAppChatHeader(
 public sealed record WhatsAppContactFeedFilter(
     DateTimeOffset? SinceUtc,
     string? Text,
-    Guid? NotOnCaseId)
+    Guid? NotOnCaseId,
+    string? Registration = null)
 {
     public static WhatsAppContactFeedFilter None { get; } = new(null, null, null);
 
+    /// <summary>
+    /// The text and the registration cut to the search length; a blank one is
+    /// none. A registration is kept as typed: the store reads it without its
+    /// spaces and hyphens, and without regard to case.
+    /// </summary>
     public WhatsAppContactFeedFilter Normalized() => this with
     {
         Text = string.IsNullOrWhiteSpace(Text)
             ? null
-            : Text.Trim()[..Math.Min(Text.Trim().Length, WhatsAppChatQuery.MaximumSearchLength)]
+            : Text.Trim()[..Math.Min(Text.Trim().Length, WhatsAppChatQuery.MaximumSearchLength)],
+        Registration = string.IsNullOrWhiteSpace(Registration)
+            ? null
+            : Registration.Trim()[..Math.Min(Registration.Trim().Length, WhatsAppChatQuery.MaximumSearchLength)]
     };
 }
+
+/// <summary>
+/// A contact a Case names: its Principal's organisation, its Claim Source or
+/// its Repairer. <see cref="Role"/> is the directory's own code: principal,
+/// claim_source or repairer.
+/// </summary>
+public sealed record WhatsAppCaseContact(Guid OrganizationId, string Name, string Role)
 
 /// <summary>A chat and its newest page of messages.</summary>
 public sealed record WhatsAppThread(WhatsAppChatHeader Header, IReadOnlyList<WhatsAppThreadMessage> Messages);
@@ -218,6 +252,9 @@ public interface IWhatsAppReads
 {
     /// <summary>How many messages stand linked to the Case.</summary>
     Task<int> CountForCaseAsync(Guid caseId, CancellationToken cancellationToken);
+
+    /// <summary>The contacts the Case names, Principal first, then Claim Source, then Repairer; none for an unknown Case.</summary>
+    Task<IReadOnlyList<WhatsAppCaseContact>> ListCaseContactsAsync(Guid caseId, CancellationToken cancellationToken);
 
     /// <summary>The messages that stand linked to the Case.</summary>
     Task<IReadOnlyList<WhatsAppMessageRow>> ListForCaseAsync(
@@ -325,6 +362,15 @@ public sealed class ReadCaseWhatsApp(IWhatsAppReads reads)
         Authorize(actor);
         RequireId(caseId, "Case");
         return reads.ListForCaseAsync(caseId, (page ?? WhatsAppPage.Newest).Normalized(), cancellationToken);
+    }
+
+    /// <summary>The contacts the Case names: whose chats the Case's "all from this contact" feed can be read for.</summary>
+    public Task<IReadOnlyList<WhatsAppCaseContact>> ContactsAsync(
+        ActionActor actor, Guid caseId, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        RequireId(caseId, "Case");
+        return reads.ListCaseContactsAsync(caseId, cancellationToken);
     }
 
     public Task<IReadOnlyList<WhatsAppMessageRow>> FromContactAsync(

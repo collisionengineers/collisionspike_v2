@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Pegasus.Core.Cases;
 using Pegasus.Core.WhatsApp;
 
 namespace Pegasus.Infrastructure.Persistence;
@@ -35,6 +36,58 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             cancellationToken);
     }
 
+    private static readonly (string FieldName, string Role)[] CaseContactFields =
+    [
+        (CaseDataFieldNames.ClaimSourceId, "claim_source"),
+        (CaseDataFieldNames.RepairerId, "repairer")
+    ];
+
+    public async Task<IReadOnlyList<WhatsAppCaseContact>> ListCaseContactsAsync(
+        Guid caseId,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var principal = await (
+                from kase in context.Cases
+                join principalRecord in context.Principals on kase.PrincipalId equals principalRecord.Id
+                join organization in context.Organizations on principalRecord.OrganizationId equals organization.Id
+                where kase.Id == caseId
+                select new { organization.Id, organization.Name })
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+        if (principal is null)
+        {
+            return [];
+        }
+
+        var contacts = new List<WhatsAppCaseContact> { new(principal.Id, principal.Name, "principal") };
+        var workIds = CaseWorkScope.SelectedIds(context, caseId, CaseWorkSelector.Current);
+        var fields = await context.CaseDataFields
+            .AsNoTracking()
+            .Where(field => workIds.Contains(field.WorkId)
+                && (field.FieldName == CaseDataFieldNames.ClaimSourceId
+                    || field.FieldName == CaseDataFieldNames.RepairerId))
+            .ToListAsync(cancellationToken);
+        foreach (var (fieldName, role) in CaseContactFields)
+        {
+            if (CaseDataFieldValues.Accepted(fields, fieldName) is { } value
+                && Guid.TryParseExact(value, "D", out var organizationId))
+            {
+                var name = await context.Organizations
+                    .AsNoTracking()
+                    .Where(organization => organization.Id == organizationId)
+                    .Select(organization => organization.Name)
+                    .SingleOrDefaultAsync(cancellationToken);
+                if (name is not null)
+                {
+                    contacts.Add(new(organizationId, name, role));
+                }
+            }
+        }
+
+        return contacts;
+    }
+
     public async Task<IReadOnlyList<WhatsAppMessageRow>> ListFromContactAsync(
         Guid organizationId,
         WhatsAppContactFeedFilter filter,
@@ -66,6 +119,21 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 || (compact != ""
                     && message.QuotedRegistrationsJson != null
                     && message.QuotedRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(compact)));
+        }
+
+        if (filter.Registration is { } registration)
+        {
+            // The registration is read without its spaces and hyphens, in capitals,
+            // against what the message's text named and what it quoted.
+            var plate = registration.Replace(" ", string.Empty, StringComparison.Ordinal)
+                .Replace("-", string.Empty, StringComparison.Ordinal)
+                .ToUpperInvariant();
+            messages = messages.Where(message =>
+                plate != ""
+                && ((message.FreshRegistrationsJson != null
+                        && message.FreshRegistrationsJson.Replace(" ", "").Replace("-", "").ToUpper().Contains(plate))
+                    || (message.QuotedRegistrationsJson != null
+                        && message.QuotedRegistrationsJson.Replace(" ", "").Replace("-", "").ToUpper().Contains(plate))));
         }
 
         if (filter.NotOnCaseId is { } notOnCase)
@@ -133,6 +201,13 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         if (query.AuditSeedCategory is { } category)
         {
             chats = chats.Where(chat => chat.AuditSeedCategory == category);
+        }
+        else
+        {
+            // A chat the audit called private or CE internal shows only when its category is asked for.
+            chats = chats.Where(chat => chat.AuditSeedCategory == null
+                || (chat.AuditSeedCategory != WhatsAppAuditCategories.Private
+                    && chat.AuditSeedCategory != WhatsAppAuditCategories.CeInternal));
         }
 
         if (query.Search is { } text)
