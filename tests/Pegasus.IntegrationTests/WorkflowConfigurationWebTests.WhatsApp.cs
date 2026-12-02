@@ -7,7 +7,7 @@ public sealed partial class WorkflowConfigurationWebTests
     /// <summary>
     /// A deployment with no WhatsApp bearer token shows no WhatsApp panel and
     /// its handler answers 404; one with the token shows how many days
-    /// unlinked chats are kept, refuses a value outside 1 to 14, saves a valid
+    /// messages not linked to a Case are kept, refuses a value outside 1 to 14, saves a valid
     /// one, and keeps it when another panel is saved.
     /// </summary>
     [Fact]
