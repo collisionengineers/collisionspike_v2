@@ -6,10 +6,10 @@ using Pegasus.Core.Operations;
 using Pegasus.Web.Presentation;
 using Labels = Pegasus.Web.Presentation.OperatorLabels.EmailTemplates;
 
-namespace Pegasus.Web.Pages.Administration.EmailTemplates;
+namespace Pegasus.Web.Pages.Administration.Templates;
 
 /// <summary>
-/// E-mail templates: one row per template, with who last changed it
+/// Templates: one row per template, with who last changed it
 /// and when. Edit opens its body in a dialog; Save posts on the click with the
 /// rendered version. A refused save reopens the dialog with the posted body.
 /// </summary>
