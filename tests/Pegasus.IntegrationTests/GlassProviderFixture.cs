@@ -728,7 +728,16 @@ internal sealed class ScriptedGlass : HttpMessageHandler
 
     public List<Recorded> Requests { get; } = [];
 
-    public void Set(string route, Reply reply) => standing[route] = reply;
+    /// <summary>
+    /// A standing reply for the route. It replaces a responder set for the same route, so the
+    /// estimator's script can stand in for the editor's pages on a path both use (the launch
+    /// page, <c>aco2.php</c> and <c>report.php</c>) without the responder shadowing it.
+    /// </summary>
+    public void Set(string route, Reply reply)
+    {
+        responders.Remove(route);
+        standing[route] = reply;
+    }
 
     /// <summary>
     /// Runs the action each time the route is chosen for a request, after its
@@ -743,7 +752,7 @@ internal sealed class ScriptedGlass : HttpMessageHandler
     /// Answers the route from the request itself, for a page that must name
     /// what the request named (the editor's pages name the session's return
     /// address). A reply queued for the route is still served first; a
-    /// standing one is not served while a responder is set.
+    /// standing one set afterwards (<see cref="Set"/>) replaces the responder.
     /// </summary>
     public void Respond(string route, Func<Recorded, Reply> responder) => responders[route] = responder;
 
