@@ -691,8 +691,8 @@ public sealed class WhatsAppReadsPersistenceTests
             Message("w1", ContactChat, At, "one"),
             Message("w2", ContactChat, At.AddMinutes(1), "two"),
             Message("w3", ContactChat, At.AddMinutes(2), "three"),
-            Message("w4", ContactChat, At.AddMinutes(2), "four"),
-            Message("w5", ContactChat, At.AddMinutes(3), "five"),
+            Message("w4", ContactChat, At.AddMinutes(3), "four"),
+            Message("w5", ContactChat, At.AddMinutes(4), "five"),
             Message("x1", OtherChat, At.AddMinutes(2), "elsewhere"));
         var reads = new EfWhatsAppReads(Factory(database));
         var middle = await MessageIdAsync(database, "w3");
