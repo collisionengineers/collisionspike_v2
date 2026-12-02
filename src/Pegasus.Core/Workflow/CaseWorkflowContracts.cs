@@ -104,7 +104,7 @@ public sealed record CaseWorkflowConfiguration(
     /// <summary>An AI job in Draft ready is due this many days after the draft was written.</summary>
     public int AiDraftTargetDays { get; init; } = 1;
 
-    /// <summary>How many days a chat nobody has linked to a contact is kept (1 to 14).</summary>
+    /// <summary>How many days a message not linked to a Case is kept (1 to 14).</summary>
     public int WhatsAppRetentionDays { get; init; } = Pegasus.Core.WhatsApp.WhatsAppRetention.DefaultDays;
 
     /// <summary>Whether photos from chats linked to a contact are received into Image Intake.</summary>

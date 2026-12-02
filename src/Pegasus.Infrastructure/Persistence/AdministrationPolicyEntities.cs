@@ -15,7 +15,7 @@ internal sealed class WorkflowConfigurationEntity
     public int ReviewTargetDays { get; set; } = 1;
     public int AiDraftTargetDays { get; set; } = 1;
 
-    // How long WhatsApp chats nobody has linked are kept, and whether photos
+    // How long WhatsApp messages not linked to a Case are kept, and whether photos
     // from linked chats are received into Image Intake.
     public int WhatsAppRetentionDays { get; set; } = Pegasus.Core.WhatsApp.WhatsAppRetention.DefaultDays;
     public bool WhatsAppAutoIngestLinkedChatImages { get; set; } = true;
