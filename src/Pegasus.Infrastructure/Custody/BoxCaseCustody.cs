@@ -1730,7 +1730,7 @@ internal sealed partial class BoxContentClient(
                 null,
                 cancellationToken);
             using var metadataDocument = await ReadSuccessJsonAsync(metadataResponse, cancellationToken);
-            _ = RequireOwnedFile(metadataDocument.RootElement, expectedParentId);
+            var file = RequireOwnedFile(metadataDocument.RootElement, expectedParentId);
             if (rememberAncestry)
             {
                 await EnsureLiveFolderForReadAsync(expectedParentId, cancellationToken);
@@ -1743,10 +1743,12 @@ internal sealed partial class BoxContentClient(
             {
                 opened = await content;
             }
-            catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+            catch (HttpRequestException exception)
+                when (exception.StatusCode == HttpStatusCode.NotFound
+                    && !string.Equals(file.VersionId, versionId, StringComparison.Ordinal))
             {
-                // The file is there and passed every check, so the missing
-                // thing is this version of it.
+                // The file is there, passed every check and has moved on to
+                // another version, so the missing thing is this one of it.
                 throw new BoxVersionNotHeldException(exception);
             }
             return opened;
