@@ -596,13 +596,6 @@
         commitWaiters.push({ run: next, abandon: abandon });
         if (commitTimer !== null) { commitNow(true); }
     }
-    // Runs once any in-flight save has answered (carrying forward its new line
-    // ids), or at once when no save is in flight. Unlike afterCommit, an idle
-    // timer that has not posted yet is not forced to post first.
-    record.pegasusAfterInFlightSave = function (next) {
-        if (!submitting) { next(); return; }
-        commitWaiters.push({ run: next, abandon: next });
-    };
     function settleQueue() {
         if (submitting) { return; }
         if (commitPending) { commitPending = false; commitNow(); return; }
@@ -1547,17 +1540,18 @@
     // valuation's opening calculation), so both sides go by ownership. The
     // form's id is read as its attribute: the form posts a control named id,
     // which form.id would return instead.
-    function carryForward(parsed) {
+    function carryForward(parsed, command) {
         var form = caseForm();
         var id = form ? form.getAttribute('id') : null;
         if (!form || !parsed.getElementById(id)) { return; }
+        var detail = { estimateRows: command && command.estimateRows ? command.estimateRows : null };
         var owned = '#' + id + ' [data-carry-forward], [data-carry-forward][form="' + id + '"]';
         Array.prototype.forEach.call(parsed.querySelectorAll(owned), function (input) {
             var current = form.elements.namedItem(input.name);
             if (current && current.hasAttribute && current.hasAttribute('data-carry-forward')) {
                 current.value = input.value;
                 // A section that draws from what was carried redraws now.
-                current.dispatchEvent(new CustomEvent('pegasus:carried-forward', { bubbles: true }));
+                current.dispatchEvent(new CustomEvent('pegasus:carried-forward', { bubbles: true, detail: detail }));
             }
         });
     }
@@ -1614,7 +1608,7 @@
                     if (version) { version.value = incomingVersion; }
                 }
             });
-            carryForward(parsed);
+            carryForward(parsed, command);
             markSent(command.sent);
             if (command.wording && command.wording.panel.isConnected) {
                 command.wording.panel.pegasusWording.landed(command.wording.state);
@@ -1723,7 +1717,7 @@
                     if (version) { version.value = incomingVersion; }
                 });
             }
-            carryForward(parsed);
+            carryForward(parsed, command);
             // Wording the Case refused while its report was not ready is
             // offered again by the page once the Case as it now stands draws
             // its wording blocks, which it does only when the report can be
@@ -1908,6 +1902,10 @@
             command.sent = sendingState(form).filter(function (state) {
                 return wordingSent || (state.control.name || '').indexOf('wordingEdits[') !== 0;
             });
+            var estimateGrid = document.querySelector('[data-estimate-grid-body]');
+            command.estimateRows = estimateGrid
+                ? Array.prototype.slice.call(estimateGrid.querySelectorAll('tr[data-estimate-line]'))
+                : [];
         }
         var done = false;
         var action = (submitter && submitter.getAttribute('formaction')) || form.getAttribute('action') || window.location.href;
@@ -4119,13 +4117,16 @@
         var identitiesHost = form.closest('[data-estimate-section]') || form;
         identitiesHost.addEventListener('pegasus:carried-forward', function (event) {
             var carrier = event.target;
-            if (!carrier || !carrier.matches || !carrier.value) {
+            if (!carrier || !carrier.matches) {
                 return;
             }
             // A new spec's first commit created it: the editor posts its id
             // from now on, and the address names it, so the catch up that
             // follows draws the saved spec rather than a blank new one.
             if (carrier.matches('[data-estimate-written]')) {
+                if (!carrier.value) {
+                    return;
+                }
                 var posted = form.querySelector('input[name="estimateId"]');
                 if (posted && posted.value !== carrier.value) {
                     posted.value = carrier.value;
@@ -4139,15 +4140,28 @@
                 return;
             }
             lineIdentities += 1;
-            var rows = body.querySelectorAll('tr[data-estimate-line]');
-            carrier.value.split(' ').forEach(function (entry) {
-                var parts = entry.split(':');
-                var row = rows[parseInt(parts[0], 10)];
-                var identity = row ? row.querySelector('input[name="lineId"]') : null;
-                if (identity && parts[1]) {
-                    identity.value = parts[1];
-                }
-            });
+            var postedRows = event.detail && event.detail.estimateRows ? event.detail.estimateRows : null;
+            var sourceRows = postedRows || Array.prototype.slice.call(body.querySelectorAll('tr[data-estimate-line]'));
+            var assigned = [];
+            if (carrier.value) {
+                carrier.value.split(' ').forEach(function (entry) {
+                    var parts = entry.split(':');
+                    var row = sourceRows[parseInt(parts[0], 10)];
+                    var identity = row ? row.querySelector('input[name="lineId"]') : null;
+                    if (identity && parts[1]) {
+                        identity.value = parts[1];
+                        assigned.push(row);
+                    }
+                });
+            }
+            if (postedRows) {
+                body.querySelectorAll('tr[data-estimate-line]').forEach(function (row) {
+                    if (assigned.indexOf(row) < 0) {
+                        var identity = row.querySelector('input[name="lineId"]');
+                        if (identity) { identity.value = ''; }
+                    }
+                });
+            }
         });
 
         // The no-script Add line posts a redraw; with script a line is one
@@ -4203,14 +4217,6 @@
             rows.forEach(function (row) { grid.insertBefore(row, before); });
             (grid.pegasusRenumber || renumber)();
         }
-        function queueRestore(rows, at, since) {
-            var caseRecord = document.querySelector('[data-case-record]');
-            if (caseRecord && typeof caseRecord.pegasusAfterInFlightSave === 'function') {
-                caseRecord.pegasusAfterInFlightSave(function () { restoreLines(rows, at, since); });
-                return;
-            }
-            restoreLines(rows, at, since);
-        }
         var undoLabel = (form.querySelector('[data-estimate-delete-all]') || {}).getAttribute
             ? form.querySelector('[data-estimate-delete-all]').getAttribute('data-undo-label') || 'Undo'
             : 'Undo';
@@ -4245,7 +4251,7 @@
             row.remove();
             renumber();
             undoToast(form.getAttribute('data-line-removed-label') || 'Line removed', function () {
-                queueRestore([row], at, since);
+                restoreLines([row], at, since);
             });
         });
 
@@ -4263,7 +4269,7 @@
                     rows.forEach(function (row) { row.remove(); });
                     renumber();
                     undoToast(rows.length + ' ' + (form.getAttribute('data-lines-removed-label') || 'lines removed'), function () {
-                        queueRestore(rows, null, since);
+                        restoreLines(rows, null, since);
                     });
                 });
             }

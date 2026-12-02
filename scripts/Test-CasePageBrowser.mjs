@@ -756,13 +756,36 @@ try {
         await evaluate("release('page')");
         await delay(2500);
         seen.beforeRedraw = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
-        // Undo pressed while the removal's own save is still in flight: waits for the save's new ids before restoring.
+        // Undo pressed while the removal's own save is still in flight: answered ids land on posted rows, restored row clears its retired id.
         await open('editing=1');
         await evaluate(`holding.save = true; ${removeWing}`);
         await waitFor('(held.save || []).length === 1');
         await evaluate("press('.toast--undo button'); release('save')");
         await delay(2500);
         seen.duringSave = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
+        // Undo then Done pressed while the removal's own save is still in flight: Done waits for the restore save.
+        await open('editing=1');
+        await evaluate(`holding.save = true; ${removeWing}`);
+        await waitFor('(held.save || []).length === 1');
+        await evaluate("press('.toast--undo button'); press('[data-case-done]'); release('save')");
+        await delay(2500);
+        seen.duringSaveDone = await evaluate(`({ stored: ${stored}, saves: at().saves, editing: document.querySelector('[data-case-record]').getAttribute('data-case-editing') })`);
+        // Edit Bumper, remove Wing, press Undo while Bumper's save is still in flight: no cross-row id shift.
+        await open('editing=1');
+        await evaluate("holding.save = true; var box = document.querySelector('[data-estimate-grid-body] tr[data-estimate-line]:nth-child(1) input[name=\"lineDescription\"]'); box.value = 'Bumper 2'; box.dispatchEvent(new Event('input', { bubbles: true }))");
+        await waitFor('(held.save || []).length === 1');
+        await evaluate(`${removeWing}; press('.toast--undo button'); release('save')`);
+        await delay(2500);
+        seen.duringEarlierSave = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
+        // Delete all, press Undo while Delete all's save is still in flight: empty answer retires old ids and restore save lands.
+        await open('editing=1');
+        await evaluate("holding.save = true; press('[data-estimate-delete-all]')");
+        await waitFor("!document.getElementById('delete-lines-dialog').hidden");
+        await evaluate("press('[data-delete-lines-confirm]')");
+        await waitFor('(held.save || []).length === 1');
+        await evaluate("press('.toast--undo button'); release('save')");
+        await delay(2500);
+        seen.duringDeleteAllSave = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
         // Delete all saved and drawn afresh.
         await open('editing=1');
         await evaluate("mark('#section-estimate'); press('[data-estimate-delete-all]')");
@@ -782,9 +805,18 @@ try {
         assert.deepEqual(seen.beforeRedraw.saves, twice, 'The line put back after its removal saved is not refused as a line the Case no longer has');
         assert.deepEqual(seen.beforeRedraw.stored, every);
         assert.deepEqual(seen.beforeRedraw.page, every);
-        assert.deepEqual(seen.duringSave.saves, twice, 'Undo pressed while the removal save is in flight waits for its ids and the following save lands');
+        assert.deepEqual(seen.duringSave.saves, twice, 'Undo pressed while the removal save is in flight clears retired id and the following save lands');
         assert.deepEqual(seen.duringSave.stored, every);
         assert.deepEqual(seen.duringSave.page, every);
+        assert.deepEqual(seen.duringSaveDone.saves, twice, 'Undo then Done while removal save is in flight saves the restored line before Done finishes');
+        assert.deepEqual(seen.duringSaveDone.stored, every);
+        assert.equal(seen.duringSaveDone.editing, 'false');
+        assert.deepEqual(seen.duringEarlierSave.saves, twice, 'Undo while an earlier save is in flight keeps each row on its own id');
+        assert.deepEqual(seen.duringEarlierSave.stored, ['Bumper 2', 'Wing', 'Door']);
+        assert.deepEqual(seen.duringEarlierSave.page, ['Bumper 2', 'Wing', 'Door']);
+        assert.deepEqual(seen.duringDeleteAllSave.saves, twice, 'Undo while Delete all save is in flight clears retired ids on empty carrier and restore save lands');
+        assert.deepEqual(seen.duringDeleteAllSave.stored, every);
+        assert.deepEqual(seen.duringDeleteAllSave.page, every);
         assert.deepEqual(seen.deleted, []);
         assert.deepEqual(seen.afterDeleteAll.page, every, 'Every line is back after Delete all saved');
         assert.deepEqual(seen.afterDeleteAll.saves, twice);
