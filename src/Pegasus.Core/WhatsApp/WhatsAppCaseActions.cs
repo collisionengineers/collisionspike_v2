@@ -200,7 +200,7 @@ public sealed class FileWhatsAppMediaToCase(
         };
         return string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
-            $"whatsapp-{message.TimestampUtc.UtcDateTime:yyyyMMdd-HHmmss}-{message.MessageId.ToString("N")[..8]}{extension}");
+            $"whatsapp-{message.TimestampUtc.UtcDateTime:yyyyMMdd-HHmmss}-{message.MessageId.ToString("N")[^8..]}{extension}");
     }
 }
 
