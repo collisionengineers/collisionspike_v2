@@ -92,6 +92,14 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
      part in brackets is tried first, then the whole name. A name two
      contacts share suggests neither.
 
+  A chat–contact pair loaded from the audit of the old system is a
+  suggestion like any other, with the evidence `audit` and a summary of what
+  the audit found (`contact_details`, `mail`, `messages` or `name_only`); it
+  is offered in the order phone, `contact_details` and `mail` first, `messages`
+  next, then `name_only` with a name, and a pair that has a link in any state
+  is never suggested again. A chat may also carry an audit category, exactly
+  one of `Business`, `CE internal` or `Private`, or none.
+
   Collision Engineers' own numbers are no evidence. A suggestion never makes
   or changes a contact, and no file is received from a chat until its link is
   confirmed. At most 500 suggestions are recorded an hour.

@@ -322,7 +322,6 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 from link in context.Set<WhatsAppChatContactLinkEntity>()
                 join organization in context.Set<OrganizationEntity>() on link.OrganizationId equals organization.Id
                 where chatIds.Contains(link.ChatId) && link.State != WhatsAppLinkStates.Dismissed
-                orderby link.State, organization.Name
                 select new
                 {
                     link.ChatId,
@@ -339,6 +338,10 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 })
             .AsNoTracking()
             .ToListAsync(cancellationToken))
+        // Confirmed first, then the best evidenced suggestion, then by name.
+        .OrderBy(item => item.Chip.State == WhatsAppLinkStates.Confirmed ? 0 : 1)
+        .ThenBy(item => WhatsAppLinkEvidence.Rank(item.Chip.EvidenceKind, item.Chip.EvidenceSummary))
+        .ThenBy(item => item.Chip.Name, StringComparer.OrdinalIgnoreCase)
         .ToLookup(item => item.ChatId, item => item.Chip);
 
     private static string? Clip(string? text) =>
