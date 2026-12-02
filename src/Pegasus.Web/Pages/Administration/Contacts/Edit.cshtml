@@ -194,6 +194,10 @@
             <div class="button-row"><a asp-page="Index" class="btn">Cancel</a><button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Saving">Save contact</button></div>
         </form>
     </section>
+    if (Model.WhatsAppChats is not null)
+    {
+        <partial name="_WhatsAppChats" model="Model" />
+    }
     }
     @if (tabbed)
     {
@@ -643,6 +647,10 @@
 }
 @section Scripts {
     <script src="~/js/contacts-edit.js" asp-append-version="true"></script>
+    @if (Model.WhatsAppChats is not null)
+    {
+        <script src="~/js/case-picker.js" asp-append-version="true"></script>
+    }
     @if (tabbed && tab == EditModel.ReportGenerationTab)
     {
         <script src="~/js/placeholder-insert.js" asp-append-version="true"></script>

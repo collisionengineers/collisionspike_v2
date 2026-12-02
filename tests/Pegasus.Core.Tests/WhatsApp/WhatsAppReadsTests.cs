@@ -213,6 +213,25 @@ public sealed class WhatsAppReadsTests
         Assert.Equal(WhatsAppChatQuery.MaximumSearchLength, reads.Searched!.Length);
     }
 
+    [Fact]
+    public async Task AContactsChatsNeedAContactAndABlankNameOrNoContactsReadNothing()
+    {
+        var reads = new RecordingReads();
+        var chats = new ReadWhatsAppChats(reads);
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => chats.ForContactAsync(staff, Guid.Empty, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => chats.FindForContactAsync(staff, Guid.Empty, "oak", CancellationToken.None));
+        Assert.Empty(await chats.FindForContactAsync(staff, Guid.NewGuid(), "  ", CancellationToken.None));
+        Assert.Null(reads.FoundBy);
+        await chats.FindForContactAsync(staff, Guid.NewGuid(), "  oak  ", CancellationToken.None);
+        Assert.Equal("oak", reads.FoundBy);
+        await chats.FindForContactAsync(staff, Guid.NewGuid(), new string('x', 300), CancellationToken.None);
+        Assert.Equal(WhatsAppChatQuery.MaximumSearchLength, reads.FoundBy!.Length);
+        Assert.Empty(await chats.CountConfirmedAsync(staff, [], CancellationToken.None));
+        Assert.Equal(0, reads.ContactCounts);
+    }
+
     private sealed class RecordingReads : IWhatsAppReads
     {
         public WhatsAppPage? Page { get; private set; }
@@ -228,6 +247,27 @@ public sealed class WhatsAppReadsTests
 
         public Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken) =>
             Task.FromResult<WhatsAppChatHeader?>(null);
+
+        public string? FoundBy { get; private set; }
+        public int ContactCounts { get; private set; }
+
+        public Task<IReadOnlyList<WhatsAppContactChat>> ListContactChatsAsync(
+            Guid organizationId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<WhatsAppContactChat>>([]);
+
+        public Task<IReadOnlyList<WhatsAppContactChat>> FindChatsForContactAsync(
+            Guid organizationId, string text, CancellationToken cancellationToken)
+        {
+            FoundBy = text;
+            return Task.FromResult<IReadOnlyList<WhatsAppContactChat>>([]);
+        }
+
+        public Task<IReadOnlyDictionary<Guid, int>> CountConfirmedChatsAsync(
+            IReadOnlyList<Guid> organizationIds, CancellationToken cancellationToken)
+        {
+            ContactCounts++;
+            return Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
+        }
 
         public (int Before, int After)? Window { get; private set; }
 

@@ -6,6 +6,9 @@
 @{
     var isContact = Model.Mode == "contact";
     var hasVrm = !string.IsNullOrWhiteSpace(Model.Registration);
+    // Open in WhatsApp opens the chat of the newest message shown.
+    var shown = isContact ? Model.ContactMessages : Model.LinkedMessages;
+    Guid? openChatId = shown.Count > 0 ? shown[^1].ChatId : null;
 }
 
 <div class="stack" data-case-whatsapp-content data-mode="@Model.Mode">
@@ -18,7 +21,7 @@
                href="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = Model.CaseId, mode = "contact" })"
                data-case-wa-load>@Wa.AllFromContactTab(Model.SelectedContactName)</a>
         </div>
-        <a class="btn btn--small" asp-page="/WhatsApp/Index">
+        <a class="btn btn--small" asp-page="/WhatsApp/Index" asp-route-chatId="@openChatId">
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
             <span>@Wa.OpenInWhatsApp</span>
         </a>
@@ -65,7 +68,7 @@
                                 <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
                                 <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
                             </div>
-                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, HasConfirmedContact: true, CaseId: Model.CaseId, RequestFile: requestAction))" />
+                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, msg.ChatHasConfirmedContact, msg.ChatCollectsFiles, Model.CaseId, requestAction))" />
                             <div class="wa-msg-foot">
                                 <div class="wa-chips">
                                     @if (caseChip?.CaseManualChaseId is not null)
@@ -251,7 +254,7 @@
                                     <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
                                     <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
                                 </div>
-                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, HasConfirmedContact: true, CaseId: Model.CaseId, RequestFile: !Model.IsArchived ? new WhatsAppRequestFileAction("/Cases/Details", "RequestWhatsAppMedia", RouteId: Model.CaseId) : null))" />
+                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, msg.ChatHasConfirmedContact, msg.ChatCollectsFiles, Model.CaseId, RequestFile: !Model.IsArchived ? new WhatsAppRequestFileAction("/Cases/Details", "RequestWhatsAppMedia", RouteId: Model.CaseId) : null))" />
                                 <div class="wa-msg-foot">
                                     <div class="wa-chips">
                                         @if (onThisCase)
