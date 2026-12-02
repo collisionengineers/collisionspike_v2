@@ -14,7 +14,7 @@ using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The sign-in from Pegasus Desktop as the application runs it (ADR-0092),
+/// The sign-in from Pegasus Desktop as the application runs it,
 /// for the tests of the sign-in itself and of what a signed-in member of
 /// staff then does through the connector: the host that offers it, a staff
 /// account of a named role, that person's own sign-in to Pegasus in the

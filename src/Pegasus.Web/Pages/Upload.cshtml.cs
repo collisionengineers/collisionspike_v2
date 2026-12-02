@@ -24,7 +24,7 @@ namespace Pegasus.Web.Pages;
 /// durable. Worker owns every later processing transition.
 ///
 /// Opened from a Case page (Add evidence, <c>?caseId=</c>), the surface
-/// carries that Case as the upload's declared destination (FRD-18): the
+/// carries that Case as the upload's declared destination: the
 /// member of staff has already decided where the files go, so processing
 /// links them there and runs no identification, and the operator returns to
 /// the Case's Files panel.
@@ -43,7 +43,7 @@ public sealed partial class UploadModel(
     TimeProvider timeProvider,
     ILogger<UploadModel> logger) : StaffPageModel
 {
-    /// <summary>The limits the picker states and upload.js checks before posting, from their one owner (FRD-18).</summary>
+    /// <summary>The limits the picker states and upload.js checks before posting, from their one owner.</summary>
     public static int MaximumFileCount => IntakeEnvelopeLimits.MaximumBatchFileCount;
 
     public static long MaximumFileBytes => IntakeEnvelopeLimits.MaximumContentLength;
@@ -155,7 +155,7 @@ public sealed partial class UploadModel(
                 cancellationToken);
 
             // A declared destination needs no review: the decision was made on
-            // the Case, so the operator goes back to it (FRD-18).
+            // the Case, so the operator goes back to it.
             if (DeclaredCaseId is { } declaredCaseId && Destination is { } destination)
             {
                 TempData["CaseStatus"] = result.Members.All(member => member.IsDuplicate)

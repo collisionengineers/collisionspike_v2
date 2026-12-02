@@ -77,7 +77,7 @@ describe("the run's items", () => {
     assert.equal(buildItems(run.batch, run.outcomes, true, new Set([unreached]))[4]?.action, "set_aside");
   });
 
-  it("records a refused Case as the type taken away, with the refusal (R1332)", async () => {
+  it("records a refused Case as the type taken away, with the refusal", async () => {
     const receiptId = randomUUID();
     const detail = mail({ receiptId });
     const candidates = [candidate(detail)];

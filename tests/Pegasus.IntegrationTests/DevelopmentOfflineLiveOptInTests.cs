@@ -116,8 +116,8 @@ public sealed partial class DevelopmentOfflineLiveOptInTests
     /// <summary>
     /// Features:LiveGraphMail composes the Web's Graph mail side over an app
     /// registration credential, as Production does: the resolver and staff send,
-    /// with the offline Unavailable senders gone rather than shadowed (ADR-0088
-    /// as amended, R675).
+    /// with the offline Unavailable senders gone rather than shadowed
+    /// (docs/architecture.md).
     /// </summary>
     [Fact]
     [Trait("Category", "SqlServer")]
@@ -155,9 +155,9 @@ public sealed partial class DevelopmentOfflineLiveOptInTests
 
     /// <summary>
     /// Features:LiveGuideValuation keeps Brego's stored sign-in where
-    /// Production keeps it, with the account in the run's own database
-    /// (R1288), so a Web start reuses it instead of signing in through Brego's
-    /// device-approval challenge (R933, #2062).
+    /// Production keeps it, with the account in the run's own database,
+    /// so a Web start reuses it instead of signing in through Brego's
+    /// device-approval challenge (#2062).
     /// </summary>
     [Fact]
     [Trait("Category", "SqlServer")]
@@ -192,8 +192,7 @@ public sealed partial class DevelopmentOfflineLiveOptInTests
     /// <summary>
     /// Features:LiveExperian composes Experian's two acts on an offline host
     /// (the hosted test instance), as Production does: the vehicle history
-    /// check and CAP's guide valuation, each on its own account (ADR-0089,
-    /// R1201, R1215).
+    /// check and CAP's guide valuation, each on its own account.
     /// </summary>
     [Fact]
     [Trait("Category", "SqlServer")]
@@ -241,7 +240,7 @@ public sealed partial class DevelopmentOfflineLiveOptInTests
 
     /// <summary>
     /// Features:LiveClassifierRuns has the instance read the live
-    /// classifier's runs from its storage account (R1319): it names the
+    /// classifier's runs from its storage account: it names the
     /// account's table endpoint, and a missing one fails the start naming it.
     /// </summary>
     [Fact]
@@ -268,7 +267,7 @@ public sealed partial class DevelopmentOfflineLiveOptInTests
     /// <summary>
     /// With its endpoint and the Graph registration's keys, the instance
     /// composes the live runs' read, which the Classifier page reads beside
-    /// its own (R1319); the registration's credential is the read's alone.
+    /// its own; the registration's credential is the read's alone.
     /// </summary>
     [Fact]
     [Trait("Category", "SqlServer")]

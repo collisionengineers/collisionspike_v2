@@ -25,7 +25,7 @@ internal sealed record CaseActionToolResult(
     string OperationKey);
 
 /// <summary>
-/// Automation Actor Case lifecycle (FRD-10, ADR-0064): the Actions-menu acts a
+/// Automation Actor Case lifecycle: the Actions-menu acts a
 /// member of staff takes on a Case, each through the same Core command, edit
 /// lease, version and operation-key guards as the staff Workflow, Closure,
 /// Tasks and Vehicle pages and the Case page's Create audit. The Automation
@@ -108,7 +108,7 @@ internal sealed class CaseLifecycleMcpTools(
                 var reasonText = verb switch
                 {
                     // Core composes Assign Engineer's history reason.
-                    // And Authorise garage's (R1161).
+                    // And Authorise garage's.
                     "create_audit" or "vehicle_lookup" or "vehicle_history_check" or "manual_chase" or "assign_engineer"
                         or "authorise_garage" => string.Empty,
                     _ => string.IsNullOrWhiteSpace(reason)

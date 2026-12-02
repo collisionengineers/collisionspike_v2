@@ -69,7 +69,7 @@ public sealed class AddCaseNoteTests
     }
 
     /// <summary>
-    /// A photo link's settle writes the sender's note as system work (FRD-28;
+    /// A photo link's settle writes the sender's note as system work (docs/product/photo-capture.md;
     /// operator, 9 November 2026): the one note the system writes in a
     /// person's words, recorded under the system worker that wrote it.
     /// </summary>

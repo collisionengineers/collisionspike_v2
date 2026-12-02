@@ -5,8 +5,8 @@ namespace Pegasus.Web.Presentation;
 /// <summary>
 /// A Case's Claim Source or Repairer list in the order it is drawn: the
 /// contacts linked to the Case's Principal first, under that Principal's code,
-/// then the others under their own heading, each part in name order
-/// (operator, 12 November 2026; R1013, R1015, R1016). A Principal with no
+/// then the others under their own heading, each part in name order.
+/// A Principal with no
 /// linked contact, and a Case that names no Principal, keep the one plain
 /// list. The Case record's two lists and New case's share this owner, so they
 /// cannot order differently.

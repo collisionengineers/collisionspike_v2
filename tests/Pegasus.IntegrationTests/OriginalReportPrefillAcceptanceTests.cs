@@ -84,7 +84,7 @@ public sealed class OriginalReportPrefillAcceptanceTests
     /// <summary>
     /// The mileage the report states fills the Audit's empty mileage before
     /// its gate is read, so an Audit missing nothing else is created in
-    /// Review (R930), sourced to the report.
+    /// Review, sourced to the report.
     /// </summary>
     [Fact]
     public async Task AReportStatingAMileageCreatesTheAuditInReviewWithThatMileage()
@@ -199,7 +199,7 @@ public sealed class OriginalReportPrefillAcceptanceTests
             .Select(item => item.Id)
             .SingleAsync();
         // The Original report cells only: the agreed fee the Case took from
-        // its Principal and its Good pre-incident condition (R598) are not
+        // its Principal and its Good pre-incident condition are not
         // the reading's.
         return await context.CaseAssessmentFields
             .Where(item => item.WorkId == caseId

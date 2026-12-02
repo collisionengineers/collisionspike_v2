@@ -467,7 +467,7 @@ public sealed class EfOrganizationAdministration(
 
     /// <summary>
     /// Stored rules are read back through the same rules they were saved
-    /// under. Only the built shape is read (R1267): text in any earlier shape
+    /// under. Only the built shape is read: text in any earlier shape
     /// fails as JSON.
     /// </summary>
     internal static PrincipalReportSendingRules ReadReportSending(string json) =>

@@ -58,7 +58,7 @@ internal sealed class EfProblemReportStore(IDbContextFactory<PegasusDbContext> c
 
     /// <summary>
     /// One window of the list, selecting only the columns it draws: never
-    /// <c>SnapshotJson</c> (R242). The status is parsed once the rows are read,
+    /// <c>SnapshotJson</c>. The status is parsed once the rows are read,
     /// because <c>Enum.Parse</c> does not translate to SQL.
     /// </summary>
     public async Task<IReadOnlyList<ProblemReportListItem>> ListAsync(int offset, int limit, CancellationToken cancellationToken)

@@ -115,18 +115,18 @@ internal sealed record IntakeSubmitToolResult(
 
 /// <summary>
 /// Automation Actor intake tools. The queue list and durable intake receipt
-/// submission (MCP-03) are the same Core intake list query and submission the
+/// submission are the same Core intake list query and submission the
 /// staff app composes; a submission is an immutable source occurrence on the
 /// dedicated automation channel, and custody begins only at an authenticated
-/// accepted submission. The staff intake acts (ADR-0064, FRD-02): read one
+/// accepted submission. The staff intake acts: read one
 /// received item, turn it into a Case (Create case from a received item),
 /// retry a failed allocation, settle the inspection address, open the Triage
-/// from an item classified, or corrected to, Triage request (R223), register
+/// from an item classified, or corrected to, Triage request, register
 /// its images as an Image Intake record, and create a Case directly. Each calls
 /// the same Core commands as the staff Create case page, the message's Open the
 /// Triage and Register images, and the Action Logs retry, under
 /// <c>automation.intake</c>, with the resolved Automation identity. A settled
-/// address names the Automation actor as its settler (ADR-0064), never a
+/// address names the Automation actor as its settler, never a
 /// member of staff.
 /// </summary>
 [McpServerToolType]
@@ -579,7 +579,7 @@ internal sealed class IntakeMcpTools(
             cancellationToken);
     }
 
-    /// <summary>Core's refusal to sort a Principal API submission (R1361), returned in its own words.</summary>
+    /// <summary>Core's refusal to sort a Principal API submission, returned in its own words.</summary>
     private static async Task<TResult> SortingRefusalAsync<TResult>(Func<Task<TResult>> action)
     {
         try
@@ -631,7 +631,7 @@ internal sealed class IntakeMcpTools(
                     caseType,
                     "caseType must be Inspection, Audit, InspectionAndAudit or Triage.");
                 // A one-off for a private customer names no Principal and is
-                // never a Triage (R574, R577); every other Case names one.
+                // never a Triage; every other Case names one.
                 if (privateCustomer == !string.IsNullOrWhiteSpace(principalCode))
                 {
                     throw new McpException("Give principalCode for a Principal's Case, or privateCustomer true for a one-off Case, not both.");
@@ -741,12 +741,12 @@ internal sealed class IntakeMcpTools(
         var current = receipt.InstructionDraft
             ?? new InstructionDraft(null, null, null, null, null, null, null, null, null, null);
         // Omitted, the Principal is the one the item established: the draft's
-        // suggestion, else its accepted mail route's (R966).
+        // suggestion, else its accepted mail route's.
         var principal = RequirePrincipalCode(principalCode ?? EstablishedIntakePrincipal.CodeFor(receipt));
         var principalIsImageBased = await principalInspectionModes.GetForPrincipalAsync(principal, cancellationToken)
             == CaseInspectionMode.ImageBasedAssessment;
         var resolution = await caseCreation.AddressResolutionAsync(receipt, cancellationToken);
-        // An unsettled address does not refuse the Case (R965): it starts Not
+        // An unsettled address does not refuse the Case: it starts Not
         // ready, with Inspection address among its missing instruction items.
         var addressSettled = InspectionAddressResolutionPolicy.SatisfiesCaseCreation(resolution.State, principalIsImageBased);
 
@@ -827,7 +827,7 @@ internal sealed class IntakeMcpTools(
         }
 
         // Settling the address writes the item's draft, which no act may do to
-        // a Principal API submission (R1361); the store has no Core use case
+        // a Principal API submission; the store has no Core use case
         // of its own, so the rule is asked here.
         IntakeChannelPolicy.RequireSortableBy(actor, receipt.SourceIdentity);
         var resolution = await caseCreation.AddressResolutionAsync(receipt, cancellationToken);
@@ -869,8 +869,7 @@ internal sealed class IntakeMcpTools(
     }
 
     /// <summary>
-    /// Open the Triage on a received item as the message page runs it (R223:
-    /// a correction to Triage request opens nothing by itself). The offer is
+    /// Open the Triage on a received item as the message page runs it (a correction to Triage request opens nothing by itself). The offer is
     /// checked there, so an item whose Triage is open is refused as on the
     /// page; only then is the refusal read as a replay of the same key, which
     /// returns the Triage Case it opened.

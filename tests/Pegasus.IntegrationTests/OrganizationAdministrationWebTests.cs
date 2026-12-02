@@ -129,7 +129,7 @@ public sealed partial class OrganizationAdministrationWebTests
             ["AuditReportNameFirst"] = "{REG}_{CASE REF}_AUDIT"
         };
         // The Audit workflow and the Principal's own invoice are chosen here,
-        // with the two values the invoice prints (R1138, R1147, R1148, R1162);
+        // with the two values the invoice prints;
         // a new Principal starts on the original engineer report and no invoice.
         Assert.Contains(
             $">{OperatorLabels.PrincipalAdministration.AuditWorkflow}</label><select id=\"principal-audit-workflow\" name=\"AuditWorkflow\">",
@@ -151,13 +151,13 @@ public sealed partial class OrganizationAdministrationWebTests
         Assert.Contains("<option value=\"UlaInvoice\">ULA Invoice</option>", reportSettingsHtml, StringComparison.Ordinal);
         Assert.Contains(">Invoice VAT number</label>", reportSettingsHtml, StringComparison.Ordinal);
         Assert.Contains(">Invoice payment terms</label>", reportSettingsHtml, StringComparison.Ordinal);
-        // The fee note VAT number box greys the standard number it stands for (R1008).
+        // The fee note VAT number box greys the standard number it stands for.
         Assert.Contains(">Fee note VAT number</label>", reportSettingsHtml, StringComparison.Ordinal);
         Assert.Matches(
             "<input id=\"principal-fee-note-vat-number\" name=\"FeeNoteVatNumber\"(?: value=\"\")? maxlength=\"20\" placeholder=\"262 0937 10\"",
             reportSettingsHtml);
         Assert.Contains("Empty: the standard number.", reportSettingsHtml, StringComparison.Ordinal);
-        // Each report name greys the standard name it stands for and offers its tokens (R740).
+        // Each report name greys the standard name it stands for and offers its tokens.
         Assert.Contains("placeholder=\"{CASE REF} {REG} {OUTCOME} report\"", reportSettingsHtml, StringComparison.Ordinal);
         Assert.Contains("data-insert-placeholder=\"{CASE REF}\" data-insert-target=\"report-name-audit-first report-name-audit-resend\"", reportSettingsHtml, StringComparison.Ordinal);
         using var reportSettingsPost = await client.PostAsync(

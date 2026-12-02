@@ -54,8 +54,8 @@ internal sealed class EfRecentCaseQueries(
                 && item.FieldName == field
                 && item.ValueKind == valueKind)?.Value;
 
-        // The Case's accepted value, as the Case rows read it (R1112): staff's,
-        // none where staff emptied the box (R1077), else the extracted or
+        // The Case's accepted value, as the Case rows read it: staff's,
+        // none where staff emptied the box, else the extracted or
         // looked-up one, else the draft's.
         string? Shown(Guid caseId, string field, string? draft) =>
             Fact(caseId, field, CaseDataCodes.Confirmed) is { } confirmed
@@ -208,9 +208,8 @@ internal sealed class EfRecentCaseQueries(
     /// Find within New cases (<see cref="RecentCasesPolicy.Matches"/>): the
     /// reference, the claimant, or the registration with its spaces and dashes
     /// ignored, read from the Case's accepted value (staff's, else the
-    /// extracted or looked-up one; R1112) or the Case's instruction draft.
-    /// The draft's value is not searched where staff emptied the box (R1077,
-    /// R1121).
+    /// extracted or looked-up one) or the Case's instruction draft. The draft's
+    /// value is not searched where staff emptied the box.
     /// </summary>
     private static IQueryable<ArrivalRow> Search(
         IQueryable<ArrivalRow> rows,

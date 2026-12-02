@@ -88,7 +88,7 @@ public sealed class CaseListDueWebTests
     /// <summary>
     /// A With Engineer Case whose report send was accepted before its Sent
     /// evidence is the one queued Case with no step: its quick detail lists no
-    /// Current work row (R306), and its other facts remain.
+    /// Current work row, and its other facts remain.
     /// </summary>
     [Fact]
     public async Task AQueuedCaseWithNoStepListsNoCurrentWork()

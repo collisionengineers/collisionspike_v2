@@ -4,9 +4,9 @@ namespace Pegasus.ArchitectureTests;
 
 /// <summary>
 /// The connector acts for the Automation Actor or for a member of staff
-/// signed in from Pegasus Desktop (R1304, ADR-0092), so no tool may assume
+/// signed in from Pegasus Desktop, so no tool may assume
 /// which. A tool reads the actor, and every label and AI mark that goes with
-/// it (R1306), from the resolved context, never naming one itself; and each place in Core and Infrastructure that names
+/// it, from the resolved context, never naming one itself; and each place in Core and Infrastructure that names
 /// the Automation actor kind is listed here with what it does for a member of
 /// staff, so a new one is settled when it is written and not found later.
 /// </summary>
@@ -48,7 +48,7 @@ public sealed partial class ConnectorActorTableTests
         ("Pegasus.Core/Operations/StaffMailSendEngine.cs", 2, "Admits both kinds; a member of staff's send re-reads their account, the Automation Actor's its kill switch."),
         ("Pegasus.Core/Reports/CaseReportDelivery.cs", 1, "Admits both kinds."),
         ("Pegasus.Core/Triage/TriageLifecycle.cs", 1, "Admits both kinds."),
-        ("Pegasus.Core/Workflow/CaseEditAuthority.cs", 4, "The lease rules by holder kind; a member of staff follows the staff rules (FRD-14)."),
+        ("Pegasus.Core/Workflow/CaseEditAuthority.cs", 4, "The lease rules by holder kind; a member of staff follows the staff rules (docs/product/case-workspace.md)."),
         ("Pegasus.Infrastructure/Persistence/CaseDataSnapshotFactory.cs", 1, "Admits both kinds."),
         ("Pegasus.Infrastructure/Persistence/EfAiJobStore.cs", 1, "Only the holding client moves a taken job on; a member of staff never holds one."),
         ("Pegasus.Infrastructure/Persistence/EfAutomationActivityStore.cs", 1, "Automation activity is the Automation Actor's; a member of staff's calls are not counted."),

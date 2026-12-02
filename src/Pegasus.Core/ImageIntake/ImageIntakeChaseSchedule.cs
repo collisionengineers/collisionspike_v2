@@ -7,7 +7,7 @@ namespace Pegasus.Core.ImageIntake;
 /// waiting long enough to chase. This is a derived read, not a persisted
 /// projection: it reuses the Case side's seven-calendar-day schedule
 /// (<see cref="CaseChaseSchedule.NextChaseAt"/>) rather than defining a
-/// second cadence, exactly the way the pairing-visibility half of INT-32
+/// second cadence, exactly the way the pairing-visibility half
 /// derives <c>Associated with Case</c> from the origin receipt instead of
 /// storing a second, independently-set copy of the same fact.
 /// </summary>

@@ -5,7 +5,7 @@ namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
 /// Leave declines the image match only while the upload awaits its decision
-/// and every file is a possible match and image-only (R1092); an upload
+/// and every file is a possible match and image-only; an upload
 /// already left is answered as done.
 /// </summary>
 public sealed class DeclineImageMatchTests

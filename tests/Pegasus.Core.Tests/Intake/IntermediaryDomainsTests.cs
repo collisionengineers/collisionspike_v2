@@ -3,7 +3,7 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
-/// R35, R17, R137: a linked Claim Source's e-mail makes its exact domain an
+/// A linked Claim Source's e-mail makes its exact domain an
 /// intermediary for that Principal; on a shared mail domain only that mailbox
 /// is. Synthetic addresses only.
 /// </summary>

@@ -214,7 +214,7 @@ public sealed class CaseEditLeaseTests
 
     /// <summary>
     /// A claim, a release and an answer wake the Case's watchers; a request wakes them only when it
-    /// stands (R551, 30 October 2026). A heartbeat and a resume change nothing a watcher acts on.
+    /// stands. A heartbeat and a resume change nothing a watcher acts on.
     /// </summary>
     [Fact]
     public async Task ClaimReleaseAndAnswerWakeTheCasesWatchersAndARequestOnlyWhenItStands()

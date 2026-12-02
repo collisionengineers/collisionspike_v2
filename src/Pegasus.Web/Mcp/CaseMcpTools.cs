@@ -93,7 +93,7 @@ internal sealed record CaseGetToolResult(
 
 /// <summary>
 /// Who the connection acts as: every other tool acts as this actor and
-/// records its work under it (R1304).
+/// records its work under it.
 /// </summary>
 internal sealed record SessionToolResult(
     [property: Description("Staff for a member of staff signed in from Pegasus Desktop; Automation for the Automation Actor.")] string ActorKind,
@@ -104,7 +104,7 @@ internal sealed record SessionToolResult(
     string CorrelationId);
 
 /// <summary>
-/// Case reads (MCP-02): thin adapters over the same Core case queries the
+/// Case reads: thin adapters over the same Core case queries the
 /// staff Web UI calls, guarded by the automation.cases scope, with the read
 /// of who the connection acts as. Case writes live with the record they
 /// change; the explicit edit lease for multi-step work is

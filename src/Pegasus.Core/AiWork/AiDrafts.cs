@@ -3,8 +3,8 @@ using Pegasus.Core.Notifications;
 namespace Pegasus.Core.AiWork;
 
 /// <summary>
-/// The per-kind action a person takes on a Draft ready job (FRD-27, Work Centre
-/// D9): Review estimate opens the Case's Repair Spec section, Open query opens
+/// The per-kind action a person takes on a Draft ready job (see
+/// docs/product/automation.md): Review estimate opens the Case's Repair Spec section, Open query opens
 /// the message, Review opens the Unidentified item.
 /// </summary>
 public enum AiDraftAction

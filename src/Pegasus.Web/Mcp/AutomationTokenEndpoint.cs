@@ -23,7 +23,7 @@ namespace Pegasus.Web.Mcp;
 /// tokens. Routine successful issuance stays content-safe telemetry; denials
 /// write security events.
 /// <para>
-/// Pegasus Desktop's client is the one exception (ADR-0092): its code and its
+/// Pegasus Desktop's client is the one exception: its code and its
 /// refresh token name the member of staff who signed in, and each exchange
 /// reads that account again before a token is issued.
 /// </para>
@@ -125,7 +125,7 @@ internal static class AutomationTokenEndpoint
     /// staff role, not waiting on a password change, and with the security
     /// stamp it had at the sign-in. A disable, a role change, a password
     /// reset and a forced sign-out each move the stamp, so each ends the
-    /// sign-in here (R1298). The transport records the refusal.
+    /// sign-in here. The transport records the refusal.
     /// </summary>
     private static async Task<IResult> ExchangeDesktopAsync(
         HttpContext httpContext,
@@ -215,7 +215,7 @@ internal static class AutomationPrincipal
 }
 
 /// <summary>
-/// The principal a Pegasus Desktop sign-in issues (ADR-0092): subject is the
+/// The principal a Pegasus Desktop sign-in issues: subject is the
 /// member of staff's id, never a client id; its grant is the sign-in's own
 /// identity; and it carries the account's security stamp, which every later
 /// check compares with the account. Audience and destinations are the

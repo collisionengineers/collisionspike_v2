@@ -114,7 +114,7 @@ public interface IRegisterImageIntake
 /// </param>
 /// <param name="DeclaredIncidentDate">
 /// The accident date a photo link's sender typed, read from the record's
-/// group: it excludes a Case whose date contradicts it from pairing (R791).
+/// group: it excludes a Case whose date contradicts it from pairing.
 /// </param>
 public sealed record ImageIntakeSummary(
     Guid Id,
@@ -156,7 +156,7 @@ public sealed record ImageIntakeLifecycleEvent(
 /// separate read (<see cref="IImageIntakeStore.ListHistoryAsync"/>): only the
 /// Image-initiated Case page renders it. <see cref="DeclaredIncidentDate"/>
 /// is the accident date a photo link's sender typed, read from the record's
-/// group as its expected member count is (R791).
+/// group as its expected member count is.
 /// </summary>
 public sealed record ImageIntakeDetail(
     ImageIntakeRecord Record,
@@ -403,7 +403,7 @@ public interface IImageIntakeQueries
     /// <summary>
     /// The active principals' codes offered as completions on Create case: the
     /// same list less the standing Private customer record, which a one-off
-    /// reaches only through its tick (operator, 2 November 2026, R602).
+    /// reaches only through its tick.
     /// </summary>
     Task<IReadOnlyList<string>> ListNewCasePrincipalCodesAsync(
         CancellationToken cancellationToken) =>
@@ -525,7 +525,7 @@ public interface IImageIntakeCaseCandidates
 /// </param>
 /// <param name="IncidentDate">
 /// The Case's accident date, when it holds one: an excluding rule for a photo
-/// link's typed date (FRD-22), never a matching one.
+/// link's typed date, never a matching one.
 /// </param>
 public sealed record ImageIntakeCaseCandidate(
     Guid CaseId,

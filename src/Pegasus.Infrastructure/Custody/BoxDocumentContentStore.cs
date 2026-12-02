@@ -270,14 +270,14 @@ internal sealed class BoxDocumentContentStore(BoxContentClient client) : IDocume
         // for first: a file that already holds it is Box's 409, and the client
         // says so, having compared its content with this content.
         // Inside a batch the first write proves the folder and the rest share
-        // that proof (FRD-05); outside one every write proves it.
+        // that proof; outside one every write proves it.
         // A document that replaces an earlier one of its series goes in as
         // the next version of that one's Box file, keeping its name (operator,
         // 4 November 2026) unless the document's own name differs, when the
-        // file takes the document's name (R755). A series file no longer live in the folder leaves
+        // file takes the document's name. A series file no longer live in the folder leaves
         // the document to be filed as a file of its own. A series file that
         // takes another version during the upload a second time leaves the
-        // document pending with nothing filed (R764). A new version is never
+        // document pending with nothing filed. A new version is never
         // rolled back: removing it would need Box to drop the file's current
         // version, so it is not remembered as a created file.
         var folder = await ProveFolderAsync(caseFolder, cancellationToken);

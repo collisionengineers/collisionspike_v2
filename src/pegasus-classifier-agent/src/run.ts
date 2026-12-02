@@ -54,8 +54,8 @@ export const HiddenTicksToFail = 4;
 
 /**
  * The model's calls per e-mail: a read, an attachment read, a photo read, up
- * to two lookups (R561), a Case search, a classification or a leave, and one
- * of a link, a Case (R714), a Triage or a query.
+ * to two lookups, a Case search, a classification or a leave, and one
+ * of a link, a Case, a Triage or a query.
  */
 export const TurnsPerEmail = 8;
 

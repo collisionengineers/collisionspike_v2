@@ -64,7 +64,7 @@ internal sealed class DatabaseLessCaseReads :
         new(new Guid("5b0f3c1e-8f4a-4d2b-9a57-1c3e2f6a7b02"), LabourRateCardAdministration.PrestigeAluminium, 103.06m, 1),
     ];
 
-    /// <summary>The standard wordings the schema seeds, as the bank lists them (R953).</summary>
+    /// <summary>The standard wordings the schema seeds, as the bank lists them.</summary>
     private static readonly IReadOnlyList<UnroadworthyReason> UnroadworthyReasons =
     [
         .. new[]
@@ -106,65 +106,113 @@ internal sealed class DatabaseLessCaseReads :
     ];
 
     /// <summary>
-    /// The claim sources the schema seeds, in the store's name order: slots
-    /// 01 to 0b from the SOP seeds of 12, 13 and 17 October 2026, and slots
-    /// 0e to 19, the introducers Oakwood's instructions name, each linked to
-    /// OAK (migration ContactsFollowQuickReference, R1030), and slot 1b, Easy
-    /// Claim, linked to RJS (migration EasyClaimIsAnRjsClaimSource, R1302).
+    /// The claim sources the schema seeds, in the store's name order, as the
+    /// migrations leave them on a database that holds only the seeded
+    /// Principals: the SOP seeds' sources, the introducers Oakwood's
+    /// instructions name (migration ContactsFollowQuickReference), Easy Claim
+    /// (migration EasyClaimIsAnRjsClaimSource) and the firms the attribution
+    /// audit adds, with the contact details and Principal links it gives them
+    /// (migration AttributionAuditDirectory). A link to a Principal a fresh
+    /// database does not hold is not here.
     /// </summary>
     private static readonly IReadOnlyList<ContactChoice> ClaimSources =
     [
-        OakIntroducer("00000000-0000-4000-8000-00000000f00e", "A To Z Scotland Limited"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f00f", "A76 Recovery Ltd"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f010", "Assured Accident Repairs Centre Ltd"),
+        SeededClaimSource("00000000-0000-4000-8000-00000000f00e", "A To Z Scotland Limited") with { LinkedPrincipalCodes = ["ALS", "OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f00f", "A76 Recovery Ltd") with { Telephone = "07796634799", LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f010", "Assured Accident Repairs Centre Ltd") with { LinkedPrincipalCodes = ["AX", "OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f01c", "Atlas Bodyshop") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f01d", "Autowise Accident Managementspeciali") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f01e", "Blackhill Recovery") with { Telephone = "+44 7548664863", LinkedPrincipalCodes = ["ALS", "OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f01f", "Bothwell Accident Repair Ltd") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f020", "Box Couriers Ltd") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f021", "Call Accident Repair Centre Ltd") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f022", "Call Danny Claims Ltd") with { Telephone = "+44 7570919269", LinkedPrincipalCodes = ["ALS", "OAK"] },
         SeededClaimSource("00000000-0000-4000-8000-00000000f001", "Car 2 Go"),
-        SeededClaimSource("00000000-0000-4000-8000-00000000f003", "CarClaims"),
-        SeededClaimSource("00000000-0000-4000-8000-00000000f006", "Easdons"),
-        SeededClaimSource("00000000-0000-4000-8000-00000000f01b", "Easy Claim") with { LinkedPrincipalCodes = ["RJS"] },
-        OakIntroducer("00000000-0000-4000-8000-00000000f011", "Ecs Accident Repair Ltd"),
-        SeededClaimSource("00000000-0000-4000-8000-00000000f004", "Expert Claims"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f012", "Glasgow Smart Repair"),
+        SeededClaimSource("00000000-0000-4000-8000-00000000f003", "CarClaims") with { Email = "info@carclaims.co.uk" },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f023", "Cb Cars Clydebank") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f024", "Cd Body Repair") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f025", "CS Accident Repair Garage Ltd") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f026", "Dial A Tow") with { Telephone = "+44 7713118055", LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f006", "Easdons") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f01b", "Easy Claim") with { Email = "sundeep@easyclaim.net", LinkedPrincipalCodes = ["RJS"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f011", "Ecs Accident Repair Ltd") with { Telephone = "07912937698", LinkedPrincipalCodes = ["ALS", "OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f027", "Excel Car Hire") with { Telephone = "+44 7977884109", LinkedPrincipalCodes = ["KBS"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f004", "Expert Claims") with { Telephone = "07595531859" },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f028", "First Accident Assistance") with { Telephone = "+44 7967045347", LinkedPrincipalCodes = ["ALS", "AX", "FW", "OAK", "QDOS"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f029", "FM Autos Limited") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f02a", "Genesis Coachworks") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f012", "Glasgow Smart Repair") with { LinkedPrincipalCodes = ["ALS", "AX", "OAK"] },
         SeededClaimSource("00000000-0000-4000-8000-00000000f007", "Guardian Accident Claims"),
         SeededClaimSource("00000000-0000-4000-8000-00000000f008", "Hackney Solutions"),
+        SeededClaimSource("00000000-0000-4000-8000-00000000f02b", "Hamilton Auto Services") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f02c", "Harry's Auto Replacements") with { Telephone = "+44 7779777886", LinkedPrincipalCodes = ["KBS"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f02d", "Hastings Insurance") with { LinkedPrincipalCodes = ["QDOS"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f02e", "Hollandhurst Body Repairs") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f02f", "HSI Solutions") with { Telephone = "+44 7873964863" },
         SeededClaimSource("00000000-0000-4000-8000-00000000f00b", "iRevolution Repair Network"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f013", "J P Auto Repairs Clydebank Ltd"),
+        SeededClaimSource("00000000-0000-4000-8000-00000000f013", "J P Auto Repairs Clydebank Ltd") with { Telephone = "07854691590", LinkedPrincipalCodes = ["OAK"] },
         SeededClaimSource("00000000-0000-4000-8000-00000000f009", "James Claims"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f014", "Mr Claim"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f015", "O'malley Recovery"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f016", "Premier 1 Accident Repair Centre"),
-        SeededClaimSource("00000000-0000-4000-8000-00000000f005", "Rapid Rental Solutions"),
-        SeededClaimSource("00000000-0000-4000-8000-00000000f002", "SMC"),
-        SeededClaimSource("00000000-0000-4000-8000-00000000f00a", "Swinton"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f017", "The Coachworks"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f018", "Thomas Ash & Sons Ltd"),
-        OakIntroducer("00000000-0000-4000-8000-00000000f019", "Tradeston Performance"),
+        SeededClaimSource("00000000-0000-4000-8000-00000000f030", "Kelvin Smith Insurance Brokers") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f031", "Leven Coachworks") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f032", "LPB Car Repairs") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f033", "M.a Bodyshop Ltd") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f034", "M8 Recovery") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f035", "Madd Recovery") with { Telephone = "+44 7468040776", LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f014", "Mr Claim") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f036", "Mtcr Logistics") with { Telephone = "+44 7736672811", LinkedPrincipalCodes = ["ALS", "AX", "OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f037", "Navigate Motors") with { Telephone = "+44 3301222837", LinkedPrincipalCodes = ["TEN"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f015", "O'malley Recovery") with { Telephone = "07734080743", LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f038", "On Track") with { LinkedPrincipalCodes = ["AMS", "GG"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f016", "Premier 1 Accident Repair Centre") with { LinkedPrincipalCodes = ["KERR", "OAK", "QDOS"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f039", "Prestige And Performance") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f03a", "Propaint") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f03b", "R.t.a Recovery And Storage Ltd") with { Telephone = "+44 7724541096", LinkedPrincipalCodes = ["ALS", "AX", "OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f03c", "Rapid Claims Bureau") with { Telephone = "+44 7583115768", LinkedPrincipalCodes = ["KBS"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f005", "Rapid Rental Solutions") with { LinkedPrincipalCodes = ["BC"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f03d", "Sarah Dean") with { Telephone = "07480 756291", LinkedPrincipalCodes = ["BC", "PRIVATE"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f03e", "Scott Gibson Bodyshop Limited") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f03f", "Scottish Accident") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f002", "SMC") with { Telephone = "07970936929" },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f040", "Stirlingshire Recovery") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f00a", "Swinton") with { LinkedPrincipalCodes = ["SS"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f041", "The Claims Team Limited") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f017", "The Coachworks") with { Telephone = "07305676762", LinkedPrincipalCodes = ["AX", "OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f018", "Thomas Ash & Sons Ltd") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f042", "Touchups") with { LinkedPrincipalCodes = ["OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f019", "Tradeston Performance") with { LinkedPrincipalCodes = ["ALS", "AX", "OAK"] },
+        SeededClaimSource("00000000-0000-4000-8000-00000000f043", "Undent It") with { LinkedPrincipalCodes = ["OAK"] },
     ];
 
     /// <summary>
     /// The repairers the schema seeds, in the store's name order: the Easdons
     /// Bodyshop AX's report sending rule names (migration
-    /// SendingRulesReadCaseFacts, R1025) and the iRevolution Repair Network
-    /// PCH's names, linked to PCH (migration ContactsFollowQuickReference,
-    /// R1033), and the Parkhouse Bodyshop Parkhouse Assist's letter names,
-    /// linked to PHOUSE with the address the letter prints (migration
-    /// ParkhousePrincipalAndRepairer, R1195). A seeded contact has the same
-    /// shape whatever its type.
+    /// SendingRulesReadCaseFacts), the iRevolution Repair Network PCH's names
+    /// (migration ContactsFollowQuickReference), the Parkhouse Bodyshop
+    /// Parkhouse Assist's letter names, with the address the letter prints
+    /// (migration ParkhousePrincipalAndRepairer), and the garages the
+    /// attribution audit adds, with the contact details and Principal links it
+    /// gives them (migration AttributionAuditDirectory). A seeded contact has
+    /// the same shape whatever its type.
     /// </summary>
     private static readonly IReadOnlyList<ContactChoice> Repairers =
     [
-        SeededClaimSource("00000000-0000-4000-8000-00000000f00c", "Easdons Bodyshop") with { Role = ContactRole.Repairer },
-        SeededClaimSource("00000000-0000-4000-8000-00000000f00d", "iRevolution Repair Network") with
-        {
-            Role = ContactRole.Repairer,
-            LinkedPrincipalCodes = ["PCH"]
-        },
-        SeededClaimSource("00000000-0000-4000-8000-00000000f01a", "Parkhouse Bodyshop") with
-        {
-            Role = ContactRole.Repairer,
-            Address = "Unit 7, Park House Bridge Estate, 7 Langley Rd, Manchester, Pendlebury, Salford",
-            Postcode = "M6 6JQ",
-            LinkedPrincipalCodes = ["PHOUSE"]
-        }
+        SeededRepairer("00000000-0000-4000-8000-00000000f044", "Atlas Bodyshop") with { Telephone = "+44 7961222620", LinkedPrincipalCodes = ["ALS", "AX", "OAK"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f045", "Auto-Bodz") with { Telephone = "+44 7897041724", LinkedPrincipalCodes = ["ALS", "AX", "OAK"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f046", "Call Accident Repair Centre") with { Telephone = "+44 7873213675", LinkedPrincipalCodes = ["ALS", "AX", "OAK"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f047", "Chanlan") with { Telephone = "+44 7547192270", LinkedPrincipalCodes = ["DFD"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f00c", "Easdons Bodyshop"),
+        SeededRepairer("00000000-0000-4000-8000-00000000f048", "EK Accident Repair Garage Ltd") with { Telephone = "07375648880", Address = "Unit 54, 52 Wilson Place, East Kilbride, Glasgow", Postcode = "G74 4QD", LinkedPrincipalCodes = ["OAK"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f049", "Fix It Fast") with { Telephone = "+44 7770522872", LinkedPrincipalCodes = ["ALS", "AX", "OAK"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f04a", "I Mac Body Repair") with { Telephone = "+44 7950174757", LinkedPrincipalCodes = ["AX", "OAK"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f00d", "iRevolution Repair Network") with { Email = "repairs@irevolutionrepairnetwork.co.uk", LinkedPrincipalCodes = ["PCH"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f04b", "Myles Coachworks") with { Telephone = "+44 7855583583", LinkedPrincipalCodes = ["KERR", "QDOS"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f04c", "Paint Tec") with { Telephone = "+44 7848880996", LinkedPrincipalCodes = ["ALS", "AX", "OAK", "QDOS"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f01a", "Parkhouse Bodyshop") with { Address = "Unit 7, Park House Bridge Estate, 7 Langley Rd, Manchester, Pendlebury, Salford", Postcode = "M6 6JQ", LinkedPrincipalCodes = ["PHOUSE", "SBL"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f04d", "Phoenix Bodyshop") with { Telephone = "+44 7811885555", LinkedPrincipalCodes = ["QDOS"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f04e", "Scuff&DingKing") with { Telephone = "+44 7598395652", LinkedPrincipalCodes = ["AX", "OAK"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f04f", "Smart Paint Crash Repair") with { Telephone = "+44 7799146020", LinkedPrincipalCodes = ["QDOS"] },
+        SeededRepairer("00000000-0000-4000-8000-00000000f050", "Vale Accident Repair Centre") with { Telephone = "+44 7989055970" },
+        SeededRepairer("00000000-0000-4000-8000-00000000f051", "West Malling Coachworks") with { Telephone = "+44 7947768065", LinkedPrincipalCodes = ["QDOS"] },
     ];
 
     Task<CaseType?> ICaseKindQueries.GetAsync(Guid caseId, CancellationToken cancellationToken) =>
@@ -403,8 +451,8 @@ internal sealed class DatabaseLessCaseReads :
     private static ContactChoice SeededClaimSource(string id, string name) =>
         new(new Guid(id), name, ContactRole.ClaimSource, 0, null, null, null, null, null, []);
 
-    private static ContactChoice OakIntroducer(string id, string name) =>
-        SeededClaimSource(id, name) with { LinkedPrincipalCodes = ["OAK"] };
+    private static ContactChoice SeededRepairer(string id, string name) =>
+        SeededClaimSource(id, name) with { Role = ContactRole.Repairer };
 
     private static Task<T> Refused<T>(string port) =>
         Task.FromException<T>(new NotSupportedException(

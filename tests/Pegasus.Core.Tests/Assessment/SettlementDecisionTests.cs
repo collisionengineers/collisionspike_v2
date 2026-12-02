@@ -5,7 +5,7 @@ namespace Pegasus.Core.Tests.Assessment;
 
 /// <summary>
 /// The unroadworthy reason bank (v28 P15): one list for every Case, kept from
-/// Administration (operator, 11 November 2026; R952 to R954).
+/// Administration.
 /// </summary>
 public sealed class SettlementDecisionTests
 {
@@ -74,8 +74,7 @@ public sealed class SettlementDecisionTests
     }
 
     /// <summary>
-    /// Rewording and removing are an Administrator's (operator, 11 November
-    /// 2026; R953): casework actors and Automation are refused, a reworded
+    /// Rewording and removing are an Administrator's: casework actors and Automation are refused, a reworded
     /// wording takes the bank's one shape, and both carry the wording the
     /// page rendered to the store.
     /// </summary>

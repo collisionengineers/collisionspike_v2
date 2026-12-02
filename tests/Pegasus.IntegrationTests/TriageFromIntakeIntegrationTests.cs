@@ -125,12 +125,11 @@ public sealed class TriageFromIntakeIntegrationTests
     }
 
     /// <summary>
-    /// R195 (operator, 22 October 2026): a reply into a thread that already
+    /// A reply into a thread that already
     /// holds a Triage, or a message linked to a Case, opens no second Triage;
     /// nor does a request in reply form that intake already linked to a Case
     /// outside its thread. A reply into a thread that holds a Triage links to
-    /// the Triage as a reply links to a Case (operator, 28 October 2026;
-    /// R469). The shape a reply actually arrives in is "FW: RE: ...": every
+    /// the Triage as a reply links to a Case. The shape a reply actually arrives in is "FW: RE: ...": every
     /// QDOS message reaches us as a staff forward.
     /// </summary>
     [Theory]
@@ -199,7 +198,7 @@ public sealed class TriageFromIntakeIntegrationTests
     }
 
     /// <summary>
-    /// R195 (operator, 22 October 2026): a fresh request in reply form, in a
+    /// A fresh request in reply form, in a
     /// thread that holds no Case or Triage, opens the Triage and links the
     /// message, so it leaves No Case Found; a redelivery replays it (#1482).
     /// </summary>
@@ -310,7 +309,7 @@ public sealed class TriageFromIntakeIntegrationTests
     [Fact]
     public async Task StaffCorrectingAMessageToTriageRequestOpensTheTriageFromTheMessage()
     {
-        // FRD-03's third way, from the message itself: the route read nothing
+        // Opening the Triage from the message itself (docs/product/intake.md): the route read nothing
         // in this message, staff correct it to Triage request, and the message
         // record then offers Open the Triage against the same receipt.
         using var factory = new IntakeWebApplicationFactory();
@@ -388,7 +387,7 @@ public sealed class TriageFromIntakeIntegrationTests
     [Fact]
     public async Task AnAcceptedRouteWithNoInstructionProfileStillOffersOpenTheTriageOnceCorrected()
     {
-        // R966: an informal e-mail from a Principal's own domain selects no
+        // An informal e-mail from a Principal's own domain selects no
         // instruction profile, so it has no draft. Its accepted route is what
         // establishes the Principal, and once staff correct the message to
         // Triage request the message offers Open the Triage. Before this the

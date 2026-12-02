@@ -86,7 +86,7 @@ internal sealed class EfVehicleWorkflowStore(
             .Take(2)
             .ToArrayAsync(cancellationToken);
         // A registration staff emptied is no accepted registration, and the
-        // extracted one behind it is not looked up (R1077).
+        // extracted one behind it is not looked up.
         if (confirmedRegistrations.Length > 1
             || confirmedRegistrations is [CaseDataFieldValues.ClearedValue])
         {
@@ -211,7 +211,7 @@ internal sealed class EfVehicleWorkflowStore(
             .AsNoTracking()
             .Where(item => item.WorkId == workId
                 && item.ValueKind == CaseDataCodes.Confirmed
-                // A box staff emptied confirms nothing (R1077).
+                // A box staff emptied confirms nothing.
                 && item.Value != CaseDataFieldValues.ClearedValue
                 && VehicleFieldNames.Contains(item.FieldName))
             .ToDictionaryAsync(item => item.FieldName, StringComparer.Ordinal, cancellationToken);
@@ -564,7 +564,7 @@ internal sealed class EfVehicleWorkflowStore(
         }
 
         // A registration staff emptied is none: the extracted one behind it is
-        // not looked up (R1077).
+        // not looked up.
         if (fields.Any(field => CaseDataFieldValues.IsCleared(field.ValueKind, field.Value)))
         {
             return null;

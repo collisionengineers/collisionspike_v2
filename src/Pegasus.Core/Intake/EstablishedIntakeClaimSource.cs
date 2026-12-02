@@ -13,7 +13,7 @@ public enum IntakeClaimSourceOrigin
 
     /// <summary>
     /// The instruction's text named it, the one Claim Source linked to the
-    /// Case's Principal that it names (R1264).
+    /// Case's Principal that it names.
     /// </summary>
     InstructionText
 }
@@ -30,16 +30,15 @@ public sealed record EstablishedClaimSource(
 
 /// <summary>
 /// The Claim Source a received item has established: the one owner of that
-/// answer for every route that makes a Case from the item (operator, 12
-/// November 2026; R1014, R1017). The instruction comes first: a claim source
-/// it names is the Case's when that name is an active Claim Source's.
-/// Otherwise the sender: mail accepted through an intermediary gives the one
-/// active Claim Source linked to the route's Principal that the sender
-/// matches. Otherwise the instruction's text: the one active Claim Source
-/// linked to the Case's Principal that its subject, body or attachment text
-/// names (operator, 25 November 2026; R1264). Names are compared ignoring
-/// capitals, spaces, punctuation, "&amp;"/"and" and Ltd/Limited
-/// (<see cref="NamedInText.NameKey"/>; operator, 1 December 2026; R1370).
+/// answer for every route that makes a Case from the item. The instruction
+/// comes first: a claim source it names is the Case's when that name is an
+/// active Claim Source's. Otherwise the sender: mail accepted through an
+/// intermediary gives the one active Claim Source linked to the route's
+/// Principal that the sender matches. Otherwise the instruction's text: the
+/// one active Claim Source linked to the Case's Principal that its subject,
+/// body or attachment text names. Names are compared ignoring capitals,
+/// spaces, punctuation, "&amp;"/"and" and Ltd/Limited
+/// (<see cref="NamedInText.NameKey"/>).
 /// Two or more matches, or none, establish nothing, and a name that is not a
 /// Claim Source never becomes one.
 /// </summary>
@@ -66,7 +65,7 @@ public static class EstablishedIntakeClaimSource
     /// <summary>
     /// The one claim source the instruction names, or null when it names none,
     /// its field is conflicted, or two fields name different ones (compared
-    /// in <see cref="NamedInText.NameKey"/>, R1370).
+    /// in <see cref="NamedInText.NameKey"/>).
     /// </summary>
     public static InstructionReviewField? NamedIn(IEnumerable<InstructionReviewField> fields)
     {

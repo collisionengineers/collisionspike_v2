@@ -74,7 +74,7 @@ public interface ICaseMatchCandidateQueries
 }
 
 /// <summary>
-/// A route-owned case-match policy (ADR-0008: each route policy owns its own evidence
+/// A route-owned case-match policy (each route policy owns its own evidence
 /// precedence and case-association rules). The policy owns the Principal's extraction
 /// labels and normalization grammars; the shared eliminator orchestrator owns the
 /// accepted decision procedure.
@@ -118,7 +118,7 @@ public sealed record CaseMatchEvaluationResult(
 /// </param>
 /// <param name="PhotographRegistration">
 /// Retained mail only: the registration the message's photographs read,
-/// inside its PDF or attached beside it (R474, R733), which the evidence is
+/// inside its PDF or attached beside it, which the evidence is
 /// re-read with.
 /// </param>
 public sealed record AutomaticCaseAssociationRequest(

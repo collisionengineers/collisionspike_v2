@@ -5,7 +5,7 @@ using Pegasus.Core.Operations;
 namespace Pegasus.Core.Tests.Operations;
 
 /// <summary>
-/// Dismiss on the Work Centre (FRD-15): a record's rows that began at or
+/// Dismiss on the Work Centre: a record's rows that began at or
 /// before its dismissal are hidden for everyone; a row that began after shows.
 /// </summary>
 public sealed class WorkCentreDismissalTests

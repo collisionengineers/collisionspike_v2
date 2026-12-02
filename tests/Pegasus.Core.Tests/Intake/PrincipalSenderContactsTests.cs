@@ -3,7 +3,7 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
-/// R969: a sender that matched no mail route belongs to a Principal only when
+/// A sender that matched no mail route belongs to a Principal only when
 /// the Contacts directory holds exactly one active Principal for its exact
 /// domain, or for its whole address on a shared mail domain. Synthetic
 /// addresses only.

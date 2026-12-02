@@ -36,20 +36,19 @@ public static class CaseNextAction
     /// <summary>
     /// The next permitted lifecycle action and the section it links to. In
     /// Review, and With Engineer while the Case has no Engineer (#1213), it is
-    /// Assign Engineer, which opens the Actions menu's dialog (issue 1025).
-    /// A Report sent Case with an open query resolves it
-    /// (operator, 11 October 2026). With Engineer, while the report is not
-    /// ready, it names the first blocker at the section that clears it, and
-    /// at the Report section when that blocker has none, and carries that
-    /// blocker. Once the report is stored, an Inspection + Audit Case without
-    /// its Audit offers Create audit with Send report beside it, until the
-    /// report is sent (operator, 5 November 2026); any other Case sends the
-    /// report. Once a send of the report is accepted the
-    /// step is its open tasks while it has any (operator, 6 October 2026),
-    /// else none (operator, 12 October 2026). A closed or archived Case has
-    /// none. Null when no step remains: the Case page draws no Next action
-    /// card for it and the Cases quick detail no Current work row (operator,
-    /// 19 October 2026; R306).
+    /// Assign Engineer, which opens the Actions menu's dialog (issue 1025). A
+    /// Report sent Case with an open query resolves it (operator, 11 October.
+    /// 2026). With Engineer, while the report is not ready, it names the first
+    /// blocker at the section that clears it, and at the Report section when
+    /// that blocker has none, and carries that blocker. Once the report is
+    /// stored, an Inspection + Audit Case without its Audit offers Create audit
+    /// with Send report beside it, until the report is sent (operator, 5
+    /// November 2026); any other Case sends the report. Once a send of the
+    /// report is accepted the step is its open tasks while it has any
+    /// (operator, 6 October 2026), else none (operator, 12 October 2026). A
+    /// closed or archived Case has none. Null when no step remains: the Case
+    /// page draws no Next action card for it and the Cases quick detail no
+    /// Current work row.
     /// </summary>
     /// <param name="caseType">The Case's type: Create audit follows the stored report of an Inspection + Audit Case.</param>
     /// <param name="works">The Case's works; null reads as the primary work alone.</param>
@@ -92,7 +91,7 @@ public static class CaseNextAction
                 blockerSection,
                 currentReport,
                 // Core offers Authorise garage only With Engineer, with an
-                // Engineer (R1142); the blocker itself says the rest.
+                // Engineer; the blocker itself says the rest.
                 offersGarageAuthorisation: workflow is
                 {
                     State: CaseLifecycleState.ReportPreparation,
@@ -181,13 +180,13 @@ public static class CaseNextAction
         {
             // The step is the first blocker, linking to the section that
             // clears it, and to Report when it has none. It never counts the
-            // rest: FRD-13 allows no summary. The Case page's aside draws it
+            // rest: the Case requires no summary. The Case page's aside draws it
             // in full and lists every blocker in its Report not ready card
             // (operator, 8 October 2026).
             // On a Garage authorisation and invoice Audit the Engineer
             // authorises the garage before anything else, so that blocker is
             // the step wherever it stands in the list, and the aside draws
-            // its Mark done (operator, 17 November 2026; R1142).
+            // its Mark done.
             if (offersGarageAuthorisation
                 && reportBlockers.Contains(CaseReportReadiness.GarageAuthorisationMissing))
             {

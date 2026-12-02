@@ -144,7 +144,7 @@
   border: 1px solid var(--line, #d2d8db); border-radius: var(--radius-lg, 4px);
   background: var(--surface, #fff); box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, .12));
 }
-/* v44 (R632-R637): one label style, a divider between sections, each section's
+/* v44: one label style, a divider between sections, each section's
    actions as small buttons in a row, and Decided as a muted foot line. */
 .mail-settings-section { display: grid; gap: 6px; padding: 10px 0; }
 .mail-settings-section + .mail-settings-section { border-top: 1px solid var(--line, #d2d8db); }
@@ -194,7 +194,7 @@
 .mail-text { max-width: 72ch; color: var(--ink); font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
 .mail-text p { margin: 0 0 12px; }
 .mail-text p:last-child { margin-bottom: 0; }
-/* v54 D5 to D8 (R1277, R1280): a message shown as sent is one white sheet
+/* v54 D5 to D8: a message shown as sent is one white sheet
    with a hairline border, the width of the message, no mat around it. Its
    recipients line shares a line with the small switch to plain text, which
    is pressed while plain text shows. The sheet waits with the viewer's spinner. */

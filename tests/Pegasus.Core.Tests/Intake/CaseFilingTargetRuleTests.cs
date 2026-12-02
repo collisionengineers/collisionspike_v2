@@ -5,8 +5,7 @@ namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
 /// Whether a receipt's retained evidence files on its associated Case now.
-/// The rule has no edit-lease input: no filing waits for an editor (R727,
-/// R728); a member of staff's association files on any open Case, the
+/// The rule has no edit-lease input: no filing waits for an editor; a member of staff's association files on any open Case, the
 /// pipeline's only where automatic association is accepted.
 /// </summary>
 public sealed class CaseFilingTargetRuleTests
@@ -40,7 +39,7 @@ public sealed class CaseFilingTargetRuleTests
     /// A photo link's kept paperwork and video, linked where its record
     /// merged, file wherever the photos went, as a member of staff's
     /// association does: a report-sent Case and a Triage Case included, an
-    /// archived Case never (operator, 10 November 2026; R844).
+    /// archived Case never.
     /// </summary>
     [Theory]
     [InlineData(CaseLifecycleState.Review)]

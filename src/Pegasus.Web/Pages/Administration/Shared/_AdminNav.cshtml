@@ -1,7 +1,7 @@
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     var area = ViewData["AdminArea"] as string;
-    // Photo links is a photo capture page: absent while photo capture is off (v50 F; R911).
+    // Photo links is a photo capture page: absent while photo capture is off (v50 F).
     var photoCaptureEnabled = ShellRail.PhotoCaptureEnabled(Configuration);
     var page = ViewContext.RouteData.Values["page"] as string;
     string? Current(string key) => area == key
@@ -63,7 +63,7 @@
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-car")" /></svg>
             <span>@OperatorLabels.Admin.UnroadworthyReasons</span>
         </a>
-        @* The automatic requests and the integrations' logins (R1289), listed
+        @* The automatic requests and the integrations' logins, listed
            in every deployment. *@
         <a asp-page="/Administration/Integrations" aria-current="@Current("integrations")">
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-link")" /></svg>
@@ -76,7 +76,7 @@
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-heart-pulse")" /></svg>
             <span>@OperatorLabels.Admin.Health</span>
         </a>
-        @* The mail classifier's runs and what it did (R1318). *@
+        @* The mail classifier's runs and what it did. *@
         <a asp-page="/Administration/Classifier" aria-current="@Current("classifier")">
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-mail-search")" /></svg>
             <span>@OperatorLabels.Admin.Classifier</span>
@@ -98,7 +98,7 @@
             <span>@OperatorLabels.Admin.ProblemReports</span>
         </a>
         @* One page holds the AI jobs list and, where composed, the Automation
-           client (R467), so it is listed in every deployment. *@
+           client, so it is listed in every deployment. *@
         <a asp-page="/Administration/Automation/Index" aria-current="@Current("automation")">
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-bot")" /></svg>
             <span>@OperatorLabels.Admin.Automation</span>

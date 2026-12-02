@@ -171,7 +171,7 @@ public sealed class ReleaseNoteAdministration(
     private readonly ApplicationBuild _build = build ?? throw new ArgumentNullException(nameof(build));
     private readonly TimeProvider _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
 
-    /// <summary>The list's page: 50 notes (R418).</summary>
+    /// <summary>The list's page: 50 notes.</summary>
     public const int PageSize = 50;
 
     /// <summary>

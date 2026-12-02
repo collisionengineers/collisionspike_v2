@@ -5,6 +5,8 @@ description: Implement or refactor server-rendered ASP.NET Core Razor Pages and 
 
 # Razor Pages UI implementation
 
+For Pegasus Web work, [pegasus-ui-guardrails](../pegasus-ui-guardrails/SKILL.md) is mandatory: read it before changing anything under `src/Pegasus.Web`.
+
 Translate an agreed experience into clear, maintainable Razor UI. Follow the repository's existing architecture, design system, dependency choices, and test conventions.
 
 When the work starts from an approved mockup round, [razor-html-mockup-conversion](../razor-html-mockup-conversion/SKILL.md) owns the inputs (the vNN files, notes and page decisions), what in the mockup is not product, the conformance evidence and the close-out. This skill owns the Razor mechanics it calls on.

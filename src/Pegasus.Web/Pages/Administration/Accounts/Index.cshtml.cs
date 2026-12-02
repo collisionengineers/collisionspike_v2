@@ -51,7 +51,7 @@ public sealed class IndexModel(
 
     /// <summary>
     /// The Role the dialog selects: the one a refused post carried when it
-    /// names a defined Role, otherwise the stored one (FRD-04: a refused
+    /// names a defined Role, otherwise the stored one (a refused
     /// settings change keeps the entered values).
     /// </summary>
     public StaffRole? SettingsPostRole => postedRole ?? SettingsRow?.Account.Role;
@@ -98,7 +98,7 @@ public sealed class IndexModel(
 
         // Opening Settings changes nothing, so it loads the current version
         // itself; each change the dialog posts carries that version and a
-        // stale one is refused there (FRD-17 §Accounts).
+        // stale one is refused there.
         var row = await ResolveRowAsync(actor, staffId, cancellationToken);
         if (row is null) return NotFound();
         var account = row.Account;
@@ -460,7 +460,7 @@ public sealed class IndexModel(
 
     private async Task LoadAsync(ActionActor actor, CancellationToken cancellationToken)
     {
-        // One page of 50 with a pager (#1542, R233, R418); a POST redisplays page 1.
+        // One page of 50 with a pager (#1542); a POST redisplays page 1.
         PageNumber = Math.Clamp(PageNumber, 1, ListStaffAccounts.MaximumPageNumber);
         var accounts = await listStaffAccounts.ExecuteAsync(new(actor, PageNumber), cancellationToken);
         HasMoreAccounts = accounts.HasMoreAccounts;

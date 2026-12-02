@@ -15,7 +15,7 @@
     the connected provider by script and fills the boxes, or shows the card's
     notice. A source with no connected provider says so on its card before
     anything is pressed and offers no Get valuation. CAP's guide month is
-    greyed and always the current month (R1203).
+    greyed and always the current month.
 
     A click anywhere on a card with a retail is the Engineer's decision to use
     it (operator, 8 October 2026): the script chooses it as the basis and
@@ -56,7 +56,7 @@
         Url.Page("/Cases/Details", "GetValuation", new { id = caseId, source, view = Model.ViewRoute })!;
     string Figure(decimal? value) => value?.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty;
     string Month(DateOnly? month) => month?.ToString("MMM yyyy", CultureInfo.InvariantCulture) ?? ValuationLabels.AbsentGuideMonth;
-    // The month a card valued only as it stands today is recorded for (R1203).
+    // The month a card valued only as it stands today is recorded for.
     var currentMonth = Pegasus.Core.LondonCalendar.DateAt(DateTimeOffset.UtcNow).ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
     // What a recorded research card was asked with: its month, mileage and date.
@@ -128,8 +128,8 @@
                             {
                                 <label for="@(idPrefix)month">@ValuationLabels.GuideMonth</label>
                                 @* A source valued only as it stands today (CAP,
-                                   through Experian) has no month to choose
-                                   (operator, 19 November 2026, R1203): the box
+                                   through Experian) has no month to choose:
+ the box
                                    is greyed, says why on hover, and holds the
                                    recorded card's month until a figure is typed
                                    or fetched, which makes it the current month. *@

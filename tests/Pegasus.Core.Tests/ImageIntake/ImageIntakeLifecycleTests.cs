@@ -257,7 +257,7 @@ public sealed class ImageIntakeLifecycleTests
     };
 
     /// <summary>
-    /// R1361: Register images by hand is refused for a Principal API
+    /// Register images by hand is refused for a Principal API
     /// submission; automatic registration and material from any other channel
     /// still register.
     /// </summary>

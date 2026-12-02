@@ -64,7 +64,7 @@ public sealed class CaseActionsMenuWebTests
     /// Outside an edit session the menu offers the state's items too
     /// (operator, 29 September 2026), their dialogs posting no lease so the
     /// handler claims one for the action. A colleague's live lease offers
-    /// Ask to edit, never an immediate Take over (R550, 30 October 2026), and
+    /// Ask to edit, never an immediate Take over, and
     /// the menu keeps only Export case and Tasks, which need no lease.
     /// </summary>
     [Fact]
@@ -95,7 +95,7 @@ public sealed class CaseActionsMenuWebTests
     }
 
     /// <summary>
-    /// A member of staff's lease is asked for (R550): the ribbon's one action is Ask to edit,
+    /// A member of staff's lease is asked for: the ribbon's one action is Ask to edit,
     /// posting RequestEdit, and nothing posts a takeover or claims the lease.
     /// </summary>
     private static void AssertOffersAskToEditOnly(string bar)
@@ -111,7 +111,7 @@ public sealed class CaseActionsMenuWebTests
 
     /// <summary>
     /// A lease the Automation Actor holds is still offered Take over at once, since nobody can be
-    /// asked (operator, 15 October 2026; R554): the chip names AI, the menu keeps only Export case and Tasks, and the
+    /// asked: the chip names AI, the menu keeps only Export case and Tasks, and the
     /// Actor's grant id appears nowhere on the page.
     /// </summary>
     [Fact]
@@ -141,11 +141,10 @@ public sealed class CaseActionsMenuWebTests
 
     /// <summary>
     /// A Report sent Case, with or without an open query, is editable like a
-    /// With Engineer Case (operator, 11 October 2026): it offers Edit Case,
-    /// and a colleague's lease on it is offered Ask to edit (R550, 30 October
-    /// 2026) while the Actions menu keeps Export case, Tasks and Log query: a
-    /// colleague's lease does not block a query act (operator, 27 October
-    /// 2026).
+    /// With Engineer Case: it offers Edit Case,
+    /// and a colleague's lease on it is offered Ask to edit
+    /// while the Actions menu keeps Export case, Tasks and Log query: a
+    /// colleague's lease does not block a query act.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -306,7 +305,7 @@ public sealed class CaseActionsMenuWebTests
 
     /// <summary>
     /// The ribbon's Engineer reads Unassigned on any Case before its report
-    /// that has no Engineer, Not ready and Review included (R161 (b)); a Case
+    /// that has no Engineer, Not ready and Review included; a Case
     /// past its report with none reads Not recorded.
     /// </summary>
     [Theory]

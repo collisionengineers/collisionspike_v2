@@ -457,9 +457,9 @@ public sealed class CaseVehicleWebTests
     }
 
     /// <summary>
-    /// With Experian connected (ADR-0089), Run Experian check stands on the
+    /// With Experian connected, Run Experian check stands on the
     /// Vehicle history sub-panel while its text is editable and there is a
-    /// registration to check (R746); reading, the area carries neither the
+    /// registration to check; reading, the area carries neither the
     /// button nor the not-connected line.
     /// </summary>
     [Fact]
@@ -503,7 +503,7 @@ public sealed class CaseVehicleWebTests
 
     /// <summary>
     /// Run Experian check replaces the Vehicle history text with Experian's
-    /// wording through one assessment save under the editor's lease (R744).
+    /// wording through one assessment save under the editor's lease.
     /// </summary>
     [Fact]
     public async Task RunExperianCheckRecordsTheWordingAsTheVehicleHistory()
@@ -531,7 +531,7 @@ public sealed class CaseVehicleWebTests
             Assert.Single(save.Fields, field => field.Key == AssessmentVocabulary.HistoryCheck).Value);
     }
 
-    /// <summary>A vehicle Experian does not hold says so as information and writes nothing (R748).</summary>
+    /// <summary>A vehicle Experian does not hold says so as information and writes nothing.</summary>
     [Fact]
     public async Task AVehicleExperianDoesNotHoldIsStatedAndNothingIsWritten()
     {
@@ -553,7 +553,7 @@ public sealed class CaseVehicleWebTests
             StringComparison.Ordinal);
     }
 
-    /// <summary>A check Experian could not answer says it is unavailable and writes nothing (R747).</summary>
+    /// <summary>A check Experian could not answer says it is unavailable and writes nothing.</summary>
     [Fact]
     public async Task AnUnavailableCheckSaysSoAndNothingIsWritten()
     {

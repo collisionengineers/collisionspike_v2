@@ -8,7 +8,7 @@ namespace Pegasus.Web.PrincipalApi;
 /// problem document, with the gate on or off: a route that matches nothing is
 /// 404, a method a route does not take is 405, a refused rate is 429 and a
 /// fault is 500. None of them meets the staff fallback policy and its sign-in
-/// redirect, or the HTML error page (FRD-09, R1342, R1364).
+/// redirect, or the HTML error page.
 /// </summary>
 public static class PrincipalApiSurface
 {
@@ -46,9 +46,8 @@ public static class PrincipalApiSurface
     }
 
     /// <summary>
-    /// A refused rate under the surface is a 429 problem document; the
-    /// limiter has already set the status and <c>Retry-After</c> (FRD-09,
-    /// R1342, R1364).
+    /// A refused rate under the surface is a 429 problem document; the limiter
+    /// has already set the status and <c>Retry-After</c>.
     /// </summary>
     public static Task WriteRateLimitedAsync(HttpContext context)
     {

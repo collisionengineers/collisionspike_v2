@@ -80,7 +80,7 @@ public sealed class TriageReplayTests
     };
 
     /// <summary>
-    /// R1361: Open the Triage by hand is refused for a Principal API
+    /// Open the Triage by hand is refused for a Principal API
     /// submission; the system worker still opens a declared Triage request's
     /// Case, and staff still open one from any other channel.
     /// </summary>

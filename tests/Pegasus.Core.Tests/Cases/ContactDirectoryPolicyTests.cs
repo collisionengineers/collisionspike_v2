@@ -122,8 +122,7 @@ public sealed class ContactNotesOnEveryCaseTests
 }
 
 /// <summary>
-/// A Principal contact's Save carries the Principal's Case defaults (operator,
-/// 25 November 2026; R1266, R1267): the default fee, the default inspection
+/// A Principal contact's Save carries the Principal's Case defaults: the default fee, the default inspection
 /// location for a physical address, and the Send from mailbox. No other
 /// contact type takes them.
 /// </summary>

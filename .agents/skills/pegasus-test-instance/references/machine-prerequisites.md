@@ -1,6 +1,6 @@
 # Machine prerequisites for the hosted test instance
 
-The runbook's [Offline development profile](../../../../docs/runbook.md#offline-development-profile)
+The [runbook](../../../../docs/runbook.md)'s Offline development profile
 owns the pinned versions; `scripts/Invoke-Doctor.ps1 -Profile Offline` checks
 them and prints the exact repair command for each gap. This page is the order
 to do them in on a fresh WSL distribution, and why each is there.

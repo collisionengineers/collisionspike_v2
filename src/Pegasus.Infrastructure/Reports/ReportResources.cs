@@ -54,7 +54,7 @@ internal static class ReportResources
 
     /// <summary>
     /// The EVA breakdown's header and footer bands, the images its example
-    /// carries (operator, 6 November 2026; R752): the logo band, and the EVA
+    /// carries: the logo band, and the EVA
     /// mark with the website line. Shared as the logo is.
     /// </summary>
     internal static Image EvaHeader() => SharedEvaHeader.Value;
@@ -66,7 +66,7 @@ internal static class ReportResources
 
     /// <summary>
     /// The ULA Invoice's logo and its footer banner, the images its draft
-    /// carries (R1147). The banner is the whole footer, its words included,
+    /// carries. The banner is the whole footer, its words included,
     /// so the invoice prints no footer text. Shared as the logo is.
     /// </summary>
     internal static Image UlaLogo() => SharedUlaLogo.Value;

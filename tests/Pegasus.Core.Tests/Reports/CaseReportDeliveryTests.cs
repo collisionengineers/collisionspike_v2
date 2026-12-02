@@ -209,15 +209,14 @@ public sealed class CaseReportDeliveryTests
                 plan, [CaseReportArtifactKind.AssessmentReport, CaseReportArtifactKind.ImagePack], confirmed));
         // No choice means every confirmed document, as it was.
         Assert.Null(CaseReportDeliveryPolicy.AttachChoice(plan, null, confirmed));
-        // An empty choice is the report alone, and still gains the required companions (R702).
+        // An empty choice is the report alone, and still gains the required companions.
         Assert.Equal(
             [CaseReportArtifactKind.ImagePack],
             CaseReportDeliveryPolicy.AttachChoice(plan, [], confirmed));
     }
 
     /// <summary>
-    /// An empty choice attaches the report alone (operator, 5 November 2026,
-    /// R702): it is a choice of no companion, not the absence of a choice.
+    /// An empty choice attaches the report alone: it is a choice of no companion, not the absence of a choice.
     /// </summary>
     [Fact]
     public void AnEmptyChoiceAttachesTheReportAlone()
@@ -392,7 +391,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// A ticked offered Case file (R1151) is matched against that file as it
+    /// A ticked offered Case file is matched against that file as it
     /// is filed now; the offered files are read only when the send carries a
     /// file the generation and the filed estimates do not account for.
     /// </summary>
@@ -451,8 +450,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// The Automation Actor sends the report as staff do (ADR-0064 phase 4,
-    /// operator 7 October 2026): the same readiness, the same one command,
+    /// The Automation Actor sends the report as staff do: the same readiness, the same one command,
     /// carrying the Automation Actor as its sender.
     /// </summary>
     [Fact]
@@ -651,8 +649,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// An empty choice sends the report without the fee note the generation
-    /// holds (R702), and the send returns the file names the e-mail carries
-    /// (R703).
+    /// holds, and the send returns the file names the e-mail carries.
     /// </summary>
     [Fact]
     public async Task AnEmptyChoiceSendsTheReportAloneAndReturnsWhatItCarries()
@@ -674,7 +671,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// A send the engine recorded Unknown is thrown on carrying the file
-    /// names the e-mail carries, as a returned send does (R703, R1123), and
+    /// names the e-mail carries, as a returned send does, and
     /// the provider's fault.
     /// </summary>
     [Fact]
@@ -724,8 +721,8 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// Each report a send carries is named by the Principal's name for it
-    /// (R740): the Audit report by the Audit name and the Inspection report
+    /// Each report a send carries is named by the Principal's name for it:
+    /// the Audit report by the Audit name and the Inspection report
     /// beside it by the Inspection name.
     /// </summary>
     [Fact]
@@ -794,7 +791,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// A send asks staff nothing (R1023, R1024): a rule whose fact the Case
+    /// A send asks staff nothing: a rule whose fact the Case
     /// has not set does not apply and the report goes without its copy; once
     /// the Case holds the fact, the rule's copy is sent to.
     /// </summary>
@@ -932,7 +929,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// The dialog's Delete case correspondence tick (R902 to R905) reaches the
+    /// The dialog's Delete case correspondence tick reaches the
     /// staff send as it was given; a request without it sends unticked.
     /// </summary>
     [Fact]
@@ -978,7 +975,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// #1912 (operator, 10 November 2026; R670, R897): an instruction subject
+    /// #1912: an instruction subject
     /// long enough to take "Re:" and it past 500 characters still sends, left
     /// blank or as prefilled, since the bound is on a subject staff changed.
     /// </summary>
@@ -1178,9 +1175,9 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// #1910 (operator, 10 November 2026; R896): no two attachments of one
+    /// #1910: no two attachments of one
     /// send share a name. A document staff named as the filed estimate is
-    /// numbered, since the estimate keeps its filed name (R671), and a later
+    /// numbered, since the estimate keeps its filed name, and a later
     /// document named as an earlier one is numbered after it.
     /// </summary>
     [Fact]
@@ -1214,7 +1211,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// The offered Case files staff ticked (R1151) go after the generation's
+    /// The offered Case files staff ticked go after the generation's
     /// documents and the filed estimates, in the offered order whatever order
     /// they were ticked in, each under its filed name; an offered file left
     /// unticked does not go.
@@ -1256,7 +1253,7 @@ public sealed class CaseReportDeliveryTests
                 RepairInvoice.Attachment
             ],
             command.Mail.Attachments);
-        // The names the e-mail carries are recorded with the send (R703).
+        // The names the e-mail carries are recorded with the send.
         Assert.Equal(
             ["DVR-31001 PK12 TMZ Repairable report.pdf", FeeAttachment.FileName, AudatexEstimate.FileName,
                 ExternalEstimate.Attachment.FileName, RepairInvoice.Attachment.FileName],
@@ -1266,8 +1263,8 @@ public sealed class CaseReportDeliveryTests
     /// <summary>
     /// An identifier the plan does not offer is refused with the refusal of
     /// an attachment no longer available, and nothing is sent: another
-    /// Case's or a removed file, a file the Estimate tick already attaches
-    /// (R1158), or a file of a type the Principal's rules do not offer.
+    /// Case's or a removed file, a file the Estimate tick already attaches,
+    /// or a file of a type the Principal's rules do not offer.
     /// </summary>
     [Fact]
     public async Task SendRefusesAnOfferedFileThePlanDoesNotOffer()
@@ -1311,11 +1308,11 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// R1175, R1176 (operator, 18 November 2026): staff may name each Case
+    /// Staff may name each Case
     /// file the send attaches, a filed estimate and a ticked offered file
     /// alike, by its occurrence. The name keeps the file's own extension and
     /// the readiness still matches the file as filed; a renamed file whose
-    /// name an earlier attachment carries is numbered (R896); a name for a
+    /// name an earlier attachment carries is numbered; a name for a
     /// file the send does not attach is not used; and a name without the
     /// file's own extension refuses the send.
     /// </summary>
@@ -1468,7 +1465,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// An instruction email held by a mailbox that cannot send is still
-    /// answered (R655): the report replies to it from the Outgoing mailbox
+    /// answered: the report replies to it from the Outgoing mailbox
     /// staff chose, which sends it as a new message.
     /// </summary>
     [Fact]
@@ -1492,7 +1489,7 @@ public sealed class CaseReportDeliveryTests
     }
 
     /// <summary>
-    /// From is a default, not a rule (operator, 4 November 2026; R655): the
+    /// From is a default, not a rule: the
     /// mailbox the instruction arrived in is the default, every send-ready
     /// Outgoing mailbox is offered, and one staff choose instead still answers
     /// the instruction email.
@@ -1517,7 +1514,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// A report sent from another mailbox than the one the instruction
-    /// arrived in is still the reply to it (R655), its subject "Re:" the
+    /// arrived in is still the reply to it, its subject "Re:" the
     /// instruction's.
     /// </summary>
     [Fact]
@@ -1539,7 +1536,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// With no instruction mailbox that can send, the default is the
-    /// Principal's Send from (R654), which a send that names no mailbox
+    /// Principal's Send from, which a send that names no mailbox
     /// leaves from.
     /// </summary>
     [Fact]
@@ -1609,7 +1606,7 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// Only instructions@ is answered as though the original had arrived
-    /// directly (operator, 3 November 2026; R652): a staff forward held in
+    /// directly: a staff forward held in
     /// desk@ is answered by default from desk@, in its thread, even when the
     /// mailbox that forwarded it can send, which staff may choose instead.
     /// </summary>
@@ -1897,7 +1894,7 @@ public sealed class CaseReportDeliveryTests
 
     private sealed class FixedFiledEstimates(params FiledEstimateAttachment[] estimates) : IFiledEstimateAttachmentQueries
     {
-        /// <summary>The Case's External estimates and Repair invoices (R1151).</summary>
+        /// <summary>The Case's External estimates and Repair invoices.</summary>
         public IReadOnlyList<OfferedCaseFile> Offerable { get; init; } = [];
 
         /// <summary>How many times the offerable files were read.</summary>

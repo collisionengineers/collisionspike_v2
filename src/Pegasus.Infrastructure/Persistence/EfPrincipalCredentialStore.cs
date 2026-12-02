@@ -9,7 +9,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// API-04 persistence. The verifier is the same PBKDF2
+/// Principal credential persistence. The verifier is the same PBKDF2
 /// <see cref="PasswordHasher{TUser}"/> that hashes staff passwords; every
 /// command runs in one transaction, replays through the shared
 /// administration operation receipts (the receipt carries the record, never

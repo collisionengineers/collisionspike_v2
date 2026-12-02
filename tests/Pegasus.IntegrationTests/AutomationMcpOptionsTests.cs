@@ -50,7 +50,7 @@ public sealed class AutomationMcpOptionsTests
             AutomationMcpOptions.TryCreate(Configuration(values)));
     }
 
-    /// <summary>R1297: with no redirect URI configured, sign-in from Pegasus Desktop is not offered.</summary>
+    /// <summary>With no redirect URI configured, sign-in from Pegasus Desktop is not offered.</summary>
     [Fact]
     public void DesktopSignInIsOffWithoutItsRedirectUris()
     {

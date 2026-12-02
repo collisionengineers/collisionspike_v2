@@ -3,23 +3,21 @@ namespace Pegasus.Core.Cases;
 /// <summary>
 /// The one rule for whether a text names a name, in the key its caller
 /// chooses. The fill of a new Case's Claim Source and Repairer from the one
-/// linked contact its instruction's text names reads it (operator, 25
-/// November 2026; R1264): the Repairer fill in <see cref="Compact"/>, where
-/// capitals and spaces are ignored, so "Car Claims" names the contact
-/// "CarClaims"; the Claim Source fill in <see cref="NameKey"/>, which also
-/// ignores punctuation, "&amp;"/"and" and Ltd/Limited (operator, 1 December
-/// 2026; R1370). Report sending rules no longer read the instruction's text
-/// (R1268).
+/// linked contact its instruction's text names reads it: the Repairer fill in
+/// <see cref="Compact"/>, where capitals and spaces are ignored, so "Car
+/// Claims" names the contact "CarClaims"; the Claim Source fill in
+/// <see cref="NameKey"/>, which also ignores punctuation, "&amp;"/"and" and
+/// Ltd/Limited. Report sending rules do not read the instruction's text.
 /// </summary>
 public static class NamedInText
 {
     /// <summary>
     /// The policy identity a contact filled from the instruction's text
-    /// records on the Case (R1264).
+    /// records on the Case.
     /// </summary>
     public const string PolicyKey = "intake-contact-named-in-text";
 
-    /// <summary>The version of <see cref="PolicyKey"/>: 2 since the Claim Source fill compares in <see cref="NameKey"/> (R1370).</summary>
+    /// <summary>The version of <see cref="PolicyKey"/>: 2 since the Claim Source fill compares in <see cref="NameKey"/>.</summary>
     public const int PolicyVersion = 2;
 
     /// <summary>
@@ -34,8 +32,8 @@ public static class NamedInText
 
     /// <summary>
     /// <paramref name="value"/> as the Claim Source fill compares names
-    /// (R1370): in capitals, "&amp;" read as "AND", cut into its runs of
-    /// letters and digits, without the words "LTD" and "LIMITED", and joined.
+    /// in capitals, "&amp;" read as "AND", cut into its runs of letters and
+    /// digits, without the words "LTD" and "LIMITED", and joined.
     /// So "M.a Bodyshop Ltd", "M A Bodyshop" and "MA BODYSHOP LIMITED" are one
     /// name, as are "Smith &amp; Sons" and "Smith and Sons".
     /// </summary>
@@ -69,7 +67,7 @@ public static class NamedInText
     /// Principal with <paramref name="principalCode"/> that
     /// <paramref name="text"/> names, compared in <paramref name="key"/>
     /// (<see cref="Compact"/> or <see cref="NameKey"/>), or null when it names
-    /// none of them or two or more (R1264).
+    /// none of them or two or more.
     /// </summary>
     public static ContactChoice? LinkedContact(
         string? text,

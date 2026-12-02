@@ -11,9 +11,7 @@ namespace Pegasus.Core.Cases;
 public static class PrincipalDefaultFeePolicy
 {
     /// <summary>
-    /// The fee a new Principal starts with, before VAT (operator, 1 December
-    /// 2026; R1379). Every Principal was seeded at £180.00; each Principal's
-    /// own fee follows its fee notes (R1383).
+    /// The fee a new Principal starts with, before VAT.
     /// </summary>
     public const decimal Standard = 150.00m;
 

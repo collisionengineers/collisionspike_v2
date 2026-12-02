@@ -5,8 +5,8 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.PhotoCapture;
 
 /// <summary>
-/// What the intake pipeline does differently for a photo link's receipts
-/// (FRD-28, FRD-19). Named here, once, so the pipeline asks instead of
+/// What the intake pipeline does differently for a photo link's receipts.
+/// Named here, once, so the pipeline asks instead of
 /// re-deriving it from the channel in several places.
 /// </summary>
 public static class PhotoCaptureIntakeRules
@@ -19,8 +19,7 @@ public static class PhotoCaptureIntakeRules
     /// Case its Vehicle images record merged into, when no member of staff
     /// chose that Case. It follows the record's merge, so the kept files file
     /// wherever the photos went, a Triage Case or a report-sent Case
-    /// included, as a member of staff's association does (operator,
-    /// 10 November 2026; R844; <see cref="CaseFilingTargetFacts.FollowsRecordMerge"/>).
+    /// included, as a member of staff's association does (<see cref="CaseFilingTargetFacts.FollowsRecordMerge"/>).
     /// </summary>
     public const string ReachActorId = "photo-capture-reach";
 
@@ -32,13 +31,13 @@ public static class PhotoCaptureIntakeRules
         string.Equals(actorKind, nameof(ActorKind.SystemWorker), StringComparison.Ordinal)
         && string.Equals(actorSubjectId, ReachActorId, StringComparison.Ordinal);
 
-    /// <summary>The Intake log's reason for a photo filed on the Case its link was sent from (operator, 9 November 2026; R805).</summary>
+    /// <summary>The Intake log's reason for a photo filed on the Case its link was sent from.</summary>
     public const string CaseLinkDestinationReason = "Destination declared by the photo link sent from this Case.";
 
-    /// <summary>The Intake log's reason for a photo filed on the one Case its typed registration routed to (R805).</summary>
+    /// <summary>The Intake log's reason for a photo filed on the one Case its typed registration routed to.</summary>
     public const string RoutedDestinationReason = "Destination chosen from the registration typed on the photo link.";
 
-    /// <summary>The Intake log's reason for a photo that waits for its capture to be sent (R805).</summary>
+    /// <summary>The Intake log's reason for a photo that waits for its capture to be sent.</summary>
     public const string WaitingReason = "Photo link item: waiting for its capture to be sent; no identification ran.";
 
     /// <summary>The submission token of one capture's batch; its members follow <see cref="GroupedIntakeMemberToken"/>.</summary>
@@ -94,18 +93,18 @@ public static class PhotoCaptureIntakeRules
     }
 
     /// <summary>
-    /// Who decided where a capture's photos file (operator, 9 November 2026;
-    /// R790): a link sent from a Case is the decision of the member of staff
-    /// who sent it, so its photos file on any Case that is not archived; a
-    /// capture Pegasus routed to its one Case is the routing's system work.
-    /// A capture that could not be read is taken as routed.
+    /// Who decided where a capture's photos file: a link sent from a Case is
+    /// the decision of the member of staff who sent it, so its photos file on
+    /// any Case that is not archived; a capture Pegasus routed to its one
+    /// Case is the routing's system work. A capture that could not be read is
+    /// taken as routed.
     /// </summary>
     public static ActionActor DeclaredDestinationDecider(PhotoCapture? capture) =>
         IssuingStaffMember(capture) is { } staffId
             ? ActionActor.Staff(staffId, [StaffRole.User])
             : ActionActor.SystemWorker(RoutingActorId);
 
-    /// <summary>The Intake log's reason for <see cref="DeclaredDestinationDecider"/>'s decision: one per decider (R805).</summary>
+    /// <summary>The Intake log's reason for <see cref="DeclaredDestinationDecider"/>'s decision: one per decider.</summary>
     public static string DeclaredDestinationReason(PhotoCapture? capture) =>
         IssuingStaffMember(capture) is null ? RoutedDestinationReason : CaseLinkDestinationReason;
 
@@ -142,7 +141,7 @@ public static class PhotoCaptureIntakeRules
     /// <summary>
     /// A capture's receipt is never held in the Box holding folder: its
     /// destination is settled by its capture, on the Case as it arrives or in
-    /// the Vehicle images record its batch becomes (FRD-05: holding is for
+    /// the Vehicle images record its batch becomes (holding is for
     /// intake with no settled destination).
     /// </summary>
     public static bool IsHeld(IntakeSourceChannel channel) =>
@@ -165,7 +164,7 @@ public static class PhotoCaptureIntakeRules
     /// A capture's receipt routes with its batch's group: the group reads as
     /// the registration the sender typed, so no member's plate is read. Its
     /// members are the batch's photographs; paperwork and video wait outside
-    /// it for the Case (operator, 9 November 2026; R803). The grouped-image
+    /// it for the Case. The grouped-image
     /// sweep re-drives a capture's group through any member, as its listing
     /// (<c>ListPendingImageGroupReceiptsAsync</c>) admits it.
     /// </summary>

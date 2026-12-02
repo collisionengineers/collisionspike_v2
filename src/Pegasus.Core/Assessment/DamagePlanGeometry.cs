@@ -62,7 +62,7 @@ public static class DamagePlanGeometry
     /// <summary>
     /// The leeway around the drawing's outline, in plan units: a press this
     /// close to the vehicle starts a marker, and a marker's centre may sit
-    /// this far past the body box (operator, 8 November 2026; R758).
+    /// this far past the body box.
     /// </summary>
     public const int PressLeeway = 12;
 

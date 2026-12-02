@@ -217,7 +217,7 @@ public sealed class ApprovedMailboxEstateIntegrationTests
     /// occurrence.
     /// </summary>
     /// <remarks>
-    /// FRD-08 "Inbound mailbox identity" names the rule directly: "Mailbox
+    /// docs/product/mailbox.md "Inbound mailbox identity" names the rule directly: "Mailbox
     /// identity plus RFC Internet Message-ID is the durable message and intake
     /// duplicate boundary" and "the same RFC identity may occur independently in
     /// two approved mailboxes." <c>PollApprovedInbox</c>'s
@@ -514,7 +514,7 @@ public sealed class ApprovedMailboxEstateIntegrationTests
 
     /// <summary>
     /// The listed row is a sender only while it is send-ready, which is what
-    /// every From a send may leave from is chosen among (R655).
+    /// every From a send may leave from is chosen among.
     /// </summary>
     [Fact]
     public async Task OneMailboxIsListedAsASenderOnlyWhileItIsSendReady()

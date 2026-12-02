@@ -4,11 +4,11 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Operations;
 
 /// <summary>
-/// The staff message whose body an Administrator may edit (FRD-17 E-mail
-/// templates). Each purpose has its own placeholder set and built-in body.
+/// The staff message whose body an Administrator may edit (see
+/// docs/product/administration.md). Each purpose has its own placeholder set and built-in body.
 /// <see cref="EmailTemplatePurpose.PhotoLinkText"/> is the photo link's text message, edited on the
-/// same page (R919). <see cref="EmailTemplatePurpose.CaseRejection"/> is the
-/// e-mail to the Principal that Close case offers for a rejection (R1324).
+/// same page. <see cref="EmailTemplatePurpose.CaseRejection"/> is the
+/// e-mail to the Principal that Close case offers for a rejection.
 /// </summary>
 public enum EmailTemplatePurpose { TriageOutcomeReply, CaseReportDelivery, CaseChaser, PhotoLink, PhotoLinkText, CaseRejection }
 
@@ -112,7 +112,7 @@ public static partial class EmailTemplates
         + "Collision Engineers";
 
     /// <summary>
-    /// The photo link e-mail (FRD-28): the message the handover's app sends
+    /// The photo link e-mail: the message the handover's app sends
     /// by text, carried by e-mail from HQ. <c>{claimant}</c> is the first
     /// name when one is known; the greeting line survives without it.
     /// </summary>
@@ -133,11 +133,11 @@ public static partial class EmailTemplates
         + "Collision Engineers";
 
     /// <summary>
-    /// The photo link text (FRD-28 The photo link text; R919): the e-mail's
+    /// The photo link text: the e-mail's
     /// message cut to what a text carries, in plain characters so it stays in
     /// the cheaper SMS alphabet. The wording is the agent's draft (operator,
     /// 10 November 2026: "make something reasonable and give it to me to
-    /// sign off on"), signed off as drafted on 12 November 2026 (R1001).
+    /// sign off on"), signed off as drafted on 12 November 2026.
     /// </summary>
     private const string PhotoLinkTextDefault =
         "Hi {claimant},\n"
@@ -147,7 +147,7 @@ public static partial class EmailTemplates
         + "The link works until {link expiry}.";
 
     /// <summary>
-    /// The Case rejection (FRD-13 Close case; R1324): <c>{reason}</c> is the
+    /// The Case rejection: <c>{reason}</c> is the
     /// reason staff gave when they closed the Case as Collision Engineers
     /// rejected. <c>{greeting}</c> is the report delivery's.
     /// </summary>
@@ -156,7 +156,7 @@ public static partial class EmailTemplates
 
     /// <summary>
     /// The Case rejection's built-in body, the agent's draft signed off as
-    /// drafted (operator, 27 November 2026; R1324). <c>{claimant}</c>,
+    /// drafted. <c>{claimant}</c>,
     /// <c>{case reference}</c> and <c>{principal name}</c> are available but
     /// not used.
     /// </summary>

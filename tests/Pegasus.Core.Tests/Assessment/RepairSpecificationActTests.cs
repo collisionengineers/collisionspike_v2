@@ -216,7 +216,7 @@ public sealed class RepairSpecificationActTests
     [Fact]
     public void AScaledRateOffTheHalfPoundStepNeverRisesAboveTheRateItStartedFrom()
     {
-        // FRD-25: £42 with the 15 % uplift prices at £48.30, off the 50p
+        // docs/product/estimates.md: £42 with the 15 % uplift prices at £48.30, off the 50p
         // step; a light scaling the step would round up to £48.50 keeps £48.30.
         var specification = Estimate(
             Header(rate: 42m) with { RegionalUplift = true },

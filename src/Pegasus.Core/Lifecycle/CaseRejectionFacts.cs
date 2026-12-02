@@ -9,7 +9,7 @@ namespace Pegasus.Core.Lifecycle;
 /// <summary>
 /// What one Case closed as Collision Engineers rejected supplies to the Case
 /// rejection template (<see cref="EmailTemplatePurpose.CaseRejection"/>;
-/// FRD-13 Close case, R1321 to R1327). The template, its placeholders and its
+/// see docs/product/cases.md). The template, its placeholders and its
 /// built-in body belong to <see cref="EmailTemplates"/>.
 /// </summary>
 /// <remarks>
@@ -40,7 +40,7 @@ public sealed record CaseRejectionFacts(
 
     /// <summary>
     /// A new rejection message's subject: the registration and the claimant,
-    /// as a new chaser's (operator, 27 November 2026; R1327). A reply keeps
+    /// as a new chaser's. A reply keeps
     /// "Re:" the instruction's subject.
     /// </summary>
     public string Subject() => CaseMailSubject.RegistrationAndClaimant(Registration, Claimant);
@@ -61,8 +61,8 @@ public sealed record CaseRejectionEmail(string Subject, string Body);
 
 /// <summary>
 /// The Case rejection template rendered for one Case, which the e-mail
-/// dialogue opens on after Close case (FRD-13 Close case; R1321). Only a Case
-/// that stands closed as Collision Engineers rejected has one (R1322); for
+/// dialogue opens on after Close case. Only a Case
+/// that stands closed as Collision Engineers rejected has one; for
 /// any other Case there is none, so nothing is pre-filled.
 /// </summary>
 public sealed class RenderCaseRejectionEmail(

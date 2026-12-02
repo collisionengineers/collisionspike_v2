@@ -12,28 +12,26 @@ using Labels = Pegasus.Web.Presentation.OperatorLabels.PhotoCapture;
 namespace Pegasus.Web.Pages.PhotoCapture;
 
 /// <summary>
-/// Send a photo link (FRD-28 Photo links; R773), opened from the Case
-/// ribbon's Send photo link. The Case, its registration and the Principal are
-/// read-only; the customer's name, accident date and mobile start from the
-/// Case; staff choose the mode, Live camera only, the lifetime and the
-/// originals. <b>Send by e-mail</b> issues the link and sends it as the Send
-/// chaser sends (<see cref="PhotoLinkMail"/>); <b>Create link to copy</b>
-/// issues it for staff to carry. Either way the link is shown once, here,
-/// because only the issuing response holds its token. The message shows the
-/// standard wording with the customer's name, the registration, the
-/// Principal and the expiry filled in; <c>{photo link}</c> stays until the
-/// link exists. A message staff edited is sent as edited, and one they did
-/// not is composed again from what the form holds when it is sent (R806).
-/// An archived Case is not found; a closed one shows "The Case cannot take a
-/// photo link." and no form (operator, 10 November 2026; R847).
-/// <b>Send by text</b> issues it and texts the form's mobile the Photo link
-/// (text) wording, edited or not, through <see cref="SendPhotoLinkText"/>
-/// (R918, R919), where a text provider is configured. The form's operation
-/// key issues one link: the form posted again issues, sends and texts
-/// nothing more. The composer shows one channel at a time and opens as a
-/// dialog over the Case (<c>?handler=Composer</c>); opened from a page it
-/// returns to, a sent message or text goes back there with its notice
-/// (operator, 11 November 2026; v51 L, M; R948).
+/// Send a photo link, opened from the Case ribbon's Send photo link. The Case,
+/// its registration and the Principal are read-only; the customer's name,
+/// accident date and mobile start from the Case; staff choose the mode, Live
+/// camera only, the lifetime and the originals. <b>Send by e-mail</b> issues
+/// the link and sends it as the Send chaser sends (<see
+/// cref="PhotoLinkMail"/>); <b>Create link to copy</b> issues it for staff to
+/// carry. Either way the link is shown once, here, because only the issuing
+/// response holds its token. The message shows the standard wording with the
+/// customer's name, the registration, the Principal and the expiry filled in;
+/// <c>{photo link}</c> stays until the link exists. A message staff edited is
+/// sent as edited, and one they did not is composed again from what the form
+/// holds when it is sent. An archived Case is not found; a closed one shows
+/// "The Case cannot take a photo link." and no form. <b>Send by text</b> issues
+/// it and texts the form's mobile the Photo link (text) wording, edited or not,
+/// through <see cref="SendPhotoLinkText"/> where a text provider is configured.
+/// The form's operation key issues one link: the form posted again issues,
+/// sends and texts nothing more. The composer shows one channel at a time and
+/// opens as a dialog over the Case (<c>?handler=Composer</c>); opened from a
+/// page it returns to, a sent message or text goes back there with its notice
+/// (v51 L, M).
 /// </summary>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
@@ -52,10 +50,10 @@ public sealed class SendModel(
 {
     private readonly PhotoLinkMail _mail = new(staffMailSend, getCaseHeader, senders, renderTemplate, options);
 
-    /// <summary>The Administrators' settings Send starts from (R813) and the lifetimes it offers (R817).</summary>
+    /// <summary>The Administrators' settings Send starts from and the lifetimes it offers.</summary>
     private Pegasus.Core.Workflow.CaseWorkflowConfiguration? _settings;
 
-    /// <summary>The lifetimes Send offers, from Administration › Configuration (R817).</summary>
+    /// <summary>The lifetimes Send offers, from Administration › Configuration.</summary>
     public IReadOnlyList<int> LifetimesOffered => _settings?.PhotoLinkLifetimesOffered ?? CaptureLimits.LifetimeDays;
 
     [BindProperty(SupportsGet = true)]
@@ -73,7 +71,7 @@ public sealed class SendModel(
     [BindProperty]
     public PhotoCaptureMode Mode { get; set; } = PhotoCaptureMode.Guided;
 
-    /// <summary>Who a quick link is for, "Type" (R808): asked, and required, only when Quick is chosen.</summary>
+    /// <summary>Who a quick link is for, "Type": asked, and required, only when Quick is chosen.</summary>
     [BindProperty]
     public PhotoCaptureQuickLinkFor? QuickLinkFor { get; set; }
 
@@ -91,7 +89,7 @@ public sealed class SendModel(
     /// <summary>Whether the link can go by e-mail here: a staff send and a mailbox that can send.</summary>
     public override bool CanEmail => _mail.Available && Senders.Mailboxes.Count > 0;
 
-    /// <summary>Whether the link can go by text here: a text provider is configured (R918).</summary>
+    /// <summary>Whether the link can go by text here: a text provider is configured.</summary>
     public override bool CanText => sendText.Available;
 
     public override string ComposerTitle => Labels.SendAPhotoLink;
@@ -123,7 +121,7 @@ public sealed class SendModel(
         await StartAsync(cancellationToken) ?? Page();
 
     /// <summary>
-    /// The composer as a dialog over the Case (v51 M; R948), fetched when Send
+    /// The composer as a dialog over the Case (v51 M), fetched when Send
     /// photo link is pressed; its form posts to this page.
     /// </summary>
     public async Task<IActionResult> OnGetComposerAsync(CancellationToken cancellationToken)
@@ -145,14 +143,14 @@ public sealed class SendModel(
             return NotFound();
         }
 
-        // A closed Case shows the refusal and no form (R847).
+        // A closed Case shows the refusal and no form.
         if (Facts!.IsClosed)
         {
             return null;
         }
 
         var facts = Facts!;
-        // Send starts where the Administrators' settings say (R813, R817).
+        // Send starts where the Administrators' settings say.
         Mode = _settings!.PhotoLinkStartMode;
         LiveCameraOnly = _settings.PhotoLinkStartLiveCameraOnly;
         OriginalsInBackground = _settings.PhotoLinkStartOriginals;
@@ -186,7 +184,7 @@ public sealed class SendModel(
             return NotFound();
         }
 
-        // A closed Case issues nothing: the page answers with the refusal (R847).
+        // A closed Case issues nothing: the page answers with the refusal.
         if (Facts!.IsClosed)
         {
             return Page();
@@ -226,8 +224,7 @@ public sealed class SendModel(
         }
 
         // A Type that is not one of the page's own is not the page's post; a
-        // Quick link sent without one is refused beside the Type (operator,
-        // 10 November 2026; R868), as the browser also asks for it first.
+        // Quick link sent without one is refused beside the Type, as the browser also asks for it first.
         if ((QuickLinkFor is { } posted && !Enum.IsDefined(posted))
             || ModelState.GetFieldValidationState(nameof(QuickLinkFor)) == Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid)
         {
@@ -336,7 +333,7 @@ public sealed class SendModel(
 
         // The form posted again (a refresh, or Back and send) made nothing:
         // its link was shown to the first post only. A text is refused as a
-        // repeated text post is (FRD-28 The photo link text); otherwise the
+        // repeated text post is (docs/product/photo-capture.md, the photo link text); otherwise the
         // link's own page shows the link as it is.
         if (issued.Replayed)
         {
@@ -368,7 +365,7 @@ public sealed class SendModel(
                 TextOutcome = await sendText.ExecuteAsync(actor, capture.Id, Mobile, message, OperationKey, cancellationToken);
                 if (TextOutcome.Accepted && HasReturnUrl)
                 {
-                    // Opened from a page (the Case): back there with the notice (v51 M; R948).
+                    // Opened from a page (the Case): back there with the notice (v51 M).
                     LeaveSentNotice(Labels.LinkTextedTo(capture.CustomerName));
                     return LocalRedirect(BackHref);
                 }
@@ -408,7 +405,7 @@ public sealed class SendModel(
                     cancellationToken);
                 if (Operation.State == StaffMailState.Sent && HasReturnUrl)
                 {
-                    // Opened from a page (the Case): back there with the notice (v51 M; R948).
+                    // Opened from a page (the Case): back there with the notice (v51 M).
                     LeaveSentNotice(Labels.LinkSentTo(capture.CustomerName));
                     return LocalRedirect(BackHref);
                 }
@@ -425,7 +422,7 @@ public sealed class SendModel(
             catch (StaffMailOutcomeUnknownException exception)
             {
                 // Recorded Unknown: the link stands, with the sentence and its
-                // Send status (R1069, R1123).
+                // Send status.
                 Pegasus.Web.Pages.Mail.StaffMailSendLog.OutcomeUnknown(
                     logger, exception.Operation.Id, exception.Operation.ApprovedMailboxId, exception);
                 Operation = exception.Operation;
@@ -450,7 +447,7 @@ public sealed class SendModel(
     /// The message box and the standard wording it is compared with: the
     /// Photo link template with the customer's name, the registration, the
     /// Principal and the expiry the form's lifetime gives filled in, and
-    /// <c>{photo link}</c> kept until the link exists (R806).
+    /// <c>{photo link}</c> kept until the link exists.
     /// </summary>
     private async Task DrawStandardWordingAsync(ActionActor actor, bool email, bool text, CancellationToken cancellationToken)
     {

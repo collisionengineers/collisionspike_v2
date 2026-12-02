@@ -18,8 +18,8 @@
     };
 }
 
-@* The composer (FRD-21): Reply, Reply all and Forward in the one
-   send-e-mail dialogue (operator, 27 November 2026; R1329, R1330). The
+@* The composer: Reply, Reply all and Forward in the one
+   send-e-mail dialogue. The
    Inbox's and the Case's e-mail dialogue draws it in place of the message;
    the /Inbox/{id} page draws it above the message. One markup, one set of
    handlers. *@
@@ -39,7 +39,7 @@
             <partial name="/Pages/Shared/_MailSendStatus.cshtml" model="mailOperation" />
             if (Model.AiJobNotCompletedNotice is { } aiJobNotice)
             {
-                @* The send has gone but left its AI draft job as it was (FRD-27). *@
+                @* The send has gone but left its AI draft job as it was. *@
                 <div class="notice notice--warning" role="status" data-ai-job-not-completed>
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
                     <span>@aiJobNotice</span>
@@ -64,7 +64,7 @@
     Func<object?, object> aiDraftLine = @<text>
         @if (Model.AiDraft is { } aiDraft)
         {
-            @* Opened on an AI draft (FRD-27): Message holds the draft and
+            @* Opened on an AI draft: Message holds the draft and
                the send completes the job. Staff edit it before sending. *@
             <div class="notice" role="status" data-ai-draft="@aiDraft.JobId">
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-sparkles")" /></svg>
@@ -76,9 +76,9 @@
         @if (Model.OffersMarkQueryDone)
         {
             <label class="choice"><input type="checkbox" name="MarkQueryDone" value="true" checked="@Model.MarkQueryDone" data-mark-query-done /><span>@OperatorLabels.StaffMail.MarkQueryDone</span></label>
-            @* Offered exactly where Mark query done is (R904). A plain input, not
+            @* Offered exactly where Mark query done is. A plain input, not
                bound to what was posted, so it is unticked on every open and after
-               a refused send (R960). *@
+               a refused send. *@
             <label class="choice"><input type="checkbox" name="DeleteCaseCorrespondence" value="true" data-delete-case-correspondence /><span>@OperatorLabels.StaffMail.DeleteCaseCorrespondence</span></label>
         }
     </text>;
@@ -106,7 +106,7 @@
     };
     if (Model.ReturnCase is { } returnCaseId)
     {
-        @* Opened from a Case page, the send returns there (R1278). *@
+        @* Opened from a Case page, the send returns there. *@
         hidden.Add(new("returnCase", returnCaseId.ToString("D")));
         hidden.Add(new("returnSection", Model.ReturnSectionRouteValue));
     }
@@ -129,8 +129,8 @@
         FormId = "mailComposerForm",
         Hidden = hidden,
         FromName = nameof(Model.CorrespondenceFromMailboxId),
-        // Reply and Reply all: staff choose From, starting on the default
-        // (operator, 4 November 2026; R655); a forward leaves the mailbox
+        // Reply and Reply all: staff choose From, starting on the default;
+        // a forward leaves the mailbox
         // that holds the original.
         FixedFrom = forward ? Model.CorrespondenceMailbox?.Address : null,
         FromChoices = [.. Model.ReplyAnswer.Choices.Select(mailbox => new MailComposerSender(mailbox.Id, mailbox.Address))],

@@ -8,7 +8,7 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The reviewed inspection locations' one writer. FRD-06: the pipeline
+/// The reviewed inspection locations' one writer. docs/product/vehicle-checks-and-valuations.md: the pipeline
 /// "keeps operator-confirmed rows across refreshes, and is deterministic and
 /// auditable".
 /// </summary>

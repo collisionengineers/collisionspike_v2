@@ -3,7 +3,7 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake.Classification;
 
 /// <summary>
-/// FRD-03: the accepted Triage match is the classification's own evidence, so
+/// The accepted Triage match is the classification's own evidence, so
 /// a correction to or from Triage request keeps the receipt's evidence in step.
 /// </summary>
 public sealed class MailTriageMatchTests
@@ -34,7 +34,7 @@ public sealed class MailTriageMatchTests
     }
 
     /// <summary>
-    /// R195 (operator, 22 October 2026): a request in reply form names the
+    /// A request in reply form names the
     /// match too, automatic or corrected; whether its thread already holds a
     /// Case or Triage is decided where the Triage opens.
     /// </summary>

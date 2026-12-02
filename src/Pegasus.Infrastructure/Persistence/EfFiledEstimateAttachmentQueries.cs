@@ -6,11 +6,11 @@ using Pegasus.Core.Reports;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The Case's recognised filed estimates as attachments (FRD-11): a document
+/// The Case's recognised filed estimates as attachments: a document
 /// staff or intake filed (not one Pegasus generated), whose current version is
 /// confirmed in custody, not removed, and read by the Worker as an estimate,
 /// with the format it was read in. Also the Case's External estimates and
-/// Repair invoices a Principal's Offer ticks may offer (R1151).
+/// Repair invoices a Principal's Offer ticks may offer.
 /// </summary>
 internal sealed class EfFiledEstimateAttachmentQueries(
     IDbContextFactory<PegasusDbContext> contextFactory) : IFiledEstimateAttachmentQueries
@@ -73,7 +73,7 @@ internal sealed class EfFiledEstimateAttachmentQueries(
     /// The Case's External estimates and Repair invoices as the garage
     /// facts read them (<see cref="CaseGarage.Confirmed(PegasusDbContext)"/>):
     /// not generated, current, not removed and confirmed in custody, in the
-    /// Case's file order (R1151).
+    /// Case's file order.
     /// </summary>
     internal static async Task<IReadOnlyList<OfferedCaseFile>> ReadOfferableAsync(
         PegasusDbContext context, Guid caseId, CancellationToken cancellationToken)

@@ -9,8 +9,7 @@ public sealed class PhotoCaptureCaseFieldsTests
 {
     /// <summary>
     /// The typed inspection location stays on the capture with the photos;
-    /// staff type the address if they want it (operator, 9 November 2026;
-    /// R811, narrowing R783).
+    /// staff type the address if they want it.
     /// </summary>
     [Fact]
     public void TheTypedDetailsOfferTheFourCaseFieldsAndNeverTheRegistrationOrTheLocation()
@@ -33,8 +32,8 @@ public sealed class PhotoCaptureCaseFieldsTests
     /// <summary>
     /// A typed mileage ranks below anything from the instruction and above
     /// the DVSA estimate, so the estimate never replaces it, and the report
-    /// keeps the instructing principal's sentence whoever typed it
-    /// (operator, 9 November 2026; R810). The fill writes it as a Fact with
+    /// keeps the instructing principal's sentence whoever typed it.
+    /// The fill writes it as a Fact with
     /// Photo link provenance, and a lookup fills only a field that holds no
     /// Fact.
     /// </summary>
@@ -58,7 +57,7 @@ public sealed class PhotoCaptureCaseFieldsTests
     /// <summary>
     /// A typed mileage replaces a DVSA estimate, and only that: a value from
     /// the instruction, one staff entered, an exact MOT reading and a
-    /// confirmed value are never replaced (operator, 10 November 2026; R843).
+    /// confirmed value are never replaced.
     /// </summary>
     [Fact]
     public void ATypedMileageReplacesTheDvsaEstimateAndItsUnit()
@@ -120,8 +119,7 @@ public sealed class PhotoCaptureCaseFieldsTests
 
     /// <summary>
     /// A batch is due on a Send since the last settle, an expiry or a
-    /// cancellation, whose photos still settle (operator, 9 November 2026;
-    /// R794).
+    /// cancellation, whose photos still settle.
     /// </summary>
     [Fact]
     public void ACaptureIsDueToSettleOnASendSinceItsLastSettleAnExpiryOrACancellation()
@@ -138,8 +136,7 @@ public sealed class PhotoCaptureCaseFieldsTests
     /// <summary>
     /// Originals follow only while a capture files on its Case as each photo
     /// arrives: not before it has a Case, not once its batch went to a
-    /// Vehicle images record, and not when the link was sent without them
-    /// (operator, 9 November 2026; R801).
+    /// Vehicle images record, and not when the link was sent without them.
     /// </summary>
     [Fact]
     public void AnItemDeclaresTheCapturesCaseOnlyWhileItsPhotosFileThere()

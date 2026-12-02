@@ -18,7 +18,7 @@ public sealed class EfWorkflowConfigurationStore(
     // The current configuration is kept for this long. Web's update evicts its
     // own copy after it commits; the Worker composes this store too and its copy
     // cannot be evicted from Web, so a Configuration change reaches Worker intake
-    // within this lifetime (R342). The reads inside a store's own transaction use
+    // within this lifetime. The reads inside a store's own transaction use
     // ReadAsync and are never cached.
     internal static readonly TimeSpan CurrentLifetime = TimeSpan.FromSeconds(30);
 

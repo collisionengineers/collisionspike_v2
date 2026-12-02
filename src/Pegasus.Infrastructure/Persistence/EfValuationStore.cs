@@ -1047,7 +1047,7 @@ public sealed class EfValuationPresetStore(
             throw new ValuationPresetException(ValuationPresetError.Removed);
         }
 
-        // A removed preset frees its label (FRD-17, R530): the label is unique
+        // A removed preset frees its label: the label is unique
         // among the presets kept, and history tells two holders of one label
         // apart by their Ids.
         if (entities.Any(item => item.Id != request.PresetId

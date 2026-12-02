@@ -7,7 +7,7 @@ namespace Pegasus.Web;
 /// <summary>
 /// Keeps a credential that travels in a request path out of request
 /// telemetry: Glass's one-use callback correlation and the provider's query,
-/// and a photo link's token or a standing link's slug (ADR-0090). The
+/// and a photo link's token or a standing link's slug. The
 /// recorded URL is the route template and nothing more, and a request name
 /// that carries the raw path is renamed to the template too. The logging
 /// scope's <c>RequestPath</c>, which every log written during the request

@@ -10,7 +10,7 @@ namespace Pegasus.Core.ImageIntake;
 /// wherever that record now stands, and one that has left the list resumes at
 /// that offset. The scope's query name and filters are the MCP tool's, which
 /// issued the cursors before this class did, so a cursor issued earlier still
-/// decodes (R1042).
+/// decodes.
 /// </summary>
 public sealed class ListAwaitingImageIntakesByCursor(
     IImageIntakeQueries queries,

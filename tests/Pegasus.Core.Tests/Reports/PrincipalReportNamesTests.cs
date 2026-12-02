@@ -2,7 +2,7 @@ using Pegasus.Core.Reports;
 
 namespace Pegasus.Core.Tests.Reports;
 
-/// <summary>What a Principal's reports are called, as its report settings save them (R740).</summary>
+/// <summary>What a Principal's reports are called, as its report settings save them.</summary>
 public sealed class PrincipalReportNamesTests
 {
     [Fact]

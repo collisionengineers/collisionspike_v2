@@ -23,7 +23,7 @@ public sealed class PrincipalInstructionPolicyTests
         }
         """;
 
-    /// <summary>A vehicle member, for a body whose own concern is elsewhere (R1360 requires one).</summary>
+    /// <summary>A vehicle member, for a body whose own concern is elsewhere.</summary>
     private const string Vehicle = "\"vehicle\":{\"registration\":\"AB12CDE\"}";
 
     private static (PrincipalInstruction Instruction, IReadOnlyList<PrincipalSubmissionFile> Files) Parse(string body) =>
@@ -38,7 +38,7 @@ public sealed class PrincipalInstructionPolicyTests
         _ => throw new ArgumentOutOfRangeException(nameof(caseType))
     };
 
-    /// <summary>R1360: a declaration that names no vehicle is refused at the door, whatever its type.</summary>
+    /// <summary>A declaration that names no vehicle is refused at the door, whatever its type.</summary>
     [Theory]
     [InlineData("inspection")]
     [InlineData("audit")]
@@ -236,7 +236,7 @@ public sealed class PrincipalInstructionPolicyTests
 
     private static string Quoted(string value) => System.Text.Json.JsonSerializer.Serialize(value);
 
-    /// <summary>R1365: explicit rules, refused the same on every host.</summary>
+    /// <summary>Explicit rules, refused the same on every host.</summary>
     [Theory]
     [InlineData("backslash")]
     [InlineData("parent")]
@@ -292,7 +292,7 @@ public sealed class PrincipalInstructionPolicyTests
         Assert.Equal(fileName, Assert.Single(files).FileName);
     }
 
-    /// <summary>R1344: the request is read strictly.</summary>
+    /// <summary>The request is read strictly.</summary>
     [Fact]
     public void ANumberSentAsAStringIsRefusedAsABadBody()
     {
@@ -312,7 +312,7 @@ public sealed class PrincipalInstructionPolicyTests
     };
 
     /// <summary>
-    /// R1344: a member sent twice is refused, including one that differs only
+    /// A member sent twice is refused, including one that differs only
     /// in case (members bind case-insensitively) and one inside a nested object.
     /// </summary>
     [Theory]
@@ -326,7 +326,7 @@ public sealed class PrincipalInstructionPolicyTests
         Assert.Equal("body", error.Field);
     }
 
-    /// <summary>A body retained before R1344 must stay readable by intake.</summary>
+    /// <summary>A body retained earlier must stay readable by intake.</summary>
     [Fact]
     public void ARetainedBodyIsStillReadLeniently()
     {
@@ -353,14 +353,14 @@ public sealed class PrincipalInstructionPolicyTests
     [InlineData("""{"caseType":"auditreport","originalReportVerdict":"repairable"}""")]
     public void OnlyAStandaloneAuditStatesAVerdict(string body)
     {
-        // Inspection + Audit audits Collision Engineers' own report (FRD-01).
+        // Inspection + Audit audits Collision Engineers' own report.
         var error = Assert.Throws<PrincipalInstructionValidationException>(() => Parse(body));
 
         Assert.Equal("originalReportVerdict", error.Field);
     }
 
     /// <summary>
-    /// R1053: the repairer and claim source a Principal names travel as the
+    /// The repairer and claim source a Principal names travel as the
     /// review fields e-mail intake prints for them, each naming the
     /// declaration, so the one owner of each decides what the Case takes.
     /// </summary>

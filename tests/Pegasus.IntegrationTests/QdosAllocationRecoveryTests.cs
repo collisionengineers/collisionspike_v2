@@ -587,7 +587,7 @@ public sealed class QdosAllocationRecoveryTests
         Assert.Equal(1, await AllocationTestData.CountAsync(factory.Services, "CaseWorkflows"));
         // Acceptance publishes the custody work item and, because the Case has a
         // registration, the automatic DVLA/DVSA lookup work item, and records the
-        // Case's one automatic Glass's valuation request (R545).
+        // Case's one automatic Glass's valuation request.
         Assert.Equal(3, await AllocationTestData.CountAsync(factory.Services, "ExternalWorkItems"));
         Assert.Equal(0, await AllocationTestData.CountAsync(factory.Services, "Triage"));
         Assert.Equal(1, await AllocationTestData.AllocationEventCountAsync(factory.Services));
@@ -683,13 +683,13 @@ public sealed class QdosAllocationRecoveryTests
         Assert.Equal(1, await AllocationTestData.CountAsync(factory.Services, "CaseWorkflows"));
         // Acceptance publishes the custody work item and, because the Case has a
         // registration, the automatic DVLA/DVSA lookup work item, and records the
-        // Case's one automatic Glass's valuation request (R545).
+        // Case's one automatic Glass's valuation request.
         Assert.Equal(3, await AllocationTestData.CountAsync(factory.Services, "ExternalWorkItems"));
     }
 
     /// <summary>
     /// A received item is never allocated to the standing Private customer
-    /// record (operator, 1 November 2026; R581): the attempt fails recoverably
+    /// record: the attempt fails recoverably
     /// with the one-off message, so the Principal is corrected and the item
     /// retried, or the one-off is created from New case; no reference or
     /// Case is left behind.
@@ -2107,7 +2107,7 @@ internal static class AllocationTestData
                 [],
                 // A definitive instruction names its claim: without its
                 // claimant and claim number the Case would start with its
-                // instruction incomplete (R1331, R1334).
+                // instruction incomplete.
                 [
                     new(
                         "Claimant name",

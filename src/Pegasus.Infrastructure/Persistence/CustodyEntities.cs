@@ -14,7 +14,7 @@ internal sealed class CaseDocumentEntity
 
     // The subfolder of that folder the document is kept in, for a document
     // that is not one of the Case's own documents: null, or the one subfolder
-    // a Case's folder has (CaseCustodyFolders.MarketResearch, R1238).
+    // a Case's folder has (CaseCustodyFolders.MarketResearch).
     public string? CustodySubfolder { get; set; }
 
     // The series a regenerated document belongs to: a later document of the

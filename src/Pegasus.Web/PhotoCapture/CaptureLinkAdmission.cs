@@ -24,7 +24,7 @@ public enum CaptureCredentialKind
 /// </summary>
 public sealed record CaptureRoute(CaptureCredentialKind Credential, long BodyLimit, bool AddsItem = false);
 
-/// <summary>Items a link may add a minute (FRD-28), partitioned by the capture, which a caller cannot forge.</summary>
+/// <summary>Items a link may add a minute, partitioned by the capture, which a caller cannot forge.</summary>
 public sealed class CaptureItemRateLimiter : IDisposable
 {
     private readonly PartitionedRateLimiter<Guid> limiter = PartitionedRateLimiter.Create<Guid, Guid>(
@@ -48,7 +48,7 @@ public sealed class CaptureItemRateLimiter : IDisposable
 }
 
 /// <summary>
-/// The admission of every capture API call (ADR-0090). It sets the capture
+/// The admission of every capture API call. It sets the capture
 /// headers, reads <c>X-Capture-Link</c>, refuses a value without a token's or
 /// slug's shape before any store is read, resolves the rest, and answers the
 /// one 404 for anything unavailable without reading the body. An admitted

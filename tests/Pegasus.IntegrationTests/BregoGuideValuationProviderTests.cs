@@ -13,10 +13,10 @@ using Pegasus.Infrastructure.Brego;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Brego as a guide valuation source through the Brego valuation account
-/// (ADR-0084): Cognito token renewal from the stored refresh token
+/// Brego as a guide valuation source through the Brego valuation account:
+/// Cognito token renewal from the stored refresh token
 /// (<c>GetTokensFromRefreshToken</c>), sign-in with a saved password
-/// (<c>USER_SRP_AUTH</c>, R1290) when there is none or it is refused,
+/// (<c>USER_SRP_AUTH</c>) when there is none or it is refused,
 /// device-approval challenge, BFF
 /// session cookie creation and reuse, VRM lookup, point-in-time valuation
 /// (<c>retail.high</c> and <c>trade.high</c>), empty-VIN fill, report handle,
@@ -123,7 +123,7 @@ public sealed class BregoGuideValuationProviderTests
         return ((BregoClient.K * verifier) + gb) % BregoClient.N;
     }
 
-    // As Cognito answered USER_SRP_AUTH before R1231.
+    // As Cognito answered USER_SRP_AUTH earlier.
     internal static readonly string SrpChallengeJson = $$$"""
         {
           "ChallengeName": "PASSWORD_VERIFIER",
@@ -141,7 +141,7 @@ public sealed class BregoGuideValuationProviderTests
     internal const string MailRefreshToken = "synthetic-mailed-refresh-token-2207";
     internal const string MailCode = "604217";
 
-    // The link as Brego e-mails it to the account, HTML-decoded (R1294).
+    // The link as Brego e-mails it to the account, HTML-decoded.
     internal static readonly string MailedLink =
         $"https://www.brego.ai/login?client=collision-engineers#magic-link={MailToken}&email={Uri.EscapeDataString(Email)}";
 
@@ -266,7 +266,7 @@ public sealed class BregoGuideValuationProviderTests
     /// <summary>
     /// The session this host holds is still within its 24 hours, but the
     /// account was replaced and linked again since: the next press signs in
-    /// with the new link instead of reusing it (R1288).
+    /// with the new link instead of reusing it.
     /// </summary>
     [Fact]
     public async Task AStillValidSessionIsNotReusedOnceTheAccountGenerationMoves()
@@ -558,7 +558,7 @@ public sealed class BregoGuideValuationProviderTests
     }
 
     /// <summary>
-    /// R1290: with a password saved and no stored sign-in, the provider signs
+    /// With a password saved and no stored sign-in, the provider signs
     /// in with the password on the approved device, mints a session and
     /// stores the sign-in for the next press.
     /// </summary>
@@ -679,7 +679,7 @@ public sealed class BregoGuideValuationProviderTests
     }
 
     /// <summary>
-    /// R1295: a press whose refresh token Cognito refuses, on an account with
+    /// A press whose refresh token Cognito refuses, on an account with
     /// no password, signs in again from Brego's e-mail once and values.
     /// </summary>
     [Fact]
@@ -1083,7 +1083,7 @@ public sealed class BregoGuideValuationProviderTests
     public void AddBregoGuideValuationComposesOneProviderAndReadsTheLoginOnlyWhenValuing()
     {
         // The composition-only database does not exist, so a read at
-        // resolution would fail this test (R1288).
+        // resolution would fail this test.
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(TimeProvider.System);
@@ -1332,7 +1332,7 @@ public sealed class BregoGuideValuationProviderTests
     }
 
     /// <summary>
-    /// The Brego login's row as the store keeps it (R1288): the account, its
+    /// The Brego login's row as the store keeps it: the account, its
     /// stored sign-in and its generation, read whole on each press and
     /// renewed in place only while the generation is unchanged.
     /// </summary>
@@ -1464,7 +1464,7 @@ public sealed class BregoGuideValuationProviderTests
     }
 
     /// <summary>
-    /// The account's mailbox as the sign-in mail reader sees it (R1294): the
+    /// The account's mailbox as the sign-in mail reader sees it: the
     /// link and the code arrive on the given read, or never when unset.
     /// </summary>
     internal sealed class FakeBregoMailReader : IBregoSignInMailReader

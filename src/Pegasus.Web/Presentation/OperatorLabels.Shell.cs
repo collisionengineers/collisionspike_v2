@@ -47,22 +47,22 @@ public static partial class OperatorLabels
         public const string ReleaseNotes = "Release notes";
         public const string ProblemReports = "Problem reports";
 
-        /// <summary>The unroadworthy reason bank's area, in the operator's words (11 November 2026; R952).</summary>
+        /// <summary>The unroadworthy reason bank's area, in the operator's words.</summary>
         public const string UnroadworthyReasons = "Unroadworthy reasons";
 
-        /// <summary>The website link and Send a photo link's starting values, while photo capture is on (v50 F; R911).</summary>
+        /// <summary>The website link and Send a photo link's starting values, while photo capture is on (v50 F).</summary>
         public const string PhotoLinks = "Photo links";
 
-        /// <summary>The automatic requests and the integrations' logins (operator, 26 November 2026; R1289).</summary>
+        /// <summary>The automatic requests and the integrations' logins.</summary>
         public const string Integrations = "Integrations";
 
-        /// <summary>The mail classifier's runs and what it did (operator, 27 November 2026; R1318, R1320).</summary>
+        /// <summary>The mail classifier's runs and what it did.</summary>
         public const string Classifier = "Mail classifier";
     }
 
     /// <summary>
-    /// Workflow configuration's panels, one per concern, each with its own Save
-    /// (v50 A to E; operator, 10 November 2026; R910).
+    /// Workflow configuration's panels, one per concern, each with its own Save.
+    /// (v50 A to E).
     /// </summary>
     public static class WorkflowConfiguration
     {
@@ -84,7 +84,7 @@ public static partial class OperatorLabels
         public const string FormUsed = "This workflow settings form was already used. Reload the page before trying again.";
     }
 
-    /// <summary>Release notes (FRD-12 What's new; FRD-17): the labels, statuses and acknowledgements.</summary>
+    /// <summary>Release notes: the labels, statuses and acknowledgements.</summary>
     public static class ReleaseNotes
     {
         public const string New = "New release note";
@@ -97,7 +97,7 @@ public static partial class OperatorLabels
         public const string Conflict = "The release note changed before this edit was saved. Reload and try again.";
         public const string SaveBeforePublish = "Save the draft before publishing it.";
 
-        // The list headings and the form fields (R527: the page's words, moved unchanged).
+        // The list headings and the form fields (the page's words, moved unchanged).
         public const string Title = "Title";
         public const string Body = "Body";
         public const string Status = "Status";
@@ -107,7 +107,7 @@ public static partial class OperatorLabels
         public const string Cancel = "Cancel";
     }
 
-    /// <summary>Report a problem (FRD-12; FRD-17): the dialog, the outcomes and the Administrator's list.</summary>
+    /// <summary>Report a problem: the dialog, the outcomes and the Administrator's list.</summary>
     public static class ProblemReports
     {
         public const string WhatHappened = "What happened";
@@ -121,7 +121,7 @@ public static partial class OperatorLabels
         public const string Unknown = DeliveryUnknown + ". An Administrator must check GitHub for the report ID before retrying.";
 
         // The Administrator's list: its headings, the Delivery unknown row's
-        // actions and their outcomes (R533: the page's words, moved unchanged).
+        // actions and their outcomes (the page's words, moved unchanged).
         public const string When = "When";
         public const string Who = "Who";
         public const string Page = "Page";
@@ -236,7 +236,7 @@ public static partial class OperatorLabels
         public const string Resetting = "Resetting…";
         public const string Restoring = "Restoring…";
         public const string Resuming = "Resuming…";
-        // A standing photo link's Retire while it works (operator, 10 November 2026; R869).
+        // A standing photo link's Retire while it works.
         public const string Retiring = "Retiring…";
         public const string Retrying = "Retrying…";
         public const string Returning = "Returning…";
@@ -273,8 +273,8 @@ public static partial class OperatorLabels
     }
 
     /// <summary>
-    /// The Pegasus Desktop sign-in page (ADR-0092) and what follows from it,
-    /// in the operator's words (26 November 2026; R1299, R1308).
+    /// The Pegasus Desktop sign-in page and what follows from it,
+    /// in the operator's words.
     /// </summary>
     public static class DesktopSignIn
     {
@@ -286,14 +286,14 @@ public static partial class OperatorLabels
         public const string SignIn = "Sign in";
         public const string Refuse = "Refuse";
 
-        /// <summary>The Action logs' words for the page's two decisions (R1308).</summary>
+        /// <summary>The Action logs' words for the page's two decisions.</summary>
         public const string SignedInAction = "Signed in from Pegasus Desktop";
         public const string RefusedAction = "Refused sign-in from Pegasus Desktop";
 
         /// <summary>
         /// What a member of staff signed in from Pegasus Desktop is told when
         /// their account's role does not allow an action attempted through
-        /// the connector (R1308).
+        /// the connector.
         /// </summary>
         public const string ActionNotAllowed = "Your account is not allowed to do this.";
     }

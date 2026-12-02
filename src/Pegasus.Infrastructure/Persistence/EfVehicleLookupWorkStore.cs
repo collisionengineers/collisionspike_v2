@@ -223,8 +223,8 @@ internal sealed class EfVehicleLookupWorkStore(
         var workId = await CaseWorkScope.CurrentIdAsync(context, workflow.CaseId, cancellationToken);
         // A looked-up value can answer the last required instruction item, so
         // a Case whose instruction is still incomplete is re-checked once the
-        // fields are filled (FRD-13), and so can the mileage a Not ready Case
-        // waits for (R759). Readiness belongs to the Case's own work
+        // fields are filled, and so can the mileage a Not ready Case
+        // waits for. Readiness belongs to the Case's own work
         // and moves only while it has no Audit (decision M). The snapshot is
         // tracked before the fill, so the fields the fill adds join it.
         var awaitsMileage = workflow.State == nameof(CaseLifecycleState.NotReady);
@@ -713,7 +713,7 @@ internal sealed class EfVehicleLookupWorkStore(
     /// A save that left a Case mileage the MOT mileage estimate filled on
     /// another source, or none, records the disposition on the observation
     /// whose estimate it was, and one Case history event, inside the save's
-    /// own transaction (FRD-06; operator, 16 October 2026). Any other save
+    /// own transaction. Any other save
     /// records nothing.
     /// </summary>
     internal static async Task RecordEstimateDispositionAsync(

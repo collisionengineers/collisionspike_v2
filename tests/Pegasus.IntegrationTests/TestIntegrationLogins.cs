@@ -7,7 +7,7 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Integration logins as the store hands them to a provider (R1288), built
+/// Integration logins as the store hands them to a provider, built
 /// for provider tests that need no database.
 /// </summary>
 internal static class TestIntegrationLogins

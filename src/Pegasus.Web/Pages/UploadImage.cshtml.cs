@@ -11,7 +11,7 @@ namespace Pegasus.Web.Pages;
 /// <summary>
 /// An uploaded image, served inline to the upload review from the bytes intake
 /// holds, so its tile shows at once while the file is processed and before
-/// custody confirms it (operator, 28 October 2026, R463). The id is the staged
+/// custody confirms it. The id is the staged
 /// receipt the review already names. The browser keeps the image only when
 /// <c>v=</c> names its content hash, as for every intake image
 /// (<see cref="IntakeImageAddress"/>).

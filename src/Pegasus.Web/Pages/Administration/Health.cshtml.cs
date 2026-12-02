@@ -12,8 +12,7 @@ public sealed partial class HealthModel(
 {
     /// <summary>
     /// The snapshot; <see langword="null"/> when any of its reads failed, which
-    /// the page renders as its unavailable notice, never an empty table
-    /// (FRD-17 § Service health; R414).
+    /// the page renders as its unavailable notice, never an empty table.
     /// </summary>
     public ServiceHealthSnapshot? Snapshot { get; private set; }
 

@@ -5,12 +5,12 @@ namespace Pegasus.Infrastructure.Brego;
 /// <summary>
 /// The Brego valuation account Get valuation signs in with: one account
 /// Collision Engineers holds for valuations, named by its e-mail address and
-/// held in the database with its stored sign-in (ADR-0084, ADR-0091). Pegasus
+/// held in the database with its stored sign-in. Pegasus
 /// keeps itself signed in from the stored Cognito refresh token and
 /// <c>brego-session</c> cookie, renewed through <see cref="IBregoSessionStore"/>.
 /// The account is linked by its e-mailed sign-in link on the Integrations
 /// page, and may also hold a password: with one, Pegasus signs in with it
-/// whenever it holds no usable sign-in (R1290).
+/// whenever it holds no usable sign-in.
 ///
 /// <para>
 /// A class rather than a record on purpose: a record's generated
@@ -54,7 +54,7 @@ public sealed class BregoValuationAccount
     public long Generation { get; }
 
     /// <summary>
-    /// The login as the database holds it (R1288, ADR-0091), read on each
+    /// The login as the database holds it, read on each
     /// valuation. A login not set, or one the key ring can no longer read, is
     /// named as that, never as a bad address.
     /// </summary>

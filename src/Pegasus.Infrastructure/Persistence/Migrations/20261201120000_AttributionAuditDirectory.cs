@@ -7,8 +7,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// The Contact records follow the operator's rulings on the WhatsApp and Box
-/// attribution audit (operator, 1 December 2026; R1367 to R1409): seven new
-/// Principals and six reactivated ones with their settings; each Principal's
+/// attribution audit: seven new Principals and six reactivated ones with their
+/// settings; the Principal SWADE made inactive; each Principal's
 /// default fee from its own fee notes, 150.00 before VAT where they show none,
 /// and 150.00 for a new Principal (the column default); Claim Sources for
 /// Oakwood's recurring introducers, for Hastings Insurance and On Track, and
@@ -29,19 +29,19 @@ public partial class AttributionAuditDirectory : Migration
     /// <summary>The directory changes, held apart so a test can run them again over records it seeded.</summary>
     internal const string RestateSql =
         """
-        -- R1367-R1409 (operator, 1 December 2026): the WhatsApp and Box attribution audit's directory changes.
+        -- The WhatsApp and Box attribution audit's directory changes.
         -- Every step matches by role and name, by code or by the exact stored text, and inserts only what is absent,
         -- fills only an empty field, and rewrites a fee or a rule only while it still holds the value it replaces.
 
-        -- R1376: the repairer at 30 Brewery Street is Samore's (Samore Cars) and leaves BC.
+        -- The repairer at 30 Brewery Street is Samore's (Samore Cars) and leaves BC.
         DELETE [l] FROM [dbo].[ContactPrincipalLinks] AS [l] INNER JOIN [dbo].[Principals] AS [p] ON [p].[Id] = [l].[PrincipalId] INNER JOIN [dbo].[Organizations] AS [o] ON [o].[Id] = [l].[OrganizationId] WHERE [p].[Code] = N'BC' AND [o].[Role] = N'repairer' AND [o].[NormalizedName] = N'30 BREWERY STREET';
         UPDATE [dbo].[Organizations] SET [Name] = N'Samore Cars' WHERE [Role] = N'repairer' AND [NormalizedName] = N'30 BREWERY STREET' AND NOT EXISTS (SELECT 1 FROM [dbo].[Organizations] AS [o] WHERE [o].[Role] = N'repairer' AND [o].[NormalizedName] = N'SAMORE CARS');
         UPDATE [o] SET [Name] = N'Parkhouse Assist' FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'PHOUSE' AND [o].[Name] IN (N'Parkhouse', N'Parkhouse Bodyshop');
 
-        -- R1401: Easy Claim keeps sundeep@easyclaim.net, and Easyclaim is inactive.
+        -- Easy Claim keeps sundeep@easyclaim.net, and Easyclaim is inactive.
         UPDATE [dbo].[Organizations] SET [Active] = 0 WHERE [Role] = N'claim_source' AND [NormalizedName] = N'EASYCLAIM';
 
-        -- R1367, R1370, R1371, R1376, R1381, R1385, R1397, R1404, R1405, R1406, R1409: new contacts, inserted where their role holds no contact of that name.
+        -- New contacts, inserted where their role holds no contact of that name.
         DECLARE @newContacts TABLE ([Id] uniqueidentifier NOT NULL, [Role] nvarchar(40) NOT NULL, [Name] nvarchar(300) NOT NULL, [Email] nvarchar(320) NULL, [Telephone] nvarchar(50) NULL, [Address] nvarchar(1000) NULL, [Postcode] nvarchar(20) NULL);
         INSERT INTO @newContacts ([Id], [Role], [Name], [Email], [Telephone], [Address], [Postcode]) VALUES
             ('00000000-0000-4000-8000-00000000f01c', N'claim_source', N'Atlas Bodyshop', NULL, NULL, NULL, NULL),
@@ -103,7 +103,7 @@ public partial class AttributionAuditDirectory : Migration
         FROM @newContacts AS [n]
         WHERE NOT EXISTS (SELECT 1 FROM [dbo].[Organizations] AS [o] WHERE ([o].[Role] = [n].[Role] AND [o].[NormalizedName] = UPPER(LTRIM(RTRIM([n].[Name])))) OR [o].[Id] = [n].[Id]);
 
-        -- R1376, R1397, R1401: contact details from the firms' own WhatsApp groups and mail, into empty fields only.
+        -- Contact details from the firms' own WhatsApp groups and mail, into empty fields only.
         DECLARE @fills TABLE ([Role] nvarchar(40) NOT NULL, [Name] nvarchar(300) NOT NULL, [Column] nvarchar(20) NOT NULL, [Value] nvarchar(1000) NOT NULL);
         INSERT INTO @fills ([Role], [Name], [Column], [Value]) VALUES
             (N'claim_source', N'Samore Rentals', N'Telephone', N'+44 7462 136036'),
@@ -149,7 +149,7 @@ public partial class AttributionAuditDirectory : Migration
         UPDATE [o] SET [Address] = [f].[Value] FROM [dbo].[Organizations] AS [o] INNER JOIN @fills AS [f] ON [f].[Role] = [o].[Role] AND UPPER(LTRIM(RTRIM([f].[Name]))) = [o].[NormalizedName] AND [f].[Column] = N'Address' WHERE NULLIF(LTRIM(RTRIM([o].[Address])), N'') IS NULL;
         UPDATE [o] SET [Postcode] = [f].[Value] FROM [dbo].[Organizations] AS [o] INNER JOIN @fills AS [f] ON [f].[Role] = [o].[Role] AND UPPER(LTRIM(RTRIM([f].[Name]))) = [o].[NormalizedName] AND [f].[Column] = N'Postcode' WHERE NULLIF(LTRIM(RTRIM([o].[Postcode])), N'') IS NULL;
 
-        -- R1374, R1380, R1383, R1389, R1393-R1396, R1403: the new Principals, each with its own sequence lineage and no notes.
+        -- The new Principals, each with its own sequence lineage and no notes.
         IF NOT EXISTS (SELECT 1 FROM [dbo].[Principals] WHERE [Code] = N'CHAUS') AND NOT EXISTS (SELECT 1 FROM [dbo].[Organizations] WHERE [Role] = N'principal' AND [NormalizedName] = N'COLLISION HAUS')
         BEGIN
             INSERT INTO [dbo].[Organizations] ([Active], [Address], [Email], [Id], [Name], [NotesOnEveryCase], [Postcode], [Role], [Telephone], [Version]) VALUES (1, N'110 Marsh Road, Luton', N'admin@collisionhaus.com', '00000000-0000-4000-8000-00000000d039', N'Collision Haus', NULL, N'LU3 2NL', N'principal', N'01582 325608', 0);
@@ -193,17 +193,19 @@ public partial class AttributionAuditDirectory : Migration
             INSERT INTO [dbo].[Principals] ([AuditWorkflow], [Code], [DefaultFee], [DefaultInspectionAddress], [DefaultInspectionLocationLabel], [DefaultInspectionPostcode], [DefaultInspectionSourceKind], [Id], [InspectionMode], [InvoicePaymentTerms], [InvoiceVatNumber], [IsActive], [OrganizationId], [PredecessorId], [PrincipalInvoice], [ReferenceScheme], [ReportSendingRulesJson], [SequenceLineageId], [SuccessorId], [Version]) VALUES (N'original_engineer_report', N'HALO', 150.00, NULL, NULL, NULL, NULL, '00000000-0000-4000-8000-00000000c03f', N'image_based_assessment', NULL, NULL, 1, '00000000-0000-4000-8000-00000000d03f', NULL, N'none', N'principal_sequence', N'{"everyCase":[{"kind":"ReplyAll"},{"kind":"Attach","file":"FeeNoteSeparate"}],"rules":[]}', '00000000-0000-4000-8000-00000000e03f', NULL, 0);
         END
 
-        -- R1373: the Principals still instructing CE are active.
+        -- The Principals still instructing CE are active, and SWADE (a Claim Source linked to FRZ) is not.
         UPDATE [o] SET [Active] = 1 FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] IN (N'PARKERS', N'RC', N'CAN', N'HVL', N'AA', N'WATERMANS');
         UPDATE [dbo].[Principals] SET [IsActive] = 1 WHERE [Code] IN (N'PARKERS', N'RC', N'CAN', N'HVL', N'AA', N'WATERMANS');
+        UPDATE [o] SET [Active] = 0 FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'SWADE' AND [o].[Active] = 1;
+        UPDATE [dbo].[Principals] SET [IsActive] = 0 WHERE [Code] = N'SWADE' AND [IsActive] = 1;
 
-        -- R1373, R1388, R1391: inspection settings, where a Principal still has the seeded physical address and no default location.
+        -- Inspection settings, where a Principal still has the seeded physical address and no default location.
         UPDATE [dbo].[Principals] SET [InspectionMode] = N'physical_address', [DefaultInspectionLocationLabel] = N'Star Motors', [DefaultInspectionAddress] = N'Big Yellow Self Storage, 400 Wick Lane, Bow, London', [DefaultInspectionPostcode] = N'E13 2JG', [DefaultInspectionSourceKind] = N'manual', [DefaultInspectionSourceRecordId] = NULL, [DefaultInspectionSourceVersion] = NULL WHERE [Code] = N'PARKERS' AND [InspectionMode] = N'physical_address' AND [DefaultInspectionAddress] IS NULL;
         UPDATE [dbo].[Principals] SET [InspectionMode] = N'physical_address', [DefaultInspectionLocationLabel] = N'Assisted Auto Repairs', [DefaultInspectionAddress] = N'Unit 10 Wheatland Business Park, Wheatland Lane, Wallasey', [DefaultInspectionPostcode] = N'CH44 7ER', [DefaultInspectionSourceKind] = N'manual', [DefaultInspectionSourceRecordId] = NULL, [DefaultInspectionSourceVersion] = NULL WHERE [Code] = N'HVL' AND [InspectionMode] = N'physical_address' AND [DefaultInspectionAddress] IS NULL;
         UPDATE [dbo].[Principals] SET [InspectionMode] = N'image_based_assessment', [DefaultInspectionLocationLabel] = NULL, [DefaultInspectionAddress] = NULL, [DefaultInspectionPostcode] = NULL, [DefaultInspectionSourceKind] = NULL, [DefaultInspectionSourceRecordId] = NULL, [DefaultInspectionSourceVersion] = NULL WHERE [Code] = N'CAN' AND [InspectionMode] = N'physical_address' AND [DefaultInspectionAddress] IS NULL;
         UPDATE [dbo].[Principals] SET [InspectionMode] = N'image_based_assessment', [DefaultInspectionLocationLabel] = NULL, [DefaultInspectionAddress] = NULL, [DefaultInspectionPostcode] = NULL, [DefaultInspectionSourceKind] = NULL, [DefaultInspectionSourceRecordId] = NULL, [DefaultInspectionSourceVersion] = NULL WHERE [Code] = N'AA' AND [InspectionMode] = N'physical_address' AND [DefaultInspectionAddress] IS NULL;
 
-        -- R1369, R1373, R1386, R1388: the activated Principals' and FRZ's details, into empty fields (CAN's telephone held "1").
+        -- The activated Principals' and FRZ's details, into empty fields (CAN's telephone held "1").
         UPDATE [o] SET [Telephone] = N'0141 473 2164' FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'CAN' AND (NULLIF(LTRIM(RTRIM([o].[Telephone])), N'') IS NULL OR [o].[Telephone] = N'1');
         UPDATE [o] SET [Email] = N'jackson@havardlaw.co.uk' FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'HVL' AND (NULLIF(LTRIM(RTRIM([o].[Email])), N'') IS NULL);
         UPDATE [o] SET [Telephone] = N'0151 556 1234' FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'HVL' AND (NULLIF(LTRIM(RTRIM([o].[Telephone])), N'') IS NULL);
@@ -213,7 +215,7 @@ public partial class AttributionAuditDirectory : Migration
         UPDATE [o] SET [Telephone] = N'0131 555 7055' FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'WATERMANS' AND (NULLIF(LTRIM(RTRIM([o].[Telephone])), N'') IS NULL);
         UPDATE [o] SET [Email] = N'ontrack789@gmail.com' FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'FRZ' AND (NULLIF(LTRIM(RTRIM([o].[Email])), N'') IS NULL);
 
-        -- R1379, R1383, R1407: each Principal's default fee is the agreed fee its own fee notes show, before VAT, and 150.00
+        -- Each Principal's default fee is the agreed fee its own fee notes show, before VAT, and 150.00
         -- where they show none; only a fee still at the seeded 180.00 changes.
         UPDATE [dbo].[Principals] SET [DefaultFee] = 100.00 WHERE [DefaultFee] = 180.00 AND [Code] IN (N'ALS', N'AX');
         UPDATE [dbo].[Principals] SET [DefaultFee] = 125.00 WHERE [DefaultFee] = 180.00 AND [Code] IN (N'ROZZII');
@@ -221,7 +223,7 @@ public partial class AttributionAuditDirectory : Migration
         UPDATE [dbo].[Principals] SET [DefaultFee] = 200.00 WHERE [DefaultFee] = 180.00 AND [Code] IN (N'TA');
         UPDATE [dbo].[Principals] SET [DefaultFee] = 80.00 WHERE [DefaultFee] = 180.00 AND [Code] IN (N'CW');
 
-        -- R1367, R1370, R1376, R1381, R1397, R1404-R1406, R1408, R1409: Principal links, added where absent.
+        -- Principal links, added where absent.
         DECLARE @links TABLE ([Code] nvarchar(20) NOT NULL, [Role] nvarchar(40) NOT NULL, [Name] nvarchar(300) NOT NULL);
         INSERT INTO @links ([Code], [Role], [Name]) VALUES
             (N'BC', N'claim_source', N'Rapid Rental Solutions'),
@@ -512,7 +514,7 @@ public partial class AttributionAuditDirectory : Migration
         DECLARE @contact1 nvarchar(36) = (SELECT LOWER(CONVERT(nvarchar(36), [Id])) FROM [dbo].[Organizations] WHERE [Role] = N'claim_source' AND [NormalizedName] = N'RAPID CLAIMS BUREAU');
         DECLARE @contact2 nvarchar(36) = (SELECT LOWER(CONVERT(nvarchar(36), [Id])) FROM [dbo].[Organizations] WHERE [Role] = N'claim_source' AND [NormalizedName] = N'HACKNEY SOLUTIONS');
         DECLARE @contact3 nvarchar(36) = (SELECT LOWER(CONVERT(nvarchar(36), [Id])) FROM [dbo].[Organizations] WHERE [Role] = N'claim_source' AND [NormalizedName] = N'ON TRACK');
-        -- R1367, R1369, R1378, R1400: rules rewritten where they still hold the exact text they replace.
+        -- Rules rewritten where they still hold the exact text they replace.
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = REPLACE([ReportSendingRulesJson], N'WhatsApp Swade to say the report has been sent.', N'WhatsApp On Track to say the report has been sent.') WHERE [Code] = N'FRZ' AND CHARINDEX(N'WhatsApp Swade to say the report has been sent.', [ReportSendingRulesJson]) > 0;
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = REPLACE([ReportSendingRulesJson], N'"values":["00000000-0000-4000-8000-00000000f005"]}]],"then":[{"kind":"Cc","addresses":["Rapidlongton@gmail.com"]}]', N'"values":["' + @contact1 + N'"]}]],"then":[{"kind":"Cc","addresses":["Rapidlongton@gmail.com"]}]') WHERE [Code] = N'KBS' AND CHARINDEX(N'"values":["00000000-0000-4000-8000-00000000f005"]}]],"then":[{"kind":"Cc","addresses":["Rapidlongton@gmail.com"]}]', [ReportSendingRulesJson]) > 0 AND @contact1 IS NOT NULL;
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = REPLACE([ReportSendingRulesJson], N'{"kind":"Task","text":"Check the report''s estimate against the Connexus Repair Rate Card."}', N'{"kind":"Hold","text":"Check the report''s estimate against the Connexus Repair Rate Card."}') WHERE [Code] = N'PCH' AND CHARINDEX(N'{"kind":"Task","text":"Check the report''s estimate against the Connexus Repair Rate Card."}', [ReportSendingRulesJson]) > 0;
@@ -520,7 +522,7 @@ public partial class AttributionAuditDirectory : Migration
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = REPLACE([ReportSendingRulesJson], N',{"kind":"Attach","file":"FeeNoteSeparate"}', N'') WHERE [Code] = N'STALLION' AND CHARINDEX(N',{"kind":"Attach","file":"FeeNoteSeparate"}', [ReportSendingRulesJson]) > 0;
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = REPLACE([ReportSendingRulesJson], N',{"kind":"Attach","file":"FeeNoteSeparate"}', N'') WHERE [Code] = N'LEX' AND CHARINDEX(N',{"kind":"Attach","file":"FeeNoteSeparate"}', [ReportSendingRulesJson]) > 0;
 
-        -- R1375, R1377, R1378, R1389, R1404: actions and rules added where the rules do not already hold them.
+        -- Actions and rules added where the rules do not already hold them.
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = JSON_MODIFY([ReportSendingRulesJson], 'append $.everyCase', JSON_QUERY(N'{"kind":"Attach","file":"FeeNoteSeparate"}')) WHERE [Code] = N'MIDAS' AND ISJSON([ReportSendingRulesJson]) = 1 AND CHARINDEX(N'FeeNoteSeparate', [ReportSendingRulesJson]) = 0;
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = JSON_MODIFY([ReportSendingRulesJson], 'append $.everyCase', JSON_QUERY(N'{"kind":"Cc","addresses":["lamiaa.fadl@ac-solicitors.co.uk"]}')) WHERE [Code] = N'ALL' AND ISJSON([ReportSendingRulesJson]) = 1 AND CHARINDEX(N'lamiaa.fadl@ac-solicitors.co.uk', [ReportSendingRulesJson]) = 0;
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = JSON_MODIFY([ReportSendingRulesJson], 'append $.everyCase', JSON_QUERY(N'{"kind":"Task","text":"Send Omar a copy via Whatsapp"}')) WHERE [Code] = N'BAKER' AND ISJSON([ReportSendingRulesJson]) = 1 AND CHARINDEX(N'Send Omar a copy via Whatsapp', [ReportSendingRulesJson]) = 0;
@@ -536,7 +538,7 @@ public partial class AttributionAuditDirectory : Migration
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = JSON_MODIFY([ReportSendingRulesJson], 'append $.rules', JSON_QUERY(N'{"if":[[{"fact":"ClaimSource","values":["' + @contact3 + N'"]}]],"then":[{"kind":"Cc","addresses":["ontrack789@gmail.com"]}]}')) WHERE [Code] = N'AMS' AND ISJSON([ReportSendingRulesJson]) = 1 AND CHARINDEX(N'ontrack789@gmail.com', [ReportSendingRulesJson]) = 0 AND @contact3 IS NOT NULL;
         UPDATE [dbo].[Principals] SET [ReportSendingRulesJson] = JSON_MODIFY([ReportSendingRulesJson], 'append $.rules', JSON_QUERY(N'{"if":[[{"fact":"ClaimSource","values":["' + @contact3 + N'"]}]],"then":[{"kind":"Cc","addresses":["ontrack789@gmail.com"]}]}')) WHERE [Code] = N'GG' AND ISJSON([ReportSendingRulesJson]) = 1 AND CHARINDEX(N'ontrack789@gmail.com', [ReportSendingRulesJson]) = 0 AND @contact3 IS NOT NULL;
 
-        -- R1378: the "Sending Report:" passages now held as rules leave the notes, each only where it ends its block.
+        -- The "Sending Report:" passages now held as rules leave the notes, each only where it ends its block.
         DECLARE @lineBreak nvarchar(2) = NCHAR(13) + NCHAR(10);
         DECLARE @blockEnd nvarchar(4) = @lineBreak + @lineBreak;
         UPDATE [o] SET [NotesOnEveryCase] = LEFT([r].[Notes], DATALENGTH([r].[Notes]) / 2 - 4) FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] CROSS APPLY (SELECT REPLACE(CONVERT(nvarchar(max), [o].[NotesOnEveryCase]) + @blockEnd, @lineBreak + N'Sending Report: Fee note separate return to file handler and lamiaa.fadl@ac-solicitors.co.uk' + @blockEnd, @blockEnd) AS [Notes]) AS [r] WHERE [p].[Code] = N'ALL' AND [o].[NotesOnEveryCase] IS NOT NULL;

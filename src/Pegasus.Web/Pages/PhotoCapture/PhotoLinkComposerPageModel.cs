@@ -7,15 +7,15 @@ using Labels = Pegasus.Web.Presentation.OperatorLabels.PhotoCapture;
 namespace Pegasus.Web.Pages.PhotoCapture;
 
 /// <summary>
-/// The one photo-link composer Send a photo link and Resend share (operator,
-/// 11 November 2026; v51 L, M; R948): one channel at a time, Email, Text
-/// message or Link to copy, each with its own recipient, wording and one
-/// button, drawn by <c>_PhotoLinkComposer</c>. Its fields keep their names, so
-/// a post is validated for the channel its button names and nothing else; the
-/// other channels' boxes are posted as they stand. <c>?handler=Composer</c>
-/// answers the composer as a dialog over the page it was asked from, whose
-/// form posts to the page itself: a send returns there with the page's notice,
-/// and a refusal or a link to copy is answered by the page.
+/// The one photo-link composer Send a photo link and Resend share: one channel
+/// at a time, Email, Text message or Link to copy, each with its own recipient,
+/// wording and one button, drawn by <c>_PhotoLinkComposer</c>. Its fields keep
+/// their names, so a post is validated for the channel its button names and
+/// nothing else; the other channels' boxes are posted as they stand.
+/// <c>?handler=Composer</c> answers the composer as a dialog over the page it
+/// was asked from, whose form posts to the page itself: a send returns there
+/// with the page's notice, and a refusal or a link to copy is answered by the
+/// page.
 /// </summary>
 public abstract class PhotoLinkComposerPageModel : PhotoCapturePageModel
 {
@@ -56,7 +56,7 @@ public abstract class PhotoLinkComposerPageModel : PhotoCapturePageModel
     [BindProperty, Display(Name = Labels.TextMessage), StringLength(SendPhotoLinkText.MaximumLength)]
     public string? TextBody { get; set; }
 
-    /// <summary>The text's standard wording as the page last drew it (R919).</summary>
+    /// <summary>The text's standard wording as the page last drew it.</summary>
     [BindProperty]
     public string? StandardTextBody { get; set; }
 
@@ -67,11 +67,11 @@ public abstract class PhotoLinkComposerPageModel : PhotoCapturePageModel
     [BindProperty]
     public string? Submit { get; set; }
 
-    /// <summary>Whether staff edited the message: "Edited for this one only." (R806).</summary>
+    /// <summary>Whether staff edited the message: "Edited for this one only.".</summary>
     public bool BodyEdited => Body is not null && StandardBody is not null
         && !string.Equals(Normalized(Body), Normalized(StandardBody), StringComparison.Ordinal);
 
-    /// <summary>Whether staff edited the text (R806, R919).</summary>
+    /// <summary>Whether staff edited the text.</summary>
     public bool TextBodyEdited => TextBody is not null && StandardTextBody is not null
         && !string.Equals(Normalized(TextBody), Normalized(StandardTextBody), StringComparison.Ordinal);
 
@@ -80,7 +80,7 @@ public abstract class PhotoLinkComposerPageModel : PhotoCapturePageModel
     /// <summary>Whether the link can go by e-mail here.</summary>
     public abstract bool CanEmail { get; }
 
-    /// <summary>Whether the link can go by text here: a text provider is configured (R918).</summary>
+    /// <summary>Whether the link can go by text here: a text provider is configured.</summary>
     public abstract bool CanText { get; }
 
     /// <summary>The composer's heading: Send a photo link, or the act Resend was opened as.</summary>
@@ -149,7 +149,7 @@ public abstract class PhotoLinkComposerPageModel : PhotoCapturePageModel
     }
 
     /// <summary>
-    /// A post is checked for the channel its button names (v51 L; R948): the
+    /// A post is checked for the channel its button names (v51 L): the
     /// boxes only another channel sends ride along unchecked.
     /// </summary>
     protected virtual void SetAsideOtherChannels()

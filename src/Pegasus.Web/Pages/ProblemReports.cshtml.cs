@@ -9,7 +9,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages;
 
 /// <summary>
-/// Report a problem (FRD-12): the shell dialog and the Error page post here.
+/// Report a problem: the shell dialog and the Error page post here.
 /// The report is stored, then raised as an issue; the person returns to the
 /// page they were on with the outcome as a confirmation, or the reason it was
 /// kept as Not sent.

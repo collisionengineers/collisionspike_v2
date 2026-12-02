@@ -83,11 +83,11 @@ internal sealed record ImageIntakeToolDetail(
 /// <summary>
 /// The Image Intake record (staff label Vehicle images) for the Automation
 /// Actor: the list the Cases page's images awaiting instruction shows, the
-/// record as its page shows it, and the page's two changes, recording the
-/// known Principal and Close with reason, through the same store commands
-/// under <c>automation.intake</c>. Each change presents an Image Intake lease
-/// from <c>pegasus_edit_begin</c>, or holds the record's edit scope for its
-/// one command (FRD-14 Record edit scopes).
+/// record as its page shows it, and the page's two changes, recording the known
+/// Principal and Close with reason, through the same store commands under
+/// <c>automation.intake</c>. Each change presents an Image Intake lease from
+/// <c>pegasus_edit_begin</c>, or holds the record's edit scope for its one
+/// command.
 /// </summary>
 [McpServerToolType]
 internal sealed class ImageIntakeMcpTools(

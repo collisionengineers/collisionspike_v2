@@ -35,7 +35,7 @@
             <partial name="Shared/_ErrorSummary" />
         }
 
-        @* One table of the five integrations, every deployment's (R1296):
+        @* One table of the five integrations, every deployment's:
            each row its account, when its login was replaced and its automatic
            switch, with one Save for the switches; Settings opens the login's
            dialog. *@
@@ -95,7 +95,7 @@
 </div>
 
 @* One dialog per login. It opens by itself only for its refused save or, for
-   Brego, a sign-in that waits for its code (R1296). A stored value is never
+   Brego, a sign-in that waits for its code. A stored value is never
    written back into a box: only the account's name and when it was replaced
    are shown. *@
 @foreach (var status in Model.Logins)
@@ -137,7 +137,7 @@
                         {
                             var inputId = $"login-{login}-{field}";
                             var fieldName = IntegrationsModel.FieldName(field);
-                            // Brego's password alone is optional (R1290).
+                            // Brego's password alone is optional.
                             var isRequired = IntegrationLoginFields.IsRequired(login, field);
                             <div class="field">
                                 <label class="@(isRequired ? "req" : null)" for="@inputId">@OperatorLabels.Integrations.Field(field)</label>
@@ -157,7 +157,7 @@
                         }
                     </div>
                 </form>
-                @* Signing the Brego account in (R1290, R1294), offered only
+                @* Signing the Brego account in, offered only
                    where the host composes it and the account's e-mail is saved.
                    Each step is its own form, outside the credential form; its
                    controls join it by the form attribute, so Enter in a box

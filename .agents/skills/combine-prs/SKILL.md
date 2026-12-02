@@ -54,10 +54,9 @@ Scripts live in this skill's `scripts/` folder. Run them from inside the
 repository with Python 3. They use `git` (≥ 2.38) and an authenticated `gh`, and
 they print markdown you can paste into the PR body.
 
-- `inventory.py --target <branch> <PR…>`: pins head SHAs, flags blockers, reads review feedback, detects stacks, maps file overlap and lists the register ids two PRs both claim. Exit code 2 means there is something to ask about.
+- `inventory.py --target <branch> <PR…>`: pins head SHAs, flags blockers, reads review feedback, detects stacks and maps file overlap. Exit code 2 means there is something to ask about.
 - `simulate_merge.py --target <sha> [--pairwise] N=<sha>…`: dry-runs the merge train in memory.
-- `renumber_register.py --head <sha> --target <sha> --label N`: after a PR's merge, moves the register ids it shares with an earlier row to the next free numbers and rewrites the citations on that PR's own lines only.
-- `audit_combined.py --target <sha> --tip HEAD --id-pattern 'R[1-9]\d*' N=<sha>…`: the lost-work audit; with the pattern a renumbered citation is REVIEW, not FAIL.
+- `audit_combined.py --target <sha> --tip HEAD N=<sha>…`: the lost-work audit.
 
 References, read when the step points to them:
 - `references/conflict-patterns.md`: how to resolve each kind of conflict.
@@ -84,12 +83,6 @@ Stop and ask the user when the inventory shows any of these:
 - a base that is neither the target nor another PR in the set;
 - a fork head the user may not control;
 - a head that moved during the inventory.
-
-Read the **register id collisions** section. Every PR written from the same
-target appends its rulings with the next free number, so in a wave of
-several PRs the same `Rnnn` is claimed more than once; that is expected, not a
-blocker. The first PR in the order keeps its numbers; each later PR is
-renumbered right after its merge (step 5).
 
 Then read the **review feedback** and linked issues it lists. Each PR was
 written to address something. A combination that lands a PR with an
@@ -158,22 +151,6 @@ decision, not a merge mechanic.
 Record every resolution in the merge commit message: the file, what each side
 did, and what you kept. You will reuse these notes in the PR body.
 
-**A register id claimed twice** (`docs/rulings.md`, or another append-only
-numbered table) is resolved by keeping both rows and, once the merge commit
-exists, running the renumber script for the later PR:
-
-```bash
-python <skill>/scripts/renumber_register.py --head <head-sha> --target <target-sha> --label <N>
-git commit -am "fix: renumber #<N>'s register ids (R550=R559) after #<M>'s R550-R558"
-```
-
-It moves only that PR's new ids, to the next free numbers, and rewrites the
-citations on the lines that PR added, in every file; nothing anyone else wrote
-changes. Exit 3 lists the lines it left for you (a line two PRs both added, a
-range only partly this PR's). A stacked child passes `--base <parent-head>` and
-`--map` for each pair its parent received. Paste the summary it prints into the
-PR body's "Merge resolution" section.
-
 ### 6. Check that the union holds together
 
 A merge with no textual conflicts can still be broken. In one earlier case two
@@ -187,13 +164,8 @@ one PR deleted an interface member the other had started using.
 ### 7. Audit for lost work
 
 ```bash
-python <skill>/scripts/audit_combined.py --target <target-sha> --tip HEAD --id-pattern 'R[1-9]\d*' <N=sha …>
+python <skill>/scripts/audit_combined.py --target <target-sha> --tip HEAD <N=sha …>
 ```
-
-The pattern names the register ids; a line present at the tip with only those
-ids changed is reported as REVIEW ("present with only ids changed"), and each
-such line must match a renumber commit from step 5. Leave the pattern out for a
-repository with no numbered register.
 
 It checks:
 - every PR head and the target are ancestors of the tip;
@@ -263,8 +235,8 @@ failure reported. Report:
 - open review findings;
 - anything held or excluded;
 - what landing will need;
-- which files and register ids the PRs collided on, so the next wave's dispatch
-  keeps issues that touch the same owner file with one agent.
+- which files the PRs collided on, so the next wave's dispatch keeps issues
+  that touch the same owner file with one agent.
 
 Do not merge without an explicit instruction.
 
@@ -274,7 +246,7 @@ Do not merge without an explicit instruction.
    audit covered. If anything was pushed since, re-run the audit and wait for CI.
    List the migration files the combined range adds under
    `src/Pegasus.Infrastructure/Persistence/Migrations/` with their class
-   (engineering §Migrations, R605): landing on `dev` makes them the next
+   ([engineering](../../../docs/engineering.md), Migrations): landing on `dev` makes them the next
    release's migration, and a non-additive one needs the destructive route and
    its approved window.
 2. Land with a merge commit (`gh pr merge M --merge`), or fast-forward the target

@@ -1357,7 +1357,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     }
 
     /// <summary>
-    /// The fee note's VAT number is the Principal's (R1006), read with the
+    /// The fee note's VAT number is the Principal's, read with the
     /// Principal's name and address: a Principal without one has the standard
     /// number, which the source reads as none.
     /// </summary>
@@ -1374,7 +1374,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     }
 
     /// <summary>
-    /// A generation freezes its Principal's fee note VAT number (R1006): a
+    /// A generation freezes its Principal's fee note VAT number: a
     /// later change to the Principal does not alter a fee note already
     /// generated. A generation of the standard number stores no VAT number at
     /// all, so its snapshot is what it was before a Principal could have one.
@@ -1415,13 +1415,12 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     private static readonly string[] InvoiceIssuer =
         ["United Legal Assistance Limited", "130c Lord Street", "Southport PR9 0AE"];
 
-    /// <summary>The fixture's claimant, whose address is not recorded: the name alone (R1149).</summary>
+    /// <summary>The fixture's claimant, whose address is not recorded: the name alone.</summary>
     private static readonly string[] InvoiceAddressee = ["Alex Example"];
 
     /// <summary>
     /// The Principal's own invoice's facts are read with the Principal, only
-    /// for a Principal whose setting asks for the ULA Invoice (R1147 to
-    /// R1149, R1162): its name and address lines with the postcode after the
+    /// for a Principal whose setting asks for the ULA Invoice: its name and address lines with the postcode after the
     /// last, the claimant's name alone when no address is recorded, the
     /// Case's make and model in capitals, and its VAT number and terms.
     /// </summary>
@@ -1452,7 +1451,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     /// A generation for a Principal with the ULA Invoice freezes the
     /// invoice's facts with its report, and a later change to the Principal
     /// does not alter them. A Principal without it freezes none at all, so
-    /// its snapshot is the bytes it was before the invoice existed (R1147).
+    /// its snapshot is the bytes it was before the invoice existed.
     /// </summary>
     [Fact]
     public async Task AGenerationFreezesItsPrincipalsInvoiceFactsOnlyForAPrincipalThatHasOne()
@@ -1499,7 +1498,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     /// <summary>
     /// The Principal's own invoice is made after its report, from the same
     /// confirmed generation, by the integrated renderer, and filed as
-    /// <c>ULA_Invoice_{claim reference}.pdf</c> (R1147, R1148). Once it is
+    /// <c>ULA_Invoice_{claim reference}.pdf</c>. Once it is
     /// confirmed the generation pairs no other.
     /// </summary>
     [Fact]
@@ -1539,7 +1538,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     }
 
     /// <summary>
-    /// The report is filed under the name frozen with it (R740): the
+    /// The report is filed under the name frozen with it: the
     /// Principal's Inspection name on a first send when it sets one, else the
     /// standard name, and a later change to the name does not rename it.
     /// </summary>
@@ -2099,7 +2098,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
                 CancellationToken.None));
     }
 
-    /// <summary>The report is filed and sent under one standard name (R740).</summary>
+    /// <summary>The report is filed and sent under one standard name.</summary>
     [Fact]
     public async Task GeneratedReportIsFiledAndSentUnderOneName()
     {
@@ -2799,7 +2798,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
 
         /// <summary>
         /// Sets whether Generate report also makes the Principal's own invoice
-        /// and the two values it prints (R1148, R1162). Every later freeze
+        /// and the two values it prints. Every later freeze
         /// through the fake source carries <paramref name="frozen"/>, as the
         /// real source builds it for a Principal that has the invoice.
         /// </summary>

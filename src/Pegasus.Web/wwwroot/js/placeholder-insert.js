@@ -1,5 +1,5 @@
 // A placeholder button inserts its placeholder at the cursor of the field it
-// names: an e-mail template's body, or a Principal's report name (R740). A
+// names: an e-mail template's body, or a Principal's report name. A
 // button that names several fields inserts into the one last used, else the
 // first. The fields stay plain text without this asset; site.js owns the
 // shared dialog contract.

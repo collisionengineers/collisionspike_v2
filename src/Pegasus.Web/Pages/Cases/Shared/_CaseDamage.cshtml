@@ -15,7 +15,7 @@
     the same places, values reading where controls edit. The Case's images
     live only under Files.
 
-    Skip impacts (v47, operator, 3 November 2026; R647–R649): the report needs
+    Skip impacts (v47): the report needs
     an impact or the deliberate skip. The tick stands beside Add impact while
     no row exists, and ticking it greys out Add impact; a row hides it. While
     reading with no row it is a static tick. With no row the empty state sits
@@ -83,7 +83,7 @@
                     <text class="damage-diagram-label" x="120" y="8" text-anchor="middle">@DamageLabels.Front</text>
                     @Html.Raw(DamagePlanGeometry.Artwork(profile))
                     @* Where a press starts a new marker: the drawing's own outline
-                       and the leeway around it, the outline's unpainted stroke (R758). *@
+                       and the leeway around it, the outline's unpainted stroke. *@
                     <g class="dv-hit" aria-hidden="true" stroke-width="@(DamagePlanGeometry.PressLeeway * 2)">
                         @foreach (var hitPath in DamagePlanGeometry.HitPaths(profile))
                         {

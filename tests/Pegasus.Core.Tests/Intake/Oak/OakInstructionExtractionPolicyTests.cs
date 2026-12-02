@@ -107,7 +107,7 @@ public sealed partial class OakInstructionExtractionPolicyTests
     }
 
     /// <summary>
-    /// R1370: Oakwood writes an introducer's initials with full stops. A full
+    /// Oakwood writes an introducer's initials with full stops. A full
     /// stop inside the name is kept, and the one that ends the sentence is
     /// not, so the name is not cut to its first letter.
     /// </summary>

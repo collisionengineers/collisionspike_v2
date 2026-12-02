@@ -9,7 +9,7 @@ using Labels = Pegasus.Web.Presentation.OperatorLabels.EmailTemplates;
 namespace Pegasus.Web.Pages.Administration.EmailTemplates;
 
 /// <summary>
-/// E-mail templates (FRD-17): one row per template, with who last changed it
+/// E-mail templates: one row per template, with who last changed it
 /// and when. Edit opens its body in a dialog; Save posts on the click with the
 /// rendered version. A refused save reopens the dialog with the posted body.
 /// </summary>
@@ -72,7 +72,7 @@ public sealed class IndexModel(
             if (expectedVersion < 0)
             {
                 // The page renders no version below 0, so one is a version
-                // that changed, not a body error (#1560, R527).
+                // that changed, not a body error (#1560).
                 ModelState.AddModelError(string.Empty, Labels.Stale);
             }
             else if (!IsOperationKeyValid(operationKey))

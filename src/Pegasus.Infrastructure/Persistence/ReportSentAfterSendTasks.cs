@@ -16,7 +16,7 @@ namespace Pegasus.Infrastructure.Persistence;
 internal sealed record ReportSendOfEvidence(Guid OperationId, string ActorSubjectId, string? ReportDispatchJson);
 
 /// <summary>
-/// The tasks Report sent creates (FRD-13, CASE-20). When a Pegasus report send is linked to its
+/// The tasks Report sent creates. When a Pegasus report send is linked to its
 /// Case, one open task is added per description in the after-send list that send recorded
 /// (<c>StaffMailSendOperations.ReportDispatchJson</c>), inside the transaction that records the
 /// link, in the name of the staff member who sent the report. They are system work: the Case's

@@ -1,10 +1,9 @@
 namespace Pegasus.Core.Assessment;
 
 /// <summary>
-/// The pre-incident condition every Case starts with (operator, 2 November
-/// 2026; R598): Good, the way a repair spec stands on Registered for its
-/// repairer VAT status. There is no Not recorded choice; staff pick another
-/// condition when the vehicle's differs.
+/// The pre-incident condition every Case starts with: Good, the way a repair
+/// spec stands on Registered for its repairer VAT status. There is no Not
+/// recorded choice; staff pick another condition when the vehicle's differs.
 /// </summary>
 public static class VehicleConditionDefault
 {

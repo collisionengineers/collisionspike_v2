@@ -6,7 +6,7 @@ namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
 /// The steps the staff Create case page and the Automation Actor's accept
-/// share when a received item becomes a Case (R1042).
+/// share when a received item becomes a Case.
 /// </summary>
 public sealed class IntakeCaseCreationTests
 {

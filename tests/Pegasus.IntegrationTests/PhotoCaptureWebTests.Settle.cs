@@ -8,10 +8,9 @@ using Pegasus.Core.Triage;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The settle and the Intake log of a link sent from a Case (FRD-28;
-/// operator, 10 November 2026): a Triage Case takes the customer's note as
-/// its own Triage note (R845), and a Case link's photo names the link sent
-/// from the Case as its decision (R805).
+/// The settle and the Intake log of a link sent from a Case (docs/product/photo-capture.md): a Triage Case takes the customer's note as
+/// its own Triage note, and a Case link's photo names the link sent
+/// from the Case as its decision.
 /// </summary>
 public sealed partial class PhotoCaptureWebTests
 {
@@ -19,7 +18,7 @@ public sealed partial class PhotoCaptureWebTests
     /// A link sent from a Triage Case: once its photo has filed and the
     /// sender has pressed Send, the settle writes the customer's note as one
     /// of the Triage Case's own notes, with the words a Case note gets, once,
-    /// and leaves the Triage's version alone (R845).
+    /// and leaves the Triage's version alone.
     /// </summary>
     [Fact]
     public async Task ALinkSentFromATriageCaseWritesTheCustomersNoteAsATriageNote()
@@ -61,7 +60,7 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// A Case link's photo gives the Intake log the sentence R805 fixed for a
+    /// A Case link's photo gives the Intake log the fixed sentence for a
     /// link sent from the Case, not a staff upload's.
     /// </summary>
     [Fact]

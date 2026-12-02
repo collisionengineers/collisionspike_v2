@@ -364,7 +364,7 @@ public sealed class StaffAccountAdministrationPersistenceTests
     }
 
     /// <summary>
-    /// #1546 (FRD-17): a change another Administrator got to first, however the
+    /// #1546: a change another Administrator got to first, however the
     /// store sees it (EF's concurrency exception, or Identity's failed result
     /// when it saves the security stamp), is refused as a stale version and
     /// leaves the newer row as it was; it is not a 500 or "not accepted".

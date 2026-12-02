@@ -8,7 +8,7 @@ using Pegasus.Core.Vehicle;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Fills an Audit's Original report cells, and its empty mileage (R930),
+/// Fills an Audit's Original report cells, and its empty mileage,
 /// inside the caller's transaction — the Case's acceptance or the Mark as
 /// original report — as <see cref="OriginalReportPrefillPolicy"/> decides. A
 /// cell staff recorded is never touched and no cell is cleared; each value lands as
@@ -62,12 +62,12 @@ internal static class OriginalReportPrefillWriter
 
     /// <summary>
     /// Fills the work's empty mileage, with its unit, from the mileage the
-    /// report states (R930), on the snapshot's own field list: the caller's
+    /// report states, on the snapshot's own field list: the caller's
     /// acceptance snapshot before its gate is evaluated, or a tracked one. It
     /// fills where the work holds neither an extracted fact nor a confirmed
     /// value (<see cref="VehicleLookupFillPolicy.Fills"/>), so a mileage from
     /// the instruction, a lookup or staff is never replaced. It lands as
-    /// intake evidence, the provenance FRD-06 gives an engineer report, so the
+    /// intake evidence, the provenance an engineer report has, so the
     /// report prints the principal mileage sentence. Returns the fields it
     /// filled, by name, with their values: none, or the mileage and, where
     /// the work holds no unit of its own, its unit.
@@ -83,7 +83,7 @@ internal static class OriginalReportPrefillWriter
 
     /// <summary>
     /// The same fill from any document that states a reading: a filed
-    /// estimate's (R1141) records its own <paramref name="policyKey"/>.
+    /// estimate's records its own <paramref name="policyKey"/>.
     /// </summary>
     public static Dictionary<string, string> FillMileage(
         CaseDataSnapshotEntity snapshot,

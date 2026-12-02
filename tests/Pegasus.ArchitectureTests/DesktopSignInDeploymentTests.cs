@@ -3,7 +3,7 @@ namespace Pegasus.ArchitectureTests;
 /// <summary>
 /// Sign-in from Pegasus Desktop is offered only where
 /// <c>AutomationMcp:DesktopRedirectUris</c> is configured, and live has no
-/// such configuration (R1297, ADR-0092). The deployment definitions are how
+/// such configuration. The deployment definitions are how
 /// production gets its settings, so none of them may name the key.
 /// </summary>
 public sealed class DesktopSignInDeploymentTests

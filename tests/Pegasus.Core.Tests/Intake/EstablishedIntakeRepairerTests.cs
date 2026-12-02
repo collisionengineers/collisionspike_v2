@@ -4,11 +4,11 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
-/// R1027: a new Case takes the Repairer its instruction names when that name
-/// is exactly one active Repairer's, ignoring capitals; otherwise (R1370) the
-/// one active Repairer its introducer names, ignoring punctuation, "&amp;"/"and"
-/// and Ltd/Limited as well; otherwise (R1264) the one linked Repairer its text
-/// names; otherwise none. Synthetic names only.
+/// A new Case takes the Repairer its instruction names when that name is
+/// exactly one active Repairer's, ignoring capitals; otherwise the one active
+/// Repairer its introducer names, ignoring punctuation, "&amp;"/"and" and
+/// Ltd/Limited as well; otherwise the one linked Repairer its text names;
+/// otherwise none. Synthetic names only.
 /// </summary>
 public sealed class EstablishedIntakeRepairerTests
 {
@@ -90,7 +90,7 @@ public sealed class EstablishedIntakeRepairerTests
     }
 
     /// <summary>
-    /// R1264: otherwise the one active Repairer linked to the Case's Principal
+    /// Otherwise the one active Repairer linked to the Case's Principal
     /// that the instruction's text names, capitals and spaces ignored.
     /// </summary>
     [Theory]
@@ -143,7 +143,7 @@ public sealed class EstablishedIntakeRepairerTests
     }
 
     /// <summary>
-    /// R1370: when the introducer is a garage held as a Repairer, the Case's
+    /// When the introducer is a garage held as a Repairer, the Case's
     /// Repairer is filled as well, the name compared as the Claim Source fill
     /// compares it. The Repairer it is need not be linked to the Principal.
     /// </summary>

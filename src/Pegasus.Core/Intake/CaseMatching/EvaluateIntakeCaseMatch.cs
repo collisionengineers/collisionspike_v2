@@ -52,7 +52,7 @@ public sealed class EvaluateIntakeCaseMatch(
 
     /// <summary>
     /// The same accepted eliminator procedure applied to a Principal's own
-    /// DECLARED identity facts (API-01), rather than to facts read out of a
+    /// DECLARED identity facts, rather than to facts read out of a
     /// message. Nothing is parsed from the submitted files: the four declared
     /// values are normalized by the Principal's own <see
     /// cref="IPrincipalCaseMatchPolicy.DeriveIndexKeys"/> — the very method the
@@ -70,7 +70,7 @@ public sealed class EvaluateIntakeCaseMatch(
         ArgumentNullException.ThrowIfNull(sourceData);
 
         // A Principal with no instruction profile is matched too, by the
-        // default every full reference takes (R1055).
+        // default every full reference takes.
         var policy = DeclaredCaseMatchPolicy.For(policies, principalCode);
         return await EvaluateDeclaredAsync(policy, sourceData, cancellationToken);
     }

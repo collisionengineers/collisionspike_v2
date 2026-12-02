@@ -89,7 +89,7 @@ public sealed class CreateLinkedReplacement(
 /// <summary>
 /// Correct principal is not offered on a Case that came in through the Principal API:
 /// the key's Principal is known, so a mistaken instruction is closed or rejected, never
-/// re-principalled (operator, 30 November 2026; R1363). One rule for the use case and the
+/// re-principalled. One rule for the use case and the
 /// Case page.
 /// </summary>
 public static class CorrectPrincipalPolicy

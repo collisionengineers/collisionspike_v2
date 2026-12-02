@@ -11,7 +11,7 @@ using Pegasus.Web;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The integrations' logins in the database (R1288, ADR-0091): protected
+/// The integrations' logins in the database: protected
 /// with the key ring and never stored or written to history in plain text,
 /// replaced by an Administrator under optimistic concurrency, Brego's stored
 /// sign-in renewed in place without counting as a change, a login another key

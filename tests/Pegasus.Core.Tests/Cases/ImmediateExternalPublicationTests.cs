@@ -68,7 +68,7 @@ public sealed class ImmediateExternalPublicationTests
     }
 
     /// <summary>
-    /// Accepting a received item is casework (ADR-0064): staff, the
+    /// Accepting a received item is casework: staff, the
     /// Automation Actor and the automatic route accept; a Principal does not.
     /// </summary>
     [Fact]
@@ -97,7 +97,7 @@ public sealed class ImmediateExternalPublicationTests
     /// <summary>
     /// Acceptance also publishes the automatic vehicle lookup its transaction
     /// enqueued, so DVLA/MOT evidence arrives with the new Case rather than on
-    /// the Worker's next reconciliation sweep (FRD-06 D34).
+    /// the Worker's next reconciliation sweep (docs/product/vehicle-checks-and-valuations.md).
     /// </summary>
     [Fact]
     public async Task AcceptancePublishesTheVehicleLookupItsTransactionEnqueued()

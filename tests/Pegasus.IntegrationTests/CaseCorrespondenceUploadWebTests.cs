@@ -9,7 +9,7 @@ namespace Pegasus.IntegrationTests;
 /// <summary>
 /// An uploaded .eml is correspondence: it lists on the Case's Correspondence
 /// tab with its sender and subject, opens in the Inbox's own e-mail dialog
-/// over the Case (R1278) and on the record page, and is not a row on the
+/// over the Case and on the record page, and is not a row on the
 /// Documents tab.
 /// </summary>
 [Trait("Category", "SqlServer")]
@@ -32,7 +32,7 @@ public sealed class CaseCorrespondenceUploadWebTests
         Assert.Contains("QDOS test instruction", html, StringComparison.Ordinal);
         Assert.DoesNotContain("case-corr-eml-01.eml</b>", html, StringComparison.Ordinal);
 
-        // R1278: the subject opens the Inbox's own e-mail dialog over the Case,
+        // The subject opens the Inbox's own e-mail dialog over the Case,
         // in the page's one mount, which names the Case; without script it is
         // the record page. The Case draws no message dialog of its own.
         var messageId = Guid.Parse(row.Groups[1].Value);
@@ -65,7 +65,7 @@ public sealed class CaseCorrespondenceUploadWebTests
     }
 
     /// <summary>
-    /// R1278: opened from the Case, the dialog's forms carry the Case back, a
+    /// Opened from the Case, the dialog's forms carry the Case back, a
     /// write lands on the Case at the list the message was opened from, and
     /// the dialog states no Inbox scope. A Case that is not the message's own
     /// is ignored, and the write lands on the Inbox as it always has.
@@ -136,7 +136,7 @@ public sealed class CaseCorrespondenceUploadWebTests
         var messageId = Guid.Parse(Regex.Match(html, "data-correspondence-row=\"([0-9a-f-]{36})\"").Groups[1].Value);
         Assert.DoesNotContain("data-cancellation-received", html, StringComparison.Ordinal);
 
-        // FRD-13: while the linked message's current classification is a
+        // While the linked message's current classification is a
         // cancellation, the open Case's Next action names it and opens it.
         await SetClassificationAsync(factory, messageId, "cancellation");
         html = await IntakeWebDriver.GetHtmlAsync(client, $"/Cases/{caseId:D}");

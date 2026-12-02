@@ -20,7 +20,7 @@ public static partial class OperatorLabels
     /// AI jobs and the message page.
     /// </summary>
     /// <remarks>
-    /// The kind and state wordings are FRD-27 &#167; AI Job List's own; the Core
+    /// The kind and state wordings are the AI Job List's own (docs/product/automation.md); the Core
     /// enum names are the writer's spelling of them. This is the only map of
     /// either in the Web layer &#8212; nothing named these states before.
     ///
@@ -36,7 +36,7 @@ public static partial class OperatorLabels
         public const string SendUnidentified = "Send Unidentified to AI";
         public const string CompleteJob = "Complete job";
         public const string ReviewEstimate = "Review AI Proposal";
-        // A Draft ready Query response opens the reply composer on its draft (FRD-27).
+        // A Draft ready Query response opens the reply composer on its draft.
         public const string OpenQuery = QueryResponseJobs.ReplyWithDraft;
         public const string Review = "Review";
 
@@ -149,20 +149,20 @@ public static partial class OperatorLabels
         public const string Forward = "Forward";
         /// <summary>
         /// The e-mail dialogue's heading for a message that answers none: a
-        /// rejected Case with no instruction e-mail (operator, 27 November 2026; R1327).
+        /// rejected Case with no instruction e-mail.
         /// </summary>
         public const string NewMessage = "New message";
         /// <summary>The reply composer's tick that marks the replied message's open query done on observed Sent.</summary>
         public const string MarkQueryDone = "Mark query done";
         /// <summary>
         /// The tick on Send report, a query reply and the Triage outcome reply: the Case's
-        /// received e-mails go to Deleted Items once the Sent item is observed (R902 to R905).
+        /// received e-mails go to Deleted Items once the Sent item is observed.
         /// </summary>
         public const string DeleteCaseCorrespondence = "Delete case correspondence";
 
         /// <summary>
         /// The Notes labels for what the tick's tidy and the answered-instruction
-        /// tidy did in the mailbox (operator, 11 November 2026; R959).
+        /// tidy did in the mailbox.
         /// </summary>
         public const string CaseEmailsMoved = "Case e-mails moved to Deleted Items";
         public const string CaseEmailsNotMoved = "Case e-mails not moved";
@@ -185,7 +185,7 @@ public static partial class OperatorLabels
         };
 
         /// <summary>
-        /// A refused send's reason in operator words (FRD-21: a send Graph
+        /// A refused send's reason in operator words (a send Graph
         /// refuses shows as a failure on the composer). The failure code is
         /// the engine's; nothing here is sent.
         /// </summary>
@@ -218,7 +218,7 @@ public static partial class OperatorLabels
             _ => role.ToString()
         };
 
-        /// <summary>The heading of a type's panel on the Contacts list (FRD-17's words).</summary>
+        /// <summary>The heading of a type's panel on the Contacts list.</summary>
         public static string Plural(ContactRole role) => role switch
         {
             ContactRole.Principal => "Principals",
@@ -238,15 +238,15 @@ public static partial class OperatorLabels
             _ => "The contact could not be saved."
         };
 
-        /// <summary>The list's search box: it matches the start of a name (operator, 29 October 2026, R535).</summary>
+        /// <summary>The list's search box: it matches the start of a name.</summary>
         public const string SearchLabel = "Name";
-        /// <summary>The list with no contact to show, and Check existing contacts with no match (R537).</summary>
+        /// <summary>The list with no contact to show, and Check existing contacts with no match.</summary>
         public const string NoneFound = "No contacts found.";
 
-        /// <summary>An empty organisation name (operator, 29 October 2026, R539).</summary>
+        /// <summary>An empty organisation name.</summary>
         public const string NameRequired = "An organisation name is required.";
 
-        // The form's own field words, as an over-long field's refusal names them (R539).
+        // The form's own field words, as an over-long field's refusal names them.
         public const string OrganisationNameField = "organisation name";
         public const string EmailField = "email";
         public const string PhoneField = "phone";
@@ -283,10 +283,10 @@ public static partial class OperatorLabels
         public const string ReplaceCode = "Replace code";
         public const string PrincipalApi = "Principal API";
         public const string DefaultFee = "Default fee (£)";
-        // The VAT number the Principal's fee notes print (operator, 12 November 2026; R1006 to R1008).
+        // The VAT number the Principal's fee notes print.
         public const string FeeNoteVatNumber = "Fee note VAT number";
         public const string FeeNoteVatNumberHint = "Empty: the standard number.";
-        // What the Principal's standalone Audits work from (operator, 17 November 2026; R1138).
+        // What the Principal's standalone Audits work from.
         public const string AuditWorkflow = "Audit workflow";
         public static string AuditWorkflowChoice(AuditWorkflowKind workflow) => workflow switch
         {
@@ -294,8 +294,8 @@ public static partial class OperatorLabels
             AuditWorkflowKind.GarageAuthorisationAndInvoice => "Garage authorisation & invoice",
             _ => throw new ArgumentOutOfRangeException(nameof(workflow))
         };
-        // The invoice Generate report also makes in the Principal's own name
-        // (R1147, R1162), and the two values it prints (R1148).
+        // The invoice Generate report also makes in the Principal's own name,
+        // and the two values it prints.
         public const string PrincipalOwnInvoice = "Principal's own invoice";
         public static string PrincipalInvoiceChoice(PrincipalInvoiceKind invoice) => invoice switch
         {
@@ -305,7 +305,7 @@ public static partial class OperatorLabels
         };
         public const string InvoiceVatNumber = "Invoice VAT number";
         public const string InvoicePaymentTerms = "Invoice payment terms";
-        // What the Principal's reports are called, filed and sent (operator, 6 November 2026; R740).
+        // What the Principal's reports are called, filed and sent.
         public const string InspectionReportName = "Inspection report name";
         public const string AuditReportName = "Audit report name";
         public const string ReportNameFirst = "First send";
@@ -334,7 +334,7 @@ public static partial class OperatorLabels
         public const string CasesSection = "Cases";
         public const string EmailSection = "E-mail";
 
-        // The Sending rules tab and its dialogs (operator, 25 November 2026; v55, R1266 to R1272).
+        // The Sending rules tab and its dialogs (v55).
         public const string SendingRules = "Sending rules";
         public const string OnEveryCase = "On every Case";
         public const string Rules = "Rules";
@@ -431,14 +431,14 @@ public static partial class OperatorLabels
         public const string ReportSendingUpdated = "The principal's report sending rules were updated.";
         public const string AddressRequired = "An address is required.";
         public const string NewCodeRequired = "A new principal code is required.";
-        // The form's own field words, as a refusal names them (R539).
+        // The form's own field words, as a refusal names them.
         public const string CodeField = "principal code";
         public const string NewCodeField = "new principal code";
         public const string LocationLabelField = "location label";
 
         /// <summary>
-        /// A code the principal code rule refuses: ASCII letters and digits only
-        /// (<c>OrganizationAdministrationPolicy.NormalizePrincipalCode</c>; R539).
+        /// A code the principal code rule refuses: ASCII letters and digits only.
+        /// (<c>OrganizationAdministrationPolicy.NormalizePrincipalCode</c>).
         /// </summary>
         public static string CodeLettersAndDigitsOnly(string field) => $"The {field} must use letters and digits only.";
         public const string Replaced = "The predecessor was disabled and its linked successor was created.";
@@ -588,7 +588,7 @@ public static partial class OperatorLabels
         public const string AlreadyRemoved = "That valuation preset was removed.";
         public const string Expired = "The form has expired. Retry the operation.";
         public const string LabelRequired = "Enter a label.";
-        /// <summary>The amount's range in the operator's words (R431).</summary>
+        /// <summary>The amount's range in the operator's words.</summary>
         public const string AmountRequired = "Enter an amount from £0.00 to £999,999.00.";
         public const string NotFound = "The valuation preset no longer exists.";
         public const string DuplicateLabel = "That label is already assigned to a valuation preset.";
@@ -602,9 +602,9 @@ public static partial class OperatorLabels
     }
 
     /// <summary>
-    /// Administration › Unroadworthy reasons: the bank's wordings, their rows
-    /// and their confirmations and refusals (operator, 11 November 2026; R952
-    /// to R954). The area's own name lives in <see cref="Admin.UnroadworthyReasons"/>.
+    /// Administration › Unroadworthy reasons: the bank's wordings, their rows and
+    /// their confirmations and refusals. The area's own name lives in <see
+    /// cref="Admin.UnroadworthyReasons"/>.
     /// </summary>
     public static class UnroadworthyReasons
     {
@@ -760,15 +760,15 @@ public static partial class OperatorLabels
     }
 
     /// <summary>
-    /// The Integrations administration area's words (operator, 26 November
-    /// 2026; R1289, R1296): one table of the integrations with their automatic
-    /// switches, and a Settings dialog per login. <see cref="Admin.Integrations"/>
-    /// is the area's name; the wording the staff Glass's credential dialog and
-    /// Mail settings already give is reused from its owners.
+    /// The Integrations administration area's words: one table of the integrations
+    /// with their automatic switches, and a Settings dialog per login. <see
+    /// cref="Admin.Integrations"/> is the area's name; the wording the staff
+    /// Glass's credential dialog and Mail settings already give is reused from its
+    /// owners.
     /// </summary>
     public static class Integrations
     {
-        // The table's columns and the Brego dialog's sign-in section (R1296).
+        // The table's columns and the Brego dialog's sign-in section.
         public const string Integration = "Integration";
         public const string Automatic = "Automatic";
         public const string SignIn = "Sign-in";
@@ -776,7 +776,7 @@ public static partial class OperatorLabels
         public const string Cancel = MailSettings.Cancel;
         public const string CloseDialog = MailSettings.CloseDialog;
 
-        /// <summary>The automatic Glass's valuation switch at Case creation (R546).</summary>
+        /// <summary>The automatic Glass's valuation switch at Case creation.</summary>
         public const string AutomaticGlassValuation = "Automatic Glass's valuation";
         public const string AutomaticBregoValuation = "Automatic Brego valuation";
         public const string AutomaticCazanaValuation = "Automatic Cazana valuation";
@@ -851,7 +851,7 @@ public static partial class OperatorLabels
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "The login field is unknown.")
         };
 
-        // Signing the Brego account in (operator, 26 November 2026; R1290, #2180).
+        // Signing the Brego account in (#2180).
         public const string SendBregoLink = "Send sign-in link";
         public const string LinkBrego = "Link account";
         public const string ConfirmBregoCode = "Confirm code";
@@ -866,7 +866,7 @@ public static partial class OperatorLabels
         public const string BregoNoLinkWaiting = "No link is waiting for a code. Send a new sign-in link.";
         public const string BregoUnreachable = "Brego could not be reached. Try again.";
 
-        // Signing in from Brego's own e-mail (operator, 26 November 2026; R1294, R1295).
+        // Signing in from Brego's own e-mail.
         public const string RefreshBregoLogin = "Refresh login";
         public const string BregoMailNotArrived = "Brego's e-mail did not arrive. Try again.";
         public const string BregoMailUnreadable = "Brego's e-mail could not be read. Try again.";
@@ -918,8 +918,8 @@ public static partial class OperatorLabels
         public const string CaseUnavailable = "Case unavailable";
 
         /// <summary>
-        /// A Draft ready reply opens the message's composer on the draft
-        /// (FRD-27): the Case's Next action, the Work Centre row, the Queries
+        /// A Draft ready reply opens the message's composer on the draft:
+        /// the Case's Next action, the Work Centre row, the Queries
         /// row and the message record all say the same thing.
         /// </summary>
         public const string ReplyWithDraft = "Reply with AI draft";

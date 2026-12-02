@@ -15,15 +15,15 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The staff pages of guided photo capture after the product owner's answers
-/// of 10 November 2026: standing link changes write action history (R846),
-/// the "Contact inactive" chip (R865), the Website
-/// link panel's own pause words (R867), the four labels (R869), one
-/// "Reminded · name" line per reminder (R870), and the refusal sentences
-/// shown beside their forms (R868); and after the v50 design round: the
-/// website link on Administration › Photo links (R911), the rows' acts and
-/// More (R912), the link page's header (R913), Resend as the one act that
-/// sends a link again (R914) and the composer every photo-link e-mail goes
-/// through (R915).
+/// of 10 November 2026: standing link changes write action history,
+/// the "Contact inactive" chip, the Website
+/// link panel's own pause words, the four labels, one
+/// "Reminded · name" line per reminder, and the refusal sentences
+/// shown beside their forms; and after the v50 design round: the
+/// website link on Administration › Photo links, the rows' acts and
+/// More, the link page's header, Resend as the one act that
+/// sends a link again and the composer every photo-link e-mail goes
+/// through.
 /// </summary>
 public sealed partial class PhotoCaptureWebTests
 {
@@ -35,8 +35,7 @@ public sealed partial class PhotoCaptureWebTests
     /// writes one action history event filed under the contact, naming who
     /// made it under the form's operation key with before and after holding
     /// only what changed; the same form sent again writes nothing and changes
-    /// nothing; Administration › Logs shows each in the operator's words
-    /// (FRD-04; R846).
+    /// nothing; Administration › Logs shows each in the operator's words.
     /// </summary>
     [Fact]
     public async Task EachContactLinkChangeWritesOneHistoryEventAndARepeatedKeyWritesNothing()
@@ -159,7 +158,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// The website link has no contact: its events sit under the area
     /// "Website photo link", filed under the link itself, and the same create
-    /// form sent again writes nothing (R846).
+    /// form sent again writes nothing.
     /// </summary>
     [Fact]
     public async Task TheWebsiteLinksChangesAreRecordedUnderWebsitePhotoLink()
@@ -199,7 +198,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// An inactive contact's standing link carries the amber chip "Contact
     /// inactive", paused or not; an active contact's reads Active or Paused
-    /// as before (R865).
+    /// as before.
     /// </summary>
     [Fact]
     public async Task AnInactiveContactsLinkReadsContactInactiveEvenWhenPaused()
@@ -241,9 +240,9 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// The Website link panel says "Pause the link" and "Resume the link"; a
-    /// contact's panel keeps "Pause their link" (R867). Its address box has
+    /// contact's panel keeps "Pause their link". Its address box has
     /// the visible label "Website address", and Retire works as "Retiring…"
-    /// on both panels (R869).
+    /// on both panels.
     /// </summary>
     [Fact]
     public async Task TheWebsitePanelHasItsOwnWordsAndBothPanelsTheirLabels()
@@ -294,8 +293,8 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// A link's History shows one "Reminded · name" line for each reminder
-    /// (R870), folded in its Summary (v51 G; R948).
+    /// A link's History shows one "Reminded · name" line for each reminder,
+    /// folded in its Summary (v51 G).
     /// </summary>
     [Fact]
     public async Task EachReminderIsItsOwnHistoryLineWithItsSender()
@@ -323,9 +322,9 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// Remind is gone as an act of its own (R914): neither the link's page nor
+    /// Remind is gone as an act of its own: neither the link's page nor
     /// Links we sent offers it. A link due a reminder leads its page with
-    /// Resend, which opens the composer and returns to the page (R913, R915).
+    /// Resend, which opens the composer and returns to the page.
     /// </summary>
     [Fact]
     public async Task NeitherTheLinksPageNorTheListOffersRemind()
@@ -356,12 +355,11 @@ public sealed partial class PhotoCaptureWebTests
     }
 
     /// <summary>
-    /// The composer (R915) opened from Links we sent draws From, the link's
+    /// The composer opened from Links we sent draws From, the link's
     /// address in To, the subject and the standard Photo link wording with
-    /// the link still a placeholder (R806). Send by e-mail makes the link,
+    /// the link still a placeholder. Send by e-mail makes the link,
     /// sends the message as staff and returns to the list with "Link sent to
-    /// … by e-mail"; a fresh link with no reminder due is not counted as one
-    /// (R914).
+    /// … by e-mail"; a fresh link with no reminder due is not counted as one.
     /// </summary>
     [Fact]
     public async Task TheComposerSendsByEmailAndReturnsWithTheNotice()
@@ -425,7 +423,7 @@ public sealed partial class PhotoCaptureWebTests
     /// A photo link e-mail whose provider answer is ambiguous (a Graph server
     /// error or a timeout, which the engine records Unknown and throws) keeps
     /// staff on Send a photo link with the link, "The send result is not yet
-    /// known." and its Unknown Send status, never the error page (R1123).
+    /// known." and its Unknown Send status, never the error page.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -471,7 +469,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// The Resend composer's e-mail, its provider answer ambiguous, keeps
     /// staff on the composer with the link, the sentence and its Unknown Send
-    /// status, never the error page (R1123).
+    /// status, never the error page.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -533,7 +531,7 @@ public sealed partial class PhotoCaptureWebTests
     /// Create link to copy on the composer makes a fresh link and shows it
     /// once, sending nothing; with no staff send composed the composer offers
     /// no Send by e-mail. A Case link with no reminder due is not counted as
-    /// one (R914).
+    /// one.
     /// </summary>
     [Fact]
     public async Task TheComposerMakesALinkToCopy()
@@ -564,7 +562,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// Log call on a Links we sent row that needs a phone call returns to the
-    /// list it was asked from with its notice (v50 P; R912).
+    /// list it was asked from with its notice (v50 P).
     /// </summary>
     [Fact]
     public async Task LogCallFromTheListReturnsToTheList()
@@ -606,7 +604,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// A Direct links row carries at most the one act its state calls for, as
     /// its own button: Resend on a live link still waiting, with no More, no
-    /// Cancel link and no View photos (v51 N; R948; R912). The list has no
+    /// Cancel link and no View photos (v51 N). The list has no
     /// Sent by and no Next reminder column; a link with photos previews them.
     /// </summary>
     [Fact]
@@ -641,7 +639,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// Replace link's address box is in its dialog on Photo links; a refused
     /// address reopens the dialog on load with the sentence beside the box
-    /// (R868; v50 H) and the link keeps its address.
+    /// (v50 H) and the link keeps its address.
     /// </summary>
     [Fact]
     public async Task ARefusedReplaceAddressReopensItsDialog()
@@ -683,7 +681,7 @@ public sealed partial class PhotoCaptureWebTests
     /// <summary>
     /// A typed website address of the wrong shape, and one a link already
     /// holds, are each refused with the operator's sentence beside the box
-    /// it was typed in (R868).
+    /// it was typed in.
     /// </summary>
     [Fact]
     public async Task ARefusedWebsiteAddressIsSaidBesideItsBox()
@@ -715,7 +713,7 @@ public sealed partial class PhotoCaptureWebTests
 
     /// <summary>
     /// A saved address with no name or no address is refused beside its form
-    /// with the operator's sentence (R868), once: beside the add form, or
+    /// with the operator's sentence, once: beside the add form, or
     /// beside the one saved address's form that was sent, however many
     /// addresses the contact has saved.
     /// </summary>

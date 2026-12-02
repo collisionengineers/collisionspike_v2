@@ -75,7 +75,7 @@ public static class IntakeEnvelopeLimits
     /// One file inside a Principal API submission.
     /// </summary>
     /// <remarks>
-    /// FRD-09 limits each Principal file to 10 MiB while the decoded envelope
+    /// Each Principal file is limited to 10 MiB while the decoded envelope
     /// can hold up to 30 MiB across files. This is separate from the larger
     /// staff Upload per-file bound.
     /// </remarks>
@@ -165,8 +165,8 @@ public enum IntakeEvidenceSource
     SystemDefault,
 
     /// <summary>
-    /// A value the authenticated Principal stated over the Principal API
-    /// (API-01). It is neither something a document said nor something a person
+    /// A value the authenticated Principal stated over the Principal API.
+    /// It is neither something a document said nor something a person
     /// here keyed, and the case record must not report it as either.
     /// </summary>
     PrincipalDeclaration
@@ -206,13 +206,13 @@ public static class IntakeEvidenceSignals
 
     /// <summary>
     /// The reader could not complete the source within its safe limits. An
-    /// incomplete read never enters image automation (ADR-0005 item 11).
+    /// incomplete read never enters image automation.
     /// </summary>
     public const string IncompleteRead = "incomplete-read";
 
     /// <summary>
     /// The member of staff who uploaded the file declared its Case before the
-    /// upload (Add evidence on a Case page, FRD-18): no identification ran.
+    /// upload (Add evidence on a Case page): no identification ran.
     /// </summary>
     public const string DeclaredDestination = "declared-destination";
 }
@@ -227,7 +227,7 @@ public static class IntakeActorIdentity
     private const string StaffPrefix = "staff:";
     private const string PhotoCapturePrefix = "photo-capture:";
 
-    /// <summary>The actor a photo link's receipts carry: the capture, not a person (FRD-28).</summary>
+    /// <summary>The actor a photo link's receipts carry: the capture, not a person.</summary>
     public static string PhotoCapture(Guid captureId) =>
         PhotoCapturePrefix + captureId.ToString("N");
 
@@ -281,7 +281,7 @@ public enum IntakeSourceChannel
 
     /// <summary>
     /// A photo, document or video a photo link received from a customer's or
-    /// an AMC's or bodyshop's phone (FRD-28). Each item is its own receipt;
+    /// an AMC's or bodyshop's phone. Each item is its own receipt;
     /// its capture decides where it files.
     /// </summary>
     PhotoCapture
@@ -377,13 +377,13 @@ public sealed class IntakeArtifactRetentionException : Exception
 
 /// <param name="DeclaredCaseId">
 /// The Case a member of staff chose before uploading (Add evidence on a Case
-/// page, FRD-18). Processing links the file to it as that member of staff's
+/// page). Processing links the file to it as that member of staff's
 /// decision and runs no identification. Null for every other route.
 /// </param>
 /// <param name="DeclaredDocumentType">
 /// The type the member of staff chose for this file as they uploaded it to
-/// the declared Case (one choice per file; FRD-18, R564). Null when none was
-/// chosen, so the file is filed as Other (R565); never set without
+/// the declared Case (one choice per file). Null when none was
+/// chosen, so the file is filed as Other; never set without
 /// <paramref name="DeclaredCaseId"/>.
 /// </param>
 public sealed record IntakeSource(
@@ -771,7 +771,7 @@ public sealed record InstructionDraft(
     DateOnly? InspectionDate = null,
     // Below here: optional fields. Some extraction profiles read them (VAT
     // status, the claimant's address and telephone), and a Principal that
-    // declares its instruction over the API (API-01) states them directly;
+    // declares its instruction over the API states them directly;
     // the draft is the one carrier every downstream owner already reads, so
     // they belong here rather than in a second pre-case record.
     string? VehicleMileageUnit = null,
@@ -1455,9 +1455,9 @@ public interface IIntakeMutationStore
 
 /// <param name="Decider">
 /// Whose decision the declared destination is: the member of staff who chose
-/// the Case before uploading (FRD-18), the member of staff who issued a photo
+/// the Case before uploading, the member of staff who issued a photo
 /// link for it, or the system worker that routed a standing photo link's
-/// capture to the one eligible Case (FRD-28). The association is recorded in
+/// capture to the one eligible Case. The association is recorded in
 /// that actor's name and kind.
 /// </param>
 public sealed record DeclaredDestinationLinkRequest(
@@ -1488,9 +1488,8 @@ public sealed class IntakeAssociationConflictException(string message) : Excepti
 
 // The store's refusals of a staff action on a received file, one type each so
 // a caller tells them apart without reading the message. Each message is the
-// sentence the Logs page shows for it, so logs and page agree (R542, R543,
-// 29 October 2026). They are InvalidOperationException so callers that already
-// catch it still do.
+// sentence the Logs page shows for it, so logs and page agree. They are
+// InvalidOperationException so callers that already catch it still do.
 
 public sealed class IntakeReceiptBecameCaseException()
     : InvalidOperationException("This file has already become a Case and can no longer be changed here.");
@@ -1509,15 +1508,14 @@ public sealed class IntakeNeverEvaluatedException()
 
 /// <summary>
 /// A staff or Automation act that would sort a Principal API submission, or
-/// place it under another Principal, refused by <see cref="IntakeChannelPolicy"/>
-/// (R1361).
+/// place it under another Principal, refused by <see cref="IntakeChannelPolicy"/>.
 /// </summary>
 public sealed class PrincipalSubmissionNotSortableException()
     : InvalidOperationException("A Principal API submission is accepted or rejected when it arrives.");
 
 /// <summary>
 /// A Principal API submission is accepted or rejected when it arrives, and the
-/// key that sent it names its Principal (operator, 30 November 2026; R1361).
+/// key that sent it names its Principal.
 /// So no staff or Automation act sorts one: creating its Case, correcting its
 /// draft, linking or unlinking it, opening its Triage and registering its
 /// images are refused, and nothing offers them. Automatic processing (the
@@ -1550,15 +1548,15 @@ public static class IntakeChannelPolicy
 }
 
 /// <summary>
-/// API-01 is create-only: a declared Principal instruction whose identity facts
+/// The Principal API is create-only: a declared Principal instruction whose identity facts
 /// match existing Case work is refused rather than allocated or associated. The
 /// envelope is still durably received — the refusal happens in processing, so
 /// the submission terminates under this one code and no Case, PO, association
 /// or Case mutation is produced. Updating an existing Case through the API
-/// awaits a separate authorised contract (FRD-09, operator decision 2026-09-02).
+/// awaits a separate authorised contract (operator decision 2026-09-02).
 /// </summary>
 public sealed class PrincipalExistingCaseMatchException()
-    : Exception("The Principal submission matches existing Case work; API-01 cannot update it.")
+    : Exception("The Principal submission matches existing Case work; the Principal API cannot update it.")
 {
     public const string FailureCode = "principal_existing_case_match";
 }

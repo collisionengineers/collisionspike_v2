@@ -3,7 +3,7 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.PhotoCapture;
 
 /// <summary>
-/// The bounds of the capture surface (FRD-28). Constants, not configuration:
+/// The bounds of the capture surface. Constants, not configuration:
 /// the removed upload links had seventeen configuration keys that failed
 /// lazily, and nothing here varies by deployment. No per-file figure may
 /// exceed the intake per-file cap, which <see cref="IntakeEnvelopeLimits"/>

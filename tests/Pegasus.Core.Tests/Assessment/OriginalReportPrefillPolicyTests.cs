@@ -113,7 +113,7 @@ public sealed class OriginalReportPrefillPolicyTests
     /// <summary>
     /// A recorded reading carries the report's mileage in the Case's own unit
     /// words, and only with a unit it knows: the Case saves a mileage only
-    /// with its unit (R930).
+    /// with its unit.
     /// </summary>
     [Theory]
     [InlineData(28136L, "Miles", 28136L, "miles")]

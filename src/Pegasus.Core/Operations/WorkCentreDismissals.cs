@@ -4,7 +4,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Operations;
 
 /// <summary>
-/// Dismiss on the Work Centre (FRD-15, 2 October 2026): any row in Needs
+/// Dismiss on the Work Centre: any row in Needs
 /// attention, New cases or AI jobs can be dismissed. A dismissal belongs to
 /// the record behind the row (the Case, Unidentified item or AI job) and hides
 /// it for everyone, in every tab. It hides only what the record was showing:

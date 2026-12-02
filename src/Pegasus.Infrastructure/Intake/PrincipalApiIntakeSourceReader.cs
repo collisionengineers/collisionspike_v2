@@ -5,7 +5,7 @@ namespace Pegasus.Infrastructure.Intake;
 
 /// <summary>
 /// Recovers a Principal API submission's attachments from the retained request
-/// body (API-01).
+/// body.
 ///
 /// A submission is retained the way an e-mail is: one source — the request as
 /// the Principal sent it — carrying its files inside. This reader is what makes

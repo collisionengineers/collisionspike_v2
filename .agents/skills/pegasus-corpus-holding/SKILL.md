@@ -106,8 +106,8 @@ overlapping filters are therefore safe. Each download is written to a
 `.partial` file first, so an interrupted run never leaves a cut-off `.eml`.
 
 `index-<utc>.csv` holds one row per listed message: mailbox, folder,
-received, from, subject, attachments, Message-ID, file and status (`copied`
-or `skipped`).
+received, from, subject, attachments, Message-ID, file and status (`copied`,
+`skipped`, or `would copy` under `-WhatIf`).
 
 ## Handling the material
 

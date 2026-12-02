@@ -18,22 +18,22 @@ public static class CaseCompletenessPolicy
     /// <summary>
     /// What the vehicle gate lets into Review: a Case with no mileage stays
     /// Not ready, and a new Case with none is created Not ready, on every
-    /// route (operator, 8 November 2026; R759); so does a Case with no
+    /// route; so does a Case with no
     /// registration, even when its mileage is recorded, the one exception to
-    /// the automatic route's waiver (operator, 16 November 2026; R1081). The
+    /// the automatic route's waiver. The
     /// gate stands only on the way in: a Case already past Not ready has
     /// passed it, so clearing either fact, or reading a Case that reached
-    /// Review before the gate, never sends it back (as R631 has it for the
+    /// Review before the gate, never sends it back (as it does for the
     /// instruction).
     /// </summary>
     /// <remarks>
     /// A Garage authorisation and invoice Audit has two more waits (operator,
     /// 17 November 2026). On its way into Review it also needs a confirmed
-    /// External estimate (R1141), a gate that likewise stands only on the way
+    /// External estimate, a gate that likewise stands only on the way
     /// in. Once its garage is authorised it is Not ready again until a
-    /// confirmed Repair invoice is filed (R1144): that Case passed the other
+    /// confirmed Repair invoice is filed: that Case passed the other
     /// gates when it reached Review, so only the invoice is asked of it, and
-    /// not even that when its Outcome is total loss or cash in lieu (R1143).
+    /// not even that when its Outcome is total loss or cash in lieu.
     /// </remarks>
     /// <param name="state">The Case's state, or null for a Case being created.</param>
     /// <param name="garage">The Case's garage facts; <see cref="CaseGarageFacts.None"/> for any other Case.</param>
@@ -107,7 +107,7 @@ public static class CaseDataPolicy
     /// <summary>
     /// The one place the report-address treatment becomes the stored address
     /// and the mode kept beside it. Every Case's inspection type is Image
-    /// Based Assessment (R1078), so the treatment describes only what Inspect
+    /// Based Assessment, so the treatment describes only what Inspect
     /// at holds for the report, never attendance: it is blank, the words
     /// Image Based Assessment, or a physical vehicle location.
     /// </summary>

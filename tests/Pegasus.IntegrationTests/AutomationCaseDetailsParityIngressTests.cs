@@ -16,10 +16,10 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// Caller evidence that the Automation tools follow what the Case page gained
-/// between 10 and 12 November 2026: a Principal's linked contacts first
-/// (R1013, R1016), the Repairer link the Case holds kept as held (R1022), the
-/// Sign-off Engineer pick removed (R1019), and the one unroadworthy wordings
-/// bank (R952). Real HTTP against /mcp and real persistence.
+/// between 10 and 12 November 2026: a Principal's linked contacts first,
+/// the Repairer link the Case holds kept as held, the
+/// Sign-off Engineer pick removed, and the one unroadworthy wordings
+/// bank. Real HTTP against /mcp and real persistence.
 /// </summary>
 [Trait("Category", "SqlServer")]
 public sealed class AutomationCaseDetailsParityIngressTests

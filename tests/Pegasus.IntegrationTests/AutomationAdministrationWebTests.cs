@@ -18,10 +18,10 @@ using static Pegasus.IntegrationTests.CaseWebTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Automation &amp; AI administration page (R467).
+/// The Automation &amp; AI administration page.
 /// The Automation panel states the registered client and the kill switch; the
 /// AI settings panel carries one Save; the AI jobs panel lists the ledger in
-/// pages under its own Active and Failed counters (ADR-0035). Where the
+/// pages under its own Active and Failed counters. Where the
 /// Automation client is not composed, the page states that it is unavailable
 /// above the AI jobs list.
 /// </summary>
@@ -259,7 +259,7 @@ public sealed partial class AutomationAdministrationWebTests
         Assert.Contains($">{OperatorLabels.AiJobs.Stop}</button>", html, StringComparison.Ordinal);
     }
 
-    /// <summary>The former AI jobs address redirects to the one page, keeping the page asked for (R467).</summary>
+    /// <summary>The former AI jobs address redirects to the one page, keeping the page asked for.</summary>
     [Theory]
     [InlineData("first", "", AutomationRoute)]
     [InlineData("second", "?pageNumber=2", AutomationRoute + "?pageNumber=2")]
@@ -419,7 +419,7 @@ public sealed partial class AutomationAdministrationWebTests
         Assert.Contains("AI settings", html, StringComparison.Ordinal);
         Assert.Contains($"<span>{OperatorLabels.AutomationAdmin.SendToAi}</span>", html, StringComparison.Ordinal);
         Assert.True(CheckboxIsChecked(html, "SendToAiEnabled"));
-        // The automatic request switches moved to Integrations (R1289): the
+        // The automatic request switches moved to Integrations: the
         // panel holds one checkbox, Send to AI.
         Assert.DoesNotContain("AutomaticGlassValuationEnabled", html, StringComparison.Ordinal);
         Assert.DoesNotContain(

@@ -6,7 +6,7 @@ namespace Pegasus.Core.Intake.Unidentified;
 /// <summary>
 /// Dismiss on a registration reading of an Unidentified item, for the record
 /// and the Automation Actor alike. A pending reading is dismissed only where
-/// <see cref="UnidentifiedItemContext.OffersDismiss"/> offers it (R1092); a
+/// <see cref="UnidentifiedItemContext.OffersDismiss"/> offers it; a
 /// reading already decided goes to the store, which answers the key that
 /// decided it as done and refuses any other.
 /// </summary>

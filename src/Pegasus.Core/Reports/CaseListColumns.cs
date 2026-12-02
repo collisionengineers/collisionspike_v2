@@ -38,9 +38,9 @@ public sealed record CaseListColumn(
 }
 
 /// <summary>
-/// The one catalogue of Case list columns (MI-04), in output order. A key is
+/// The one catalogue of Case list columns, in output order. A key is
 /// what a preset stores, so a key never changes meaning. Each row is one
-/// report (R673), so a measure of a report is one column read from the row's
+/// report, so a measure of a report is one column read from the row's
 /// work.
 /// </summary>
 public static class CaseListColumns
@@ -139,7 +139,7 @@ public static class CaseListColumns
         columns.Add(Claim("inspection.date", "Inspection date", CaseDataFieldNames.InspectionDate, WorkbookColumnKind.Date));
 
         // The fee frozen in the report the first send carried, blank until it
-        // is sent: the fee MI-02 adds up (R673).
+        // is sent: the fee the Administration reports add up.
         columns.Add(Report("agreed_fee", "Agreed fee", WorkbookColumnKind.Money, CaseListColumnGroup.Money,
             CaseListFacts.Sends | CaseListFacts.SentFees, (work, _) => work.SentReportAgreedFee));
         columns.Add(Money("engineers_value", "Engineer's Value", AssessmentVocabulary.ValueEngineer));

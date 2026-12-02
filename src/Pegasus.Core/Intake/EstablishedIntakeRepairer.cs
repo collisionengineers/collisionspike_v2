@@ -4,26 +4,25 @@ namespace Pegasus.Core.Intake;
 
 /// <summary>
 /// The Repairer a received item establishes for the Case made from it, and
-/// the instruction field that named it, its Repairer name or its Introducer
-/// (R1370); <paramref name="Field"/> is null when the instruction's text
-/// named it instead (R1264).
+/// the instruction field that named it, its Repairer name or its Introducer;
+/// <paramref name="Field"/> is null when the instruction's text named it
+/// instead.
 /// </summary>
 public sealed record EstablishedRepairer(ContactChoice Repairer, InstructionReviewField? Field);
 
 /// <summary>
 /// The Repairer a received item has established: the one owner of that answer
-/// for every route that makes a Case from the item (operator, 12 November
-/// 2026; R1025, R1027). It is the rule <see cref="EstablishedIntakeClaimSource"/>
-/// applies to an instruction's claim source: the repairer the instruction
-/// names is the Case's when that name is an active Repairer's, ignoring
-/// capitals. Otherwise the introducer it names (SBL's and OAK's
-/// Introducer), when that name is an active Repairer's compared as the Claim
-/// Source fill compares names (<see cref="NamedInText.NameKey"/>; operator, 1
-/// December 2026; R1370). Otherwise the instruction's text: the one active
-/// Repairer linked to the Case's Principal that its subject, body or
-/// attachment text names, ignoring capitals and spaces (operator, 25 November
-/// 2026; R1264). Two or more matches, or none, establish nothing, and a name
-/// that is not a Repairer never becomes one.
+/// for every route that makes a Case from the item. It is the rule
+/// <see cref="EstablishedIntakeClaimSource"/> applies to an instruction's claim
+/// source: the repairer the instruction names is the Case's when that name is
+/// an active Repairer's, ignoring capitals. Otherwise the introducer it names
+/// (SBL's and OAK's Introducer), when that name is an active Repairer's
+/// compared as the Claim Source fill compares names
+/// (<see cref="NamedInText.NameKey"/>). Otherwise the instruction's text: the
+/// one active Repairer linked to the Case's Principal that its subject, body
+/// or attachment text names, ignoring capitals and spaces. Two or more
+/// matches, or none, establish nothing, and a name that is not a Repairer
+/// never becomes one.
 /// </summary>
 public static class EstablishedIntakeRepairer
 {
@@ -80,7 +79,7 @@ public static class EstablishedIntakeRepairer
         }
 
         // An introducer that is a garage held as a Repairer is the Case's
-        // Repairer as well (R1370).
+        // Repairer as well.
         if (IntroducerIn(fields) is { } introducer
             && NamedInText.NameKey(introducer.SuggestedValue!) is { Length: > 0 } introduced)
         {
@@ -104,7 +103,7 @@ public static class EstablishedIntakeRepairer
     /// The one introducer the instruction names in its
     /// <see cref="EstablishedIntakeClaimSource.IntroducerField"/>, or null when
     /// it names none, its field is conflicted, or two fields name different
-    /// ones (R1370).
+    /// ones.
     /// </summary>
     private static InstructionReviewField? IntroducerIn(IEnumerable<InstructionReviewField> fields)
     {

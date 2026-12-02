@@ -90,7 +90,7 @@ internal sealed record MarketResearchSubmissionToolResult(
 
 /// <summary>
 /// Market research submitted to a Case by a member of staff signed in from
-/// Pegasus Desktop (issue 2166, FRD-10, FRD-27): the research record, the
+/// Pegasus Desktop (issue 2166): the research record, the
 /// advert screenshots, the Advert Evidence Pack and the report, in one act.
 /// It is in the assessment scope beside the valuation cards it writes one of.
 /// The Automation Actor is refused it and files its research through

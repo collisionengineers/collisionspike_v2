@@ -1,7 +1,7 @@
 /* Unidentified record. Linked from Pages/Unidentified/Details.cshtml only.
    The frame is the Case record's (site.css: sticky-block, ribbon, workspace,
    workspace-aside): a sticky 56px ribbon, the retained material in the wide
-   column and the item's actions in the 285px aside (R1213). */
+   column and the item's actions in the 285px aside. */
 
 /* The sticky block here is the ribbon alone, so its height is fixed and the
    aside's sticky offset needs no measuring script. */
@@ -43,7 +43,7 @@
 .unidentified-record .timeline-title { font-size: 13px; font-weight: 650; }
 .unidentified-record .timeline-meta { font-size: 12px; overflow-wrap: anywhere; }
 
-/* Resolve (v41 U12, R599): one even column the width of the aside, Link to
+/* Resolve (v41 U12): one even column the width of the aside, Link to
    Case first, Close with reason set apart at the bottom. */
 .unidentified-resolve { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .unidentified-resolve form { margin: 0; }

@@ -342,7 +342,7 @@ public sealed partial class IndexModel(
     }
 
     /// <summary>
-    /// The additive Image-intake lookup for UI-07: an exact Image Intake
+    /// The additive Image-intake lookup: an exact Image Intake
     /// Reference or a registration search surfaces Image-intake rows beside
     /// case results. Case-search schema is unchanged — an Image Intake
     /// Reference is not a Case reference. With the `Images` filter and no

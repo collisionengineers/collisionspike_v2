@@ -31,8 +31,8 @@ public static class ReportColumnTitles
 /// <summary>
 /// The Management Reports' headings and column titles, one copy: the page
 /// draws its section headings, column headers and the totals they head from
-/// these, and each CSV and workbook sheet is named and headed with them
-/// (FRD-17: the CSVs and the workbook use the page's headings).
+/// these, and each CSV and workbook sheet is named and headed with them.
+/// (the CSVs and the workbook use the page's headings).
 /// </summary>
 public static class AdministrationReportHeadings
 {
@@ -260,10 +260,10 @@ public static class AdministrationReportTables
 }
 
 /// <summary>
-/// One Principal's reports in one London month (MI-02's periods, feeding
+/// One Principal's reports in one London month (the periods feeding
 /// invoice generation): the reports first sent that month, the re-sends, and
-/// the agreed fees frozen in the reports those first sends carried
-/// (<see cref="ReportSendPolicy"/>, R673).
+/// the agreed fees frozen in the reports those first sends carried.
+/// (<see cref="ReportSendPolicy"/>).
 /// </summary>
 public sealed record MonthlyReportActivity(
     Guid PrincipalId,
@@ -277,7 +277,7 @@ public sealed record MonthlyReportActivity(
     int AuditResends = 0,
     decimal AuditAgreedFeeTotal = 0)
 {
-    // MI-02: each total splits into Inspection and Audit reports.
+    // Each total splits into Inspection and Audit reports.
     public int InspectionSent => Sent - AuditSent;
 
     public int InspectionResends => Resends - AuditResends;
@@ -332,7 +332,7 @@ public sealed class GetMonthlyReportActivity(IMonthlyReportActivityQueries queri
         || row.Sent < 0
         || row.Resends < 0
         || row.AgreedFeeTotal < 0
-        // MI-02's Audit share is part of each total.
+        // The Audit share is part of each total.
         || row.AuditSent < 0
         || row.AuditSent > row.Sent
         || row.AuditResends < 0

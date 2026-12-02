@@ -103,7 +103,7 @@ public sealed class RecentCasesPersistenceTests
     }
 
     /// <summary>
-    /// A Case dismissed at or after its creation (FRD-15) is neither listed
+    /// A Case dismissed at or after its creation is neither listed
     /// nor counted.
     /// </summary>
     [Fact]
@@ -126,8 +126,8 @@ public sealed class RecentCasesPersistenceTests
     }
 
     /// <summary>
-    /// A registration staff emptied is no registration (R1077): New cases
-    /// neither shows the instruction's nor finds the Case by it (R1121). A
+    /// A registration staff emptied is no registration: New cases
+    /// neither shows the instruction's nor finds the Case by it. A
     /// box staff left alone still reads and searches the instruction's.
     /// </summary>
     [Fact]

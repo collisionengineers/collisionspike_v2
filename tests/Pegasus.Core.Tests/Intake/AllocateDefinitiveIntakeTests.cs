@@ -58,7 +58,7 @@ public sealed class AllocateDefinitiveIntakeTests
     }
 
     /// <summary>
-    /// A staff create or retry is casework (ADR-0064): a member of staff with
+    /// A staff create or retry is casework: a member of staff with
     /// a casework role or the Automation Actor, which holds casework without
     /// staff roles. A system worker and a Principal are refused before
     /// anything is attempted.
@@ -156,7 +156,7 @@ public sealed class AllocateDefinitiveIntakeTests
     }
 
     /// <summary>
-    /// R1361: a Principal API submission is accepted or rejected when it
+    /// A Principal API submission is accepted or rejected when it
     /// arrives, so neither a member of staff nor the Automation Actor creates
     /// its Case. Nothing is attempted and no note is written; the reasoned
     /// retry of its own allocation stays open (below).

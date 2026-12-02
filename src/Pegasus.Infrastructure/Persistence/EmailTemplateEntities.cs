@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// One saved e-mail template (FRD-17 E-mail templates): the body an
-/// Administrator last saved for a purpose, its version, and who saved it and
-/// when. A purpose with no row uses its built-in body at version 0.
+/// One saved e-mail template: the body an Administrator last saved for a
+/// purpose, its version, and who saved it and when. A purpose with no row uses
+/// its built-in body at version 0.
 /// </summary>
 internal sealed class EmailTemplateEntity
 {

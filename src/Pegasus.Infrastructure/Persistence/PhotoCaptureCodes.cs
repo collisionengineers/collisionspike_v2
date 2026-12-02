@@ -3,7 +3,7 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The one owner of the stored codes of the photo capture tables (FRD-28): a
+/// The one owner of the stored codes of the photo capture tables: a
 /// short lowercase code per enum value, as the intake tables store theirs.
 /// The check constraints are built from the same lists.
 /// </summary>

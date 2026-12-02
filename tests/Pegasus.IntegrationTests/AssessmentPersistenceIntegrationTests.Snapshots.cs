@@ -344,7 +344,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
             {
                 Vehicle = new(
                     // The extracted registration as the page shows it: an
-                    // emptied box would record a clear (R1077).
+                    // emptied box would record a clear.
                     "AB12 CDE",
                     null,
                     null,
@@ -468,7 +468,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
     /// <summary>
     /// A version frozen before Registered became the default can say Unknown;
     /// the live row it restores to records Registered, hand-picked categories
-    /// kept, and the frozen version still says what it was frozen as (R199).
+    /// kept, and the frozen version still says what it was frozen as.
     /// </summary>
     [Theory]
     [InlineData("plain", false)]
@@ -508,7 +508,7 @@ public sealed partial class AssessmentPersistenceIntegrationTests
     /// <summary>
     /// Scale freezes the live row as it stands, here Unknown, and writes the
     /// scaled figures as Registered; Remove scaling restores the version
-    /// frozen as Unknown and it comes back as Registered (R199).
+    /// frozen as Unknown and it comes back as Registered.
     /// </summary>
     [Fact]
     public async Task RemovingScalingFromAVersionFrozenAsUnknownRecordsRegistered()

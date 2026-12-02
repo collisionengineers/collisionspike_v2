@@ -7,7 +7,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// EXT-18/S05 items 6-7, as the Contacts page holds them since 25 November
-/// 2026 (v55; R1266, R1267): a Principal's default fee, its one Inspection
+/// 2026 (v55): a Principal's default fee, its one Inspection
 /// setting with the default location for a physical address, and its Send
 /// from mailbox are the Contact tab's, saved by Save contact; Report
 /// generation keeps the report's own settings.
@@ -34,7 +34,7 @@ public sealed partial class OrganizationDirectoryWebTests
         Assert.True(organisation > 0 && cases > organisation && mail > cases, "The Contact tab's sections are Organisation, Cases and E-mail.");
         var fee = editor.IndexOf("name=\"DefaultFee\"", StringComparison.Ordinal);
         Assert.True(fee > cases && fee < mail, "Default fee is in Cases.");
-        // A new Principal starts at the standard default fee, £150.00 (R1379).
+        // A new Principal starts at the standard default fee, £150.00.
         Assert.Equal("150.00", InputValue(editor, "DefaultFee"));
         Assert.Equal(nameof(Pegasus.Core.Cases.CaseInspectionMode.PhysicalAddress), SelectedValue(editor, "PrincipalInspectionMode"));
         Assert.Matches("""<fieldset class="field-wide contact-subsection" data-location-physical>\s*<legend>Default inspection location</legend>""", editor);
@@ -235,7 +235,7 @@ public sealed partial class OrganizationDirectoryWebTests
         Assert.Contains("<select id=\"principal-inspection-mode\" name=\"PrincipalInspectionMode\" data-inspection-mode>", editor, StringComparison.Ordinal);
         Assert.DoesNotContain("Guidance for new Cases", editor, StringComparison.Ordinal);
 
-        // R118: the form shows the Principal's current mode, so QDOS stays Image Based Assessment.
+        // The form shows the Principal's current mode, so QDOS stays Image Based Assessment.
         var inspectionMode = SelectedValue(editor, "PrincipalInspectionMode");
         Assert.Equal(nameof(Pegasus.Core.Cases.CaseInspectionMode.ImageBasedAssessment), inspectionMode);
         // Save posts only the contact form: the Replace dialog's fields are absent.
@@ -376,7 +376,7 @@ public sealed partial class OrganizationDirectoryWebTests
     }
 
     /// <summary>
-    /// #1547 (R539): Replace code with a code the principal code rule refuses
+    /// #1547: Replace code with a code the principal code rule refuses
     /// names the rule, not the general notice; nothing is replaced.
     /// </summary>
     [Fact]
@@ -409,7 +409,7 @@ public sealed partial class OrganizationDirectoryWebTests
     }
 
     /// <summary>
-    /// #1551 (R539): the contact's Save refuses an empty and a 301-character
+    /// #1551: the contact's Save refuses an empty and a 301-character
     /// Organisation name with the label-owned sentences, each once.
     /// </summary>
     [Fact]

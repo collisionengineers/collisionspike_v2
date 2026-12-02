@@ -10,7 +10,7 @@ public sealed partial class OakInstructionExtractionPolicy
     : IInstructionExtractionPolicy, IInstructionDocumentProfile, IInstructionFieldRoles
 {
     public const string Key = "oak_instruction";
-    // 2: the Introducer keeps a full stop inside its name (R1370).
+    // 2: the Introducer keeps a full stop inside its name.
     public const int Version = 2;
     public const string SupportedPrincipalCode = "OAK";
     public const string DocumentProfileKeyValue = "oak_instruction_document";
@@ -330,8 +330,7 @@ public sealed partial class OakInstructionExtractionPolicy
 
     // The name runs to the full stop that ends the sentence: one followed by
     // whitespace or the end of the text. A full stop inside the name, as in
-    // "R.t.a Recovery And Storage Ltd." or "M.a Bodyshop Ltd.", is kept
-    // (R1370).
+    // "R.t.a Recovery And Storage Ltd." or "M.a Bodyshop Ltd.", is kept.
     [GeneratedRegex(@"(?im)^\s*The\s+introducer\s+is\s+called\s+(?<value>(?:[^.\r\n]|\.(?=\S))+)", RegexOptions.CultureInvariant, 100)]
     private static partial Regex IntroducerRegex();
 
