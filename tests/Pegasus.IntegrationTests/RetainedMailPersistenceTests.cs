@@ -1563,6 +1563,20 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
         Assert.Contains(content.Matches, match =>
             match.Kind == MailSearchMatchKind.AttachmentContent
             && match.AttachmentFileName == "estimate.pdf");
+        // LIKE's own characters are searched for as they are written.
+        foreach (var wildcard in new[] { "%", "est_mate", "[e]stimate", "\\" })
+        {
+            Assert.Empty((await queries.ListAsync(
+                new(null, MailFolderScope.Inbox, wildcard), 1, 25, CancellationToken.None)).Items);
+        }
+        var counts = await queries.CountManyAsync(
+            [
+                new(null, MailFolderScope.Inbox, "replacement"),
+                new(null, MailFolderScope.Sent, "replacement"),
+                new(null, MailFolderScope.Inbox, "not present")
+            ],
+            CancellationToken.None);
+        Assert.Equal("1,0,0", string.Join(',', counts));
         Assert.Empty((await queries.ListAsync(
             new(null, MailFolderScope.Inbox, "not present"), 1, 25, CancellationToken.None)).Items);
         Assert.Empty((await queries.ListAsync(
