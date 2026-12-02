@@ -82,7 +82,7 @@ internal static class AssessmentWriteSet
         var toWrite = new Dictionary<string, string?>(requested, StringComparer.Ordinal);
         AssessmentPolicy.CompleteCoupledWrites(toWrite, merged);
         // What an untouched control posts over no row is nobody's choice: it
-        // is neither written nor counted as a change to the report (#2109).
+        // is neither written nor counted as a change to the report.
         var unchosen = toWrite
             .Where(item => item.Value is { } value
                 && !merged.ContainsKey(item.Key)
