@@ -469,8 +469,9 @@
        control and Escape does nothing. Drawn while editing so the page's long poll can open it
        when a request arrives, and drawn open with its sentence when one was already waiting. *@
     var requestToAnswer = Model.EditRequestToAnswer;
+    @* A data- attribute is drawn even when its value is null, so the open-on-load flag is written only when a request waits. *@
     <div id="image-intake-edit-request-dialog" class="dialog-backdrop" data-dialog="image-intake-edit-request-dialog"
-         data-dialog-open-on-load="@(requestToAnswer is not null ? "true" : null)"
+         @(requestToAnswer is not null ? Html.Raw("data-dialog-open-on-load=\"true\"") : null)
          data-edit-request-asks="@DetailsModel.AsksToEdit("{name}")" data-edit-request-flash="@DetailsModel.TitleFlash("{name}")" hidden>
         <section class="dialog dialog--compact" role="dialog" aria-modal="true" aria-labelledby="image-intake-edit-request-dialog-title">
             <div class="dialog-head">
