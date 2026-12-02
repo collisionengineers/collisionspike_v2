@@ -192,7 +192,7 @@ public sealed class CaseReportDeliveryPersistenceTests
         await readiness.RequireReadyAsync(command.Report, CancellationToken.None);
 
         await harness.TamperVersionAsync(harness.ArtifactVersionId);
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => readiness.RequireReadyAsync(command.Report, CancellationToken.None));
     }
 
@@ -204,7 +204,7 @@ public sealed class CaseReportDeliveryPersistenceTests
 
         await harness.SetGenerationStateAsync(nameof(CaseReportGenerationState.Stale));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => harness.Readiness().RequireReadyAsync(command.Report, CancellationToken.None));
     }
 
@@ -646,7 +646,7 @@ public sealed class CaseReportDeliveryPersistenceTests
         await readiness.RequireReadyAsync(command.Report, CancellationToken.None);
 
         await harness.TamperVersionAsync(filed.VersionId!.Value);
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => readiness.RequireReadyAsync(command.Report, CancellationToken.None));
     }
 
@@ -712,7 +712,7 @@ public sealed class CaseReportDeliveryPersistenceTests
         var readiness = harness.Readiness();
         await readiness.RequireReadyAsync(command.Report, CancellationToken.None);
         await harness.TamperVersionAsync(invoice.Attachment.VersionId!.Value);
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => readiness.RequireReadyAsync(command.Report, CancellationToken.None));
     }
 

@@ -10,8 +10,18 @@ namespace Pegasus.Core.Reports;
 public sealed record ReportSendReadinessRequest(
     ActionActor Actor, Guid CaseId, Guid GenerationId,
     long ExpectedGenerationVersion, IReadOnlyList<StaffMailAttachment> Artifacts);
+
+/// <summary>
+/// The last check before a report is sent refused it: the generation is
+/// missing, superseded, changed or not Confirmed, or an attachment is no
+/// longer what it was. Nothing has been sent.
+/// </summary>
+public sealed class ReportSendNotReadyException(string message, Exception? innerException = null)
+    : InvalidOperationException(message, innerException);
+
 public interface IReportSendReadiness
 {
+    /// <summary>Throws <see cref="ReportSendNotReadyException"/> when the report may not be sent as it stands.</summary>
     Task RequireReadyAsync(ReportSendReadinessRequest request, CancellationToken cancellationToken);
 }
 
@@ -899,7 +909,7 @@ public sealed class ReportSendReadiness(
         var generation = await generations
             .GetAsync(request.Actor, request.CaseId, request.GenerationId, cancellationToken)
             .ConfigureAwait(false)
-            ?? throw new InvalidOperationException(
+            ?? throw new ReportSendNotReadyException(
                 $"Case report generation '{request.GenerationId}' is unavailable on case '{request.CaseId}'.");
         var filed = await filedEstimates.ListAsync(request.CaseId, cancellationToken).ConfigureAwait(false);
         StaffMailAttachment[] filedAttachments = [.. filed.Select(estimate => estimate.Attachment)];
@@ -914,11 +924,18 @@ public sealed class ReportSendReadiness(
         IReadOnlyList<OfferedCaseFile> offerable = carriesOther
             ? await filedEstimates.ListOfferableAsync(request.CaseId, cancellationToken).ConfigureAwait(false)
             : [];
-        CaseReportDeliveryPolicy.RequireReady(
-            request,
-            generation,
-            filedAttachments,
-            [.. offerable.Select(file => file.Attachment)]);
+        try
+        {
+            CaseReportDeliveryPolicy.RequireReady(
+                request,
+                generation,
+                filedAttachments,
+                [.. offerable.Select(file => file.Attachment)]);
+        }
+        catch (InvalidOperationException refusal)
+        {
+            throw new ReportSendNotReadyException(refusal.Message, refusal);
+        }
     }
 }
 
