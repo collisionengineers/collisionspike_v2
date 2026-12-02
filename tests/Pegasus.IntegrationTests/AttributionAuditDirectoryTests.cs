@@ -18,7 +18,6 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class AttributionAuditDirectoryTests
 {
-    private const string ParkersOrganization = "00000000-0000-4000-8000-0000000fa001";
     private const string CanOrganization = "00000000-0000-4000-8000-0000000fa002";
 
     [Fact]
@@ -65,17 +64,15 @@ public sealed class AttributionAuditDirectoryTests
         });
 
         // Two Principals production holds inactive, at the seeded fee and on a
-        // physical address with no location, one with a telephone of "1".
+        // physical address with no location, one with a telephone of "1": CAN
+        // here, and PARKERS, which the seed already creates.
         await RawAsync(
             $$"""
             INSERT INTO [dbo].[Organizations] ([Active], [Address], [Email], [Id], [Name], [NotesOnEveryCase], [Postcode], [Role], [Telephone], [Version]) VALUES
-                (0, NULL, NULL, '{{ParkersOrganization}}', N'Fixture Parkers', NULL, NULL, N'principal', NULL, 0),
                 (0, NULL, NULL, '{{CanOrganization}}', N'Fixture Can', NULL, NULL, N'principal', N'1', 0);
             INSERT INTO [dbo].[PrincipalSequenceLineages] ([CreatedAtUtc], [Id]) VALUES
-                ('2026-11-01T00:00:00+00:00', '00000000-0000-4000-8000-0000000fb001'),
                 ('2026-11-01T00:00:00+00:00', '00000000-0000-4000-8000-0000000fb002');
             INSERT INTO [dbo].[Principals] ([AuditWorkflow], [Code], [DefaultFee], [DefaultInspectionAddress], [DefaultInspectionLocationLabel], [DefaultInspectionPostcode], [DefaultInspectionSourceKind], [Id], [InspectionMode], [InvoicePaymentTerms], [InvoiceVatNumber], [IsActive], [OrganizationId], [PredecessorId], [PrincipalInvoice], [ReferenceScheme], [ReportSendingRulesJson], [SequenceLineageId], [SuccessorId], [Version]) VALUES
-                (N'original_engineer_report', N'PARKERS', 180.00, NULL, NULL, NULL, NULL, '00000000-0000-4000-8000-0000000fc001', N'physical_address', NULL, NULL, 0, '{{ParkersOrganization}}', NULL, N'none', N'principal_sequence', N'{"everyCase":[{"kind":"ReplyAll"}],"rules":[]}', '00000000-0000-4000-8000-0000000fb001', NULL, 0),
                 (N'original_engineer_report', N'CAN', 180.00, NULL, NULL, NULL, NULL, '00000000-0000-4000-8000-0000000fc002', N'physical_address', NULL, NULL, 0, '{{CanOrganization}}', NULL, N'none', N'principal_sequence', N'{"everyCase":[{"kind":"ReplyAll"}],"rules":[]}', '00000000-0000-4000-8000-0000000fb002', NULL, 0);
             """);
         // Contacts as production holds them: empty, active, and linked as the
@@ -95,6 +92,8 @@ public sealed class AttributionAuditDirectoryTests
             UPDATE [o] SET [Active] = 1 FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'SWADE';
             UPDATE [dbo].[Principals] SET [IsActive] = 1 WHERE [Code] = N'SWADE';
             UPDATE [o] SET [Name] = N'Parkhouse' FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'PHOUSE';
+            UPDATE [o] SET [Active] = 0 FROM [dbo].[Organizations] AS [o] INNER JOIN [dbo].[Principals] AS [p] ON [p].[OrganizationId] = [o].[Id] WHERE [p].[Code] = N'PARKERS';
+            UPDATE [dbo].[Principals] SET [IsActive] = 0 WHERE [Code] = N'PARKERS';
             UPDATE [dbo].[Principals] SET [DefaultFee] = 180.00;
             """);
         // Rules in their earlier wording.
@@ -123,7 +122,7 @@ public sealed class AttributionAuditDirectoryTests
         var principals = await context.Principals.AsNoTracking().ToDictionaryAsync(item => item.Code);
         var organizations = await context.Organizations.AsNoTracking().ToDictionaryAsync(item => item.Id);
         // Reactivated, with the settings the audit gives them, and the fee their notes show.
-        foreach (var (code, id) in new[] { ("PARKERS", ParkersOrganization), ("CAN", CanOrganization) })
+        foreach (var (code, id) in new[] { ("PARKERS", ParkersAndReesClaytonPrincipals.ParkersOrganizationId), ("CAN", CanOrganization) })
         {
             Assert.True(principals[code].IsActive, code);
             Assert.True(organizations[Guid.Parse(id)].Active, code);
