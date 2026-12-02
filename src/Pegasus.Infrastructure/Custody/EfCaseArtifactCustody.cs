@@ -1441,6 +1441,13 @@ public sealed partial class ReconcilePendingArtifactCustody
     private const string RetainedOutcome = "Retained";
     private const string FailedOutcome = "Failed";
 
+    /// <summary>
+    /// The one retained attempt that delays the version like a failed filing:
+    /// its Case has no Box root yet, so every sweep until it has one would
+    /// retain it again and record one more row.
+    /// </summary>
+    private const string CaseRootUnavailableReason = "CaseRootUnavailable";
+
     public ReconcilePendingArtifactCustody(
         IDbContextFactory<PegasusDbContext> dbContextFactory,
         IDocumentContentStore contentStore,
@@ -1499,7 +1506,7 @@ public sealed partial class ReconcilePendingArtifactCustody
             var folderRoot = CaseCustodyFolders.RootOf(candidate.Case, candidate.Document);
             if (string.IsNullOrWhiteSpace(folderRoot))
             {
-                await RecordAttemptAsync(candidate.Version.Id, RetainedOutcome, "CaseRootUnavailable");
+                await RecordAttemptAsync(candidate.Version.Id, RetainedOutcome, CaseRootUnavailableReason);
                 retained++;
                 continue;
             }
@@ -1632,9 +1639,12 @@ public sealed partial class ReconcilePendingArtifactCustody
 
     /// <summary>
     /// The pending versions still inside the wait that follows a failed filing
+    /// or an attempt that found its Case with no Box root
     /// (<see cref="PendingCustodyRetryPolicy"/>). Only a version whose newest
-    /// attempt failed can wait, and only if that failure is newer than the
-    /// longest wait, so the query reads a handful of rows at most.
+    /// delaying attempt is newer than the longest wait and than any other
+    /// retained outcome can wait, so the query reads a handful of rows at most.
+    /// An attempt retained for another reason (a contended series file, a
+    /// changed Case or promotion target) is tried again at the next sweep.
     /// </summary>
     private async Task<Guid[]> WaitingVersionIdsAsync(
         PegasusDbContext db,
@@ -1653,13 +1663,16 @@ public sealed partial class ReconcilePendingArtifactCustody
                 .Where(history => history.AggregateType == nameof(DocumentVersionEntity)
                     && history.AggregateId == version.Id.ToString()
                     && history.EventKind == AttemptEvent
-                    && history.Outcome == FailedOutcome)
+                    && (history.Outcome == FailedOutcome
+                        || (history.Outcome == RetainedOutcome
+                            && history.Reason == CaseRootUnavailableReason)))
                 .Max(history => (DateTimeOffset?)history.OccurredAtUtc)
             let lastRetained = db.Set<ActionHistoryEntity>()
                 .Where(history => history.AggregateType == nameof(DocumentVersionEntity)
                     && history.AggregateId == version.Id.ToString()
                     && history.EventKind == AttemptEvent
-                    && history.Outcome == RetainedOutcome)
+                    && history.Outcome == RetainedOutcome
+                    && history.Reason != CaseRootUnavailableReason)
                 .Max(history => (DateTimeOffset?)history.OccurredAtUtc)
             where lastFailed > since && (lastRetained == null || lastRetained < lastFailed)
             select new
@@ -1670,7 +1683,9 @@ public sealed partial class ReconcilePendingArtifactCustody
                     .Count(history => history.AggregateType == nameof(DocumentVersionEntity)
                         && history.AggregateId == version.Id.ToString()
                         && history.EventKind == AttemptEvent
-                        && history.Outcome == FailedOutcome
+                        && (history.Outcome == FailedOutcome
+                            || (history.Outcome == RetainedOutcome
+                                && history.Reason == CaseRootUnavailableReason))
                         && (lastRetained == null || history.OccurredAtUtc > lastRetained))
             })
             .ToArrayAsync(cancellationToken);
