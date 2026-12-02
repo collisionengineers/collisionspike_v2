@@ -21,7 +21,7 @@ public sealed class WhatsAppPagesWebTests
 {
     private const string BusinessChatJid = "447700900401@s.whatsapp.net";
     private const string PrivateChatJid = "447700900402@s.whatsapp.net";
-    private static readonly DateTimeOffset At = new(2026, 11, 20, 10, 30, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset At = IntakeWebApplicationFactory.FixedUtcNow;
 
     [Fact]
     public async Task WhenUnconfiguredWhatsAppRoutesReturn404AndShellItemsAreAbsent()
@@ -312,7 +312,7 @@ public sealed class WhatsAppPagesWebTests
         var hashRevoked = new string('B', 64);
         var jpegBytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10 };
 
-        var now = DateTimeOffset.UtcNow.AddMinutes(1);
+        var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow().AddMinutes(1);
         await store.ApplyBatchAsync(
             new(
                 Guid.NewGuid(),
