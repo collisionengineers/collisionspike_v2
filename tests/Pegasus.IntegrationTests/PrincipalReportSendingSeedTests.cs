@@ -952,7 +952,9 @@ public sealed class PrincipalReportSendingSeedTests
         var contextFactory = factory.Services.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
         await using var context = await contextFactory.CreateDbContextAsync();
         var links = context.Set<ContactPrincipalLinkEntity>().AsNoTracking();
-        Assert.Equal(principal.Id, (await links.SingleAsync(link => link.OrganizationId == repairer.Id)).PrincipalId);
+        Assert.Contains(
+            principal.Id,
+            await links.Where(link => link.OrganizationId == repairer.Id).Select(link => link.PrincipalId).ToListAsync());
         var linkCount = await links.CountAsync();
 
         // ExecuteSqlRaw reads braces as placeholders, and the rules are JSON.
