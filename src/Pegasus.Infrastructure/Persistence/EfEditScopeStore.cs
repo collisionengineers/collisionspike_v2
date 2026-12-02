@@ -11,11 +11,13 @@ namespace Pegasus.Infrastructure.Persistence;
 /// The one persistence owner for Triage and Image Intake edit scopes. Individual record
 /// stores call <see cref="RequireAsync"/> and <see cref="Complete"/> inside
 /// their existing mutation transaction; that makes the version, ownership and
-/// mutation decision inseparable.
+/// mutation decision inseparable. An Image Intake record's scope also holds the one
+/// request to edit standing against it, raised and answered here as a Case lease's is.
 /// </summary>
 public sealed class EfEditScopeStore(
     IDbContextFactory<PegasusDbContext> contextFactory,
-    TimeProvider timeProvider) : IEditScopeLeases
+    TimeProvider timeProvider,
+    ICaseEditSignal signal) : IEditScopeLeases, IEditScopeRequests
 {
     public async Task<EditScopeSnapshot?> GetActiveAsync(
         EditScopeKind scopeKind,
@@ -86,12 +88,21 @@ public sealed class EfEditScopeStore(
             holderKind,
             scope?.Holder,
             scope?.ExpiresAtUtc,
-            now);
+            now,
+            scope is null ? null : RetainedRequest(scope));
         // Only a scope taken from a colleague is history; the holder resuming their own is not.
         if (claim == EditScopeClaim.TakeOver)
         {
             await AddTakeoverHistoryAsync(
                 context, request, holderKind, scope!.Holder, now, cancellationToken);
+        }
+
+        // A request is addressed to one holder's session: only the holder resuming their own
+        // scope leaves it standing; a claim after the scope lapsed or one that changes the
+        // holder ends it.
+        if (claim != EditScopeClaim.Resume && scope is not null)
+        {
+            ClearRequest(scope);
         }
 
         // A resumed scope keeps its token and generation. A retained token its hash cannot prove
@@ -125,7 +136,315 @@ public sealed class EfEditScopeStore(
         scope.ExpiresAtUtc = now.Add(EditScopeAuthority.Duration);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        signal.Raise(request.RecordId);
         return Lease(scope, request.ScopeKind, token);
+    }
+
+    /// <summary>
+    /// Asks the member of staff holding the Image Intake record's scope to hand it over, as a
+    /// Case lease's holder is asked. The caller's own request sent again answers its state:
+    /// the scope it was handed, the request still being asked, or the refusal.
+    /// </summary>
+    public async Task<EditScopeRequestRaised> RaiseRequestAsync(
+        RaiseEditScopeRequestRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateRequestScope(request.ScopeKind, request.RecordId, request.Actor);
+        ArgumentOutOfRangeException.ThrowIfNegative(request.ExpectedVersion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.OperationKey);
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
+        var scope = await FindForUpdateAsync(context, request.ScopeKind, request.RecordId, cancellationToken);
+        var currentVersion = await GetCurrentVersionAsync(
+            context, request.ScopeKind, request.RecordId, cancellationToken)
+            ?? throw new KeyNotFoundException($"{request.ScopeKind} '{request.RecordId}' was not found.");
+        EditScopeAuthority.RequireVersion(
+            request.ScopeKind, request.RecordId, currentVersion, request.ExpectedVersion);
+
+        var now = timeProvider.GetUtcNow();
+        var operationKey = request.OperationKey.Trim();
+        var holderKind = ParseHolderKind(scope?.HolderKind);
+        var isLive = scope is not null && EditScopeAuthority.IsHeld(scope.ExpiresAtUtc, now);
+        var retained = scope is null ? null : RetainedRequest(scope);
+
+        if (scope is not null
+            && retained is not null
+            && CaseEditAuthority.IsRequester(retained, request.Actor)
+            && string.Equals(scope.EditRequestOperationKey, operationKey, StringComparison.Ordinal))
+        {
+            if (retained.Answer == CaseEditRequestAnswer.Accepted
+                && isLive
+                && EditScopeAuthority.IsHolder(holderKind, scope.Holder, request.Actor)
+                && RetainedToken(scope) is { } handedToken)
+            {
+                return new(
+                    CaseEditRequestOutcome.Accepted, retained, Lease(scope, request.ScopeKind, handedToken));
+            }
+
+            var stands = CaseEditAuthority.RequestStands(
+                retained, holderKind, scope.Holder, scope.ExpiresAtUtc, now);
+            if (retained.Answer is null && stands)
+            {
+                return new(CaseEditRequestOutcome.Pending, retained, null);
+            }
+
+            if (retained.Answer == CaseEditRequestAnswer.Declined && stands)
+            {
+                throw new EditScopeRequestRefusedException(
+                    request.ScopeKind, request.RecordId, CaseEditRequestRefusal.Declined);
+            }
+        }
+
+        if (scope is null || !isLive)
+        {
+            return new(CaseEditRequestOutcome.Free, null, null);
+        }
+
+        if (EditScopeAuthority.IsHolder(holderKind, scope.Holder, request.Actor))
+        {
+            return new(
+                CaseEditRequestOutcome.Held,
+                null,
+                RetainedToken(scope) is { } ownToken ? Lease(scope, request.ScopeKind, ownToken) : null);
+        }
+
+        if (holderKind == ActorKind.Automation)
+        {
+            return new(CaseEditRequestOutcome.AutomationHeld, null, null);
+        }
+
+        if (!CaseEditAuthority.CanRequest(holderKind, scope.Holder, scope.ExpiresAtUtc, request.Actor, now))
+        {
+            throw new EditScopeConflictException(request.ScopeKind, request.RecordId);
+        }
+
+        // One request stands per scope: another editor's request is refused while the holder is
+        // still being asked; one the holder never answered gives way to the next.
+        if (retained is not null
+            && !CaseEditAuthority.IsRequester(retained, request.Actor)
+            && CaseEditAuthority.IsRequestPending(retained.RequestedAtUtc, retained.Answer, now)
+            && CaseEditAuthority.RequestStands(retained, holderKind, scope.Holder, scope.ExpiresAtUtc, now))
+        {
+            throw new EditScopeRequestRefusedException(
+                request.ScopeKind, request.RecordId, CaseEditRequestRefusal.AlreadyAsked);
+        }
+
+        // The hand-over is history under the request's own key, which the record holds once.
+        if (await context.ImageIntakeLifecycleEvents.AsNoTracking().AnyAsync(
+                item => item.OperationKey == operationKey, cancellationToken))
+        {
+            var originReceiptId = await context.ImageIntakes.AsNoTracking()
+                .Where(item => item.Id == request.RecordId)
+                .Select(item => item.OriginReceiptId)
+                .SingleAsync(cancellationToken);
+            throw new ImageIntakeOperationConflictException(originReceiptId, operationKey);
+        }
+
+        scope.EditRequestId = Guid.NewGuid();
+        scope.EditRequesterKind = request.Actor.Kind.ToString();
+        scope.EditRequester = request.Actor.SubjectId;
+        scope.EditRequestHolder = scope.Holder;
+        scope.EditRequestOperationKey = operationKey;
+        scope.EditRequestedAtUtc = now;
+        scope.EditRequestAnswer = null;
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        signal.Raise(request.RecordId);
+        return new(CaseEditRequestOutcome.Pending, RetainedRequest(scope), null);
+    }
+
+    /// <summary>
+    /// The holder answers with their own scope's token, from any of their windows: decline ends
+    /// the matter, accept hands the scope to the requester in this one transaction (a new token,
+    /// the hand-over in the record's history). The requester withdraws without a token.
+    /// </summary>
+    public async Task AnswerRequestAsync(
+        AnswerEditScopeRequestRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateRequestScope(request.ScopeKind, request.RecordId, request.Actor);
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
+        var scope = await FindForUpdateAsync(context, request.ScopeKind, request.RecordId, cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        var retained = scope is null ? null : RetainedRequest(scope);
+        if (scope is null || retained is null || retained.Id != request.RequestId || retained.Answer is not null)
+        {
+            throw new EditScopeExpiredException(request.ScopeKind, request.RecordId);
+        }
+
+        if (request.Answer == CaseEditRequestAnswer.Withdrawn)
+        {
+            if (!CaseEditAuthority.IsRequester(retained, request.Actor))
+            {
+                throw new EditScopeConflictException(request.ScopeKind, request.RecordId);
+            }
+
+            scope.EditRequestAnswer = CaseMutationGuard.AnswerCode(CaseEditRequestAnswer.Withdrawn);
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            signal.Raise(request.RecordId);
+            return;
+        }
+
+        // The holder answers with their own scope; a holder whose scope lapsed with nobody
+        // claiming since still carries on, as for any write.
+        Require(scope, request.ScopeKind, request.RecordId, request.Actor, request.LeaseToken, now);
+        var holderKind = ParseHolderKind(scope.HolderKind);
+        if (!CaseEditAuthority.CanAnswer(retained, holderKind, scope.Holder, request.Actor))
+        {
+            throw new EditScopeExpiredException(request.ScopeKind, request.RecordId);
+        }
+
+        if (request.Answer == CaseEditRequestAnswer.Declined)
+        {
+            scope.EditRequestAnswer = CaseMutationGuard.AnswerCode(CaseEditRequestAnswer.Declined);
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            signal.Raise(request.RecordId);
+            return;
+        }
+
+        var requesterKind = retained.RequesterKind
+            ?? throw new InvalidDataException("The retained edit request has no requester kind.");
+        var requester = await ResolveHolderAsync(context, requesterKind, retained.Requester, cancellationToken);
+        var requestOperationKey = scope.EditRequestOperationKey
+            ?? throw new InvalidDataException("The retained edit request has no operation key.");
+        var requestHash = Hash(JsonSerializer.Serialize(new
+        {
+            SchemaVersion = 1,
+            OperationKind = "hand-over",
+            ScopeKind = ToCode(request.ScopeKind),
+            request.RecordId,
+            RequestId = retained.Id,
+            RequesterKind = requesterKind.ToString(),
+            retained.Requester,
+            Holder = request.Actor.SubjectId
+        }));
+        var image = await context.ImageIntakes.SingleAsync(item => item.Id == request.RecordId, cancellationToken);
+        context.ImageIntakeLifecycleEvents.Add(new ImageIntakeLifecycleEventEntity
+        {
+            Id = Guid.NewGuid(),
+            ImageIntakeId = image.Id,
+            EventType = "edit_lease_taken_over",
+            ActorKind = request.Actor.Kind.ToString(),
+            ActorSubjectId = request.Actor.SubjectId,
+            ActorRolesJson = JsonSerializer.Serialize(request.Actor.Roles.OrderBy(role => role)),
+            Reason = requester.HandOverHistoryReason,
+            OperationKey = requestOperationKey,
+            RequestFingerprint = requestHash,
+            OccurredAtUtc = now,
+            BeforeVersion = image.LifecycleVersion,
+            AfterVersion = image.LifecycleVersion
+        });
+        var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        scope.HolderKind = requesterKind.ToString();
+        scope.Holder = retained.Requester;
+        scope.Token = token;
+        scope.TokenHash = Hash(token);
+        scope.ClaimRequestHash = requestHash;
+        scope.Generation = checked(scope.Generation + 1);
+        scope.ExpectedVersion = image.LifecycleVersion;
+        scope.ExpiresAtUtc = now.Add(EditScopeAuthority.Duration);
+        scope.EditRequestAnswer = CaseMutationGuard.AnswerCode(CaseEditRequestAnswer.Accepted);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        signal.Raise(request.RecordId);
+    }
+
+    public async Task<EditScopeRequestView> ReadRequestAsync(
+        EditScopeKind scopeKind,
+        Guid recordId,
+        ActionActor actor,
+        CancellationToken cancellationToken)
+    {
+        ValidateRequestScope(scopeKind, recordId, actor);
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var version = await GetCurrentVersionAsync(context, scopeKind, recordId, cancellationToken)
+            ?? throw new KeyNotFoundException($"{scopeKind} '{recordId}' was not found.");
+        var scope = await context.Set<EditScopeEntity>().AsNoTracking()
+            .SingleOrDefaultAsync(
+                item => item.ScopeKind == ToCode(scopeKind) && item.RecordId == recordId,
+                cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        var isLive = scope is not null && EditScopeAuthority.IsHeld(scope.ExpiresAtUtc, now);
+        var holderKind = ParseHolderKind(scope?.HolderKind);
+        var request = scope is null ? null : RetainedRequest(scope);
+        var pending = request is not null
+            && CaseEditAuthority.IsRequestPending(request.RequestedAtUtc, request.Answer, now);
+        var ownLease = isLive
+            && EditScopeAuthority.IsHolder(holderKind, scope!.Holder, actor)
+            && RetainedToken(scope) is { } token
+                ? Lease(scope, scopeKind, token)
+                : null;
+        var stamp = Hash(JsonSerializer.Serialize(new
+        {
+            HolderKind = holderKind?.ToString(),
+            Holder = isLive ? scope!.Holder : null,
+            Generation = scope?.Generation,
+            RequestId = request?.Id,
+            Answer = request?.Answer?.ToString(),
+            Pending = pending
+        }));
+        return new(
+            stamp,
+            version,
+            isLive ? holderKind : null,
+            isLive ? scope!.Holder : null,
+            isLive,
+            isLive ? scope!.ExpiresAtUtc : null,
+            request,
+            pending,
+            ownLease);
+    }
+
+    private static void ValidateRequestScope(EditScopeKind scopeKind, Guid recordId, ActionActor actor)
+    {
+        ValidateScope(scopeKind, recordId, actor);
+        if (scopeKind != EditScopeKind.ImageIntake)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(scopeKind), "Only an Image Intake record's edit scope takes requests.");
+        }
+    }
+
+    private static CaseEditRequestSnapshot? RetainedRequest(EditScopeEntity scope)
+    {
+        if (scope.EditRequestId is not { } id
+            || scope.EditRequester is null
+            || scope.EditRequestHolder is null
+            || scope.EditRequestedAtUtc is not { } requestedAtUtc)
+        {
+            return null;
+        }
+
+        return new(
+            id,
+            ParseHolderKind(scope.EditRequesterKind),
+            scope.EditRequester,
+            scope.EditRequestHolder,
+            requestedAtUtc,
+            scope.EditRequestAnswer switch
+            {
+                null => null,
+                "accepted" => CaseEditRequestAnswer.Accepted,
+                "declined" => CaseEditRequestAnswer.Declined,
+                "withdrawn" => CaseEditRequestAnswer.Withdrawn,
+                var code => throw new InvalidDataException($"An unrecognized edit request answer '{code}' is retained.")
+            });
+    }
+
+    private static void ClearRequest(EditScopeEntity scope)
+    {
+        scope.EditRequestId = null;
+        scope.EditRequesterKind = null;
+        scope.EditRequester = null;
+        scope.EditRequestHolder = null;
+        scope.EditRequestOperationKey = null;
+        scope.EditRequestedAtUtc = null;
+        scope.EditRequestAnswer = null;
     }
 
     /// <summary>
@@ -170,6 +489,7 @@ public sealed class EfEditScopeStore(
         context.Remove(scope!);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        signal.Raise(request.RecordId);
     }
 
     /// <summary>

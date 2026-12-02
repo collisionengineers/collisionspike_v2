@@ -2,6 +2,7 @@
 @page "/VehicleImages/{id:guid}"
 @model Pegasus.Web.Pages.ImageIntake.DetailsModel
 @using Pegasus.Core.ImageIntake
+@using Pegasus.Core.Workflow
 @using Pegasus.Web.Presentation
 @using Record = Pegasus.Web.Pages.ImageIntake.DetailsModel
 @{
@@ -50,6 +51,7 @@
 
 @section Scripts {
     <script src="~/js/edit-scope-release.js" asp-append-version="true"></script>
+    <script src="~/js/image-intake-edit-request.js" asp-append-version="true"></script>
 }
 
 <header class="page-header">
@@ -120,23 +122,68 @@
         <span class="image-record-bar-end">
             @if (!Model.IsEditing)
             {
-                <form method="post" asp-page-handler="Edit" asp-route-id="@Model.Detail.Record.Id">
-                    <input type="hidden" name="expectedVersion" value="@Model.Detail.LifecycleVersion" />
-                    @if (Model.CanTakeOverEdit)
+                @if (Model.ViewerEditRequestIsPending && Model.EditAuthorityHolder is { } askedHolder)
+                {
+                    @* The viewer asked the member of staff holding the scope and the answer
+                       window is open: the bar says so and offers nothing until the holder
+                       answers or the window closes. *@
+                    <span class="status status--amber status--plain" data-edit-request-waiting>@CaseWorkspaceLabels.Frame.WaitingFor(EditModeDisplay.HolderName(askedHolder))</span>
+                }
+                else if (Model.ViewerMayAskToEdit)
+                {
+                    @* A member of staff holds the scope: the second editor asks instead of
+                       seizing it. A denial says so beside the offer to ask again. *@
+                    @if (Model.ViewerEditRequest is { Answer: CaseEditRequestAnswer.Declined } && Model.EditAuthorityHolder is { } declinedBy)
                     {
-                        <input type="hidden" name="takeOver" value="true" />
-                        <button type="submit" class="btn" data-busy-label="@OperatorLabels.Busy.Opening">Take over</button>
+                        <span class="status status--neutral status--plain" data-edit-request-declined>@CaseWorkspaceLabels.Frame.Declined(EditModeDisplay.HolderName(declinedBy))</span>
                     }
-                    else
-                    {
-                        @* The viewer's own scope from another window is replaced, not taken over. *@
-                        @if (Model.ViewerHoldsEditScope)
+                    <form method="post" asp-page-handler="RequestEdit" asp-route-id="@Model.Detail.Record.Id" data-image-request-edit>
+                        <input type="hidden" name="expectedVersion" value="@Model.Detail.LifecycleVersion" />
+                        <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                        <button type="submit" class="btn" data-busy-label="@OperatorLabels.Busy.Sending" data-image-ask-to-edit>@CaseWorkspaceLabels.Frame.AskToEdit</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Edit" asp-route-id="@Model.Detail.Record.Id">
+                        <input type="hidden" name="expectedVersion" value="@Model.Detail.LifecycleVersion" />
+                        @if (Model.CanTakeOverEdit)
                         {
+                            @* The Automation Actor's scope is taken over at once, since nobody can
+                               be asked; a member of staff's only by the one who asked and was
+                               not answered in time. *@
                             <input type="hidden" name="takeOver" value="true" />
+                            <button type="submit" class="btn" data-busy-label="@OperatorLabels.Busy.Opening">@(Model.ViewerEditRequest is not null ? CaseWorkspaceLabels.Frame.TakeOverAnyway : CaseWorkspaceLabels.Frame.TakeOver)</button>
                         }
-                        <button type="submit" class="btn" data-busy-label="@OperatorLabels.Busy.Opening">Edit record</button>
-                    }
-                </form>
+                        else
+                        {
+                            @* The viewer's own scope from another window is replaced, not taken over. *@
+                            @if (Model.ViewerHoldsEditScope)
+                            {
+                                <input type="hidden" name="takeOver" value="true" />
+                            }
+                            <button type="submit" class="btn" data-busy-label="@OperatorLabels.Busy.Opening">Edit record</button>
+                        }
+                    </form>
+                }
+                @if (Model.ViewerEditRequestIsPending && Model.ViewerEditRequest is { } waitingRequest)
+                {
+                    @* Script beacons this as the asking page goes, so a request nobody is
+                       waiting on is withdrawn. *@
+                    <form method="post" asp-page-handler="AnswerEditRequest" asp-route-id="@Model.Detail.Record.Id" data-image-edit-withdraw hidden>
+                        <input type="hidden" name="requestId" value="@waitingRequest.Id" />
+                        <input type="hidden" name="answer" value="withdraw" />
+                    </form>
+                }
+                @if (Model.ViewerEditRequest is not null)
+                {
+                    @* Posted by script once the holder accepts: the scope handed over is resumed
+                       as Edit record resumes the viewer's own. *@
+                    <form method="post" asp-page-handler="Edit" asp-route-id="@Model.Detail.Record.Id" data-image-edit-enter hidden>
+                        <input type="hidden" name="expectedVersion" value="@Model.Detail.LifecycleVersion" />
+                        <input type="hidden" name="takeOver" value="true" />
+                    </form>
+                }
             }
             else
             {
@@ -155,6 +202,15 @@
                 {
                     <button type="button" class="btn btn--danger" data-dialog-open="image-intake-close-dialog">Close with reason</button>
                 }
+            }
+            @if (Model.WatchesEditRequests)
+            {
+                @* The long poll on the record's scope and request: the holder's page learns of
+                   a request within a second, the asking page of its answer. *@
+                <form method="post" asp-page-handler="WatchEditRequest" asp-route-id="@Model.Detail.Record.Id" data-image-edit-watch
+                      data-edit-request-drawn="@Model.DrawnEditRequest"
+                      data-edit-request-declined-text="@(Model.ColleagueIsEditing && Model.EditAuthorityHolder is { } watchedHolder ? CaseWorkspaceLabels.Frame.Declined(EditModeDisplay.HolderName(watchedHolder)) : null)" hidden>
+                </form>
             }
         </span>
     </div>
@@ -402,6 +458,40 @@
         </div>
     </div>
 </article>
+
+@if (Model.IsEditing)
+{
+    @* A request to edit addressed to the holder: Accept hands the scope to the one asking, Deny
+       closes the popup and editing carries on. It is a decision, not a notice, so it has no close
+       control and Escape does nothing. Drawn while editing so the page's long poll can open it
+       when a request arrives, and drawn open with its sentence when one was already waiting. *@
+    var requestToAnswer = Model.EditRequestToAnswer;
+    <div id="image-intake-edit-request-dialog" class="dialog-backdrop" data-dialog="image-intake-edit-request-dialog"
+         data-dialog-open-on-load="@(requestToAnswer is not null ? "true" : null)"
+         data-edit-request-asks="@DetailsModel.AsksToEdit("{name}")" data-edit-request-flash="@DetailsModel.TitleFlash("{name}")" hidden>
+        <section class="dialog dialog--compact" role="dialog" aria-modal="true" aria-labelledby="image-intake-edit-request-dialog-title">
+            <div class="dialog-head">
+                <h2 id="image-intake-edit-request-dialog-title" tabindex="-1" data-dialog-initial-focus>@CaseWorkspaceLabels.Frame.RequestToEdit</h2>
+            </div>
+            <div class="dialog-body stack">
+                <p data-edit-request-text>@(requestToAnswer is not null && Model.EditRequester is { } requester ? DetailsModel.AsksToEdit(EditModeDisplay.HolderName(requester)) : null)</p>
+            </div>
+            @foreach (var (formAnswer, formId) in new[] { ("decline", "image-intake-edit-request-decline-form"), ("accept", "image-intake-edit-request-accept-form") })
+            {
+                <form method="post" asp-page="/ImageIntake/Details" asp-route-id="@Model.Detail.Record.Id" asp-page-handler="AnswerEditRequest"
+                      id="@formId" data-edit-request-form="@formAnswer">
+                    <input type="hidden" name="requestId" value="@(requestToAnswer?.Id)" data-edit-request-id />
+                    <input type="hidden" name="answer" value="@formAnswer" />
+                    <input type="hidden" name="editLeaseToken" value="@Model.EditLease!.Token" />
+                </form>
+            }
+            <div class="dialog-foot">
+                <button type="submit" form="image-intake-edit-request-decline-form" data-busy-label="@OperatorLabels.Busy.Refusing" class="btn" data-edit-request-deny>@CaseWorkspaceLabels.Frame.Deny</button>
+                <button type="submit" form="image-intake-edit-request-accept-form" data-busy-label="@OperatorLabels.Busy.Releasing" class="btn btn--primary" data-edit-request-accept>@CaseWorkspaceLabels.Frame.Accept</button>
+            </div>
+        </section>
+    </div>
+}
 
 @if (Model.IsEditing && awaiting)
 {

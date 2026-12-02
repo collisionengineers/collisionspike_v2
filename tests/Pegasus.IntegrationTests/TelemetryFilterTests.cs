@@ -175,6 +175,17 @@ public sealed class TelemetryFilterTests
     }
 
     [Fact]
+    public void AVehicleImagesPageLongPollIsDroppedUnlessItFailedAndItsClaimIsKept()
+    {
+        var poll = "/VehicleImages/7f3c1f5e-0d7a-4b8e-9c55-2f6d1b7a9e10?handler=WatchEditRequest";
+        var claim = "/VehicleImages/7f3c1f5e-0d7a-4b8e-9c55-2f6d1b7a9e10?handler=Edit";
+
+        Assert.Empty(Run(Request("POST", poll, "200")));
+        Assert.Single(Run(Request("POST", poll, "500")));
+        Assert.Single(Run(Request("POST", claim, "200")));
+    }
+
+    [Fact]
     public void ACasePageClaimIsKept()
     {
         var path = "/Cases/7f3c1f5e-0d7a-4b8e-9c55-2f6d1b7a9e10?handler=ClaimLease";

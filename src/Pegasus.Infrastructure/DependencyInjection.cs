@@ -470,6 +470,7 @@ public static class DependencyInjection
         services.AddScoped<LabourRateCardAdministration>();
         services.AddScoped<EfEditScopeStore>();
         services.AddScoped<IEditScopeLeases>(provider => provider.GetRequiredService<EfEditScopeStore>());
+        services.AddScoped<IEditScopeRequests>(provider => provider.GetRequiredService<EfEditScopeStore>());
         services.AddScoped<EfContactDirectoryAdministration>();
         services.AddScoped<IContactDirectoryAdministration>(provider => provider.GetRequiredService<EfContactDirectoryAdministration>());
         services.AddScoped<IContactDirectoryQueries>(provider => provider.GetRequiredService<EfContactDirectoryAdministration>());
@@ -522,6 +523,7 @@ public static class DependencyInjection
         services.AddSingleton<ICaseEditSignal, InProcessCaseEditSignal>();
         services.AddScoped<CaseEditLeases>();
         services.AddScoped<CaseEditRequestWatch>();
+        services.AddScoped<EditScopeRequestWatch>();
         services.AddScoped<OneCommandEditAuthority>();
         services.AddScoped<ICaseDueWorkStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<ICaseDueWorkQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
