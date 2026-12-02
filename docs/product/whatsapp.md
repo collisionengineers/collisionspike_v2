@@ -279,16 +279,24 @@ from the contact of the chats its messages stand linked from.
 ## Where it appears
 
 - **The rail and the WhatsApp page.** Where `WhatsApp:BridgeToken` is
-  configured, **WhatsApp** stands in the left rail after **Inbox**, with no
-  count, and opens `/WhatsApp`: the chat list (by scope, contact, audit
-  category and search) beside the chosen chat's thread, with its members and
-  a message's receipts in dialogs, kept files in the shared viewer
-  (`/WhatsApp/Media/{messageId}`), and linking messages to a Case and
-  unlinking one.
+  configured, **WhatsApp** stands in the left rail after **Inbox** (and in the
+  command palette), with no count, and opens `/WhatsApp`: the chat list (by
+  scope, contact, audit category and search) beside the chosen chat's thread,
+  with its members and a message's receipts in dialogs, kept files in the
+  shared viewer (`/WhatsApp/Media/{messageId}`, `NoStore`), **Request file**
+  on cached uncollected files, linking messages to a Case and unlinking one,
+  and Administrator-only chat-contact controls (**Confirm**, **Dismiss**,
+  **Unlink**, **Edit note**, **Add contact link** / **Link to contact**, and
+  per-chat **File collection** override: *Follow setting*, *On*, or *Off*).
 - **A Case's Files.** On a Case, a Triage Case included, **Files** has a
   **WhatsApp · N** tab. N, the count of linked messages, is one read on the
   Case page where WhatsApp is configured; the linked messages and the **All
-  from contact** feed, with linking and unlinking, load when the tab opens.
+  from contact** feed, with linking, unlinking and **Request file**, load when
+  the tab opens. On a standard open, non-archived Case, linked messages also
+  offer **File to Case** (under the Case's edit lease; JPEG/PNG filed to Images,
+  other files to Documents), **Record chase** on outbound messages of a *Not
+  ready* Case with scheduled due work (under the edit lease), and **Open query**
+  on inbound messages once the report is sent.
 - **Administration › Configuration** has a WhatsApp panel with the number of
   days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.

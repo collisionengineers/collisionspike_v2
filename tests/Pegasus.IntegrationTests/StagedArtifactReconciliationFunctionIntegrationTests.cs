@@ -571,6 +571,9 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
                 new Dictionary<Guid, IReadOnlySet<Pegasus.Core.Cases.ContactRole>>(),
                 new Dictionary<Guid, IReadOnlySet<string>>()));
 
+        public Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(Guid chatId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, long>>(new Dictionary<Guid, long>());
+
         public Task<int> AddSuggestionsAsync(
             IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppSuggestion> suggestions,
             DateTimeOffset nowUtc,
