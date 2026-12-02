@@ -73,6 +73,40 @@ Collision Engineers' own numbers (`WhatsApp:OwnNumbers`,
 [configuration](../engineering/configuration.md)) make a message theirs
 wherever it was sent from.
 
+## Chat links
+
+A chat is linked to a contact (a Principal, Claim Source or Repairer) in one
+of three states: *Suggested*, *Confirmed* or *Dismissed*.
+
+- **Suggestions** are made about hourly, by the Worker, for every chat and
+  every active contact, from the strongest evidence a chat has:
+  1. a phone number of the one-to-one chat, or of a group member, that is
+     the contact's telephone number (numbers are compared as digits, with
+     `00` removed and a leading `0` read as `44`; a chat or member the
+     reader knows only by an `@lid` id uses the number the reader mapped it
+     to);
+  2. at least two group members a contact's confirmed chat also has;
+  3. a chat named as the contact, compared by the name key
+     ([contacts and access](contacts-and-access.md)) with "Collision
+     Engineers" also left out; for `<Person> (<contact name>)` the
+     part in brackets is tried first, then the whole name. A name two
+     contacts share suggests neither.
+
+  Collision Engineers' own numbers are no evidence. A suggestion never makes
+  or changes a contact, and no file is received from a chat until its link is
+  confirmed. At most 500 suggestions are recorded an hour.
+- **Confirm, Dismiss and Unlink** are for Administrators only. Confirm makes
+  a suggested, dismissed or new link confirmed; a chat may be confirmed to
+  one contact of each type at most. Dismiss turns a suggestion down.
+  Unlink ends a confirmed link; it becomes dismissed. A dismissed pair is
+  never suggested again; an Administrator can confirm it later. Each
+  decision names who made it and when, goes to history, and is safe to send
+  twice with the same operation key. A decision made from an out-of-date
+  view is refused.
+- A **note** on a link says how the chat relates to the contact, for example
+  that it is the person at the firm. Up to 300 characters; sent blank, it
+  clears.
+
 ## Retention
 
 - A message not linked to a Case, and the file staged for it, are kept for

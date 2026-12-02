@@ -326,8 +326,9 @@ public static class WhatsAppIngestPolicy
 
 /// <summary>
 /// Collision Engineers' own numbers, so a message a staff member sent from
-/// another phone in a group counts as Collision Engineers'. Compared by
-/// <see cref="WhatsAppIngestPolicy.NormalizePhone"/>.
+/// another phone in a group counts as Collision Engineers'. Each configured
+/// value may hold several numbers separated by commas or semicolons; they
+/// are compared by <see cref="WhatsAppIngestPolicy.NormalizePhone"/>.
 /// </summary>
 public sealed class WhatsAppOwnNumbers
 {
@@ -337,6 +338,7 @@ public sealed class WhatsAppOwnNumbers
     {
         ArgumentNullException.ThrowIfNull(configured);
         numbers = [.. configured
+            .SelectMany(value => (value ?? string.Empty).Split(',', ';'))
             .Select(WhatsAppIngestPolicy.NormalizePhone)
             .Where(number => number.Length > 0)];
     }

@@ -88,6 +88,8 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             new DocumentUploadSweepSchedule(TimeProvider.System),
             NoWhatsAppPurge(),
             new WhatsAppRetentionPurgeSchedule(TimeProvider.System),
+            NoWhatsAppSuggestions(),
+            new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
             new PrepareDocumentThumbnails(thumbnailCandidates, new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(estimateCandidates, new UnreachableDocumentReads(), []),
             NoDeferredOriginalReports(),
@@ -421,6 +423,8 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             uploadSchedule ?? new DocumentUploadSweepSchedule(TimeProvider.System),
             NoWhatsAppPurge(),
             new WhatsAppRetentionPurgeSchedule(TimeProvider.System),
+            NoWhatsAppSuggestions(),
+            new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
             new PrepareDocumentThumbnails(
                 thumbnailCandidates ?? new NoDocumentThumbnailCandidates(), new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(
@@ -460,6 +464,31 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
     /// <summary>A WhatsApp purge with nothing to delete, so the sweep's other tests do not read it.</summary>
     private static Pegasus.Core.WhatsApp.PurgeExpiredWhatsAppData NoWhatsAppPurge() =>
         new(new EmptyWhatsAppStore(), new UnreachableWhatsAppMediaStaging(), TimeProvider.System);
+
+    /// <summary>A contact matching pass with nothing to read, so the sweep's other tests do not match chats.</summary>
+    private static Pegasus.Core.WhatsApp.SuggestWhatsAppContactLinks NoWhatsAppSuggestions() =>
+        new(new EmptyWhatsAppContactLinks(), Pegasus.Core.WhatsApp.WhatsAppOwnNumbers.None, TimeProvider.System);
+
+    private sealed class EmptyWhatsAppContactLinks : Pegasus.Core.WhatsApp.IWhatsAppContactLinks
+    {
+        public Task<Pegasus.Core.WhatsApp.WhatsAppLinkingInput> ReadLinkingInputAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new Pegasus.Core.WhatsApp.WhatsAppLinkingInput(
+                [],
+                [],
+                new HashSet<(Guid, Guid)>(),
+                new Dictionary<Guid, IReadOnlySet<Pegasus.Core.Cases.ContactRole>>(),
+                new Dictionary<Guid, IReadOnlySet<string>>()));
+
+        public Task<int> AddSuggestionsAsync(
+            IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppSuggestion> suggestions,
+            DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppLinkDecisionResult> DecideAsync(
+            Pegasus.Core.WhatsApp.WhatsAppLinkDecision decision,
+            DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+    }
 
     private sealed class EmptyWhatsAppStore : Pegasus.Core.WhatsApp.IWhatsAppStore
     {
