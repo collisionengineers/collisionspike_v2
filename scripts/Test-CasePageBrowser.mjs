@@ -165,6 +165,7 @@ function fixture() {
     // the More menu, the spec tabs, and the grid of lines with the blank line's template and Delete all.
     function estimate() {
         return '<input type="hidden" name="estimateLineIds" value="" form="case-edit-form" disabled data-carry-forward data-estimate-line-ids>'
+            + '<input type="hidden" name="estimateWritten" value="" form="case-edit-form" disabled data-carry-forward data-estimate-written>'
             + '<details class="menu" data-menu data-estimate-more><summary>More</summary><div class="menu-body"><a href="/case?section=estimate&estimate=new">New repair spec</a></div></details>'
             + '<div class="estimate-tabs" role="tablist" data-estimate-tabs>'
             + '<a class="estimate-tab" role="tab" id="spec-e1" href="/case?section=estimate&estimate=E1" aria-selected="true" data-estimate-tab="E1">Repairer</a>'
@@ -202,10 +203,12 @@ function fixture() {
     function placeholder(key) {
         return '<section class="record-section panel section-placeholder"' + attributes(key) + ' data-lazy="' + key + '"></section>';
     }
-    // The ribbon's two halves: the Actions menu holds an action that posts in place.
+    // The ribbon's two halves: Done ends the edit session; Actions holds an action that posts in place.
     function ribbon() {
         return '<div data-case-ribbon-facts></div>'
             + '<div data-case-ribbon-actions><span data-lease-line hidden data-lease-saving-text="Saving" data-lease-saved-text="Saved"></span>'
+            + (editing ? '<form method="post" action="/case?handler=ReleaseLease" id="case-finish-editing-form" data-case-done-form hidden></form>'
+                + '<button type="submit" form="case-finish-editing-form" data-case-done>Done</button>' : '')
             + '<details class="menu" data-menu data-case-actions><summary>Actions</summary><div class="menu-body">'
             + '<form method="post" action="/case?handler=Hold"><button type="submit" data-hold>Place on Hold</button></form></div></details></div>';
     }
@@ -234,9 +237,10 @@ function fixture() {
     // What the server answers a commit with (_CaseCommitResult): the wrapper that confirms it,
     // the swap roots, the Save form and the Repair Spec's line identities the next commit carries
     // forward, and Files only when the commit recorded a rotation.
-    function answer(commit, notice, files) {
+    function answer(commit, notice, files, writtenEstimate) {
         return '<div data-case-notices>' + (notice || '') + '</div>' + record(commit) + ribbon() + saveForm()
-            + (editing ? '<input type="hidden" name="estimateLineIds" value="' + state.identities + '" form="case-edit-form" disabled data-carry-forward data-estimate-line-ids>' : '')
+            + (editing ? '<input type="hidden" name="estimateLineIds" value="' + (commit ? state.identities : '') + '" form="case-edit-form" disabled data-carry-forward data-estimate-line-ids>'
+                + '<input type="hidden" name="estimateWritten" value="' + (writtenEstimate || '') + '" form="case-edit-form" disabled data-carry-forward data-estimate-written>' : '')
             + aside() + '</article>' + (files ? body('files') : '') + '<div data-case-dialogs></div>';
     }
     document.write(page());
@@ -250,6 +254,8 @@ function fixture() {
         if (section) {
             key = section[1]; entry.section = key; entry.lease = (options.headers || {})['X-Pegasus-Edit-Lease'] || '';
             if (failing[key]) { status = 500; text = ''; } else { text = body(key); }
+        } else if (url.indexOf('handler=ReleaseLease') >= 0) {
+            key = 'release'; editing = false; text = page();
         } else if (url.indexOf('handler=Save') >= 0) {
             key = 'save'; entry.save = true;
             entry.wording = Array.from(options.body.keys()).some(function (name) { return name.indexOf('wordingEdits[') === 0; });
@@ -267,16 +273,20 @@ function fixture() {
             });
             // The Repair Spec's lines as posted, a rotation staged on the image, the Other rows.
             var lineIds = posted.getAll('lineId'), lineTexts = posted.getAll('lineDescription');
+            entry.postedLines = lineTexts.map(function (lineText, i) { return { text: lineText, id: lineIds[i] || '' }; })
+                .filter(function (row) { return row.text.trim(); });
             var known = state.lines.map(function (line) { return line.id; });
             var rotation = posted.get('preparationEdits[0].Rotation');
             if (rotation !== null) { entry.rotation = Number(rotation); }
-            var refusal = entry.wording && !reportReady
-                // Nothing in a save carrying wording lands while the report is not ready.
-                ? wordingRefusal
-                // Estimates.ApplyEditorEvidence: a line the save names that the Case no longer has.
-                : lineIds.some(function (id) { return id && known.indexOf(id) < 0; }) ? 'An estimate line changed before this edit was saved.'
-                : rotation !== null && Number(posted.get('preparationEdits[0].ExpectedPreparationVersion')) !== state.prep.version ? 'The image changed before this edit was saved.'
-                : null;
+            var forcedRefusal = window.refuseNextSave ? (window.refuseNextSave = false, 'A field could not be saved.') : null;
+            var refusal = forcedRefusal
+                || (entry.wording && !reportReady
+                    // Nothing in a save carrying wording lands while the report is not ready.
+                    ? wordingRefusal
+                    // Estimates.ApplyEditorEvidence: a line the save names that the Case no longer has.
+                    : lineIds.some(function (id) { return id && known.indexOf(id) < 0; }) ? 'An estimate line changed before this edit was saved.'
+                    : rotation !== null && Number(posted.get('preparationEdits[0].ExpectedPreparationVersion')) !== state.prep.version ? 'The image changed before this edit was saved.'
+                    : null);
             entry.refused = !!refusal;
             if (entry.refused) {
                 text = answer(null, '<div class="notice" role="alert"><span>' + refusal + '</span></div>');
@@ -295,7 +305,9 @@ function fixture() {
                 }
                 // Every save writes the lines afresh with new ids, and answers each line's id by the row
                 // it was posted from. A blank line is dropped.
+                var writtenEstimate = '';
                 if (posted.has('estimateId')) {
+                    writtenEstimate = posted.get('estimateId') || 'E1';
                     var identities = [];
                     state.lines = [];
                     lineTexts.forEach(function (lineText, row) {
@@ -305,6 +317,7 @@ function fixture() {
                         identities.push(row + ':' + id);
                     });
                     state.identities = identities.join(' ');
+                    entry.writtenLines = state.lines.slice();
                 }
                 if (rotation !== null) { state.prep.rotation = Number(rotation); state.prep.version++; }
                 // An Other row is recorded once it is ticked, named and above zero; a calculation
@@ -321,7 +334,7 @@ function fixture() {
                 if (posted.get('guideEntries[1].RetailValue') || posted.get('guideEntries[1].TradeValue')) {
                     state.cazana = { retail: posted.get('guideEntries[1].RetailValue'), trade: posted.get('guideEntries[1].TradeValue') };
                 }
-                text = answer(commit, null, rotation !== null);
+                text = answer(commit, null, rotation !== null, writtenEstimate);
             }
             answered = location.origin + '/case?handler=Save';
         } else if (url.indexOf('handler=GetValuation') >= 0) {
@@ -770,13 +783,13 @@ try {
         await evaluate("press('.toast--undo button'); press('[data-case-done]'); release('save')");
         await delay(2500);
         seen.duringSaveDone = await evaluate(`({ stored: ${stored}, saves: at().saves, editing: document.querySelector('[data-case-record]').getAttribute('data-case-editing') })`);
-        // Edit Bumper, remove Wing, press Undo while Bumper's save is still in flight: no cross-row id shift.
+        // Edit Bumper, remove Wing, press Undo while Bumper's save is still in flight: each row keeps its own id.
         await open('editing=1');
         await evaluate("holding.save = true; var box = document.querySelector('[data-estimate-grid-body] tr[data-estimate-line]:nth-child(1) input[name=\"lineDescription\"]'); box.value = 'Bumper 2'; box.dispatchEvent(new Event('input', { bubbles: true }))");
         await waitFor('(held.save || []).length === 1');
         await evaluate(`${removeWing}; press('.toast--undo button'); release('save')`);
         await delay(2500);
-        seen.duringEarlierSave = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
+        seen.duringEarlierSave = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves, firstWritten: saved()[0].writtenLines, secondPosted: saved()[1].postedLines })`);
         // Delete all, press Undo while Delete all's save is still in flight: empty answer retires old ids and restore save lands.
         await open('editing=1');
         await evaluate("holding.save = true; press('[data-estimate-delete-all]')");
@@ -786,6 +799,13 @@ try {
         await evaluate("press('.toast--undo button'); release('save')");
         await delay(2500);
         seen.duringDeleteAllSave = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
+        // Refused removal save: Undo keeps the line's original id so the next save preserves provenance.
+        await open('editing=1');
+        await evaluate(`window.refuseNextSave = true; ${removeWing}`);
+        await waitFor('saved().length === 1');
+        await evaluate("press('.toast--undo button')");
+        await delay(2500);
+        seen.refusedRemoval = await evaluate(`({ saves: at().saves, secondPosted: saved()[1].postedLines })`);
         // Delete all saved and drawn afresh.
         await open('editing=1');
         await evaluate("mark('#section-estimate'); press('[data-estimate-delete-all]')");
@@ -814,9 +834,12 @@ try {
         assert.deepEqual(seen.duringEarlierSave.saves, twice, 'Undo while an earlier save is in flight keeps each row on its own id');
         assert.deepEqual(seen.duringEarlierSave.stored, ['Bumper 2', 'Wing', 'Door']);
         assert.deepEqual(seen.duringEarlierSave.page, ['Bumper 2', 'Wing', 'Door']);
+        assert.deepEqual(seen.duringEarlierSave.secondPosted, seen.duringEarlierSave.firstWritten, 'Second save posts Wing and Door with their own ids from the first save');
         assert.deepEqual(seen.duringDeleteAllSave.saves, twice, 'Undo while Delete all save is in flight clears retired ids on empty carrier and restore save lands');
         assert.deepEqual(seen.duringDeleteAllSave.stored, every);
         assert.deepEqual(seen.duringDeleteAllSave.page, every);
+        assert.deepEqual(seen.refusedRemoval.saves, ['without wording, refused', 'without wording, landed']);
+        assert.equal(seen.refusedRemoval.secondPosted[1].id, 'L2', 'Undo after a refused removal keeps the line id');
         assert.deepEqual(seen.deleted, []);
         assert.deepEqual(seen.afterDeleteAll.page, every, 'Every line is back after Delete all saved');
         assert.deepEqual(seen.afterDeleteAll.saves, twice);

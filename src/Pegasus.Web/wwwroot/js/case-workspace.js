@@ -1544,7 +1544,11 @@
         var form = caseForm();
         var id = form ? form.getAttribute('id') : null;
         if (!form || !parsed.getElementById(id)) { return; }
-        var detail = { estimateRows: command && command.estimateRows ? command.estimateRows : null };
+        var written = parsed.querySelector('[data-estimate-written]');
+        var detail = {
+            estimateRows: command && command.estimateRows ? command.estimateRows : null,
+            written: written ? written.value : ''
+        };
         var owned = '#' + id + ' [data-carry-forward], [data-carry-forward][form="' + id + '"]';
         Array.prototype.forEach.call(parsed.querySelectorAll(owned), function (input) {
             var current = form.elements.namedItem(input.name);
@@ -1717,7 +1721,7 @@
                     if (version) { version.value = incomingVersion; }
                 });
             }
-            carryForward(parsed, command);
+            carryForward(parsed);
             // Wording the Case refused while its report was not ready is
             // offered again by the page once the Case as it now stands draws
             // its wording blocks, which it does only when the report can be
@@ -4139,8 +4143,12 @@
             if (!carrier.matches('[data-estimate-line-ids]')) {
                 return;
             }
-            lineIdentities += 1;
             var postedRows = event.detail && event.detail.estimateRows ? event.detail.estimateRows : null;
+            var emptied = !carrier.value && event.detail && event.detail.written && postedRows && !postedRows.length;
+            if (!carrier.value && !emptied) {
+                return;
+            }
+            lineIdentities += 1;
             var sourceRows = postedRows || Array.prototype.slice.call(body.querySelectorAll('tr[data-estimate-line]'));
             var assigned = [];
             if (carrier.value) {

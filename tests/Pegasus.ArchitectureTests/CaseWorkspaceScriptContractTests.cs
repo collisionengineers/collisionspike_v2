@@ -847,10 +847,12 @@ public sealed class CaseWorkspaceScriptContractTests
 
         Assert.Contains("command.estimateRows = estimateGrid", script, StringComparison.Ordinal);
         Assert.Contains("carryForward(parsed, command);", script, StringComparison.Ordinal);
-        Assert.Contains("detail: detail", script, StringComparison.Ordinal);
+        Assert.Contains("written: written ? written.value : ''", script, StringComparison.Ordinal);
 
         var grid = FunctionBody(script, "    function bindGrid(form) {", "    ");
         Assert.Contains("var postedRows = event.detail && event.detail.estimateRows ? event.detail.estimateRows : null;", grid, StringComparison.Ordinal);
+        Assert.Contains("var emptied = !carrier.value && event.detail && event.detail.written && postedRows && !postedRows.length;", grid, StringComparison.Ordinal);
+        Assert.Contains("if (!carrier.value && !emptied) {", grid, StringComparison.Ordinal);
         Assert.Contains("if (assigned.indexOf(row) < 0) {", grid, StringComparison.Ordinal);
         Assert.Contains("if (identity) { identity.value = ''; }", grid, StringComparison.Ordinal);
     }
