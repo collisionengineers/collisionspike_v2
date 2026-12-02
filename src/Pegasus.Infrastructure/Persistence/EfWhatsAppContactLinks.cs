@@ -22,13 +22,18 @@ internal sealed class EfWhatsAppContactLinks(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var chats = await context.Set<WhatsAppChatEntity>()
             .AsNoTracking()
-            .Select(item => new { item.Id, item.DisplayName, item.IsGroup, item.CounterpartyPhoneNormalized })
+            .Select(item => new { item.Id, item.ChatJid, item.DisplayName, item.IsGroup, item.CounterpartyPhoneNormalized })
             .ToListAsync(cancellationToken);
         var participants = await context.Set<WhatsAppGroupParticipantEntity>()
             .AsNoTracking()
-            .Where(item => item.PhoneNormalized != null)
-            .Select(item => new { item.ChatId, Phone = item.PhoneNormalized! })
+            .Select(item => new { item.ChatId, item.ParticipantJid, item.PhoneNormalized })
             .ToListAsync(cancellationToken);
+        // Most chats and members are known by an @lid id; the reader reports the number it maps to separately.
+        var phoneByLid = await context.Set<WhatsAppIdentityMappingEntity>()
+            .AsNoTracking()
+            .Where(item => item.NormalizedUkPhone != null)
+            .Select(item => new { item.LidJid, Phone = item.NormalizedUkPhone! })
+            .ToDictionaryAsync(item => item.LidJid, item => item.Phone, StringComparer.Ordinal, cancellationToken);
         var organizations = await context.Set<OrganizationEntity>()
             .AsNoTracking()
             .Select(item => new { item.Id, item.Name, item.Telephone, item.Role, item.Active })
@@ -39,8 +44,10 @@ internal sealed class EfWhatsAppContactLinks(
             .ToListAsync(cancellationToken);
 
         var phonesByChat = participants
+            .Select(item => (item.ChatId, Phone: item.PhoneNormalized ?? (phoneByLid.TryGetValue(item.ParticipantJid, out var mapped) ? mapped : null)))
+            .Where(item => !string.IsNullOrWhiteSpace(item.Phone))
             .GroupBy(item => item.ChatId)
-            .ToDictionary(group => group.Key, group => group.Select(item => item.Phone).ToList());
+            .ToDictionary(group => group.Key, group => group.Select(item => item.Phone!).ToList());
         var roleByOrganization = organizations
             .Select(item => (item.Id, Role: TryParseRole(item.Role)))
             .Where(item => item.Role is not null)
@@ -52,7 +59,7 @@ internal sealed class EfWhatsAppContactLinks(
                 item.Id,
                 item.DisplayName,
                 item.IsGroup,
-                item.CounterpartyPhoneNormalized,
+                item.CounterpartyPhoneNormalized ?? (phoneByLid.TryGetValue(item.ChatJid, out var counterparty) ? counterparty : null),
                 phonesByChat.TryGetValue(item.Id, out var phones) ? phones : []))],
             [.. organizations
                 .Where(item => item.Active && roleByOrganization.ContainsKey(item.Id))
@@ -160,6 +167,11 @@ internal sealed class EfWhatsAppContactLinks(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
 
+        // The chat's row is the first lock, so two decisions on one chat (two
+        // confirmations of one type) run one after the other.
+        await context.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM [WhatsAppChats] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {decision.ChatId}",
+            cancellationToken);
         if (!await context.Set<WhatsAppChatEntity>().AnyAsync(item => item.Id == decision.ChatId, cancellationToken))
         {
             throw new WhatsAppLinkException(WhatsAppLinkError.ChatNotFound);
@@ -188,7 +200,8 @@ internal sealed class EfWhatsAppContactLinks(
         {
             var settled = decision.Action switch
             {
-                WhatsAppLinkAction.Confirm => link.State == WhatsAppLinkStates.Confirmed,
+                WhatsAppLinkAction.Confirm => link.State == WhatsAppLinkStates.Confirmed
+                    && (decision.Note is null || NoteOf(decision.Note) == link.RelationshipNote),
                 WhatsAppLinkAction.Dismiss or WhatsAppLinkAction.Unlink => link.State == WhatsAppLinkStates.Dismissed,
                 _ => decision.Note is not null && NoteOf(decision.Note) == link.RelationshipNote
             };

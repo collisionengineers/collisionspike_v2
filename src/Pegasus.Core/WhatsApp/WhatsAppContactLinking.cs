@@ -102,6 +102,14 @@ public static class WhatsAppContactMatcher
             .Where(item => item.Key.Length >= MinimumNameKeyLength)
             .ToLookup(item => item.Key, item => item.Contact, StringComparer.Ordinal);
 
+        // Stored numbers may carry a "+", a "00" or a leading "0"; both sides are compared as normalized.
+        var confirmedMembers = input.ConfirmedMemberPhonesByOrganization.ToDictionary(
+            item => item.Key,
+            item => item.Value
+                .Select(WhatsAppIngestPolicy.NormalizePhone)
+                .Where(phone => phone.Length > 0)
+                .ToHashSet(StringComparer.Ordinal));
+
         var suggestions = new List<WhatsAppSuggestion>();
         foreach (var chat in input.Chats)
         {
@@ -126,7 +134,7 @@ public static class WhatsAppContactMatcher
                 }
             }
 
-            foreach (var (organizationId, memberPhones) in input.ConfirmedMemberPhonesByOrganization)
+            foreach (var (organizationId, memberPhones) in confirmedMembers)
             {
                 var shared = phones.Count(memberPhones.Contains);
                 var contact = input.Contacts.FirstOrDefault(item => item.OrganizationId == organizationId);
@@ -139,13 +147,13 @@ public static class WhatsAppContactMatcher
                 }
             }
 
-            var chatKey = NameKey(chat.DisplayName);
-            if (chatKey.Length >= MinimumNameKeyLength)
+            foreach (var chatKey in ChatNameKeys(chat.DisplayName))
             {
                 var named = contactsByNameKey[chatKey].ToList();
                 if (named.Count == 1)
                 {
                     Offer(named[0], WhatsAppLinkEvidence.Name, $"name={chatKey}");
+                    break;
                 }
             }
 
@@ -162,11 +170,33 @@ public static class WhatsAppContactMatcher
     }
 
     /// <summary>
+    /// The keys a chat's name is compared by: for <c>Person (Contact name)</c>,
+    /// which is how people are saved in WhatsApp, the part in brackets first,
+    /// then the whole name. Only keys long enough to compare are returned.
+    /// </summary>
+    public static IReadOnlyList<string> ChatNameKeys(string? displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            return [];
+        }
+
+        var keys = new List<string>();
+        var open = displayName.LastIndexOf('(');
+        var close = displayName.LastIndexOf(')');
+        if (open >= 0 && close > open)
+        {
+            keys.Add(NameKey(displayName[(open + 1)..close]));
+        }
+
+        keys.Add(NameKey(displayName));
+        return [.. keys.Where(key => key.Length >= MinimumNameKeyLength).Distinct(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
     /// A name as chats and contacts are compared by it: letters and digits
     /// in lower case, with "and", "&amp;", Ltd, Limited, LLP, PLC and
-    /// "Collision Engineers" left out, and for <c>Person (Contact name)</c>
-    /// only the part in brackets, which is how people are saved in
-    /// WhatsApp. Empty when nothing is left.
+    /// "Collision Engineers" left out. Empty when nothing is left.
     /// </summary>
     public static string NameKey(string? name)
     {
@@ -176,13 +206,6 @@ public static class WhatsAppContactMatcher
         }
 
         var text = name;
-        var open = text.LastIndexOf('(');
-        var close = text.LastIndexOf(')');
-        if (open >= 0 && close > open)
-        {
-            text = text[(open + 1)..close];
-        }
-
         var words = new List<string>();
         var word = new System.Text.StringBuilder();
         foreach (var character in text)
