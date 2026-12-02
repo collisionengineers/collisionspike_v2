@@ -415,20 +415,18 @@ internal sealed class EfWhatsAppStore(
             .ToListAsync(cancellationToken);
         var links = context.Set<WhatsAppMessageCaseLinkEntity>();
         var types = StageWhatsAppMedia.AllowedTypes;
-        // The files staff asked for, then those of messages that stand linked to a Case.
+        // The files of messages that stand linked to a Case.
         var requested = await context.Set<RetainedWhatsAppMessageEntity>()
             .AsNoTracking()
             .Where(item => item.StagedBlobKey == null
                 && item.FileHash != null
                 && item.IsMediaLocallyCachedOnHost
-                && (item.MediaFetchRequested
-                    || (item.RevokedAtUtc == null
-                        && item.MimeType != null
-                        && types.Contains(item.MimeType)
-                        && (item.FileSize == null || item.FileSize <= StageWhatsAppMedia.MaximumBytes)
-                        && links.Any(link => link.MessageId == item.Id && link.UnlinkedAtUtc == null))))
-            .OrderByDescending(item => item.MediaFetchRequested)
-            .ThenBy(item => item.TimestampUtc)
+                && item.RevokedAtUtc == null
+                && item.MimeType != null
+                && types.Contains(item.MimeType)
+                && (item.FileSize == null || item.FileSize <= StageWhatsAppMedia.MaximumBytes)
+                && links.Any(link => link.MessageId == item.Id && link.UnlinkedAtUtc == null))
+            .OrderBy(item => item.TimestampUtc)
             .ThenBy(item => item.Id)
             .Take(RequestedMediaPerAnswer)
             .Select(item => new { item.ProviderMessageId, item.FileHash })
@@ -477,10 +475,9 @@ internal sealed class EfWhatsAppStore(
             .Select(item => new
             {
                 item.ChatId,
-                Requested = item.MediaFetchRequested
-                    || (item.RevokedAtUtc == null
-                        && context.Set<WhatsAppMessageCaseLinkEntity>()
-                            .Any(link => link.MessageId == item.Id && link.UnlinkedAtUtc == null)),
+                Linked = item.RevokedAtUtc == null
+                    && context.Set<WhatsAppMessageCaseLinkEntity>()
+                        .Any(link => link.MessageId == item.Id && link.UnlinkedAtUtc == null),
                 item.FileHash
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -492,7 +489,7 @@ internal sealed class EfWhatsAppStore(
         var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
         var wanted = await EligibleChats(context, configuration.WhatsAppAutoIngestLinkedChatImages)
             .AnyAsync(item => item.Id == message.ChatId, cancellationToken);
-        return new(wanted, message.Requested, message.FileHash);
+        return new(wanted, message.Linked, message.FileHash);
     }
 
     public async Task<bool> RecordStagedMediaAsync(

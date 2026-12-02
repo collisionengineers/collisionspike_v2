@@ -186,19 +186,12 @@ public sealed class WhatsAppReadsTests
     }
 
     [Fact]
-    public async Task OnlyStaffAskForAFileAndOnlyAdministratorsSetAChatsFileIntake()
+    public async Task OnlyAdministratorsSetAChatsFileIntake()
     {
-        var requests = new RecordingCommands();
-        var request = new RequestWhatsAppMedia(requests, new FixedTimeProvider(At));
-        var set = new SetWhatsAppChatFileIntake(requests, new FixedTimeProvider(At));
+        var commands = new RecordingCommands();
+        var set = new SetWhatsAppChatFileIntake(commands, new FixedTimeProvider(At));
         var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
         var administrator = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
-        var principal = ActionActor.Principal(Guid.NewGuid());
-
-        await Assert.ThrowsAsync<StaffAuthorizationException>(() => request.ExecuteAsync(principal, MessageId, CancellationToken.None));
-        await Assert.ThrowsAsync<ArgumentException>(() => request.ExecuteAsync(staff, Guid.Empty, CancellationToken.None));
-        Assert.Equal(WhatsAppMediaRequestOutcome.Requested, await request.ExecuteAsync(staff, MessageId, CancellationToken.None));
-        Assert.Equal(At, requests.RequestedAt);
 
         await Assert.ThrowsAsync<StaffAuthorizationException>(
             () => set.ExecuteAsync(new(staff, CaseId, true, 1, "k"), CancellationToken.None));
@@ -210,12 +203,12 @@ public sealed class WhatsAppReadsTests
             () => set.ExecuteAsync(new(administrator, CaseId, true, 1, "  "), CancellationToken.None));
         await Assert.ThrowsAsync<ArgumentException>(
             () => set.ExecuteAsync(new(administrator, CaseId, true, 1, new string('k', 101)), CancellationToken.None));
-        Assert.Null(requests.Change);
+        Assert.Null(commands.Change);
 
         await set.ExecuteAsync(new(administrator, CaseId, null, 3, " key "), CancellationToken.None);
-        Assert.Equal("key", requests.Change!.OperationKey);
-        Assert.Null(requests.Change.Collect);
-        Assert.Equal(At, requests.ChangedAt);
+        Assert.Equal("key", commands.Change!.OperationKey);
+        Assert.Null(commands.Change.Collect);
+        Assert.Equal(At, commands.ChangedAt);
     }
 
     [Fact]
@@ -233,6 +226,25 @@ public sealed class WhatsAppReadsTests
         Assert.Equal(WhatsAppChatQuery.MaximumSearchLength, reads.Searched!.Length);
     }
 
+    [Fact]
+    public async Task AContactsChatsNeedAContactAndABlankNameOrNoContactsReadNothing()
+    {
+        var reads = new RecordingReads();
+        var chats = new ReadWhatsAppChats(reads);
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => chats.ForContactAsync(staff, Guid.Empty, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => chats.FindForContactAsync(staff, Guid.Empty, "oak", CancellationToken.None));
+        Assert.Empty(await chats.FindForContactAsync(staff, Guid.NewGuid(), "  ", CancellationToken.None));
+        Assert.Null(reads.FoundBy);
+        await chats.FindForContactAsync(staff, Guid.NewGuid(), "  oak  ", CancellationToken.None);
+        Assert.Equal("oak", reads.FoundBy);
+        await chats.FindForContactAsync(staff, Guid.NewGuid(), new string('x', 300), CancellationToken.None);
+        Assert.Equal(WhatsAppChatQuery.MaximumSearchLength, reads.FoundBy!.Length);
+        Assert.Empty(await chats.CountConfirmedAsync(staff, [], CancellationToken.None));
+        Assert.Equal(0, reads.ContactCounts);
+    }
+
     private sealed class RecordingReads : IWhatsAppReads
     {
         public WhatsAppPage? Page { get; private set; }
@@ -248,6 +260,27 @@ public sealed class WhatsAppReadsTests
 
         public Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken) =>
             Task.FromResult<WhatsAppChatHeader?>(null);
+
+        public string? FoundBy { get; private set; }
+        public int ContactCounts { get; private set; }
+
+        public Task<IReadOnlyList<WhatsAppContactChat>> ListContactChatsAsync(
+            Guid organizationId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<WhatsAppContactChat>>([]);
+
+        public Task<IReadOnlyList<WhatsAppContactChat>> FindChatsForContactAsync(
+            Guid organizationId, string text, CancellationToken cancellationToken)
+        {
+            FoundBy = text;
+            return Task.FromResult<IReadOnlyList<WhatsAppContactChat>>([]);
+        }
+
+        public Task<IReadOnlyDictionary<Guid, int>> CountConfirmedChatsAsync(
+            IReadOnlyList<Guid> organizationIds, CancellationToken cancellationToken)
+        {
+            ContactCounts++;
+            return Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
+        }
 
         public (int Before, int After)? Window { get; private set; }
 
@@ -309,18 +342,10 @@ public sealed class WhatsAppReadsTests
         public override DateTimeOffset GetUtcNow() => utcNow;
     }
 
-    private sealed class RecordingCommands : IWhatsAppMediaRequests, IWhatsAppChatFileIntake
+    private sealed class RecordingCommands : IWhatsAppChatFileIntake
     {
-        public DateTimeOffset? RequestedAt { get; private set; }
         public WhatsAppChatFileIntakeChange? Change { get; private set; }
         public DateTimeOffset? ChangedAt { get; private set; }
-
-        public Task<WhatsAppMediaRequestOutcome> RequestAsync(
-            ActionActor actor, Guid messageId, DateTimeOffset nowUtc, CancellationToken cancellationToken)
-        {
-            RequestedAt = nowUtc;
-            return Task.FromResult(WhatsAppMediaRequestOutcome.Requested);
-        }
 
         public Task<WhatsAppChatFileIntakeResult> SetAsync(
             WhatsAppChatFileIntakeChange change, DateTimeOffset nowUtc, CancellationToken cancellationToken)

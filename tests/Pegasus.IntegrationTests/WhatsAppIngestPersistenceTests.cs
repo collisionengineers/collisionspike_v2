@@ -210,7 +210,7 @@ public sealed class WhatsAppIngestPersistenceTests
     }
 
     [Fact]
-    public async Task OnlyChatsWithAConfirmedLinkOrAnOverrideAreWantedAndRequestedFilesAreListed()
+    public async Task OnlyChatsWithAConfirmedLinkOrAnOverrideAreWantedAndNoFileIsAskedForWithoutACaseLink()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
         var store = StoreOf(database);
@@ -233,10 +233,6 @@ public sealed class WhatsAppIngestPersistenceTests
         Assert.Equal(GroupJid, wanted[1]);
         Assert.Empty(instructions.RequestedMedia);
 
-        // Staff ask for one file: it is listed until it is staged.
-        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET MediaFetchRequested = 1 WHERE ProviderMessageId = N'img-1'");
-        var requested = Assert.Single((await store.GetInstructionsAsync(CancellationToken.None)).RequestedMedia);
-        Assert.Equal(new WhatsAppRequestedMedia("img-1", "aGFzaA=="), requested);
         var key = WhatsAppMediaKeys.KeyOf(new string('C', 64));
         Assert.True(await store.RecordStagedMediaAsync("img-1", key, new string('C', 64), At, CancellationToken.None));
         Assert.Empty((await store.GetInstructionsAsync(CancellationToken.None)).RequestedMedia);

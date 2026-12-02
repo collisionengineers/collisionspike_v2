@@ -96,7 +96,7 @@ public sealed class WhatsAppIngestTests
         var digest = SHA256.HashData(Picture);
         var hash = Convert.ToBase64String(digest);
         var hex = Convert.ToHexString(digest);
-        var store = new RecordingStore { Target = new WhatsAppMediaTarget(ChatWantsMedia: true, FileRequested: false, FileHash: hash) };
+        var store = new RecordingStore { Target = new WhatsAppMediaTarget(ChatWantsMedia: true, LinkedToCase: false, FileHash: hash) };
         var staging = new RecordingStaging();
         var stage = new StageWhatsAppMedia(store, staging, new FixedTimeProvider(Now));
 

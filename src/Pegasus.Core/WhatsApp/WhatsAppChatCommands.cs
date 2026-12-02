@@ -2,51 +2,6 @@ using Pegasus.Core.Identity;
 
 namespace Pegasus.Core.WhatsApp;
 
-public enum WhatsAppMediaRequestOutcome
-{
-    /// <summary>The office PC will be asked for the file at its next sync.</summary>
-    Requested,
-
-    /// <summary>It already was asked; nothing changed.</summary>
-    AlreadyRequested,
-
-    /// <summary>The message has no file the office PC has cached, or Pegasus already holds it, or it is revoked.</summary>
-    NotRequestable,
-
-    MessageNotFound
-}
-
-public interface IWhatsAppMediaRequests
-{
-    Task<WhatsAppMediaRequestOutcome> RequestAsync(
-        ActionActor actor,
-        Guid messageId,
-        DateTimeOffset nowUtc,
-        CancellationToken cancellationToken);
-}
-
-/// <summary>
-/// Staff ask for one message's file that the office PC has cached but has not
-/// sent. The reader hears of it in the answer to its next state read.
-/// </summary>
-public sealed class RequestWhatsAppMedia(IWhatsAppMediaRequests store, TimeProvider timeProvider)
-{
-    public Task<WhatsAppMediaRequestOutcome> ExecuteAsync(
-        ActionActor actor,
-        Guid messageId,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(actor);
-        StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
-        if (messageId == Guid.Empty)
-        {
-            throw new ArgumentException("A message is needed.");
-        }
-
-        return store.RequestAsync(actor, messageId, timeProvider.GetUtcNow(), cancellationToken);
-    }
-}
-
 /// <summary>
 /// Whether files from one chat are received into Image Intake: the setting
 /// for the chat (on or off), or nothing, so the chat follows the standing

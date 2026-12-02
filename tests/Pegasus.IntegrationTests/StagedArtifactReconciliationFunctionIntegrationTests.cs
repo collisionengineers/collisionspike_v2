@@ -545,6 +545,10 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             Pegasus.Core.WhatsApp.WhatsAppAssociationPosition? after, int maximum, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>>([]);
 
+        public Task<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>> ListRetainedSinceAsync(
+            DateTimeOffset? sinceUtc, int maximum, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>>([]);
+
         public Task<Pegasus.Core.WhatsApp.WhatsAppAssociationEvidence?> ReadEvidenceAsync(
             Guid messageId, CancellationToken cancellationToken) => throw new InvalidOperationException();
 

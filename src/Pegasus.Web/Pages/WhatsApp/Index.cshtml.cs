@@ -25,10 +25,8 @@ public sealed class IndexModel(
     UnlinkWhatsAppMessageFromCase unlinkMessage,
     DecideWhatsAppChatContactLink decideContactLink,
     SetWhatsAppChatFileIntake setFileIntake,
-    RequestWhatsAppMedia requestMedia,
     ISearchCases searchCases,
     IContactDirectoryQueries contactDirectory,
-    IWhatsAppStore whatsAppStore,
     TimeProvider clock,
     IWhatsAppBridgeStates? bridgeStates = null) : StaffPageModel
 {
@@ -68,10 +66,16 @@ public sealed class IndexModel(
     public WhatsAppChatPage ChatPage { get; private set; } = new([], 0);
     public WhatsAppThread? SelectedThread { get; private set; }
     public IReadOnlyList<WhatsAppThreadMessage> ChronologicalMessages { get; private set; } = [];
+    public IReadOnlyList<WhatsAppThreadItem> ThreadItems { get; private set; } = [];
+    public IReadOnlyList<WhatsAppThreadGroup> ThreadGroups { get; private set; } = [];
     public WhatsAppBridgeState? BridgeState { get; private set; }
-    public int RetentionDays { get; private set; } = WhatsAppRetention.DefaultDays;
     public DateTimeOffset NowUtc { get; private set; }
-    public DateTimeOffset RetentionCutoffUtc { get; private set; }
+    public bool HasActiveFilters =>
+        Scope != WhatsAppChatScope.All
+        || Contact != WhatsAppContactFilter.Any
+        || !string.IsNullOrEmpty(Category)
+        || !string.IsNullOrWhiteSpace(Search);
+    public bool IsEmptyDeployment => !HasActiveFilters && ChatSkip == 0 && ChatPage.Total == 0;
     public bool HasPreviousChats => ChatSkip > 0;
     public bool HasMoreChats => ChatSkip + ChatPage.Chats.Count < ChatPage.Total;
     public bool IsViewingEarlierPage => BeforeUtc is not null && BeforeId is not null;
@@ -83,10 +87,10 @@ public sealed class IndexModel(
     public static IReadOnlyList<WhatsAppChatScope> AvailableScopes { get; } =
     [
         WhatsAppChatScope.All,
-        WhatsAppChatScope.Groups,
-        WhatsAppChatScope.Direct,
         WhatsAppChatScope.NeedsCase,
-        WhatsAppChatScope.Unread
+        WhatsAppChatScope.Unread,
+        WhatsAppChatScope.Groups,
+        WhatsAppChatScope.Direct
     ];
 
     public static IReadOnlyList<WhatsAppContactFilter> AvailableContactFilters { get; } =
@@ -102,7 +106,6 @@ public sealed class IndexModel(
     public static IReadOnlyList<string?> AvailableCategories { get; } =
     [
         null,
-        WhatsAppAuditCategories.Business,
         WhatsAppAuditCategories.CeInternal,
         WhatsAppAuditCategories.Private,
         WhatsAppAuditCategories.All
@@ -127,8 +130,6 @@ public sealed class IndexModel(
 
         try
         {
-            RetentionDays = await whatsAppStore.GetRetentionDaysAsync(cancellationToken);
-            RetentionCutoffUtc = NowUtc.AddDays(-RetentionDays);
             BridgeState = bridgeStates is null ? null : await bridgeStates.GetAsync(cancellationToken);
 
             var query = new WhatsAppChatQuery(Scope, Search, ChatSkip, DefaultChatTake, Contact, Category);
@@ -154,6 +155,8 @@ public sealed class IndexModel(
                     }
 
                     ChronologicalMessages = [.. slice.Reverse()];
+                    ThreadItems = BuildThreadItems(ChronologicalMessages, raw.Header.Chat.Name);
+                    ThreadGroups = BuildThreadGroups(ThreadItems, raw.Header.Chat.Name);
                 }
             }
         }
@@ -467,44 +470,6 @@ public sealed class IndexModel(
         return RedirectToCurrent();
     }
 
-    public async Task<IActionResult> OnPostRequestMediaAsync(
-        Guid messageId,
-        CancellationToken cancellationToken)
-    {
-        if (!whatsAppBridge.IsConfigured)
-        {
-            return NotFound();
-        }
-
-        if (!TryGetActor(out var actor))
-        {
-            return Forbid();
-        }
-
-        try
-        {
-            var outcome = await requestMedia.ExecuteAsync(actor, messageId, cancellationToken);
-            if (outcome is WhatsAppMediaRequestOutcome.Requested or WhatsAppMediaRequestOutcome.AlreadyRequested)
-            {
-                StatusMessage = OperatorLabels.WhatsApp.MediaRequestOutcomeText(outcome);
-            }
-            else
-            {
-                ErrorMessage = OperatorLabels.WhatsApp.MediaRequestOutcomeText(outcome);
-            }
-        }
-        catch (ArgumentException)
-        {
-            ErrorMessage = OperatorLabels.ActionNotApplied;
-        }
-        catch (StaffAuthorizationException)
-        {
-            return Forbid();
-        }
-
-        return RedirectToCurrent();
-    }
-
     private async Task<IActionResult> ExecuteContactLinkDecisionAsync(
         Guid chatId,
         Guid organizationId,
@@ -560,6 +525,241 @@ public sealed class IndexModel(
             played = r.PlayedAtUtc is { } p ? OperatorLabels.OfficeTime(p) : "—"
         }));
 
+    /// <summary>
+    /// Resolves a quoted reply's bare stanza id against stored provider ids
+    /// (<c>{fromMe}_{chatJid}_{stanzaId}</c>, optionally followed by <c>_{authorJid}</c> in groups).
+    /// </summary>
+    public WhatsAppQuoteTarget? FindQuoteTarget(string? quotedStanzaId)
+    {
+        var stanza = quotedStanzaId?.Trim();
+        if (string.IsNullOrEmpty(stanza) || SelectedThread is null)
+        {
+            return null;
+        }
+
+        var suffix = "_" + stanza;
+        var middle = suffix + "_";
+        var chatName = SelectedThread.Header.Chat.Name;
+
+        foreach (var item in ChronologicalMessages)
+        {
+            var msg = item.Message;
+            var providerId = msg.ProviderMessageId;
+            if (string.IsNullOrEmpty(providerId))
+            {
+                continue;
+            }
+
+            if (string.Equals(providerId, stanza, StringComparison.Ordinal)
+                || providerId.EndsWith(suffix, StringComparison.Ordinal)
+                || providerId.Contains(middle, StringComparison.Ordinal))
+            {
+                var sender = OperatorLabels.WhatsApp.SenderDisplayName(
+                    msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, chatName);
+                return new WhatsAppQuoteTarget(msg.MessageId, sender);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Groups consecutive non-revoked image messages from the same sender within Core's
+    /// burst gap (<see cref="WhatsAppBurstIntake.Gap"/>) on the same day with identical
+    /// standing Case links into one album item so albums display as a grid and select as one.
+    /// Breaks when a subsequent part carries its own text or quoted reply so no content is lost.
+    /// </summary>
+    private static List<WhatsAppThreadItem> BuildThreadItems(
+        IReadOnlyList<WhatsAppThreadMessage> messages,
+        string chatName)
+    {
+        var result = new List<WhatsAppThreadItem>(messages.Count);
+        var i = 0;
+        while (i < messages.Count)
+        {
+            var first = messages[i];
+            if (IsAlbumCandidate(first.Message))
+            {
+                var group = new List<WhatsAppThreadMessage> { first };
+                var firstSender = SenderKey(first.Message, chatName);
+                var firstDay = OperatorLabels.OfficeDate(first.Message.TimestampUtc);
+                var lastTime = first.Message.TimestampUtc;
+                var j = i + 1;
+                while (j < messages.Count && group.Count < 20)
+                {
+                    var next = messages[j];
+                    if (!IsAlbumCandidate(next.Message))
+                    {
+                        break;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(next.Message.Body)
+                        || !string.IsNullOrWhiteSpace(next.Message.Caption)
+                        || !string.IsNullOrWhiteSpace(next.Message.QuotedBody)
+                        || !string.IsNullOrWhiteSpace(next.Message.QuotedStanzaId))
+                    {
+                        break;
+                    }
+
+                    if (!SameStandingCases(first.Message.Cases, next.Message.Cases))
+                    {
+                        break;
+                    }
+
+                    if (!string.Equals(SenderKey(next.Message, chatName), firstSender, StringComparison.Ordinal)
+                        || !string.Equals(OperatorLabels.OfficeDate(next.Message.TimestampUtc), firstDay, StringComparison.Ordinal)
+                        || (next.Message.TimestampUtc - lastTime) > WhatsAppBurstIntake.Gap)
+                    {
+                        break;
+                    }
+
+                    group.Add(next);
+                    lastTime = next.Message.TimestampUtc;
+                    j++;
+                }
+
+                result.Add(new WhatsAppThreadItem(group));
+                i = j;
+            }
+            else
+            {
+                result.Add(new WhatsAppThreadItem([first]));
+                i++;
+            }
+        }
+
+        return result;
+    }
+
+    private static bool IsAlbumCandidate(WhatsAppMessageRow msg) =>
+        !msg.Revoked
+        && msg.HasFile
+        && OperatorLabels.WhatsApp.IsImageMime(msg.MimeType, msg.MessageType)
+        && !string.Equals(msg.MessageType, "sticker", StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameStandingCases(
+        IReadOnlyList<WhatsAppCaseChip> left,
+        IReadOnlyList<WhatsAppCaseChip> right)
+    {
+        if (left.Count == 0 && right.Count == 0)
+        {
+            return true;
+        }
+
+        var leftIds = left.Select(c => c.CaseId).ToHashSet();
+        var rightIds = right.Select(c => c.CaseId).ToHashSet();
+        return leftIds.SetEquals(rightIds);
+    }
+
+    private static List<WhatsAppThreadGroup> BuildThreadGroups(
+        IReadOnlyList<WhatsAppThreadItem> items,
+        string chatName)
+    {
+        var groups = new List<WhatsAppThreadGroup>();
+        string? lastDay = null;
+        string? currentRunKey = null;
+        DateTimeOffset? currentRunLastUtc = null;
+        List<WhatsAppThreadItem>? currentRunItems = null;
+        var currentRunOutbound = false;
+        var currentRunSender = string.Empty;
+        var currentRunDay = string.Empty;
+        var currentRunShowsDay = false;
+
+        void FlushRun()
+        {
+            if (currentRunItems is { Count: > 0 })
+            {
+                groups.Add(new WhatsAppThreadGroup(
+                    currentRunDay,
+                    currentRunShowsDay,
+                    IsSystemEvent: false,
+                    currentRunOutbound,
+                    currentRunSender,
+                    currentRunItems));
+                currentRunItems = null;
+                currentRunKey = null;
+                currentRunLastUtc = null;
+            }
+        }
+
+        foreach (var item in items)
+        {
+            var msg = item.Primary.Message;
+            var day = OperatorLabels.OfficeDate(msg.TimestampUtc);
+            var isNewDay = !string.Equals(day, lastDay, StringComparison.Ordinal);
+            if (isNewDay)
+            {
+                FlushRun();
+                lastDay = day;
+            }
+
+            var isSystemEvent = !item.IsAlbum
+                && !msg.Revoked
+                && !msg.HasFile
+                && OperatorLabels.WhatsApp.IsSystemNoticeType(msg.MessageType);
+            if (isSystemEvent)
+            {
+                FlushRun();
+                groups.Add(new WhatsAppThreadGroup(
+                    day,
+                    isNewDay,
+                    IsSystemEvent: true,
+                    IsOutbound: false,
+                    SenderName: string.Empty,
+                    [item]));
+                continue;
+            }
+
+            var isOutbound = msg.FromMe || msg.IsCollisionEngineersSender;
+            var sender = OperatorLabels.WhatsApp.SenderDisplayName(
+                msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, chatName);
+            var runKey = SenderKey(msg, chatName);
+            var canAppend = currentRunItems is not null
+                && !isNewDay
+                && string.Equals(currentRunKey, runKey, StringComparison.Ordinal)
+                && currentRunLastUtc is { } prevUtc
+                && (msg.TimestampUtc - prevUtc) <= TimeSpan.FromMinutes(10);
+
+            if (!canAppend)
+            {
+                FlushRun();
+                currentRunKey = runKey;
+                currentRunOutbound = isOutbound;
+                currentRunSender = sender;
+                currentRunDay = day;
+                currentRunShowsDay = isNewDay;
+                currentRunItems = [item];
+            }
+            else
+            {
+                currentRunItems!.Add(item);
+            }
+
+            currentRunLastUtc = item.Messages[^1].Message.TimestampUtc;
+        }
+
+        FlushRun();
+        return groups;
+    }
+
+    private static string SenderKey(WhatsAppMessageRow msg, string chatName)
+    {
+        if (msg.FromMe)
+        {
+            return "me";
+        }
+
+        var side = msg.IsCollisionEngineersSender ? "ce" : "in";
+        if (!string.IsNullOrWhiteSpace(msg.SenderPhone))
+        {
+            return $"{side}:phone:{msg.SenderPhone.Trim()}";
+        }
+
+        var name = OperatorLabels.WhatsApp.SenderDisplayName(
+            msg.FromMe, msg.IsCollisionEngineersSender, msg.SenderName, msg.SenderPhone, chatName);
+        return $"{side}:name:{name}";
+    }
+
     private RedirectToPageResult RedirectToCurrent() =>
         RedirectToPage("/WhatsApp/Index", new
         {
@@ -573,3 +773,22 @@ public sealed class IndexModel(
             beforeId = BeforeId
         });
 }
+
+/// <summary>An in-thread parent message that a quoted reply can jump to.</summary>
+public sealed record WhatsAppQuoteTarget(Guid MessageId, string SenderName);
+
+/// <summary>One rendered item in a chat thread: a single message or a multi-image album.</summary>
+public sealed record WhatsAppThreadItem(IReadOnlyList<WhatsAppThreadMessage> Messages)
+{
+    public WhatsAppThreadMessage Primary => Messages[0];
+    public bool IsAlbum => Messages.Count > 1;
+}
+
+/// <summary>A day-scoped system event or consecutive sender run in the chat thread.</summary>
+public sealed record WhatsAppThreadGroup(
+    string Day,
+    bool ShowDayDivider,
+    bool IsSystemEvent,
+    bool IsOutbound,
+    string SenderName,
+    IReadOnlyList<WhatsAppThreadItem> Items);

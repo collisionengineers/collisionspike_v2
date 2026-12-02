@@ -2,12 +2,12 @@ namespace Pegasus.Core.WhatsApp;
 
 /// <summary>
 /// What Pegasus knows about the message a file is sent for: whether it holds
-/// the message, whether its chat's files are wanted, and whether this one file
-/// was asked for: by staff, or by the message's standing link to a Case.
+/// the message, whether its chat's files are wanted, and whether the message
+/// stands linked to a Case and is not revoked.
 /// </summary>
 public sealed record WhatsAppMediaTarget(
     bool ChatWantsMedia,
-    bool FileRequested,
+    bool LinkedToCase,
     string? FileHash);
 
 /// <summary>

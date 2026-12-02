@@ -39,30 +39,43 @@ public sealed class WhatsAppBurstPersistenceTests
     }
 
     [Fact]
-    public async Task ABurstWaitsWhileItIsNotQuietOrAFileHasNotComeAndAFileLongMissingIsLeftOutOfItsSiblingsBurst()
+    public async Task ABurstWaitsFiveMinutesFromRetentionForAnUncachedFileAndAnHourFromMessageTimeForACachedOne()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
-        await ApplyAsync(
+        const string otherAuthor = "447700900998@s.whatsapp.net";
+        // Catch-up messages sent 3 hours earlier are retained at At + 3h, alongside a live cached burst.
+        await ApplyAtAsync(
             database,
-            Image("old-ok", At),
-            Image("old-missing", At.AddSeconds(60)),
-            Image("recent-missing", At.AddMinutes(100)),
-            Image("recent-ok", At.AddMinutes(100).AddSeconds(60)));
+            At.AddHours(3),
+            Image("catchup-ok", At),
+            Image("catchup-missing", At.AddSeconds(60)),
+            Image("cached-missing", At.AddHours(3)) with { AuthorJid = otherAuthor, IsMediaLocallyCached = true },
+            Image("cached-ok", At.AddHours(3).AddSeconds(60)) with { AuthorJid = otherAuthor });
         await ReadyAsync(database, wanted: true);
-        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET StagedBlobKey = NULL WHERE ProviderMessageId IN (N'old-missing', N'recent-missing')");
+        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET StagedBlobKey = NULL WHERE ProviderMessageId IN (N'catchup-missing', N'cached-missing')");
         var store = StoreOf(database);
 
-        // Not yet quiet, and a file has not come.
-        Assert.Empty(await store.ListSettledAsync(At.AddSeconds(100), 10, CancellationToken.None));
+        // 4 minutes after retention: catchup-missing is 3 hours old by message time, but still gets its 5-minute retention wait,
+        // and keeps that wait when the office PC caches it during those 5 minutes.
+        Assert.Empty(await store.ListSettledAsync(At.AddHours(3).AddMinutes(4), 10, CancellationToken.None));
+        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET IsMediaLocallyCachedOnHost = 1 WHERE ProviderMessageId = N'catchup-missing'");
+        Assert.Empty(await store.ListSettledAsync(At.AddHours(3).AddMinutes(4), 10, CancellationToken.None));
 
-        // The first burst's missing file has waited over an hour: its sibling goes without it.
-        // The second burst's has not, so the second burst waits.
-        var early = await store.ListSettledAsync(At.AddMinutes(100).AddSeconds(180), 10, CancellationToken.None);
-        Assert.Equal(["old-ok"], await Task.WhenAll(early.Select(burst => NamesAsync(database, burst))));
+        // 20 minutes after retention: catchup-missing (>5m from retention and >1h from message time) is left out so catchup-ok settles;
+        // cached-missing (<1h from message time) still waits.
+        var afterUncachedWait = await store.ListSettledAsync(At.AddHours(3).AddMinutes(20), 10, CancellationToken.None);
+        Assert.Equal(["catchup-ok"], await Task.WhenAll(afterUncachedWait.Select(burst => NamesAsync(database, burst))));
 
-        // Its missing file has now waited over an hour too.
-        var late = await store.ListSettledAsync(At.AddMinutes(170), 10, CancellationToken.None);
-        Assert.Equal(["old-ok", "recent-ok"], await Task.WhenAll(late.Select(burst => NamesAsync(database, burst))));
+        // Past an hour from message time: cached-missing is left out too and cached-ok settles.
+        var afterCachedWait = await store.ListSettledAsync(At.AddHours(4).AddMinutes(2), 10, CancellationToken.None);
+        Assert.Equal(["catchup-ok", "cached-ok"], await Task.WhenAll(afterCachedWait.Select(burst => NamesAsync(database, burst))));
+
+        // Once catchup-ok is marked submitted, a late-arriving file for catchup-missing settles as its own burst.
+        var settledFirst = afterUncachedWait[0];
+        await store.MarkSubmittedAsync([new(settledFirst.FirstMessageId, WhatsAppBurstIntake.GroupToken(settledFirst.FirstMessageId))], At.AddHours(4).AddMinutes(2), CancellationToken.None);
+        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET StagedBlobKey = N'whatsapp-staging/' + REPLICATE(N'c', 64) WHERE ProviderMessageId = N'catchup-missing'");
+        var lateBurst = await store.ListSettledAsync(At.AddHours(4).AddMinutes(3), 10, CancellationToken.None);
+        Assert.Equal(["catchup-missing", "cached-ok"], await Task.WhenAll(lateBurst.Select(burst => NamesAsync(database, burst))));
     }
 
     [Fact]
@@ -279,22 +292,28 @@ public sealed class WhatsAppBurstPersistenceTests
         await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET StagedBlobKey = N'whatsapp-staging/' + REPLICATE(N'd', 64) WHERE MimeType IS NOT NULL");
     }
 
-    private static async Task ApplyAsync(LocalDbTestDatabase database, params WhatsAppMessageInput[] messages) =>
+    private static Task ApplyAsync(LocalDbTestDatabase database, params WhatsAppMessageInput[] messages) =>
+        ApplyAtAsync(database, At, messages);
+
+    private static async Task ApplyAtAsync(
+        LocalDbTestDatabase database,
+        DateTimeOffset retainedAt,
+        params WhatsAppMessageInput[] messages) =>
         await new EfWhatsAppStore(new PooledDbContextFactory<PegasusDbContext>(
                 new DbContextOptionsBuilder<PegasusDbContext>().UseSqlServer(database.ConnectionString).Options))
             .ApplyBatchAsync(
                 new(
-                    Guid.NewGuid(), false, At,
-                    new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 1, 0, 0, 0, null, false, At, 1),
+                    Guid.NewGuid(), false, retainedAt,
+                    new WhatsAppHealthInput("OFFICE-PC", true, 1, 1, 1, 0, 0, 0, null, false, retainedAt, 1),
                     null,
-                    [new WhatsAppChatInput(ChatJid, "A garage", false, null, null, null, null, null, false, At, 0, 0, null, false, false)],
+                    [new WhatsAppChatInput(ChatJid, "A garage", false, null, null, null, null, null, false, retainedAt, 0, 0, null, false, false)],
                     null,
                     messages,
                     null,
                     null,
                     null),
                 WhatsAppOwnNumbers.None,
-                At,
+                retainedAt,
                 CancellationToken.None);
 
     private static WhatsAppMessageInput Image(string id, DateTimeOffset at) =>

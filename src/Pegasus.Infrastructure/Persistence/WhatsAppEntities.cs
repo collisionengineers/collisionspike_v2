@@ -127,7 +127,6 @@ internal sealed class RetainedWhatsAppMessageEntity
     public bool IsMediaLocallyCachedOnHost { get; set; }
     public string? StagedBlobKey { get; set; }
     public string? StagedBlobSha256 { get; set; }
-    public bool MediaFetchRequested { get; set; }
     public byte[]? Thumbnail { get; set; }
     public string? LocationText { get; set; }
     public double? Latitude { get; set; }

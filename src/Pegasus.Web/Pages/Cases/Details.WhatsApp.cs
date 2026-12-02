@@ -338,42 +338,6 @@ public sealed partial class DetailsModel
         return RedirectToCaseWhatsApp(id, isTriage);
     }
 
-    public async Task<IActionResult> OnPostRequestWhatsAppMediaAsync(
-        Guid id,
-        Guid messageId,
-        CancellationToken cancellationToken = default)
-    {
-        if (!WhatsAppConfigured)
-        {
-            return NotFound();
-        }
-
-        if (!TryGetActor(out var actor))
-        {
-            return Forbid();
-        }
-
-        var isTriage = await getCaseKind.ExecuteAsync(id, cancellationToken) == CaseType.Triage;
-        try
-        {
-            var outcome = await requestWhatsAppMedia.ExecuteAsync(actor, messageId, cancellationToken);
-            SetWhatsAppNotice(
-                isTriage,
-                isError: outcome is not (WhatsAppMediaRequestOutcome.Requested or WhatsAppMediaRequestOutcome.AlreadyRequested),
-                OperatorLabels.WhatsApp.MediaRequestOutcomeText(outcome));
-        }
-        catch (ArgumentException)
-        {
-            SetWhatsAppNotice(isTriage, isError: true, OperatorLabels.ActionNotApplied);
-        }
-        catch (StaffAuthorizationException)
-        {
-            return Forbid();
-        }
-
-        return RedirectToCaseWhatsApp(id, isTriage);
-    }
-
     public Task<IActionResult> OnPostFileWhatsAppMediaAsync(
         Guid id,
         Guid messageId,

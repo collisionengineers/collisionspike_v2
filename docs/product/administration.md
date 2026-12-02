@@ -92,7 +92,9 @@ their effects are in [principals](principals.md).
   that type's own list. A type with nothing to show is absent, and a list
   with nothing at all says "No contacts found." Rows show the contact's
   details (a Principal's current code), the codes of its linked active
-  Principals, last Case (the latest Case naming it) and state.
+  Principals, last Case (the latest Case naming it), state and, where
+  WhatsApp is configured, its number of confirmed chats
+  ([whatsapp](whatsapp.md#where-it-appears)).
 - **Name** searches the list (what it matches is in
   [contacts-and-access](contacts-and-access.md)) and **Type** narrows it to
   one panel. A search applies 300 ms after the last keystroke and a Type
@@ -123,7 +125,9 @@ the Contacts list.
   or Do not produce an audit report) and Notes on every Case. E-mail, for a Principal: its accepted e-mail
   identities, read-only (with none, "No accepted e-mail route. Instructions
   arrive by upload, Triage or the Principal API."), and **Send from**, one
-  of the Outgoing mailboxes that can send, or Not set.
+  of the Outgoing mailboxes that can send, or Not set. Where WhatsApp is
+  configured, a separate **WhatsApp** panel beneath it lists the contact's
+  chats ([whatsapp](whatsapp.md#where-it-appears)).
 - **Report generation**, saved by "Save report settings": "Fee note VAT
   number", hinted "Empty: the standard number." and showing 262 0937 10
   greyed when empty; Audit workflow (Original engineer report or Garage

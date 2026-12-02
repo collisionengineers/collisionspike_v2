@@ -8954,9 +8954,6 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<bool>("MediaFetchRequested")
-                        .HasColumnType("bit");
-
                     b.Property<string>("MessageType")
                         .IsRequired()
                         .HasMaxLength(32)
