@@ -66,7 +66,6 @@ public sealed partial class DetailsModel
         string? registration;
         DateTimeOffset? receivedAtUtc;
         bool isArchived;
-        CaseDataProjection? data = null;
 
         if (frame is not null)
         {
@@ -74,7 +73,6 @@ public sealed partial class DetailsModel
             registration = frame.Summary.Registration;
             receivedAtUtc = frame.Summary.ReceivedAtUtc;
             isArchived = frame.Workflow.Archive is not null;
-            data = frame.Data;
         }
         else
         {
@@ -112,6 +110,23 @@ public sealed partial class DetailsModel
         try
         {
             linkedCount = await readCaseWhatsApp!.CountAsync(actor, id, cancellationToken);
+            var caseContacts = await readCaseWhatsApp.ContactsAsync(actor, id, cancellationToken);
+            foreach (var contact in caseContacts)
+            {
+                var roleLabel = OperatorLabels.WhatsApp.ContactRoleLabel(contact.Role);
+                var label = string.IsNullOrWhiteSpace(roleLabel)
+                    ? contact.Name
+                    : $"{contact.Name} · {roleLabel}";
+                contactOptions.Add(new(contact.OrganizationId, contact.Name, label));
+            }
+
+            var selected = organizationId is { } requested
+                ? contactOptions.FirstOrDefault(item => item.OrganizationId == requested)
+                : null;
+            selected ??= contactOptions.Count > 0 ? contactOptions[0] : null;
+            selectedOrg = selected?.OrganizationId;
+            selectedContactName = selected?.Name;
+
             var page = new WhatsAppPage(beforeUtc, beforeId, DefaultCaseWhatsAppTake + 1);
 
             if (activeMode == "linked")
@@ -127,49 +142,23 @@ public sealed partial class DetailsModel
 
                 linkedMessages = [.. slice.Reverse()];
             }
-            else
+            else if (selectedOrg is { } orgId)
             {
-                if (data?.Workspace?.Repairer is { DirectoryOrganizationId: { } repairerId } repairer)
+                var vrm = string.IsNullOrWhiteSpace(registration) ? null : registration.Trim();
+                var textQuery = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+                var registrationFilter = normalizedFilter is "vrm" or "vrm-not-on-case" ? vrm : null;
+                Guid? notOnCaseId = normalizedFilter is "not-on-case" or "vrm-not-on-case" ? id : null;
+                var feedFilter = new WhatsAppContactFeedFilter(receivedAtUtc, textQuery, notOnCaseId, registrationFilter);
+                var raw = await readCaseWhatsApp.FromContactAsync(actor, orgId, feedFilter, page, cancellationToken);
+                hasEarlier = raw.Count > DefaultCaseWhatsAppTake;
+                var slice = hasEarlier ? raw.Take(DefaultCaseWhatsAppTake).ToList() : raw;
+                if (slice.Count > 0)
                 {
-                    var name = string.IsNullOrWhiteSpace(repairer.Name) ? "Repairer" : repairer.Name;
-                    contactOptions.Add(new(repairerId, name, $"{name} · Repairer"));
+                    oldestUtc = slice[^1].TimestampUtc;
+                    oldestId = slice[^1].MessageId;
                 }
 
-                if (data?.Workspace?.ClaimSource is { ClaimSourceId: { } claimSourceId } cs)
-                {
-                    var name = string.IsNullOrWhiteSpace(cs.Name) ? "Claim Source" : cs.Name;
-                    if (!contactOptions.Any(item => item.OrganizationId == claimSourceId))
-                    {
-                        contactOptions.Add(new(claimSourceId, name, $"{name} · Claim Source"));
-                    }
-                }
-
-                var selected = organizationId is { } requested
-                    ? contactOptions.FirstOrDefault(item => item.OrganizationId == requested)
-                    : null;
-                selected ??= contactOptions.Count > 0 ? contactOptions[0] : null;
-                selectedOrg = selected?.OrganizationId;
-                selectedContactName = selected?.Name;
-
-                if (selectedOrg is { } orgId)
-                {
-                    var vrm = string.IsNullOrWhiteSpace(registration) ? null : registration.Trim();
-                    var textQuery = !string.IsNullOrWhiteSpace(search)
-                        ? search.Trim()
-                        : normalizedFilter is "vrm" or "vrm-not-on-case" ? vrm : null;
-                    Guid? notOnCaseId = normalizedFilter is "not-on-case" or "vrm-not-on-case" ? id : null;
-                    var feedFilter = new WhatsAppContactFeedFilter(receivedAtUtc, textQuery, notOnCaseId);
-                    var raw = await readCaseWhatsApp.FromContactAsync(actor, orgId, feedFilter, page, cancellationToken);
-                    hasEarlier = raw.Count > DefaultCaseWhatsAppTake;
-                    var slice = hasEarlier ? raw.Take(DefaultCaseWhatsAppTake).ToList() : raw;
-                    if (slice.Count > 0)
-                    {
-                        oldestUtc = slice[^1].TimestampUtc;
-                        oldestId = slice[^1].MessageId;
-                    }
-
-                    contactMessages = [.. slice.Reverse()];
-                }
+                contactMessages = [.. slice.Reverse()];
             }
         }
         catch (UnauthorizedAccessException)

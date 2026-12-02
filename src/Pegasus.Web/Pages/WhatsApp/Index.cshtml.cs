@@ -97,9 +97,10 @@ public sealed class IndexModel(
     public static IReadOnlyList<string?> AvailableCategories { get; } =
     [
         null,
-        "Business",
-        "CE internal",
-        "Private"
+        WhatsAppAuditCategories.Business,
+        WhatsAppAuditCategories.CeInternal,
+        WhatsAppAuditCategories.Private,
+        WhatsAppAuditCategories.All
     ];
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
@@ -116,6 +117,7 @@ public sealed class IndexModel(
 
         NowUtc = clock.GetUtcNow();
         ChatSkip = Math.Max(ChatSkip, 0);
+        Category = string.IsNullOrWhiteSpace(Category) ? null : Category.Trim();
 
         try
         {

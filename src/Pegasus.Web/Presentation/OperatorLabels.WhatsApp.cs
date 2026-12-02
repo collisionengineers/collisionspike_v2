@@ -135,10 +135,11 @@ public static partial class OperatorLabels
 
         public static string CategoryLabel(string? category) => category switch
         {
-            null or "" => "All categories",
-            "Business" => "Business",
-            "CE internal" => "CE internal",
-            "Private" => "Private",
+            null or "" => "Business (default)",
+            WhatsAppAuditCategories.Business => "Business",
+            WhatsAppAuditCategories.CeInternal => "CE internal",
+            WhatsAppAuditCategories.Private => "Private",
+            WhatsAppAuditCategories.All => "All categories",
             _ => category
         };
 
