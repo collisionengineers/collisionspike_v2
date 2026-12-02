@@ -87,7 +87,7 @@ public sealed class WhatsAppPagesWebTests
             defaultHtml,
             """<select id="wa-category-select".*?</select>""",
             RegexOptions.Singleline).Value;
-        Assert.Equal(1, Regex.Matches(categorySelect, ">Business</option>").Count);
+        Assert.Equal(1, Regex.Count(categorySelect, ">Business</option>"));
         Assert.Contains("Oakwood Repairs", defaultHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("Family Chat", defaultHtml, StringComparison.Ordinal);
 
