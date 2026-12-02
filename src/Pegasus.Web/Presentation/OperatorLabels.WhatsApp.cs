@@ -116,8 +116,6 @@ public static partial class OperatorLabels
         public const string Chat = "Chat";
         public const string LastActivity = "Last activity";
         public const string Confirmed = "Confirmed";
-        public const string GroupChat = "Group chat";
-        public const string DirectChat = "Direct chat";
         public const string LinkChat = "Link a chat";
         public const string NoChatsLinkedToContact = "No WhatsApp chats linked to this contact.";
 
