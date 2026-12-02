@@ -478,6 +478,9 @@ internal static partial class CaseWebTestSupport
 
         /// <summary>The hold's review date the workflow reports.</summary>
         public DateOnly? HoldReviewOn { get; set; }
+
+        /// <summary>The reason the hold was placed with, as the workflow reports it.</summary>
+        public string? HoldReason { get; set; }
     }
 
     internal sealed partial class RecordingCaseDetailsStore : IRequestVehicleLookup

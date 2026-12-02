@@ -1420,6 +1420,7 @@ internal static partial class CaseWebTestSupport
                 CaseVersion) with
             {
                 HoldReviewOn = HoldReviewOn,
+                HoldReason = HoldReason,
                 AssignedEngineerId = AssignedEngineerId,
                 ReportSentEvidence = ReportSentEvidence,
                 HasOpenQuery = HasOpenQuery,

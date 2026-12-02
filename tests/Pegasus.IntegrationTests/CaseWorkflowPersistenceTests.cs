@@ -1778,6 +1778,25 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
                 "Awaiting provider clarification",
                 reportHoldLease.Token),
             default);
+
+        // A hold keeps the reason it was placed with while it stands, and the
+        // migration's backfill restores it from the hold's own event.
+        Assert.Equal("Awaiting provider clarification", reportHeld.HoldReason);
+        Assert.Equal(
+            "Awaiting provider clarification",
+            (await harness.Store.GetAsync(harness.CaseId, default))!.HoldReason);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.CaseWorkflows
+                .Where(item => item.CaseId == harness.CaseId)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.HoldReason, (string?)null));
+            await context.Database.ExecuteSqlRawAsync(
+                Pegasus.Infrastructure.Persistence.Migrations.HoldReasonIsStored.BackfillSql);
+        }
+        Assert.Equal(
+            "Awaiting provider clarification",
+            (await harness.Store.GetAsync(harness.CaseId, default))!.HoldReason);
+
         var reportReleaseLease = await harness.Store.ClaimAsync(
             new(harness.CaseId, reportHeld.Version, actor, "claim-report-release"),
             default);
@@ -1793,6 +1812,8 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
 
         Assert.Equal(CaseLifecycleState.ReportPreparation, reportReleased.State);
         Assert.Null(reportReleased.DueWork);
+        Assert.Null(reportReleased.HoldReason);
+        Assert.Null((await harness.Store.GetAsync(harness.CaseId, default))!.HoldReason);
 
         var dueBeforeHold = (await harness.Store.GetAsync(harness.NotReadyCaseId, default))!.DueWork!;
         var expectedRemaining = dueBeforeHold.NextChaseAtUtc!.Value - harness.TimeProvider.GetUtcNow();

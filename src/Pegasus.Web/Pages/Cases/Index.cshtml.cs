@@ -639,14 +639,15 @@ public sealed class IndexModel(
         var caseId = workflow.CaseId;
 
         // Current work is the Case's Next action, the one the Case page's
-        // aside states (issue 896), read from the same facts. In Not ready
-        // and Held it is the first outstanding requirement in the aside's
-        // order: Original report missing on an Audit without its report,
-        // then the completeness facts the configuration requires,
-        // the registration and the mileage among them, behind a
-        // failed document storage, which holds the Case whatever else it has.
-        // Only those states read the configuration. The Not ready
-        // queue has already read what holds each of its Cases; from any other
+        // aside states (issue 896), read from the same facts. In Held it is
+        // the reason the hold was placed with, which no outstanding
+        // requirement replaces. In Not ready it is the first outstanding
+        // requirement in the aside's order: Original report missing on an
+        // Audit without its report, then the completeness facts the
+        // configuration requires, the registration and the mileage among
+        // them, behind a failed document storage, which holds the Case
+        // whatever else it has. Only Not ready reads the configuration. The
+        // Not ready queue has already read what holds each of its Cases; from any other
         // queue only an Audit kept without standalone evidence reads whether
         // its report is filed, a Not ready Garage authorisation and invoice
         // Audit reads its External estimate and Repair invoice, which
@@ -738,11 +739,12 @@ public sealed class IndexModel(
             hasOpenTasks,
             frame.AuditLimit);
 
-        // With no step remaining the row is omitted.
+        // With no step remaining the row is omitted. A Held Case's reads
+        // the reason its hold was placed with, else the state's own words.
         var work = new List<(string Label, string Value)>(3);
         if (next is not null)
         {
-            work.Add(("Current work", next.Label));
+            work.Add(("Current work", next.HoldReason ?? next.Label));
         }
 
         var engineer = "Not assigned";

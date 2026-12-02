@@ -23,6 +23,9 @@ internal static class CaseWorkflowModelConfiguration
                     "CK_CaseWorkflows_HoldReview",
                     "[HoldReviewOn] IS NULL OR [HeldAtUtc] IS NOT NULL");
                 table.HasCheckConstraint(
+                    "CK_CaseWorkflows_HoldReason",
+                    "[HoldReason] IS NULL OR [HeldAtUtc] IS NOT NULL");
+                table.HasCheckConstraint(
                     "CK_CaseWorkflows_EditRequestAnswer",
                     "[EditRequestAnswer] IS NULL OR [EditRequestAnswer] IN ('accepted', 'declined', 'withdrawn')");
                 table.HasCheckConstraint(
@@ -35,6 +38,7 @@ internal static class CaseWorkflowModelConfiguration
             entity.HasKey(item => item.CaseId);
             entity.Property(item => item.State).HasMaxLength(40).IsRequired();
             entity.Property(item => item.PreHoldState).HasMaxLength(40);
+            entity.Property(item => item.HoldReason).HasMaxLength(500);
             entity.Property(item => item.ClosureOutcome).HasMaxLength(40);
             entity.Property(item => item.ArchivedByKind).HasMaxLength(40);
             entity.Property(item => item.ArchivedBySubjectId).HasMaxLength(200);

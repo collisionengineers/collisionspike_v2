@@ -287,6 +287,9 @@ public sealed record CaseWorkflowRecord(
     /// <summary>The hold's optional review date (Europe/London); cleared when the hold is released.</summary>
     public DateOnly? HoldReviewOn { get; init; }
 
+    /// <summary>The reason the current hold was placed with; cleared when the hold is released.</summary>
+    public string? HoldReason { get; init; }
+
     /// <summary>
     /// When the Case entered its current lifecycle state, so Review and Held ageing
     /// count from the transition rather than from creation. Null for a workflow

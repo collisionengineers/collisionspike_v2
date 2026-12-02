@@ -303,7 +303,13 @@ issuing Engineer is not automatically the signatory
   Case is due for a decision at the end of it, or else at the Held target
   ([work-centre](work-centre.md)). It reads, for example, "Held · review on
   24 Sep".
-- **Release Hold** (reason) returns the Case to its previous state. Holding
+- A hold keeps the reason it was placed with while it stands. The Case
+  page's Next action shows it under the hold
+  ([case-workspace](case-workspace.md#next-action)), and the Cases list's
+  quick detail reads it as the Case's Current work
+  ([work-centre](work-centre.md)).
+- **Release Hold** (reason) returns the Case to its previous state and
+  clears the hold's reason and review date. Holding
   Not ready keeps the remaining chase interval; release resumes it.
 - A release to Not ready re-checks readiness in the same act. An ordinary
   Case with everything met enters Review, shown by the release's own line
