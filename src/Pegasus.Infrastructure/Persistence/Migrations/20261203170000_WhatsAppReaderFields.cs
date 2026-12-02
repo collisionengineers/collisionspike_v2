@@ -12,7 +12,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 /// columns; no stored row changes.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
-[Migration("20261203160000_WhatsAppReaderFields")]
+[Migration("20261203170000_WhatsAppReaderFields")]
 public partial class WhatsAppReaderFields : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
