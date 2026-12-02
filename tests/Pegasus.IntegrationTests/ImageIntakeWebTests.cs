@@ -1017,6 +1017,19 @@ public sealed class ImageIntakeWebTests
     }
 
     /// <summary>
+    /// The edit-request popup's own opening tag: the shell's dialogs carry the open-on-load
+    /// attribute on every page, so the flag is read on this dialog alone.
+    /// </summary>
+    private static string EditRequestDialogTag(string html)
+    {
+        var start = html.IndexOf("data-dialog=\"image-intake-edit-request-dialog\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, "The edit-request popup is not drawn.");
+        var end = html.IndexOf(">", start, StringComparison.Ordinal);
+        Assert.True(end > start, "The edit-request popup's tag does not close.");
+        return html[start..end];
+    }
+
+    /// <summary>
     /// The holder's page opens the Accept or Deny popup for a request waiting on it, naming who
     /// asked and the record; Deny leaves them editing; Accept hands the scope to the one asking,
     /// and the page then reads their editing.
@@ -1032,12 +1045,12 @@ public sealed class ImageIntakeWebTests
         var imageIntakeId = await RegisterImageIntakeForPrincipalAsync(factory, client);
         var edit = await ClaimEditAsync(factory, client, imageIntakeId);
         Assert.Contains("data-dialog=\"image-intake-edit-request-dialog\"", edit.Html, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-dialog-open-on-load", edit.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-dialog-open-on-load", EditRequestDialogTag(edit.Html), StringComparison.Ordinal);
 
         var asker = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
         var request = await RaiseRequestAsync(factory, imageIntakeId, edit.ExpectedVersion, asker, "popup-request-one");
         var opened = await ResumeEditAsync(client, imageIntakeId, edit.ExpectedVersion);
-        Assert.Contains("data-dialog-open-on-load=\"true\"", opened, StringComparison.Ordinal);
+        Assert.Contains("data-dialog-open-on-load=\"true\"", EditRequestDialogTag(opened), StringComparison.Ordinal);
         Assert.Contains("has asked to edit this Vehicle images record.", opened, StringComparison.Ordinal);
         Assert.Contains($"value=\"{request.Id:D}\"", opened, StringComparison.Ordinal);
 
@@ -1049,7 +1062,7 @@ public sealed class ImageIntakeWebTests
         });
         Assert.Equal(HttpStatusCode.NoContent, declined.StatusCode);
         var still = await ResumeEditAsync(client, imageIntakeId, edit.ExpectedVersion);
-        Assert.DoesNotContain("data-dialog-open-on-load", still, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-dialog-open-on-load", EditRequestDialogTag(still), StringComparison.Ordinal);
 
         var second = await RaiseRequestAsync(factory, imageIntakeId, edit.ExpectedVersion, asker, "popup-request-two");
         using var accepted = await PostFetchAsync(client, imageIntakeId, "AnswerEditRequest", new Dictionary<string, string>
