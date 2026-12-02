@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Pegasus.Core.Identity;
 using Pegasus.Core.WhatsApp;
 using Pegasus.Infrastructure.Persistence;
 
@@ -74,14 +75,14 @@ public sealed class WhatsAppReadsPersistenceTests
         await LinkAsync(database, caseId, "a1", automatic: false);
         var reads = new EfWhatsAppReads(Factory(database));
 
-        var feed = await reads.ListFromContactAsync(confirmed, new(null, null, 10), CancellationToken.None);
+        var feed = await reads.ListFromContactAsync(confirmed, WhatsAppContactFeedFilter.None, new(null, null, 10), CancellationToken.None);
 
         Assert.Equal(2, feed.Count);
         Assert.Equal("second", feed[0].Body);
         Assert.Equal("first", feed[1].Body);
         Assert.Empty(feed[0].Cases);
         Assert.Single(feed[1].Cases);
-        Assert.Empty(await reads.ListFromContactAsync(dismissed, new(null, null, 10), CancellationToken.None));
+        Assert.Empty(await reads.ListFromContactAsync(dismissed, WhatsAppContactFeedFilter.None, new(null, null, 10), CancellationToken.None));
     }
 
     [Fact]
@@ -125,7 +126,7 @@ public sealed class WhatsAppReadsPersistenceTests
         var reads = new EfWhatsAppReads(Factory(database));
 
         async Task<IReadOnlyList<WhatsAppChatRow>> Chats(WhatsAppChatScope scope, string? search = null) =>
-            await reads.ListChatsAsync(new WhatsAppChatQuery(scope, search, 0, 50), CancellationToken.None);
+            (await reads.ListChatsAsync(new WhatsAppChatQuery(scope, search, 0, 50), CancellationToken.None)).Chats;
 
         Assert.Equal(3, (await Chats(WhatsAppChatScope.All)).Count);
         Assert.Equal("Oakwood group", Assert.Single(await Chats(WhatsAppChatScope.Groups)).Name);
@@ -148,7 +149,9 @@ public sealed class WhatsAppReadsPersistenceTests
         var linked = Assert.Single(await Chats(WhatsAppChatScope.All, "AB12"));
         Assert.Equal(1, linked.MessageCount);
         Assert.Equal(0, linked.NeedsCaseCount);
-        Assert.Single(await reads.ListChatsAsync(new(WhatsAppChatScope.All, null, 2, 50), CancellationToken.None));
+        var skipped = await reads.ListChatsAsync(new(WhatsAppChatScope.All, null, 2, 50), CancellationToken.None);
+        Assert.Single(skipped.Chats);
+        Assert.Equal(3, skipped.Total);
     }
 
     [Fact]
@@ -195,6 +198,163 @@ public sealed class WhatsAppReadsPersistenceTests
         Assert.Equal("they said the plate", found[1].Body);
     }
 
+    [Fact]
+    public async Task TheChatListCanBeNarrowedToUnreadByTheContactItHasAndByCategoryAndCountsAllThatMatch()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var repairer = await AddContactAsync(database, "Oakwood Repairs");
+        var source = await AddContactAsync(database, "Claims Co", "claim_source");
+        var suggestedOnly = await AddContactAsync(database, "Maybe Ltd");
+        await ApplyAsync(
+            database,
+            Message("a1", ContactChat, At, "one"),
+            Message("b1", OtherChat, At.AddMinutes(1), "two"),
+            Message("g1", GroupChat, At.AddMinutes(2), "three"));
+        await ConfirmChatAsync(database, ContactChat, repairer, WhatsAppLinkStates.Confirmed);
+        await ConfirmChatAsync(database, OtherChat, suggestedOnly, WhatsAppLinkStates.Suggested);
+        await ConfirmChatAsync(database, GroupChat, source, WhatsAppLinkStates.Confirmed);
+        await using (var context = await database.CreateContextAsync())
+        {
+            await context.Database.ExecuteSqlAsync(
+                $"UPDATE WhatsAppChats SET UnreadCount = 4 WHERE ChatJid = {OtherChat}");
+            await context.Database.ExecuteSqlAsync(
+                $"UPDATE WhatsAppChats SET AuditSeedCategory = N'Business' WHERE ChatJid = {GroupChat}");
+        }
+
+        var reads = new EfWhatsAppReads(Factory(database));
+
+        async Task<WhatsAppChatPage> Page(WhatsAppChatScope scope, WhatsAppContactFilter contact, string? category = null, int take = 50) =>
+            await reads.ListChatsAsync(new WhatsAppChatQuery(scope, null, 0, take, contact, category), CancellationToken.None);
+
+        Assert.Equal("Other garage", Assert.Single((await Page(WhatsAppChatScope.Unread, WhatsAppContactFilter.Any)).Chats).Name);
+        Assert.Equal("A garage", Assert.Single((await Page(WhatsAppChatScope.All, WhatsAppContactFilter.Repairer)).Chats).Name);
+        Assert.Equal("Oakwood group", Assert.Single((await Page(WhatsAppChatScope.All, WhatsAppContactFilter.ClaimSource)).Chats).Name);
+        Assert.Empty((await Page(WhatsAppChatScope.All, WhatsAppContactFilter.Principal)).Chats);
+        Assert.Equal("Other garage", Assert.Single((await Page(WhatsAppChatScope.All, WhatsAppContactFilter.Suggested)).Chats).Name);
+        Assert.Empty((await Page(WhatsAppChatScope.All, WhatsAppContactFilter.NoContact)).Chats);
+        Assert.Equal("Oakwood group", Assert.Single((await Page(WhatsAppChatScope.All, WhatsAppContactFilter.Any, "Business")).Chats).Name);
+        var firstOfThree = await Page(WhatsAppChatScope.All, WhatsAppContactFilter.Any, take: 1);
+        Assert.Single(firstOfThree.Chats);
+        Assert.Equal(3, firstOfThree.Total);
+    }
+
+    [Fact]
+    public async Task AContactsFeedCanBeNarrowedBySinceTextAndTheCaseItIsNotOn()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 54);
+        var contact = await AddContactAsync(database, "Oakwood Repairs");
+        await ApplyAsync(
+            database,
+            Message("old", ContactChat, At, "old news"),
+            Message("plate", ContactChat, At.AddHours(1), "ours is AB12 CDE") with { FreshRegistrations = ["AB12 CDE"] },
+            Message("filed", ContactChat, At.AddHours(2), "already filed"));
+        await ConfirmChatAsync(database, ContactChat, contact, WhatsAppLinkStates.Confirmed);
+        await LinkAsync(database, caseId, "filed", automatic: false);
+        var reads = new EfWhatsAppReads(Factory(database));
+        var page = new WhatsAppPage(null, null, 10);
+
+        var since = await reads.ListFromContactAsync(
+            contact, new WhatsAppContactFeedFilter(At.AddMinutes(30), null, null), page, CancellationToken.None);
+        var text = await reads.ListFromContactAsync(
+            contact, new WhatsAppContactFeedFilter(null, "AB12", null), page, CancellationToken.None);
+        var notOn = await reads.ListFromContactAsync(
+            contact, new WhatsAppContactFeedFilter(null, null, caseId), page, CancellationToken.None);
+
+        Assert.Equal(2, since.Count);
+        Assert.Equal("plate", since[1].ProviderMessageId);
+        Assert.Equal("plate", Assert.Single(text).ProviderMessageId);
+        Assert.Equal(2, notOn.Count);
+        Assert.DoesNotContain(notOn, row => row.ProviderMessageId == "filed");
+    }
+
+    [Fact]
+    public async Task ARowCarriesWhetherTheFileWasAskedForTheLinksIdsAndTheLinksThatEnded()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 55);
+        var otherCaseId = await SeedCaseAsync(database, 56);
+        await ApplyAsync(database, Message("m1", ContactChat, At, "hello"));
+        await LinkAsync(database, caseId, "m1", automatic: false, promotedDocument: Guid.NewGuid());
+        await LinkAsync(database, otherCaseId, "m1", automatic: false, ended: true);
+        await using (var context = await database.CreateContextAsync())
+        {
+            await context.Database.ExecuteSqlAsync($"UPDATE RetainedWhatsAppMessages SET MediaFetchRequested = 1");
+            await context.Database.ExecuteSqlAsync($"UPDATE WhatsAppChats SET AutoIngestImagesOverride = 0");
+        }
+
+        var reads = new EfWhatsAppReads(Factory(database));
+        var chatId = await database.ScalarAsync<Guid>($"SELECT Id FROM WhatsAppChats WHERE ChatJid = N'{ContactChat}'");
+
+        var row = Assert.Single(await reads.ListForCaseAsync(caseId, new(null, null, 10), CancellationToken.None));
+        Assert.True(row.MediaFetchRequested);
+        Assert.NotNull(Assert.Single(row.Cases).PromotedCaseDocumentId);
+        var ended = Assert.Single(row.EndedLinks);
+        Assert.Equal("QDOS31056", ended.CaseReference);
+        Assert.Equal("wrong Case", ended.UnlinkReason);
+        var header = await reads.ReadChatAsync(chatId, CancellationToken.None);
+        Assert.False(header!.AutoIngestImagesOverride);
+        Assert.True(header.Version > 0);
+    }
+
+    [Fact]
+    public async Task AskingForAFileIsGuardedAndRecordedOnceAndACollectionSettingMovesTheChatFromItsVersion()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAsync(
+            database,
+            Message("cached", ContactChat, At, null) with { FileHash = new string('A', 64), IsMediaLocallyCached = true },
+            Message("uncached", ContactChat, At.AddMinutes(1), null) with { FileHash = new string('B', 64) },
+            Message("kept", ContactChat, At.AddMinutes(2), null) with { FileHash = new string('C', 64), IsMediaLocallyCached = true });
+        await new EfWhatsAppStore(Factory(database)).RecordStagedMediaAsync(
+            "kept", WhatsAppMediaKeys.KeyOf(new string('C', 64)), new string('C', 64), At, CancellationToken.None);
+        var commands = new EfWhatsAppChatCommands(Factory(database));
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        var administrator = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+
+        Assert.Equal(
+            WhatsAppMediaRequestOutcome.MessageNotFound,
+            await commands.RequestAsync(staff, Guid.NewGuid(), At, CancellationToken.None));
+        Assert.Equal(
+            WhatsAppMediaRequestOutcome.NotRequestable,
+            await commands.RequestAsync(staff, await MessageIdAsync(database, "uncached"), At, CancellationToken.None));
+        Assert.Equal(
+            WhatsAppMediaRequestOutcome.NotRequestable,
+            await commands.RequestAsync(staff, await MessageIdAsync(database, "kept"), At, CancellationToken.None));
+        var cachedId = await MessageIdAsync(database, "cached");
+        Assert.Equal(WhatsAppMediaRequestOutcome.Requested, await commands.RequestAsync(staff, cachedId, At, CancellationToken.None));
+        Assert.Equal(WhatsAppMediaRequestOutcome.AlreadyRequested, await commands.RequestAsync(staff, cachedId, At, CancellationToken.None));
+        Assert.Equal(1, await database.ScalarAsync<int>("SELECT COUNT(*) FROM RetainedWhatsAppMessages WHERE MediaFetchRequested = 1"));
+        Assert.Equal(1, await database.ScalarAsync<int>("SELECT COUNT(*) FROM ActionHistory WHERE EventKind = N'whatsapp_media_requested'"));
+
+        var chatId = await database.ScalarAsync<Guid>($"SELECT Id FROM WhatsAppChats WHERE ChatJid = N'{ContactChat}'");
+        var version = await database.ScalarAsync<long>($"SELECT Version FROM WhatsAppChats WHERE Id = '{chatId:D}'");
+        var off = await commands.SetAsync(new(administrator, chatId, false, version, "collect-1"), At, CancellationToken.None);
+        Assert.False(off.Collect);
+        Assert.Equal(version + 1, off.Version);
+        var replay = await commands.SetAsync(new(administrator, chatId, false, version, "collect-1"), At, CancellationToken.None);
+        Assert.True(replay.Replayed);
+        Assert.Equal(off.Version, replay.Version);
+        Assert.Equal(
+            WhatsAppLinkError.OperationConflict,
+            await ErrorAsync(() => commands.SetAsync(new(administrator, chatId, true, version, "collect-1"), At, CancellationToken.None)));
+        Assert.Equal(
+            WhatsAppLinkError.StaleVersion,
+            await ErrorAsync(() => commands.SetAsync(new(administrator, chatId, true, version, "collect-2"), At, CancellationToken.None)));
+        Assert.Equal(
+            WhatsAppLinkError.ChatNotFound,
+            await ErrorAsync(() => commands.SetAsync(new(administrator, Guid.NewGuid(), true, 1, "collect-3"), At, CancellationToken.None)));
+        var cleared = await commands.SetAsync(new(administrator, chatId, null, off.Version, "collect-4"), At, CancellationToken.None);
+        Assert.Null(cleared.Collect);
+        var clearedReplay = await commands.SetAsync(new(administrator, chatId, null, off.Version, "collect-4"), At, CancellationToken.None);
+        Assert.True(clearedReplay.Replayed);
+        Assert.Equal(1, await database.ScalarAsync<int>($"SELECT COUNT(*) FROM WhatsAppChats WHERE Id = '{chatId:D}' AND AutoIngestImagesOverride IS NULL"));
+        Assert.Equal(2, await database.ScalarAsync<int>("SELECT COUNT(*) FROM ActionHistory WHERE EventKind = N'whatsapp_chat_file_collection_set'"));
+    }
+
+    private static async Task<WhatsAppLinkError> ErrorAsync(Func<Task> action) =>
+        (await Assert.ThrowsAsync<WhatsAppLinkException>(action)).Error;
+
     private static PooledDbContextFactory<PegasusDbContext> Factory(LocalDbTestDatabase database) =>
         new(new DbContextOptionsBuilder<PegasusDbContext>().UseSqlServer(database.ConnectionString).Options);
 
@@ -227,7 +387,12 @@ public sealed class WhatsAppReadsPersistenceTests
         database.ScalarAsync<Guid>($"SELECT Id FROM RetainedWhatsAppMessages WHERE ProviderMessageId = N'{providerMessageId}'");
 
     private static async Task LinkAsync(
-        LocalDbTestDatabase database, Guid caseId, string providerMessageId, bool automatic, bool ended = false)
+        LocalDbTestDatabase database,
+        Guid caseId,
+        string providerMessageId,
+        bool automatic,
+        bool ended = false,
+        Guid? promotedDocument = null)
     {
         var messageId = await MessageIdAsync(database, providerMessageId);
         await using var context = await database.CreateContextAsync();
@@ -242,16 +407,17 @@ public sealed class WhatsAppReadsPersistenceTests
             OperationKey = "key-" + providerMessageId,
             UnlinkedAtUtc = ended ? At.AddMinutes(5) : null,
             UnlinkedByActor = ended ? "staff-1" : null,
-            UnlinkReason = ended ? "wrong Case" : null
+            UnlinkReason = ended ? "wrong Case" : null,
+            PromotedCaseDocumentId = promotedDocument
         });
         await context.SaveChangesAsync();
     }
 
-    private static async Task<Guid> AddContactAsync(LocalDbTestDatabase database, string name)
+    private static async Task<Guid> AddContactAsync(LocalDbTestDatabase database, string name, string role = "repairer")
     {
         await using var context = await database.CreateContextAsync();
         var id = Guid.NewGuid();
-        context.Add(new OrganizationEntity { Role = "repairer", Id = id, Name = name, Active = true, Version = 0 });
+        context.Add(new OrganizationEntity { Role = role, Id = id, Name = name, Active = true, Version = 0 });
         await context.SaveChangesAsync();
         return id;
     }

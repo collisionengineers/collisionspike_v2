@@ -27,7 +27,17 @@ public sealed record WhatsAppCaseChip(
     string CaseReference,
     string LinkReason,
     DateTimeOffset LinkedAtUtc,
-    bool LinkedBySystem);
+    bool LinkedBySystem,
+    Guid? PromotedCaseDocumentId,
+    Guid? CaseManualChaseId,
+    Guid? CaseQueryId);
+
+/// <summary>A link of the message to a Case that staff ended.</summary>
+public sealed record WhatsAppEndedLink(
+    Guid CaseId,
+    string CaseReference,
+    DateTimeOffset UnlinkedAtUtc,
+    string? UnlinkReason);
 
 /// <summary>
 /// One retained message as a page shows it. <see cref="FileKept"/> says the
@@ -54,6 +64,7 @@ public sealed record WhatsAppMessageRow(
     bool HasFile,
     bool FileKept,
     bool CachedOnOfficePc,
+    bool MediaFetchRequested,
     bool Revoked,
     DateTimeOffset? EditedAtUtc,
     int? AckStatus,
@@ -62,7 +73,8 @@ public sealed record WhatsAppMessageRow(
     IReadOnlyList<string> Registrations,
     IReadOnlyList<string> QuotedRegistrations,
     IReadOnlyList<WhatsAppReactionView> Reactions,
-    IReadOnlyList<WhatsAppCaseChip> Cases);
+    IReadOnlyList<WhatsAppCaseChip> Cases,
+    IReadOnlyList<WhatsAppEndedLink> EndedLinks);
 
 /// <summary>One reaction on a message.</summary>
 public sealed record WhatsAppReactionView(string? SenderJid, string? Emoji, DateTimeOffset? TimestampUtc);
@@ -100,11 +112,41 @@ public enum WhatsAppChatScope
     SuggestedLinks,
 
     /// <summary>Chats with at least one message that is not revoked and has no Case link in any state.</summary>
-    NeedsCase
+    NeedsCase,
+
+    /// <summary>Chats the office PC reports unread messages in.</summary>
+    Unread
+}
+
+/// <summary>Which contact a chat has, among its suggested and confirmed links.</summary>
+public enum WhatsAppContactFilter
+{
+    Any,
+
+    /// <summary>A confirmed Principal contact.</summary>
+    Principal,
+
+    /// <summary>A confirmed Claim Source contact.</summary>
+    ClaimSource,
+
+    /// <summary>A confirmed Repairer contact.</summary>
+    Repairer,
+
+    /// <summary>A suggested contact and none confirmed.</summary>
+    Suggested,
+
+    /// <summary>No suggested and no confirmed contact.</summary>
+    NoContact
 }
 
 /// <summary>A page of the chat list: newest activity first, by position.</summary>
-public sealed record WhatsAppChatQuery(WhatsAppChatScope Scope, string? Search, int Skip, int Take)
+public sealed record WhatsAppChatQuery(
+    WhatsAppChatScope Scope,
+    string? Search,
+    int Skip,
+    int Take,
+    WhatsAppContactFilter Contact = WhatsAppContactFilter.Any,
+    string? AuditSeedCategory = null)
 {
     public const int MaximumSearchLength = 100;
 
@@ -114,7 +156,9 @@ public sealed record WhatsAppChatQuery(WhatsAppChatScope Scope, string? Search, 
             ? null
             : Search.Trim()[..Math.Min(Search.Trim().Length, MaximumSearchLength)],
         Math.Max(Skip, 0),
-        Take <= 0 ? WhatsAppPage.DefaultTake : Math.Min(Take, WhatsAppPage.MaximumTake));
+        Take <= 0 ? WhatsAppPage.DefaultTake : Math.Min(Take, WhatsAppPage.MaximumTake),
+        Contact,
+        string.IsNullOrWhiteSpace(AuditSeedCategory) ? null : AuditSeedCategory.Trim());
 }
 
 public sealed record WhatsAppChatRow(
@@ -131,12 +175,34 @@ public sealed record WhatsAppChatRow(
     DateTimeOffset? LastMessageAtUtc,
     IReadOnlyList<WhatsAppContactChip> Contacts);
 
+/// <summary>A page of the chat list and how many chats match in all.</summary>
+public sealed record WhatsAppChatPage(IReadOnlyList<WhatsAppChatRow> Chats, int Total);
+
 public sealed record WhatsAppMemberRow(string Jid, string? Name, string? Phone, bool IsAdmin);
 
 public sealed record WhatsAppChatHeader(
     WhatsAppChatRow Chat,
+    long Version,
     string? GroupDescription,
+    string? AuditSeedCategory,
+    bool? AutoIngestImagesOverride,
     IReadOnlyList<WhatsAppMemberRow> Members);
+
+/// <summary>What a contact's feed is narrowed to; every part is optional.</summary>
+public sealed record WhatsAppContactFeedFilter(
+    DateTimeOffset? SinceUtc,
+    string? Text,
+    Guid? NotOnCaseId)
+{
+    public static WhatsAppContactFeedFilter None { get; } = new(null, null, null);
+
+    public WhatsAppContactFeedFilter Normalized() => this with
+    {
+        Text = string.IsNullOrWhiteSpace(Text)
+            ? null
+            : Text.Trim()[..Math.Min(Text.Trim().Length, WhatsAppChatQuery.MaximumSearchLength)]
+    };
+}
 
 /// <summary>A chat and its newest page of messages.</summary>
 public sealed record WhatsAppThread(WhatsAppChatHeader Header, IReadOnlyList<WhatsAppThreadMessage> Messages);
@@ -159,16 +225,17 @@ public interface IWhatsAppReads
         WhatsAppPage page,
         CancellationToken cancellationToken);
 
-    /// <summary>Every message of the chats confirmed to the contact, linked to a Case or not.</summary>
+    /// <summary>Every message of the chats confirmed to the contact, linked to a Case or not, narrowed by the filter.</summary>
     Task<IReadOnlyList<WhatsAppMessageRow>> ListFromContactAsync(
         Guid organizationId,
+        WhatsAppContactFeedFilter filter,
         WhatsAppPage page,
         CancellationToken cancellationToken);
 
     /// <summary>The kept file of a message that is not revoked, or null when it has none.</summary>
     Task<WhatsAppMediaReference?> FindMediaAsync(Guid messageId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<WhatsAppChatRow>> ListChatsAsync(WhatsAppChatQuery query, CancellationToken cancellationToken);
+    Task<WhatsAppChatPage> ListChatsAsync(WhatsAppChatQuery query, CancellationToken cancellationToken);
 
     /// <summary>The chat's header, or null when there is no such chat.</summary>
     Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken);
@@ -188,7 +255,7 @@ public interface IWhatsAppReads
 /// <summary>The chats and threads of the WhatsApp page.</summary>
 public sealed class ReadWhatsAppChats(IWhatsAppReads reads)
 {
-    public Task<IReadOnlyList<WhatsAppChatRow>> ListAsync(
+    public Task<WhatsAppChatPage> ListAsync(
         ActionActor actor, WhatsAppChatQuery? query, CancellationToken cancellationToken)
     {
         Authorize(actor);
@@ -263,12 +330,17 @@ public sealed class ReadCaseWhatsApp(IWhatsAppReads reads)
     public Task<IReadOnlyList<WhatsAppMessageRow>> FromContactAsync(
         ActionActor actor,
         Guid organizationId,
+        WhatsAppContactFeedFilter? filter,
         WhatsAppPage? page,
         CancellationToken cancellationToken)
     {
         Authorize(actor);
         RequireId(organizationId, "contact");
-        return reads.ListFromContactAsync(organizationId, (page ?? WhatsAppPage.Newest).Normalized(), cancellationToken);
+        return reads.ListFromContactAsync(
+            organizationId,
+            (filter ?? WhatsAppContactFeedFilter.None).Normalized(),
+            (page ?? WhatsAppPage.Newest).Normalized(),
+            cancellationToken);
     }
 
     private static void Authorize(ActionActor actor)

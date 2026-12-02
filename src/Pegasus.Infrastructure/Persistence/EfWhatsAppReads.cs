@@ -37,6 +37,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
 
     public async Task<IReadOnlyList<WhatsAppMessageRow>> ListFromContactAsync(
         Guid organizationId,
+        WhatsAppContactFeedFilter filter,
         WhatsAppPage page,
         CancellationToken cancellationToken)
     {
@@ -44,11 +45,29 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         var chats = context.Set<WhatsAppChatContactLinkEntity>()
             .Where(link => link.OrganizationId == organizationId && link.State == WhatsAppLinkStates.Confirmed)
             .Select(link => link.ChatId);
-        return await PageAsync(
-            context,
-            context.Set<RetainedWhatsAppMessageEntity>().Where(message => chats.Contains(message.ChatId)),
-            page,
-            cancellationToken);
+        var messages = context.Set<RetainedWhatsAppMessageEntity>().Where(message => chats.Contains(message.ChatId));
+        if (filter.SinceUtc is { } since)
+        {
+            messages = messages.Where(message => message.TimestampUtc >= since);
+        }
+
+        if (filter.Text is { } text)
+        {
+            messages = messages.Where(message =>
+                (message.Body != null && message.Body.Contains(text))
+                || (message.Caption != null && message.Caption.Contains(text))
+                || (message.FileName != null && message.FileName.Contains(text))
+                || (message.FreshRegistrationsJson != null && message.FreshRegistrationsJson.Contains(text))
+                || (message.QuotedRegistrationsJson != null && message.QuotedRegistrationsJson.Contains(text)));
+        }
+
+        if (filter.NotOnCaseId is { } notOnCase)
+        {
+            messages = messages.Where(message => !context.Set<WhatsAppMessageCaseLinkEntity>().Any(
+                link => link.MessageId == message.Id && link.CaseId == notOnCase && link.UnlinkedAtUtc == null));
+        }
+
+        return await PageAsync(context, messages, page, cancellationToken);
     }
 
     public async Task<WhatsAppMediaReference?> FindMediaAsync(Guid messageId, CancellationToken cancellationToken)
@@ -64,7 +83,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         return row is null ? null : new(row.StagedBlobKey!, row.MimeType, row.FileName);
     }
 
-    public async Task<IReadOnlyList<WhatsAppChatRow>> ListChatsAsync(
+    public async Task<WhatsAppChatPage> ListChatsAsync(
         WhatsAppChatQuery query,
         CancellationToken cancellationToken)
     {
@@ -83,8 +102,32 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 message => message.ChatId == chat.Id
                     && message.RevokedAtUtc == null
                     && !links.Any(link => link.MessageId == message.Id))),
+            WhatsAppChatScope.Unread => chats.Where(chat => chat.UnreadCount > 0),
             _ => chats
         };
+        var organizations = context.Set<OrganizationEntity>();
+        IQueryable<WhatsAppChatEntity> ConfirmedRole(string role) => chats.Where(chat => contactLinks.Any(
+            link => link.ChatId == chat.Id
+                && link.State == WhatsAppLinkStates.Confirmed
+                && organizations.Any(organization => organization.Id == link.OrganizationId && organization.Role == role)));
+        chats = query.Contact switch
+        {
+            WhatsAppContactFilter.Principal => ConfirmedRole("principal"),
+            WhatsAppContactFilter.ClaimSource => ConfirmedRole("claim_source"),
+            WhatsAppContactFilter.Repairer => ConfirmedRole("repairer"),
+            WhatsAppContactFilter.Suggested => chats.Where(chat =>
+                contactLinks.Any(link => link.ChatId == chat.Id && link.State == WhatsAppLinkStates.Suggested)
+                && !contactLinks.Any(link => link.ChatId == chat.Id && link.State == WhatsAppLinkStates.Confirmed)),
+            WhatsAppContactFilter.NoContact => chats.Where(chat => !contactLinks.Any(
+                link => link.ChatId == chat.Id
+                    && (link.State == WhatsAppLinkStates.Suggested || link.State == WhatsAppLinkStates.Confirmed))),
+            _ => chats
+        };
+        if (query.AuditSeedCategory is { } category)
+        {
+            chats = chats.Where(chat => chat.AuditSeedCategory == category);
+        }
+
         if (query.Search is { } text)
         {
             chats = chats.Where(chat => chat.DisplayName.Contains(text)
@@ -94,6 +137,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                         || (message.FileName != null && message.FileName.Contains(text)))));
         }
 
+        var total = await chats.CountAsync(cancellationToken);
         var rows = await chats
             .OrderByDescending(chat => chat.LastActivityUtc)
             .ThenBy(chat => chat.Id)
@@ -127,11 +171,11 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             .ToListAsync(cancellationToken);
         if (rows.Count == 0)
         {
-            return [];
+            return new([], total);
         }
 
         var contacts = await ContactChipsAsync(context, [.. rows.Select(row => row.Id)], cancellationToken);
-        return
+        return new(
         [
             .. rows.Select(row => new WhatsAppChatRow(
                 row.Id,
@@ -146,7 +190,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 row.Last?.FromMe,
                 row.Last?.TimestampUtc,
                 contacts[row.Id].ToList()))
-        ];
+        ], total);
     }
 
     public async Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken)
@@ -166,6 +210,9 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 item.LastActivityUtc,
                 item.UnreadCount,
                 item.GroupDescription,
+                item.AuditSeedCategory,
+                item.AutoIngestImagesOverride,
+                item.Version,
                 MessageCount = messages.Count(message => message.ChatId == item.Id),
                 NeedsCaseCount = messages.Count(message => message.ChatId == item.Id
                     && message.RevokedAtUtc == null
@@ -200,7 +247,10 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 null,
                 null,
                 contacts[chatId].ToList()),
+            chat.Version,
             chat.GroupDescription,
+            chat.AuditSeedCategory,
+            chat.AutoIngestImagesOverride,
             members);
     }
 
@@ -336,7 +386,10 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                         kase.Reference,
                         link.LinkReason,
                         link.LinkedAtUtc,
-                        link.LinkedByActor
+                        link.LinkedByActor,
+                        link.PromotedCaseDocumentId,
+                        link.CaseManualChaseId,
+                        link.CaseQueryId
                     })
                 .AsNoTracking()
                 .ToListAsync(cancellationToken))
@@ -348,14 +401,29 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                     item.Reference,
                     item.LinkReason,
                     item.LinkedAtUtc,
-                    item.LinkedByActor == EfWhatsAppCaseAssociationStore.SystemActorId));
+                    item.LinkedByActor == EfWhatsAppCaseAssociationStore.SystemActorId,
+                    item.PromotedCaseDocumentId,
+                    item.CaseManualChaseId,
+                    item.CaseQueryId));
+        var ended = (await (
+                    from link in context.Set<WhatsAppMessageCaseLinkEntity>()
+                    join kase in context.Cases on link.CaseId equals kase.Id
+                    where ids.Contains(link.MessageId) && link.UnlinkedAtUtc != null
+                    orderby link.UnlinkedAtUtc
+                    select new { link.MessageId, link.CaseId, kase.Reference, link.UnlinkedAtUtc, link.UnlinkReason })
+                .AsNoTracking()
+                .ToListAsync(cancellationToken))
+            .ToLookup(
+                item => item.MessageId,
+                item => new WhatsAppEndedLink(item.CaseId, item.Reference, item.UnlinkedAtUtc!.Value, item.UnlinkReason));
 
         return
         [
             .. rows
                 .OrderByDescending(row => row.Message.TimestampUtc)
                 .ThenByDescending(row => row.Message.Id)
-                .Select(row => RowOf(row.Message, row.DisplayName, row.IsGroup, chips[row.Message.Id].ToList()))
+                .Select(row => RowOf(
+                    row.Message, row.DisplayName, row.IsGroup, chips[row.Message.Id].ToList(), ended[row.Message.Id].ToList()))
         ];
     }
 
@@ -363,7 +431,8 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         RetainedWhatsAppMessageEntity message,
         string chatName,
         bool chatIsGroup,
-        IReadOnlyList<WhatsAppCaseChip> cases) =>
+        IReadOnlyList<WhatsAppCaseChip> cases,
+        IReadOnlyList<WhatsAppEndedLink> endedLinks) =>
         new(
             message.Id,
             message.ProviderMessageId,
@@ -384,6 +453,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             message.FileHash is not null || message.FileName is not null,
             message.StagedBlobKey is not null,
             message.IsMediaLocallyCachedOnHost,
+            message.MediaFetchRequested,
             message.RevokedAtUtc is not null,
             message.LatestEditTimestampUtc,
             message.AckStatus,
@@ -392,7 +462,8 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             ListOf(message.FreshRegistrationsJson),
             ListOf(message.QuotedRegistrationsJson),
             ReactionsOf(message.ReactionsJson),
-            cases);
+            cases,
+            endedLinks);
 
     private static readonly JsonSerializerOptions ReactionJson = new(JsonSerializerDefaults.Web);
 
