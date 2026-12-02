@@ -88,6 +88,53 @@ public sealed class WhatsAppReadsPersistenceTests
     }
 
     [Fact]
+    public async Task AContactsChatsAreItsConfirmedThenItsSuggestedOnesAndAreFoundByName()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAsync(database, Message("a1", ContactChat, At, "oakwood in a message"));
+        var contact = await AddContactAsync(database, "Oakwood Repairs");
+        var other = await AddContactAsync(database, "Elsewhere Ltd");
+        await ConfirmChatAsync(database, ContactChat, contact, WhatsAppLinkStates.Suggested, WhatsAppLinkEvidence.Name, "name=OAKWOOD");
+        await ConfirmChatAsync(database, OtherChat, contact, WhatsAppLinkStates.Suggested, WhatsAppLinkEvidence.Phone, "phone=447700900302");
+        await ConfirmChatAsync(database, GroupChat, contact, WhatsAppLinkStates.Confirmed);
+        await ConfirmChatAsync(database, ContactChat, other, WhatsAppLinkStates.Dismissed);
+        var reads = new EfWhatsAppReads(Factory(database));
+
+        var chats = await reads.ListContactChatsAsync(contact, CancellationToken.None);
+
+        Assert.Equal(3, chats.Count);
+        Assert.Equal("Oakwood group", chats[0].Name);
+        Assert.True(chats[0].IsGroup);
+        Assert.Equal(WhatsAppLinkStates.Confirmed, chats[0].State);
+        Assert.Equal("Other garage", chats[1].Name);
+        Assert.Equal("phone=447700900302", chats[1].EvidenceSummary);
+        Assert.Equal(1, chats[1].LinkVersion);
+        Assert.Equal("A garage", chats[2].Name);
+        Assert.Empty(await reads.ListContactChatsAsync(other, CancellationToken.None));
+
+        // By chat name alone, without the confirmed chat, each with its link when it has one.
+        Assert.Empty(await reads.FindChatsForContactAsync(contact, "oakwood", CancellationToken.None));
+        Assert.Equal(2, (await reads.FindChatsForContactAsync(contact, "garage", CancellationToken.None)).Count);
+        var dismissed = Assert.Single(await reads.FindChatsForContactAsync(other, "a garage", CancellationToken.None));
+        Assert.Equal(WhatsAppLinkStates.Dismissed, dismissed.State);
+        Assert.Equal(1, dismissed.LinkVersion);
+        var unlinked = Assert.Single(await reads.FindChatsForContactAsync(other, "Oakwood", CancellationToken.None));
+        Assert.Null(unlinked.State);
+        Assert.Null(unlinked.LinkVersion);
+
+        await using (var context = await database.CreateContextAsync())
+        {
+            await context.Database.ExecuteSqlAsync($"UPDATE WhatsAppChats SET AuditSeedCategory = {WhatsAppAuditCategories.Private} WHERE ChatJid = {GroupChat}");
+        }
+
+        Assert.Empty(await reads.FindChatsForContactAsync(other, "Oakwood", CancellationToken.None));
+
+        var counts = await reads.CountConfirmedChatsAsync([contact, other], CancellationToken.None);
+        Assert.Equal(1, Assert.Single(counts).Value);
+        Assert.Equal(1, counts[contact]);
+    }
+
+    [Fact]
     public async Task OnlyAKeptFileOfAMessageThatIsNotRevokedCanBeOpened()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();

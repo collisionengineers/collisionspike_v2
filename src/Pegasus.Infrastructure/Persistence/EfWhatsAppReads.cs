@@ -280,6 +280,81 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         ], total);
     }
 
+    public async Task<IReadOnlyList<WhatsAppContactChat>> ListContactChatsAsync(
+        Guid organizationId,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await (
+                from link in context.Set<WhatsAppChatContactLinkEntity>()
+                join chat in context.Set<WhatsAppChatEntity>() on link.ChatId equals chat.Id
+                where link.OrganizationId == organizationId && link.State != WhatsAppLinkStates.Dismissed
+                select new WhatsAppContactChat(
+                    chat.Id,
+                    chat.DisplayName,
+                    chat.IsGroup,
+                    chat.MemberCount,
+                    chat.LastActivityUtc,
+                    link.State,
+                    link.EvidenceKind,
+                    link.EvidenceSummary,
+                    link.Version))
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. rows
+                .OrderBy(row => row.State == WhatsAppLinkStates.Confirmed ? -1 : WhatsAppLinkEvidence.Rank(row.EvidenceKind!, row.EvidenceSummary))
+                .ThenByDescending(row => row.LastActivityUtc)
+                .ThenBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
+        ];
+    }
+
+    public async Task<IReadOnlyList<WhatsAppContactChat>> FindChatsForContactAsync(
+        Guid organizationId,
+        string text,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var own = context.Set<WhatsAppChatContactLinkEntity>().Where(link => link.OrganizationId == organizationId);
+        return await (
+                from chat in context.Set<WhatsAppChatEntity>()
+                join item in own on chat.Id equals item.ChatId into links
+                from link in links.DefaultIfEmpty()
+                where chat.DisplayName.Contains(text)
+                    && (link == null || link.State != WhatsAppLinkStates.Confirmed)
+                    && (chat.AuditSeedCategory == null
+                        || (chat.AuditSeedCategory != WhatsAppAuditCategories.Private
+                            && chat.AuditSeedCategory != WhatsAppAuditCategories.CeInternal))
+                orderby chat.LastActivityUtc descending, chat.Id
+                select new WhatsAppContactChat(
+                    chat.Id,
+                    chat.DisplayName,
+                    chat.IsGroup,
+                    chat.MemberCount,
+                    chat.LastActivityUtc,
+                    link == null ? null : link.State,
+                    link == null ? null : link.EvidenceKind,
+                    link == null ? null : link.EvidenceSummary,
+                    link == null ? (long?)null : link.Version))
+            .AsNoTracking()
+            .Take(WhatsAppContactChat.MaximumFound)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountConfirmedChatsAsync(
+        IReadOnlyList<Guid> organizationIds,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<WhatsAppChatContactLinkEntity>()
+            .AsNoTracking()
+            .Where(link => link.State == WhatsAppLinkStates.Confirmed && organizationIds.Contains(link.OrganizationId))
+            .GroupBy(link => link.OrganizationId)
+            .Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.Key, item => item.Count, cancellationToken);
+    }
+
     public async Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);

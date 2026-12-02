@@ -1,0 +1,18 @@
+@model Pegasus.Web.Pages.Administration.Contacts.WhatsAppChatOptions
+@using Wa = Pegasus.Web.Presentation.OperatorLabels.WhatsApp
+@* The chats Link a chat offers (fetched by case-picker.js as staff type). Each
+   is the form's own submit button, carrying the link's version where the chat
+   was suggested for the contact or dismissed. *@
+<ul class="command-results" role="listbox" data-case-picker-list>
+    @for (var index = 0; index < Model.Chats.Count; index++)
+    {
+        var chat = Model.Chats[index];
+        <li role="none">
+            <button type="submit" role="option" id="contact-link-chat-@index" class="command-result" aria-selected="false" data-busy-label="@OperatorLabels.Busy.Linking"
+                    formaction="@Url.Page("Edit", "ConfirmWhatsAppChat", new { id = Model.ContactId, linkVersion = chat.LinkVersion })"
+                    name="chatId" value="@chat.ChatId">
+                @chat.Name · @(chat.IsGroup ? chat.MemberCount is { } members ? Wa.MembersCount(members) : Wa.GroupChat : Wa.DirectChat)
+            </button>
+        </li>
+    }
+</ul>

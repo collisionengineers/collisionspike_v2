@@ -200,6 +200,26 @@ public sealed record WhatsAppChatRow(
 /// <summary>A page of the chat list and how many chats match in all.</summary>
 public sealed record WhatsAppChatPage(IReadOnlyList<WhatsAppChatRow> Chats, int Total);
 
+/// <summary>
+/// A chat as a contact's own page shows it. <see cref="State"/>, the evidence
+/// and <see cref="LinkVersion"/> are the link's between the two; all are null
+/// where there is none.
+/// </summary>
+public sealed record WhatsAppContactChat(
+    Guid ChatId,
+    string Name,
+    bool IsGroup,
+    int? MemberCount,
+    DateTimeOffset? LastActivityUtc,
+    string? State,
+    string? EvidenceKind,
+    string? EvidenceSummary,
+    long? LinkVersion)
+{
+    /// <summary>The most chats one search by name answers.</summary>
+    public const int MaximumFound = 15;
+}
+
 public sealed record WhatsAppMemberRow(string Jid, string? Name, string? Phone, bool IsAdmin);
 
 public sealed record WhatsAppChatHeader(
@@ -297,6 +317,29 @@ public interface IWhatsAppReads
 
     Task<WhatsAppChatPage> ListChatsAsync(WhatsAppChatQuery query, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The chats confirmed to the contact, newest activity first, then those
+    /// suggested for it, the best evidence first.
+    /// </summary>
+    Task<IReadOnlyList<WhatsAppContactChat>> ListContactChatsAsync(
+        Guid organizationId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Chats whose name holds the text and that are not confirmed to the
+    /// contact, newest activity first, each with its link to the contact when
+    /// it has one. A chat the audit called private or CE internal is left out.
+    /// </summary>
+    Task<IReadOnlyList<WhatsAppContactChat>> FindChatsForContactAsync(
+        Guid organizationId,
+        string text,
+        CancellationToken cancellationToken);
+
+    /// <summary>How many chats are confirmed to each of the contacts; a contact with none is absent.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountConfirmedChatsAsync(
+        IReadOnlyList<Guid> organizationIds,
+        CancellationToken cancellationToken);
+
     /// <summary>The chat's header, or null when there is no such chat.</summary>
     Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken);
 
@@ -323,7 +366,7 @@ public interface IWhatsAppReads
         CancellationToken cancellationToken);
 }
 
-/// <summary>The chats and threads of the WhatsApp page.</summary>
+/// <summary>The chats and threads of the WhatsApp page, and a contact's own chats.</summary>
 public sealed class ReadWhatsAppChats(IWhatsAppReads reads)
 {
     public Task<WhatsAppChatPage> ListAsync(
@@ -351,6 +394,41 @@ public sealed class ReadWhatsAppChats(IWhatsAppReads reads)
             : new WhatsAppThread(
                 header,
                 await reads.ListThreadAsync(chatId, (page ?? WhatsAppPage.Newest).Normalized(), cancellationToken));
+    }
+
+    /// <summary>The chats confirmed to the contact, then those suggested for it.</summary>
+    public Task<IReadOnlyList<WhatsAppContactChat>> ForContactAsync(
+        ActionActor actor, Guid organizationId, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        RequireContact(organizationId);
+        return reads.ListContactChatsAsync(organizationId, cancellationToken);
+    }
+
+    /// <summary>The chats, by name, that may be linked to the contact; a blank name finds none.</summary>
+    public Task<IReadOnlyList<WhatsAppContactChat>> FindForContactAsync(
+        ActionActor actor, Guid organizationId, string? text, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        RequireContact(organizationId);
+        var trimmed = (text ?? string.Empty).Trim();
+        return trimmed.Length == 0
+            ? Task.FromResult<IReadOnlyList<WhatsAppContactChat>>([])
+            : reads.FindChatsForContactAsync(
+                organizationId,
+                trimmed[..Math.Min(trimmed.Length, WhatsAppChatQuery.MaximumSearchLength)],
+                cancellationToken);
+    }
+
+    /// <summary>How many chats are confirmed to each of the contacts; a contact with none is absent.</summary>
+    public Task<IReadOnlyDictionary<Guid, int>> CountConfirmedAsync(
+        ActionActor actor, IReadOnlyList<Guid> organizationIds, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        ArgumentNullException.ThrowIfNull(organizationIds);
+        return organizationIds.Count == 0
+            ? Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>())
+            : reads.CountConfirmedChatsAsync(organizationIds, cancellationToken);
     }
 
     /// <summary>The message and the messages around it in its chat, or null when there is no such message.</summary>
@@ -382,6 +460,14 @@ public sealed class ReadWhatsAppChats(IWhatsAppReads reads)
                 trimmed[..Math.Min(trimmed.Length, WhatsAppChatQuery.MaximumSearchLength)],
                 (page ?? WhatsAppPage.Newest).Normalized(),
                 cancellationToken);
+    }
+
+    private static void RequireContact(Guid organizationId)
+    {
+        if (organizationId == Guid.Empty)
+        {
+            throw new ArgumentException("A contact is needed.");
+        }
     }
 
     private static void Authorize(ActionActor actor)
