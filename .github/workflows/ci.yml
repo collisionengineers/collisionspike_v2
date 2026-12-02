@@ -17,7 +17,7 @@ on:
     # `edited` too: the migration class guard reads the body, so a body edit
     # re-runs it (#1845). The run is whole, not the guard alone, because
     # a lane skipped on the edit reports as passed over the head's verdict; a
-    # lane is skipped there only where it has already passed on this very tree,
+    # lane is skipped there only where it has already passed on its identical input tree,
     # and one that failed has no marker and runs again.
     types: [opened, synchronize, reopened, edited]
   push:

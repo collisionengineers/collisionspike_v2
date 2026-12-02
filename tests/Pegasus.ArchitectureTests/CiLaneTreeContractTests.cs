@@ -125,6 +125,25 @@ public sealed class CiLaneTreeContractTests : IDisposable
     }
 
     [Fact]
+    public void WebProgramChangeInvalidatesCodeAndInfrastructureTreesOnly()
+    {
+        // The release validation the infrastructure lane runs copies the real
+        // Program.cs into its fixture and reads its required-key loop.
+        var repository = CreateSeededRepository();
+        var before = GetPlan(repository);
+
+        Commit(repository, "src/Pegasus.Web/Program.cs", "// updated composition root", "program update");
+        var after = GetPlan(repository, "src/Pegasus.Web/Program.cs");
+
+        Assert.NotEqual(before.CodeTree, after.CodeTree);
+        Assert.NotEqual(before.InfrastructureTree, after.InfrastructureTree);
+        Assert.Equal(before.ClassifierTree, after.ClassifierTree);
+        Assert.True(after.Code);
+        Assert.True(after.Infrastructure);
+        Assert.False(after.Classifier);
+    }
+
+    [Fact]
     public void DigestsAreValidFortyCharHexAndDistinctFromWholeTree()
     {
         var repository = CreateSeededRepository();
