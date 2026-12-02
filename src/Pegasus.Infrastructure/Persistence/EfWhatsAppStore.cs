@@ -257,8 +257,8 @@ internal sealed class EfWhatsAppStore(
 
     /// <summary>
     /// Everything the reader says about a message. A revocation and an edit
-    /// time are never cleared by a later batch, and a file once cached on the
-    /// office PC stays marked.
+    /// time are never cleared by a later batch, a file once cached on the
+    /// office PC stays marked, and reactions and registrations it leaves out stay.
     /// </summary>
     private static void ApplyMessage(
         RetainedWhatsAppMessageEntity message,
@@ -287,11 +287,24 @@ internal sealed class EfWhatsAppStore(
         message.QuotedStanzaId = WhatsAppIngestPolicy.Clip(input.QuotedStanzaId, WhatsAppIngestPolicy.ProviderMessageIdLength);
         message.QuotedParticipantJid = WhatsAppIngestPolicy.Clip(input.QuotedParticipantJid, WhatsAppIngestPolicy.JidLength);
         message.QuotedBody = WhatsAppIngestPolicy.Clip(input.QuotedBody, WhatsAppIngestPolicy.QuotedBodyLength);
-        message.FreshRegistrationsJson = WhatsAppIngestPolicy.JsonList(input.FreshRegistrations, WhatsAppIngestPolicy.RegistrationsLength);
-        message.QuotedRegistrationsJson = WhatsAppIngestPolicy.JsonList(input.QuotedRegistrations, WhatsAppIngestPolicy.RegistrationsLength);
-        message.ReactionsJson = input.Reactions is { Count: > 0 } reactions
-            ? JsonSerializer.Serialize(reactions, ReactionJson)
-            : null;
+        // A list the reader leaves out (null) is one it does not know in this
+        // batch, so the stored one stays; a list it sends, empty or not, replaces it.
+        if (input.FreshRegistrations is not null)
+        {
+            message.FreshRegistrationsJson = WhatsAppIngestPolicy.JsonList(input.FreshRegistrations, WhatsAppIngestPolicy.RegistrationsLength);
+        }
+
+        if (input.QuotedRegistrations is not null)
+        {
+            message.QuotedRegistrationsJson = WhatsAppIngestPolicy.JsonList(input.QuotedRegistrations, WhatsAppIngestPolicy.RegistrationsLength);
+        }
+
+        if (input.Reactions is not null)
+        {
+            message.ReactionsJson = input.Reactions.Count > 0
+                ? JsonSerializer.Serialize(input.Reactions, ReactionJson)
+                : null;
+        }
         message.LatestEditTimestampUtc = input.LatestEditTimestampUtc ?? message.LatestEditTimestampUtc;
         message.RevokedAtUtc = input.RevokedAtUtc ?? message.RevokedAtUtc;
     }
