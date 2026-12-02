@@ -135,8 +135,9 @@ declared value as stated.
   `kilometres`; anything else is 400.
 - **Repairer and Claim source.** `repairer` (`name`, `address`) and
   `claimSource` travel as the review fields e-mail intake prints for them,
-  so the same rule decides the link: a name that is an active Repairer's or
-  Claim Source's, ignoring capitals, links the Case to it. An unmatched
+  so the same rule decides the link: a name that is an active Repairer's,
+  ignoring capitals, or an active Claim Source's, by name key, links the Case
+  to it ([contacts-and-access](contacts-and-access.md)). An unmatched
   repairer name and address stay the Case's own facts; an unmatched claim
   source is not recorded ([contacts-and-access](contacts-and-access.md)).
 - **Notes.** `notes` becomes one timeline note on the Case in the

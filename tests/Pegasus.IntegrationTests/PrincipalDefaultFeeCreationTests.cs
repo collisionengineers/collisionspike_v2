@@ -18,8 +18,21 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class PrincipalDefaultFeeCreationTests
 {
+    /// <summary>
+    /// The seeded Principals whose default fee is not the standard one: each
+    /// follows the agreed fee its own fee notes show, before VAT.
+    /// </summary>
+    private static readonly (decimal Fee, string[] Codes)[] FeesApartFromTheStandard =
+    [
+        (180.00m, ["ABRAHAMS", "AMS", "AVI", "BC", "BLACK", "DFD", "KBS", "MP", "OAK", "PW", "QCL", "QDOS", "RJS", "SWAN", "TEN", "WLS", "YML"]),
+        (100.00m, ["ALS", "AX"]),
+        (80.00m, ["CW"]),
+        (125.00m, ["ROZZII"]),
+        (200.00m, ["NORTHONE", "TA"])
+    ];
+
     [Fact]
-    public async Task EverySeededPrincipalStartsAtTheStandardFee()
+    public async Task EverySeededPrincipalStartsAtItsOwnDefaultFee()
     {
         using var factory = new IntakeWebApplicationFactory(initializeDevelopmentOffline: false);
         await using var scope = factory.Services.CreateAsyncScope();
@@ -27,10 +40,18 @@ public sealed class PrincipalDefaultFeeCreationTests
             .GetRequiredService<IDbContextFactory<PegasusDbContext>>()
             .CreateDbContextAsync();
 
-        var fees = await context.Principals.AsNoTracking().Select(item => item.DefaultFee).ToListAsync();
+        var fees = await context.Principals.AsNoTracking().ToDictionaryAsync(item => item.Code, item => item.DefaultFee);
 
+        Assert.Equal(150.00m, PrincipalDefaultFeePolicy.Standard);
         Assert.NotEmpty(fees);
-        Assert.All(fees, fee => Assert.Equal(PrincipalDefaultFeePolicy.Standard, fee));
+        var apart = FeesApartFromTheStandard
+            .SelectMany(group => group.Codes.Select(code => (code, group.Fee)))
+            .ToDictionary(pair => pair.code, pair => pair.Fee);
+        Assert.All(apart.Keys, code => Assert.True(fees.ContainsKey(code), code));
+        foreach (var (code, fee) in fees)
+        {
+            Assert.Equal(apart.GetValueOrDefault(code, PrincipalDefaultFeePolicy.Standard), fee);
+        }
     }
 
     [Fact]

@@ -4,19 +4,24 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
-/// A new Case takes the Repairer its instruction names when that name
-/// is exactly one active Repairer's, ignoring capitals; otherwise the
-/// one linked Repairer its text names; otherwise none. Synthetic names only.
+/// A new Case takes the Repairer its instruction names when that name is
+/// exactly one active Repairer's, ignoring capitals; otherwise the one active
+/// Repairer its introducer names, ignoring punctuation, "&amp;"/"and" and
+/// Ltd/Limited as well; otherwise the one linked Repairer its text names;
+/// otherwise none. Synthetic names only.
 /// </summary>
 public sealed class EstablishedIntakeRepairerTests
 {
     private const string RepairerNameField = "Repairer name";
+    private const string IntroducerField = EstablishedIntakeClaimSource.IntroducerField;
 
     private static readonly ContactChoice Named = Repairer("Harbour Body Repairs");
     private static readonly ContactChoice Other = Repairer("Harbour Body Repairs North");
     private static readonly ContactChoice ProPaint = Repairer("Pro Paint Bodyshop", "AX");
     private static readonly ContactChoice Quayside = Repairer("Quayside Motors", "AX");
     private static readonly ContactChoice Elsewhere = Repairer("Moorland Coachworks", "QDOS");
+    private static readonly ContactChoice Bodyshop = Repairer("M A Bodyshop");
+    private static readonly ContactChoice Recovery = Repairer("RTA Recovery & Storage");
 
     [Theory]
     [InlineData("Harbour Body Repairs")]
@@ -135,6 +140,86 @@ public sealed class EstablishedIntakeRepairerTests
         Assert.Null(EstablishedIntakeRepairer.For([], [ProPaint], "AX", null));
         Assert.Null(EstablishedIntakeRepairer.For([], [ProPaint], "AX", "  "));
         Assert.Null(EstablishedIntakeRepairer.For([], [ProPaint], null, "At Pro Paint Bodyshop."));
+    }
+
+    /// <summary>
+    /// When the introducer is a garage held as a Repairer, the Case's
+    /// Repairer is filled as well, the name compared as the Claim Source fill
+    /// compares it. The Repairer it is need not be linked to the Principal.
+    /// </summary>
+    [Theory]
+    [InlineData("exact", "M A Bodyshop", "M A Bodyshop")]
+    [InlineData("initials-with-stops", "M.a Bodyshop Ltd", "M A Bodyshop")]
+    [InlineData("and-for-ampersand", "R.t.a Recovery And Storage Limited", "RTA Recovery & Storage")]
+    public void TheIntroducerThatIsARepairerIsTaken(string row, string printed, string expected)
+    {
+        Assert.NotEmpty(row);
+        var introducer = Field(IntroducerField, printed);
+
+        var established = EstablishedIntakeRepairer.For([introducer], [Named, Bodyshop, Recovery], "OAK");
+
+        Assert.NotNull(established);
+        Assert.Equal(expected, established.Repairer.Name);
+        Assert.Same(introducer, established.Field);
+    }
+
+    [Fact]
+    public void AnIntroducerThatIsNoRepairerEstablishesNothing()
+    {
+        Assert.Null(EstablishedIntakeRepairer.For([Field(IntroducerField, "Fleet Route Solutions")], [Named, Bodyshop]));
+        Assert.Null(EstablishedIntakeRepairer.For([Field(IntroducerField, "M A Bodyshops")], [Named, Bodyshop]));
+    }
+
+    [Fact]
+    public void TwoRepairersOfTheIntroducersNameEstablishNothing()
+    {
+        var twin = Repairer("M.A. Bodyshop Ltd");
+
+        Assert.Null(EstablishedIntakeRepairer.For([Field(IntroducerField, "MA Bodyshop")], [Bodyshop, twin]));
+    }
+
+    [Fact]
+    public void AConflictedIntroducerNamesNothing()
+    {
+        var conflicted = new InstructionReviewField(IntroducerField, "M A Bodyshop", [], false, HasConflict: true);
+
+        Assert.False(EstablishedIntakeRepairer.HasEvidence([conflicted], null));
+        Assert.Null(EstablishedIntakeRepairer.For([conflicted], [Bodyshop]));
+    }
+
+    [Fact]
+    public void TheRepairerNameComesBeforeTheIntroducer()
+    {
+        var name = Field(RepairerNameField, "Harbour Body Repairs");
+
+        var established = EstablishedIntakeRepairer.For(
+            [Field(IntroducerField, "M.a Bodyshop Ltd"), name], [Named, Bodyshop]);
+
+        Assert.Same(Named, established?.Repairer);
+        Assert.Same(name, established?.Field);
+    }
+
+    [Fact]
+    public void TheIntroducerComesBeforeTheText()
+    {
+        var introducer = Field(IntroducerField, "M.a Bodyshop Ltd");
+
+        var established = EstablishedIntakeRepairer.For(
+            [introducer], [Bodyshop, ProPaint], "AX", "The vehicle is at Pro Paint Bodyshop.");
+
+        Assert.Same(Bodyshop, established?.Repairer);
+        Assert.Same(introducer, established?.Field);
+    }
+
+    [Fact]
+    public void OnlyARepairerNameAnIntroducerOrTextIsEvidence()
+    {
+        Assert.True(EstablishedIntakeRepairer.HasEvidence([Field(RepairerNameField, "Harbour Body Repairs")], null));
+        Assert.True(EstablishedIntakeRepairer.HasEvidence([Field(IntroducerField, "M A Bodyshop")], null));
+        Assert.True(EstablishedIntakeRepairer.HasEvidence([], "The vehicle is at Pro Paint Bodyshop."));
+        Assert.False(EstablishedIntakeRepairer.HasEvidence([], null));
+        Assert.False(EstablishedIntakeRepairer.HasEvidence([], "  "));
+        Assert.False(EstablishedIntakeRepairer.HasEvidence([Field("Claim source", "M A Bodyshop")], null));
     }
 
     private static InstructionReviewField Field(string name, string value) =>
