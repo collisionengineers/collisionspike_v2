@@ -383,13 +383,16 @@ public sealed class GetServiceHealth(
         if (bridgeRead is not null)
         {
             var bridge = await bridgeRead;
+            var bridgeState = WhatsAppBridgeHealthPolicy.State(bridge, nowUtc);
             rows.Add(new(
                 ServiceHealthArea.WhatsApp,
                 ServiceHealthPolicy.WhatsAppService,
-                WhatsAppBridgeHealthPolicy.State(bridge, nowUtc),
+                bridgeState,
                 bridge?.LastHeartbeatUtc,
                 ServiceHealthDependency.WhatsAppReader,
-                FailureCode: bridge is null ? null : WhatsAppBridgeHealthPolicy.FailureCode(bridge.Report)));
+                FailureCode: bridge is not null && bridgeState == ServiceHealthState.Failed
+                    ? WhatsAppBridgeHealthPolicy.FailureCode(bridge.Report)
+                    : null));
         }
 
         return new(nowUtc, rows);

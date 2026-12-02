@@ -9,8 +9,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 /// Pegasus stores the WhatsApp chats and messages the office PC's reader
 /// sends: the reader's own state row, the identity mappings, the chat
 /// directory with its members and contact links, the retained messages with
-/// their receipts and Case links, and two workflow settings (how long chats
-/// nobody linked are kept, and whether photos from linked chats are
+/// their receipts and Case links, and two workflow settings (how long messages
+/// not linked to a Case are kept, and whether photos from linked chats are
 /// received). Additive: eight new tables and two defaulted columns on
 /// WorkflowConfigurations; no row is rewritten.
 /// </summary>

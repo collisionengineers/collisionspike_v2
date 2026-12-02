@@ -36,9 +36,12 @@ internal sealed class EfWhatsAppStore(
                 return result;
             }
             catch (DbUpdateException exception)
-                when (attempt == 0 && exception.GetBaseException() is SqlException { Number: 2601 or 2627 })
+                when (attempt < 2
+                    && (exception is DbUpdateConcurrencyException
+                        || exception.GetBaseException() is SqlException { Number: 2601 or 2627 }))
             {
-                // A request racing this one created the same row first; apply again over it.
+                // A request racing this one created or changed the same row first;
+                // apply again over it.
             }
         }
     }
@@ -440,24 +443,35 @@ internal sealed class EfWhatsAppStore(
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken)
     {
-        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var message = await context.Set<RetainedWhatsAppMessageEntity>()
-            .SingleOrDefaultAsync(item => item.ProviderMessageId == providerMessageId, cancellationToken);
-        if (message is null)
+        for (var attempt = 0; ; attempt++)
         {
-            return false;
-        }
+            await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+            var message = await context.Set<RetainedWhatsAppMessageEntity>()
+                .SingleOrDefaultAsync(item => item.ProviderMessageId == providerMessageId, cancellationToken);
+            if (message is null)
+            {
+                return false;
+            }
 
-        if (message.StagedBlobKey != storageKey || message.StagedBlobSha256 != sha256)
-        {
+            if (message.StagedBlobKey == storageKey && message.StagedBlobSha256 == sha256)
+            {
+                return true;
+            }
+
             message.StagedBlobKey = storageKey;
             message.StagedBlobSha256 = sha256;
             message.UpdatedAtUtc = nowUtc;
             message.Version++;
-            await context.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+                return true;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < 2)
+            {
+                // The message changed since it was read (a batch updated it); read it again.
+            }
         }
-
-        return true;
     }
 
     public async Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken)
