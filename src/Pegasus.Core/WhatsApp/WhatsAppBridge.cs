@@ -82,7 +82,7 @@ public static class WhatsAppBridgeHealthPolicy
     public static string? FailureCode(WhatsAppBridgeHealthReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
-        if (report.DecryptionFailureCount > 0 || !string.IsNullOrEmpty(report.UnresolvedKeyIdsJson))
+        if (report.DecryptionFailureCount > 0 || HasUnresolvedKeys(report.UnresolvedKeyIdsJson))
         {
             return DecryptFailureCode;
         }
@@ -90,6 +90,26 @@ public static class WhatsAppBridgeHealthPolicy
         return report.ProtobufFailureCount > 0 || report.UndecodedRecordCount > 0
             ? UndecodedRecordsCode
             : null;
+    }
+
+    /// <summary>True when the list of key ids has at least one; null, blank and an empty list have none.</summary>
+    private static bool HasUnresolvedKeys(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            return document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array
+                || document.RootElement.GetArrayLength() > 0;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return true;
+        }
     }
 
     /// <summary>

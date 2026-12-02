@@ -60,6 +60,19 @@ public sealed class WhatsAppBridgeHealthPolicyTests
         Assert.Equal(WhatsAppBridgeHealthPolicy.DecryptFailureCode, WhatsAppBridgeHealthPolicy.FailureCode(state.Report));
     }
 
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("  [ ] ")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void NoKeysWithoutAnIdAreNotAFailure(string? unresolved)
+    {
+        var state = StateAt(Now.AddSeconds(-20), report => report with { UnresolvedKeyIdsJson = unresolved });
+
+        Assert.Equal(ServiceHealthState.Current, WhatsAppBridgeHealthPolicy.State(state, Now));
+        Assert.Null(WhatsAppBridgeHealthPolicy.FailureCode(state.Report));
+    }
+
     [Fact]
     public void UndecodedOrUnparsedRecordsFailTheRowAndDecryptionNamesFirst()
     {
