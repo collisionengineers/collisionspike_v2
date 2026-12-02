@@ -370,12 +370,16 @@ numbered rules, each "If … Then …". Send from,
   sender), Reference prefix (letters before the report reference's dot:
   `a.PCH26118` has `a`; "A reference prefix is letters only.") and Previous
   job (another Case of the Principal with this registration has a sent
-  report; read "Previous job" or "No previous job").
+  report; read "Previous job" or "No previous job") and In hire (the Case's
+  In hire fact, [case-workspace](case-workspace.md): Yes, No or Not told).
+  A Case where staff have not set In hire is Not told, so a condition "In
+  hire is Not told" holds for it and "is not Yes" does too.
 - Case type Inspection or Audit reads the report being sent (on an
   Inspection + Audit Case, the view sent from); Inspection and audit holds
   for either.
 - Rules read only what the Case holds; the dialogue asks nothing. An unset
-  fact fails "is" and meets "is not". There is no "Instruction mentions": the
+  fact fails "is" and meets "is not" (In hire is never unset: it reads Not
+  told). There is no "Instruction mentions": the
   instruction fills Claim Source or Repairer at Case creation
   ([intake](intake.md)).
 - **Actions**: Send to, Send to only, Reply all, Cc, Never cc, Attach, Do not

@@ -1485,6 +1485,7 @@ public sealed partial class DetailsModel(
         Guid? repairerDirectoryId,
         string? principalNotes,
         string? claimSourceNotes,
+        bool? inHire,
         Guid? claimSourceId,
         string? claimSourceContactName,
         string? claimSourceContactTelephone,
@@ -1653,7 +1654,7 @@ public sealed partial class DetailsModel(
                     nameof(claimNumber),
                     nameof(incidentDate), nameof(dueBy), nameof(accidentCircumstances), nameof(vatStatus),
                     nameof(repairerName), nameof(repairerAddress), nameof(repairerDirectoryId),
-                    nameof(principalNotes), nameof(claimSourceNotes), nameof(claimSourceId),
+                    nameof(principalNotes), nameof(claimSourceNotes), nameof(inHire), nameof(claimSourceId),
                     nameof(claimSourceContactName), nameof(claimSourceContactTelephone),
                     nameof(claimSourceContactEmail) }.Any(Posted);
                 // The claim source is a choice from the active Claim source
@@ -1779,7 +1780,8 @@ public sealed partial class DetailsModel(
                             nameof(dueBy),
                             dueBy,
                             current.Workflow.DueWork?.DueBy
-                                ?? Accepted(data.Inspection.Deadline)?.Value)),
+                                ?? Accepted(data.Inspection.Deadline)?.Value),
+                        Submitted(nameof(inHire), inHire, persisted?.InHire)),
                     Inspection = !inspectionSubmitted ? null : new(treatment, address, persisted?.InspectionLocationProvenance,
                         Submitted(nameof(storageLocation), storageLocation, Accepted(data.Inspection.StorageLocation)?.Value),
                         Submitted(nameof(inspectionDate), inspectionDate, Accepted(data.Inspection.InspectionDate)?.Value),
@@ -2314,6 +2316,10 @@ public sealed partial class DetailsModel(
     /// </summary>
     private string DisplayValue(string field, string value)
     {
+        if (field == "inHire")
+        {
+            return FrameLabels.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(bool.TryParse(value, out var posted) ? posted : null));
+        }
         if (string.IsNullOrWhiteSpace(value)) return Labels.CaseWorkspace.AbsentValue;
         if (field == "signOffEngineerId")
         {
@@ -2361,6 +2367,7 @@ public sealed partial class DetailsModel(
                     ?? Accepted(data.Inspection.Deadline)?.Value)
                 ?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "vatStatus" => Accepted(data.Instruction.VatStatus)?.Value,
+            "inHire" => FrameLabels.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(data.Workspace?.InHire)),
             "inspectionDate" => Accepted(data.Inspection.InspectionDate)?.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "inspectionDeadline" => Accepted(data.Inspection.Deadline)?.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "inspectionAddress" => Accepted(data.Inspection.Address)?.Value,
@@ -2395,6 +2402,7 @@ public sealed partial class DetailsModel(
         "incidentDate" => "Incident date",
         "dueBy" => FrameLabels.Due,
         "vatStatus" => FrameLabels.VatStatus,
+        "inHire" => FrameLabels.InHire,
         "inspectionDate" => "Inspection date",
         "inspectionDeadline" => "Inspection deadline",
         "inspectionAddress" => "Inspection address",
