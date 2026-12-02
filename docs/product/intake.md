@@ -162,6 +162,14 @@ instruction matching existing Case work of its Principal is refused, never
 allocated or associated; a Principal with no e-mail instruction profile is
 matched, and its Cases indexed, by the default full-reference normalisation.
 
+**Index rows for older Cases.** A Case gets its match-index row when a writer
+saves it, so a Case written before its Principal had matching rules, and never
+edited since, has none. At every start the Worker gives each non-Triage Case
+without a row the row a save would make, from its current case data, in
+batches. It adds rows only: a Case that has a row is not read, so a second run
+changes nothing. It logs the Cases without a row before and after; a Case with
+no Principal code recorded stays without one.
+
 ## Matching
 
 Matching uses only evidence it can explain, with no numeric confidence;
