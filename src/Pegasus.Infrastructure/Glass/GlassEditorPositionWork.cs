@@ -1424,6 +1424,9 @@ internal sealed partial class GlassEditorPositionWork(ILogger logger)
         // From the dialog the editor's own list opens for the position.
         string page = found;
         GlassEditorEstimate? after = null;
+        // Just before the removal, as an add and a change are: a call cut off
+        // once it has begun still finds the act recorded.
+        await record(act, opened);
         try
         {
             var removed = await StageAsync(session, "EditorRemove", () => editor.RemoveAsync(

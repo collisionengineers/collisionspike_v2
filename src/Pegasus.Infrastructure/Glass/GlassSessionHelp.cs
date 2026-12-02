@@ -164,28 +164,48 @@ public sealed partial class GlassSessionHelp(
         }
 
         // The editor's cookies and pace are kept on the held key before the
-        // post and once the act has an outcome.
+        // post and once the act has an outcome. The latest act handed over is
+        // kept too, so a call cut off after a post began is still recorded.
+        GlassAutomationAct? sent = null;
         Task Record(GlassAutomationAct recorded, GlassEditorSession at)
         {
+            sent = recorded;
             Keep(session, editor, at);
             return Task.CompletedTask;
         }
 
-        var done = action switch
-        {
-            GlassAutomationActAction.Remove => await Work.RemovePositionAsync(session, editor, opened, act, before, Record, cancellationToken),
-            GlassAutomationActAction.Change => await Work.ChangePositionAsync(session, editor, opened, act, before, Record, cancellationToken),
-            _ => await Work.AddPositionAsync(session, editor, opened, act, before, Record, cancellationToken),
-        };
-        var (settled, alsoNew) = Split(done, before);
-
-        // The window is asked to show its selected list again whenever the
-        // estimate may have changed, a change not confirmed included.
+        GlassEditorPositionDone done;
+        GlassAutomationAct settled;
+        IReadOnlyList<string> alsoNew;
         var shown = false;
-        if (settled.Outcome is GlassAutomationActOutcome.Added or GlassAutomationActOutcome.Removed
-            or GlassAutomationActOutcome.Changed or GlassAutomationActOutcome.NotConfirmed)
+        try
         {
-            shown = await keys.ShownAsync(session.Id, keys.Refresh(session.Id), CancellationToken.None);
+            done = action switch
+            {
+                GlassAutomationActAction.Remove => await Work.RemovePositionAsync(session, editor, opened, act, before, Record, cancellationToken),
+                GlassAutomationActAction.Change => await Work.ChangePositionAsync(session, editor, opened, act, before, Record, cancellationToken),
+                _ => await Work.AddPositionAsync(session, editor, opened, act, before, Record, cancellationToken),
+            };
+            (settled, alsoNew) = Split(done, before);
+
+            // The window is asked to show its selected list again whenever the
+            // estimate may have changed, a change not confirmed included.
+            if (settled.Outcome is GlassAutomationActOutcome.Added or GlassAutomationActOutcome.Removed
+                or GlassAutomationActOutcome.Changed or GlassAutomationActOutcome.NotConfirmed)
+            {
+                shown = await keys.ShownAsync(session.Id, keys.Refresh(session.Id), CancellationToken.None);
+            }
+        }
+        catch (OperationCanceledException) when (sent is { } interrupted)
+        {
+            // The call was cut off once the act was handed over: the post may
+            // have been taken, so a retry of the same key finds the act not
+            // confirmed rather than posting it twice.
+            var unconfirmed = interrupted.Outcome == GlassAutomationActOutcome.Pending
+                ? interrupted with { Outcome = GlassAutomationActOutcome.NotConfirmed, Code = GlassFailure.Interrupted }
+                : interrupted;
+            await store.RecordHelpActAsync(session.Id, session.CaseId, request.Actor, unconfirmed, CancellationToken.None);
+            throw;
         }
 
         return await RecordAsync(

@@ -39,7 +39,7 @@ public sealed class CaseWorkspaceScriptContractTests
 
         Assert.Contains("return candidate.getAttribute('action') === action;", script, StringComparison.Ordinal);
         var asking = script.IndexOf("var asking = form.closest('[data-dialog]');", StringComparison.Ordinal);
-        var opening = script.IndexOf("glassWindow = window.open('', windowName", StringComparison.Ordinal);
+        var opening = script.IndexOf("glassWindow = window.open(", StringComparison.Ordinal);
         Assert.True(asking > 0 && asking < opening, "The question closes before Glass's window opens.");
     }
 

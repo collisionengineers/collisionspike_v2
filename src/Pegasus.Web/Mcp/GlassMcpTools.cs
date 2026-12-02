@@ -379,6 +379,7 @@ internal sealed class GlassMcpTools(
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
                 var wanted = ReadOf(read, positionId);
+                RequireAutomation(context);
                 RequireAvailable();
                 var candidates = await sessions.FindHelpableForCaseAsync(caseId, cancellationToken);
                 var target = Found(candidates, sessionId);
@@ -478,6 +479,7 @@ internal sealed class GlassMcpTools(
             async (context, key) =>
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
+                RequireAutomation(context);
                 RequireAvailable();
                 var session = action?.Trim() switch
                 {
@@ -525,6 +527,7 @@ internal sealed class GlassMcpTools(
             async context =>
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
+                RequireAutomation(context);
                 RequireAvailable();
                 var wantedRow = string.IsNullOrWhiteSpace(row) ? null : row.Trim();
                 var wantedTerm = wantedRow is null ? term?.Trim() ?? string.Empty : string.Empty;
@@ -652,6 +655,7 @@ internal sealed class GlassMcpTools(
             async (context, key) =>
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
+                RequireAutomation(context);
                 RequireAvailable();
                 if (action?.Trim() == "preview")
                 {
@@ -1579,6 +1583,20 @@ internal sealed class GlassMcpTools(
         {
             throw new McpException(
                 AutomationToolText.GlassHelpRefusal(GlassSessionHelpPolicy.NotAutomationSessionCode));
+        }
+    }
+
+    /// <summary>
+    /// The Glass's tools are the Automation Actor's: a member of staff signed
+    /// in from Pegasus Desktop is refused them with the sentence every
+    /// Automation-only tool gives that caller, before anything is read or
+    /// settled.
+    /// </summary>
+    private static void RequireAutomation(AutomationActorContext context)
+    {
+        if (context.IsStaff)
+        {
+            throw new McpException(OperatorLabels.DesktopSignIn.ActionNotAllowed);
         }
     }
 

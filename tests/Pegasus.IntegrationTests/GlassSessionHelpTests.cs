@@ -237,6 +237,39 @@ public sealed class GlassSessionHelpTests
         Assert.Equal(GlassAutomationActOutcome.Removed, Assert.Single(help.Store.Acts).Outcome);
     }
 
+    /// <summary>
+    /// A call cut off once its removal began has the act recorded as not
+    /// confirmed, so a retry of the same key never sends it twice.
+    /// </summary>
+    [Fact]
+    public async Task AHelpActCutOffAfterItsPostBeganIsRecordedNotConfirmed()
+    {
+        var help = Help.Create();
+        var captured = GlassEditorFixture.Text("selected.html");
+        help.Glass.Respond("GET /ere/aco/selected.php", _ => Editor(captured));
+        help.Glass.Enqueue("GET /ere/aco/part.php", EditorPage("mirror_left.dialog.html", null));
+        using var cut = new CancellationTokenSource();
+        help.Glass.Respond("GET /ere/aco/compproc.php", _ =>
+        {
+            cut.Cancel();
+            throw new OperationCanceledException(cut.Token);
+        });
+        using var window = help.Window();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => help.Sessions.RemoveAsync(
+            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-remove-cut",
+                GlassAutomationActAction.Remove)
+            {
+                PositionId = EngineersPosition,
+            },
+            help.Session,
+            cut.Token));
+
+        var recorded = Assert.Single(help.Store.Acts);
+        Assert.Equal(GlassAutomationActOutcome.NotConfirmed, recorded.Outcome);
+        Assert.Equal(GlassFailure.Interrupted, recorded.Code);
+    }
+
     [Fact]
     public async Task ASessionAnotherHelpActHoldsIsBusyAndNothingIsSent()
     {

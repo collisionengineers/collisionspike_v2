@@ -1577,7 +1577,10 @@ public static class DependencyInjection
         // The handler must not follow redirects and must not manage cookies: a
         // Glass's session's cookie jar is per session and durable, so the adapter
         // carries it in protected state rather than in a pooled handler.
+        // No default logger: its lines carry the request address, whose query
+        // holds a live editor key or a return address.
         services.AddHttpClient(GlassRepairEstimateOptions.HttpClientName)
+            .RemoveAllLoggers()
             .ConfigureHttpClient(client => client.Timeout = options.RequestTimeout)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
             {
