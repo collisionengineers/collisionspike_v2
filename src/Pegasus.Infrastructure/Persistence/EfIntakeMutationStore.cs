@@ -1530,12 +1530,14 @@ internal sealed class EfIntakeMutationStore(
         // its subject names alone (a token that is a Case's claim reference is
         // not one, however it is shaped), else the one its photographs read,
         // inside its PDF or attached beside it.
-        var subjectRegistration = MessageRegistrationExtractor
-            .Extract(message.Subject, matchedClaimTokens) is [var onlySubjectRegistration]
-                ? onlySubjectRegistration
-                : null;
-        var normalizedRegistration = Pegasus.Core.Cases.CaseRegistration.Normalize(
-            receipt.VehicleRegistration ?? subjectRegistration ?? photographRegistration);
+        var normalizedRegistration = Pegasus.Core.Cases.CaseRegistration.Normalize(receipt.VehicleRegistration);
+        if (normalizedRegistration is null)
+        {
+            normalizedRegistration = MessageRegistrationExtractor
+                .Extract(message.Subject, matchedClaimTokens) is [var onlySubjectRegistration]
+                    ? onlySubjectRegistration
+                    : Pegasus.Core.Cases.CaseRegistration.Normalize(photographRegistration);
+        }
         var registrationCandidates = await RegistrationCandidatesAsync(
             context,
             normalizedRegistration,
@@ -1705,7 +1707,9 @@ internal sealed class EfIntakeMutationStore(
 
     /// <summary>
     /// The Cases whose indexed durable claim token the message's subject or
-    /// body names, across every Principal (D14). The index holds the durable
+    /// body names, across every Principal (D14), an archived Case left out so
+    /// it can neither take the association nor stop a token being read as a
+    /// registration. The index holds the durable
     /// tail a full reference normalises to, so both the token and its tail are
     /// offered.
     /// </summary>
@@ -1723,7 +1727,10 @@ internal sealed class EfIntakeMutationStore(
         var matches = await context.CaseMatchIndex
             .AsNoTracking()
             .Where(item => item.DurableClaimToken != null
-                && tokens.Contains(item.DurableClaimToken))
+                && tokens.Contains(item.DurableClaimToken)
+                && (context.CaseWorkflows.Any(workflow => workflow.CaseId == item.CaseId
+                        && workflow.ArchivedAtUtc == null)
+                    || context.Triage.Any(triage => triage.CaseId == item.CaseId)))
             .Select(item => new { item.CaseId, item.DurableClaimToken })
             .ToListAsync(cancellationToken);
         return (

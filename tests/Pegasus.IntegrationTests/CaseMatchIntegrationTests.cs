@@ -875,8 +875,7 @@ public sealed class CaseMatchIntegrationTests
 
     /// <summary>
     /// A registration two Cases share names neither: the follow-up waits for
-    /// staff. The instruction's own registration, when it has one, outranks
-    /// the subject's.
+    /// staff.
     /// </summary>
     [Fact]
     public async Task ASubjectNamingARegistrationTwoCasesShareLinksNothing()
@@ -944,6 +943,39 @@ public sealed class CaseMatchIntegrationTests
         Assert.Equal([caseId], evidence!.ClaimReferenceCaseIds);
         Assert.Null(evidence.NormalizedVehicleRegistration);
         Assert.Empty(evidence.RegistrationCandidates);
+    }
+
+    /// <summary>
+    /// An archived Case's claim reference that is shaped like a plate does not
+    /// stop the same token being read as the registration of a Case that can
+    /// still take the follow-up.
+    /// </summary>
+    [Fact]
+    public async Task AnArchivedCasesPlateShapedClaimReferenceDoesNotHideALiveCasesRegistration()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var archivedCaseId = (await harness.AcceptAsync("mail-subject-archived-claim-first")).Identity.CaseId;
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE CaseMatchIndex SET DurableClaimToken = {"AB12CDE"} WHERE CaseId = {archivedCaseId}");
+        }
+
+        await harness.ArchiveCaseAsync(archivedCaseId);
+        var secondReceiptId = await harness.SeedManualUploadReceiptAsync("mail-subject-archived-claim-second-upload");
+        var liveCaseId = (await harness.AcceptAsync("mail-subject-archived-claim-second", secondReceiptId)).Identity.CaseId;
+        var store = new EfIntakeMutationStore(harness.Factory);
+        var receipt = await harness.SeedRetainedMailReceiptAsync(
+            "subject-archived-claim-token",
+            null,
+            null,
+            subject: "Re: Your Reg: AB12CDE");
+
+        var evidence = await store.GetAsync(receipt, null, CancellationToken.None);
+
+        Assert.Empty(evidence!.ClaimReferenceCaseIds);
+        Assert.Equal("AB12CDE", evidence.NormalizedVehicleRegistration);
+        Assert.Equal(liveCaseId, Assert.Single(evidence.RegistrationCandidates).CaseId);
     }
 
     /// <summary>
