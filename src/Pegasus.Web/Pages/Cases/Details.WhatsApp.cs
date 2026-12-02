@@ -13,7 +13,6 @@ public sealed record CaseWhatsAppTabView(
     string? Registration,
     DateTimeOffset? ReceivedAtUtc,
     bool IsArchived,
-    bool IsTriage,
     string Mode,
     int LinkedCount,
     IReadOnlyList<WhatsAppMessageRow> LinkedMessages,
@@ -67,7 +66,6 @@ public sealed partial class DetailsModel
         string? registration;
         DateTimeOffset? receivedAtUtc;
         bool isArchived;
-        bool isTriage;
 
         if (frame is not null)
         {
@@ -75,7 +73,6 @@ public sealed partial class DetailsModel
             registration = frame.Summary.Registration;
             receivedAtUtc = frame.Summary.ReceivedAtUtc;
             isArchived = frame.Workflow.Archive is not null;
-            isTriage = false;
         }
         else
         {
@@ -92,7 +89,6 @@ public sealed partial class DetailsModel
             registration = triage.Record.NormalizedVehicleRegistration;
             receivedAtUtc = null;
             isArchived = false;
-            isTriage = true;
         }
 
         var activeMode = string.Equals(mode, "contact", StringComparison.OrdinalIgnoreCase)
@@ -176,7 +172,6 @@ public sealed partial class DetailsModel
             registration,
             receivedAtUtc,
             isArchived,
-            isTriage,
             activeMode,
             linkedCount,
             linkedMessages,
@@ -200,7 +195,6 @@ public sealed partial class DetailsModel
         string? caseReference,
         string? reason,
         string? operationKey,
-        bool isTriage = false,
         CancellationToken cancellationToken = default)
     {
         if (!WhatsAppConfigured || linkWhatsAppMessagesToCase is null)
@@ -213,6 +207,7 @@ public sealed partial class DetailsModel
             return Forbid();
         }
 
+        var isTriage = await getCaseKind.ExecuteAsync(id, cancellationToken) == CaseType.Triage;
         var ids = (messageIds ?? []).Where(mid => mid != Guid.Empty).Distinct().ToArray();
         if (ids.Length == 0)
         {
@@ -255,7 +250,6 @@ public sealed partial class DetailsModel
         string? caseReference,
         string? reason,
         string? operationKey,
-        bool isTriage = false,
         CancellationToken cancellationToken = default)
     {
         if (!WhatsAppConfigured || unlinkWhatsAppMessageFromCase is null)
@@ -268,6 +262,7 @@ public sealed partial class DetailsModel
             return Forbid();
         }
 
+        var isTriage = await getCaseKind.ExecuteAsync(id, cancellationToken) == CaseType.Triage;
         try
         {
             var key = string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim();

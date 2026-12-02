@@ -196,7 +196,15 @@ public sealed class WhatsAppPagesWebTests
         var afterUnlinkHtml = await afterUnlinkTab.Content.ReadAsStringAsync();
         Assert.Contains("Linked to Case (0)", afterUnlinkHtml, StringComparison.Ordinal);
 
-        // Triage Case Link & Unlink POSTs redirect to #triage-files-whatsapp and write TriageStatus.
+        // Triage Case WhatsAppTab GET answers on a Triage Case and resolves its Principal contact.
+        using var triageTab = await client.GetAsync(
+            $"/Cases/{triageId:D}?handler=WhatsAppTab&mode=contact&filter=all");
+        triageTab.EnsureSuccessStatusCode();
+        var triageTabHtml = await triageTab.Content.ReadAsStringAsync();
+        Assert.Contains("Principal", triageTabHtml, StringComparison.Ordinal);
+        Assert.Contains("Front bumper damage on XY12 ZZZ", triageTabHtml, StringComparison.Ordinal);
+
+        // Triage Case Link & Unlink POSTs resolve Case kind from Core, redirect to #triage-files-whatsapp and write TriageStatus.
         var triageToken = await IntakeWebDriver.GetAntiforgeryTokenAsync(client);
         using var triageLinkResponse = await client.PostAsync(
             $"/Cases/{triageId:D}?handler=LinkWhatsApp",
@@ -204,7 +212,6 @@ public sealed class WhatsAppPagesWebTests
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", triageToken),
                 new KeyValuePair<string, string>("messageIds", keptMessageId.ToString("D")),
-                new KeyValuePair<string, string>("isTriage", "true"),
                 new KeyValuePair<string, string>("operationKey", "test-link-wa-triage-1")
             ]));
         Assert.Equal(HttpStatusCode.Redirect, triageLinkResponse.StatusCode);
@@ -222,7 +229,6 @@ public sealed class WhatsAppPagesWebTests
             [
                 new KeyValuePair<string, string>("__RequestVerificationToken", triageUnlinkToken),
                 new KeyValuePair<string, string>("messageId", keptMessageId.ToString("D")),
-                new KeyValuePair<string, string>("isTriage", "true"),
                 new KeyValuePair<string, string>("operationKey", "test-unlink-wa-triage-1")
             ]));
         Assert.Equal(HttpStatusCode.Redirect, triageUnlinkResponse.StatusCode);

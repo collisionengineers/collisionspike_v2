@@ -78,10 +78,6 @@
                                     <form method="post" asp-page="/Cases/Details" asp-page-handler="UnlinkWhatsApp" asp-route-id="@Model.CaseId" class="inline-form">
                                         <input type="hidden" name="messageId" value="@msg.MessageId" />
                                         <input type="hidden" name="caseReference" value="@Model.CaseReference" />
-                                        @if (Model.IsTriage)
-                                        {
-                                            <input type="hidden" name="isTriage" value="true" />
-                                        }
                                         <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
                                         <button type="submit" class="btn btn--small" data-case-wa-unlink="@msg.MessageId">@Wa.Unlink</button>
                                     </form>
@@ -187,10 +183,6 @@
                                         <form method="post" asp-page="/Cases/Details" asp-page-handler="LinkWhatsApp" asp-route-id="@Model.CaseId" class="inline-form">
                                             <input type="hidden" name="messageIds" value="@msg.MessageId" />
                                             <input type="hidden" name="caseReference" value="@Model.CaseReference" />
-                                            @if (Model.IsTriage)
-                                            {
-                                                <input type="hidden" name="isTriage" value="true" />
-                                            }
                                             <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
                                             <button type="submit" class="btn btn--small btn--primary" data-case-wa-link="@msg.MessageId">@Wa.LinkToCase</button>
                                         </form>
