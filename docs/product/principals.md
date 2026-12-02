@@ -150,12 +150,12 @@ API."
 | AX | ax-uk.com | QCL | qc-law.co.uk |
 | BC | bakercoleman.co.uk | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
 | BLACK | blackstone-legal.co.uk | RJS | robertjameslaw.co.uk |
-| CW | countrywidevehicles.com | SBL | smartbusinesslink.com |
-| DFD | dfd-solicitors.co.uk | SWAN | swansolicitors.co.uk |
-| FW | fairwaylegal.co.uk | TEN | tenlegal.co.uk |
-| KBS | knightsbridgesolicitors.co.uk | ULA | united-legal.co.uk |
-| KERR | kerrbrown.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
-| KMR | kmrlaw.co.uk |  |  |
+| CW | countrywidevehicles.com | RL | regentlaw.co.uk |
+| DFD | dfd-solicitors.co.uk | SBL | smartbusinesslink.com |
+| FW | fairwaylegal.co.uk | SWAN | swansolicitors.co.uk |
+| KBS | knightsbridgesolicitors.co.uk | TEN | tenlegal.co.uk |
+| KERR | kerrbrown.co.uk | ULA | united-legal.co.uk |
+| KMR | kmrlaw.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
 
 - A domain matches only by exact, whole-domain equality, ignoring capitals.
   An identity containing `@` is one mailbox, never its domain. No suffix or
@@ -310,6 +310,11 @@ in each policy.
   repairer's name fills the Case's Repairer when it is an active Repairer's;
   the Repairer "Parkhouse Bodyshop", linked to PHOUSE with the letter's
   address and postcode, exists for that.
+- **Regent Law (RL).** The attached letter headed "URGENT VEHICLE INSPECTION
+  REQUIRED" that prints the firm's name. The address the client is available
+  at is the claimant's address; the profile reads no inspection address. A
+  letter about a bicycle prints no registration, so its Case stays Not ready
+  naming Vehicle registration.
 - **Robert James Solicitors (RJS).** The address the client "is available
   at" is the inspection address, unless the letter names an inspection or
   vehicle location itself. A "Re:" subject on a fresh instruction means

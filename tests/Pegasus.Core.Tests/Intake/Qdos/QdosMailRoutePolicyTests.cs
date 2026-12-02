@@ -27,6 +27,7 @@ public sealed class PrincipalMailRoutePolicyTests
     [InlineData("QCL", "instructions@qc-law.co.uk")]
     [InlineData("QDOS", "instructions@qdosassist.co.uk")]
     [InlineData("RJS", "instructions@robertjameslaw.co.uk")]
+    [InlineData("RL", "admin@regentlaw.co.uk")]
     [InlineData("SBL", "Claims@smartbusinesslink.com")]
     [InlineData("SWAN", "instructions@swansolicitors.co.uk")]
     [InlineData("TEN", "instructions@tenlegal.co.uk")]
