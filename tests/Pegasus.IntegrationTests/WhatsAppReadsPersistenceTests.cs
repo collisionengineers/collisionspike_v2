@@ -15,6 +15,7 @@ public sealed class WhatsAppReadsPersistenceTests
 {
     private const string ContactChat = "447700900301@s.whatsapp.net";
     private const string OtherChat = "447700900302@s.whatsapp.net";
+    private const string GroupChat = "120363043077428456@g.us";
     private static readonly DateTimeOffset At = new(2031, 5, 6, 10, 30, 0, TimeSpan.Zero);
 
     [Fact]
@@ -107,6 +108,93 @@ public sealed class WhatsAppReadsPersistenceTests
         Assert.Null(await reads.FindMediaAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task TheChatListIsFilteredByScopeAndSearchAndCarriesCountsLastMessageAndContacts()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 53);
+        var contact = await AddContactAsync(database, "Oakwood Repairs");
+        await ApplyAsync(
+            database,
+            Message("a1", ContactChat, At, "the plate is AB12 CDE"),
+            Message("b1", OtherChat, At.AddMinutes(2), "elsewhere") with { FromMe = true },
+            Message("b2", OtherChat, At.AddMinutes(3), "and again"),
+            Message("g1", GroupChat, At.AddMinutes(4), "group words"));
+        await LinkAsync(database, caseId, "a1", automatic: true);
+        await ConfirmChatAsync(database, OtherChat, contact, WhatsAppLinkStates.Suggested);
+        var reads = new EfWhatsAppReads(Factory(database));
+
+        async Task<IReadOnlyList<WhatsAppChatRow>> Chats(WhatsAppChatScope scope, string? search = null) =>
+            await reads.ListChatsAsync(new WhatsAppChatQuery(scope, search, 0, 50), CancellationToken.None);
+
+        Assert.Equal(3, (await Chats(WhatsAppChatScope.All)).Count);
+        Assert.Equal("Oakwood group", Assert.Single(await Chats(WhatsAppChatScope.Groups)).Name);
+        Assert.Equal(2, (await Chats(WhatsAppChatScope.Direct)).Count);
+        var suggested = Assert.Single(await Chats(WhatsAppChatScope.SuggestedLinks));
+        Assert.Equal("Other garage", suggested.Name);
+        var chip = Assert.Single(suggested.Contacts);
+        Assert.Equal("Oakwood Repairs", chip.ContactName);
+        Assert.Equal(WhatsAppLinkStates.Suggested, chip.State);
+        Assert.Equal(2, (await Chats(WhatsAppChatScope.NeedsCase)).Count);
+        Assert.Equal("A garage", Assert.Single(await Chats(WhatsAppChatScope.All, "AB12")).Name);
+        Assert.Equal(2, (await Chats(WhatsAppChatScope.All, "garage")).Count);
+
+        var other = Assert.Single(await Chats(WhatsAppChatScope.All, "elsewhere"));
+        Assert.Equal(2, other.MessageCount);
+        Assert.Equal(2, other.NeedsCaseCount);
+        Assert.Equal("and again", other.LastMessageText);
+        Assert.False(other.LastMessageFromMe);
+        Assert.Equal(At.AddMinutes(3), other.LastMessageAtUtc);
+        var linked = Assert.Single(await Chats(WhatsAppChatScope.All, "AB12"));
+        Assert.Equal(1, linked.MessageCount);
+        Assert.Equal(0, linked.NeedsCaseCount);
+        Assert.Single(await reads.ListChatsAsync(new(WhatsAppChatScope.All, null, 2, 50), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AThreadHoldsItsHeaderItsMessagesAndTheReceiptsOfWhatWeSentAndSearchFindsTextAcrossChats()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAsync(
+            database,
+            Message("sent", OtherChat, At, "we sent this") with { FromMe = true },
+            Message("said", OtherChat, At.AddMinutes(1), "they said the plate") with { QuotedStanzaId = "sent" },
+            Message("elsewhere", ContactChat, At.AddMinutes(2), "another plate"));
+        var sentId = await MessageIdAsync(database, "sent");
+        await using (var context = await database.CreateContextAsync())
+        {
+            context.Add(new WhatsAppMessageReceiptEntity
+            {
+                MessageId = sentId, ReceiverJid = "447700900302@s.whatsapp.net", ReceiverDisplayName = "Other garage",
+                DeliveredAtUtc = At.AddSeconds(5), ReadAtUtc = At.AddSeconds(30)
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var reads = new EfWhatsAppReads(Factory(database));
+        var chatId = await database.ScalarAsync<Guid>($"SELECT Id FROM WhatsAppChats WHERE ChatJid = N'{OtherChat}'");
+
+        var header = await reads.ReadChatAsync(chatId, CancellationToken.None);
+        Assert.Equal("Other garage", header!.Chat.Name);
+        Assert.Equal(2, header.Chat.MessageCount);
+        Assert.Null(await reads.ReadChatAsync(Guid.NewGuid(), CancellationToken.None));
+
+        var thread = await reads.ListThreadAsync(chatId, new(null, null, 10), CancellationToken.None);
+        Assert.Equal(2, thread.Count);
+        Assert.Equal("they said the plate", thread[0].Message.Body);
+        Assert.Equal("sent", thread[0].Message.QuotedStanzaId);
+        Assert.Empty(thread[0].Receipts);
+        var receipt = Assert.Single(thread[1].Receipts);
+        Assert.Equal("Other garage", receipt.ReceiverName);
+        Assert.Equal(At.AddSeconds(30), receipt.ReadAtUtc);
+        Assert.Null(receipt.PlayedAtUtc);
+
+        var found = await reads.SearchMessagesAsync("plate", new(null, null, 10), CancellationToken.None);
+        Assert.Equal(2, found.Count);
+        Assert.Equal("another plate", found[0].Body);
+        Assert.Equal("they said the plate", found[1].Body);
+    }
+
     private static PooledDbContextFactory<PegasusDbContext> Factory(LocalDbTestDatabase database) =>
         new(new DbContextOptionsBuilder<PegasusDbContext>().UseSqlServer(database.ConnectionString).Options);
 
@@ -118,7 +206,8 @@ public sealed class WhatsAppReadsPersistenceTests
                 null,
                 [
                     new WhatsAppChatInput(ContactChat, "A garage", false, null, null, null, null, null, false, At, 0, 0, null, false, false),
-                    new WhatsAppChatInput(OtherChat, "Other garage", false, null, null, null, null, null, false, At, 0, 0, null, false, false)
+                    new WhatsAppChatInput(OtherChat, "Other garage", false, null, null, null, null, null, false, At, 0, 0, null, false, false),
+                    new WhatsAppChatInput(GroupChat, "Oakwood group", true, null, null, null, null, null, false, At, 0, 0, null, false, false)
                 ],
                 null,
                 messages,

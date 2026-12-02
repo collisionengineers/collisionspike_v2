@@ -137,6 +137,29 @@ past retention with it and the system never links it again.
   `quoted_reply` or `vehicle_registration`, or the staff member's reason, or
   `staff`.
 
+## Reading
+
+What a page shows of the retained messages is read, never changed, by Staff
+and the Automation actor.
+
+- A **Case's** WhatsApp messages are the ones that stand linked to it, newest
+  first, each with the Cases it stands linked to; the count is the number of
+  messages that stand linked. For one of the Case's contacts, everything said
+  in the chats confirmed to that contact can be read too, linked to the Case
+  or not.
+- The **chat list** is the chats by latest activity, with each chat's message
+  count, how many of its messages need a Case (not revoked, no Case link in
+  any state), its latest message and its suggested and confirmed contacts. It
+  can be limited to groups, to direct chats, to chats with a suggested
+  contact or to chats with messages that need a Case, and searched by chat
+  name or by the words of a message, a caption or a file name.
+- A **thread** is a chat's header (its members and contacts) and its messages
+  newest first, with the receivers of what Collision Engineers sent.
+- A page is at most 100 messages, 50 unless asked; the next page is asked for
+  by the last message's time and id. A search reads at most 100 characters.
+- A message's **file** can be opened when Pegasus keeps it and the message is
+  not revoked; any other message has nothing to open.
+
 ## Retention
 
 - A message with no Case link, and the file staged for it, are kept for the
