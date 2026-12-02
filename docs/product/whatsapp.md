@@ -137,6 +137,15 @@ past retention with it and the system never links it again.
   `quoted_reply` or `vehicle_registration`, or the staff member's reason, or
   `staff`.
 
+## Files into Image Intake
+
+Where the office PC has sent the files of a chat with a confirmed link, its
+received JPEG and PNG images go to Image Intake as bursts, described in
+[image-intake](image-intake.md#whatsapp-bursts), with channel *WhatsApp*.
+A burst's file waits at most an hour for the office PC; a message sent by
+Collision Engineers is never filed. Documents and video from a chat are kept,
+and filed only by a member of staff.
+
 ## Retention
 
 - A message with no Case link, and the file staged for it, are kept for the

@@ -22,6 +22,7 @@ public sealed class EfIntakeSubmissionGroupStore(
         var receiptOrigin = nameof(UnidentifiedOriginKind.Receipt);
         var manualChannel = EfIntakeReceiptStore.ToCode(IntakeSourceChannel.ManualUpload);
         var photoCaptureChannel = EfIntakeReceiptStore.ToCode(IntakeSourceChannel.PhotoCapture);
+        var whatsAppChannel = EfIntakeReceiptStore.ToCode(IntakeSourceChannel.WhatsApp);
         var eligible = from submissionGroup in context.IntakeSubmissionGroups
                        join member in context.IntakeSubmissionGroupMembers on submissionGroup.Id equals member.GroupId
                        join work in context.IntakeWorkItems on member.StagedReceiptId equals work.StagedReceiptId
@@ -29,7 +30,8 @@ public sealed class EfIntakeSubmissionGroupStore(
                        where submissionGroup.DiscardedAtUtc == null
                            && (submissionGroup.ExpectedMemberCount > 1
                                || submissionGroup.SourceChannel == manualChannel
-                               || submissionGroup.SourceChannel == photoCaptureChannel)
+                               || submissionGroup.SourceChannel == photoCaptureChannel
+                               || submissionGroup.SourceChannel == whatsAppChannel)
                            && work.State == "completed"
                            && receipt.Decision == "needs_sorting"
                            && receipt.InstructionDraft == null && receipt.FieldsJson == emptyFields
