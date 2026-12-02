@@ -441,10 +441,11 @@ public sealed class WhatsAppReadsPersistenceTests
             WhatsAppCaseLinkError.AlreadyRecorded,
             (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(() => links.RecordFiledAsync(
                 staff, caseId, shot, Guid.NewGuid(), "file-2", At, CancellationToken.None))).Error);
+        var goneId = await MessageIdAsync(database, "gone");
         Assert.Equal(
             WhatsAppCaseLinkError.LinkNotFound,
             (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(() => links.RecordFiledAsync(
-                staff, caseId, await MessageIdAsync(database, "gone"), occurrence, "file-3", At, CancellationToken.None))).Error);
+                staff, caseId, goneId, occurrence, "file-3", At, CancellationToken.None))).Error);
         Assert.Equal(1, await database.ScalarAsync<int>("SELECT COUNT(*) FROM ActionHistory WHERE EventKind = N'whatsapp_media_filed'"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => links.RecordChaseAsync(
