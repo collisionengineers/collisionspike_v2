@@ -22,7 +22,7 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class PrincipalReportSendingSeedTests
 {
-    private const string SopYamlSha256 = "83ced76c64f9d8cea7c02babb4f9a643ec7d26a0fae677c50256f2924f07f16c";
+    private const string SopYamlSha256 = "7e84c00f7136844f566ad197aa05a629c64c1882bff1584ef5ffefb38eac40c2";
 
     private static readonly ReportSendingAction ReplyAll = new(Act.ReplyAll);
     private static readonly ReportSendingAction FeeNoteSeparate = Attach(SendingFile.FeeNoteSeparate);
