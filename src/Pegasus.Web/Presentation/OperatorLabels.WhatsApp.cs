@@ -36,6 +36,7 @@ public static partial class OperatorLabels
         public const string Query = "Query";
         public const string SystemNotice = "System notice";
         public const string Poll = "Poll";
+        public const string Event = "Event";
         public const string Sticker = "Sticker";
         public const string UnsupportedMessage = "Unsupported message";
         public const string NoMessagesKept = "No messages kept for this chat.";
@@ -175,14 +176,20 @@ public static partial class OperatorLabels
             || string.Equals(messageType, "notification_template", StringComparison.OrdinalIgnoreCase)
             || string.Equals(messageType, "protocol", StringComparison.OrdinalIgnoreCase);
 
+        public static string FormatCoordinates(double? latitude, double? longitude) =>
+            latitude is { } lat && longitude is { } lon
+                ? string.Create(CultureInfo.InvariantCulture, $"{lat:0.#####}, {lon:0.#####}")
+                : string.Empty;
+
         public static string FallbackMessageTypeLabel(string? messageType) =>
             (messageType ?? string.Empty).Trim().ToLowerInvariant() switch
             {
                 "call_log" => VoiceCall,
-                "location" => LocationShared,
+                "location" or "live_location" => LocationShared,
                 "vcard" => ContactCard,
                 "audio" or "ptt" => AudioNotCollected,
                 "poll_creation" => Poll,
+                "event" or "event_creation" or "event_response" => Event,
                 "sticker" => Sticker,
                 _ when IsSystemNoticeType(messageType) => SystemNotice,
                 _ => UnsupportedMessage

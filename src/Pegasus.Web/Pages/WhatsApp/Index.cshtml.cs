@@ -633,7 +633,7 @@ public sealed class IndexModel(
 
     private static bool IsAlbumCandidate(WhatsAppMessageRow msg) =>
         !msg.Revoked
-        && msg.HasFile
+        && (msg.HasFile || msg.HasThumbnail)
         && OperatorLabels.WhatsApp.IsImageMime(msg.MimeType, msg.MessageType)
         && !string.Equals(msg.MessageType, "sticker", StringComparison.OrdinalIgnoreCase);
 
@@ -696,6 +696,11 @@ public sealed class IndexModel(
             var isSystemEvent = !item.IsAlbum
                 && !msg.Revoked
                 && !msg.HasFile
+                && !msg.HasThumbnail
+                && string.IsNullOrWhiteSpace(msg.LocationText)
+                && msg.Latitude is null
+                && string.IsNullOrWhiteSpace(msg.PollName)
+                && string.IsNullOrWhiteSpace(msg.EventName)
                 && OperatorLabels.WhatsApp.IsSystemNoticeType(msg.MessageType);
             if (isSystemEvent)
             {

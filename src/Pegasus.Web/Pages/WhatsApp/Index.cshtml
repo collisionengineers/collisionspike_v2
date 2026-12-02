@@ -579,8 +579,8 @@
                                     <div class="wa-bubble">
                                         @if (threadItem.IsAlbum)
                                         {
-                                            var keptParts = threadItem.Messages.Where(x => x.Message.FileKept).ToList();
-                                            var uncachedParts = threadItem.Messages.Where(x => !x.Message.FileKept).ToList();
+                                            var gridParts = threadItem.Messages.Where(x => x.Message.FileKept || x.Message.HasThumbnail).ToList();
+                                            var uncachedParts = threadItem.Messages.Where(x => !x.Message.FileKept && !x.Message.HasThumbnail).ToList();
                                             var albumCaption = !string.IsNullOrWhiteSpace(msg.Caption) ? msg.Caption : msg.Body;
 
                                             @if (!string.IsNullOrWhiteSpace(msg.QuotedBody))
@@ -602,33 +602,56 @@
                                                 <div class="wa-quote wa-quote--missing">@Wa.EarlierMessageRemoved</div>
                                             }
 
-                                            @if (keptParts.Count > 0)
+                                            @if (gridParts.Count > 0)
                                             {
-                                                var gridClass = keptParts.Count >= 3 ? "wa-album-grid wa-album-grid--3" : "wa-album-grid";
+                                                var gridClass = gridParts.Count >= 3 ? "wa-album-grid wa-album-grid--3" : "wa-album-grid";
                                                 <div class="@gridClass" data-wa-album-grid>
-                                                    @foreach (var part in keptParts)
+                                                    @foreach (var part in gridParts)
                                                     {
                                                         var pm = part.Message;
                                                         var pName = string.IsNullOrWhiteSpace(pm.FileName) ? "Image" : pm.FileName;
-                                                        var pFiled = pm.Cases.Any(c => c.PromotedCaseDocumentId is not null);
-                                                        var viewHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId })!;
-                                                        var dlHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId, download = true })!;
-                                                        var mediaType = string.IsNullOrWhiteSpace(pm.MimeType) ? "image/jpeg" : pm.MimeType;
-                                                        <a id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
-                                                           class="wa-album-tile"
-                                                           href="@viewHref"
-                                                           data-evidence-item
-                                                           data-download-href="@dlHref"
-                                                           data-media-type="@mediaType"
-                                                           data-file-name="@pName"
-                                                           data-media-state="@(pFiled ? "filed" : "ready")"
-                                                           aria-label="Open @pName">
-                                                            <img src="@viewHref" alt="@pName" loading="lazy" />
-                                                            @if (pFiled)
-                                                            {
-                                                                <span class="wa-album-tile-badge">@Wa.FiledInImages</span>
-                                                            }
-                                                        </a>
+                                                        if (pm.FileKept)
+                                                        {
+                                                            var pFiled = pm.Cases.Any(c => c.PromotedCaseDocumentId is not null);
+                                                            var viewHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId })!;
+                                                            var dlHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId, download = true })!;
+                                                            var mediaType = string.IsNullOrWhiteSpace(pm.MimeType) ? "image/jpeg" : pm.MimeType;
+                                                            <a id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
+                                                               class="wa-album-tile"
+                                                               href="@viewHref"
+                                                               data-evidence-item
+                                                               data-download-href="@dlHref"
+                                                               data-media-type="@mediaType"
+                                                               data-file-name="@pName"
+                                                               data-media-state="@(pFiled ? "filed" : "ready")"
+                                                               aria-label="Open @pName">
+                                                                <img src="@viewHref" alt="@pName" loading="lazy" />
+                                                                @if (pFiled)
+                                                                {
+                                                                    <span class="wa-album-tile-badge">@Wa.FiledInImages</span>
+                                                                }
+                                                            </a>
+                                                        }
+                                                        else
+                                                        {
+                                                            var thumbHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId, thumbnail = true })!;
+                                                            var uncachedLabel = pm.LinkAsksForFile
+                                                                ? Wa.WaitingForUpload
+                                                                : !pm.CachedOnOfficePc
+                                                                    ? Wa.NotOnOfficePc
+                                                                    : !hasConfirmedContact
+                                                                        ? Wa.NotCollectedNoContact
+                                                                        : header.AutoIngestImagesOverride == false
+                                                                            ? Wa.NotCollectedOff
+                                                                            : Wa.NotCollected;
+                                                            var thumbAlt = string.IsNullOrWhiteSpace(pm.FileName) ? uncachedLabel : pm.FileName;
+                                                            <div id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
+                                                                 class="wa-album-tile wa-album-tile--thumb"
+                                                                 data-media-state="thumbnail">
+                                                                <img src="@thumbHref" alt="@thumbAlt" loading="lazy" class="wa-thumb-preview" />
+                                                                <span class="wa-album-tile-state" title="@uncachedLabel">@uncachedLabel</span>
+                                                            </div>
+                                                        }
                                                     }
                                                 </div>
                                             }
