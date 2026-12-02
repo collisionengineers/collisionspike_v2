@@ -139,8 +139,13 @@ internal sealed class EfWhatsAppStore(
             ApplyMessage(message, input, ownNumbers);
         }
 
+        // The files the office PC has cached are flagged first, on messages
+        // this batch adds as well as on stored ones, so the count and the
+        // version below see them.
+        await ApplyCachedMediaAsync(context, batch.MediaCached, cancellationToken);
+
         // What changed on rows that were already stored, counted before the
-        // receipts and the cached-file flags are applied.
+        // receipts are applied.
         context.ChangeTracker.DetectChanges();
         var updated = 0;
         foreach (var entry in context.ChangeTracker.Entries()
@@ -162,7 +167,6 @@ internal sealed class EfWhatsAppStore(
         }
 
         await ApplyReceiptsAsync(context, receiptInputs, messages, cancellationToken);
-        await ApplyCachedMediaAsync(context, batch.MediaCached, cancellationToken);
         return new(accepted, updated);
     }
 
@@ -363,6 +367,16 @@ internal sealed class EfWhatsAppStore(
         if (hashes.Count == 0)
         {
             return;
+        }
+
+        foreach (var tracked in context.ChangeTracker.Entries<RetainedWhatsAppMessageEntity>()
+                     .Select(entry => entry.Entity)
+                     .Where(item => item.FileHash != null
+                         && hashes.Contains(item.FileHash)
+                         && !item.IsMediaLocallyCachedOnHost)
+                     .ToList())
+        {
+            tracked.IsMediaLocallyCachedOnHost = true;
         }
 
         var uncached = await context.Set<RetainedWhatsAppMessageEntity>()
