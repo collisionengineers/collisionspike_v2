@@ -43,6 +43,9 @@ public sealed record WhatsAppEndedLink(
 /// One retained message as a page shows it. <see cref="FileKept"/> says the
 /// file is held by Pegasus and can be opened; a file the office PC has not
 /// cached, or Pegasus has not been sent, is a file with nothing to open.
+/// <see cref="MediaFetchRequested"/> says the file was asked for: by staff, or
+/// by the message's standing link to a Case. <see cref="ChatCollectsFiles"/>
+/// is the chat's own file setting, null when it follows the standing one.
 /// </summary>
 public sealed record WhatsAppMessageRow(
     Guid MessageId,
@@ -74,7 +77,9 @@ public sealed record WhatsAppMessageRow(
     IReadOnlyList<string> QuotedRegistrations,
     IReadOnlyList<WhatsAppReactionView> Reactions,
     IReadOnlyList<WhatsAppCaseChip> Cases,
-    IReadOnlyList<WhatsAppEndedLink> EndedLinks);
+    IReadOnlyList<WhatsAppEndedLink> EndedLinks,
+    bool ChatHasConfirmedContact,
+    bool? ChatCollectsFiles);
 
 /// <summary>One reaction on a message.</summary>
 public sealed record WhatsAppReactionView(string? SenderJid, string? Emoji, DateTimeOffset? TimestampUtc);
@@ -276,7 +281,7 @@ public interface IWhatsAppReads
     /// <summary>How many messages stand linked to the Case.</summary>
     Task<int> CountForCaseAsync(Guid caseId, CancellationToken cancellationToken);
 
-    /// <summary>The contacts the Case names, Principal first, then Claim Source, then Repairer; none for an unknown Case.</summary>
+    /// <summary>The contacts the Case names that have a confirmed chat, Principal first, then Claim Source, then Repairer; none for an unknown Case.</summary>
     Task<IReadOnlyList<WhatsAppCaseContact>> ListCaseContactsAsync(Guid caseId, CancellationToken cancellationToken);
 
     /// <summary>The messages that stand linked to the Case.</summary>
@@ -415,7 +420,7 @@ public sealed class ReadCaseWhatsApp(IWhatsAppReads reads)
         return reads.ListForCaseAsync(caseId, (page ?? WhatsAppPage.Newest).Normalized(), cancellationToken);
     }
 
-    /// <summary>The contacts the Case names: whose chats the Case's "all from this contact" feed can be read for.</summary>
+    /// <summary>The contacts the Case names that have a confirmed chat: whose feeds the Case can read.</summary>
     public Task<IReadOnlyList<WhatsAppCaseContact>> ContactsAsync(
         ActionActor actor, Guid caseId, CancellationToken cancellationToken)
     {
