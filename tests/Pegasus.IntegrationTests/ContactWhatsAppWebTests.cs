@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -71,7 +72,7 @@ public sealed class ContactWhatsAppWebTests
         Assert.Contains("handler=DismissWhatsAppChat", suggested, StringComparison.Ordinal);
         Assert.DoesNotContain("handler=UnlinkWhatsAppChat", suggested, StringComparison.Ordinal);
         Assert.DoesNotContain("Seeded relationship note", suggested, StringComparison.Ordinal);
-        Assert.Matches("<td>—</td><td>\\s*<span class=\"status", await ListRowAsync(client));
+        await AssertListedChatsAsync(client, "—");
 
         using var confirmed = await PostAsync(client, path, "ConfirmWhatsAppChat", chatId, 1);
         Assert.Equal(HttpStatusCode.Redirect, confirmed.StatusCode);
@@ -81,7 +82,7 @@ public sealed class ContactWhatsAppWebTests
         Assert.Contains("Contact link saved.", linked, StringComparison.Ordinal);
         Assert.Contains("handler=UnlinkWhatsAppChat", linked, StringComparison.Ordinal);
         Assert.DoesNotContain("handler=DismissWhatsAppChat", linked, StringComparison.Ordinal);
-        Assert.Matches("<td>1</td><td>\\s*<span class=\"status", await ListRowAsync(client));
+        await AssertListedChatsAsync(client, "1");
 
         // A decision made from the page as it was before is refused in the panel.
         using var stale = await PostAsync(client, path, "UnlinkWhatsAppChat", chatId, 1);
@@ -212,6 +213,15 @@ public sealed class ContactWhatsAppWebTests
         var start = html.IndexOf("id=\"contact-whatsapp\"", StringComparison.Ordinal);
         Assert.True(start >= 0, "The contact's page has no WhatsApp panel.");
         return WebUtility.HtmlDecode(html[start..html.IndexOf("</section>", start, StringComparison.Ordinal)]);
+    }
+
+    // The cells of the contact's row from Last case on: none, the WhatsApp count, the status chip.
+    private static async Task AssertListedChatsAsync(HttpClient client, string expected)
+    {
+        var row = await ListRowAsync(client);
+        Assert.True(
+            Regex.IsMatch(row, $"<td>—</td>\\s*<td>{expected}</td>\\s*<td>\\s*<span class=\"status"),
+            row);
     }
 
     private static async Task<string> ListRowAsync(HttpClient client)
