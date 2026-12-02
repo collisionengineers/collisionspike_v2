@@ -59,10 +59,9 @@ code. When a change takes effect is stated with each setting.
 | Send from, report sending rules, report names, "Report carries vehicle images", Principal's own invoice | [reports-and-sending](reports-and-sending.md) |
 | Principal API credential | [principal-api](principal-api.md) |
 
-Whether a Principal's reports, and its Close case rejections, go back by
-e-mail, by the Principal API or both is a per-Principal Administration
-setting, off by default and on for PCH only; any further Principal is a
-separate decision. The return itself is [principal-api](principal-api.md)'s.
+How a Principal's reports and Close case rejections go back (e-mail, the
+Principal API or both) is set per Principal; [principal-api](principal-api.md)
+owns the rule.
 
 ### Inspection mode
 

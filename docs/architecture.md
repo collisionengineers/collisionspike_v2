@@ -149,7 +149,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   **Why.** Bounded cost, and a photo link's path is its credential.
 - **Decision.** Alerts mail one action group: Web 5xx above one in five
   minutes and three failed readiness probes in 15 minutes (Sev1);
-  correlated or repeated exceptions over 30 minutes, three matching failures
+  correlated exceptions, or one exception repeated three times, over 30
+  minutes, three matching failures
   in 15 minutes and one chasing failure in an hour (Sev2, read every 15
   minutes); telemetry at 80% of the cap (Sev3). A monthly budget of 75 warns
   at 50, 80 and 100% and at a 100% forecast. **Why.** Availability,
@@ -205,8 +206,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
 - **Decision.** Intake has one use case for every caller, with
   provider-neutral receipts and versioned JSON envelopes; each direct
   Principal's route and extraction is a versioned code policy recorded on
-  the receipt and reused on replay; intermediaries and inspection mode are
-  data. **Why.** A fault stays local to one Principal, a replay never
+  the receipt and reused on replay, and a Principal policy only adds field
+  candidates; intermediaries and inspection mode are data. **Why.** A fault stays local to one Principal, a replay never
   reinterprets, and data changes need no release.
 - **Decision.** Shapes kept for hot reads: a persisted normalised
   registration and `IX_VehicleLookupRequests_CaseId_Registration`; an
@@ -388,7 +389,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
 built.
 
 - **Decision.** Web compresses HTML, JSON and problem JSON, over HTTPS too,
-  with Brotli or Gzip at the fastest level; static assets and the one icon
+  with Brotli or Gzip at the fastest level, and leaves event streams, files,
+  images, downloads and plain text alone; static assets and the one icon
   sprite are fingerprinted. **Why.** Pages shrink; BREACH is accepted for an
   internal application with per-response form tokens and bearer-only JSON.
 - **Decision.** Start-up warm-up overlaps port binding, holds readiness until

@@ -416,7 +416,7 @@ When a capture's Vehicle images record merges into a Case (only the merge
 counts, not the pairing's links before it), each batch finishes there on
 its own: note, fields, its kept files as Other, and one bell. The merge
 completes the images only if the capture has not completed a Case's images
-before.
+before. Image pairing from any other channel rings no bell.
 
 These narrow cases stand as built: a note can land on a Case archived as
 the settle runs; the bell can ring twice if the Worker stops between

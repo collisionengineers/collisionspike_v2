@@ -53,10 +53,12 @@ on Mail settings ([administration](administration.md)).
   because its Sent copy is the record, and each drop writes one log line. On an
   Incoming-only mailbox that copy goes to intake like any other e-mail. A
   staff forward from one approved mailbox into another is unaffected.
-- instructions@ is the mailbox staff forward Principal mail into. Its
-  forwards are recognised per message, by a Collision Engineers transport
-  sender with an external original ([intake](intake.md)), and are answered
-  from the mailbox that forwarded them
+- desk@, info@ and engineers@ are the ordinary intake mailboxes.
+  instructions@ receives only staff forwards of Principal mail from them, a
+  temporary route until those three are fully switched on. Its forwards are
+  recognised per message, by a Collision Engineers transport sender with an
+  external original ([intake](intake.md)), and are answered from the
+  mailbox that forwarded them
   ([reports-and-sending](reports-and-sending.md)).
 - The Brego valuation account's mailbox is read only for Brego's sign-in
   mail and is not an approved mailbox
@@ -287,6 +289,7 @@ backfilled. Sent Items and Deleted Items are not Inbox scopes.
 | No Case Found (`queue=no_case_found`) | Received, not dismissed mail whose receipt is linked to no Case (no active association, accepted link, Case created by its allocation or Triage it opened) and that is not a Pre-Pegasus case |
 | Dismissed | Dismissed messages, and nowhere else |
 
+- The Automation Actor's inbox list follows the same scopes.
 - The list filters by search, Principal and mailbox, and orders by received
   time. There is no category filter and no Unread tab.
 - Each row shows its Case (or none), Type, subject, sender with the
