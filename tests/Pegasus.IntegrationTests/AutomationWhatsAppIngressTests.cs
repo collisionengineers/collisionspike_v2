@@ -159,7 +159,7 @@ public sealed class AutomationWhatsAppIngressTests
             Assert.Equal(
                 ["First", "Second plate AB12", "Third"],
                 structured.GetProperty("messages").EnumerateArray()
-                    .Select(item => item.GetProperty("message").GetProperty("body").GetString())
+                    .Select(item => item.GetProperty("message").GetProperty("body").GetString()!)
                     .ToArray());
         }
 
@@ -277,7 +277,7 @@ public sealed class AutomationWhatsAppIngressTests
             Assert.Equal(
                 ["stands_linked", "marked"],
                 structured.GetProperty("messages").EnumerateArray()
-                    .Select(item => item.GetProperty("outcome").GetString())
+                    .Select(item => item.GetProperty("outcome").GetString()!)
                     .ToArray());
         }
 

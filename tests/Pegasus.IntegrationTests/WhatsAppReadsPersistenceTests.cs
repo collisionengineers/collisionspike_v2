@@ -709,7 +709,7 @@ public sealed class WhatsAppReadsPersistenceTests
         Assert.Contains(window.Messages, item => item.Message.MessageId == middle);
         Assert.Equal(
             ["one", "two", "three", "four"],
-            window.Messages.Select(item => item.Message.Body).ToArray());
+            window.Messages.Select(item => item.Message.Body!).ToArray());
 
         var alone = await reads.ReadWindowAsync(middle, 0, 0, CancellationToken.None);
         Assert.Equal(middle, Assert.Single(alone!.Messages).Message.MessageId);
