@@ -23,7 +23,7 @@ Use this order when requirements conflict:
 
 A feature request, bug fix, backend change, or refactor is **not** permission to redesign
 the UI. Unless the task explicitly asks to change layout/style/design, preserve the
-existing v26 visual contract and place the new behaviour inside the established pattern.
+existing visual contract ([design](../../../docs/design/README.md)) and place the new behaviour inside the established pattern.
 
 If an explicit task does require a lasting design-contract change, update the owning
 design documentation and area doc under `docs/product/` in the same change. Do not

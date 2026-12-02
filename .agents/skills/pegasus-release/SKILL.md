@@ -88,7 +88,8 @@ the smoke. Nothing in source carries a release version:
 `Directory.Build.props` stamps `0.0.0-dev` into every build that is not a
 release, the test instance included. The read-only run proposes the next
 version: PATCH when every pull request merged into `dev` in the range
-closes only `type:bug` issues, MAJOR when the route is destructive, MINOR otherwise. The
+closes only `type:bug` issues, MINOR otherwise; when the range adds a migration it
+also names MAJOR as the alternative for a non-additive, destructive route. The
 approval names the version it grants; the script refuses one that is not one
 step above the live version, or not the one the manifest was built with. A
 fix is a PATCH of `dev`'s tip; there is no hotfix branch from `main`.

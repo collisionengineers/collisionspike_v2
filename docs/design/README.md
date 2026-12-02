@@ -256,7 +256,7 @@ picks the tone. `.status--plain` drops the chip's dot.
 | `.status--green` | `--green` on `--green-bg` | Report sent, Sent, Linked, Case created, Saved, Roadworthy, Working |
 | `.status--purple` | `--purple` on `--purple-bg` | Query |
 | `.status--red` | `--danger` on `--danger-bg` | Failed, Could not be read, Unavailable, Rejected, Unroadworthy, Overdue |
-| `.status--neutral` | `--muted` on `--surface-3` | Closed, Dismissed, Current, unknown |
+| `.status--neutral` | `#57534e` on `#f3f2f0` (fixed values, not tokens) | Closed, Dismissed, Current, unknown |
 
 ### Typography
 
@@ -337,7 +337,7 @@ buttons in `CanvasText` and `ButtonText`.
 There is no motion system and no duration or easing tokens. Hover and focus
 transitions run about 140ms (`.13s` to `.14s ease`); dialog and toast
 entrance is one opacity and translate step. The one spin (`pegasus-spin`,
-1s linear) turns the Refresh icon, the loader glyph on a busy button and a
+linear, 0.8 to 1 s) turns the Refresh icon, the loader glyph on a busy button and a
 loading viewer; it decorates words that already say what is happening, so
 reduced motion stops it and loses nothing. Scroll reveals, staggered
 entrances, hover scaling and button lift are excluded.
@@ -611,7 +611,7 @@ is not vocabulary for new work.
 | Class | Role |
 | --- | --- |
 | `page-header`, `page-title`, `eyebrow`, `page-actions` | Header row |
-| `btn`, `btn--primary`, `btn--dark`, `btn--danger`, `btn--danger-solid`, `btn--small`, `btn--icon` | The one button family: `--primary` is `--red`, `--dark` is `--nav-2`, `--danger` the danger outline and `--danger-solid` its filled form for a final destructive confirm, `--icon` a compact icon-only button |
+| `btn`, `btn--primary`, `btn--dark`, `btn--danger`, `btn--danger-solid`, `btn--small`, `btn--icon` | The one button family: `--primary` is `--red`, `--dark` is `--nav` (`--nav-2` on hover), `--danger` the danger outline and `--danger-solid` its filled form for a final destructive confirm, `--icon` a compact icon-only button |
 | `freshness`, `freshness-status`, `health-dot`, `refresh-button` | The freshness line and the one Refresh control, whose label reads "Refreshing" and icon spins while it runs |
 | `busy-spin`, `busy-done`, `[data-busy]` and its `data-busy-*` attributes | Action feedback ([dialogs, menus and feedback](#dialogs-menus-and-feedback)) |
 | `metric-strip`, `metric-strip--2`, `metric-strip--3`, `metric-strip--5`, `metric` | Count buttons |

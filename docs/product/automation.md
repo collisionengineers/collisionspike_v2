@@ -92,9 +92,9 @@ The Stop / Start automation control on Administration › Automation & AI is
 the Automation client's kill switch and the emergency control.
 
 - A stopped client is refused before any tool or content route runs, with
-  one security event: `automation_client_disabled` on `/mcp` and the content
-  routes, `automation_token_rejected` at `/connect/token`, where the request
-  is refused before Pegasus knows the client.
+  one security event, `automation_client_disabled`, on `/mcp`, the content
+  routes and `/connect/token`. A token request Pegasus cannot attribute to a
+  client is recorded as `automation_token_rejected`.
 - Stop releases every Case lease and Triage or Vehicle images scope
   Automation holds. Stop's own history entry records what it released; no
   record gains history of its own. Switch, release and history commit

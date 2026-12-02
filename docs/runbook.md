@@ -130,7 +130,7 @@ What Linux gives this project that Windows does not:
 | A container runtime without Docker Desktop | The local database needs containers. |
 | `poppler-utils` (`pdftoppm`) | Optional local PDF raster inspection. |
 | `perf` and `lldb` beside `dotnet-trace`, `dotnet-counters`, `dotnet-dump` and `dotnet-gcdump` | Deeper diagnosis for the `Performance` evidence profile. |
-| No long-path constraint | The longest tracked relative path (about 122 characters) needs no configuration. |
+| No long-path constraint | The longest tracked relative path (about 110 characters) needs no configuration. |
 
 What Windows gives this project that Linux does not:
 
@@ -903,7 +903,7 @@ pre-provision gate requires, before it prints the approval request.
 | `AZURE_LOCATION`, `PEGASUS_WEB_LOCATION` | The primary region (default `uksouth`) and the Web plan's region (default the primary). |
 | `PEGASUS_WEB_ACTIVATION`, `PEGASUS_WORKER_ACTIVATION` | Fail-closed activation: `approved` creates the Web App, `approved-live-worker` turns the Worker's functions on. Default `disabled`. |
 | `PEGASUS_CLASSIFIER_ACTIVATION` | `approved` creates the classifier Function App (`infra/modules/classifier.bicep`). Default `disabled`. |
-| `PEGASUS_CLASSIFIER_DRY_RUN` | `true` makes every classifier tick log its proposals and write nothing. Default `false`. It changes only by a provision: `azd env set PEGASUS_CLASSIFIER_DRY_RUN true -e pegasus-prod`. |
+| `PEGASUS_CLASSIFIER_DRY_RUN` | `true` makes every classifier tick log its proposals and change no mail; its run is still recorded. Default `false`. It changes only by a provision: `azd env set PEGASUS_CLASSIFIER_DRY_RUN true -e pegasus-prod`. |
 | `PEGASUS_ALERT_EMAIL` | The address alerts and budget notices go to. No default. |
 | `BOX_HOLDING_FOLDER_ID` | Operator-created holding folder below the production Box root for intake whose destination is not settled automatically (Unidentified, Triage, manual upload); Case-bound and Vehicle image intake never goes there. No default. |
 | `BOX_CONFIG_JSON_SECRET_URI`, `BOX_CLIENT_SECRET_SECRET_URI` | Versioned secret URIs of the Box JWT configuration and client secret. No default. |

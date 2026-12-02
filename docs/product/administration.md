@@ -488,8 +488,9 @@ the same way ([work-centre](work-centre.md)).
 - **Engineer activity** (Engineers): queries per person (a dispute or
   amendment request is a query), credited to the Case's assigned Engineer;
   reports sent, split Inspection and Audit; re-sends; each send credited to
-  its sender. Turnaround runs from the instruction's receipt, or for an
-  Inspection + Audit Case's Audit from Create audit, to each first send.
+  its sender. Turnaround runs from the instruction's receipt to each first send; for
+  Audit work it runs from when that work began (Create audit, on an
+  Inspection + Audit Case).
   Automation's sends are their own row. **Person** narrows this report, its
   CSV and its workbook sheet only.
 - **Reports by Principal** and **By month** (Principals): reports sent,

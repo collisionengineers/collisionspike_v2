@@ -35,7 +35,7 @@ the procedure.
   area docs under [docs/product](../../../docs/product/README.md) settle
   behaviour; [CONTEXT.md](../../../CONTEXT.md) owns reserved terms.
 - The live Razor sources (`src/Pegasus.Web/Pages/**/*.cshtml`, the
-  `Shared/_Case*.cshtml` partials) and the `OperatorLabels` partial class files under `src/Pegasus.Web/Presentation/`
+  `Pages/Cases/Shared/_Case*.cshtml` partials) and the `OperatorLabels` partial class files under `src/Pegasus.Web/Presentation/`
   read from `origin/dev`, not the checked-out branch. In v25 the checkout was
   16 commits behind and carried defects dev had already fixed.
 - The operator's reference file when one is supplied (v24's dashboard, v27's
@@ -112,7 +112,7 @@ instructions; do not restate them here.
 - `vNN_planning/` with `README.md`, `current/` and `pages/` at the root of
   [pegasus-design-archive](https://github.com/collisionengineers/pegasus-design-archive),
   cloned beside this repository as `../pegasus-design-archive/`. Commit the
-  round there on `main`. Never add it to this repository; `/design/` is ignored.
+  round there on its own `design/vNN-<slug>` branch. Never add it to this repository; `/design/` is ignored.
 - Area doc and skill edits for the round go on `task/<slug>` from `origin/dev`
   here. Link to the round with its full archive URL; relative links in this
   repository must resolve, and the Documentation links step of CI's

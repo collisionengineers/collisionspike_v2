@@ -54,7 +54,7 @@ A Triage Case at the same address renders the Triage Case page instead
   section, so the page never backs into the section before.
 - Reading and editing show the same fields in the same places. Each value
   carries its source tag (Extracted, AI, E-mail, Lookup, Principal,
-  Automatic) in both modes, a staff value none, and keeps it until staff
+  Principal API, Automatic, Photo link, Triage) in both modes, a staff value none, and keeps it until staff
   change the value ([intake](intake.md) owns provenance).
 
 A Case save lands only in Not ready, Review, With Engineer and Report sent;
