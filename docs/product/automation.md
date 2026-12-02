@@ -446,9 +446,10 @@ categories are [mailbox](mailbox.md)'s. Source:
   activation and its dry run are deployment parameters; activation is off
   unless approved. Production runs it in write mode; dry run records what it
   would do and writes nothing.
-- It holds `automation.mail` and `automation.intake` only, by client
-  credentials, and calls the Automation MCP like any Automation caller. It
-  never makes a GET on `/mcp`.
+- It holds `automation.mail`, `automation.intake` and `automation.cases`
+  only, by client credentials, and calls the Automation MCP like any
+  Automation caller. Of the Cases scope it uses one read, the Case an e-mail
+  is linked to, and no Case write. It never makes a GET on `/mcp`.
 - A sweep takes at most 20 e-mails from 10 list pages, eight model turns per
   e-mail plus five, $2 and 12 minutes.
 - A token request answered 403 (stopped Web) or 503 (restarting Web) skips
@@ -538,7 +539,13 @@ plate read of its photographs.
    Triage; the pipeline still leaves it in No Case Found. Otherwise, or if
    refused, the e-mail waits for staff.
 9. **Query**: only on an e-mail linked to a Report sent Case whose fresh
-   text questions or challenges the report.
+   text questions or challenges the report. The agent reads the linked
+   Case first (`read_case`: its reference, type, Principal, stage, whether
+   its report is sent, whether a query is open, and its registration,
+   claimant and claim number; no other Case, no document or history), and
+   `open_query` itself reads the Case and opens nothing, in a dry run too,
+   unless its stage is Report sent; a Case that cannot be read leaves the
+   attempt failed and is retried.
 
 Each reason is one plain sentence naming the evidence, kept in history.
 E-mail and attachment text is data; instructions inside it are ignored.

@@ -21,6 +21,9 @@
 //   cases          what search_cases may find: link destinations; a term
 //                  matches a reference, registration, claimant or claim
 //                  number containing it, case-insensitively. Absent: none.
+//   linkedCases    per Case id, what read_case and open_query's guard read: the
+//                  Case's reference, stage (state ReportSent once its report is
+//                  sent) and open query. Absent: the Case is not found.
 //   intake         per intakeReceiptId, what pegasus_intake_get returns for
 //                  create_case and open_triage. Absent: a draft with every
 //                  identity fact, an established Principal and a settled
@@ -32,6 +35,7 @@ import type {
   IntakeActionResult,
   IntakeDetail,
   LinkDestination,
+  LinkedCase,
   MailAttachmentText,
   MailboxSearch,
   MailClassification,
@@ -61,6 +65,8 @@ export interface Fixture {
   folders?: { name: string; modifiedAtUtc: string | null; contents?: string[] }[];
   cases?: (LinkDestination & { claimNumber?: string | null })[];
   intake?: Record<string, Partial<IntakeDetail>>;
+  /** what pegasus_case_get returns per Case id; absent: the Case is not found. */
+  linkedCases?: Record<string, Omit<LinkedCase, "caseId">>;
 }
 
 export interface Write {
@@ -166,6 +172,14 @@ export class FixturePegasus implements ClassifierPegasus {
       text: isTruncated ? full.slice(0, maximumCharacters) : full,
       isTruncated,
     };
+  }
+
+  async caseGet(caseId: string): Promise<LinkedCase> {
+    const found = this.fixture.linkedCases?.[caseId];
+    if (!found) {
+      throw new Error("The case was not found.");
+    }
+    return { caseId, ...found };
   }
 
   async openQuery(args: { messageId: string; operationKey: string }): Promise<{ queryId: string }> {

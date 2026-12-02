@@ -1,5 +1,5 @@
 // The Pegasus Automation MCP server, reached as the pegasus-automation client
-// with the automation.mail scope, and automation.intake for creating a Case from
+// with the automation.mail scope, automation.cases for reading the Case an e-mail is linked to, and automation.intake for creating a Case from
 // a received instruction and opening a Triage from a Triage request. Tokens last ten minutes, so each request
 // carries a token refreshed shortly before it expires.
 
@@ -81,6 +81,22 @@ export interface LinkDestination {
   triageState: string | null;
   isTriageCase: boolean;
   version: number;
+}
+
+/**
+ * The Case an e-mail is linked to, as pegasus_case_get's summary gives it. state
+ * is the Case's stage: ReportSent once its report is sent.
+ */
+export interface LinkedCase {
+  caseId: string;
+  reference: string;
+  caseType: string;
+  principal: string;
+  state: string;
+  registration: string | null;
+  claimant: string | null;
+  claimNumber: string | null;
+  hasOpenQuery: boolean;
 }
 
 /** One attachment's extracted text, as pegasus_mail_attachment_text returns it. */
@@ -260,7 +276,7 @@ export interface RunRecorded {
   correlationId: string;
 }
 
-const Scope = "automation.mail automation.intake";
+const Scope = "automation.mail automation.intake automation.cases";
 
 /**
  * The token request met a Web that is not serving: 403 from a stopped Web,
@@ -320,6 +336,15 @@ export class PegasusMail {
       "pegasus_mail_link_destinations",
       { messageId, ...(query ? { query } : {}) });
     return result.items;
+  }
+
+  /**
+   * The Case's summary, from pegasus_case_get (the agent reads nothing else of
+   * it: the smallest page of its documents and history is asked for).
+   */
+  async caseGet(caseId: string): Promise<LinkedCase> {
+    const result = await this.call<{ summary: LinkedCase }>("pegasus_case_get", { caseId, limit: 1 });
+    return result.summary;
   }
 
   intakeGet(receiptId: string): Promise<IntakeDetail> {
