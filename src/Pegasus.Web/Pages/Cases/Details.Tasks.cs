@@ -21,6 +21,9 @@ public sealed partial class DetailsModel
         string operationKey,
         string? editLeaseToken,
         string description,
+        string? taskWhen,
+        string? taskStage,
+        bool takeOverNextAction,
         CancellationToken cancellationToken) =>
         ExecuteCaseCommandUnderLeaseAsync(
             id,
@@ -29,6 +32,7 @@ public sealed partial class DetailsModel
             "create_case_task",
             async (actor, lease) =>
             {
+                var (stage, takesOver) = CaseTaskWhen.Parse(taskWhen, taskStage, takeOverNextAction);
                 await createCaseTask.ExecuteAsync(
                     new(
                         id,
@@ -38,9 +42,11 @@ public sealed partial class DetailsModel
                         RequireOperationKey(operationKey),
                         TaskLabels.AddReason,
                         lease,
-                        description),
+                        description,
+                        ScheduledStage: stage,
+                        TakesOverNextAction: takesOver),
                     cancellationToken);
-                return TaskLabels.AddedNotice;
+                return stage is null ? TaskLabels.AddedNotice : TaskLabels.ScheduledNotice;
             },
             _ => CaseCommandRefused,
             RedirectToTasks);

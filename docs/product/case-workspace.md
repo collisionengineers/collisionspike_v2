@@ -99,6 +99,10 @@ AI drafts ready on the Case come first, each with its action. Then one step,
 the first that applies:
 
 1. Closed or archived: none, and no card unless something else shows.
+   Otherwise, except on a Held Case (whose step stays the one below), an open
+   task that takes over Next action is the step in place of every step that
+   follows: its description, with Complete and a link to the Tasks dialog.
+   With several, the oldest is the step.
 2. Review, or With Engineer with no Engineer: Assign Engineer, opening the
    Actions menu's dialog, with Take beside it while Unassigned; named with
    no control where the menu does not offer it.
@@ -437,10 +441,19 @@ and it is read-only wherever Case facts are. Sending rules read it
 - The Actions menu's Tasks dialog (each open task in Next action opens it
   too). Tasks belong to the Case, so both views show one list; a post
   returns with `?dialog=tasks`.
-- Open tasks first. An open task offers Complete, Cancel task and Assign
-  (enabled named staff); Add task adds one. Each records a fixed reason.
-  In a session they post under its lease; outside one each claims the lease
-  for one command.
+- Open tasks first, then Scheduled ones. An open task offers Complete,
+  Cancel task and Assign (enabled named staff); a Scheduled task offers
+  Cancel task and Assign only. Add task adds one. Each records a fixed
+  reason. In a session they post under its lease; outside one each claims
+  the lease for one command.
+- Add task asks When: **Ordinary task** (the default), **Current stage
+  (takes over Next action)**, or **When {Stage} is reached** for a stage the
+  Case moves through (Not ready, Review, With Engineer, Report sent). A stage
+  task also has **Take over Next action when stage is reached**, unticked by
+  default. A Scheduled row reads "Scheduled task · {when}". The toast after
+  adding a Scheduled task is "Task scheduled.". The page handler takes the
+  choice as the kind (`ordinary`, `current` or `stage`), the stage's name and
+  whether the task takes over.
 - Held, closed or archived Cases, and a Case a colleague is editing, show
   the list without actions. A task held by a disabled account reads
   Unassigned and has no option of its own.

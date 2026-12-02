@@ -222,4 +222,13 @@ internal sealed class CaseTaskEntity : IApplicationManagedConcurrencyToken
     /// removed staff account keeps the tasks it created.
     /// </summary>
     public Guid? CreatedByStaffId { get; set; }
+
+    /// <summary>
+    /// The stage the task was scheduled for, a <c>CaseLifecycleState</c> name; null for a task
+    /// made for no stage. The task is Scheduled until the Case reaches it.
+    /// </summary>
+    public string? ScheduledStage { get; set; }
+
+    /// <summary>Whether the task, once open, is the Case's Next action in place of the computed step.</summary>
+    public bool TakesOverNextAction { get; set; }
 }

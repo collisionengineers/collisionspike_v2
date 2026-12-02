@@ -546,6 +546,10 @@ public sealed class EfCaseQueryStore(
             // workflow says a query is open.
             OldestOpenQuery = workflow.HasOpenQuery
                 ? await ReadOldestOpenQueryAsync(context, caseId, cancellationToken)
+                : null,
+            // The open task that stands in for the Next action, where the Case has one to replace.
+            TakeoverTask = CaseTaskSchedule.CanReplaceNextAction(frame.Workflow)
+                ? await EfCaseTaskStore.ReadTakeoverAsync(context, caseId, cancellationToken)
                 : null
         };
     }

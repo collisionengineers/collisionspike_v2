@@ -520,6 +520,9 @@ public sealed class CaseSectionQueryValidationTests
 
         public Task<bool> HasOpenAsync(Guid caseId, CancellationToken cancellationToken) =>
             Task.FromResult(tasks.Any(task => task.State == CaseTaskState.Open));
+
+        public Task<CaseOpenTask?> FindTakeoverAsync(Guid caseId, CancellationToken cancellationToken) =>
+            Task.FromResult<CaseOpenTask?>(null);
     }
 
     private sealed class CountingStaff(params CaseEngineerChoice[] enabled) : ICaseEngineerChoices

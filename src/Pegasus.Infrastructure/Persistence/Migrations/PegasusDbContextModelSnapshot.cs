@@ -2803,10 +2803,19 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ScheduledStage")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("TakesOverNextAction")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -2824,7 +2833,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_CaseTasks_Description", "[Description] <> ''");
 
-                            t.HasCheckConstraint("CK_CaseTasks_State", "[State] IN ('Open', 'Completed', 'Cancelled')");
+                            t.HasCheckConstraint("CK_CaseTasks_ScheduledStage", "([ScheduledStage] IS NULL OR [ScheduledStage] IN ('NotReady', 'Review', 'ReportPreparation', 'ReportSent')) AND ([State] <> 'Scheduled' OR [ScheduledStage] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CaseTasks_State", "[State] IN ('Open', 'Scheduled', 'Completed', 'Cancelled')");
 
                             t.HasCheckConstraint("CK_CaseTasks_Version", "[Version] >= 0");
                         });

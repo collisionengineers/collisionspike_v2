@@ -1089,6 +1089,7 @@ public static class CaseWorkspaceLabels
         public const string Open = "Open";
         public const string Completed = "Completed";
         public const string Cancelled = "Cancelled";
+        public const string Scheduled = "Scheduled";
         public const string Complete = "Complete";
         public const string Cancel = "Cancel task";
         public const string Assign = "Assign";
@@ -1098,14 +1099,29 @@ public static class CaseWorkspaceLabels
         public const string CancelledNotice = "The task was cancelled.";
         public const string AssignedNotice = "The task was assigned.";
         public const string AddedNotice = "The task was added.";
+        public const string ScheduledNotice = "Task scheduled.";
         public const string CompleteReason = "Completed from the Tasks section";
         public const string CancelReason = "Cancelled from the Tasks section";
         public const string AssignReason = "Assigned from the Tasks section";
         public const string AddReason = "Added from the Tasks section";
 
+        /// <summary>The New task dialog's When choice and the words of its three kinds of task.</summary>
+        public const string When = "When";
+        public const string OrdinaryTask = "Ordinary task";
+        public const string CurrentStageTakesOver = "Current stage (takes over Next action)";
+        public const string TakeOverNextAction = "Take over Next action when stage is reached";
+
+        public static string CurrentStage(string stage) => $"Current stage ({stage})";
+
+        public static string WhenStageReached(string stage) => $"When {stage} is reached";
+
+        /// <summary>A Scheduled row's line: what it waits for.</summary>
+        public static string ScheduledTask(string when) => $"Scheduled task · {when}";
+
         public static string StateText(Pegasus.Core.Tasks.CaseTaskState state) => state switch
         {
             Pegasus.Core.Tasks.CaseTaskState.Open => Open,
+            Pegasus.Core.Tasks.CaseTaskState.Scheduled => Scheduled,
             Pegasus.Core.Tasks.CaseTaskState.Completed => Completed,
             _ => Cancelled
         };

@@ -254,7 +254,10 @@ internal static class CaseWorkflowModelConfiguration
             {
                 table.HasCheckConstraint(
                     "CK_CaseTasks_State",
-                    "[State] IN ('Open', 'Completed', 'Cancelled')");
+                    "[State] IN ('Open', 'Scheduled', 'Completed', 'Cancelled')");
+                table.HasCheckConstraint(
+                    "CK_CaseTasks_ScheduledStage",
+                    "([ScheduledStage] IS NULL OR [ScheduledStage] IN ('NotReady', 'Review', 'ReportPreparation', 'ReportSent')) AND ([State] <> 'Scheduled' OR [ScheduledStage] IS NOT NULL)");
                 table.HasCheckConstraint("CK_CaseTasks_Version", "[Version] >= 0");
                 table.HasCheckConstraint("CK_CaseTasks_Description", "[Description] <> ''");
             });
@@ -262,6 +265,8 @@ internal static class CaseWorkflowModelConfiguration
             // A task description has no length limit (operator, 6 October 2026).
             entity.Property(item => item.Description).IsRequired();
             entity.Property(item => item.State).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.ScheduledStage).HasMaxLength(40);
+            entity.Property(item => item.TakesOverNextAction).HasDefaultValue(false);
             entity.Property(item => item.Version).IsConcurrencyToken();
             entity.Property(item => item.ConcurrencyToken).IsConcurrencyToken().ValueGeneratedNever();
             entity.HasIndex(item => new { item.CaseId, item.State });

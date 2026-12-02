@@ -368,6 +368,12 @@ public sealed record CasePageFrame(
 
     /// <summary>The oldest open query, read only while the Case has one; null otherwise.</summary>
     public CaseOpenQueryRoute? OldestOpenQuery { get; init; }
+
+    /// <summary>
+    /// The open task that is the Case's Next action in place of the computed step: read only
+    /// while the Case has a Next action that one could replace; null otherwise.
+    /// </summary>
+    public CaseOpenTask? TakeoverTask { get; init; }
 }
 
 /// <summary>
@@ -388,6 +394,9 @@ public sealed record CasePageFrameData(
 {
     /// <summary>The oldest open query, read only while the workflow says the Case has one.</summary>
     public CaseOpenQueryRoute? OldestOpenQuery { get; init; }
+
+    /// <summary>The open task that takes over the Case's Next action, read only while one could.</summary>
+    public CaseOpenTask? TakeoverTask { get; init; }
 }
 
 /// <summary>
@@ -869,7 +878,10 @@ public sealed class GetCasePageFrame(
             data,
             CaseCancellationNotice.Applies(frame.Frame.Workflow) ? frame.LinkedCancellationMessageId : null,
             frame.LinkedTriage,
-            frame.OpenTasks);
+            frame.OpenTasks)
+        {
+            TakeoverTask = frame.TakeoverTask
+        };
     }
 }
 

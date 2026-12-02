@@ -12,6 +12,7 @@ using Pegasus.Core.Intake;
 using Pegasus.Core.Intake.Unidentified;
 using Pegasus.Core.Operations;
 using Pegasus.Core.Reports;
+using Pegasus.Core.Tasks;
 using Pegasus.Core.Triage;
 using Pegasus.Core.Workflow;
 using Pegasus.Web.Presentation;
@@ -93,7 +94,7 @@ public sealed class IndexModel(
         staffAccounts ?? throw new ArgumentNullException(nameof(staffAccounts));
     private readonly ICaseWorkflowConfiguration _workflowConfiguration =
         workflowConfiguration ?? throw new ArgumentNullException(nameof(workflowConfiguration));
-    private readonly Pegasus.Core.Tasks.ICaseTaskQueries _caseTasks =
+    private readonly ICaseTaskQueries _caseTasks =
         caseTasks ?? throw new ArgumentNullException(nameof(caseTasks));
     private readonly TimeProvider _timeProvider =
         timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -701,7 +702,9 @@ public sealed class IndexModel(
         var hasOpenTasks = false;
         var readsTheReport = CaseNextAction.ReadsTheReport(workflow);
         var readsOpenTasks = workflow.ReportSentEvidence is not null;
-        if (readsTheReport || readsOpenTasks)
+        var readsTakeover = CaseTaskSchedule.CanReplaceNextAction(workflow);
+        CaseOpenTask? takeoverTask = null;
+        if (readsTheReport || readsOpenTasks || readsTakeover)
         {
             using var reads = new BoundedReads(cancellationToken);
             var snapshotTask = readsTheReport && AssessmentAccessPolicy.For(actor, workflow).CanOpen
@@ -716,7 +719,11 @@ public sealed class IndexModel(
             var openTasksTask = readsOpenTasks
                 ? reads.Start(token => _caseTasks.HasOpenAsync(caseId, token))
                 : null;
+            var takeoverRead = readsTakeover
+                ? reads.Start(token => _caseTasks.FindTakeoverAsync(caseId, token))
+                : null;
             await reads.WhenAllAsync();
+            takeoverTask = takeoverRead?.Result;
             if (snapshotTask?.Result is { } reportInputs)
             {
                 reportBlockers = CaseWorkspaceLabels.Report.InPageOrder(
@@ -736,7 +743,8 @@ public sealed class IndexModel(
             currentReport,
             reportSent,
             hasOpenTasks,
-            frame.AuditLimit);
+            frame.AuditLimit,
+            takeoverTask);
 
         // With no step remaining the row is omitted.
         var work = new List<(string Label, string Value)>(3);
