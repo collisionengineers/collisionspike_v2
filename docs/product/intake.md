@@ -251,8 +251,11 @@ Ambiguous, or the target is a Case the case match eliminated.
   No Case Found for a person.
 - One Core rule owns the two-hour window
   ([IntakeEscapeWindow](../../src/Pegasus.Core/Intake/IntakeEscapeWindow.cs))
-  and measures it on the SQL server's clock; an image group's runs from its
-  stored receipt time.
+  and measures it on the SQL server's clock, read through one port: the
+  Case-filing replay, the thread re-decision, the photo capture settle and an
+  image group's close all judge it there. An image group's runs from its
+  stored receipt time; the others from the time the association was made or
+  the e-mail's processing completed.
 
 **One combination model.** Automatic combination (an Image-initiated Case
 merging into a Case, or a Triage linking to one) needs a Case that has not

@@ -9,9 +9,10 @@ namespace Pegasus.Core.Intake;
 /// For a group (<see cref="HasClosed"/>) it is judged on the store's clock,
 /// the SQL server's (<c>SYSUTCDATETIME()</c> in the query that read the
 /// group), not the process clock, and the group's stored receipt time is its
-/// start; the adapter only reads that clock. The Case-filing
-/// replay's cutoff (<see cref="LatestClosedStart"/>) is still taken from
-/// Core's <see cref="TimeProvider"/>.
+/// start; the adapter only reads that clock. The Case-filing replay, the
+/// thread sibling re-decision and the photo capture settle take their cutoff
+/// (<see cref="LatestClosedStartAsync"/>) from the same clock, read through
+/// <see cref="IIntakeStoreClock"/>.
 /// </summary>
 public static class IntakeEscapeWindow
 {
@@ -43,4 +44,27 @@ public static class IntakeEscapeWindow
     /// still open.
     /// </summary>
     public static DateTimeOffset LatestClosedStart(DateTimeOffset nowUtc) => nowUtc - Length;
+
+    /// <summary>
+    /// <see cref="LatestClosedStart(DateTimeOffset)"/> at the store's clock
+    /// now: the cutoff every sweep that lists by window start passes to its
+    /// store.
+    /// </summary>
+    public static async Task<DateTimeOffset> LatestClosedStartAsync(
+        IIntakeStoreClock storeClock,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(storeClock);
+        return LatestClosedStart(await storeClock.GetUtcNowAsync(cancellationToken));
+    }
+}
+
+/// <summary>
+/// The store's clock: the database server's UTC time, the one clock the
+/// intake escape window is judged on. A cutoff derived from this port and a
+/// start stamp compared with it are never read from the process clock.
+/// </summary>
+public interface IIntakeStoreClock
+{
+    Task<DateTimeOffset> GetUtcNowAsync(CancellationToken cancellationToken);
 }

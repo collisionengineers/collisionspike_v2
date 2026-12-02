@@ -9,7 +9,7 @@ using static Pegasus.IntegrationTests.CaseWebTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Administration › E-mail templates (plan 02) over real HTTP against the real
+/// Administration › Templates (plan 02) over real HTTP against the real
 /// database: Administrator-only, reached from the nav and the hub, the
 /// built-in body at version 0, a save at version 1 with its action-log row, a
 /// stale save refused and an unknown placeholder refused by name.
@@ -17,7 +17,7 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class EmailTemplateAdministrationWebTests
 {
-    private const string Page = "/Administration/EmailTemplates";
+    private const string Page = "/Administration/Templates";
     private const EmailTemplatePurpose Purpose = EmailTemplatePurpose.TriageOutcomeReply;
 
     [Theory]
@@ -55,6 +55,17 @@ public sealed class EmailTemplateAdministrationWebTests
         var templatesCard = cards.IndexOf($"class=\"admin-card\" href=\"{Page}\"", StringComparison.Ordinal);
         Assert.True(mailCard >= 0 && templatesCard > mailCard, "The hub card must follow Mail settings.");
         Assert.Contains(OperatorLabels.EmailTemplates.Area, cards[templatesCard..], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheOldAddressIsNotFound()
+    {
+        using var factory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
+        using var client = IntakeWebDriver.CreateClient(factory);
+
+        using var response = await client.GetAsync("/Administration/EmailTemplates");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]

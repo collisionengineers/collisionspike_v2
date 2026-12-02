@@ -104,7 +104,7 @@ public sealed class ReplayCaseFilingsTests
     }
 
     [Fact]
-    public async Task TheStoreIsAskedForTheTwoHourCutoffFromTheSweepsOwnTime()
+    public async Task TheStoreIsAskedForTheTwoHourCutoffFromTheStoresClock()
     {
         var harness = new Harness();
         harness.Add();
@@ -115,6 +115,18 @@ public sealed class ReplayCaseFilingsTests
         Assert.Null(page.After);
         Assert.Equal(Now.AddHours(-2), page.Cutoff);
         Assert.Equal(5, page.MaximumItems);
+    }
+
+    [Fact]
+    public async Task TheCutoffFollowsTheStoresClockNotTheProcessClock()
+    {
+        var storeNow = Now.AddMinutes(7);
+        var harness = new Harness(storeNow);
+        harness.Add();
+
+        await harness.Sweep.ExecuteAsync(5);
+
+        Assert.Equal(storeNow.AddHours(-2), Assert.Single(harness.Store.Pages).Cutoff);
     }
 
     [Fact]
@@ -185,13 +197,14 @@ public sealed class ReplayCaseFilingsTests
 
     private sealed class Harness
     {
-        public Harness()
+        public Harness(DateTimeOffset? storeNow = null)
         {
             Sweep = new ReplayCaseFilings(
                 Store,
                 Receipts,
                 new PromoteAssociatedIntakeCaseEvidence(null!, null!, Promotion),
-                new FixedTimeProvider(Now));
+                new FixedTimeProvider(Now),
+                new FixedStoreClock(storeNow ?? Now));
         }
 
         public FakeReplayStore Store { get; } = new();
