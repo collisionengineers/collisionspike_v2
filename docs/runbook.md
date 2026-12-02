@@ -912,7 +912,12 @@ links and logs `Suggested N WhatsApp chat links to contacts.` only when it
 added some; a failing pass logs `The WhatsApp contact suggestions step
 failed; the invocation fails after the other steps have run.` and the other
 steps still run. It reads every chat and every active contact, so a contact
-given a number later is matched on the next pass. The same sweep deletes
+given a number later is matched on the next pass. Every minute the sweep also
+reads up to 50 WhatsApp messages with no Case link for the Case they point
+at, and logs `Linked N of M WhatsApp messages to Cases.` only when it linked
+some; a failing pass logs `The WhatsApp case association step failed; the
+invocation fails after the other steps have run.` and the other steps still
+run. The same sweep deletes
 expired WhatsApp messages and logs
 `Purged N WhatsApp messages and M staged files past retention.` only when it
 deleted something. A failing purge logs `The WhatsApp retention purge step
