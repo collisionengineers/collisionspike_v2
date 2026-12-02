@@ -106,11 +106,6 @@
         }
     }
     document.querySelectorAll('[data-task-when]').forEach(syncTaskWhen);
-    document.addEventListener('change', function (event) {
-        if (event.target && event.target.matches && event.target.matches('[data-task-when]')) {
-            syncTaskWhen(event.target);
-        }
-    });
 
     // A report blocker names the tab inside its section that clears it
     // (operator, 1 October 2026): Files opens on Images, Report on Fee. The
@@ -660,6 +655,11 @@
         // accept is said so there and then, and nothing is sent.
         if (typeof control.reportValidity === 'function' && !control.reportValidity()) { return; }
         commitNow();
+    });
+    document.addEventListener('change', function (event) {
+        if (event.target && event.target.matches && event.target.matches('[data-task-when]')) {
+            syncTaskWhen(event.target);
+        }
     });
     document.addEventListener('input', function (event) {
         var control = event.target;
