@@ -187,7 +187,6 @@ public static partial class OperatorLabels
                 _ when IsSystemNoticeType(messageType) => SystemNotice,
                 _ => UnsupportedMessage
             };
-
         public static string ShowingChatsRange(int skip, int shown, int total)
         {
             if (shown == 0 || total == 0)
