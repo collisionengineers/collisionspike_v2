@@ -650,7 +650,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         RetainedWhatsAppMessageEntity message,
         string chatName,
         bool chatIsGroup,
-        IReadOnlyList<WhatsAppCaseChip> cases,
+        List<WhatsAppCaseChip> cases,
         IReadOnlyList<WhatsAppEndedLink> endedLinks,
         bool chatHasConfirmedContact,
         bool? chatCollectsFiles) =>
