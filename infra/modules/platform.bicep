@@ -42,32 +42,9 @@ param dvsaScope string
 param glassMarketValueAssessorBaseUri string
 param glassEstimatorBaseUri string
 param glassRepairProfileId string
-// The Glass's valuation account Get valuation signs in with; the
-// Web identity reads each secret through its own secret-scoped grant.
-param glassValuationUsernameSecretUri string
-param glassValuationPasswordSecretUri string
-// The Cazana Companion account Get valuation signs in with; the Web
-// identity reads each secret through its own secret-scoped grant.
-param cazanaCompanionEmailSecretUri string
-param cazanaCompanionPasswordSecretUri string
-// The Brego valuation account Get valuation signs in with; the Web
-// identity reads each secret through its own secret-scoped grant.
-param bregoValuationEmailSecretUri string
-param bregoValuationPasswordSecretUri string
-// Experian's endpoints and its two accounts: the history
-// account Run Experian check signs in with and the CAP account CAP's Get
-// valuation signs in with; the Web identity reads each secret through its own
-// secret-scoped grant.
+// Experian's endpoints; its two logins are the database's.
 param experianBaseUri string
 param experianTokenUri string
-param experianHistoryClientIdSecretUri string
-param experianHistoryClientSecretSecretUri string
-param experianHistoryUsernameSecretUri string
-param experianHistoryPasswordSecretUri string
-param experianCapClientIdSecretUri string
-param experianCapClientSecretSecretUri string
-param experianCapUsernameSecretUri string
-param experianCapPasswordSecretUri string
 param photoLinkTextFrom string = ''
 
 var suffix =take(uniqueString(subscription().subscriptionId, resourceGroup().id, 'prod'), 10)
@@ -526,26 +503,10 @@ resource webApp 'Microsoft.Web/sites@2024-04-01' = if (webActivationApproved) {
         { name: 'Glass__EstimatorBaseUri', value: glassEstimatorBaseUri }
         { name: 'Glass__CallbackBaseUri', value: webPublicOrigin }
         { name: 'Glass__RepairProfileId', value: glassRepairProfileId }
-        // Glass's valuation account, read on each Get valuation.
-        { name: 'Glass__ValuationAccount__Username', value: '@Microsoft.KeyVault(SecretUri=${glassValuationUsernameSecretUri})' }
-        { name: 'Glass__ValuationAccount__Password', value: '@Microsoft.KeyVault(SecretUri=${glassValuationPasswordSecretUri})' }
-        // Cazana Companion account, read on each Get valuation.
-        { name: 'Cazana__CompanionAccount__Email', value: '@Microsoft.KeyVault(SecretUri=${cazanaCompanionEmailSecretUri})' }
-        { name: 'Cazana__CompanionAccount__Password', value: '@Microsoft.KeyVault(SecretUri=${cazanaCompanionPasswordSecretUri})' }
-        // Brego valuation account, read on each Get valuation.
-        { name: 'Brego__ValuationAccount__Email', value: '@Microsoft.KeyVault(SecretUri=${bregoValuationEmailSecretUri})' }
-        { name: 'Brego__ValuationAccount__Password', value: '@Microsoft.KeyVault(SecretUri=${bregoValuationPasswordSecretUri})' }
-        // Experian endpoints and its two accounts, read on each call.
+        // Experian endpoints, read on each call. The integrations' logins are
+        // the database's, not settings.
         { name: 'Experian__BaseUri', value: experianBaseUri }
         { name: 'Experian__TokenUri', value: experianTokenUri }
-        { name: 'Experian__HistoryAccount__ClientId', value: '@Microsoft.KeyVault(SecretUri=${experianHistoryClientIdSecretUri})' }
-        { name: 'Experian__HistoryAccount__ClientSecret', value: '@Microsoft.KeyVault(SecretUri=${experianHistoryClientSecretSecretUri})' }
-        { name: 'Experian__HistoryAccount__Username', value: '@Microsoft.KeyVault(SecretUri=${experianHistoryUsernameSecretUri})' }
-        { name: 'Experian__HistoryAccount__Password', value: '@Microsoft.KeyVault(SecretUri=${experianHistoryPasswordSecretUri})' }
-        { name: 'Experian__CapAccount__ClientId', value: '@Microsoft.KeyVault(SecretUri=${experianCapClientIdSecretUri})' }
-        { name: 'Experian__CapAccount__ClientSecret', value: '@Microsoft.KeyVault(SecretUri=${experianCapClientSecretSecretUri})' }
-        { name: 'Experian__CapAccount__Username', value: '@Microsoft.KeyVault(SecretUri=${experianCapUsernameSecretUri})' }
-        { name: 'Experian__CapAccount__Password', value: '@Microsoft.KeyVault(SecretUri=${experianCapPasswordSecretUri})' }
       ], automationMcpSigningCertificateEnvironment, automationMcpEncryptionCertificateEnvironment)
     }
   }

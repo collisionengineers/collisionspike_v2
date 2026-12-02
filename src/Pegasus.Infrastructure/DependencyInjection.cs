@@ -104,6 +104,7 @@ public static class DependencyInjection
         services.AddScoped<EfIntakeSubmissionGroupStore>();
         services.AddScoped<IIntakeSubmissionGroupStore>(provider =>
             provider.GetRequiredService<EfIntakeSubmissionGroupStore>());
+        services.AddScoped<IIntakeStoreClock, EfIntakeStoreClock>();
         services.AddScoped<ICaseFilingReplayStore, EfCaseFilingReplayStore>();
         services.AddScoped<IThreadSiblingAssociationCandidates, EfThreadSiblingAssociationCandidates>();
         services.AddScoped<IQueuedIntakeStatusQueries, EfQueuedIntakeStatusQueries>();
@@ -234,7 +235,8 @@ public static class DependencyInjection
             provider.GetRequiredService<IAddCaseNote>(),
             provider.GetRequiredService<AddTriageNote>(),
             provider.GetRequiredService<ICaseStaffNotifier>(),
-            provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<IIntakeStoreClock>()));
         services.AddScoped<EfUnidentifiedStore>();
         services.AddScoped<IUnidentifiedStore>(provider => provider.GetRequiredService<EfUnidentifiedStore>());
         services.AddScoped<ListUnidentifiedQueueByCursor>();
