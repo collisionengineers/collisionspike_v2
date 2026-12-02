@@ -56,7 +56,7 @@
                             var confirmed = chat.State == WhatsAppLinkStates.Confirmed;
                             <tr data-contact-chat="@chat.ChatId">
                                 <td><a asp-page="/WhatsApp/Index" asp-route-chatId="@chat.ChatId">@chat.Name</a></td>
-                                <td>@(chat.IsGroup ? chat.MemberCount is { } members ? Wa.MembersCount(members) : Wa.GroupChat : Wa.DirectChat)</td>
+                                <td>@(chat.IsGroup ? chat.MemberCount is int members and > 0 ? Wa.MembersCount(members) : Wa.GroupChat : Wa.DirectChat)</td>
                                 <td>@OperatorLabels.OfficeTime(chat.LastActivityUtc, "—")</td>
                                 <td>
                                     @if (confirmed)

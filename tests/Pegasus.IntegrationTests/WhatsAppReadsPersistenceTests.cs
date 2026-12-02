@@ -481,7 +481,7 @@ public sealed class WhatsAppReadsPersistenceTests
         async Task<string[]> Requested() =>
             [.. (await store.GetInstructionsAsync(CancellationToken.None)).RequestedMedia.Select(item => item.ProviderMessageId)];
         async Task<bool> Accepts(string id) =>
-            (await store.FindMediaTargetAsync(id, CancellationToken.None))!.LinkAsksForFile;
+            (await store.FindMediaTargetAsync(id, CancellationToken.None))!.LinkedToCase;
 
         Assert.Equal("linked", Assert.Single(await Requested()));
         Assert.True(await Accepts("linked"));

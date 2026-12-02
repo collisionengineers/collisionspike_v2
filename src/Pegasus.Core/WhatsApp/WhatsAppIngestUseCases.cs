@@ -116,7 +116,7 @@ public sealed class StageWhatsAppMedia(
             return new(WhatsAppMediaOutcome.UnknownMessage);
         }
 
-        if (!target.ChatWantsMedia && !target.LinkAsksForFile)
+        if (!target.ChatWantsMedia && !target.LinkedToCase)
         {
             return new(WhatsAppMediaOutcome.NotWanted);
         }
