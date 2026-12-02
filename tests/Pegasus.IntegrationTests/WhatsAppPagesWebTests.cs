@@ -82,7 +82,12 @@ public sealed class WhatsAppPagesWebTests
 
         Assert.Contains("data-nav-whatsapp", defaultHtml, StringComparison.Ordinal);
         Assert.Contains("data-whatsapp-workbench", defaultHtml, StringComparison.Ordinal);
-        Assert.Contains("Messages with no Case link kept", defaultHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("kept 14 days", defaultHtml, StringComparison.Ordinal);
+        var categorySelect = Regex.Match(
+            defaultHtml,
+            """<select id="wa-category-select".*?</select>""",
+            RegexOptions.Singleline).Value;
+        Assert.Equal(1, Regex.Matches(categorySelect, ">Business</option>").Count);
         Assert.Contains("Oakwood Repairs", defaultHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("Family Chat", defaultHtml, StringComparison.Ordinal);
 

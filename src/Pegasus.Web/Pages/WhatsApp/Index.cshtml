@@ -7,7 +7,6 @@
     ViewData["Title"] = Wa.Title;
     var healthText = Wa.HealthSummary(Model.BridgeState, Model.NowUtc);
     var healthTone = Wa.HealthTone(Model.BridgeState, Model.NowUtc);
-    var retentionLine = Wa.RetentionLine(Model.RetentionDays);
     ViewData["RefreshFields"] = new KeyValuePair<string, string?>[]
     {
         new("scope", Model.Scope.ToString()),
@@ -36,7 +35,6 @@
     <div class="page-actions">
         <div class="wa-header-meta" data-wa-freshness>
             <span class="status @healthTone">@healthText</span>
-            <span class="wa-retention-line">@retentionLine</span>
         </div>
         <partial name="Shared/_RefreshButton" />
     </div>
@@ -373,19 +371,11 @@
                 else
                 {
                     string? lastDay = null;
-                    var cutoffDrawn = false;
-                    var hasOlderThanCutoff = Model.ChronologicalMessages.Any(item => item.Message.TimestampUtc < Model.RetentionCutoffUtc);
-                    var hasNewerThanCutoff = Model.ChronologicalMessages.Any(item => item.Message.TimestampUtc >= Model.RetentionCutoffUtc);
 
                     @foreach (var item in Model.ChronologicalMessages)
                     {
                         var msg = item.Message;
                         var day = OperatorLabels.OfficeDate(msg.TimestampUtc);
-                        if (!cutoffDrawn && hasOlderThanCutoff && hasNewerThanCutoff && msg.TimestampUtc >= Model.RetentionCutoffUtc)
-                        {
-                            cutoffDrawn = true;
-                            <div class="wa-retention-divider" data-retention-cutoff>@Wa.RetentionCutoff(Model.RetentionCutoffUtc)</div>
-                        }
                         if (!string.Equals(day, lastDay, StringComparison.Ordinal))
                         {
                             lastDay = day;
