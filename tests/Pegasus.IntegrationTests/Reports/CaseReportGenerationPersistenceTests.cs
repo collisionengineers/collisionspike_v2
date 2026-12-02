@@ -251,6 +251,72 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
         await Assert.ThrowsAsync<ReportSendNotReadyException>(() => harness.RequireDeliveryReadyAsync(delivery));
     }
 
+    /// <summary>
+    /// The live Cases' conversion takes a Bodyshop Pricing Guide page out of
+    /// a Case's images as Remove file does: the version is removed, History
+    /// gains one line under one new Case version, and the Case's report goes
+    /// stale. Another image is left alone, the Cases the conversion names are
+    /// not in this database, and a second run changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task TheLiveCaseConversionRemovesAPricingGuidePageOnceAndStalesTheReport()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(), default);
+        var conversion = Pegasus.Infrastructure.Persistence.Migrations.LiveGarageAuditsMoveToTheInitialReportFlow
+            .ConversionSql
+            .Replace("{", "{{", StringComparison.Ordinal)
+            .Replace("}", "}}", StringComparison.Ordinal);
+        long before;
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            // Custody records the hash in lower case and the Sent reader in
+            // upper case; the conversion reads either.
+            await context.Set<DocumentVersionEntity>()
+                .Where(item => item.Id == harness.CloseUp.VersionId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    item => item.Sha256,
+                    "7018199B282E5E69CF81F19E0C22D08C8E0B1CF8B3FEB475C87A6FC17A9F0C52"));
+            before = await context.CaseWorkflows.AsNoTracking()
+                .Where(item => item.CaseId == harness.CaseId)
+                .Select(item => item.Version)
+                .SingleAsync();
+
+            await context.Database.ExecuteSqlRawAsync(conversion);
+            await context.Database.ExecuteSqlRawAsync(conversion);
+        }
+
+        await using var after = await harness.Factory.CreateDbContextAsync();
+        var removed = await after.Set<DocumentVersionEntity>().AsNoTracking()
+            .SingleAsync(item => item.Id == harness.CloseUp.VersionId);
+        Assert.True(removed.IsLogicallyRemoved);
+        Assert.False(removed.IsCurrent);
+        Assert.Equal("Non-vehicle image removed.", removed.RemovalReason);
+        Assert.Equal($"non-vehicle-image-removed:{harness.CloseUp.OccurrenceId:N}", removed.RemovalOperationKey);
+        Assert.False((await after.Set<DocumentVersionEntity>().AsNoTracking()
+            .SingleAsync(item => item.Id == harness.Source.VersionId)).IsLogicallyRemoved);
+        var line = Assert.Single(await after.CaseWorkflowEvents.AsNoTracking()
+            .Where(item => item.CaseId == harness.CaseId && item.EventType == "case_document_removed")
+            .ToArrayAsync());
+        Assert.Equal("Non-vehicle image removed.", line.Reason);
+        Assert.Equal(removed.RemovalOperationKey, line.OperationKey);
+        Assert.Equal(nameof(ActorKind.SystemWorker), line.ActorKind);
+        Assert.Equal(before, line.BeforeVersion);
+        Assert.Equal(before + 1, line.AfterVersion);
+        Assert.Equal(
+            before + 1,
+            await after.CaseWorkflows.AsNoTracking()
+                .Where(item => item.CaseId == harness.CaseId)
+                .Select(item => item.Version)
+                .SingleAsync());
+        Assert.Equal(CaseReportGenerationState.Stale, Assert.Single(await harness.GenerationRowsAsync()).State);
+        Assert.Equal(CaseReportStaleReasons.SourceDocumentsChanged, await harness.StaleReasonAsync());
+        Assert.Empty(await after.CaseWorkflowEvents.AsNoTracking()
+            .Where(item => item.EventType == "case_moved_to_initial_report_flow")
+            .ToArrayAsync());
+    }
+
     [Theory]
     [InlineData("name")]
     [InlineData("qualifications")]
