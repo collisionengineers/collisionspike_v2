@@ -158,6 +158,7 @@ API."
 | KMR | kmrlaw.co.uk |
 | MP | montrealprestige.co.uk |
 | OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
+| PARKERS | parkers-solicitors.co.uk |
 | PCH | pch-ltd.com |
 | PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
 | QCL | qc-law.co.uk |
@@ -317,6 +318,13 @@ in each policy.
   is a garage held as one. The Introducer runs to the full stop that ends the
   sentence (one followed by whitespace or the end of the text); a full stop
   followed by another character ("M.a Bodyshop Ltd.") stays in the name.
+- **Parkers Solicitors (PARKERS).** The attached letter of instruction is
+  known by "Parkers Solicitors" with its "Our Car Reg" and "Accident Dated"
+  labels, which print a space before the colon. The client follows "Re:",
+  the model is "Our Model", and the claim reference is the "Our Ref" line
+  printed below the signature. The letter asks for a "Desktop Report" but no
+  tell proves the work, so the e-mail waits for staff. The location line is
+  not read.
 - **Parkhouse (PHOUSE).** Its own Principal, not an alias of PCH. The Word
   letter `Instructing_Repairer.docx`, addressed to the repairer and copied to
   Collision Engineers, is known by its "Instructing repairer:" heading, its

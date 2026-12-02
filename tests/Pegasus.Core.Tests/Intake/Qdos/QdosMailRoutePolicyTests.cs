@@ -21,6 +21,7 @@ public sealed class PrincipalMailRoutePolicyTests
     [InlineData("MP", "instructions@montrealprestige.co.uk")]
     [InlineData("OAK", "instructions@oakwoodscotland.co.uk")]
     [InlineData("OAK", "instructions@oakwoodsolicitors.co.uk")]
+    [InlineData("PARKERS", "handler@parkers-solicitors.co.uk")]
     [InlineData("PCH", "instructions@pch-ltd.com")]
     [InlineData("PHOUSE", "office@parkhouseassist.com")]
     [InlineData("PHOUSE", "office@parkhousebodyshop.com")]
