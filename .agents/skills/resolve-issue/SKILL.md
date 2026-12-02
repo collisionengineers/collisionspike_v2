@@ -95,8 +95,7 @@ that already has one.
 - A Web change reads the repo's UI guardrail skill first; a bug fix is not a
   redesign.
 - Do not run builds or tests that CI runs (repo policy; it costs minutes and
-  proves nothing CI will not). `-WhatIf` on the repo's verification chooser is
-  fine to see what CI will route. Cheap invariants the repo names (link
+  proves nothing CI will not). CI's `changes` job decides which lanes run. Cheap invariants the repo names (link
   checks, classifiers) are fine.
 - Stop and ask if the change needs a destructive migration, a live external
   write, or grows past the issue's scope. Scope is the user's call.

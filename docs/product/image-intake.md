@@ -71,7 +71,10 @@ carrying photographs.
 - A source carrying a PDF, a Word document (.doc or .docx) or a report the
   third-party report profiles recognise is a **document carrier**. It is
   filed as a document and never registers an Image intake or an Unidentified
-  item, whatever its issuer.
+  item, whatever its issuer. A PDF counts when it is carried by an e-mail or
+  has a text layer; a PDF uploaded on its own with no text layer (a PDF of
+  photographs) and a vehicle-capture document are not carriers, and a Word
+  document uploaded on its own is the source, not a carried file.
 - A carrier's photographs are still selected. They are filed as Case images
   with it once its Case is matched, the known graphics left out.
 - On mail, the photographs inside a carrier and those attached beside it are
@@ -130,7 +133,7 @@ of digits alone does not count.
 
 | What the reads give | Mail | Manual upload |
 | --- | --- | --- |
-| Any photograph's read failed technically or recognition was unavailable | One Unidentified item, Terminal technical processing failure | Same |
+| Any photograph's read failed technically or recognition was unavailable | One Unidentified item, Technical processing failure | Same |
 | Two or more distinct registrations | One Unidentified item, Conflicting identification | Same |
 | No usable registration | One Unidentified item, No usable identification | Same |
 | One registration that matches exactly one eligible formal Case | Filed on that Case as evidence, with no Image intake or Box folder | Waits for staff ([below](#manual-uploads-that-match-a-case)) |
@@ -138,6 +141,8 @@ of digits alone does not count.
 | One registration that matches several eligible Cases | Registers one Image intake | Waits for staff; registers once the match is declined or the wait ends |
 
 - A Case matches when its confirmed registration equals the read exactly. A
+  read one character longer than a standard registration whose fifth
+  character is a `1` is retried without that character. A
   read one character short matches only when it is the sole candidate, and
   the Case's registration is then the one recorded.
 - Eligible formal Cases are pre-report instructed Cases
@@ -179,7 +184,7 @@ association, a registration or an Unidentified outcome.
 
 | Group outcome | Result |
 | --- | --- |
-| Any member's recognition failed technically or was unavailable | One Unidentified item, Terminal technical processing failure; nothing associates or registers |
+| Any member's recognition failed technically or was unavailable | One Unidentified item, Technical processing failure; nothing associates or registers |
 | Exactly one distinct registration | One Image intake for the whole group, one Image reference, every member recorded against it |
 | No registration, or more than one | One Unidentified item holding every member, No usable identification or Conflicting identification |
 
@@ -190,7 +195,9 @@ association, a registration or an Unidentified outcome.
   Members stay in retained storage and are held only if the group resolves
   to Unidentified ([documents](documents.md)).
 - A group still pending when its two-hour intake escape window closes
-  ([intake](intake.md)) is registered Unidentified, every member held first.
+  ([intake](intake.md)) is registered Unidentified, every member held first;
+  a photo capture group never becomes Unidentified
+  ([photo capture](photo-capture.md)).
   The window is judged on the database server's clock, from the group's
   stored receipt time.
 
@@ -244,8 +251,12 @@ reference"; the record's page is `/VehicleImages/{id}`.
 | State | Meaning | Leaves by |
 | --- | --- | --- |
 | Awaiting instruction | Registered; searchable; waiting for its Case | Merge, or staff closure |
-| Merged into instruction Case | Its photographs are on the Case; the reference stays as linked history | Terminal |
+| Merged into a Case | Its photographs are on the Case; the reference stays as linked history | Terminal |
 | Staff-closed | Closed by staff with a reason | Terminal |
+
+Lists and chips show these labels, with Staff-closed as "Closed"; the
+record page reads "Awaiting definitive instruction" and "Merged into
+Instruction-initiated Case".
 
 - Registration is the pipeline's automatic act (system worker) or a reasoned
   staff act. Merge and closure are named, reasoned history events.
@@ -366,11 +377,11 @@ There is no separate "blocked" outcome.
 
 | Reason | Meaning |
 | --- | --- |
-| Unreadable or corrupt | The bytes cannot be opened |
-| Unsupported | The file kind is not accepted |
+| Unreadable or corrupt content | The bytes cannot be opened |
+| Unsupported content | The file kind is not accepted |
 | No usable identification | Nothing identifies a Case, vehicle or owner |
 | Conflicting identification | Two different identities, such as two valid registrations in one group |
-| Terminal technical processing failure | Processing failed after custody and cannot be retried |
+| Technical processing failure | Processing failed after custody and cannot be retried |
 | Could not be read | Unsupported, failed OCR, or a technical failure on the file itself; shown with the file kind, as "Could not be read · PDF" |
 
 | State | Reached by |

@@ -80,8 +80,6 @@ the merge SHA. Write "None" if no PR links an issue. The combined body keeps eve
 Merge with a merge commit (or fast-forward `<target>` to the tested tip). Do not
 squash or rebase, or the constituent PRs will not show as merged. Do not close the
 constituent PRs before this lands.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
 Use the attribution line your environment specifies. The one above is the

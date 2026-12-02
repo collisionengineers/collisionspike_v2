@@ -295,17 +295,10 @@ The current evidential origin of a Case datum: a direct value names its
 source, and a derived value names its accepted inputs and calculation.
 _Avoid_: Source label, value status
 
-**Image readiness assessment**:
-An advisory assessment of a Case's current images against registration
-overview, damage close-up and, where they apply, reflection criteria. It is
-distinct from Case validity, lifecycle readiness and report-image selection.
-_Avoid_: Case validity, image validation
-
 **Always-image-based Principal**:
 A Principal whose inspection-mode setting fills in Image Based Assessment
 at Inspect at and as the inspection address when a Case is created (staff
-may still set an explicit location on a Case), and which waives only the
-image readiness reflection advisory.
+may still set an explicit location on a Case).
 _Avoid_: Image-based client, provider exception
 
 **Image Based Assessment**:
@@ -339,7 +332,7 @@ rest) are unchanged by the mapping; the ban is on what an operator sees.
 
 | Domain term | Interface term |
 | --- | --- |
-| Intake receipt | Received file (an Intake log row) |
+| Intake receipt | A row of the Intake log ("Files received", "Received files") |
 | Image intake | Vehicle images |
 | Image Intake Reference | Image reference |
 | State (case filter) | Case stage |

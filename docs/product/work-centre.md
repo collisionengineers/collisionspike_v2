@@ -236,8 +236,8 @@ These day rules are fixed:
 - days are calendar days, never working days, and the day ends at midnight
   Europe/London;
 - a target of 0 means due by the next midnight after the event;
-- **Overdue** is due at or before now; **Due today** is due before the next
-  midnight; everything else, and anything undated, is **Later**;
+- **Overdue** is due at or before now; **Due today** is due by the end of
+  today (London); everything else, and anything undated, is **Later**;
 - a settings change applies from the next read and rewrites no recorded
   date.
 
@@ -323,8 +323,8 @@ occurrence and not the Case's New cases row.
 
 | Kind | Record |
 | --- | --- |
-| Auto-matched | An automatic link of a receipt to the Case |
-| Images paired | A vehicle images record merged into the Case |
+| Auto-matched e-mail | An automatic link of a receipt to the Case |
+| Vehicle images paired | A vehicle images record merged into the Case |
 | Query opened automatically | A query raised by the Worker or Automation; offers Open query, and Take while unassigned |
 | Cancellation matched | The newest linked receipt whose category is cancellation, by the Case's cancellation-notice rule |
 

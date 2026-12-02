@@ -609,8 +609,8 @@ with a reason and offered only where it applies:
   retried;
 - **Retry OCR** when the last OCR attempt definitely failed: the Worker runs
   it once more with a fresh attempt budget;
-- **Re-evaluate** a processed file under the current policy, for any other
-  processing failure.
+- **Re-evaluate** a processed file under the current policy, while it has not
+  become a Case and its Unidentified item is not closed.
 
 Each records actor, reason, time and before and after state, and replays by
 operation key. The Automation Actor accepts an item as a Case, settles its
