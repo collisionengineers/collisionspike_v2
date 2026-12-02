@@ -40,7 +40,7 @@ All in `rg-pegasus-prod`; names and identities are in
 | Web plan and Web App | Linux B2, Always On, HTTPS only, TLS 1.2, health check `/health/ready`, warm-up path `/health/warm`, run from package, SCM and FTP basic auth off |
 | Azure SQL database `pegasus` | Standard S0 (10 DTU), Entra-only authentication, not zone redundant, firewall admits Azure services |
 | Transport storage | Queues `intake-work` and `intake-work-poison`; Worker host storage and package |
-| Custody storage | `transient-intake` (intake staging, staged MCP uploads under `uploads/`, read cache under `cache/`); `authentication-ring` (the Web's Data Protection key ring); `box-links` (provisioned with Web and Worker roles, used by no code) |
+| Custody storage | `transient-intake` (intake staging, staged MCP uploads under `uploads/`, read cache under `cache/`); `authentication-ring` (the Web's Data Protection key ring) |
 | Classifier storage | Host storage and package; tables `reviewed` and `runs` (the test instance reads `runs` live) |
 | Key Vault | Standard, RBAC, purge protection; read by Key Vault references |
 | Managed identities | One user-assigned identity each for Web, Worker and classifier |
@@ -153,7 +153,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   **Why.** Bounded cost, and a photo link's path and a Glass's editor key are
   credentials.
 - **Decision.** Alerts mail one action group: Web 5xx above one in five
-  minutes and three failed readiness probes in 15 minutes (Sev1);
+  minutes, three failed readiness probes in 15 minutes and three failed
+  `PendingWorkRecoveryFunction` runs in 15 minutes, a stale Inbox (Sev1);
   correlated exceptions, or one exception repeated three times, over 30
   minutes, three matching failures
   in 15 minutes and one chasing failure in an hour (Sev2, read every 15
@@ -161,8 +162,10 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   at 50, 80 and 100% and at a 100% forecast. **Why.** Availability,
   unexpected faults and the two sweeps staff depend on; a budget is not a cap.
 - **Decision.** Database recovery is Azure SQL point-in-time restore, then
-  mail and Box state are reconciled by their stored ids. **Why.** Managed
-  backups and no restore estate of our own.
+  mail and Box state are reconciled by their stored ids. The 7-day window is
+  declared, and the database and both storage accounts hold a delete lock,
+  which a release lifts by name before deleting a locked resource. **Why.**
+  Managed backups and no restore estate of our own.
 
 ### Data and SQL
 
