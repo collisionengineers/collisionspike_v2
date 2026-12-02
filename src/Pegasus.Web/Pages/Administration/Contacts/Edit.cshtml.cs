@@ -127,7 +127,8 @@ public sealed class EditModel(
     [BindProperty, Display(Name = OperatorLabels.Contacts.PostcodeField), StringLength(ContactDirectoryPolicy.MaximumPostcodeLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? Postcode { get; set; }
     [BindProperty, Display(Name = OperatorLabels.Contacts.NotesOnEveryCaseField), StringLength(ContactDirectoryPolicy.MaximumNotesOnEveryCaseLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? NotesOnEveryCase { get; set; }
     // A Claim Source's Audit reports setting, by its stored code; the other types do not carry it.
-    [BindProperty] public string AuditReports { get; set; } = Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode;
+    // Nullable so that a post without the field is not refused as a missing value: it leaves the setting as it is.
+    [BindProperty] public string? AuditReports { get; set; }
     [BindProperty] public bool Active { get; set; } = true;
     [BindProperty, Display(Name = OperatorLabels.PrincipalAdministration.CodeField), StringLength(OrganizationAdministrationPolicy.MaximumPrincipalCodeLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? PrincipalCode { get; set; }
     [BindProperty] public CaseInspectionMode PrincipalInspectionMode { get; set; } = CaseInspectionMode.PhysicalAddress;
@@ -382,7 +383,7 @@ public sealed class EditModel(
                     isPrincipal ? Posted(nameof(LocationPostcode)) ? LocationPostcode : Contact.DefaultInspectionPostcode : null,
                     isPrincipal ? Posted(nameof(SendFromMailbox)) ? SendFromMailbox : Contact.SendFromMailbox : null,
                     Contact.Role == ContactRole.ClaimSource
-                        ? Posted(nameof(AuditReports)) ? AuditReports : Contact.AuditReports
+                        ? Posted(nameof(AuditReports)) ? AuditReports ?? Contact.AuditReports : Contact.AuditReports
                         : Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode), cancellationToken);
                 TempData["AdministrationStatus"] = OperatorLabels.Contacts.Saved;
                 return RedirectToPage("Index");
