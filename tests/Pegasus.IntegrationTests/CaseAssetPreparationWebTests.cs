@@ -1050,24 +1050,43 @@ public sealed class CaseAssetPreparationWebTests
 
 
     [Fact]
-    public async Task TheLazyFilesFragmentOffersImagePreparationFromTheHeldLeaseNotAssessmentAccess()
+    public async Task TheLazyFilesFragmentOffersImagePreparationFromWritableCaseFields()
     {
-        // A Held Case: the assessment cannot open, the edit lease is still held.
-        var store = new PreparedImages().Store(CaseLifecycleState.Held);
-        using var workspace = await EnterEditModeAsync(store, services =>
-            Substitute<ICaseAssetPreparationQueries>(services, store));
-        using var request = new HttpRequestMessage(
+        var writable = new PreparedImages().Store(CaseLifecycleState.NotReady);
+        using var writableWorkspace = await EnterEditModeAsync(writable, services =>
+            Substitute<ICaseAssetPreparationQueries>(services, writable));
+        using var writableRequest = new HttpRequestMessage(
             HttpMethod.Get,
-            $"/Cases/{store.CaseId:D}/Section?section=files");
-        request.Headers.Add("X-Pegasus-Edit-Lease", store.LeaseToken);
+            $"/Cases/{writable.CaseId:D}/Section?section=files");
+        writableRequest.Headers.Add("X-Pegasus-Edit-Lease", writable.LeaseToken);
 
-        using var response = await workspace.Client.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-        var fragment = await response.Content.ReadAsStringAsync();
+        using var writableResponse = await writableWorkspace.Client.SendAsync(writableRequest);
+        writableResponse.EnsureSuccessStatusCode();
+        var writableFragment = await writableResponse.Content.ReadAsStringAsync();
 
-        Assert.Contains("image-tile", fragment, StringComparison.Ordinal);
-        Assert.Contains("data-preparation-crop", fragment, StringComparison.Ordinal);
-        Assert.DoesNotContain("report-images", fragment, StringComparison.Ordinal);
+        Assert.Contains("image-tile", writableFragment, StringComparison.Ordinal);
+        Assert.Contains("data-preparation-crop", writableFragment, StringComparison.Ordinal);
+        Assert.DoesNotContain("report-images", writableFragment, StringComparison.Ordinal);
+
+        // A Held Case: In report and Tag stay under the lease, while Case-save image preparation is absent.
+        var held = new PreparedImages().Store(CaseLifecycleState.Held);
+        using var heldWorkspace = await EnterEditModeAsync(held, services =>
+            Substitute<ICaseAssetPreparationQueries>(services, held));
+        using var heldRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/Cases/{held.CaseId:D}/Section?section=files");
+        heldRequest.Headers.Add("X-Pegasus-Edit-Lease", held.LeaseToken);
+
+        using var heldResponse = await heldWorkspace.Client.SendAsync(heldRequest);
+        heldResponse.EnsureSuccessStatusCode();
+        var heldFragment = await heldResponse.Content.ReadAsStringAsync();
+
+        Assert.Contains("data-image-in-report", heldFragment, StringComparison.Ordinal);
+        Assert.Contains("data-tag-picker", heldFragment, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-preparation-crop", heldFragment, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-preparation-rotate", heldFragment, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-image-full-page", heldFragment, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-preparation-order", heldFragment, StringComparison.Ordinal);
     }
 
     /// <summary>

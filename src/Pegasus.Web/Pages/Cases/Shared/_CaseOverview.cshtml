@@ -20,7 +20,7 @@
     var workflow = details.Workflow;
     var summary = details.Summary;
     var data = details.Data;
-    var mayEdit = Model.CanEditCaseData && data is not null;
+    var mayEdit = Model.CanEditCaseFields && data is not null;
     var headTools = new Pegasus.Web.Pages.Cases.CaseSectionHeadView(Model, "overview");
     var notes = details.RecordNotes;
     var caseNotes = data?.Workspace;
@@ -237,7 +237,7 @@
     private void Lbl(string id, string text, CaseDataSource? source = null)
     {
         var tag = OperatorLabels.SourceTag(source);
-        if (Model.CanEditCaseData && Model.Case!.Data is not null)
+        if (Model.CanEditCaseFields && Model.Case!.Data is not null)
         {
             <label for="@id">@text@(tag?.Render())</label>
         }
