@@ -355,6 +355,20 @@
                         {
                             <div><dt>Closure reason</dt><dd>@Model.Detail.ClosureReason</dd></div>
                         }
+                        @if (Model.IsEditing && awaiting)
+                        {
+                            <div>
+                                <dt><label for="image-intake-registration">Registration</label></dt>
+                                <dd>
+                                    <form method="post" asp-page-handler="CorrectRegistration" asp-route-id="@Model.Detail.Record.Id" class="cluster" data-image-registration-form>
+                                        <input id="image-intake-registration" name="registration" type="text" class="mono" maxlength="20" autocomplete="off" value="@Model.Detail.Record.NormalizedVehicleRegistration" />
+                                        <input type="hidden" name="expectedVersion" value="@Model.Detail.LifecycleVersion" />
+                                        <input type="hidden" name="editLeaseToken" value="@Model.EditLease!.Token" />
+                                        <button type="submit" class="btn btn--small btn--primary" data-busy-label="@OperatorLabels.Busy.Saving">Save</button>
+                                    </form>
+                                </dd>
+                            </div>
+                        }
                         @if (Model.IsEditing)
                         {
                             <div>

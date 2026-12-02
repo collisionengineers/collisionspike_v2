@@ -671,6 +671,56 @@ public sealed class ImageIntakeWebTests
     }
 
     /// <summary>
+    /// Staff correct the as-read registration in edit mode: the ribbon shows
+    /// the new registration under the same Image reference and the history
+    /// names the correction; an unusable value is refused on the page.
+    /// </summary>
+    [Fact]
+    public async Task StaffCorrectTheRegistrationOfARegisteredRecord()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var imageIntakeId = await RegisterImageIntakeForPrincipalAsync(factory, client);
+        var before = await IntakeWebDriver.GetHtmlAsync(client, $"/VehicleImages/{imageIntakeId:D}");
+        Assert.DoesNotContain("data-image-registration-form", before, StringComparison.Ordinal);
+
+        var edit = await ClaimEditAsync(factory, client, imageIntakeId);
+        Assert.Contains("data-image-registration-form", edit.Html, StringComparison.Ordinal);
+        Assert.Contains("value=\"AB12CDE\"", edit.Html, StringComparison.Ordinal);
+
+        var token = await IntakeWebDriver.GetAntiforgeryTokenAsync(client);
+        using var refused = await client.PostAsync(
+            $"/VehicleImages/{imageIntakeId:D}?handler=CorrectRegistration",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token,
+                ["registration"] = " - ",
+                ["expectedVersion"] = edit.ExpectedVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["editLeaseToken"] = edit.EditLeaseToken
+            }));
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+
+        using var response = await client.PostAsync(
+            $"/VehicleImages/{imageIntakeId:D}?handler=CorrectRegistration",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token,
+                ["registration"] = "ab12 cdx",
+                ["expectedVersion"] = edit.ExpectedVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["editLeaseToken"] = edit.EditLeaseToken
+            }));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        var after = await IntakeWebDriver.GetHtmlAsync(client, $"/VehicleImages/{imageIntakeId:D}");
+        Assert.Contains("AB12CDX", after, StringComparison.Ordinal);
+        Assert.Contains("AB12CDE-01", after, StringComparison.Ordinal);
+        Assert.Contains("Registration corrected from AB12CDE to AB12CDX.", after, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Issue 832: the candidate table names each candidate's Principal without
     /// filtering the staff list, and the page says why automation is withheld
     /// when the recorded Principal has no candidate of its own.
