@@ -45,6 +45,27 @@ public sealed class AutomationDocumentStreamingTests
     }
 
     [Fact]
+    public async Task StreamRefusesAVersionBoxNoLongerHoldsWithItsSentence()
+    {
+        using var fixture = new IntakeWebApplicationFactory(TimeProvider.System);
+        var boundary = new DocumentBoundary { VersionNotHeld = true };
+        using var factory = WithBoundary(WithAutomationMcp(fixture), boundary);
+        using var client = factory.CreateClient();
+        var token = await RequestTokenAsync(client, AutomationMcp.DocumentsScope);
+
+        using var request = Request(
+            $"/automation/documents/{DocumentBoundary.OccurrenceId:D}/versions/{DocumentBoundary.VersionId:D}?caseId={DocumentBoundary.CaseId:D}",
+            token);
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains(
+            RetainedVersionUnavailableException.Sentence(3),
+            await response.Content.ReadAsStringAsync(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task StreamRefusesCrossCaseAndExactVersionMismatchBeforeReturningBytes()
     {
         using var fixture = new IntakeWebApplicationFactory(TimeProvider.System);
@@ -192,6 +213,7 @@ public sealed class AutomationDocumentStreamingTests
 
         public int ContentReads { get; private set; }
         public bool RefuseExactVersion { get; init; }
+        public bool VersionNotHeld { get; init; }
 
         public Task<CaseDocumentMetadata?> ExecuteAsync(GetCaseDocumentMetadataQuery query, CancellationToken cancellationToken = default) =>
             Task.FromResult<CaseDocumentMetadata?>(
@@ -205,6 +227,10 @@ public sealed class AutomationDocumentStreamingTests
             if (RefuseExactVersion)
             {
                 throw new InvalidDataException("The exact immutable content version does not match.");
+            }
+            if (VersionNotHeld)
+            {
+                throw new RetainedVersionUnavailableException(3);
             }
             Assert.Equal(CaseId, request.CaseId);
             Assert.Equal(DocumentId, request.DocumentId);

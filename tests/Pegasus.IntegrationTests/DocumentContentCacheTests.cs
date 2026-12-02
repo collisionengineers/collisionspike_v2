@@ -1464,6 +1464,79 @@ public sealed class DocumentContentCacheTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// Box dropped the version's content but holds the file: both cached reads
+    /// name the version by its place in the Box file, which an earlier
+    /// regeneration, a document of its own, counts towards. A file that is
+    /// itself gone keeps its ordinary answer.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AVersionBoxNoLongerHoldsIsNamedByItsPlaceInTheFile(bool managedRead, bool fileGone)
+    {
+        var bytes = "a dropped generation"u8.ToArray();
+        var estate = await Estate.CreateDocumentAsync(bytes);
+        await using (estate)
+        {
+            var request = estate.Request;
+            await using (var db = await estate.Database.CreateContextAsync())
+            {
+                var filed = await db.Set<DocumentVersionEntity>().SingleAsync();
+                var earlier = new CaseDocumentEntity
+                {
+                    Id = Guid.NewGuid(), CaseId = request.CaseId!.Value, Ordinal = 2,
+                    SourceOccurrenceIdentity = "document-cache-earlier"
+                };
+                db.Add(earlier);
+                db.Add(new DocumentVersionEntity
+                {
+                    Id = Guid.NewGuid(), DocumentId = earlier.Id, Version = 1, FileName = filed.FileName,
+                    MediaType = filed.MediaType, ContentLength = filed.ContentLength, Sha256 = filed.Sha256,
+                    BoxFileId = filed.BoxFileId, BoxVersionId = "box-version-0",
+                    CustodyStatus = DocumentCustodyStatus.Confirmed,
+                    CreatedAtUtc = filed.CreatedAtUtc.AddDays(-1),
+                    CreatedBy = "test", IsCurrent = true
+                });
+                await db.SaveChangesAsync();
+            }
+            estate.Box.ContentMissing = true;
+            estate.Box.FileMissing = fileGone;
+            var managed = new ManagedDocumentContentRead(
+                new ManagedDocumentContentAddress(
+                    request.CaseId!.Value, "QDOS091", "holding", Guid.NewGuid(), 1,
+                    request.DocumentId!.Value, request.VersionId!.Value, 1, "source.bin",
+                    "application/octet-stream", "box-file-1", "box-version-1"),
+                request.ExpectedSha256,
+                request.ExpectedContentLength);
+
+            var failure = await Assert.ThrowsAnyAsync<Exception>(async () =>
+            {
+                if (managedRead)
+                {
+                    _ = await estate.Reader.ReadVersionAsync(managed, default);
+                }
+                else
+                {
+                    await using var content = await estate.Reader.OpenAsync(request, default);
+                }
+            });
+
+            if (fileGone)
+            {
+                Assert.IsNotType<RetainedVersionUnavailableException>(failure);
+                return;
+            }
+            var refused = Assert.IsType<RetainedVersionUnavailableException>(failure);
+            Assert.Equal(2, refused.Version);
+            Assert.Equal(
+                "This generation can no longer be opened: Box no longer holds version 2 of this file.",
+                refused.Message);
+        }
+    }
+
+    /// <summary>
     /// Whichever host files a document to Box publishes the copy while it holds
     /// the bytes, under the identity the read will ask for, so the first read
     /// of it is a hit and asks Box for nothing.
@@ -3478,11 +3551,17 @@ public sealed class DocumentContentCacheTests(ITestOutputHelper output)
         /// <summary>Serves these bytes from now on, whatever custody recorded.</summary>
         public void Serve(byte[] other) => served = other;
         public int Downloads { get; private set; } public string? RequestedVersion { get; private set; } public bool Unavailable { get; set; }
+        /// <summary>Box answers 404 for the version's content, and the file's own metadata as before.</summary>
+        public bool ContentMissing { get; set; }
+        /// <summary>Box answers 404 for the file itself.</summary>
+        public bool FileMissing { get; set; }
         /// <summary>The folder Box reports as the file's parent: the holding folder unless a test files it elsewhere.</summary>
         public string FileParent { get; set; } = "holding";
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
             var path=request.RequestUri!.AbsolutePath;
+            if(path.EndsWith("/content",StringComparison.Ordinal) && ContentMissing) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            if(path.Contains("/files/",StringComparison.Ordinal) && FileMissing) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
             if(path.EndsWith("/content",StringComparison.Ordinal)){ Downloads++; RequestedVersion=System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["version"]; if(Unavailable)return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)); return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(served)}); }
             var body=path.Contains("/files/",StringComparison.Ordinal)
                 ? $$$"""{"id":"box-file-1","type":"file","parent":{"id":"{{{FileParent}}}"}}"""

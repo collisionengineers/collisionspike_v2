@@ -53,7 +53,38 @@ public sealed class WhatsAppReadsTests
         Assert.Equal(At, reads.Filter!.SinceUtc);
         Assert.Equal("AB12", reads.Filter.Text);
         Assert.Equal(CaseId, reads.Filter.NotOnCaseId);
+        Assert.Null(reads.Filter.Registration);
+
+        await read.FromContactAsync(
+            staff, CaseId, new WhatsAppContactFeedFilter(null, "  ", null, "  ab12 cde  "), null, CancellationToken.None);
+        Assert.Null(reads.Filter!.Text);
+        Assert.Equal("ab12 cde", reads.Filter.Registration);
+        await read.FromContactAsync(
+            staff, CaseId, new WhatsAppContactFeedFilter(null, null, null, new string('x', 500)), null, CancellationToken.None);
+        Assert.Equal(WhatsAppChatQuery.MaximumSearchLength, reads.Filter!.Registration!.Length);
     }
+
+    [Fact]
+    public async Task ACasesContactsAreReadOnlyForStaffAndAutomationAndNeedACase()
+    {
+        var read = new ReadCaseWhatsApp(new RecordingReads());
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+
+        var contact = Assert.Single(await read.ContactsAsync(staff, CaseId, CancellationToken.None));
+        Assert.Equal("principal", contact.Role);
+        await Assert.ThrowsAsync<StaffAuthorizationException>(
+            () => read.ContactsAsync(ActionActor.Principal(Guid.NewGuid()), CaseId, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => read.ContactsAsync(staff, Guid.Empty, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("Private", true)]
+    [InlineData("CE internal", true)]
+    [InlineData("Business", false)]
+    [InlineData("private", false)]
+    [InlineData(null, false)]
+    public void OnlyPrivateAndCeInternalChatsAreHiddenFromTheDefaultList(string? category, bool hidden) =>
+        Assert.Equal(hidden, WhatsAppAuditCategories.HiddenByDefault(category));
 
     [Fact]
     public async Task AFileOpensWithItsTypeOrAGenericOneAndNothingKeptReadsAsNothing()
@@ -193,6 +224,10 @@ public sealed class WhatsAppReadsTests
         }
 
         public Task<int> CountForCaseAsync(Guid caseId, CancellationToken cancellationToken) => Task.FromResult(3);
+
+        public Task<IReadOnlyList<WhatsAppCaseContact>> ListCaseContactsAsync(
+            Guid caseId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<WhatsAppCaseContact>>([new(Guid.NewGuid(), "Oakwood", "principal")]);
 
         public Task<IReadOnlyList<WhatsAppMessageRow>> ListForCaseAsync(
             Guid caseId, WhatsAppPage page, CancellationToken cancellationToken)
