@@ -101,6 +101,10 @@
             <button type="button" class="tab" role="tab" aria-selected="true" aria-controls="case-files-documents" data-file-tab="documents">@TagLabels.DocumentsTab · @documentCount</button>
             <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="case-files-images" data-file-tab="images">@TagLabels.ImagesTab · @imageCount</button>
             <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="case-files-correspondence" data-file-tab="correspondence">@FilesLabels.CorrespondenceTab · @correspondenceCount</button>
+            @if (Model.WhatsAppConfigured)
+            {
+                <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="case-files-whatsapp" data-file-tab="whatsapp" data-case-whatsapp-tab>@OperatorLabels.WhatsApp.TabLabel · @Model.WhatsAppLinkedCount</button>
+            }
         </div>
         <div id="case-files-documents" role="tabpanel" data-file-tab-panel="documents">
             <h3 class="tab-panel-title">@TagLabels.DocumentsTab</h3>
@@ -114,5 +118,14 @@
             <h3 class="tab-panel-title">@FilesLabels.CorrespondenceTab</h3>
             <partial name="Cases/Shared/_CaseCorrespondence" model="@(new CaseCorrespondenceView(correspondenceEmails) { OpenQueryCaseId = Model.CanOpenQuery ? Model.CurrentWorkflow!.CaseId : null })" />
         </div>
+        @if (Model.WhatsAppConfigured)
+        {
+            <div id="case-files-whatsapp" role="tabpanel" data-file-tab-panel="whatsapp" data-evidence-set>
+                <h3 class="tab-panel-title">@OperatorLabels.WhatsApp.TabLabel</h3>
+                <div data-case-whatsapp-host
+                     data-case-whatsapp-id="@filesWorkflow.CaseId"
+                     data-case-whatsapp-url="@Url.Page("/Cases/Details", "WhatsAppTab", new { id = filesWorkflow.CaseId })"></div>
+            </div>
+        }
     </div>
 </section>

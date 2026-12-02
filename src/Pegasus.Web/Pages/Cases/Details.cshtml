@@ -27,6 +27,10 @@
     }
     @* The Inbox's own e-mail dialog opens over the Case. *@
     <link rel="stylesheet" href="~/css/inbox.css" asp-append-version="true" />
+    @if (Model.WhatsAppConfigured)
+    {
+        <link rel="stylesheet" href="~/css/whatsapp.css" asp-append-version="true" />
+    }
 }
 
 @section Scripts {
@@ -36,6 +40,10 @@
     {
         <script src="~/js/case-workspace.js" asp-append-version="true"></script>
         <script src="~/js/photo-link-send.js" asp-append-version="true"></script>
+    }
+    @if (Model.WhatsAppConfigured)
+    {
+        <script src="~/js/whatsapp.js" asp-append-version="true"></script>
     }
 }
 
