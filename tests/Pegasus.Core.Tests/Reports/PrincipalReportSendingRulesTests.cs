@@ -289,6 +289,24 @@ public sealed class PrincipalReportSendingRulesTests
         }
     }
 
+    /// <summary>An In hire condition takes Yes, No and Not told by their stored names, once each.</summary>
+    [Fact]
+    public void AnInHireConditionTakesYesNoAndNotToldOnly()
+    {
+        var normalized = PrincipalReportSendingRules.Normalize(
+            With([Rule(Is(ReportSendingFact.InHire, ["Yes", "NotTold", "Yes", " No "]))]));
+        Assert.Equal(
+            ["Yes", "NotTold", "No"],
+            Assert.Single(Assert.Single(Assert.Single(normalized.Rules).If)).Values);
+
+        foreach (var unknown in new[] { "yes", "Not told", "Maybe" })
+        {
+            var error = Refused(With([Rule(Is(ReportSendingFact.InHire, [unknown]))]));
+            Assert.Equal(ReportSendingRulesRule.EmptyCondition, error.Rule);
+            Assert.Equal(0, error.RuleIndex);
+        }
+    }
+
     /// <summary>A previous job takes no value, so one with none is kept and any typed value is dropped; "is not" is kept.</summary>
     [Fact]
     public void APreviousJobConditionIsKeptWithNoValueAndItsNot()
