@@ -306,15 +306,25 @@ from the contact of the chats its messages stand linked from.
   **Administration** current and the header carries a **Back to Integrations**
   link; the eyebrow reads **Administration** and the page keeps the full
   content width without the Administration side navigation so the two-pane
-  workbench fits at 1366 px). The page shows the
-  chat list (by scope, contact, audit category and search) beside the chosen
-  chat's thread, with its members and a message's receipts in dialogs, kept
-  files in the shared viewer (`/WhatsApp/Media/{messageId}`, `NoStore`),
-  **Request file** on cached uncollected files, linking messages to a Case and
-  unlinking one, and Administrator-only chat-contact controls (**Confirm**,
-  **Dismiss**, **Unlink**, **Edit note**, **Add contact link** / **Link to
-  contact**, and per-chat **File collection** override: *Follow setting*,
-  *On*, or *Off*).
+  workbench fits at 1366 px). The left pane offers scope tabs (**All chats**,
+  **Needs Case**, **Unread**, **Groups**, **Direct**), search, and two filters
+  (**Contact** and **Category** with one *Business* entry) over a compact chat
+  list; an empty deployment shows *No chats yet.* The thread pane shows the
+  chat's confirmed contact (linked to its contact page for Administrators,
+  without the relationship note), its group description when present, a
+  **Select** toggle for linking messages to a Case, and an Administrator-only
+  **Manage** menu holding linked-contact actions (**Edit note**, **Unlink**,
+  **Add contact link** / **Link to contact**), suggested-contact decisions
+  (**Confirm** omitted where that role is already linked, **Dismiss**), and
+  per-chat **File collection** override (*Follow setting*, *On*, or *Off*).
+  Messages group by day and sender run with Collision Engineers' office
+  account labelled **Collision Engineers** (and colleagues' own numbers
+  keeping their name on the outbound side), consecutive images from one sender
+  with the same Case links grouped and selected as an album, quoted replies
+  linking to in-thread parents, unknown message types carrying a fallback
+  label, kept files in the shared viewer (`/WhatsApp/Media/{messageId}`,
+  `NoStore`), **Request file** on cached uncollected files, members and
+  receipts in dialogs, and Case chips with unlink.
 - **A Case's Files.** On a Case, a Triage Case included, **Files** has a
   **WhatsApp · N** tab. N, the count of linked messages, is one read on the
   Case page where WhatsApp is configured; the linked messages and the **All

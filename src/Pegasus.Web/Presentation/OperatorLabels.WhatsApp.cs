@@ -23,7 +23,21 @@ public static partial class OperatorLabels
         public const string Category = "Category";
         public const string SearchPlaceholder = "Search chats, phones or plates";
         public const string SelectChat = "Select a chat to view messages.";
+        public const string NoChatsYet = "No chats yet.";
         public const string NoMatchingChats = "No chats match the current filters.";
+        public const string SelectMessages = "Select";
+        public const string Manage = "Manage";
+        public const string GroupChat = "Group chat";
+        public const string DirectChat = "Direct chat";
+        public const string PendingAdminConfirmation = "Pending Administrator confirmation";
+        public const string LinkedContact = "Linked contact";
+        public const string NoContactLinked = "No contact linked.";
+        public const string SelectMessagesHint = "Select messages to link to a Case";
+        public const string Query = "Query";
+        public const string SystemNotice = "System notice";
+        public const string Poll = "Poll";
+        public const string Sticker = "Sticker";
+        public const string UnsupportedMessage = "Unsupported message";
         public const string NoMessagesKept = "No messages kept for this chat.";
         public const string NoLinkedMessages = "No WhatsApp messages linked to this Case.";
         public const string NoContactChats = "None of this Case's contacts have a linked WhatsApp chat.";
@@ -102,8 +116,6 @@ public static partial class OperatorLabels
         public const string Chat = "Chat";
         public const string LastActivity = "Last activity";
         public const string Confirmed = "Confirmed";
-        public const string GroupChat = "Group chat";
-        public const string DirectChat = "Direct chat";
         public const string LinkChat = "Link a chat";
         public const string NoChatsLinkedToContact = "No WhatsApp chats linked to this contact.";
 
@@ -118,6 +130,64 @@ public static partial class OperatorLabels
 
         public static string LinkedTo(string caseReference) => $"Linked to {caseReference}.";
 
+        public static string UnlinkExistingRoleFirst(string? role) =>
+            string.IsNullOrWhiteSpace(role)
+                ? "A contact of that role is already linked to this chat."
+                : $"Unlink existing {ContactRoleLabel(role)} first.";
+
+        public static string AlbumPhotosCount(int count) =>
+            string.Create(CultureInfo.InvariantCulture, $"{count} photos");
+
+        public static string ChatListTime(DateTimeOffset atUtc, DateTimeOffset nowUtc) =>
+            string.Equals(OfficeDate(atUtc), OfficeDate(nowUtc), StringComparison.Ordinal)
+                ? OfficeClock(atUtc)
+                : OfficeDate(atUtc);
+
+        public static string SenderDisplayName(
+            bool fromMe,
+            bool isCollisionEngineersSender,
+            string? senderName,
+            string? senderPhone,
+            string fallbackChatName)
+        {
+            if (fromMe)
+            {
+                return "Collision Engineers";
+            }
+
+            if (!string.IsNullOrWhiteSpace(senderName)
+                && !(isCollisionEngineersSender && string.Equals(senderName.Trim(), "Me", StringComparison.OrdinalIgnoreCase)))
+            {
+                return senderName;
+            }
+
+            if (isCollisionEngineersSender)
+            {
+                return "Collision Engineers";
+            }
+
+            return !string.IsNullOrWhiteSpace(senderPhone) ? senderPhone : fallbackChatName;
+        }
+
+        public static bool IsSystemNoticeType(string? messageType) =>
+            string.Equals(messageType, "gp2", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "e2e_notification", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "notification", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "notification_template", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "protocol", StringComparison.OrdinalIgnoreCase);
+
+        public static string FallbackMessageTypeLabel(string? messageType) =>
+            (messageType ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "call_log" => VoiceCall,
+                "location" => LocationShared,
+                "vcard" => ContactCard,
+                "audio" or "ptt" => AudioNotCollected,
+                "poll_creation" => Poll,
+                "sticker" => Sticker,
+                _ when IsSystemNoticeType(messageType) => SystemNotice,
+                _ => UnsupportedMessage
+            };
         public static string ShowingChatsRange(int skip, int shown, int total)
         {
             if (shown == 0 || total == 0)
@@ -318,9 +388,7 @@ public static partial class OperatorLabels
             WhatsAppLinkError.LinkNotFound => "That contact link could not be found.",
             WhatsAppLinkError.StaleVersion => "Another change was saved first. Refresh and try again.",
             WhatsAppLinkError.InvalidTransition => "That contact link cannot be changed in its current state.",
-            WhatsAppLinkError.RoleAlreadyLinked => string.IsNullOrWhiteSpace(role)
-                ? "A contact of that role is already linked to this chat."
-                : $"Unlink existing {ContactRoleLabel(role)} first.",
+            WhatsAppLinkError.RoleAlreadyLinked => UnlinkExistingRoleFirst(role),
             WhatsAppLinkError.OperationConflict => "That change has already been submitted with different details.",
             _ => ActionNotApplied
         };

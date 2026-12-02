@@ -22,4 +22,6 @@ public sealed record WhatsAppMessageBodyView(
     bool HasConfirmedContact,
     bool? AutoIngestOverride = null,
     Guid? CaseId = null,
-    WhatsAppRequestFileAction? RequestFile = null);
+    WhatsAppRequestFileAction? RequestFile = null,
+    string? QuotedSenderName = null,
+    string? QuotedMessageElementId = null);
