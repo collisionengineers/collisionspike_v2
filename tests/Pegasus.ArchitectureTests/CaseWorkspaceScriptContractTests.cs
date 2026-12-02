@@ -79,6 +79,10 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("if (box && !isStage) { box.checked = false; }", sync, StringComparison.Ordinal);
         Assert.Contains("root.querySelectorAll('[data-task-when]').forEach(syncTaskWhen);", script, StringComparison.Ordinal);
         Assert.Contains("event.target.matches('[data-task-when]')", script, StringComparison.Ordinal);
+        // A Complete/Cancel/Assign press that waited on a commit must never fall through
+        // by action to a different task's form after the aside or dialog redraws.
+        var refind = FunctionBody(script, "function refind(form) {", "    ");
+        Assert.Contains("names(candidate, 'taskId')", refind, StringComparison.Ordinal);
     }
 
     /// <summary>

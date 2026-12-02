@@ -1111,8 +1111,6 @@ public static class CaseWorkspaceLabels
         public const string CurrentStageTakesOver = "Current stage (takes over Next action)";
         public const string TakeOverNextAction = "Take over Next action when stage is reached";
 
-        public static string CurrentStage(string stage) => $"Current stage ({stage})";
-
         public static string WhenStageReached(string stage) => $"When {stage} is reached";
 
         /// <summary>A Scheduled row's line: what it waits for.</summary>
