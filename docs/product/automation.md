@@ -263,8 +263,9 @@ there is none of is written as `null`, never left out.
 - On a Case a member of staff holds, `pegasus_edit_begin` with `takeOver`
   asks them to hand it over and waits inside the call for the lease or a
   refusal (declined, no answer, already asked). The Automation Actor cannot
-  force a take-over. On a Triage Case or Vehicle images record, `takeOver`
-  takes a staff scope at once, recorded in its history. Staff take over an
+  force a take-over. A Vehicle images record a member of staff holds is asked
+  for the same way ([case-workspace](case-workspace.md)). On a Triage Case,
+  `takeOver` takes a staff scope at once, recorded in its history. Staff take over an
   Automation lease at once; the Automation Actor never takes over another
   Automation session's lease.
 - Permanent history records casework, lease claims and releases,

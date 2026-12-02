@@ -53,6 +53,8 @@ public static class CaseWorkspaceLabels
         public static string Declined(string name) => $"{name} declined.";
         /// <summary>The popup's sentence to the holder.</summary>
         public static string AsksToEdit(string name) => $"{name} has asked to edit this Case.";
+        /// <summary>The popup's sentence to the holder of a record other than a Case.</summary>
+        public static string AsksToEditRecord(string name, string recordName) => $"{name} has asked to edit this {recordName}.";
         /// <summary>The words the hidden tab's title alternates with.</summary>
         public static string TitleFlash(string name) => $"{name} asks to edit";
         public const string Editing = "Editing";
