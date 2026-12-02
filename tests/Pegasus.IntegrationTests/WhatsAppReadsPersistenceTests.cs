@@ -336,6 +336,10 @@ public sealed class WhatsAppReadsPersistenceTests
         var firstOfThree = await Page(WhatsAppChatScope.All, WhatsAppContactFilter.Any, take: 1);
         Assert.Single(firstOfThree.Chats);
         Assert.Equal(3, firstOfThree.Total);
+
+        // A chat marked unread on the office PC reads -1.
+        await database.ExecuteAsync($"UPDATE WhatsAppChats SET UnreadCount = -1 WHERE ChatJid = N'{OtherChat}'");
+        Assert.Equal("Other garage", Assert.Single((await Page(WhatsAppChatScope.Unread, WhatsAppContactFilter.Any)).Chats).Name);
     }
 
     [Fact]
@@ -499,6 +503,54 @@ public sealed class WhatsAppReadsPersistenceTests
         Assert.Equal("uncached", Assert.Single(await Requested()));
         await database.ExecuteAsync("UPDATE WhatsAppMessageCaseLinks SET UnlinkedAtUtc = LinkedAtUtc WHERE OperationKey = N'key-uncached'");
         Assert.Empty(await Requested());
+    }
+
+    [Fact]
+    public async Task ARowSaysWhatItCarriesAndARevokedMessageCarriesNeitherAPictureNorAPlace()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+        var picture = Message("picture", ContactChat, At, null) with
+        {
+            MessageType = "image",
+            MimeType = "image/jpeg",
+            InlineThumbnailBase64 = Convert.ToBase64String(jpeg),
+            LocationText = "Unit 4, Example Road",
+            Latitude = 51.5,
+            Longitude = -0.12,
+            PollName = "Which day?",
+            EventName = "Site visit"
+        };
+        await ApplyAsync(
+            database,
+            picture,
+            picture with { ProviderMessageId = "revoked", TimestampUtc = At.AddMinutes(1), RevokedAtUtc = At.AddMinutes(2) },
+            FileMessage("video", At.AddMinutes(2), "video/mp4") with { MessageType = "video" });
+        var reads = new EfWhatsAppReads(Factory(database));
+        var chatId = await database.ScalarAsync<Guid>($"SELECT Id FROM WhatsAppChats WHERE ChatJid = N'{ContactChat}'");
+
+        var rows = (await reads.ListThreadAsync(chatId, new(null, null, 10), CancellationToken.None))
+            .ToDictionary(item => item.Message.ProviderMessageId, item => item.Message, StringComparer.Ordinal);
+        var held = rows["picture"];
+        Assert.True(held.HasThumbnail);
+        Assert.Equal("Unit 4, Example Road", held.LocationText);
+        Assert.Equal(51.5, held.Latitude);
+        Assert.Equal(-0.12, held.Longitude);
+        Assert.Equal("Which day?", held.PollName);
+        Assert.Equal("Site visit", held.EventName);
+        var revoked = rows["revoked"];
+        Assert.False(revoked.HasThumbnail);
+        Assert.Null(revoked.LocationText);
+        Assert.Null(revoked.Latitude);
+        Assert.Null(revoked.Longitude);
+        Assert.Null(revoked.PollName);
+        Assert.Null(revoked.EventName);
+        Assert.False(rows["video"].HasThumbnail);
+
+        Assert.Equal(jpeg, await reads.FindThumbnailAsync(held.MessageId, CancellationToken.None));
+        Assert.Null(await reads.FindThumbnailAsync(revoked.MessageId, CancellationToken.None));
+        Assert.Null(await reads.FindThumbnailAsync(rows["video"].MessageId, CancellationToken.None));
+        Assert.Null(await reads.FindThumbnailAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
     private static WhatsAppMessageInput FileMessage(string id, DateTimeOffset at, string mimeType) =>

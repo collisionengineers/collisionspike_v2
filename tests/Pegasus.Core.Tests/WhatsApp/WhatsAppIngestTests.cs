@@ -73,6 +73,36 @@ public sealed class WhatsAppIngestTests
     }
 
     [Fact]
+    public void AnInlinePictureIsAJpegOfABoundedSize()
+    {
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+        var largest = new byte[WhatsAppIngestPolicy.MaximumThumbnailBytes];
+        jpeg.CopyTo(largest, 0);
+        var tooLarge = new byte[WhatsAppIngestPolicy.MaximumThumbnailBytes + 1];
+        jpeg.CopyTo(tooLarge, 0);
+
+        Assert.Equal(jpeg, WhatsAppIngestPolicy.Thumbnail(Convert.ToBase64String(jpeg)));
+        Assert.Equal(largest, WhatsAppIngestPolicy.Thumbnail(Convert.ToBase64String(largest)));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail(Convert.ToBase64String(tooLarge)));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail(Convert.ToBase64String("not a picture"u8)));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail("not base64!"));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail(" "));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail(null));
+    }
+
+    [Theory]
+    [InlineData(51.5, -0.12, true)]
+    [InlineData(-90d, 180d, true)]
+    [InlineData(90.1, 0d, false)]
+    [InlineData(0d, -180.1, false)]
+    [InlineData(51.5, null, false)]
+    [InlineData(null, -0.12, false)]
+    [InlineData(double.NaN, 0d, false)]
+    [InlineData(0d, double.PositiveInfinity, false)]
+    public void CoordinatesAreBothOnTheGlobe(double? latitude, double? longitude, bool kept) =>
+        Assert.Equal(kept, WhatsAppIngestPolicy.Coordinates(latitude, longitude) == (latitude ?? 0, longitude ?? 0));
+
+    [Fact]
     public async Task AFileIsKeptOnlyWhenItsContentMatchesItsHashAndItsChatOrItselfIsWanted()
     {
         var digest = SHA256.HashData(Picture);

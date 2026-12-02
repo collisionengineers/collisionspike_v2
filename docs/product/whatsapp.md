@@ -30,7 +30,10 @@ Case.
   and names they stand for.
 - **Messages**, with their text or caption, sender, time, type, delivery
   state, quoted reply, reactions, edits and revocations, the registrations
-  the reader found in them, and per-recipient receipts for group messages.
+  the reader found in them, a shared location's words and coordinates, a
+  poll's or an event's name, the small JPEG of up to 16 KiB WhatsApp keeps in
+  an image or video message, and per-recipient receipts for group messages,
+  with the recipient's name.
   Each message has one provider id, so a batch sent twice stores once.
 - **Images and documents** from chats whose files are wanted (below) and those
   of messages that stand linked to a Case, held in the intake staging
@@ -61,7 +64,11 @@ minute from one address.
   delivery state or a revocation changes the stored message, and a revocation
   or an edit time is never cleared by a later batch; reactions and
   registrations a batch leaves out stay as stored, and a list sent empty
-  clears them. A batch with a missing
+  clears them; a small JPEG, a place, a poll's or an event's name or a
+  recipient's name a batch leaves out stays as stored. A small JPEG over 16 KiB,
+  or not a JPEG, and coordinates that are not both on the globe are left out and
+  the message taken. A member Pegasus does not know is ignored, so the reader can
+  be updated first. A batch with a missing
   key, a key too long for its column or too many items is refused whole.
 - `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
   PDF of up to 25 MiB for a message Pegasus holds, only from a chat whose
@@ -178,8 +185,9 @@ received JPEG and PNG images go to Image Intake as bursts, described in
 A burst's file waits at most an hour from the message's time when the office PC
 has it cached, and never less than five minutes from when Pegasus retained it
 (a file that arrives after its burst settled goes as a burst of its own); a
-message sent by Collision Engineers is never filed. Documents and video from a chat are kept,
-and filed only by a member of staff.
+message sent by Collision Engineers is never filed. Documents from a chat are
+kept, and filed only by a member of staff. A video's or voice note's file is
+never taken: its message is kept without it.
 
 ## Reading
 
@@ -194,9 +202,9 @@ and the Automation actor.
 - The **chat list** is the chats by latest activity, with each chat's message
   count, how many of its messages need a Case (not revoked, no Case link in
   any state), its latest message and its suggested and confirmed contacts. It
-  can be limited to groups, to direct chats, to chats with unread messages,
-  to chats with a suggested contact or to chats with messages that need a
-  Case; to chats with a confirmed Principal, Claim Source or Repairer
+  can be limited to groups, to direct chats, to chats with unread messages or
+  marked unread, to chats with a suggested contact or to chats with messages
+  that need a Case; to chats with a confirmed Principal, Claim Source or Repairer
   contact, with a suggested contact and no confirmed one, or with none; and to
   an audit category; and searched by chat name, by the words of a message, a
   caption or a file name, by a registration recorded on a message (read without
@@ -218,13 +226,15 @@ and the Automation actor.
   (read without spaces or hyphens and without regard to case, in the words of
   the message or in what it quoted; it applies with the text, not instead of
   it), and to messages not linked to a given Case. A message also says
-  whether its link to a Case asks for its file, the Cases it stands linked to
-  (with what was filed or recorded from it), the links to Cases staff ended, and whether its chat has a confirmed contact and a file
-  setting of its own.
+  whether its link to a Case asks for its file, whether it carries a small JPEG
+  that can be opened, the Cases it stands linked to (with what was filed or
+  recorded from it), the links to Cases staff ended, and whether its chat has a
+  confirmed contact and a file setting of its own.
 - A page is at most 100 messages, 50 unless asked; the next page is asked for
   by the last message's time and id. A search reads at most 100 characters.
-- A message's **file** can be opened when Pegasus keeps it and the message is
-  not revoked; any other message has nothing to open.
+- A message's **file**, or the small JPEG it carries, can be opened when Pegasus
+  keeps it and the message is not revoked; any other message has nothing to
+  open.
 
 The Automation reads and works these messages through ten tools under its
 own `automation.whatsapp` scope ([automation](automation.md#whatsapp)); none

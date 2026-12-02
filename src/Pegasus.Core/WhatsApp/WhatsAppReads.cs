@@ -46,6 +46,9 @@ public sealed record WhatsAppEndedLink(
 /// <see cref="LinkAsksForFile"/> says the message's standing link to a Case asks
 /// the office PC for the file. <see cref="ChatCollectsFiles"/>
 /// is the chat's own file setting, null when it follows the standing one.
+/// <see cref="HasThumbnail"/> says a small picture of it can
+/// be opened (<see cref="ReadWhatsAppMedia.ThumbnailAsync"/>) whether or not
+/// Pegasus holds the file. A revoked message has neither a picture nor a place.
 /// </summary>
 public sealed record WhatsAppMessageRow(
     Guid MessageId,
@@ -79,7 +82,21 @@ public sealed record WhatsAppMessageRow(
     IReadOnlyList<WhatsAppCaseChip> Cases,
     IReadOnlyList<WhatsAppEndedLink> EndedLinks,
     bool ChatHasConfirmedContact,
-    bool? ChatCollectsFiles);
+    bool? ChatCollectsFiles)
+{
+    public bool HasThumbnail { get; init; }
+
+    /// <summary>The words a shared location carries.</summary>
+    public string? LocationText { get; init; }
+
+    public double? Latitude { get; init; }
+
+    public double? Longitude { get; init; }
+
+    public string? PollName { get; init; }
+
+    public string? EventName { get; init; }
+}
 
 /// <summary>One reaction on a message.</summary>
 public sealed record WhatsAppReactionView(string? SenderJid, string? Emoji, DateTimeOffset? TimestampUtc);
@@ -119,7 +136,7 @@ public enum WhatsAppChatScope
     /// <summary>Chats with at least one message that is not revoked, is undecided and has no Case link in any state.</summary>
     NeedsCase,
 
-    /// <summary>Chats the office PC reports unread messages in.</summary>
+    /// <summary>Chats the office PC reports unread messages in, or marked unread.</summary>
     Unread
 }
 
@@ -319,6 +336,9 @@ public interface IWhatsAppReads
 
     /// <summary>The kept file of a message that is not revoked, or null when it has none.</summary>
     Task<WhatsAppMediaReference?> FindMediaAsync(Guid messageId, CancellationToken cancellationToken);
+
+    /// <summary>The small JPEG a message that is not revoked carries, or null when it has none.</summary>
+    Task<byte[]?> FindThumbnailAsync(Guid messageId, CancellationToken cancellationToken);
 
     Task<WhatsAppChatPage> ListChatsAsync(WhatsAppChatQuery query, CancellationToken cancellationToken);
 
@@ -546,7 +566,7 @@ public sealed class ReadCaseWhatsApp(IWhatsAppReads reads)
     }
 }
 
-/// <summary>Opens the file Pegasus keeps for a message.</summary>
+/// <summary>Opens the file Pegasus keeps for a message, or the small picture the message itself carries.</summary>
 public sealed class ReadWhatsAppMedia(IWhatsAppReads reads, IWhatsAppMediaStaging staging)
 {
     public const string FallbackContentType = "application/octet-stream";
@@ -557,13 +577,7 @@ public sealed class ReadWhatsAppMedia(IWhatsAppReads reads, IWhatsAppMediaStagin
         Guid messageId,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(actor);
-        StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
-        if (messageId == Guid.Empty)
-        {
-            throw new ArgumentException("A message is needed.");
-        }
-
+        Authorize(actor, messageId);
         var reference = await reads.FindMediaAsync(messageId, cancellationToken);
         if (reference is null)
         {
@@ -577,5 +591,27 @@ public sealed class ReadWhatsAppMedia(IWhatsAppReads reads, IWhatsAppMediaStagin
                 string.IsNullOrWhiteSpace(reference.MimeType) ? FallbackContentType : reference.MimeType,
                 reference.FileName)
             : null;
+    }
+
+    /// <summary>The small picture, or null when the message carries none (or is revoked).</summary>
+    public async Task<WhatsAppMediaFile?> ThumbnailAsync(
+        ActionActor actor,
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
+        Authorize(actor, messageId);
+        return await reads.FindThumbnailAsync(messageId, cancellationToken) is { } content
+            ? new WhatsAppMediaFile(content, "image/jpeg", null)
+            : null;
+    }
+
+    private static void Authorize(ActionActor actor, Guid messageId)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
+        if (messageId == Guid.Empty)
+        {
+            throw new ArgumentException("A message is needed.");
+        }
     }
 }

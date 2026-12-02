@@ -122,7 +122,7 @@
                     var isSelected = Model.ChatId == chat.ChatId;
                     var confirmed = chat.Contacts.Where(c => c.State == WhatsAppLinkStates.Confirmed).ToList();
                     var suggested = chat.Contacts.Where(c => c.State == WhatsAppLinkStates.Suggested).ToList();
-                    <a class="wa-chat-row @(isSelected ? "is-selected" : null) @(chat.UnreadCount > 0 ? "is-unread" : null)"
+                    <a class="wa-chat-row @(isSelected ? "is-selected" : null) @(chat.UnreadCount != 0 ? "is-unread" : null)"
                        asp-page="/WhatsApp/Index"
                        asp-route-scope="@Model.Scope"
                        asp-route-contact="@Model.Contact"
@@ -134,7 +134,7 @@
                        data-wa-chat-row="@chat.ChatId">
                         <div class="wa-chat-row-top">
                             <span class="wa-chat-name-wrap">
-                                @if (chat.UnreadCount > 0)
+                                @if (chat.UnreadCount != 0)
                                 {
                                     <span class="wa-unread-dot" title="@Wa.UnreadOnWhatsApp(chat.UnreadCount)"></span>
                                     <span class="sr-only">@Wa.UnreadOnWhatsApp(chat.UnreadCount)</span>

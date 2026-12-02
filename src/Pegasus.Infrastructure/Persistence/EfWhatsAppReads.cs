@@ -165,6 +165,16 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         return row is null ? null : new(row.StagedBlobKey!, row.MimeType, row.FileName);
     }
 
+    public async Task<byte[]?> FindThumbnailAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<RetainedWhatsAppMessageEntity>()
+            .AsNoTracking()
+            .Where(message => message.Id == messageId && message.RevokedAtUtc == null)
+            .Select(message => message.Thumbnail)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<WhatsAppChatPage> ListChatsAsync(
         WhatsAppChatQuery query,
         CancellationToken cancellationToken)
@@ -185,7 +195,8 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                     && message.RevokedAtUtc == null
                     && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                     && !links.Any(link => link.MessageId == message.Id))),
-            WhatsAppChatScope.Unread => chats.Where(chat => chat.UnreadCount > 0),
+            // A chat marked unread without an unread message reads -1.
+            WhatsAppChatScope.Unread => chats.Where(chat => chat.UnreadCount != 0),
             _ => chats
         };
         var organizations = context.Set<OrganizationEntity>();
@@ -647,7 +658,42 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 orderby message.TimestampUtc descending, message.Id descending
                 select new
                 {
-                    Message = message,
+                    // What a row shows, without the picture's bytes: they are read one at a time when opened.
+                    Message = new RetainedWhatsAppMessageEntity
+                    {
+                        Id = message.Id,
+                        ChatId = message.ChatId,
+                        ProviderMessageId = message.ProviderMessageId,
+                        FromMe = message.FromMe,
+                        IsCollisionEngineersSender = message.IsCollisionEngineersSender,
+                        SenderDisplayName = message.SenderDisplayName,
+                        SenderPhoneNormalized = message.SenderPhoneNormalized,
+                        TimestampUtc = message.TimestampUtc,
+                        MessageType = message.MessageType,
+                        Body = message.Body,
+                        Caption = message.Caption,
+                        FileName = message.FileName,
+                        MimeType = message.MimeType,
+                        FileSize = message.FileSize,
+                        FileHash = message.FileHash,
+                        IsMediaLocallyCachedOnHost = message.IsMediaLocallyCachedOnHost,
+                        StagedBlobKey = message.StagedBlobKey,
+                        LocationText = message.LocationText,
+                        Latitude = message.Latitude,
+                        Longitude = message.Longitude,
+                        PollName = message.PollName,
+                        EventName = message.EventName,
+                        QuotedStanzaId = message.QuotedStanzaId,
+                        QuotedBody = message.QuotedBody,
+                        ReactionsJson = message.ReactionsJson,
+                        FreshRegistrationsJson = message.FreshRegistrationsJson,
+                        QuotedRegistrationsJson = message.QuotedRegistrationsJson,
+                        RevokedAtUtc = message.RevokedAtUtc,
+                        LatestEditTimestampUtc = message.LatestEditTimestampUtc,
+                        AckStatus = message.AckStatus,
+                        TriageDisposition = message.TriageDisposition
+                    },
+                    HasThumbnail = message.Thumbnail != null,
                     chat.DisplayName,
                     chat.IsGroup,
                     chat.AutoIngestImagesOverride,
@@ -712,6 +758,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             .. rows
                 .Select(row => RowOf(
                     row.Message,
+                    row.HasThumbnail,
                     row.DisplayName,
                     row.IsGroup,
                     chips[row.Message.Id].ToList(),
@@ -723,13 +770,16 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
 
     private static WhatsAppMessageRow RowOf(
         RetainedWhatsAppMessageEntity message,
+        bool hasThumbnail,
         string chatName,
         bool chatIsGroup,
         List<WhatsAppCaseChip> cases,
         IReadOnlyList<WhatsAppEndedLink> endedLinks,
         bool chatHasConfirmedContact,
-        bool? chatCollectsFiles) =>
-        new(
+        bool? chatCollectsFiles)
+    {
+        var revoked = message.RevokedAtUtc is not null;
+        return new(
             message.Id,
             message.ProviderMessageId,
             message.ChatId,
@@ -750,7 +800,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             message.StagedBlobKey is not null,
             message.IsMediaLocallyCachedOnHost,
             cases.Count > 0 && EfWhatsAppStore.LinkAsksForFile(message),
-            message.RevokedAtUtc is not null,
+            revoked,
             message.LatestEditTimestampUtc,
             message.AckStatus,
             message.QuotedBody,
@@ -761,7 +811,16 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             cases,
             endedLinks,
             chatHasConfirmedContact,
-            chatCollectsFiles);
+            chatCollectsFiles)
+        {
+            HasThumbnail = !revoked && hasThumbnail,
+            LocationText = revoked ? null : message.LocationText,
+            Latitude = revoked ? null : message.Latitude,
+            Longitude = revoked ? null : message.Longitude,
+            PollName = revoked ? null : message.PollName,
+            EventName = revoked ? null : message.EventName
+        };
+    }
 
     private static readonly JsonSerializerOptions ReactionJson = new(JsonSerializerDefaults.Web);
 

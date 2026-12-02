@@ -113,6 +113,26 @@ public sealed class WhatsAppReadsTests
     }
 
     [Fact]
+    public async Task AMessagesSmallPictureOpensAsAJpegForStaffAndReadsAsNothingWithoutOne()
+    {
+        var reads = new RecordingReads { Thumbnail = "bytes"u8.ToArray() };
+        var open = new ReadWhatsAppMedia(reads, new RecordingStaging());
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+
+        await Assert.ThrowsAsync<StaffAuthorizationException>(
+            () => open.ThumbnailAsync(ActionActor.Principal(Guid.NewGuid()), MessageId, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(() => open.ThumbnailAsync(staff, Guid.Empty, CancellationToken.None));
+
+        var picture = await open.ThumbnailAsync(staff, MessageId, CancellationToken.None);
+        Assert.Equal("image/jpeg", picture!.ContentType);
+        Assert.Null(picture.FileName);
+        Assert.Equal("bytes"u8.ToArray(), picture.Content.ToArray());
+
+        reads.Thumbnail = null;
+        Assert.Null(await open.ThumbnailAsync(staff, MessageId, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task AWindowIsAskedForFiveEitherSideByDefaultAtMostTwentyAndNeedsItsMessage()
     {
         var reads = new RecordingReads();
@@ -310,6 +330,11 @@ public sealed class WhatsAppReadsTests
 
         public Task<WhatsAppMediaReference?> FindMediaAsync(Guid messageId, CancellationToken cancellationToken) =>
             Task.FromResult(Media);
+
+        public byte[]? Thumbnail { get; set; }
+
+        public Task<byte[]?> FindThumbnailAsync(Guid messageId, CancellationToken cancellationToken) =>
+            Task.FromResult(Thumbnail);
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider

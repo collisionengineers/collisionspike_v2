@@ -265,7 +265,8 @@ internal sealed class EfWhatsAppStore(
     /// <summary>
     /// Everything the reader says about a message. A revocation and an edit
     /// time are never cleared by a later batch, a file once cached on the
-    /// office PC stays marked, and reactions and registrations it leaves out stay.
+    /// office PC stays marked, and reactions, registrations, an inline picture,
+    /// a place, a poll's and an event's name it leaves out stay.
     /// </summary>
     private static void ApplyMessage(
         RetainedWhatsAppMessageEntity message,
@@ -290,6 +291,22 @@ internal sealed class EfWhatsAppStore(
         message.FileSize = input.FileSize;
         message.FileHash = WhatsAppIngestPolicy.Clip(input.FileHash, WhatsAppIngestPolicy.FileHashLength);
         message.IsMediaLocallyCachedOnHost = input.IsMediaLocallyCached || message.IsMediaLocallyCachedOnHost;
+        // Set only when it differs, so the same batch sent again changes nothing.
+        if (WhatsAppIngestPolicy.Thumbnail(input.InlineThumbnailBase64) is { } thumbnail
+            && !thumbnail.AsSpan().SequenceEqual(message.Thumbnail))
+        {
+            message.Thumbnail = thumbnail;
+        }
+
+        message.LocationText = WhatsAppIngestPolicy.Clip(input.LocationText, WhatsAppIngestPolicy.LocationTextLength)
+            ?? message.LocationText;
+        if (WhatsAppIngestPolicy.Coordinates(input.Latitude, input.Longitude) is { } place)
+        {
+            (message.Latitude, message.Longitude) = (place.Latitude, place.Longitude);
+        }
+
+        message.PollName = WhatsAppIngestPolicy.Clip(input.PollName, WhatsAppIngestPolicy.DisplayNameLength) ?? message.PollName;
+        message.EventName = WhatsAppIngestPolicy.Clip(input.EventName, WhatsAppIngestPolicy.DisplayNameLength) ?? message.EventName;
         message.ParentAlbumMessageKey = WhatsAppIngestPolicy.Clip(input.ParentAlbumMessageKey, WhatsAppIngestPolicy.AlbumKeyLength);
         message.QuotedStanzaId = WhatsAppIngestPolicy.Clip(input.QuotedStanzaId, WhatsAppIngestPolicy.ProviderMessageIdLength);
         message.QuotedParticipantJid = WhatsAppIngestPolicy.Clip(input.QuotedParticipantJid, WhatsAppIngestPolicy.JidLength);
@@ -346,7 +363,9 @@ internal sealed class EfWhatsAppStore(
                 context.Set<WhatsAppMessageReceiptEntity>().Add(receipt);
             }
 
-            receipt.ReceiverDisplayName = WhatsAppIngestPolicy.Clip(input.ReceiverDisplayName, WhatsAppIngestPolicy.DisplayNameLength);
+            // A name the reader does not know in this batch leaves the one it gave before.
+            receipt.ReceiverDisplayName = WhatsAppIngestPolicy.Clip(input.ReceiverDisplayName, WhatsAppIngestPolicy.DisplayNameLength)
+                ?? receipt.ReceiverDisplayName;
             receipt.DeliveredAtUtc = input.DeliveredAtUtc ?? receipt.DeliveredAtUtc;
             receipt.ReadAtUtc = input.ReadAtUtc ?? receipt.ReadAtUtc;
             receipt.PlayedAtUtc = input.PlayedAtUtc ?? receipt.PlayedAtUtc;
