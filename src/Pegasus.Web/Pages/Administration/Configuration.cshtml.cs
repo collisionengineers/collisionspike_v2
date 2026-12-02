@@ -152,7 +152,7 @@ public sealed class ConfigurationModel(
                 break;
         }
 
-        if (WorkflowExpectedVersion < 1 || WorkflowExpectedVersion > int.MaxValue || CaseReferenceSuffixVersion is null)
+        if (WorkflowExpectedVersion < 1 || WorkflowExpectedVersion > int.MaxValue || CaseReferenceSuffixVersion is null or < CaseReferenceSuffixSetting.NeverSetVersion)
             ModelState.AddModelError(string.Empty, "The settings version is invalid. Reload and try again.");
         if (!IsOperationKeyValid(WorkflowOperationKey))
             ModelState.AddModelError(string.Empty, "The form has expired. Reload and try again.");

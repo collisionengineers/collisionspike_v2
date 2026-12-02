@@ -59,9 +59,10 @@ public sealed partial class EfCaseWorkflowStore : IRelaxedRequirementStore
     /// and whose stored facts now meet the configured requirements and the
     /// vehicle gate. A Case that met its requirements and was then returned to
     /// Not ready by staff is not one: its last check passed. A Garage
-    /// authorisation and invoice Audit has its own reconciliation, and a Case
-    /// somebody is editing is left for the next run, so the session's version
-    /// does not move under it.
+    /// authorisation and invoice Audit whose garage is authorised, or whose
+    /// instruction and images are complete, is the garage reconciliation's;
+    /// any other also needs its External estimate. A Case somebody is editing
+    /// is left for the next run, so the session's version does not move under it.
     /// </summary>
     private static async Task<IReadOnlyList<Guid>> RelaxedRequirementCandidatesAsync(
         PegasusDbContext context,
@@ -75,6 +76,7 @@ public sealed partial class EfCaseWorkflowStore : IRelaxedRequirementStore
         var afterId = after ?? Guid.Empty;
         var notReady = nameof(CaseLifecycleState.NotReady);
         var audit = CaseTypeCodes.ToCode(CaseType.Audit);
+        var estimates = CaseGarage.Confirmed(context, DocumentSemanticRole.ExternalEstimate);
         return await context.CaseWorkflows.AsNoTracking()
             .Where(workflow => workflow.State == notReady
                 && workflow.ArchivedAtUtc == null
@@ -83,8 +85,11 @@ public sealed partial class EfCaseWorkflowStore : IRelaxedRequirementStore
                 && (workflow.EditLeaseExpiresAtUtc == null || workflow.EditLeaseExpiresAtUtc <= nowUtc)
                 && (workflow.Case.InstructionComplete || !instructions)
                 && (workflow.Case.ImagesComplete || !images)
-                && !(workflow.Case.Type == audit
-                    && workflow.Case.AuditWorkflow == PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode)
+                && (workflow.Case.Type != audit
+                    || workflow.Case.AuditWorkflow != PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode
+                    || (workflow.GarageAuthorisedAtUtc == null
+                        && !(workflow.Case.InstructionComplete && workflow.Case.ImagesComplete)
+                        && estimates.Any(estimate => estimate.CaseId == workflow.CaseId)))
                 && context.Set<CaseDataSnapshotEntity>().Any(snapshot =>
                     snapshot.WorkId == workflow.CaseId && !snapshot.CompletenessPolicySatisfied)
                 && context.CaseDataFields.Any(field =>
@@ -124,7 +129,9 @@ public sealed partial class EfCaseWorkflowStore : IRelaxedRequirementStore
             || workflow.ArchivedAtUtc is not null
             || workflow.AssignedEngineerId is not null
             || workflow.EditLeaseExpiresAtUtc > now
-            || CaseGarage.Applies(workflow.Case)
+            || (CaseGarage.Applies(workflow.Case)
+                && (workflow.GarageAuthorisedAtUtc is not null
+                    || (workflow.Case.InstructionComplete && workflow.Case.ImagesComplete)))
             || await context.Set<CaseDataSnapshotEntity>().AnyAsync(
                 snapshot => snapshot.WorkId == caseId && snapshot.CompletenessPolicySatisfied, cancellationToken))
         {
