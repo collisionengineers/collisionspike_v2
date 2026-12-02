@@ -895,6 +895,9 @@ public static partial class OperatorLabels
         public const string BregoMailNotArrived = "Brego's e-mail did not arrive. Try again.";
         public const string BregoMailUnreadable = "Brego's e-mail could not be read. Try again.";
 
+        /// <summary>The WhatsApp panel's link opening <c>/WhatsApp</c>.</summary>
+        public const string OpenWhatsApp = "Open WhatsApp";
+
         /// <summary>The notice after Send sign-in link, naming the account's address.</summary>
         public static string BregoLinkSent(string email) =>
             $"Brego e-mailed a sign-in link to {email}. It expires 15 minutes later.";

@@ -41,7 +41,7 @@ Search and the command palette are how staff get back to a record.
 - No rail item carries a count, Photo capture included.
 - The current route is marked by more than colour. The Unidentified and
   Vehicle images record pages mark Cases; the Send a photo link page marks
-  Photo capture.
+  Photo capture; `/WhatsApp` marks Administration.
 - A capability a deployment does not compose is absent, never drawn
   disabled.
 - The rail foot holds **Collapse** (folds the rail to icons; remembered per
