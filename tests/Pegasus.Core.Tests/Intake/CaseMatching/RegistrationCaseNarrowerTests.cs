@@ -14,9 +14,9 @@ public sealed class RegistrationCaseNarrowerTests
     {
         MailAssociationRegistrationCandidate[] candidates = [new(CaseA, Earlier)];
 
-        Assert.Equal(CaseA, RegistrationCaseNarrower.Single(candidates, null));
-        Assert.Equal(CaseA, RegistrationCaseNarrower.Single(candidates, Earlier));
-        Assert.Equal(CaseA, RegistrationCaseNarrower.Single(candidates, Later));
+        Assert.Equal(CaseA, RegistrationCaseNarrower.OnlyCase(candidates, null));
+        Assert.Equal(CaseA, RegistrationCaseNarrower.OnlyCase(candidates, Earlier));
+        Assert.Equal(CaseA, RegistrationCaseNarrower.OnlyCase(candidates, Later));
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public sealed class RegistrationCaseNarrowerTests
         MailAssociationRegistrationCandidate[] candidates = [new(CaseA, Earlier), new(CaseB, Later)];
 
         Assert.Equal([CaseA, CaseB], RegistrationCaseNarrower.Narrow(candidates, null));
-        Assert.Null(RegistrationCaseNarrower.Single(candidates, null));
+        Assert.Null(RegistrationCaseNarrower.OnlyCase(candidates, null));
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class RegistrationCaseNarrowerTests
     {
         MailAssociationRegistrationCandidate[] candidates = [new(CaseA, Earlier), new(CaseB, Later)];
 
-        Assert.Equal(CaseB, RegistrationCaseNarrower.Single(candidates, Later));
+        Assert.Equal(CaseB, RegistrationCaseNarrower.OnlyCase(candidates, Later));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class RegistrationCaseNarrowerTests
         MailAssociationRegistrationCandidate[] candidates = [new(CaseA, Earlier), new(CaseB, null)];
 
         Assert.Empty(RegistrationCaseNarrower.Narrow(candidates, Later));
-        Assert.Null(RegistrationCaseNarrower.Single(candidates, Later));
+        Assert.Null(RegistrationCaseNarrower.OnlyCase(candidates, Later));
     }
 
     [Fact]
@@ -50,13 +50,13 @@ public sealed class RegistrationCaseNarrowerTests
     {
         MailAssociationRegistrationCandidate[] candidates = [new(CaseA, Earlier), new(CaseA, Earlier)];
 
-        Assert.Equal(CaseA, RegistrationCaseNarrower.Single(candidates, Later));
+        Assert.Equal(CaseA, RegistrationCaseNarrower.OnlyCase(candidates, Later));
     }
 
     [Fact]
     public void NoCandidatesIsNoCase()
     {
         Assert.Empty(RegistrationCaseNarrower.Narrow([], Earlier));
-        Assert.Null(RegistrationCaseNarrower.Single([], null));
+        Assert.Null(RegistrationCaseNarrower.OnlyCase([], null));
     }
 }

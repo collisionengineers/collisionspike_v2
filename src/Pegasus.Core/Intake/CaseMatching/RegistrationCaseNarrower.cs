@@ -30,7 +30,7 @@ public static class RegistrationCaseNarrower
     }
 
     /// <summary>The one Case the registration names after narrowing, else null.</summary>
-    public static Guid? Single(
+    public static Guid? OnlyCase(
         IEnumerable<MailAssociationRegistrationCandidate> candidates,
         DateOnly? incidentDate) =>
         Narrow(candidates, incidentDate) is [var only] ? only : null;
