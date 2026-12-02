@@ -550,6 +550,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
     RecogniseFiledEstimates recogniseFiledEstimates,
     RetryDeferredOriginalReportRecognition retryDeferredOriginalReportRecognition,
     ReconcileGarageWaits reconcileGarageWaits,
+    ReconcileRelaxedRequirements reconcileRelaxedRequirements,
     ILogger<StagedArtifactReconciliationFunction> logger)
 {
     /// <summary>
@@ -557,6 +558,9 @@ public sealed partial class StagedArtifactReconciliationFunction(
     /// time. The sweep runs every minute and each Case is one short transaction.
     /// </summary>
     private const int GarageWaitsPerRun = 25;
+
+    /// <summary>How many Cases a relaxed requirement held one run reads at a time.</summary>
+    private const int RelaxedRequirementsPerRun = 25;
 
     /// <summary>
     /// How many plain thumbnails one run makes. The sweep runs every minute,
@@ -970,6 +974,14 @@ public sealed partial class StagedArtifactReconciliationFunction(
         await RunStepAsync(
             "garage wait reconciliation",
             () => reconcileGarageWaits.ExecuteAsync(GarageWaitsPerRun, cancellationToken),
+            failures,
+            cancellationToken);
+
+        // A Not ready Case that a Workflow configuration save left with
+        // nothing missing moves into Review.
+        await RunStepAsync(
+            "relaxed requirement reconciliation",
+            () => reconcileRelaxedRequirements.ExecuteAsync(RelaxedRequirementsPerRun, cancellationToken),
             failures,
             cancellationToken);
 

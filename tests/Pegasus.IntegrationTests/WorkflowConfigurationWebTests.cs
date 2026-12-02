@@ -24,7 +24,7 @@ public sealed partial class WorkflowConfigurationWebTests
         ["RequireImages", "RequireInstructions", "WorkflowExpectedVersion", "WorkflowOperationKey"];
 
     private static readonly string[] ReferenceFields =
-        ["CaseReferenceSuffix", "WorkflowExpectedVersion", "WorkflowOperationKey"];
+        ["CaseReferenceSuffix", "CaseReferenceSuffixVersion", "WorkflowOperationKey"];
 
     private static readonly string[] TargetFields =
     [
@@ -174,7 +174,7 @@ public sealed partial class WorkflowConfigurationWebTests
 
         var fields = new Dictionary<string, string>
         {
-            ["WorkflowExpectedVersion"] = Field(html, "WorkflowExpectedVersion"),
+            ["CaseReferenceSuffixVersion"] = Field(html, "CaseReferenceSuffixVersion"),
             ["WorkflowOperationKey"] = Field(html, "WorkflowOperationKey"),
             ["__RequestVerificationToken"] = Field(html, "__RequestVerificationToken"),
             ["CaseReferenceSuffix"] = "true"
@@ -207,7 +207,7 @@ public sealed partial class WorkflowConfigurationWebTests
         // An unticked box posts nothing: the switch stays off, as stored.
         var fields = new Dictionary<string, string>
         {
-            ["WorkflowExpectedVersion"] = Field(html, "WorkflowExpectedVersion"),
+            ["CaseReferenceSuffixVersion"] = Field(html, "CaseReferenceSuffixVersion"),
             ["WorkflowOperationKey"] = Field(html, "WorkflowOperationKey"),
             ["__RequestVerificationToken"] = Field(html, "__RequestVerificationToken")
         };
@@ -220,6 +220,57 @@ public sealed partial class WorkflowConfigurationWebTests
 
         Assert.Equal(0, suffix.SetCalls);
         Assert.Equal(before.PolicyVersion, (await CurrentSettingsAsync(factory)).PolicyVersion);
+    }
+
+    /// <summary>
+    /// A Case/PO save from a page showing an older version of the switch is
+    /// refused with the reload sentence, though the workflow's version has not
+    /// moved; a save of another panel does not make it stale.
+    /// </summary>
+    [Fact]
+    public async Task ACasePoSaveFromAnOlderPageIsRefused()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var html = await GetPageAsync(client);
+        using (var targets = await client.PostAsync(Route + "?handler=SaveTargets", new FormUrlEncodedContent(TargetsForm(html, chaseIntervalDays: "9"))))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, targets.StatusCode);
+        }
+
+        Dictionary<string, string> Fields(bool ticked)
+        {
+            var fields = new Dictionary<string, string>
+            {
+                ["CaseReferenceSuffixVersion"] = Field(html, "CaseReferenceSuffixVersion"),
+                ["WorkflowOperationKey"] = Guid.NewGuid().ToString("N"),
+                ["__RequestVerificationToken"] = Field(html, "__RequestVerificationToken")
+            };
+            if (ticked)
+            {
+                fields["CaseReferenceSuffix"] = "true";
+            }
+
+            return fields;
+        }
+
+        using (var saved = await client.PostAsync(Route + "?handler=SaveReference", new FormUrlEncodedContent(Fields(ticked: true))))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+        }
+
+        // Unticked, the older page would switch it off; ticked, it repeats what is stored.
+        foreach (var ticked in new[] { false, true })
+        {
+            using var refused = await client.PostAsync(Route + "?handler=SaveReference", new FormUrlEncodedContent(Fields(ticked)));
+            Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+            Assert.Contains(
+                "Workflow settings changed. Reload the page before trying again.",
+                await refused.Content.ReadAsStringAsync(),
+                StringComparison.Ordinal);
+        }
+
+        Assert.Matches("name=\"CaseReferenceSuffix\"[^>]*checked", await GetPageAsync(client));
     }
 
     /// <summary>
@@ -401,9 +452,10 @@ public sealed partial class WorkflowConfigurationWebTests
 
         public int SetCalls => Volatile.Read(ref setCalls);
 
-        public Task<bool> IsEnabledAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<CaseReferenceSuffixSetting> ReadAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new CaseReferenceSuffixSetting(false, 0));
 
-        public Task<bool> SetEnabledAsync(bool enabled, ActionActor actor, string operationKey, CancellationToken cancellationToken)
+        public Task<bool> SetEnabledAsync(bool enabled, int expectedVersion, ActionActor actor, string operationKey, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref setCalls);
             return Task.FromResult(enabled);

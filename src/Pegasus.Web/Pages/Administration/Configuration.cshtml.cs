@@ -37,13 +37,16 @@ public sealed class ConfigurationModel(
     public bool WhatsAppConfigured => whatsApp.IsConfigured;
 
     /// <summary>The temporary Case/PO suffix switch as stored.</summary>
-    public bool CaseReferenceSuffixStored { get; private set; }
+    public CaseReferenceSuffixSetting CaseReferenceSuffixStored { get; private set; } = null!;
 
     [BindProperty] public long WorkflowExpectedVersion { get; set; }
     [BindProperty] public string WorkflowOperationKey { get; set; } = NewOperationKey();
     [BindProperty] public bool RequireInstructions { get; set; }
     [BindProperty] public bool RequireImages { get; set; }
     [BindProperty] public bool CaseReferenceSuffix { get; set; }
+
+    /// <summary>The switch's own version the page was drawn with; posted by the Case/PO panel alone.</summary>
+    [BindProperty] public int? CaseReferenceSuffixVersion { get; set; }
     [BindProperty] public int? ChaseIntervalDays { get; set; }
     [BindProperty] public int? UnidentifiedTargetDays { get; set; }
     [BindProperty] public int? TriageTargetDays { get; set; }
@@ -122,12 +125,13 @@ public sealed class ConfigurationModel(
         // What this panel posted; every other setting is drawn as stored.
         var version = WorkflowExpectedVersion;
         var operationKey = WorkflowOperationKey;
-        var (instructions, images, suffix) = (RequireInstructions, RequireImages, CaseReferenceSuffix);
+        var (instructions, images) = (RequireInstructions, RequireImages);
+        var (suffix, suffixVersion) = (CaseReferenceSuffix, CaseReferenceSuffixVersion);
         var days = WorkflowSettings.Select(entry => entry.Posted).ToArray();
         var retention = WhatsAppRetentionDays;
         await LoadAsync(actor, cancellationToken);
         DrawStored();
-        WorkflowExpectedVersion = version;
+        if (panel != Panel.Reference) WorkflowExpectedVersion = version;
         WorkflowOperationKey = operationKey;
         switch (panel)
         {
@@ -135,7 +139,7 @@ public sealed class ConfigurationModel(
                 (RequireInstructions, RequireImages) = (instructions, images);
                 break;
             case Panel.Reference:
-                CaseReferenceSuffix = suffix;
+                (CaseReferenceSuffix, CaseReferenceSuffixVersion) = (suffix, suffixVersion);
                 break;
             case Panel.Targets:
                 (ChaseIntervalDays, UnidentifiedTargetDays, TriageTargetDays, HeldTargetDays, ReviewTargetDays, AiDraftTargetDays) =
@@ -148,7 +152,7 @@ public sealed class ConfigurationModel(
                 break;
         }
 
-        if (WorkflowExpectedVersion < 1 || WorkflowExpectedVersion > int.MaxValue)
+        if (WorkflowExpectedVersion < 1 || WorkflowExpectedVersion > int.MaxValue || CaseReferenceSuffixVersion is null)
             ModelState.AddModelError(string.Empty, "The settings version is invalid. Reload and try again.");
         if (!IsOperationKeyValid(WorkflowOperationKey))
             ModelState.AddModelError(string.Empty, "The form has expired. Reload and try again.");
@@ -159,11 +163,14 @@ public sealed class ConfigurationModel(
             if (panel == Panel.Reference)
             {
                 // The suffix switch is its own record: saved only when it
-                // changes, so an unchanged save writes no history.
-                if (CaseReferenceSuffix != CaseReferenceSuffixStored)
+                // changes, so an unchanged save writes no history. A save
+                // from a page showing an older version goes to the store,
+                // which refuses it.
+                if (CaseReferenceSuffix != CaseReferenceSuffixStored.Enabled
+                    || CaseReferenceSuffixVersion != CaseReferenceSuffixStored.Version)
                 {
                     await caseReferenceSuffix.SetEnabledAsync(
-                        CaseReferenceSuffix, actor, WorkflowOperationKey, cancellationToken);
+                        CaseReferenceSuffix, CaseReferenceSuffixVersion!.Value, actor, WorkflowOperationKey, cancellationToken);
                 }
             }
             else
@@ -297,7 +304,7 @@ public sealed class ConfigurationModel(
         // so they run side by side.
         var configuration = getWorkflowConfiguration.ExecuteAsync(actor, cancellationToken);
         var cards = rateCards.ListAsync(actor, cancellationToken);
-        var suffix = caseReferenceSuffix.IsEnabledAsync(cancellationToken);
+        var suffix = caseReferenceSuffix.ReadAsync(cancellationToken);
         await Task.WhenAll(configuration, cards, suffix);
         Configuration = await configuration;
         RateCards = await cards;
@@ -311,7 +318,8 @@ public sealed class ConfigurationModel(
         WorkflowOperationKey = NewOperationKey();
         RequireInstructions = Configuration.RequireInstructions;
         RequireImages = Configuration.RequireImages;
-        CaseReferenceSuffix = CaseReferenceSuffixStored;
+        CaseReferenceSuffix = CaseReferenceSuffixStored.Enabled;
+        CaseReferenceSuffixVersion = CaseReferenceSuffixStored.Version;
         ChaseIntervalDays = Configuration.ChaseIntervalDays;
         UnidentifiedTargetDays = Configuration.UnidentifiedTargetDays;
         TriageTargetDays = Configuration.TriageTargetDays;
