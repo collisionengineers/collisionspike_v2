@@ -1,4 +1,5 @@
 using Pegasus.Core.Identity;
+using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Reports;
 
 namespace Pegasus.Core.Cases;
@@ -40,7 +41,8 @@ public sealed record ContactDirectoryRecord(
     string? DefaultInspectionLocationLabel = null,
     string? DefaultInspectionAddress = null,
     string? DefaultInspectionPostcode = null,
-    string? SendFromMailbox = null);
+    string? SendFromMailbox = null,
+    string AuditReports = ClaimSourceAuditReportsPolicy.AllowCode);
 
 /// <summary>One directory organisation as a choice or a possible match offers it: the
 /// facts a Case link copies and a list draws, and the codes of the Principals it is
@@ -87,7 +89,9 @@ public sealed record ContactDirectoryPage(
 /// Principal and the standard fee when a new one gives none; the default
 /// inspection location, which Image Based Assessment clears and which is
 /// optional for a physical address; and <paramref name="SendFromMailbox"/>.
-/// None of them is valid for another type.
+/// None of them is valid for another type. <paramref name="AuditReports"/> is a
+/// Claim Source's own setting (<see cref="ClaimSourceAuditReports"/> by its
+/// code) and is valid for no other type except as Allow.
 /// </summary>
 public sealed record SaveContactRequest(
     ActionActor Actor,
@@ -109,7 +113,8 @@ public sealed record SaveContactRequest(
     string? DefaultInspectionLocationLabel = null,
     string? DefaultInspectionAddress = null,
     string? DefaultInspectionPostcode = null,
-    string? SendFromMailbox = null);
+    string? SendFromMailbox = null,
+    string AuditReports = ClaimSourceAuditReportsPolicy.AllowCode);
 
 public interface IContactDirectoryQueries
 {
@@ -236,6 +241,14 @@ public static partial class ContactDirectoryPolicy
         if (!Enum.IsDefined(request.PrincipalInspectionMode))
         {
             throw Refused("The inspection mode is not one of the choices.", nameof(request.PrincipalInspectionMode));
+        }
+        if (!ClaimSourceAuditReportsPolicy.IsKnown(request.AuditReports))
+        {
+            throw Refused("The Audit reports setting is not one of the choices.", nameof(request.AuditReports));
+        }
+        if (request.Role != ContactRole.ClaimSource && request.AuditReports != ClaimSourceAuditReportsPolicy.AllowCode)
+        {
+            throw Refused("An Audit reports setting is only valid for a Claim Source.", nameof(request.AuditReports));
         }
         if (request.DefaultFee is { } fee)
         {

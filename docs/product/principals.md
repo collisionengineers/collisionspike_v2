@@ -466,6 +466,10 @@ facts are fixed for particular Principals:
   Solutions until staff have confirmed whether the vehicle is in hire; the
   hold does not read the Case's In hire fact, and no threshold is applied
   from it.
+- **QDOS.** Right Choice Insurance Brokers and Hastings Insurance, Claim
+  Sources linked to QDOS, limit Create audit: Right Choice produces no
+  Audit report on a Total loss and Hastings Insurance none at all
+  ([cases](cases.md#create-audit)).
 - **RJS.** Two Cc rules: "Claim Source is Claim Specialists", which copies
   accounts@claimsspecialists.co.uk, and "Claim Source is Accident
   Specialists", where that Claim Source exists; "Luton" is not a condition. Staff set

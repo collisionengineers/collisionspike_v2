@@ -473,6 +473,9 @@ internal static partial class CaseWebTestSupport
         /// <summary>The Principal and Claim source records' notes the Case reads live.</summary>
         public CaseRecordNotes RecordNotes { get; init; } = new(null, null);
 
+        /// <summary>The Claim Source rule the Case's frame carries, when a test names one.</summary>
+        public CaseAuditLimit? AuditLimit { get; init; }
+
         /// <summary>The hold's review date the workflow reports.</summary>
         public DateOnly? HoldReviewOn { get; set; }
     }

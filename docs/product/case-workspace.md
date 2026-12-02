@@ -115,7 +115,11 @@ the first that applies:
    be stored" while it files to Box.
 7. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
    audit with Send report beside it; otherwise Send report. While editing
-   Send report opens its dialog; reading, it jumps to Report.
+   Send report opens its dialog; reading, it jumps to Report. Where the
+   Case's Claim Source withholds the Audit ([cases](cases.md#create-audit)),
+   Create audit is not the step: Send report is, with one line beneath it,
+   "Audit not produced — {Claim Source} rule (no audit on Total loss)." or
+   "(no audit on any Case).".
 8. Once a send is accepted (Pegasus's own send record, not the Sent poll):
    none.
 
@@ -151,7 +155,8 @@ the first that applies:
 
 - Offers only what Core permits for the state and viewer, in and out of a
   session. Create audit alone is always listed on an Inspection + Audit
-  Case, greyed with Core's refusal on hover when refused.
+  Case, greyed with Core's refusal on hover when refused (the Claim Source's
+  rule reads as that same line).
 - Inside a session an item keeps it: the page holds the next lease and stays
   editing, unless the action closed or archived the Case. Outside one it runs
   under a lease claimed for that action and consumed by it; a refused or

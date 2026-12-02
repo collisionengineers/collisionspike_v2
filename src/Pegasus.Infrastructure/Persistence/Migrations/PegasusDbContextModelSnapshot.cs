@@ -6257,6 +6257,13 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("AuditReports")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("allow");
+
                     b.Property<string>("Email")
                         .HasMaxLength(320)
                         .HasColumnType("nvarchar(320)");
@@ -6303,6 +6310,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Organizations", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Organizations_AuditReports", "[AuditReports] IN ('allow', 'total_loss', 'never')");
+
                             t.HasCheckConstraint("CK_Organizations_Name", "[Name] <> ''");
 
                             t.HasCheckConstraint("CK_Organizations_Role", "[Role] IN ('principal', 'claim_source', 'repairer')");
