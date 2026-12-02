@@ -247,8 +247,10 @@ internal sealed partial class CachedDocumentContentStore(
         // failing the request the first time Box says "later". The client
         // hashes the download as it writes it, so the temporary file it
         // returns is the verified copy and is not copied again.
-        var downloaded = await BoxDocumentContentStore.ReadGatedWithRetryAsync(
-            async token =>
+        var downloaded = await RetainedVersionReads.ReadAsync(
+            dbContextFactory,
+            source.DocumentVersionId,
+            () => BoxDocumentContentStore.ReadGatedWithRetryAsync(async token =>
             {
                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                 var remote = await box.OpenOwnedVersionReadAsync(
@@ -273,7 +275,7 @@ internal sealed partial class CachedDocumentContentStore(
                     await remote.DisposeAsync();
                     throw;
                 }
-            },
+            }, cancellationToken),
             cancellationToken);
         try
         {
@@ -715,8 +717,10 @@ internal sealed partial class CachedDocumentContentStore(
         byte[] downloaded;
         try
         {
-            downloaded = await BoxDocumentContentStore.ReadGatedWithRetryAsync(
-                async attemptToken =>
+            downloaded = await RetainedVersionReads.ReadAsync(
+                dbContextFactory,
+                source.DocumentVersionId,
+                () => BoxDocumentContentStore.ReadGatedWithRetryAsync(async attemptToken =>
                 {
                     await using var remote = await box.OpenOwnedVersionReadAsync(
                         source.BoxFileId,
@@ -726,7 +730,7 @@ internal sealed partial class CachedDocumentContentStore(
                         attemptToken);
                     return await ReadVerifiedBytesAsync(
                         remote, source.Length, source.Sha256, attemptToken);
-                },
+                }, cancellationToken),
                 cancellationToken);
         }
         catch (HttpRequestException exception)
