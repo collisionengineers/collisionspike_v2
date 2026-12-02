@@ -126,6 +126,8 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
   decision names who made it and when, goes to history, and is safe to send
   twice with the same operation key. A decision made from an out-of-date
   view is refused.
+- Each decision is made from the chat on the WhatsApp page or from the
+  contact's own page (below); both are the same decision.
 - A **note** on a link says how the chat relates to the contact, for example
   that it is the person at the firm. Up to 300 characters; sent blank, it
   clears.
@@ -317,6 +319,17 @@ from the contact of the chats its messages stand linked from.
   other files to Documents), **Record chase** on outbound messages of a *Not
   ready* Case with scheduled due work (under the edit lease), and **Open query**
   on inbound messages once the report is sent.
+- **Administration › Contacts › a contact.** The Contact tab has a
+  **WhatsApp** panel: the chats confirmed to the contact, each with **Unlink**,
+  then those suggested for it with their evidence, best first, each with
+  **Confirm** and **Dismiss**; a chat's name opens it on the WhatsApp page.
+  **Link a chat** offers, as a name is typed, up to 15 chats not confirmed to
+  the contact whose name holds it, newest activity first and without those the
+  audit called private or CE internal, and choosing one confirms it. An
+  inactive contact has no Confirm and no Link a chat. The link's note is not
+  shown. The Contacts list has a **WhatsApp** column with the number of chats
+  confirmed to each contact. Each is one read, and neither is drawn nor read
+  where `WhatsApp:BridgeToken` is not configured.
 - **Administration › Configuration** has a WhatsApp panel with the number of
   days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.

@@ -1,0 +1,94 @@
+@model Pegasus.Web.Pages.Administration.Contacts.EditModel
+@using Pegasus.Core.WhatsApp
+@using Wa = Pegasus.Web.Presentation.OperatorLabels.WhatsApp
+@* The contact's WhatsApp chats, drawn only where WhatsApp is configured: the
+   confirmed ones, then the suggested ones with their evidence. Each button is
+   its own form over the link as read. An inactive contact is offered no Confirm
+   and no Link a chat, which Core refuses. *@
+@{
+    var chats = Model.WhatsAppChats!;
+    var active = Model.Contact!.Active;
+    async Task Decision(string handler, WhatsAppContactChat chat, string css, string label)
+    {
+        <form method="post" asp-page="Edit" asp-page-handler="@handler" asp-route-id="@Model.ContactId">
+            <input type="hidden" name="chatId" value="@chat.ChatId" />
+            <input type="hidden" name="linkVersion" value="@chat.LinkVersion" />
+            <input type="hidden" name="whatsAppOperationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+            <button type="submit" class="@css" data-busy-label="@(handler == "UnlinkWhatsAppChat" ? OperatorLabels.Busy.Unlinking : handler == "ConfirmWhatsAppChat" ? OperatorLabels.Busy.Confirming : OperatorLabels.Busy.Dismissing)">@label</button>
+        </form>
+    }
+}
+<section class="panel" id="@Pegasus.Web.Pages.Administration.Contacts.EditModel.WhatsAppPanelId" aria-labelledby="contact-whatsapp-title">
+    <div class="panel-head"><h2 id="contact-whatsapp-title">@Wa.Title</h2></div>
+    <div class="panel-body stack">
+        @if (Model.WhatsAppStatus is { } saved)
+        {
+            <div class="notice notice--success" role="status"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-check-circle")" /></svg><span>@saved</span></div>
+        }
+        @if (Model.WhatsAppError is { } refused)
+        {
+            <div class="notice notice--danger" role="alert"><span>@refused</span></div>
+        }
+        @if (active)
+        {
+            <form method="post" asp-page="Edit" asp-page-handler="ConfirmWhatsAppChat" asp-route-id="@Model.ContactId" data-contact-link-chat>
+                <input type="hidden" name="whatsAppOperationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                <div class="field field--narrow case-picker" data-case-picker data-case-picker-url="@Url.Page("Edit", "WhatsAppChatOptions", new { id = Model.ContactId })">
+                    <label for="contact-link-chat">@Wa.LinkChat</label>
+                    <input id="contact-link-chat" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="contact-link-chat-options" />
+                    <div id="contact-link-chat-options" class="case-picker-options" data-case-picker-options hidden></div>
+                </div>
+            </form>
+        }
+        @if (chats.Count == 0)
+        {
+            <p class="empty">@Wa.NoChatsLinkedToContact</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table table--compact">
+                    <caption class="sr-only">@Wa.Title</caption>
+                    <thead><tr><th>@Wa.Chat</th><th>@Wa.Members</th><th>@Wa.LastActivity</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var chat in chats)
+                        {
+                            var confirmed = chat.State == WhatsAppLinkStates.Confirmed;
+                            <tr data-contact-chat="@chat.ChatId">
+                                <td><a asp-page="/WhatsApp/Index" asp-route-chatId="@chat.ChatId">@chat.Name</a></td>
+                                <td>@(chat.IsGroup ? chat.MemberCount is { } members ? Wa.MembersCount(members) : Wa.GroupChat : Wa.DirectChat)</td>
+                                <td>@OperatorLabels.OfficeTime(chat.LastActivityUtc, "—")</td>
+                                <td>
+                                    @if (confirmed)
+                                    {
+                                        <span class="status status--green">@Wa.Confirmed</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status status--amber">@Wa.Suggested</span> <span class="muted">@Wa.SuggestionEvidence(chat.EvidenceKind, chat.EvidenceSummary)</span>
+                                    }
+                                </td>
+                                <td class="right">
+                                    <div class="button-row">
+                                        @if (confirmed)
+                                        {
+                                            await Decision("UnlinkWhatsAppChat", chat, "btn btn--small", Wa.Unlink);
+                                        }
+                                        else
+                                        {
+                                            if (active)
+                                            {
+                                                await Decision("ConfirmWhatsAppChat", chat, "btn btn--small btn--primary", Wa.Confirm);
+                                            }
+                                            await Decision("DismissWhatsAppChat", chat, "btn btn--small", Wa.Dismiss);
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
