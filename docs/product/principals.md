@@ -143,10 +143,10 @@ API."
 
 | Code | Accepted sender | Code | Accepted sender |
 | --- | --- | --- | --- |
-| ABRAHAMS | abrahamssolicitors.co.uk | MP | montrealprestige.co.uk |
-| ALISON | alison-law.co.uk | OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
-| ALS | autologistic.co.uk | PCH | pch-ltd.com |
-| AMS | amssolicitors.co.uk | PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
+| ABRAHAMS | abrahamssolicitors.co.uk | OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
+| ALISON | alison-law.co.uk | PCH | pch-ltd.com |
+| ALS | autologistic.co.uk | PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
+| AMS | amssolicitors.co.uk | PW | porterwoodlaw.co.uk |
 | AX | ax-uk.com | QCL | qc-law.co.uk |
 | BC | bakercoleman.co.uk | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
 | BLACK | blackstone-legal.co.uk | RJS | robertjameslaw.co.uk |
@@ -156,6 +156,7 @@ API."
 | KBS | knightsbridgesolicitors.co.uk | TEN | tenlegal.co.uk |
 | KERR | kerrbrown.co.uk | ULA | united-legal.co.uk |
 | KMR | kmrlaw.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
+| MP | montrealprestige.co.uk |  |  |
 
 - A domain matches only by exact, whole-domain equality, ignoring capitals.
   An identity containing `@` is one mailbox, never its domain. No suffix or
@@ -310,6 +311,9 @@ in each policy.
   repairer's name fills the Case's Repairer when it is an active Repairer's;
   the Repairer "Parkhouse Bodyshop", linked to PHOUSE with the letter's
   address and postcode, exists for that.
+- **Porter Wood Law (PW).** The attached letter, Word or PDF, is known by the
+  firm's name with its "Our Client:", "Vehicle Details" and "Reg. No" rows. Its
+  rows are read with or without their colon. It gives no inspection address.
 - **Regent Law (RL).** The attached letter headed "URGENT VEHICLE INSPECTION
   REQUIRED" that prints the firm's name. The address the client is available
   at is the claimant's address; the profile reads no inspection address. A

@@ -66,6 +66,7 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
             ["OAK"] = ["oakwoodscotland.co.uk", "oakwoodsolicitors.co.uk"],
             ["PCH"] = ["pch-ltd.com"],
             ["PHOUSE"] = ["parkhouseassist.com", "parkhousebodyshop.com"],
+            ["PW"] = ["porterwoodlaw.co.uk"],
             ["QCL"] = ["qc-law.co.uk"],
             ["QDOS"] = ["qdosassist.co.uk", "qdoslaw.co.uk", "qdosassists.co.uk"],
             ["RJS"] = ["robertjameslaw.co.uk"],
