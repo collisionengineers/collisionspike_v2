@@ -143,20 +143,20 @@ API."
 
 | Code | Accepted sender | Code | Accepted sender |
 | --- | --- | --- | --- |
-| ABRAHAMS | abrahamssolicitors.co.uk | OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
-| ALISON | alison-law.co.uk | PCH | pch-ltd.com |
-| ALS | autologistic.co.uk | PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
-| AMS | amssolicitors.co.uk | PW | porterwoodlaw.co.uk |
-| AX | ax-uk.com | QCL | qc-law.co.uk |
-| BC | bakercoleman.co.uk | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
-| BLACK | blackstone-legal.co.uk | RJS | robertjameslaw.co.uk |
-| CW | countrywidevehicles.com | RL | regentlaw.co.uk |
-| DFD | dfd-solicitors.co.uk | SBL | smartbusinesslink.com |
-| FW | fairwaylegal.co.uk | SWAN | swansolicitors.co.uk |
-| KBS | knightsbridgesolicitors.co.uk | TEN | tenlegal.co.uk |
-| KERR | kerrbrown.co.uk | ULA | united-legal.co.uk |
-| KMR | kmrlaw.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
-| MP | montrealprestige.co.uk |  |  |
+| ABRAHAMS | abrahamssolicitors.co.uk | MP | montrealprestige.co.uk |
+| ALISON | alison-law.co.uk | OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
+| ALS | autologistic.co.uk | PCH | pch-ltd.com |
+| AMS | amssolicitors.co.uk | PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
+| AX | ax-uk.com | PW | porterwoodlaw.co.uk |
+| BC | bakercoleman.co.uk | QCL | qc-law.co.uk |
+| BLACK | blackstone-legal.co.uk | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
+| CW | countrywidevehicles.com | RJS | robertjameslaw.co.uk |
+| DFD | dfd-solicitors.co.uk | RL | regentlaw.co.uk |
+| FW | fairwaylegal.co.uk | SBL | smartbusinesslink.com |
+| KBS | knightsbridgesolicitors.co.uk | SWAN | swansolicitors.co.uk |
+| KERR | kerrbrown.co.uk | TEN | tenlegal.co.uk |
+| KMR | kmrlaw.co.uk | ULA | united-legal.co.uk |
+| MATT | mattrowlandsolicitors.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
 
 - A domain matches only by exact, whole-domain equality, ignoring capitals.
   An identity containing `@` is one mailbox, never its domain. No suffix or
@@ -293,6 +293,9 @@ in each policy.
 - **Fairway (FW).** The profile needs "New INSTRUCTIONS:" with the
   registration and make and model labels, not the firm's name in a footer.
   Its match keys keep the full reference, `-01` suffix included.
+- **Matt Rowland Solicitors (MATT).** The attached Word letter. "The vehicle is
+  located at" names the inspection address; where it says the client's home
+  address, that is the letter's client address.
 - **Montreal Prestige (MP).** The claim reference is the document's "Our Ref"
   even where the subject or file name disagree; staff correct a wrong one by
   hand. From "Vehicle Reg:" the registration is taken out and the vehicle

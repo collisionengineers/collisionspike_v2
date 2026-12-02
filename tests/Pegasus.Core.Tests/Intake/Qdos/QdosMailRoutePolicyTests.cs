@@ -18,6 +18,7 @@ public sealed class PrincipalMailRoutePolicyTests
     [InlineData("KBS", "instructions@knightsbridgesolicitors.co.uk")]
     [InlineData("KERR", "instructions@kerrbrown.co.uk")]
     [InlineData("KMR", "info@kmrlaw.co.uk")]
+    [InlineData("MATT", "info@mattrowlandsolicitors.co.uk")]
     [InlineData("MP", "instructions@montrealprestige.co.uk")]
     [InlineData("OAK", "instructions@oakwoodscotland.co.uk")]
     [InlineData("OAK", "instructions@oakwoodsolicitors.co.uk")]
