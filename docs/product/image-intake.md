@@ -27,7 +27,9 @@ through the same Core commands, take the decisions it leaves to people.
 ## What counts as a photograph
 
 One Core policy decides which images are photographs, before any image is
-kept as its own asset. It applies to every image a source carries: attached,
+kept as its own asset. Its purpose is to keep vehicle photographs and filter
+out everything else a source carries: signatures, logos, letterhead,
+charts and other recurring graphics. It applies to every image a source carries: attached,
 inline in an e-mail body, or embedded in a PDF or Word document.
 
 - A directly uploaded image is always kept.

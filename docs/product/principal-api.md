@@ -96,7 +96,9 @@ else is 415) and a required `Idempotency-Key` header.
   comparison is on the exact bytes; before that, on the declaration, so a
   retry after a failed retention may resend its files.
 - A key names one instruction, so a Principal uses a fresh key for each new
-  instruction and the same key only to retry that request.
+  instruction and the same key only to retry that request. The contract
+  suggests a UUID or the Principal's own instruction id, not a bare claim
+  number, because one claim can be instructed more than once.
 
 **The body.** The Principal states its instruction; Pegasus records each
 declared value as stated.

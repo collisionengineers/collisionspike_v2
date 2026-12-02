@@ -120,8 +120,8 @@ The markers are the report's picture and nothing else.
   smallest and largest disc, kept as drawn. It records no area, severity or
   note, and no impact location or severity is derived from markers.
 - While the Damage section edits, pressing and dragging on the vehicle draws
-  a marker and dragging a marker moves it. Dragging never removes a marker;
-  **Clear markers** removes them all. There is no Reset.
+  a marker and dragging a marker moves it; **Clear markers** removes them
+  all.
 - A press within 12 plan units of the drawing's outline counts as on the
   vehicle, and a marker's centre may sit up to 12 plan units past the body
   box (12/156 across, 12/394 along), so damage at the edge can be marked.
