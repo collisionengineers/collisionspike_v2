@@ -68,6 +68,8 @@ Terms are defined in the [glossary](../../CONTEXT.md).
 - Glass's for repair estimating sessions and guide valuations.
 - Brego and Cazana for guide valuations and their reports.
 - Azure Communication Services for photo link texts.
+- The office PC's WhatsApp reader, which sends WhatsApp chats and messages;
+  see [WhatsApp](whatsapp.md).
 - An Anthropic model, used by the classifier agent.
 
 ## Quality targets
@@ -124,9 +126,9 @@ verification policy.
 - No automatic chasers or other automatic outbound messages: staff, or the
   Automation Actor, send every chaser and reminder.
 - No SMS other than the photo link text, and no reply to it is read. No
-  Microsoft Teams integration, no automated WhatsApp ingestion and no
-  Tractable integration. WhatsApp material and Tractable PDFs arrive as
-  ordinary supplied files.
+  Microsoft Teams integration and no Tractable integration. Tractable PDFs
+  arrive as ordinary supplied files, and WhatsApp reaches Pegasus only through
+  the office PC's reader ([WhatsApp](whatsapp.md)).
 - No malware scanning, redaction, digital signatures, automated retention or
   deletion, legal hold, or subject-access workflows.
 - No deployment from GitHub Actions; releases deploy from an authorised
@@ -136,9 +138,8 @@ verification policy.
   multi-region failover and no quarterly restore exercise.
 
 Wanted but not built: Diminution and Commercial Cases, AI image-readiness
-assessment, ranked inspection-address suggestions, report addenda, automated
-WhatsApp ingestion, garage-procedure automation and a proved database
-restore.
+assessment, ranked inspection-address suggestions, report addenda,
+garage-procedure automation and a proved database restore.
 
 ## Areas
 
@@ -185,6 +186,9 @@ restore.
   classifier agent.
 - [Photo capture](photo-capture.md): photo links and standing links, the
   public capture app, link texts and e-mails, and the Photo capture page.
+- [WhatsApp](whatsapp.md): the chats and messages the office PC's reader
+  sends, what Pegasus keeps and for how long, and the WhatsApp setting and
+  health row.
 - [Principal API](principal-api.md): submissions, receipt and processing
   status, Case/PO lookup, and credential issue, reset, revoke, pause and
   resume.

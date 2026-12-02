@@ -120,6 +120,8 @@ public sealed class PhotoLinksModel(
                     HeldTargetDays = Configuration.HeldTargetDays,
                     ReviewTargetDays = Configuration.ReviewTargetDays,
                     AiDraftTargetDays = Configuration.AiDraftTargetDays,
+                    WhatsAppRetentionDays = Configuration.WhatsAppRetentionDays,
+                    WhatsAppAutoIngestLinkedChatImages = Configuration.WhatsAppAutoIngestLinkedChatImages,
                     PhotoLinkStartMode = PhotoLinkStartMode,
                     PhotoLinkStartLiveCameraOnly = PhotoLinkStartLiveCameraOnly,
                     PhotoLinkStartOriginals = PhotoLinkStartOriginals,

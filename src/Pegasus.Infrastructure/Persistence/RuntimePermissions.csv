@@ -86,6 +86,7 @@ pegasus_web_runtime_role,D,DELETE,ProblemReports
 pegasus_web_runtime_role,D,DELETE,ReleaseNoteAcknowledgements
 pegasus_web_runtime_role,D,DELETE,ReleaseNotes
 pegasus_web_runtime_role,D,DELETE,RetainedInstructionAnalyses
+pegasus_web_runtime_role,D,DELETE,RetainedWhatsAppMessages
 pegasus_web_runtime_role,D,DELETE,SecurityEvents
 pegasus_web_runtime_role,D,DELETE,SendToAiControl
 pegasus_web_runtime_role,D,DELETE,SentEmailEvidence
@@ -99,6 +100,12 @@ pegasus_web_runtime_role,D,DELETE,UnidentifiedHistory
 pegasus_web_runtime_role,D,DELETE,ValuationPresets
 pegasus_web_runtime_role,D,DELETE,VehicleLookupObservations
 pegasus_web_runtime_role,D,DELETE,VehicleLookupRequests
+pegasus_web_runtime_role,D,DELETE,WhatsAppBridgeStates
+pegasus_web_runtime_role,D,DELETE,WhatsAppChatContactLinks
+pegasus_web_runtime_role,D,DELETE,WhatsAppChats
+pegasus_web_runtime_role,D,DELETE,WhatsAppIdentityMappings
+pegasus_web_runtime_role,D,DELETE,WhatsAppMessageCaseLinks
+pegasus_web_runtime_role,D,DELETE,WhatsAppMessageReceipts
 pegasus_web_runtime_role,D,DELETE,WorkCentreDismissals
 pegasus_web_runtime_role,D,DELETE,WorkflowConfigurations
 pegasus_web_runtime_role,D,INSERT,ApprovedMailboxSubscriptions
@@ -133,6 +140,7 @@ pegasus_web_runtime_role,G,DELETE,StandingPhotoLinkAddresses
 pegasus_web_runtime_role,G,DELETE,TriageResponseEvidenceLinks
 pegasus_web_runtime_role,G,DELETE,UnroadworthyReasons
 pegasus_web_runtime_role,G,DELETE,UserExternalCredentials
+pegasus_web_runtime_role,G,DELETE,WhatsAppGroupParticipants
 pegasus_web_runtime_role,G,INSERT,ActionHistory
 pegasus_web_runtime_role,G,INSERT,AiJobs
 pegasus_web_runtime_role,G,INSERT,AppliedValuationAdditions
@@ -218,6 +226,7 @@ pegasus_web_runtime_role,G,INSERT,Principals
 pegasus_web_runtime_role,G,INSERT,ProblemReports
 pegasus_web_runtime_role,G,INSERT,ReleaseNoteAcknowledgements
 pegasus_web_runtime_role,G,INSERT,ReleaseNotes
+pegasus_web_runtime_role,G,INSERT,RetainedWhatsAppMessages
 pegasus_web_runtime_role,G,INSERT,SecurityEvents
 pegasus_web_runtime_role,G,INSERT,SendToAiControl
 pegasus_web_runtime_role,G,INSERT,StaffMailSendOperations
@@ -234,6 +243,13 @@ pegasus_web_runtime_role,G,INSERT,UnroadworthyReasons
 pegasus_web_runtime_role,G,INSERT,UserExternalCredentials
 pegasus_web_runtime_role,G,INSERT,ValuationPresets
 pegasus_web_runtime_role,G,INSERT,VehicleLookupRequests
+pegasus_web_runtime_role,G,INSERT,WhatsAppBridgeStates
+pegasus_web_runtime_role,G,INSERT,WhatsAppChatContactLinks
+pegasus_web_runtime_role,G,INSERT,WhatsAppChats
+pegasus_web_runtime_role,G,INSERT,WhatsAppGroupParticipants
+pegasus_web_runtime_role,G,INSERT,WhatsAppIdentityMappings
+pegasus_web_runtime_role,G,INSERT,WhatsAppMessageCaseLinks
+pegasus_web_runtime_role,G,INSERT,WhatsAppMessageReceipts
 pegasus_web_runtime_role,G,INSERT,WorkCentreDismissals
 pegasus_web_runtime_role,G,SELECT,ActionHistory
 pegasus_web_runtime_role,G,SELECT,AiJobs
@@ -342,6 +358,7 @@ pegasus_web_runtime_role,G,SELECT,ReleaseNotes
 pegasus_web_runtime_role,G,SELECT,RetainedInstructionAnalyses
 pegasus_web_runtime_role,G,SELECT,RetainedMailboxAttachments
 pegasus_web_runtime_role,G,SELECT,RetainedMailboxMessages
+pegasus_web_runtime_role,G,SELECT,RetainedWhatsAppMessages
 pegasus_web_runtime_role,G,SELECT,SecurityEvents
 pegasus_web_runtime_role,G,SELECT,SendToAiControl
 pegasus_web_runtime_role,G,SELECT,SentEmailEvidence
@@ -361,6 +378,13 @@ pegasus_web_runtime_role,G,SELECT,UserExternalCredentials
 pegasus_web_runtime_role,G,SELECT,ValuationPresets
 pegasus_web_runtime_role,G,SELECT,VehicleLookupObservations
 pegasus_web_runtime_role,G,SELECT,VehicleLookupRequests
+pegasus_web_runtime_role,G,SELECT,WhatsAppBridgeStates
+pegasus_web_runtime_role,G,SELECT,WhatsAppChatContactLinks
+pegasus_web_runtime_role,G,SELECT,WhatsAppChats
+pegasus_web_runtime_role,G,SELECT,WhatsAppGroupParticipants
+pegasus_web_runtime_role,G,SELECT,WhatsAppIdentityMappings
+pegasus_web_runtime_role,G,SELECT,WhatsAppMessageCaseLinks
+pegasus_web_runtime_role,G,SELECT,WhatsAppMessageReceipts
 pegasus_web_runtime_role,G,SELECT,WorkCentreDismissals
 pegasus_web_runtime_role,G,SELECT,WorkflowConfigurations
 pegasus_web_runtime_role,G,SELECT,__EFMigrationsHistory
@@ -422,6 +446,7 @@ pegasus_web_runtime_role,G,UPDATE,Principals
 pegasus_web_runtime_role,G,UPDATE,ProblemReports
 pegasus_web_runtime_role,G,UPDATE,ReleaseNotes
 pegasus_web_runtime_role,G,UPDATE,RetainedMailboxMessages
+pegasus_web_runtime_role,G,UPDATE,RetainedWhatsAppMessages
 pegasus_web_runtime_role,G,UPDATE,SendToAiControl
 pegasus_web_runtime_role,G,UPDATE,StaffMailSendOperations
 pegasus_web_runtime_role,G,UPDATE,StaffNotifications
@@ -433,6 +458,13 @@ pegasus_web_runtime_role,G,UPDATE,UnroadworthyReasons
 pegasus_web_runtime_role,G,UPDATE,UserExternalCredentials
 pegasus_web_runtime_role,G,UPDATE,ValuationPresets
 pegasus_web_runtime_role,G,UPDATE,VehicleLookupObservations
+pegasus_web_runtime_role,G,UPDATE,WhatsAppBridgeStates
+pegasus_web_runtime_role,G,UPDATE,WhatsAppChatContactLinks
+pegasus_web_runtime_role,G,UPDATE,WhatsAppChats
+pegasus_web_runtime_role,G,UPDATE,WhatsAppGroupParticipants
+pegasus_web_runtime_role,G,UPDATE,WhatsAppIdentityMappings
+pegasus_web_runtime_role,G,UPDATE,WhatsAppMessageCaseLinks
+pegasus_web_runtime_role,G,UPDATE,WhatsAppMessageReceipts
 pegasus_web_runtime_role,G,UPDATE,WorkCentreDismissals
 pegasus_web_runtime_role,G,UPDATE,WorkflowConfigurations
 pegasus_worker_runtime_role,D,DELETE,ActionHistory
@@ -545,6 +577,12 @@ pegasus_worker_runtime_role,D,DELETE,UserExternalCredentials
 pegasus_worker_runtime_role,D,DELETE,ValuationPresets
 pegasus_worker_runtime_role,D,DELETE,VehicleLookupObservations
 pegasus_worker_runtime_role,D,DELETE,VehicleLookupRequests
+pegasus_worker_runtime_role,D,DELETE,WhatsAppBridgeStates
+pegasus_worker_runtime_role,D,DELETE,WhatsAppChatContactLinks
+pegasus_worker_runtime_role,D,DELETE,WhatsAppChats
+pegasus_worker_runtime_role,D,DELETE,WhatsAppGroupParticipants
+pegasus_worker_runtime_role,D,DELETE,WhatsAppIdentityMappings
+pegasus_worker_runtime_role,D,DELETE,WhatsAppMessageCaseLinks
 pegasus_worker_runtime_role,D,DELETE,WorkCentreDismissals
 pegasus_worker_runtime_role,D,DELETE,WorkflowConfigurations
 pegasus_worker_runtime_role,D,UPDATE,DocumentOccurrenceTags
@@ -559,7 +597,9 @@ pegasus_worker_runtime_role,G,DELETE,IntakeAllocationAttempts
 pegasus_worker_runtime_role,G,DELETE,IntakeCaseMatchDecisions
 pegasus_worker_runtime_role,G,DELETE,IntakeMailClassificationDecisions
 pegasus_worker_runtime_role,G,DELETE,IntakeSearchDocuments
+pegasus_worker_runtime_role,G,DELETE,RetainedWhatsAppMessages
 pegasus_worker_runtime_role,G,DELETE,StaffNotifications
+pegasus_worker_runtime_role,G,DELETE,WhatsAppMessageReceipts
 pegasus_worker_runtime_role,G,INSERT,ActionHistory
 pegasus_worker_runtime_role,G,INSERT,ApprovedInboxPoisonMessages
 pegasus_worker_runtime_role,G,INSERT,ApprovedInboxPollStates
@@ -618,6 +658,7 @@ pegasus_worker_runtime_role,G,INSERT,PrincipalSequenceLineages
 pegasus_worker_runtime_role,G,INSERT,RetainedInstructionAnalyses
 pegasus_worker_runtime_role,G,INSERT,RetainedMailboxAttachments
 pegasus_worker_runtime_role,G,INSERT,RetainedMailboxMessages
+pegasus_worker_runtime_role,G,INSERT,RetainedWhatsAppMessages
 pegasus_worker_runtime_role,G,INSERT,SentEmailEvidence
 pegasus_worker_runtime_role,G,INSERT,StaffMailSendOperations
 pegasus_worker_runtime_role,G,INSERT,StaffNotifications
@@ -630,6 +671,7 @@ pegasus_worker_runtime_role,G,INSERT,UnidentifiedItems
 pegasus_worker_runtime_role,G,INSERT,UnidentifiedSequences
 pegasus_worker_runtime_role,G,INSERT,VehicleLookupObservations
 pegasus_worker_runtime_role,G,INSERT,VehicleLookupRequests
+pegasus_worker_runtime_role,G,INSERT,WhatsAppMessageCaseLinks
 pegasus_worker_runtime_role,G,SELECT,ActionHistory
 pegasus_worker_runtime_role,G,SELECT,ApprovedInboxPoisonMessages
 pegasus_worker_runtime_role,G,SELECT,ApprovedInboxPollStates
@@ -703,6 +745,7 @@ pegasus_worker_runtime_role,G,SELECT,Principals
 pegasus_worker_runtime_role,G,SELECT,RetainedInstructionAnalyses
 pegasus_worker_runtime_role,G,SELECT,RetainedMailboxAttachments
 pegasus_worker_runtime_role,G,SELECT,RetainedMailboxMessages
+pegasus_worker_runtime_role,G,SELECT,RetainedWhatsAppMessages
 pegasus_worker_runtime_role,G,SELECT,SendToAiControl
 pegasus_worker_runtime_role,G,SELECT,SentEmailEvidence
 pegasus_worker_runtime_role,G,SELECT,StaffMailSendOperations
@@ -717,6 +760,13 @@ pegasus_worker_runtime_role,G,SELECT,UnidentifiedHistory
 pegasus_worker_runtime_role,G,SELECT,UnidentifiedItems
 pegasus_worker_runtime_role,G,SELECT,UnidentifiedSequences
 pegasus_worker_runtime_role,G,SELECT,VehicleLookupRequests
+pegasus_worker_runtime_role,G,SELECT,WhatsAppBridgeStates
+pegasus_worker_runtime_role,G,SELECT,WhatsAppChatContactLinks
+pegasus_worker_runtime_role,G,SELECT,WhatsAppChats
+pegasus_worker_runtime_role,G,SELECT,WhatsAppGroupParticipants
+pegasus_worker_runtime_role,G,SELECT,WhatsAppIdentityMappings
+pegasus_worker_runtime_role,G,SELECT,WhatsAppMessageCaseLinks
+pegasus_worker_runtime_role,G,SELECT,WhatsAppMessageReceipts
 pegasus_worker_runtime_role,G,SELECT,WorkflowConfigurations
 pegasus_worker_runtime_role,G,SELECT,__EFMigrationsHistory
 pegasus_worker_runtime_role,G,UPDATE,ApprovedInboxPollStates
@@ -760,9 +810,11 @@ pegasus_worker_runtime_role,G,UPDATE,PhotoCaptureItems
 pegasus_worker_runtime_role,G,UPDATE,PhotoCaptures
 pegasus_worker_runtime_role,G,UPDATE,Principals
 pegasus_worker_runtime_role,G,UPDATE,RetainedInstructionAnalyses
+pegasus_worker_runtime_role,G,UPDATE,RetainedWhatsAppMessages
 pegasus_worker_runtime_role,G,UPDATE,SentEmailEvidence
 pegasus_worker_runtime_role,G,UPDATE,StaffMailSendOperations
 pegasus_worker_runtime_role,G,UPDATE,StaffNotifications
 pegasus_worker_runtime_role,G,UPDATE,Triage
 pegasus_worker_runtime_role,G,UPDATE,UnidentifiedItems
 pegasus_worker_runtime_role,G,UPDATE,UnidentifiedSequences
+pegasus_worker_runtime_role,G,UPDATE,WhatsAppMessageCaseLinks

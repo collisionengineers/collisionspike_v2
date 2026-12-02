@@ -999,6 +999,17 @@ builder.Services.AddScoped<IDeclineImageMatch, DeclineImageMatch>();
 builder.Services.AddScoped<IAutomationActivityQueries, EfAutomationActivityStore>();
 // Administration health remains available when the Automation ingress is disabled.
 builder.Services.AddScoped<Pegasus.Core.Operations.IAutomationIngressStatusQueries, AutomationIngressStatusQueries>();
+// WhatsApp is composed only where the reader's bearer token is configured: the
+// Service health table then carries its row and Administration shows its
+// retention setting.
+var whatsAppBridge = new Pegasus.Web.WhatsApp.WhatsAppBridgeSettings(
+    builder.Configuration[Pegasus.Web.WhatsApp.WhatsAppBridgeSettings.BridgeTokenKey]);
+builder.Services.AddSingleton(whatsAppBridge);
+if (whatsAppBridge.IsConfigured)
+{
+    builder.Services.AddWhatsAppBridgeState();
+}
+
 builder.Services.AddScoped<Pegasus.Core.Operations.GetServiceHealth>();
 builder.Services.AddSingleton(new Pegasus.Core.ReleaseNotes.ApplicationBuild(productVersion, sourceSha));
 builder.Services.AddScoped<Pegasus.Core.ReleaseNotes.ReleaseNoteAdministration>();
