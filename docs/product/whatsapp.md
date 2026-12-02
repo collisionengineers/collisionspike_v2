@@ -276,16 +276,17 @@ from the contact of the chats its messages stand linked from.
 
 ## Where it appears
 
-- **Navigation rail & `/WhatsApp`:** When `WhatsApp:BridgeToken` is configured,
-  **WhatsApp** appears in the left rail after **Inbox** (no count badge) and
-  opens `/WhatsApp` — a two-pane operational workbench listing chats (by scope,
-  contact filter, audit category and search) beside the chronological thread,
-  members and receipts dialogs, kept media in the shared Evidence viewer
-  (`/WhatsApp/Media/{messageId}`), and manual Case linking and unlinking.
-- **Case `Files → WhatsApp · N`:** On a Case (including a Triage Case), a tab
-  in **Files** shows the linked message count on Case GET (one `COUNT` read when
-  configured) and lazily loads linked messages and the **All from contact** feed
-  with linking and unlinking. **Correspondence** is untouched.
+- **The rail and the WhatsApp page.** Where `WhatsApp:BridgeToken` is
+  configured, **WhatsApp** stands in the left rail after **Inbox**, with no
+  count, and opens `/WhatsApp`: the chat list (by scope, contact, audit
+  category and search) beside the chosen chat's thread, with its members and
+  a message's receipts in dialogs, kept files in the shared viewer
+  (`/WhatsApp/Media/{messageId}`), and linking and unlinking a message and a
+  Case.
+- **A Case's Files.** On a Case, a Triage Case included, **Files** has a
+  **WhatsApp · N** tab. N, the count of linked messages, is one read on the
+  Case page where WhatsApp is configured; the linked messages and the **All
+  from contact** feed, with linking and unlinking, load when the tab opens.
 - **Administration › Configuration** has a WhatsApp panel with the number of
   days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.
