@@ -402,6 +402,7 @@ public sealed class ReceiveIntake(
             IntakeSourceChannel.Automation => IntakeEnvelopeLimits.MaximumContentLength,
             IntakeSourceChannel.PrincipalApi => IntakeEnvelopeLimits.MaximumPrincipalApiRequestLength,
             IntakeSourceChannel.PhotoCapture => IntakeEnvelopeLimits.MaximumContentLength,
+            IntakeSourceChannel.WhatsApp => IntakeEnvelopeLimits.MaximumContentLength,
             _ => throw new ArgumentOutOfRangeException(
                 nameof(source),
                 source.SourceIdentity.Channel,
@@ -644,13 +645,15 @@ public sealed class ReceiveIntake(
             nameof(source.SourceIdentity.ExternalReceiptToken));
         ValidateLength(operationKey, MaximumOperationKeyLength, nameof(operationKey));
         RequireDeclaredDocumentType(source.SourceIdentity.Channel, source.DeclaredCaseId, source.DeclaredDocumentType);
-        // The streamed path is the staff upload's and the photo link's:
-        // both hand over one file whose bytes stay out of Web memory.
-        if (source.SourceIdentity.Channel is not (IntakeSourceChannel.ManualUpload or IntakeSourceChannel.PhotoCapture))
+        // The streamed path is the staff upload's, the photo link's and a
+        // settled WhatsApp burst's: each hands over one file at a time.
+        if (source.SourceIdentity.Channel is not (IntakeSourceChannel.ManualUpload
+            or IntakeSourceChannel.PhotoCapture
+            or IntakeSourceChannel.WhatsApp))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(source),
-                "Streamed intake is only supported for manual upload and photo capture.");
+                "Streamed intake is only supported for manual upload, photo capture and WhatsApp.");
         }
 
         if (source.ContentLength is <= 0 or > IntakeEnvelopeLimits.MaximumContentLength)
@@ -1346,6 +1349,13 @@ public sealed class ProcessQueuedIntake(
                 : await photoCaptures.GetAsync(captureId, cancellationToken);
             decider = PhotoCapture.PhotoCaptureIntakeRules.DeclaredDestinationDecider(capture);
             reason = PhotoCapture.PhotoCaptureIntakeRules.DeclaredDestinationReason(capture);
+        }
+        else if (string.Equals(stagedReceipt.Actor, IntakeActorIdentity.WhatsAppBurst, StringComparison.Ordinal))
+        {
+            // A settled WhatsApp burst whose messages stand linked to one Case
+            // files there as the settling pass's own work.
+            decider = ActionActor.SystemWorker(WhatsApp.WhatsAppBurstIntake.SettleActorId);
+            reason = WhatsApp.WhatsAppBurstIntake.DeclaredDestinationReason;
         }
         else
         {

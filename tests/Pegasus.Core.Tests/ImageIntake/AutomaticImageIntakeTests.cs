@@ -980,6 +980,40 @@ public sealed class AutomaticImageIntakeTests
         Assert.Equal(0, harness.Engine.Calls);
     }
 
+    /// <summary>
+    /// A WhatsApp burst is the unit even when it holds one image: it routes as
+    /// a group, registers its one registration for the record to pair, and
+    /// never associates a Case while it routes.
+    /// </summary>
+    [Fact]
+    public async Task AWhatsAppBurstOfOneRoutesAsAGroupAndRegistersWithoutAssociating()
+    {
+        var harness = new GroupHarness(memberCount: 1, sourceChannel: IntakeSourceChannel.WhatsApp);
+        harness.Engine.Enqueue(Suggested("AB12CDE", 0.95));
+        harness.CaseCandidates.Candidates = [new(Guid.NewGuid(), "QDS26013", 1, "AB12CDE", DateTimeOffset.UnixEpoch)];
+
+        await harness.ApplyAsync(triggerOrdinal: 0);
+
+        var registration = Assert.Single(harness.Register.Requests);
+        Assert.Equal("AB12CDE", registration.NormalizedVehicleRegistration);
+        Assert.Equal(harness.GroupId, registration.SubmissionGroupId);
+        Assert.Empty(harness.MutationStore.AutoLinks);
+    }
+
+    [Fact]
+    public async Task AWhatsAppBurstWhosePhotographsReadNoRegistrationIsOneUnidentifiedItem()
+    {
+        var harness = new GroupHarness(memberCount: 2, sourceChannel: IntakeSourceChannel.WhatsApp);
+
+        var outcome = await harness.ApplyAsync(triggerOrdinal: 1);
+
+        Assert.Empty(harness.Register.Requests);
+        var request = Assert.IsType<Pegasus.Core.Intake.Unidentified.RegisterUnidentifiedRequest>(
+            outcome.UnidentifiedGroup);
+        Assert.Equal(Pegasus.Core.Intake.Unidentified.UnidentifiedReasonCode.NoUsableIdentification, request.ReasonCode);
+        Assert.Equal("group_no_accepted_vrm", request.SafeDetail);
+    }
+
     [Fact]
     public async Task GroupRegistrationFailureReportsGroupPendingInsteadOfFallingBack()
     {

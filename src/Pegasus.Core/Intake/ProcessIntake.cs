@@ -203,7 +203,7 @@ public sealed class ProcessIntake(
         // declared its Case, or its capture settles into a Vehicle images
         // record; no principal, route, match or OCR work runs.
         var assessment = safeSource.DeclaredCaseId is null
-            && safeSource.SourceIdentity.Channel != IntakeSourceChannel.PhotoCapture
+            && safeSource.SourceIdentity.Channel is not (IntakeSourceChannel.PhotoCapture or IntakeSourceChannel.WhatsApp)
             ? await AssessAsync(
                 readResult,
                 capture,
@@ -735,6 +735,13 @@ public sealed class ProcessIntake(
     /// </summary>
     private async Task<string?> PhotoLinkDestinationReasonAsync(IntakeSource source, CancellationToken cancellationToken)
     {
+        if (source.SourceIdentity.Channel == IntakeSourceChannel.WhatsApp)
+        {
+            return source.DeclaredCaseId is null
+                ? WhatsApp.WhatsAppBurstIntake.WaitingReason
+                : WhatsApp.WhatsAppBurstIntake.DeclaredDestinationReason;
+        }
+
         if (source.SourceIdentity.Channel != IntakeSourceChannel.PhotoCapture)
         {
             return null;

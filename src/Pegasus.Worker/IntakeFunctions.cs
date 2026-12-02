@@ -560,6 +560,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
     SuggestWhatsAppContactLinks suggestWhatsAppContactLinks,
     WhatsAppLinkSuggestionSchedule whatsAppLinkSuggestionSchedule,
     AssociateRetainedWhatsAppWithCase associateRetainedWhatsAppWithCase,
+    SettleWhatsAppMediaBursts settleWhatsAppMediaBursts,
     PrepareDocumentThumbnails prepareDocumentThumbnails,
     RecogniseFiledEstimates recogniseFiledEstimates,
     RetryDeferredOriginalReportRecognition retryDeferredOriginalReportRecognition,
@@ -581,6 +582,9 @@ public sealed partial class StagedArtifactReconciliationFunction(
     /// runs every minute and resumes where it stopped.
     /// </summary>
     private const int WhatsAppMessagesPerRun = 50;
+
+    /// <summary>How many quiet WhatsApp image bursts one run files.</summary>
+    private const int WhatsAppBurstsPerRun = 5;
 
     /// <summary>
     /// How many plain thumbnails one run makes. The sweep runs every minute,
@@ -964,6 +968,23 @@ public sealed partial class StagedArtifactReconciliationFunction(
             }
         }, failures, cancellationToken);
 
+        // Images a chat whose files Pegasus wants sent together are filed as one
+        // intake submission once they are quiet. Same existing timer trigger
+        // deliberately; this is not a new schedule. An idle run logs nothing.
+        await RunStepAsync("WhatsApp image bursts", async () =>
+        {
+            var settled = await settleWhatsAppMediaBursts.ExecuteAsync(WhatsAppBurstsPerRun, cancellationToken);
+            if (settled.Bursts > 0)
+            {
+                LogWhatsAppBursts(logger, settled.Bursts, settled.Images);
+            }
+
+            if (settled.Skipped > 0)
+            {
+                LogWhatsAppImagesSkipped(logger, settled.Skipped);
+            }
+        }, failures, cancellationToken);
+
         // Plain gallery thumbnails of newly filed photographs, made before
         // the first view. Same existing timer trigger deliberately; this is
         // not a new schedule. It runs last, inside its own time budget, and
@@ -1255,6 +1276,16 @@ public sealed partial class StagedArtifactReconciliationFunction(
         Level = LogLevel.Information,
         Message = "Linked {Linked} of {Read} WhatsApp messages to Cases.")]
     private static partial void LogWhatsAppCaseAssociation(ILogger logger, int linked, int read);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Filed {Bursts} WhatsApp image bursts of {Images} images.")]
+    private static partial void LogWhatsAppBursts(ILogger logger, int bursts, int images);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Set aside {Images} WhatsApp images that cannot be filed: no readable file, a file too large, or a burst whose earlier submission no longer matches.")]
+    private static partial void LogWhatsAppImagesSkipped(ILogger logger, int images);
 
     [LoggerMessage(
         Level = LogLevel.Information,
