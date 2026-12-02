@@ -556,7 +556,7 @@ internal sealed class GraphMailClient(
         }
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         throw new HttpRequestException(
-            $"Microsoft Graph returned {(int)response.StatusCode}; response length {body.Length}.",
+            $"Microsoft Graph returned {(int)response.StatusCode}{GraphFailureDetail.Describe(response, body)}; response length {body.Length}.",
             inner: null,
             response.StatusCode);
     }
@@ -629,13 +629,17 @@ internal sealed class GraphMailClient(
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
         var item = ParseItem(document.RootElement);
-        if (!string.Equals(item.Id, immutableMessageId, StringComparison.Ordinal)
-            || !string.Equals(item.ParentFolderId, approvedFolderId, StringComparison.Ordinal))
+        if (!string.Equals(item.Id, immutableMessageId, StringComparison.Ordinal))
         {
             throw new UnauthorizedAccessException(
-                "The notified message is outside the exact approved Inbox folder.");
+                "The notified message is not the message the notification named.");
         }
-        return item;
+        // A message moved out of the Inbox since its notification is no longer
+        // the wake's to read, as one that is gone is not: the sweep decides what
+        // is in the Inbox. Nothing outside the exact folder is ever read.
+        return string.Equals(item.ParentFolderId, approvedFolderId, StringComparison.Ordinal)
+            ? item
+            : null;
     }
 
     // Folder searches one lookup runs at once in one mailbox: beside the Worker's two
@@ -848,11 +852,14 @@ internal sealed class GraphMailClient(
 /// that as a valid oversize rejection only because the two bounds are the same. It
 /// is a parameter only so that a test can exercise both sides of the boundary.
 /// </param>
-internal sealed class GraphApprovedInboxSource(
+internal sealed partial class GraphApprovedInboxSource(
     GraphMailClient client,
     IIntakeQuarantineArtifactStore quarantineArtifactStore,
-    long maximumContentLength = IntakeEnvelopeLimits.MaximumMailboxContentLength) : IApprovedInboxSource
+    long maximumContentLength = IntakeEnvelopeLimits.MaximumMailboxContentLength,
+    ILogger<GraphApprovedInboxSource>? logger = null) : IApprovedInboxSource
 {
+    private readonly ILogger log = (ILogger?)logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+
     private const int MaximumMailboxIdentityLength = 100;
     private const int MaximumFolderIdentityLength = 200;
 
@@ -892,6 +899,7 @@ internal sealed class GraphApprovedInboxSource(
         }
         catch (GraphDeltaResetRequiredException)
         {
+            LogCursorReset(log, lease.ApprovedMailboxId, "Inbox");
             cursor = GraphCursor.Parse(
                 null,
                 client.InitialDeltaUri(mailboxId, inboxFolderId, maximumMessages));
@@ -1008,7 +1016,9 @@ internal sealed class GraphApprovedInboxSource(
         {
             return null;
         }
-        var mime = await ReadMimeAsync(lease.GraphMailboxId, immutableMessageId, cancellationToken);
+        // The id the read itself answered, which is the one the sweep's delta reads
+        // name the message by, not the one the notification carried.
+        var mime = await ReadMimeAsync(lease.GraphMailboxId, item.Id, cancellationToken);
         var metadata = mime.Rejection is not null
             ? null
             : await ReadRetainedMetadataAsync(
@@ -1017,7 +1027,7 @@ internal sealed class GraphApprovedInboxSource(
                 lease.InboxFolderIdentity,
                 cancellationToken);
         return new(
-            immutableMessageId,
+            item.Id,
             EmailSourceFormat.RetainedMessageFileName(metadata?.Subject),
             mime.Content,
             item.ReceivedAtUtc.Value,
@@ -1092,6 +1102,9 @@ internal sealed class GraphApprovedInboxSource(
     private sealed record GraphInboxMime(
         byte[] Content,
         ApprovedInboxSourceRejection? Rejection);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The Graph delta cursor of approved mailbox {ApprovedMailboxId} ({Folder}) has expired (410 Gone); reading again from the initial delta link.")]
+    private static partial void LogCursorReset(ILogger logger, Guid approvedMailboxId, string folder);
 
     /// <summary>
     /// Graph's response body as the quarantine store reads it. It keeps any fault the
@@ -1306,6 +1319,7 @@ internal sealed partial class GraphApprovedSentSource(
         }
         catch (GraphDeltaResetRequiredException)
         {
+            LogCursorReset(log, lease.ApprovedMailboxId, "Sent Items");
             cursor = GraphCursor.Parse(
                 null,
                 client.InitialDeltaUri(mailboxId, sentFolderId, maximumItems));
@@ -1509,6 +1523,9 @@ internal sealed partial class GraphApprovedSentSource(
         }
     }
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The Graph delta cursor of approved mailbox {ApprovedMailboxId} ({Folder}) has expired (410 Gone); reading again from the initial delta link.")]
+    private static partial void LogCursorReset(ILogger logger, Guid approvedMailboxId, string folder);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "The original of Sent item {SourceHash} was not kept; it has no formatted view.")]
     private static partial void LogOriginalNotKept(ILogger logger, string sourceHash, Exception exception);
 
@@ -1581,16 +1598,37 @@ internal sealed class GraphRetainedMessageMover(GraphMailClient client) : IRetai
     public bool IsAvailable => true;
 
     public Task MoveAsync(RetainedMessageMove move, CancellationToken cancellationToken) =>
-        client.MoveMessageAsync(move, cancellationToken);
+        TranslatingServerFaultAsync(async () =>
+        {
+            await client.MoveMessageAsync(move, cancellationToken);
+            return true;
+        });
 
     public Task<string?> GetParentFolderIdAsync(string mailboxIdentity, string immutableMessageId, CancellationToken cancellationToken) =>
-        client.ReadMessageParentFolderAsync(mailboxIdentity, immutableMessageId, cancellationToken);
+        TranslatingServerFaultAsync(() =>
+            client.ReadMessageParentFolderAsync(mailboxIdentity, immutableMessageId, cancellationToken));
 
     public Task<string> ResolveDeletedItemsFolderIdAsync(string mailboxIdentity, CancellationToken cancellationToken) =>
-        client.ResolveDeletedItemsFolderAsync(mailboxIdentity, cancellationToken);
+        TranslatingServerFaultAsync(() =>
+            client.ResolveDeletedItemsFolderAsync(mailboxIdentity, cancellationToken));
 
     public Task<IReadOnlyList<MailboxMessageLocation>> FindMessagesAsync(string mailboxIdentity, string internetMessageId, CancellationToken cancellationToken) =>
-        client.FindMessagesByInternetMessageIdAsync(mailboxIdentity, internetMessageId, cancellationToken);
+        TranslatingServerFaultAsync(() =>
+            client.FindMessagesByInternetMessageIdAsync(mailboxIdentity, internetMessageId, cancellationToken));
+
+    // Core cannot see HttpRequestException, so a Graph 5xx reaches the tidies as the
+    // fault of the mailbox's server, which they do not count as an attempt.
+    private static async Task<T> TranslatingServerFaultAsync<T>(Func<Task<T>> call)
+    {
+        try
+        {
+            return await call();
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode is { } status && (int)status >= 500)
+        {
+            throw new ApprovedMailboxServerFaultException(exception);
+        }
+    }
 }
 internal sealed class GraphDeltaResetRequiredException : Exception;
 internal sealed record GraphDeltaItem(

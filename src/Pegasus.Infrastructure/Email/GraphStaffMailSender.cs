@@ -76,7 +76,7 @@ internal sealed class GraphStaffMailSender(
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             request.Headers.TryAddWithoutValidation("Prefer", "IdType=\"ImmutableId\"");
             using var response = await client.SendStaffAsync(request, cancellationToken);
-            RequireSuccess(response);
+            await RequireSuccessAsync(response, cancellationToken);
             using var document = JsonDocument.Parse(await ReadBoundedAsync(
                 response.Content, 2 * 1024 * 1024, cancellationToken));
             foreach (var value in document.RootElement.GetProperty("value").EnumerateArray())
@@ -134,7 +134,7 @@ internal sealed class GraphStaffMailSender(
         };
         request.Headers.TryAddWithoutValidation("Prefer", "IdType=\"ImmutableId\"");
         using var response = await client.SendStaffAsync(request, cancellationToken);
-        RequireSuccess(response);
+        await RequireSuccessAsync(response, cancellationToken);
         using var document = JsonDocument.Parse(await ReadBoundedAsync(
             response.Content, 64 * 1024, cancellationToken));
         return new(document.RootElement.GetProperty("id").GetString()
@@ -228,7 +228,7 @@ internal sealed class GraphStaffMailSender(
             BuildMailboxUri(mailbox, $"messages/{Escape(recordedDraftId)}?$select=id,isDraft,internetMessageHeaders"));
         request.Headers.TryAddWithoutValidation("Prefer", "IdType=\"ImmutableId\"");
         using var response = await client.SendStaffAsync(request, cancellationToken);
-        RequireSuccess(response);
+        await RequireSuccessAsync(response, cancellationToken);
         using var document = JsonDocument.Parse(await ReadBoundedAsync(
             response.Content, 256 * 1024, cancellationToken));
         var root = document.RootElement;
@@ -297,7 +297,7 @@ internal sealed class GraphStaffMailSender(
                 })
             };
             using var response = await client.SendStaffAsync(request, cancellationToken);
-            RequireSuccess(response);
+            await RequireSuccessAsync(response, cancellationToken);
             await uploadProgress.CompleteAsync(operationId, attachmentIdentity, cancellationToken);
             return;
         }
@@ -322,7 +322,7 @@ internal sealed class GraphStaffMailSender(
                 })
             };
             using var created = await client.SendStaffAsync(create, cancellationToken);
-            RequireSuccess(created);
+            await RequireSuccessAsync(created, cancellationToken);
             using var document = JsonDocument.Parse(await ReadBoundedAsync(
                 created.Content, 64 * 1024, cancellationToken));
             uploadUrl = new Uri(document.RootElement.GetProperty("uploadUrl").GetString()
@@ -374,7 +374,7 @@ internal sealed class GraphStaffMailSender(
                 chunk.Content.Headers.ContentRange = new ContentRangeHeaderValue(
                     offset, offset + count - 1, attachment.ContentLength);
                 using var response = await httpClient.SendAsync(chunk, cancellationToken);
-                RequireSuccess(response);
+                await RequireSuccessAsync(response, cancellationToken);
                 offset += count;
                 await uploadProgress.SaveAsync(
                     operationId, attachmentIdentity, activeProgress with { NextOffset = offset }, cancellationToken);
@@ -393,7 +393,7 @@ internal sealed class GraphStaffMailSender(
     {
         using var response = await httpClient.SendAsync(
             new HttpRequestMessage(HttpMethod.Get, progress.UploadUrl), cancellationToken);
-        RequireSuccess(response);
+        await RequireSuccessAsync(response, cancellationToken);
         using var document = JsonDocument.Parse(await ReadBoundedAsync(
             response.Content, 64 * 1024, cancellationToken));
         var ranges = document.RootElement.GetProperty("nextExpectedRanges");
@@ -423,7 +423,7 @@ internal sealed class GraphStaffMailSender(
         for (var page = 0; uri is not null && page < 10; page++)
         {
             using var response = await client.SendStaffAsync(new(HttpMethod.Get, uri), cancellationToken);
-            RequireSuccess(response);
+            await RequireSuccessAsync(response, cancellationToken);
             using var document = JsonDocument.Parse(await ReadBoundedAsync(
                 response.Content, 1024 * 1024, cancellationToken));
             foreach (var value in document.RootElement.GetProperty("value").EnumerateArray())
@@ -467,7 +467,7 @@ internal sealed class GraphStaffMailSender(
         using var response = await client.SendStaffAsync(new(HttpMethod.Get, BuildMailboxUri(mailbox,
             $"messages/{Escape(immutableDraftId)}/attachments/{Escape(attachmentId)}?$select=contentBytes")),
             cancellationToken);
-        RequireSuccess(response);
+        await RequireSuccessAsync(response, cancellationToken);
         using var document = JsonDocument.Parse(await ReadBoundedAsync(
             response.Content, checked(expected.ContentLength * 2 + 1024 * 1024), cancellationToken));
         if (!document.RootElement.TryGetProperty("contentBytes", out var encoded)
@@ -496,7 +496,7 @@ internal sealed class GraphStaffMailSender(
         client.CreateStaffUri(mailbox.GraphMailboxId, path);
 
     private static string Escape(string value) => Uri.EscapeDataString(value);
-    private static void RequireSuccess(HttpResponseMessage response)
+    private static async Task RequireSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         if (response.IsSuccessStatusCode)
         {
@@ -509,8 +509,9 @@ internal sealed class GraphStaffMailSender(
             throw new StaffMailTransportRejectedException(
                 $"graph_rejected_{(int)response.StatusCode}");
         }
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
         throw new HttpRequestException(
-            $"Microsoft Graph staff-mail request failed with status {(int)response.StatusCode}.",
+            $"Microsoft Graph staff-mail request failed with status {(int)response.StatusCode}{GraphFailureDetail.Describe(response, body)}.",
             null,
             response.StatusCode);
     }
