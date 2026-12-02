@@ -8,6 +8,15 @@
     var healthText = Wa.HealthSummary(Model.BridgeState, Model.NowUtc);
     var healthTone = Wa.HealthTone(Model.BridgeState, Model.NowUtc);
     var retentionLine = Wa.RetentionLine(Model.RetentionDays);
+    ViewData["RefreshFields"] = new KeyValuePair<string, string?>[]
+    {
+        new("scope", Model.Scope.ToString()),
+        new("contact", Model.Contact.ToString()),
+        new("category", Model.Category),
+        new("search", Model.Search),
+        new("chatId", Model.ChatId?.ToString("D")),
+        new("chatSkip", Model.ChatSkip > 0 ? Model.ChatSkip.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)
+    };
 }
 
 @section Styles {
@@ -29,16 +38,7 @@
             <span class="status @healthTone">@healthText</span>
             <span class="wa-retention-line">@retentionLine</span>
         </div>
-        <a class="btn" asp-page="/WhatsApp/Index"
-           asp-route-scope="@Model.Scope"
-           asp-route-contact="@Model.Contact"
-           asp-route-category="@Model.Category"
-           asp-route-search="@Model.Search"
-           asp-route-chatId="@Model.ChatId"
-           asp-route-chatSkip="@(Model.ChatSkip > 0 ? Model.ChatSkip : null)">
-            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-refresh-cw")" /></svg>
-            <span>Refresh</span>
-        </a>
+        <partial name="Shared/_RefreshButton" />
     </div>
 </div>
 
@@ -370,7 +370,7 @@
                                                     <input type="hidden" name="messageId" value="@msg.MessageId" />
                                                     <input type="hidden" name="caseReference" value="@chip.CaseReference" />
                                                     <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
-                                                    <button type="submit" class="wa-chip-unlink" aria-label="@Wa.UnlinkFrom(chip.CaseReference)" title="@Wa.UnlinkFrom(chip.CaseReference)">×</button>
+                                                    <button type="submit" class="wa-chip-unlink" aria-label="@Wa.UnlinkFrom(chip.CaseReference)" title="@Wa.UnlinkFrom(chip.CaseReference)" data-busy-label="@OperatorLabels.Busy.Unlinking">×</button>
                                                 </form>
                                             </span>
                                             @if (chip.CaseManualChaseId is not null)
