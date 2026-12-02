@@ -1,5 +1,5 @@
 // The Pegasus Automation MCP server, reached as the pegasus-automation client
-// with the automation.mail scope, and automation.intake for creating a Case from
+// with the automation.mail scope, automation.cases for reading the Case an e-mail is linked to, and automation.intake for creating a Case from
 // a received instruction and opening a Triage from a Triage request. Tokens last ten minutes, so each request
 // carries a token refreshed shortly before it expires.
 
@@ -12,8 +12,8 @@ export interface ClassificationResult {
   category: string | null;
   reason: string;
   caseType: string | null;
-  /** The pipeline's predicates, with which matched; absent on a list row. */
-  predicates?: { key: string; matched: boolean; detail: string }[];
+  /** The pipeline's predicates, with which matched; null on a list row. */
+  predicates?: { key: string; matched: boolean; detail: string }[] | null;
   isReplyContext?: boolean;
 }
 
@@ -83,6 +83,22 @@ export interface LinkDestination {
   version: number;
 }
 
+/**
+ * The Case an e-mail is linked to, as pegasus_case_get's summary gives it. state
+ * is the Case's stage: ReportSent once its report is sent.
+ */
+export interface LinkedCase {
+  caseId: string;
+  reference: string;
+  caseType: string;
+  principal: string;
+  state: string;
+  registration: string | null;
+  claimant: string | null;
+  claimNumber: string | null;
+  hasOpenQuery: boolean;
+}
+
 /** One attachment's extracted text, as pegasus_mail_attachment_text returns it. */
 export interface MailAttachmentText {
   messageId: string;
@@ -117,6 +133,14 @@ export interface IntakeDetail {
    * Pegasus works it out; the model never names a Principal.
    */
   senderDirectoryPrincipalCode: string | null;
+  /**
+   * With none established and a sender the directory ties to several
+   * Principals (its own and those it is a Claim Source for): exactly those
+   * codes. accept takes one as principalCode when the instruction says whose
+   * work it is; Pegasus refuses any other, and a firm's own work without its
+   * marker. Empty otherwise.
+   */
+  senderDirectoryPrincipalChoices: string[];
   /** The firm's website form sent it: a private customer's enquiry. */
   websiteEnquiry: boolean;
   draft: InstructionDraft | null;
@@ -260,7 +284,7 @@ export interface RunRecorded {
   correlationId: string;
 }
 
-const Scope = "automation.mail automation.intake";
+const Scope = "automation.mail automation.intake automation.cases";
 
 /**
  * The token request met a Web that is not serving: 403 from a stopped Web,
@@ -322,13 +346,23 @@ export class PegasusMail {
     return result.items;
   }
 
+  /**
+   * The Case's summary, from pegasus_case_get (the agent reads nothing else of
+   * it: the smallest page of its documents and history is asked for).
+   */
+  async caseGet(caseId: string): Promise<LinkedCase> {
+    const result = await this.call<{ summary: LinkedCase }>("pegasus_case_get", { caseId, limit: 1 });
+    return result.summary;
+  }
+
   intakeGet(receiptId: string): Promise<IntakeDetail> {
     return this.call("pegasus_intake_get", { receiptId });
   }
 
   /**
    * accept: Create case on the received item, as staff do. principalCode
-   * is given only as pegasus_intake_get's senderDirectoryPrincipalCode.
+   * is given only as pegasus_intake_get's senderDirectoryPrincipalCode or
+   * one of its senderDirectoryPrincipalChoices.
    * resolve_inspection_address: accept Pegasus's own suggested address, no other.
    * open_triage: Open the Triage on a Triage request, with the registration read.
    */

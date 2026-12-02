@@ -352,10 +352,7 @@ principals:
     cc: [engreport@robertjameslaw.co.uk]    # ALL RJS jobs, every time
     tl_threshold: "70%"
     rules:
-      - if:
-          any:
-            - mentions: "Luton"
-            - source: CS
+      - if: {source: CS}
         then: {cc_add: [accounts@claimsspecialists.co.uk]}
       - if: {source: ACSP}
         then: {cc_add: [admin@accidentspecialist.co.uk]}

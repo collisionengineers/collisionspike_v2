@@ -316,6 +316,79 @@ describe("create_case", () => {
     assert.equal(JSON.parse(run.pegasus.writes[0]?.detail ?? "{}").principalCode, "ABRAHAMS");
   });
 
+  describe("a sender the directory ties to several Principals", () => {
+    const several = {
+      establishedPrincipalCode: null, senderDirectoryPrincipalCode: null,
+      senderDirectoryPrincipalChoices: ["ACSP", "RJS"], draft: null, inspectionAddressState: "Unresolved",
+    };
+
+    it("lists the codes first and writes nothing", async () => {
+      const { detail, run } = instruction(several);
+      const result = await run.call("create_case", { messageId: detail.summary.id, reason: "The letter instructs an inspection.", ...facts });
+      assert.equal(result.isError, true);
+      assert.match(result.text, /several Principals: ACSP, RJS/);
+      assert.deepEqual(run.pegasus.writes, []);
+      assert.equal(run.outcomes.verdicts.has(detail.summary.id), false);
+    });
+
+    it("gives accept the chosen code, spelled as Pegasus lists it", async () => {
+      const { detail, run } = instruction(several);
+      const result = await run.call("create_case", {
+        messageId: detail.summary.id, reason: "It asks for a private report.", principalCode: "acsp", ...facts,
+      });
+      assert.equal(result.isError, false, result.text);
+      assert.equal(JSON.parse(run.pegasus.writes[0]?.detail ?? "{}").principalCode, "ACSP");
+    });
+
+    it("refuses a code outside the set without writing", async () => {
+      const { detail, run } = instruction(several);
+      const result = await run.call("create_case", {
+        messageId: detail.summary.id, reason: "It names QDOS.", principalCode: "QDOS", ...facts,
+      });
+      assert.equal(result.isError, true);
+      assert.match(result.text, /not one of the Principals Pegasus ties this sender to: ACSP, RJS/);
+      assert.deepEqual(run.pegasus.writes, []);
+    });
+
+    it("leaves the e-mail for staff when asked twice and the instruction names no one", async () => {
+      const { detail, run } = instruction(several);
+      await run.call("create_case", { messageId: detail.summary.id, reason: "The letter instructs an inspection.", ...facts });
+      const second = await run.call("create_case", { messageId: detail.summary.id, reason: "The letter instructs an inspection.", ...facts });
+      assert.equal(second.isError, true);
+      assert.match(second.text, /does not say whose work it is/);
+      assert.deepEqual(run.pegasus.writes.map((write) => write.kind), ["classify"]);
+      assert.equal((await run.pegasus.get(detail.summary.id)).classification?.current.category, null);
+    });
+
+    it("takes the type away when Pegasus refuses the choice", async () => {
+      const receiptId = randomUUID();
+      const detail = mail({ outcome: "Classified", category: "new-instruction", caseType: "Inspection", receiptId });
+      class Refusing extends FixturePegasus {
+        override async intakeAction(): Promise<never> {
+          throw new Error('A Case for ACSP is made from this sender\'s e-mail only when it asks for a "private report", and this one does not.');
+        }
+      }
+      const candidates = [candidate(detail)];
+      const run = harness(candidates, { pegasus: new Refusing({ candidates, intake: { [receiptId]: several } }) });
+      const result = await run.call("create_case", {
+        messageId: detail.summary.id, reason: "ACSP's work.", principalCode: "ACSP", ...facts,
+      });
+      assert.equal(result.isError, true);
+      assert.match(result.text, /Pegasus refused the Case: A Case for ACSP/);
+      assert.deepEqual(run.pegasus.writes.map((write) => write.kind), ["classify"]);
+    });
+
+    it("never takes a code where Pegasus names the Principal", async () => {
+      const { detail, run } = instruction({});
+      const result = await run.call("create_case", {
+        messageId: detail.summary.id, reason: "The letter instructs an inspection.", principalCode: "ACSP",
+      });
+      assert.equal(result.isError, true);
+      assert.match(result.text, /Pegasus names the Principal/);
+      assert.deepEqual(run.pegasus.writes, []);
+    });
+  });
+
   it("takes the type away when Pegasus knows no Principal for it", async () => {
     const { detail, run } = instruction({ establishedPrincipalCode: null, senderDirectoryPrincipalCode: null, draft: null });
     const result = await run.call("create_case", { messageId: detail.summary.id, reason: "The letter instructs an inspection.", ...facts });
@@ -481,5 +554,118 @@ describe("appearsIn", () => {
     assert.ok(!appearsIn("AB12CDE", "ref XAB12CDE"));
     assert.ok(!appearsIn("AB12CDE", "AB12CDEF"));
     assert.ok(!appearsIn("AB12CDE", null));
+  });
+});
+
+describe("read_case and open_query's guard", () => {
+  const linkedCase = (state: string, hasOpenQuery = false) => ({
+    reference: "QDOS26001",
+    caseType: "Standard",
+    principal: "QDOS",
+    state,
+    registration: "AB12CDE",
+    claimant: "A Claimant",
+    claimNumber: "CL-1",
+    hasOpenQuery,
+  });
+
+  function setup(state: string, options: { dryRun?: boolean; hasOpenQuery?: boolean } = {}) {
+    const caseId = randomUUID();
+    const detail = mail({ caseId, category: "correspondence", outcome: "Classified" });
+    const pegasus = new FixturePegasus({
+      candidates: [candidate(detail)],
+      linkedCases: { [caseId]: linkedCase(state, options.hasOpenQuery) },
+    });
+    const run = harness([candidate(detail)], { pegasus, ...(options.dryRun ? { dryRun: true } : {}) });
+    return { run, id: detail.summary.id };
+  }
+
+  it("reads the linked Case's stage, report, query and identity facts", async () => {
+    const { run, id } = setup("ReportSent", { hasOpenQuery: true });
+
+    const result = await run.call("read_case", { messageId: id });
+
+    assert.equal(result.isError, false, result.text);
+    assert.deepEqual(JSON.parse(result.text), {
+      reference: "QDOS26001",
+      caseType: "Standard",
+      principal: "QDOS",
+      stage: "ReportSent",
+      reportSent: true,
+      hasOpenQuery: true,
+      registration: "AB12CDE",
+      claimant: "A Claimant",
+      claimNumber: "CL-1",
+    });
+    assert.deepEqual(run.pegasus.writes, []);
+  });
+
+  it("says a Case before its report is sent has no report sent", async () => {
+    const { run, id } = setup("ReportPreparation");
+
+    const result = await run.call("read_case", { messageId: id });
+
+    assert.equal(JSON.parse(result.text).reportSent, false);
+  });
+
+  it("refuses an e-mail with no Case, and one that is not listed", async () => {
+    const detail = mail();
+    const run = harness([candidate(detail)]);
+
+    const unlinked = await run.call("read_case", { messageId: detail.summary.id });
+    const unlisted = await run.call("read_case", { messageId: randomUUID() });
+
+    assert.equal(unlinked.isError, true);
+    assert.match(unlinked.text, /not linked to a Case/);
+    assert.equal(unlisted.isError, true);
+    assert.match(unlisted.text, /not in this run's eligible list/);
+  });
+
+  it("opens the query on a Case whose report is sent", async () => {
+    const { run, id } = setup("ReportSent");
+
+    const result = await run.call("open_query", { messageId: id });
+
+    assert.equal(result.isError, false, result.text);
+    assert.deepEqual(run.pegasus.writes.map((write) => write.kind), ["query"]);
+    assert.ok(run.outcomes.verdicts.has(id));
+  });
+
+  it("does not open a query on a Case whose report is not sent, and writes nothing", async () => {
+    const { run, id } = setup("ReportPreparation");
+
+    const result = await run.call("open_query", { messageId: id });
+
+    assert.equal(result.isError, true);
+    assert.match(result.text, /QDOS26001 is at ReportPreparation, so its report is not sent/);
+    assert.deepEqual(run.pegasus.writes, []);
+    assert.equal(run.outcomes.verdicts.has(id), false);
+    assert.equal(run.outcomes.failed.size, 0);
+  });
+
+  it("applies the same guard in a dry run", async () => {
+    const sent = setup("ReportSent", { dryRun: true });
+    const notSent = setup("NotReady", { dryRun: true });
+
+    const would = await sent.run.call("open_query", { messageId: sent.id });
+    const refused = await notSent.run.call("open_query", { messageId: notSent.id });
+
+    assert.equal(would.text, "Dry run: would open a query.");
+    assert.equal(refused.isError, true);
+    assert.equal(notSent.run.outcomes.verdicts.has(notSent.id), false);
+  });
+
+  it("opens nothing and counts the attempt failed when the Case cannot be read", async () => {
+    const caseId = randomUUID();
+    const detail = mail({ caseId, category: "correspondence", outcome: "Classified" });
+    const pegasus = new FixturePegasus({ candidates: [candidate(detail)] });
+    const run = harness([candidate(detail)], { pegasus });
+
+    const result = await run.call("open_query", { messageId: detail.summary.id });
+
+    assert.equal(result.isError, true);
+    assert.match(result.text, /could not read the linked Case/);
+    assert.deepEqual(run.pegasus.writes, []);
+    assert.ok(run.outcomes.failed.has(detail.summary.id));
   });
 });

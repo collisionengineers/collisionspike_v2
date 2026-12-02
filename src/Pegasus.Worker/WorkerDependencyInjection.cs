@@ -125,6 +125,9 @@ public static class WorkerDependencyInjection
         // (Features:PhotoCapture); the gate is read here once, so the
         // timer never reads configuration.
         services.AddSingleton(new PhotoCaptureWorkerGate(configuration.GetValue<bool>("Features:PhotoCapture")));
+        // Cases written before their Principal had matching rules get their
+        // index rows.
+        services.AddCaseMatchIndexBackfill();
         if (!composesLocalArtifactRoot)
         {
             // Box folders follow the Case/PO's temporary -p suffix.

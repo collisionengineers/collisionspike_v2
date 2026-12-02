@@ -1,4 +1,4 @@
-// The agent's thirteen tools, served in-process: one list, three reads, five
+// The agent's fourteen tools, served in-process: one list, four reads, five
 // writes, one leave and three read-only lookups. The list carries headers
 // only, so its result stays small at any batch size; the reads return one
 // e-mail's text, one attachment's extracted text, and the plate Pegasus's own
@@ -30,6 +30,7 @@ import { decider, hasChangedSince, isStillWritable, stateOf, type MessageState }
 import type {
   InstructionDraft,
   LinkDestination,
+  LinkedCase,
   MailDetail,
   MailPhotoRegistrations,
   PegasusMail,
@@ -57,7 +58,7 @@ export interface Logger {
 export type ClassifierPegasus = Pick<
   PegasusMail,
   | "get" | "attachmentText" | "correct" | "link" | "openQuery" | "searchOldSystemFolders" | "searchMailboxes"
-  | "linkDestinations" | "intakeGet" | "intakeAction" | "photoRegistrations" | "caseCreate"
+  | "linkDestinations" | "intakeGet" | "intakeAction" | "photoRegistrations" | "caseCreate" | "caseGet"
 >;
 
 /**
@@ -127,11 +128,30 @@ export const ToolNames = [
   "open_query",
   "create_case",
   "open_triage",
+  "read_case",
   "leave_email",
   "search_old_system_folders",
   "search_mailboxes",
   "search_cases",
 ] as const;
+
+/** The stage pegasus_case_get names a Case whose report is sent. */
+const ReportSentState = "ReportSent";
+
+/** What read_case returns of a Case: the facts the agent decides a query or a type on. */
+function describeCase(found: LinkedCase) {
+  return {
+    reference: found.reference,
+    caseType: found.caseType,
+    principal: found.principal,
+    stage: found.state,
+    reportSent: found.state === ReportSentState,
+    hasOpenQuery: found.hasOpenQuery,
+    registration: found.registration,
+    claimant: found.claimant,
+    claimNumber: found.claimNumber,
+  };
+}
 
 /** Hits per lookup: enough to tell whether the old system holds the case, not a listing. */
 const LookupLimit = 10;
@@ -458,6 +478,33 @@ export function createClassifierTools(options: ClassifierToolOptions) {
     },
     { annotations: { readOnlyHint: true, openWorldHint: false } });
 
+  const readCase = tool(
+    "read_case",
+    "Read-only. Reads the Case a listed e-mail is linked to: its reference, type, Principal, stage, whether its report is sent, whether a query is open, and its registration, claimant and claim number. Read it before you decide a query, and whenever the Case's state matters to the type. Nothing else of the Case is returned, and no other Case can be read.",
+    { messageId: z.guid().describe("messageId from list_eligible_emails") },
+    async (args) => {
+      if (!batch.has(args.messageId)) {
+        return text(NotListed, true);
+      }
+      try {
+        // The link as it stands now, so a link made in this run is read.
+        const linked = (await pegasus.get(args.messageId)).summary;
+        if (linked.caseId == null) {
+          return text("The e-mail is not linked to a Case. Link it with link_case first.", true);
+        }
+        if (linked.isTriageCase) {
+          return text(`The e-mail is linked to the Triage Case ${linked.caseReference ?? linked.caseId}, which has no report to read.`, true);
+        }
+        const found = await pegasus.caseGet(linked.caseId);
+        log("read case", { messageId: args.messageId, caseId: linked.caseId, state: found.state });
+        return text(describeCase(found));
+      } catch (error) {
+        log("read case failed", { messageId: args.messageId, error: messageOf(error) });
+        return text(`Pegasus refused the read: ${messageOf(error)}`, true);
+      }
+    },
+    { annotations: { readOnlyHint: true, openWorldHint: false } });
+
   const classify = tool(
     "classify_email",
     "Gives one listed e-mail its mail category, with a one-sentence reason naming the evidence. new-instruction also needs workType. cancellation is refused until the e-mail is linked to the Case it cancels.",
@@ -670,12 +717,17 @@ export function createClassifierTools(options: ClassifierToolOptions) {
     }
   }
 
+  // E-mails whose sender has several Principals that create_case already
+  // listed once this run; a second call without one leaves the e-mail for staff.
+  const askedWhichPrincipal = new Set<string>();
+
   const createCase = tool(
     "create_case",
-    "Creates the Case for a listed e-mail that is classified new-instruction and has no Case, as staff Create case does on the received item: the e-mail becomes the Case's instruction. The work type is the classification's and the Principal is the one Pegasus knows for the e-mail; you never name one. Give claimantName, claimNumber, vehicleRegistration or incidentDate only when the instruction states them and Pegasus's draft lacks them; Pegasus keeps the values it extracted. Pegasus refuses the Case while the vehicle registration is missing or it knows no Principal for the sender; the e-mail then loses its type and waits in No Case Found for staff, with your reason and the refusal. A missing claimant name, claim number or inspection address does not stop the Case: it starts Not ready and staff record them. A website enquiry becomes a one-off Case for a private customer, linked to the e-mail: it needs claimantName and vehicleRegistration exactly as the enquiry writes them. A Case is never deleted.",
+    "Creates the Case for a listed e-mail that is classified new-instruction and has no Case, as staff Create case does on the received item: the e-mail becomes the Case's instruction. The work type is the classification's and the Principal is the one Pegasus knows for the e-mail; you never name one, except for a sender the directory ties to several Principals: then Pegasus answers a call without principalCode by listing the codes, and you call again with principalCode set to one of them only when the instruction says whose work it is; Pegasus checks the choice and the firm's own-work marker and refuses what does not hold. When the instruction does not say, call again without principalCode and the e-mail waits for staff. Give claimantName, claimNumber, vehicleRegistration or incidentDate only when the instruction states them and Pegasus's draft lacks them; Pegasus keeps the values it extracted. Pegasus refuses the Case while the vehicle registration is missing or it knows no Principal for the sender; the e-mail then loses its type and waits in No Case Found for staff, with your reason and the refusal. A missing claimant name, claim number or inspection address does not stop the Case: it starts Not ready and staff record them. A website enquiry becomes a one-off Case for a private customer, linked to the e-mail: it needs claimantName and vehicleRegistration exactly as the enquiry writes them. A Case is never deleted.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails"),
       reason: z.string().min(1).max(450),
+      principalCode: z.string().min(1).max(20).optional().describe("only for a sender the directory ties to several Principals: one of the codes Pegasus lists when you call create_case without it; omit otherwise"),
       claimantName: z.string().min(1).max(200).optional(),
       claimNumber: z.string().min(1).max(100).optional(),
       vehicleRegistration: z.string().min(1).max(20).optional(),
@@ -710,11 +762,31 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         // The Principal is the one the item established; failing that, the
         // one active Principal Contact its sender belongs to, which Pegasus
         // worked out from the directory. With neither, staff name it.
-        const senderPrincipal = intake.establishedPrincipalCode == null
+        // A sender tied to several Principals by the directory: the model
+        // names one of exactly those when the instruction says whose work it
+        // is; Pegasus checks the choice and the firm's own-work marker.
+        const choices = intake.establishedPrincipalCode == null ? intake.senderDirectoryPrincipalChoices ?? [] : [];
+        let senderPrincipal = intake.establishedPrincipalCode == null
           ? intake.senderDirectoryPrincipalCode ?? undefined
           : undefined;
+        if (choices.length > 0) {
+          const named = args.principalCode?.trim().toLowerCase();
+          const chosen = choices.find((code) => code.toLowerCase() === named);
+          if (named && chosen === undefined) {
+            return text(`${args.principalCode} is not one of the Principals Pegasus ties this sender to: ${choices.join(", ")}. Call create_case again with one of them, or without principalCode.`, true);
+          }
+          if (chosen === undefined && !askedWhichPrincipal.has(args.messageId)) {
+            askedWhichPrincipal.add(args.messageId);
+            return text(`Pegasus ties this sender to several Principals: ${choices.join(", ")}. Call create_case again with principalCode set to the one whose work the instruction is, only if the instruction says so; if it does not, call create_case again without principalCode and the e-mail waits for staff.`, true);
+          }
+          senderPrincipal = chosen;
+        } else if (args.principalCode) {
+          return text("Pegasus names the Principal for this e-mail; do not give principalCode.", true);
+        }
         if (intake.establishedPrincipalCode == null && senderPrincipal === undefined) {
-          const refusal = "Pegasus knows no Principal for this e-mail: its sender matched no route and belongs to no one active Principal Contact. The e-mail waits for staff.";
+          const refusal = choices.length > 0
+            ? `The e-mail's sender belongs to several Principals (${choices.join(", ")}) and the instruction does not say whose work it is. The e-mail waits for staff.`
+            : "Pegasus knows no Principal for this e-mail: its sender matched no route and belongs to no one active Principal Contact. The e-mail waits for staff.";
           await leftForStaff(refusal);
           log("create case left for staff", { messageId: args.messageId, missing: ["Principal"] });
           return text(refusal, true);
@@ -1041,6 +1113,25 @@ export function createClassifierTools(options: ClassifierToolOptions) {
       if (typeof read === "string") {
         return text(read, true);
       }
+      // The guard is here, not only in the prompt: a query is opened only on a
+      // Case whose report is sent, so the Case is read before anything is
+      // written, in a dry run too.
+      const linked = read.detail.summary;
+      if (linked.caseId == null || linked.isTriageCase) {
+        return text("A query is opened on a linked Case whose report is sent; this e-mail is not linked to one. Nothing was opened.", true);
+      }
+      let found: LinkedCase;
+      try {
+        found = await pegasus.caseGet(linked.caseId);
+      } catch (error) {
+        failed(args.messageId, messageOf(error));
+        log("open query: case read failed", { messageId: args.messageId, error: messageOf(error) });
+        return text(`Pegasus could not read the linked Case (${messageOf(error)}); nothing was opened. Trying open_query again is safe.`, true);
+      }
+      if (found.state !== ReportSentState) {
+        log("open query refused: report not sent", { messageId: args.messageId, caseId: linked.caseId, state: found.state });
+        return text(`The linked Case ${found.reference} is at ${found.state}, so its report is not sent. A query is opened only once the report is sent. Nothing was opened.`, true);
+      }
       log("open query", { messageId: args.messageId, dryRun });
       if (dryRun) {
         verdict(args.messageId);
@@ -1126,7 +1217,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
     { annotations: { readOnlyHint: true, openWorldHint: true } });
 
   return [
-    listEligible, readEmail, readAttachment, readPhotos, classify, link, openQuery, createCase, openTriage, leave,
+    listEligible, readEmail, readAttachment, readPhotos, readCase, classify, link, openQuery, createCase, openTriage, leave,
     searchFolders, searchMailboxes, searchCases,
   ];
 }

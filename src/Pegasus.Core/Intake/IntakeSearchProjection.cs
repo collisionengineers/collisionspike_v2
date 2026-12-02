@@ -6,6 +6,15 @@ namespace Pegasus.Core.Intake;
 /// </summary>
 public static class IntakeSearchProjection
 {
+    /// <summary>
+    /// Whether the route unwrapped a Collision Engineers forward: the effective
+    /// sender differs from every transport sender.
+    /// </summary>
+    public static bool IsStaffForward(MailRouteEvaluationResult? routeDecision) =>
+        routeDecision?.EffectiveSender is { } effectiveSender
+        && routeDecision.TransportIdentities.All(identity =>
+            !string.Equals(identity.Address, effectiveSender.Address, StringComparison.OrdinalIgnoreCase));
+
     public static IReadOnlyList<IntakeSearchDocument> Create(
         IntakeSourceReadResult readResult,
         MailRouteEvaluationResult? routeDecision)
@@ -33,12 +42,7 @@ public static class IntakeSearchProjection
 
         var documents = new List<IntakeSearchDocument>();
         var effectiveSender = routeDecision?.EffectiveSender;
-        var isStaffForward = effectiveSender is not null
-            && routeDecision?.TransportIdentities.All(identity =>
-                !string.Equals(
-                    identity.Address,
-                    effectiveSender.Address,
-                    StringComparison.OrdinalIgnoreCase)) == true;
+        var isStaffForward = IsStaffForward(routeDecision);
         List<IntakeContentFragment>? rootFragments = null;
         if (isStaffForward
             && effectiveSender is not null
