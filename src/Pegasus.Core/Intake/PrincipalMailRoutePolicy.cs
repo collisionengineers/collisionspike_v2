@@ -61,6 +61,7 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
             ["KBS"] = ["knightsbridgesolicitors.co.uk"],
             ["KERR"] = ["kerrbrown.co.uk"],
             ["KMR"] = ["kmrlaw.co.uk"],
+            ["MOTORX"] = ["motorx.uk"],
             ["MP"] = ["montrealprestige.co.uk"],
             ["OAK"] = ["oakwoodscotland.co.uk", "oakwoodsolicitors.co.uk"],
             ["PCH"] = ["pch-ltd.com"],
