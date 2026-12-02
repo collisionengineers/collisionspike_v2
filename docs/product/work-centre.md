@@ -113,15 +113,15 @@ shows on that Case page ([case-workspace](case-workspace.md)).
 
 The command palette (Ctrl K, Enter in the utility bar's search box) lists
 the pages the person may reach, Work Centre, Inbox and Upload where
-composed, Cases, Search and, for Administrators, Administration, filtered
-as they type, and always offers "Search Cases for {text}", which opens
-Search with the typed text. Arrow keys move the selection and Enter follows
-it.
+composed, Cases, Photo capture where composed, Search and, for
+Administrators, Administration, filtered as they type, and always offers
+"Search Cases for {text}", which opens Search with the typed text. Arrow
+keys move the selection and Enter follows it.
 
 | Key | Action |
 | --- | --- |
 | Ctrl K | Command palette, even inside a text field |
-| Ctrl U | Upload, where the page has Upload in its command palette |
+| Ctrl U | Upload, where the rail has Upload |
 | Ctrl N | New case |
 | Ctrl S | Save now while editing a Case (every change already saves as it is made) |
 | F5 | Refresh: the page's own re-query, not a reload, where the page has one |
