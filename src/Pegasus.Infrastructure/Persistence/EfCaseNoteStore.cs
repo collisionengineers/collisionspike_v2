@@ -3,6 +3,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Notifications;
+using Pegasus.Core.Workflow;
 
 namespace Pegasus.Infrastructure.Persistence;
 
@@ -75,7 +76,7 @@ internal sealed class EfCaseNoteStore(IDbContextFactory<PegasusDbContext> contex
                 workflow,
                 request.Actor,
                 SetCaseNotePin.PinnedEventType,
-                $"{request.OperationKey}:pin",
+                OneCommandEditAuthority.DeriveOperationKey(request.OperationKey, ":pin"),
                 requestHash,
                 request.Note,
                 occurredAtUtc));

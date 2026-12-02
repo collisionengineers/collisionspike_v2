@@ -9972,8 +9972,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseNotePinEntity", b =>
                 {
                     b.HasOne("Pegasus.Infrastructure.Persistence.CaseWorkflowEventEntity", null)
-                        .WithMany()
-                        .HasForeignKey("NoteId")
+                        .WithOne()
+                        .HasForeignKey("Pegasus.Infrastructure.Persistence.CaseNotePinEntity", "NoteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

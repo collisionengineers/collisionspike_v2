@@ -130,7 +130,7 @@ internal static class CaseWorkflowModelConfiguration
             entity.ToTable("CaseNotePins");
             entity.HasKey(item => item.NoteId);
             entity.HasIndex(item => new { item.CaseId, item.PinnedAtUtc });
-            entity.HasOne<CaseWorkflowEventEntity>().WithMany().HasForeignKey(item => item.NoteId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CaseWorkflowEventEntity>().WithOne().HasForeignKey<CaseNotePinEntity>(item => item.NoteId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<CaseWorkflowEventEntity>(entity =>

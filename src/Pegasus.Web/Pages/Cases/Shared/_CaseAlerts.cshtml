@@ -38,6 +38,8 @@
                     <input type="hidden" name="alertId" value="@item.Alert.AlertId" />
                     <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
                     <input type="hidden" name="fromDialog" value="true" />
+                    <input type="hidden" name="view" value="@Model.ViewRoute" />
+                    <input type="hidden" name="section" value="@Model.Section" />
                     <button type="submit" class="btn btn--small" data-ack-alert="@item.Alert.AlertId"><span>@AlertLabels.Acknowledge</span></button>
                 </form>
             }
@@ -47,6 +49,8 @@
                     <input type="hidden" name="alertId" value="@item.Alert.AlertId" />
                     <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
                     <input type="hidden" name="fromDialog" value="true" />
+                    <input type="hidden" name="view" value="@Model.ViewRoute" />
+                    <input type="hidden" name="section" value="@Model.Section" />
                     <button type="submit" class="btn btn--small btn--danger" data-cancel-alert="@item.Alert.AlertId"><span>@AlertLabels.Cancel</span></button>
                 </form>
             }
