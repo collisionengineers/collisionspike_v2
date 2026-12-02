@@ -341,7 +341,7 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         // Confirmed first, then the best evidenced suggestion, then by name.
         .OrderBy(item => item.Chip.State == WhatsAppLinkStates.Confirmed ? 0 : 1)
         .ThenBy(item => WhatsAppLinkEvidence.Rank(item.Chip.EvidenceKind, item.Chip.EvidenceSummary))
-        .ThenBy(item => item.Chip.Name, StringComparer.OrdinalIgnoreCase)
+        .ThenBy(item => item.Chip.ContactName, StringComparer.OrdinalIgnoreCase)
         .ToLookup(item => item.ChatId, item => item.Chip);
 
     private static string? Clip(string? text) =>

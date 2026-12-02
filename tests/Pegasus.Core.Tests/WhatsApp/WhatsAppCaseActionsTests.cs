@@ -58,6 +58,50 @@ public sealed class WhatsAppCaseActionsTests
     }
 
     [Fact]
+    public async Task OnlyAJpegOrPngIsFiledAsAnImageAndAWebpIsFiledAsADocument()
+    {
+        var documents = new FakeAdd();
+        var refusing = Filing(new FakeLinks(Linked(mime: "image/webp")), documents, new FakeStaging(Bytes));
+        var refused = await Assert.ThrowsAsync<WhatsAppCaseLinkException>(
+            () => refusing.ExecuteAsync(Request(WhatsAppFileTarget.Image), CancellationToken.None));
+        Assert.Equal(WhatsAppCaseLinkError.NotAnImage, refused.Error);
+        Assert.Empty(documents.Commands);
+
+        var filing = Filing(new FakeLinks(Linked(mime: "image/webp")), documents, new FakeStaging(Bytes));
+        await filing.ExecuteAsync(Request(WhatsAppFileTarget.Document), CancellationToken.None);
+        var command = Assert.Single(documents.Commands);
+        Assert.Equal(DocumentSemanticRole.Other, command.SemanticRole);
+        Assert.Equal("image/webp", command.MediaType);
+        Assert.EndsWith(".webp", command.FileName, StringComparison.Ordinal);
+
+        var upper = Filing(new FakeLinks(Linked(mime: " IMAGE/PNG ")), documents, new FakeStaging(Bytes));
+        await upper.ExecuteAsync(Request(WhatsAppFileTarget.Image), CancellationToken.None);
+        Assert.Equal(DocumentSemanticRole.Image, documents.Commands[^1].SemanticRole);
+    }
+
+    [Theory]
+    [InlineData("a/b.jpg")]
+    [InlineData("a\\b.jpg")]
+    [InlineData("..")]
+    [InlineData(".")]
+    [InlineData("bad\u0007name.jpg")]
+    public void AFileNameTheDocumentStoreWouldRefuseIsReplacedByAGeneratedOne(string given) =>
+        Assert.Equal(
+            "whatsapp-20310506-103000-000000f1.jpg",
+            FileWhatsAppMediaToCase.FileNameOf(Linked(mime: "image/jpeg", fileName: given)));
+
+    [Fact]
+    public void AFileNameLongerThanTheDocumentStoreAllowsIsReplacedAndOneAtTheLimitIsKept()
+    {
+        var atLimit = new string('n', 251) + ".jpg";
+
+        Assert.Equal(atLimit, FileWhatsAppMediaToCase.FileNameOf(Linked(fileName: atLimit)));
+        Assert.Equal(
+            "whatsapp-20310506-103000-000000f1.jpg",
+            FileWhatsAppMediaToCase.FileNameOf(Linked(fileName: new string('n', 252) + ".jpg")));
+    }
+
+    [Fact]
     public async Task NothingIsFiledForAMessageNotLinkedRevokedWithoutAFileOrAPdfAsAnImage()
     {
         var documents = new FakeAdd();

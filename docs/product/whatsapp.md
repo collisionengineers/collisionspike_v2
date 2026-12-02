@@ -176,11 +176,14 @@ and the Automation actor.
 - A message's **file** can be opened when Pegasus keeps it and the message is
   not revoked; any other message has nothing to open.
 
-Staff can **ask for a file** the office PC has cached but not sent; the
-reader hears of it in its next state answer. An Administrator can set, for
-one chat, whether its files are received into Image Intake (on, off, or
-following the standing setting), from the version they read; each leaves
-a history entry and is safe to send twice with the same operation key.
+Staff, and the Automation actor, can **ask for a file** the office PC has
+cached but not sent; the reader hears of it in its next state answer. Asking
+leaves a history entry and takes no operation key: asking again for a file
+already asked for answers *already requested* and writes nothing. An
+Administrator can set, for one chat, whether its files are received into
+Image Intake (on, off, or following the standing setting), from the version
+they read; the setting leaves a history entry and is safe to send twice with
+the same operation key.
 
 ## Work from a message
 
@@ -193,7 +196,10 @@ what they made.
   Case's images; a document with its other documents. The file keeps the name
   WhatsApp gave it, or one made from when the message was sent. The Case file
   is kept on the link, so a message is filed once and asking again adds
-  nothing. A PDF cannot be filed as an image.
+  nothing. Only a JPEG or PNG can be filed as an image; any other file (a PDF,
+a WebP picture) is filed as a document. A file name the Case's document store
+would refuse (over 255 characters, a path, a control character) is replaced
+by the generated one.
 - **Chase** and **Query**: a chase recorded, or a query opened, from the
   message goes through the Case's own chase and query with the channel
   WhatsApp, and is kept on the link. A message's link keeps one of each.

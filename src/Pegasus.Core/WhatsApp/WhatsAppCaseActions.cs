@@ -1,5 +1,6 @@
 using Pegasus.Core.Documents;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Intake;
 using Pegasus.Core.Tasks;
 using Pegasus.Core.Workflow;
 
@@ -139,7 +140,7 @@ public sealed class FileWhatsAppMediaToCase(
         }
 
         if (request.Target == WhatsAppFileTarget.Image
-            && !message.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            && !InstructionEvidenceImages.IsImage(message.MimeType.Trim()))
         {
             throw new WhatsAppCaseLinkException(WhatsAppCaseLinkError.NotAnImage);
         }
@@ -171,12 +172,22 @@ public sealed class FileWhatsAppMediaToCase(
         return new(added.Occurrence.Id, added.IsReplay);
     }
 
+    private const int MaximumFileNameLength = 255;
+
     /// <summary>The name WhatsApp gave the file, or one made from when the message was sent.</summary>
     internal static string FileNameOf(WhatsAppLinkedMessage message)
     {
-        if (!string.IsNullOrWhiteSpace(message.FileName))
+        // The name WhatsApp gave is kept when the Case's document store accepts
+        // it: at most 255 characters, no control character, not a path or a dot.
+        var given = message.FileName?.Trim();
+        if (!string.IsNullOrWhiteSpace(given)
+            && given.Length <= MaximumFileNameLength
+            && given is not ("." or "..")
+            && !given.Any(char.IsControl)
+            && !given.Contains('/', StringComparison.Ordinal)
+            && !given.Contains('\\', StringComparison.Ordinal))
         {
-            return message.FileName.Trim();
+            return given;
         }
 
         var extension = message.MimeType?.ToLowerInvariant() switch

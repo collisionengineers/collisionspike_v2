@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Tasks;
 using Pegasus.Core.WhatsApp;
 using Pegasus.Infrastructure.Persistence;
 
@@ -451,6 +452,126 @@ public sealed class WhatsAppReadsPersistenceTests
             staff, caseId, shot, Guid.NewGuid(), At, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task AChaseAndAQueryAreKeptOnTheStandingLinkOnceReplayedAndRefusedOnAnEndedOne()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 58);
+        await ApplyAsync(
+            database,
+            Message("talk", ContactChat, At, "the garage chased"),
+            Message("gone", ContactChat, At.AddMinutes(1), "ended"));
+        await LinkAsync(database, caseId, "talk", automatic: false);
+        await LinkAsync(database, caseId, "gone", automatic: false, ended: true);
+        var (chase, otherChase, query, otherQuery) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = new CaseWorkflowEntity
+            {
+                CaseId = caseId, State = "NotReady", Version = 0, ConcurrencyToken = Guid.NewGuid()
+            };
+            var due = new CaseDueWorkEntity
+            {
+                CaseId = caseId, Workflow = workflow, MissingMaterialReason = "Waiting for images",
+                State = nameof(CaseDueWorkState.Scheduled), Version = 0
+            };
+            context.AddRange(
+                workflow,
+                due,
+                ChaseRow(chase, caseId, due, "chase-1"),
+                ChaseRow(otherChase, caseId, due, "chase-2"),
+                QueryRow(query, caseId),
+                QueryRow(otherQuery, caseId));
+            await context.SaveChangesAsync();
+        }
+
+        var links = new EfWhatsAppCaseActionLinks(Factory(database));
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        var talk = await MessageIdAsync(database, "talk");
+        var gone = await MessageIdAsync(database, "gone");
+
+        await links.RecordChaseAsync(staff, caseId, talk, "chase-1", At, CancellationToken.None);
+        await links.RecordChaseAsync(staff, caseId, talk, "chase-1", At, CancellationToken.None);
+        await links.RecordQueryAsync(staff, caseId, talk, query, At, CancellationToken.None);
+        await links.RecordQueryAsync(staff, caseId, talk, query, At, CancellationToken.None);
+
+        var read = await links.ReadAsync(caseId, talk, CancellationToken.None);
+        Assert.Equal(chase, read!.CaseManualChaseId);
+        Assert.Equal(query, read.CaseQueryId);
+        Assert.Equal(
+            WhatsAppCaseLinkError.AlreadyRecorded,
+            (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(() => links.RecordChaseAsync(
+                staff, caseId, talk, "chase-2", At, CancellationToken.None))).Error);
+        Assert.Equal(
+            WhatsAppCaseLinkError.AlreadyRecorded,
+            (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(() => links.RecordQueryAsync(
+                staff, caseId, talk, otherQuery, At, CancellationToken.None))).Error);
+        Assert.Equal(
+            WhatsAppCaseLinkError.LinkNotFound,
+            (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(() => links.RecordChaseAsync(
+                staff, caseId, gone, "chase-2", At, CancellationToken.None))).Error);
+        Assert.Equal(
+            WhatsAppCaseLinkError.LinkNotFound,
+            (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(() => links.RecordQueryAsync(
+                staff, caseId, gone, otherQuery, At, CancellationToken.None))).Error);
+        Assert.Equal(1, await database.ScalarAsync<int>("SELECT COUNT(*) FROM ActionHistory WHERE EventKind = N'whatsapp_chase_recorded'"));
+        Assert.Equal(1, await database.ScalarAsync<int>("SELECT COUNT(*) FROM ActionHistory WHERE EventKind = N'whatsapp_query_opened'"));
+        Assert.Equal(
+            1,
+            await database.ScalarAsync<int>(
+                "SELECT COUNT(*) FROM WhatsAppMessageCaseLinks WHERE CaseManualChaseId IS NOT NULL AND CaseQueryId IS NOT NULL"));
+    }
+
+    [Fact]
+    public async Task AChatsContactChipsAreConfirmedFirstThenByEvidenceThenByName()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await ApplyAsync(database, Message("o1", OtherChat, At, "hello"));
+        await ConfirmChatAsync(database, OtherChat, await AddContactAsync(database, "Zed Confirmed"), WhatsAppLinkStates.Confirmed);
+        await ConfirmChatAsync(database, OtherChat, await AddContactAsync(database, "Zulu Mail"), WhatsAppLinkStates.Suggested, WhatsAppLinkEvidence.Audit, "audit=mail");
+        await ConfirmChatAsync(database, OtherChat, await AddContactAsync(database, "Alpha Name"), WhatsAppLinkStates.Suggested, WhatsAppLinkEvidence.Audit, "audit=name_only");
+        await ConfirmChatAsync(database, OtherChat, await AddContactAsync(database, "Mike Messages"), WhatsAppLinkStates.Suggested, WhatsAppLinkEvidence.Audit, "audit=messages");
+        await ConfirmChatAsync(database, OtherChat, await AddContactAsync(database, "Bravo Details"), WhatsAppLinkStates.Suggested, WhatsAppLinkEvidence.Audit, "audit=contact_details");
+        var reads = new EfWhatsAppReads(Factory(database));
+
+        var chat = Assert.Single(
+            (await reads.ListChatsAsync(new WhatsAppChatQuery(WhatsAppChatScope.All, null, 0, 50), CancellationToken.None)).Chats);
+
+        Assert.Equal(
+            ["Zed Confirmed", "Bravo Details", "Zulu Mail", "Mike Messages", "Alpha Name"],
+            chat.Contacts.Select(item => item.ContactName).ToArray());
+    }
+
+    private static CaseManualChaseEntity ChaseRow(Guid id, Guid caseId, CaseDueWorkEntity due, string operationKey) => new()
+    {
+        Id = id,
+        CaseId = caseId,
+        DueWork = due,
+        OperationKey = operationKey,
+        RequestHash = new string('a', 64),
+        ActorKind = "Staff",
+        ActorSubjectId = "staff-1",
+        ActorRolesJson = "[]",
+        Channel = "WhatsApp",
+        TargetPartyOrAddress = "Oakwood Repairs",
+        AttemptedAtUtc = At,
+        Outcome = "Answered",
+        ResultingVersion = 1
+    };
+
+    private static CaseQueryEntity QueryRow(Guid id, Guid caseId) => new()
+    {
+        Id = id,
+        CaseId = caseId,
+        Source = "Staff",
+        Channel = "WhatsApp",
+        Details = "Asked about the estimate",
+        RaisedAtUtc = At,
+        RaisedByKind = "Staff",
+        RaisedBySubjectId = "staff-1",
+        RaisedOperationKey = $"query:{id:N}"
+    };
+
     private static async Task<WhatsAppLinkError> ErrorAsync(Func<Task> action) =>
         (await Assert.ThrowsAsync<WhatsAppLinkException>(action)).Error;
 
@@ -522,7 +643,12 @@ public sealed class WhatsAppReadsPersistenceTests
     }
 
     private static async Task ConfirmChatAsync(
-        LocalDbTestDatabase database, string chatJid, Guid organizationId, string state)
+        LocalDbTestDatabase database,
+        string chatJid,
+        Guid organizationId,
+        string state,
+        string evidenceKind = WhatsAppLinkEvidence.Staff,
+        string? evidenceSummary = null)
     {
         var chatId = await database.ScalarAsync<Guid>($"SELECT Id FROM WhatsAppChats WHERE ChatJid = N'{chatJid}'");
         await using var context = await database.CreateContextAsync();
@@ -532,9 +658,10 @@ public sealed class WhatsAppReadsPersistenceTests
             ChatId = chatId,
             OrganizationId = organizationId,
             State = state,
-            EvidenceKind = WhatsAppLinkEvidence.Staff,
+            EvidenceKind = evidenceKind,
+            EvidenceSummary = evidenceSummary,
             CreatedAtUtc = At,
-            OperationKey = "chat-" + chatJid,
+            OperationKey = "chat-" + chatJid + "-" + organizationId.ToString("N"),
             Version = 1
         });
         await context.SaveChangesAsync();

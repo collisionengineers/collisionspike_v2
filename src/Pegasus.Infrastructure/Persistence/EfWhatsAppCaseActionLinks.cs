@@ -163,9 +163,18 @@ internal sealed class EfWhatsAppCaseActionLinks(IDbContextFactory<PegasusDbConte
             throw new WhatsAppCaseLinkException(WhatsAppCaseLinkError.LinkNotFound);
         }
 
-        var changed = await setWhereUnset(links.Where(link => link.Id == linkId).Where(isUnset));
+        var changed = await setWhereUnset(
+            links.Where(link => link.Id == linkId && link.UnlinkedAtUtc == null).Where(isUnset));
         if (changed == 0)
         {
+            // A link ended since it was read is no longer there to record on.
+            if (await links.AsNoTracking().AnyAsync(
+                    link => link.Id == linkId && link.UnlinkedAtUtc != null,
+                    cancellationToken))
+            {
+                throw new WhatsAppCaseLinkException(WhatsAppCaseLinkError.LinkNotFound);
+            }
+
             var kept = await links.AsNoTracking().Where(link => link.Id == linkId).Select(current).SingleAsync(cancellationToken);
             if (kept == value)
             {
