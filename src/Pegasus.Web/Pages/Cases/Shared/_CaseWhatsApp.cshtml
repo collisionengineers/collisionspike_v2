@@ -87,7 +87,7 @@
                                                     <input type="hidden" name="expectedVersion" value="@Model.CaseVersion" />
                                                     <input type="hidden" name="editLeaseToken" value="@Model.EditLeaseToken" />
                                                     <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
-                                                    <button type="submit" class="btn btn--small" data-case-wa-file-image="@msg.MessageId">@Wa.FileInImages</button>
+                                                    <button type="submit" class="btn btn--small" data-case-wa-file-image="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Adding">@Wa.FileInImages</button>
                                                 </form>
                                             }
                                             <form method="post" asp-page="/Cases/Details" asp-page-handler="FileWhatsAppMedia" asp-route-id="@Model.CaseId" class="inline-form">
@@ -96,7 +96,7 @@
                                                 <input type="hidden" name="expectedVersion" value="@Model.CaseVersion" />
                                                 <input type="hidden" name="editLeaseToken" value="@Model.EditLeaseToken" />
                                                 <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
-                                                <button type="submit" class="btn btn--small" data-case-wa-file-doc="@msg.MessageId">@Wa.FileInDocuments</button>
+                                                <button type="submit" class="btn btn--small" data-case-wa-file-doc="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Adding">@Wa.FileInDocuments</button>
                                             </form>
                                         }
                                         if (Model.CanEditCase && caseChip.CaseManualChaseId is null)
@@ -111,7 +111,7 @@
                                                     <input name="targetParty" value="@msg.ChatName" required placeholder="Contact / recipient" aria-label="Contact or recipient" />
                                                     <input name="outcome" required placeholder="Outcome (e.g. Answered, Left message)" aria-label="Chase outcome" />
                                                     <input name="note" placeholder="Note (optional)" aria-label="Chase note" />
-                                                    <button type="submit" class="btn btn--small btn--primary">@Wa.RecordChase</button>
+                                                    <button type="submit" class="btn btn--small btn--primary" data-busy-label="@OperatorLabels.Busy.Recording">@Wa.RecordChase</button>
                                                 </form>
                                             </details>
                                         }
@@ -123,7 +123,7 @@
                                                     <input type="hidden" name="messageId" value="@msg.MessageId" />
                                                     <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
                                                     <input name="details" placeholder="Query details (optional)" aria-label="Query details" />
-                                                    <button type="submit" class="btn btn--small btn--primary">@Wa.OpenQuery</button>
+                                                    <button type="submit" class="btn btn--small btn--primary" data-busy-label="@OperatorLabels.Busy.Opening">@Wa.OpenQuery</button>
                                                 </form>
                                             </details>
                                         }
@@ -134,7 +134,7 @@
                                             <input type="hidden" name="messageId" value="@msg.MessageId" />
                                             <input type="hidden" name="caseReference" value="@Model.CaseReference" />
                                             <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
-                                            <button type="submit" class="btn btn--small" data-case-wa-unlink="@msg.MessageId">@Wa.Unlink</button>
+                                            <button type="submit" class="btn btn--small" data-case-wa-unlink="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Unlinking">@Wa.Unlink</button>
                                         </form>
                                     }
                                 </div>
@@ -240,7 +240,7 @@
                                             <input type="hidden" name="messageIds" value="@msg.MessageId" />
                                             <input type="hidden" name="caseReference" value="@Model.CaseReference" />
                                             <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
-                                            <button type="submit" class="btn btn--small btn--primary" data-case-wa-link="@msg.MessageId">@Wa.LinkToCase</button>
+                                            <button type="submit" class="btn btn--small btn--primary" data-case-wa-link="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Linking">@Wa.LinkToCase</button>
                                         </form>
                                     }
                                 </div>

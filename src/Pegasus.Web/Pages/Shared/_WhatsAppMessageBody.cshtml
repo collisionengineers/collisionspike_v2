@@ -125,7 +125,7 @@ else
                             <input type="hidden" name="beforeUtc" value="@rBu.ToString("O")" />
                             <input type="hidden" name="beforeId" value="@rBi" />
                         }
-                        <button type="submit" class="btn btn--small" data-wa-request-file="@msg.MessageId">@Wa.RequestFile</button>
+                        <button type="submit" class="btn btn--small" data-wa-request-file="@msg.MessageId" data-busy-label="@OperatorLabels.Busy.Working">@Wa.RequestFile</button>
                     </form>
                 }
             </div>
