@@ -498,6 +498,8 @@ public static class DependencyInjection
         services.AddScoped<AuthoriseGarage>();
         services.AddScoped<UndoGarageAuthorisation>();
         services.AddScoped<ReconcileGarageWaits>();
+        services.AddScoped<IRelaxedRequirementStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
+        services.AddScoped<ReconcileRelaxedRequirements>();
         services.AddScoped<IAutomationSwitchStore, EfAutomationSwitchStore>();
         services.AddScoped<IAutoLinkReportEvidenceStore>(
             provider => provider.GetRequiredService<EfCaseWorkflowStore>());

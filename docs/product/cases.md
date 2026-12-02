@@ -234,7 +234,11 @@ Inspect at ([reports-and-sending](reports-and-sending.md)).
 **The move.** When every requirement is met, a Not ready Case with no
 Engineer moves to Review inside the write that completed it (a save, lookup,
 filing or release from hold), from stored facts only, recording the
-readiness policy and version. A claim posted from a screen is never
+readiness policy and version. A Case held only by a requirement that a
+Workflow configuration save no longer asks for moves to Review on a later
+Worker run, with a history line by the system; one open for editing waits for
+the session to end, and one returned to Not ready after it had met its
+requirements is left there. A claim posted from a screen is never
 evidence; there is no staff act of reviewing and no line of its own. A Not
 ready Case that has an Engineer never moves to Review by itself (a garage
 Audit's wait has its own rules). Saving unchanged or unrelated data never

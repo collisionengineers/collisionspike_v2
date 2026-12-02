@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Notifications;
+using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
 using Pegasus.Infrastructure.Persistence.Migrations;
 
@@ -29,17 +30,17 @@ public sealed class CaseReferenceSuffixTests
         await AllocationTestData.SeedPrincipalAsync(factory.Services, QdosPrincipal.Code);
         await using var scope = factory.Services.CreateAsyncScope();
         var control = scope.ServiceProvider.GetRequiredService<ICaseReferenceSuffixControl>();
-        Assert.False(await control.IsEnabledAsync(CancellationToken.None));
+        Assert.False((await control.ReadAsync(CancellationToken.None)).Enabled);
 
-        await control.SetEnabledAsync(true, Administrator, $"suffix-on:{Guid.NewGuid():N}", CancellationToken.None);
+        await control.SetEnabledAsync(true, await VersionAsync(control), Administrator, $"suffix-on:{Guid.NewGuid():N}", CancellationToken.None);
 
-        Assert.True(await control.IsEnabledAsync(CancellationToken.None));
+        Assert.True((await control.ReadAsync(CancellationToken.None)).Enabled);
         Assert.Equal("a.QDOS31001-p", (await CreateAsync(factory.Services, QdosPrincipal.Code, CaseType.Audit)).Reference);
         Assert.Equal("t.QDOS31002-p", (await CreateAsync(factory.Services, QdosPrincipal.Code, CaseType.Triage)).Reference);
         Assert.Equal("PV12ATE-p", (await CreateAsync(factory.Services, null, CaseType.Inspection)).Reference);
         Assert.Equal("a.PV12ATE.2-p", (await CreateAsync(factory.Services, null, CaseType.Audit)).Reference);
 
-        await control.SetEnabledAsync(false, Administrator, $"suffix-off:{Guid.NewGuid():N}", CancellationToken.None);
+        await control.SetEnabledAsync(false, await VersionAsync(control), Administrator, $"suffix-off:{Guid.NewGuid():N}", CancellationToken.None);
 
         Assert.Equal("a.QDOS31003", (await CreateAsync(factory.Services, QdosPrincipal.Code, CaseType.Audit)).Reference);
         Assert.Equal("PV12ATE.3", (await CreateAsync(factory.Services, null, CaseType.Inspection)).Reference);
@@ -62,12 +63,40 @@ public sealed class CaseReferenceSuffixTests
 
         await Assert.ThrowsAsync<StaffAuthorizationException>(() => control.SetEnabledAsync(
             true,
+            CaseReferenceSuffixSetting.NeverSetVersion,
             ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]),
             $"suffix-on:{Guid.NewGuid():N}",
             CancellationToken.None));
 
-        Assert.False(await control.IsEnabledAsync(CancellationToken.None));
+        Assert.False((await control.ReadAsync(CancellationToken.None)).Enabled);
     }
+
+    /// <summary>
+    /// Two Administrators read the switch; the second save, of what the first
+    /// already saved over, is refused and writes nothing.
+    /// </summary>
+    [Fact]
+    public async Task AStaleSuffixSaveIsRefusedAndWritesNothing()
+    {
+        using var factory = new IntakeWebApplicationFactory(initializeDevelopmentOffline: false);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var control = scope.ServiceProvider.GetRequiredService<ICaseReferenceSuffixControl>();
+        var read = await control.ReadAsync(CancellationToken.None);
+        await control.SetEnabledAsync(true, read.Version, Administrator, "suffix-first", CancellationToken.None);
+        var saved = await control.ReadAsync(CancellationToken.None);
+
+        await Assert.ThrowsAsync<WorkflowConfigurationVersionConflictException>(() => control.SetEnabledAsync(
+            false, read.Version, Administrator, "suffix-stale", CancellationToken.None));
+
+        Assert.True(saved.Enabled);
+        Assert.NotEqual(read.Version, saved.Version);
+        Assert.Equal(saved, await control.ReadAsync(CancellationToken.None));
+        await using var context = await ContextAsync(factory.Services);
+        Assert.False(await context.ActionHistory.AnyAsync(item => item.CorrelationId == "suffix-stale"));
+    }
+
+    private static async Task<int> VersionAsync(ICaseReferenceSuffixControl control) =>
+        (await control.ReadAsync(CancellationToken.None)).Version;
 
     /// <summary>
     /// The shipping migration's rewrite: every Case's Case/PO and Audit

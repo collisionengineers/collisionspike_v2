@@ -1160,6 +1160,62 @@ public sealed class AutomationCaseLifecycleIngressTests
     }
 
     /// <summary>
+    /// A garage Audit whose estimate is filed and which images alone hold
+    /// moves into Review once images are no longer required. The garage
+    /// reconciliation leaves it: nothing was filed.
+    /// </summary>
+    [Fact]
+    public async Task ARelaxedRequirementMovesOnAGarageAuditItAloneHeld()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        var caseId = await SeedAcceptedCaseAsync(
+            mcpFactory,
+            caseType: CaseType.Audit,
+            principalAuditWorkflowCode: PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode);
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, AllScopes);
+        await RecordGarageVehicleAsync(mcpFactory, client, token, caseId, 1);
+
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await using var db = await scope.ServiceProvider
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+            (await db.Cases.SingleAsync(row => row.Id == caseId)).ImagesComplete = false;
+            var configuration = await db.Set<WorkflowConfigurationEntity>().SingleAsync();
+            configuration.RequireImages = false;
+            configuration.Version++;
+            await db.SaveChangesAsync();
+        }
+
+        // Nothing moves before the garage's estimate is filed. It is filed
+        // here as another type, then typed, so the filing itself moves nothing.
+        Assert.Equal(0, await ReconcileRelaxedRequirementsAsync(mcpFactory));
+        await AddGarageDocumentAsync(mcpFactory, client, token, caseId, 2, "Other", "garage-relaxed.pdf");
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await using var db = await scope.ServiceProvider
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+            var letter = await db.Set<DocumentOccurrenceEntity>()
+                .SingleAsync(row => row.CaseId == caseId && row.SemanticRole == DocumentSemanticRole.Other);
+            letter.SemanticRole = DocumentSemanticRole.ExternalEstimate;
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(0, await ReconcileGarageWaitsAsync(mcpFactory));
+        Assert.Equal(CaseLifecycleState.NotReady, await StateAsync(mcpFactory, caseId));
+        Assert.Equal(1, await ReconcileRelaxedRequirementsAsync(mcpFactory));
+        Assert.Equal(CaseLifecycleState.Review, await StateAsync(mcpFactory, caseId));
+    }
+
+    private static async Task<int> ReconcileRelaxedRequirementsAsync(WebApplicationFactory<Program> factory)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ReconcileRelaxedRequirements>()
+            .ExecuteAsync(25, CancellationToken.None);
+    }
+
+    /// <summary>
     /// A Garage authorisation and invoice Audit waiting Not ready, with its
     /// Engineer, for its repair invoice: the state Mark done leaves it in.
     /// </summary>
