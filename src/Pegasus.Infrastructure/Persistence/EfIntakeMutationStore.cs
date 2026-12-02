@@ -1503,15 +1503,6 @@ internal sealed class EfIntakeMutationStore(
             return null;
         }
 
-        // A message that names no registration has the one its photographs
-        // read, inside its PDF or attached beside it.
-        var normalizedRegistration = Pegasus.Core.Cases.CaseRegistration.Normalize(
-            receipt.VehicleRegistration ?? photographRegistration);
-        var registrationCandidates = await RegistrationCandidatesAsync(
-            context,
-            normalizedRegistration,
-            cancellationToken);
-
         Guid[] threadCaseIds = [];
         if (!string.IsNullOrWhiteSpace(message.ConversationIdentity))
         {
@@ -1530,9 +1521,24 @@ internal sealed class EfIntakeMutationStore(
         var replyCaseIds = await ReplyCaseIdsAsync(context, replyIdentities, cancellationToken);
 
         var claimTokens = MailClaimReferenceTokens.Extract(message.Subject, message.BodyPlainText);
-        var claimReferenceCaseIds = await ClaimReferenceCaseIdsAsync(
+        var (claimReferenceCaseIds, matchedClaimTokens) = await ClaimReferenceCaseIdsAsync(
             context,
             claimTokens,
+            cancellationToken);
+
+        // The registration the message names: the instruction's, else the one
+        // its subject names alone (a token that is a Case's claim reference is
+        // not one, however it is shaped), else the one its photographs read,
+        // inside its PDF or attached beside it.
+        var subjectRegistration = MessageRegistrationExtractor
+            .Extract(message.Subject, matchedClaimTokens) is [var onlySubjectRegistration]
+                ? onlySubjectRegistration
+                : null;
+        var normalizedRegistration = Pegasus.Core.Cases.CaseRegistration.Normalize(
+            receipt.VehicleRegistration ?? subjectRegistration ?? photographRegistration);
+        var registrationCandidates = await RegistrationCandidatesAsync(
+            context,
+            normalizedRegistration,
             cancellationToken);
 
         // Every signal's candidate set is cut to the Cases that can take an
@@ -1703,25 +1709,26 @@ internal sealed class EfIntakeMutationStore(
     /// tail a full reference normalises to, so both the token and its tail are
     /// offered.
     /// </summary>
-    private static async Task<Guid[]> ClaimReferenceCaseIdsAsync(
+    private static async Task<(Guid[] CaseIds, string[] MatchedTokens)> ClaimReferenceCaseIdsAsync(
         PegasusDbContext context,
         IReadOnlyList<string> claimTokens,
         CancellationToken cancellationToken)
     {
         if (claimTokens.Count == 0)
         {
-            return [];
+            return ([], []);
         }
 
         var tokens = claimTokens.ToArray();
-        return await context.CaseMatchIndex
+        var matches = await context.CaseMatchIndex
             .AsNoTracking()
             .Where(item => item.DurableClaimToken != null
                 && tokens.Contains(item.DurableClaimToken))
-            .Select(item => item.CaseId)
-            .Distinct()
-            .Order()
-            .ToArrayAsync(cancellationToken);
+            .Select(item => new { item.CaseId, item.DurableClaimToken })
+            .ToListAsync(cancellationToken);
+        return (
+            matches.Select(item => item.CaseId).Distinct().Order().ToArray(),
+            matches.Select(item => item.DurableClaimToken!).Distinct().ToArray());
     }
 
     internal static string[] DeserializeReplyIdentities(string? json) =>

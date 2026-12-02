@@ -93,7 +93,7 @@ public sealed class AssociateRetainedMailWithCase(
     ICaseStaffNotifier? caseNotifier = null)
 {
     public const string PolicyKey = "mail_case_association";
-    public const int PolicyVersion = 2;
+    public const int PolicyVersion = 3;
     private const string SystemActor = "system-worker:intake-processing";
 
     /// <summary>The linking signals, in the order the reason names them.</summary>
@@ -268,18 +268,9 @@ public sealed class AssociateRetainedMailWithCase(
             return [];
         }
 
-        var candidates = evidence.RegistrationCandidates
-            .GroupBy(candidate => candidate.CaseId)
-            .Select(group => group.First())
-            .ToArray();
-        if (candidates.Length > 1 && evidence.IncidentDate is { } incidentDate)
-        {
-            candidates = candidates
-                .Where(candidate => candidate.IncidentDate == incidentDate)
-                .ToArray();
-        }
-
-        return candidates.Select(candidate => candidate.CaseId).ToHashSet();
+        return RegistrationCaseNarrower
+            .Narrow(evidence.RegistrationCandidates, evidence.IncidentDate)
+            .ToHashSet();
     }
 
     private static string DescribeSignals(IReadOnlyList<MailAssociationSignal> signals)
