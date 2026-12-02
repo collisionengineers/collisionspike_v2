@@ -565,6 +565,70 @@ public sealed class CaseActionsMenuWebTests
         Assert.DoesNotContain("data-send-chaser", offline, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Unlink report evidence is offered only on a With Engineer Case,
+    /// matching Core's guard; a Report sent Case renders neither the menu item
+    /// nor its dialog.
+    /// </summary>
+    [Fact]
+    public async Task UnlinkReportEvidenceIsOfferedOnlyOnAWithEngineerCase()
+    {
+        var sentAt = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+        var withEngineer = await ReadCaseAsync(new RecordingCaseDetailsStore
+        {
+            State = CaseLifecycleState.ReportPreparation,
+            ReportSentEvidence = SentEvidence(sentAt)
+        });
+        Assert.Contains("data-dialog-open=\"case-unlink-evidence-dialog\"", RecordBar(withEngineer), StringComparison.Ordinal);
+        Assert.Contains("id=\"case-unlink-evidence-dialog\"", withEngineer, StringComparison.Ordinal);
+
+        var reportSent = await ReadCaseAsync(new RecordingCaseDetailsStore
+        {
+            State = CaseLifecycleState.ReportSent,
+            ReportSentEvidence = SentEvidence(sentAt)
+        });
+        Assert.DoesNotContain("data-dialog-open=\"case-unlink-evidence-dialog\"", RecordBar(reportSent), StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"case-unlink-evidence-dialog\"", reportSent, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A closed Case offers no Edit on the ribbon or any section head and
+    /// draws no Case Save form.
+    /// </summary>
+    [Fact]
+    public async Task AClosedCaseOffersNoEditOnTheRibbonOrSections()
+    {
+        var html = await ReadCaseAsync(new RecordingCaseDetailsStore
+        {
+            State = CaseLifecycleState.PrincipalCancelled
+        });
+        var bar = RecordBar(html);
+
+        Assert.DoesNotContain(CaseWorkspaceLabels.Frame.EditCase, bar, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-case-edit-form", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-section-edit=", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"case-edit-form\"", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A Held Case keeps Case fields and Engineer sections read-only (no
+    /// section-head Edit, no Case Save form and no Save now button) while
+    /// keeping the lease open for Files and custody controls.
+    /// </summary>
+    [Fact]
+    public async Task AHeldCaseKeepsCaseFieldsReadOnlyWhilePermittingFilesUnderTheLease()
+    {
+        var store = new RecordingCaseDetailsStore { State = CaseLifecycleState.Held };
+        var reading = await ReadCaseAsync(store);
+        Assert.DoesNotContain("data-section-edit=", reading, StringComparison.Ordinal);
+
+        using var workspace = await EnterEditModeAsync(store, _ => { });
+        var editing = await workspace.GetWorkspaceAsync();
+        Assert.Contains("data-case-editing=\"true\"", editing, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"case-edit-form\"", editing, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-case-save-now", RecordBar(editing), StringComparison.Ordinal);
+    }
+
     /// <summary>The store's own Case data with this Case's notes recorded on it.</summary>
     private static async Task<CaseDataProjection> WithCaseNotesAsync(
         RecordingCaseDetailsStore store, string? principalNotes, string? claimSourceNotes)

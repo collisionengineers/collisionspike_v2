@@ -24,7 +24,7 @@
     var mayEdit = Model.CanEditCaseData;
     // The record's one Save form is rendered by the Overview section, and only
     // when there is Case data to edit; these controls join that form.
-    var editFields = mayEdit && data is not null;
+    var editFields = Model.CanEditCaseFields && data is not null;
     var headTools = new Pegasus.Web.Pages.Cases.CaseSectionHeadView(Model, "vehicle");
 
     // Confirmed ?? Fact only. A lookup now fills an empty field as a fact

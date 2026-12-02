@@ -21,7 +21,8 @@
     var isClosed = CaseLifecycleRules.IsTerminal(state);
     var isHeld = state == CaseLifecycleState.Held;
     var editing = Model.IsEditing;
-    var editingCaseData = editing;
+    var editingCaseData = Model.CanEditCaseFields;
+    var canOpenEdit = !isClosed && workflow.Archive is null;
     // The Actions menu is offered in and out of an edit session (operator,
     // 29 September 2026): an item taken outside one runs under a lease
     // claimed for it. While a colleague holds the lease nothing that needs
@@ -59,7 +60,7 @@
     // open task (operator, 6 October 2026).
     var openTasksCondition = Model.OpenTasksCondition;
     var canUnlinkEvidence = mayActOnCaseData && workflow.ReportSentEvidence is not null
-        && state is not CaseLifecycleState.Held && !isClosed;
+        && state == CaseLifecycleState.ReportPreparation;
     // Send chaser is offered on any open Case (operator, 5 October 2026). It
     // opens its composer in the e-mail dialogue, so it needs no lease.
     var canSendChaser = Model.StaffMailAvailable && !isClosed && workflow.Archive is null;
@@ -201,7 +202,7 @@
                 <span>@Frame.Done</span>
             </button>
         }
-        else if (!Model.ColleagueIsEditing || Model.ViewerMayTakeOver)
+        else if (canOpenEdit && (!Model.ColleagueIsEditing || Model.ViewerMayTakeOver))
         {
             @* Edit Case on a free Case, and the viewer's own lease is resumed,
                never taken over. Both views offer Edit (operator, 2 October
@@ -229,14 +230,14 @@
                 </button>
             </form>
         }
-        else if (Model.ViewerEditRequestIsPending && Model.EditAuthorityHolder is { } askedHolder)
+        else if (canOpenEdit && Model.ViewerEditRequestIsPending && Model.EditAuthorityHolder is { } askedHolder)
         {
             @* The viewer asked the member of staff holding the lease and the
                answer window is open: the ribbon says so and
                offers nothing until the holder answers or the window closes. *@
             <span class="status status--amber status--plain" data-edit-request-waiting>@Frame.WaitingFor(EditModeDisplay.HolderName(askedHolder))</span>
         }
-        else if (Model.ViewerMayAskToEdit)
+        else if (canOpenEdit && Model.ViewerMayAskToEdit)
         {
             @* A member of staff holds the lease: the second editor asks
                instead of seizing it. A denial says so

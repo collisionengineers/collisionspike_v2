@@ -28,7 +28,9 @@ public sealed partial class DetailsModel
     /// edit session is open. A Completed or Query Case offers no session of
     /// its own; Return to Engineer runs from the Actions menu without one.
     /// </summary>
-    public bool IsEditing => !string.IsNullOrWhiteSpace(LeaseToken) && CurrentWorkflow?.Archive is null;
+    public bool IsEditing => !string.IsNullOrWhiteSpace(LeaseToken)
+        && CurrentWorkflow is { Archive: null } workflow
+        && !CaseLifecycleRules.IsTerminal(workflow.State);
 
     /// <summary>A colleague holds the Case's edit lease.</summary>
     public bool ColleagueIsEditing =>
@@ -217,7 +219,11 @@ public sealed partial class DetailsModel
 
     /// <summary>Whether the section's controls are live in the current session.</summary>
     public bool SectionIsEditable(string key) =>
-        EngineerSectionKeys.Contains(key) ? CanEditEngineering : CanEditCaseData;
+        key is "files" or "notes"
+            ? CanEditCaseData
+            : EngineerSectionKeys.Contains(key)
+                ? CanEditEngineering
+                : CanEditCaseFields;
 
     /// <summary>
     /// The one availability sentence a section states in its head while an
@@ -255,7 +261,9 @@ public sealed partial class DetailsModel
     public bool SectionOffersEdit(string key) =>
         !IsEditing
         && CurrentEditLease is null
-        && CurrentWorkflow?.Archive is null
+        && CurrentWorkflow is { Archive: null } workflow
+        && !CaseLifecycleRules.IsTerminal(workflow.State)
+        && workflow.State != CaseLifecycleState.Held
         && key is not ("files" or "notes" or "queries")
         // An Engineer section offers Edit only where this viewer's session
         // would edit it (v36 item W, 9 October 2026): claiming the lease from
