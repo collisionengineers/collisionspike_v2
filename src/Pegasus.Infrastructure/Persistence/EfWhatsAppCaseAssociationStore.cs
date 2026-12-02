@@ -58,6 +58,7 @@ internal sealed class EfWhatsAppCaseAssociationStore(
                 item.Id,
                 item.ChatId,
                 item.FromMe,
+                IsGroup = context.Set<WhatsAppChatEntity>().Any(chat => chat.Id == item.ChatId && chat.IsGroup),
                 item.AuthorJid,
                 item.TimestampUtc,
                 item.QuotedStanzaId,
@@ -72,12 +73,20 @@ internal sealed class EfWhatsAppCaseAssociationStore(
             return null;
         }
 
-        var quoted = message.QuotedStanzaId is null
+        // The reader quotes the bare stanza id; a stored message's id is
+        // "{fromMe}_{chatJid}_{stanzaId}" with the author's jid after it in a group.
+        var stanzaId = message.QuotedStanzaId?.Trim();
+        var stanzaSuffix = "_" + stanzaId;
+        var stanzaMiddle = stanzaSuffix + "_";
+        var quoted = string.IsNullOrEmpty(stanzaId)
             ? []
             : await LinkedCaseIdsAsync(
                 context,
                 context.Set<RetainedWhatsAppMessageEntity>()
-                    .Where(item => item.ChatId == message.ChatId && item.ProviderMessageId == message.QuotedStanzaId)
+                    .Where(item => item.ChatId == message.ChatId
+                        && (item.ProviderMessageId == stanzaId
+                            || item.ProviderMessageId.EndsWith(stanzaSuffix)
+                            || item.ProviderMessageId.Contains(stanzaMiddle)))
                     .Select(item => item.Id),
                 cancellationToken);
 
@@ -86,13 +95,16 @@ internal sealed class EfWhatsAppCaseAssociationStore(
         var album = message.ParentAlbumMessageKey;
         var author = message.AuthorJid;
         var fromMe = message.FromMe;
+        // In a group, an inbound message with no author could be anyone's.
+        var canBurst = !message.IsGroup || fromMe || author != null;
         var siblings = await LinkedCaseIdsAsync(
             context,
             context.Set<RetainedWhatsAppMessageEntity>()
                 .Where(item => item.ChatId == message.ChatId
                     && item.Id != message.Id
                     && ((album != null && item.ParentAlbumMessageKey == album)
-                        || (item.FromMe == fromMe
+                        || (canBurst
+                            && item.FromMe == fromMe
                             && item.AuthorJid == author
                             && item.TimestampUtc >= burstFrom
                             && item.TimestampUtc <= burstTo)))
@@ -109,7 +121,10 @@ internal sealed class EfWhatsAppCaseAssociationStore(
             ? []
             : await context.Cases
                 .AsNoTracking()
-                .Where(item => tokens.Contains(item.Reference))
+                .Where(item => tokens.Contains(item.Reference)
+                    && (context.CaseWorkflows.Any(workflow => workflow.CaseId == item.Id
+                            && workflow.ArchivedAtUtc == null)
+                        || context.Triage.Any(triage => triage.CaseId == item.Id)))
                 .Select(item => new { item.Id, item.Reference })
                 .ToListAsync(cancellationToken);
         var referenceCaseIds = claimCaseIds.Concat(referenced.Select(item => item.Id)).Distinct().ToArray();

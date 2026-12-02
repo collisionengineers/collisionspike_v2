@@ -96,6 +96,29 @@ public sealed class WhatsAppCaseAssociationPersistenceTests
     }
 
     [Fact]
+    public async Task AReplyQuotesTheBareStanzaIdOfAMessageStoredUnderItsFullKey()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 41, registration: "MN12 OPQ");
+        var plain = "false_" + ChatJid + "_3EB0AAA";
+        var withAuthor = "false_120363043077428456@g.us_3EB0CCC_" + Author;
+        await ApplyAsync(
+            database,
+            Message(plain, At, "MN12 OPQ"),
+            Message(withAuthor, At.AddMinutes(5), "MN12 OPQ"),
+            Message("r-plain", At.AddMinutes(10), "yes") with { QuotedStanzaId = "3EB0AAA", AuthorJid = "other@s.whatsapp.net" },
+            Message("r-author", At.AddMinutes(20), "yes") with { QuotedStanzaId = "3EB0CCC", AuthorJid = "other@s.whatsapp.net" },
+            Message("r-partial", At.AddMinutes(30), "yes") with { QuotedStanzaId = "3EB0", AuthorJid = "other@s.whatsapp.net" });
+
+        await SweepOf(database).ExecuteAsync(100, CancellationToken.None);
+
+        Assert.Equal("quoted_reply", Assert.Single(await LinksOfAsync(database, "r-plain")).LinkReason);
+        Assert.Equal("quoted_reply", Assert.Single(await LinksOfAsync(database, "r-author")).LinkReason);
+        Assert.Empty(await LinksOfAsync(database, "r-partial"));
+        Assert.Equal(caseId, Assert.Single(await LinksOfAsync(database, "r-plain")).CaseId);
+    }
+
+    [Fact]
     public async Task AMessageStaffUnlinkedIsNeverLinkedAgainByTheSweepButStaffMayLinkItAgain()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
