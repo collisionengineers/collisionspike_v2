@@ -18,6 +18,7 @@ public sealed class DetailsModel(
     IVrmSuggestionStore vrmSuggestionStore,
     IImageIntakeCaseCandidates imageIntakeCaseCandidates,
     IImageIntakeStore imageIntakeStore,
+    CorrectImageIntakeRegistration correctRegistration,
     IGetIntake getIntake,
     ITriageQueries triageQueries,
     IEditScopeLeases editScopes,
@@ -319,6 +320,64 @@ public sealed class DetailsModel(
             ModelState.AddModelError(
                 string.Empty,
                 ChangedWhileWorking);
+            return await OnGetAsync(id, cancellationToken);
+        }
+        catch (InvalidOperationException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return await OnGetAsync(id, cancellationToken);
+        }
+    }
+
+    public async Task<IActionResult> OnPostCorrectRegistrationAsync(
+        Guid id,
+        string? registration,
+        long expectedVersion,
+        string editLeaseToken,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetActor(out var actor))
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            await correctRegistration.ExecuteAsync(
+                new(id, ImageIntakeLifecycleRules.NormalizeRegistrationInput(registration), actor, expectedVersion)
+                {
+                    EditLeaseToken = editLeaseToken
+                },
+                cancellationToken);
+            return RedirectToPage(new { id });
+        }
+        catch (ArgumentException exception)
+        {
+            ModelState.AddModelError("registration", exception.Message);
+            return await OnGetAsync(id, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ModelState.AddModelError(string.Empty, ChangedWhileWorking);
+            return await OnGetAsync(id, cancellationToken);
+        }
+        catch (EditScopeConflictException)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                await EditConflictMessageAsync(id, actor, cancellationToken));
+            return await OnGetAsync(id, cancellationToken);
+        }
+        catch (EditScopeExpiredException)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Editing expired before this change was saved. Reload and try again.");
+            return await OnGetAsync(id, cancellationToken);
+        }
+        catch (EditScopeVersionConflictException)
+        {
+            ModelState.AddModelError(string.Empty, ChangedWhileWorking);
             return await OnGetAsync(id, cancellationToken);
         }
         catch (InvalidOperationException exception)

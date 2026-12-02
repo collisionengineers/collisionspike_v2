@@ -370,6 +370,12 @@ public static partial class OperatorLabels
             Add("Mileage", details.Mileage is { } miles ? miles.ToString("N0", CultureInfo.InvariantCulture) : null);
             Add("Airbags", details.Airbags);
             Add("Steering", details.Steering);
+            // The sender's "Don't have the keys?" skip, shown with the same
+            // words their own review uses.
+            if (details.NoKeys)
+            {
+                answers.Add(("Dashboard", "Skipped – no keys available"));
+            }
             return answers;
         }
 

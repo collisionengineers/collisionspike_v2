@@ -466,7 +466,9 @@ categories are [mailbox](mailbox.md)'s. Source:
   candidates hidden`.
 
 **What it decides.** It reads each e-mail in full, and may read an
-attachment's extracted text and Pegasus's plate read of its photographs.
+attachment's extracted text — a scanned PDF with no text layer is read
+through the text intake's OCR already took of those bytes — and Pegasus's
+plate read of its photographs.
 
 1. **Link** to a suggested Case, or one found as the staff Link to case
    search finds it, when it clearly matches the e-mail's fresh text.
@@ -478,18 +480,33 @@ attachment's extracted text and Pegasus's plate read of its photographs.
    registration, claimant or claim number, no Case matches, and other mail
    about the job is in the approved mailboxes, its own conversation
    included (never the e-mail itself or text quoted in it; no cutover date
-   is tested). Two read-only lookups support it: a header search of the
-   approved mailboxes, and a search of folder names under the old system's
-   Box folder by the firm's own Case reference (for a PRIVATE one-off, its
-   registration), matching a whole token only. A lookup that fails answers
-   `unavailable`, never nothing found.
+   is tested), or an old-system folder holds the job. Two read-only
+   lookups support it: the mailbox search, reading message headers in
+   every folder of one or every approved mailbox that holds mail, Deleted
+   Items and Sent Items included, never the mailboxes' In-Place Archives,
+   which Graph's mail API cannot read; and the old-system folder search
+   ([documents](documents.md)). The folders are named by the firm's own
+   Case reference (for a PRIVATE one-off, its registration); a
+   reference-shaped term matches a folder's own name only as a whole
+   token. A lookup that fails answers `unavailable`, never nothing
+   found. An old-system folder for the job is evidence on its own: when
+   the mailbox search finds no other mail about the job, the agent
+   searches the folders with the reference, claim number or registration
+   the e-mail names, and a folder found makes the e-mail a Pre-Pegasus
+   case, the folder named in its reason. When none of those finds a
+   folder it searches the folders once more with the claimant's full
+   name as the e-mail writes it; a name can be on more than one job, so
+   with several folders back it uses one only when the e-mail plainly
+   points to it.
 4. **Lookups down.** With the mailbox search unavailable it searches the
-   folders by the reference or registration the e-mail names. An
+   folders by the reference, claim number or registration the e-mail
+   names. An
    Unclassified e-mail is left unchanged, no attempt counted, only when both
    of its own lookups were unavailable, and is looked at next sweep. Every
    other Unclassified e-mail it reviews ends typed, with a reason.
 5. **Cancellation** only once linked to the Case it cancels; with no Case,
-   a Pre-Pegasus case if other mail exists, else correspondence.
+   a Pre-Pegasus case if other mail about the job exists or an old-system
+   folder holds it, else correspondence.
 6. **New instruction with no Case**: it creates the Case as **Create case**
    does on the received item, with its work type.
    - The Principal is never the model's choice: the one the item

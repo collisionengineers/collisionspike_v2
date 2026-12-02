@@ -6,17 +6,21 @@ namespace Pegasus.Core.Intake;
 /// What the store reads for one attachment's text: the message's attachment
 /// count, the named attachment's file name and media type, and that
 /// attachment's search-document text, trimmed and cut at one character past
-/// the caller's cap so a longer text shows as such.
+/// the caller's cap so a longer text shows as such. SourceSha256 is the
+/// content hash of intake's copy of the attachment, by which its OCR reading
+/// is found when it has no text of its own.
 /// </summary>
 public sealed record RetainedMailAttachmentTextRead(
     int AttachmentCount,
     string? FileName,
     string? MediaType,
-    string? Text);
+    string? Text,
+    string? SourceSha256 = null);
 
 /// <summary>
 /// One attachment's extracted text, cut at the caller's cap. Text is null when
-/// the reader produced none for it (an image, or a scan not read).
+/// neither the reader nor intake's OCR produced any for it (an image, or a scan
+/// not yet read).
 /// </summary>
 public sealed record RetainedMailAttachmentText(
     int AttachmentOrdinal,
@@ -28,16 +32,24 @@ public sealed record RetainedMailAttachmentText(
 /// <summary>
 /// Reads the text the intake reader extracted from one attachment of a
 /// retained message, for a caseworker or the Automation actor: a PDF's text
-/// layer or a Word document's text, never the bytes. The attachment is named
-/// by its position in the message's attachment list, which is the ordinal the
-/// search projection keys on. Nothing is written.
+/// layer or a Word document's text, never the bytes. A scanned PDF has no text
+/// layer; intake OCR'd those very bytes, so its completed OCR reading is
+/// found by their hash and its pages' text returned instead. The
+/// attachment is named by its position in the
+/// message's attachment list, which is the ordinal the search projection keys
+/// on. Nothing is written.
 /// </summary>
-public sealed class GetRetainedMailAttachmentText(IRetainedMailQueries queries)
+public sealed class GetRetainedMailAttachmentText(
+    IRetainedMailQueries queries,
+    IIntakeOcrOperationStore ocrOperations)
 {
     public const int MaximumCharacters = 20_000;
 
     private readonly IRetainedMailQueries queries =
         queries ?? throw new ArgumentNullException(nameof(queries));
+
+    private readonly IIntakeOcrOperationStore ocrOperations =
+        ocrOperations ?? throw new ArgumentNullException(nameof(ocrOperations));
 
     /// <returns>Null when the message is not retained.</returns>
     public async Task<RetainedMailAttachmentText?> ExecuteAsync(
@@ -76,6 +88,19 @@ public sealed class GetRetainedMailAttachmentText(IRetainedMailQueries queries)
         }
 
         var text = string.IsNullOrWhiteSpace(read.Text) ? null : read.Text;
+        if (text is null
+            && !string.IsNullOrWhiteSpace(read.SourceSha256)
+            && await ocrOperations.FindCompletedBySourceAsync(read.SourceSha256, cancellationToken)
+                is { Result: { } ocr })
+        {
+            var pages = string.Join(
+                "\n\n",
+                ocr.PageResults
+                    .Where(page => !string.IsNullOrWhiteSpace(page.Text))
+                    .OrderBy(page => page.Number)
+                    .Select(page => page.Text.Trim()));
+            text = pages.Length == 0 ? null : pages;
+        }
         var isTruncated = text is not null && text.Length > maximumCharacters;
         return new(
             attachmentOrdinal,

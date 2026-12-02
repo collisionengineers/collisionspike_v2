@@ -265,6 +265,12 @@ Instruction-initiated Case".
 - Staff with the casework right, and the Automation Actor, may record,
   replace or clear the record's known Principal; "Not known" is a real
   choice. This needs no reason. Both may close the record with a reason.
+- Staff with the casework right may correct the registration of a record
+  Awaiting instruction while editing it. The correction is a named history
+  event that states the old and the new registration, the Image reference
+  and the record's Box folder keep their names, and pairing runs again on the
+  corrected registration. A replay of the original registration still returns
+  the record. Merged and Staff-closed records cannot be corrected.
 - Editing the record takes a record-scoped edit lease
   ([case-workspace](case-workspace.md)).
 - Chase-due is derived, never stored: a record Awaiting instruction is due

@@ -839,6 +839,183 @@ public sealed class CaseMatchIntegrationTests
     }
 
     /// <summary>
+    /// A follow-up with no instruction draft names its registration in its
+    /// subject. One Case carrying it takes the message, whoever sent it, and
+    /// the write replays as a no-op.
+    /// </summary>
+    [Fact]
+    public async Task ASubjectNamingOneCasesRegistrationLinksTheFollowUp()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var caseId = (await harness.AcceptAsync("mail-subject-vrm-accept")).Identity.CaseId;
+        var store = new EfIntakeMutationStore(harness.Factory);
+        var receipt = await harness.SeedRetainedMailReceiptAsync(
+            "subject-vrm-token",
+            null,
+            null,
+            subject: "Fwd: Your Reg: AB12 CDE Our Ref: 4504660413 Date of incident: 21.08.31");
+
+        var evidence = await store.GetAsync(receipt, null, CancellationToken.None);
+        Assert.Equal("AB12CDE", evidence!.NormalizedVehicleRegistration);
+        Assert.Equal(caseId, Assert.Single(evidence.RegistrationCandidates).CaseId);
+        Assert.Empty(evidence.ThreadCaseIds);
+        Assert.Empty(evidence.ReplyCaseIds);
+        Assert.Empty(evidence.ClaimReferenceCaseIds);
+
+        var useCase = new AssociateRetainedMailWithCase(store, store, TimeProvider.System);
+        Assert.Equal(AutomaticCaseAssociationOutcome.Associated, await useCase.ExecuteAsync(receipt));
+        Assert.Equal(AutomaticCaseAssociationOutcome.AlreadyAssociated, await useCase.ExecuteAsync(receipt));
+        await using var context = await harness.Factory.CreateDbContextAsync();
+        var association = Assert.Single(await context.IntakeManualAssociations
+            .AsNoTracking()
+            .Where(item => item.IntakeReceiptId == receipt)
+            .ToListAsync());
+        Assert.Equal(caseId, association.CaseId);
+        Assert.Equal(AssociateRetainedMailWithCase.PolicyVersion, association.MatchPolicyVersion);
+    }
+
+    /// <summary>
+    /// A registration two Cases share names neither: the follow-up waits for
+    /// staff.
+    /// </summary>
+    [Fact]
+    public async Task ASubjectNamingARegistrationTwoCasesShareLinksNothing()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.AcceptAsync("mail-subject-shared-first");
+        var secondReceiptId = await harness.SeedManualUploadReceiptAsync("mail-subject-shared-second-upload");
+        await harness.AcceptAsync("mail-subject-shared-second", secondReceiptId);
+        var store = new EfIntakeMutationStore(harness.Factory);
+        var receipt = await harness.SeedRetainedMailReceiptAsync(
+            "subject-shared-token",
+            null,
+            null,
+            subject: "Re: Your Reg: AB12CDE");
+
+        var evidence = await store.GetAsync(receipt, null, CancellationToken.None);
+        Assert.Equal(2, evidence!.RegistrationCandidates.Count);
+        Assert.Null(await new AssociateRetainedMailWithCase(store, store, TimeProvider.System)
+            .ExecuteAsync(receipt));
+    }
+
+    [Fact]
+    public async Task ASubjectNamingNoCasesRegistrationLinksNothing()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.AcceptAsync("mail-subject-none-accept");
+        var store = new EfIntakeMutationStore(harness.Factory);
+        var receipt = await harness.SeedRetainedMailReceiptAsync(
+            "subject-none-token",
+            null,
+            null,
+            subject: "Re: Your Reg: XY99 ZZZ");
+
+        var evidence = await store.GetAsync(receipt, null, CancellationToken.None);
+        Assert.Equal("XY99ZZZ", evidence!.NormalizedVehicleRegistration);
+        Assert.Empty(evidence.RegistrationCandidates);
+        Assert.Null(await new AssociateRetainedMailWithCase(store, store, TimeProvider.System)
+            .ExecuteAsync(receipt));
+    }
+
+    /// <summary>
+    /// A subject token that is a Case's indexed claim reference is a claim
+    /// reference even when it is shaped like a plate; it is not read as a
+    /// registration.
+    /// </summary>
+    [Fact]
+    public async Task APlateShapedClaimReferenceInTheSubjectIsNotARegistration()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var caseId = (await harness.AcceptAsync("mail-subject-claim-accept")).Identity.CaseId;
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE CaseMatchIndex SET DurableClaimToken = {"AB12CDE"} WHERE CaseId = {caseId}");
+        }
+
+        var store = new EfIntakeMutationStore(harness.Factory);
+        var receipt = await harness.SeedRetainedMailReceiptAsync(
+            "subject-claim-token",
+            null,
+            null,
+            subject: "Re: AB12CDE");
+
+        var evidence = await store.GetAsync(receipt, null, CancellationToken.None);
+        Assert.Equal([caseId], evidence!.ClaimReferenceCaseIds);
+        Assert.Null(evidence.NormalizedVehicleRegistration);
+        Assert.Empty(evidence.RegistrationCandidates);
+    }
+
+    /// <summary>
+    /// An archived Case's claim reference that is shaped like a plate does not
+    /// stop the same token being read as the registration of a Case that can
+    /// still take the follow-up.
+    /// </summary>
+    [Fact]
+    public async Task AnArchivedCasesPlateShapedClaimReferenceDoesNotHideALiveCasesRegistration()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var archivedCaseId = (await harness.AcceptAsync("mail-subject-archived-claim-first")).Identity.CaseId;
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE CaseMatchIndex SET DurableClaimToken = {"AB12CDE"} WHERE CaseId = {archivedCaseId}");
+        }
+
+        await harness.ArchiveCaseAsync(archivedCaseId);
+        var secondReceiptId = await harness.SeedManualUploadReceiptAsync("mail-subject-archived-claim-second-upload");
+        var liveCaseId = (await harness.AcceptAsync("mail-subject-archived-claim-second", secondReceiptId)).Identity.CaseId;
+        var store = new EfIntakeMutationStore(harness.Factory);
+        var receipt = await harness.SeedRetainedMailReceiptAsync(
+            "subject-archived-claim-token",
+            null,
+            null,
+            subject: "Re: Your Reg: AB12CDE");
+
+        var evidence = await store.GetAsync(receipt, null, CancellationToken.None);
+
+        Assert.Empty(evidence!.ClaimReferenceCaseIds);
+        Assert.Equal("AB12CDE", evidence.NormalizedVehicleRegistration);
+        Assert.Equal(liveCaseId, Assert.Single(evidence.RegistrationCandidates).CaseId);
+    }
+
+    /// <summary>
+    /// A thread that names one of the Cases sharing the subject's registration
+    /// decides between them: the thread still wins.
+    /// </summary>
+    [Fact]
+    public async Task AThreadStillDecidesBetweenCasesSharingTheSubjectsRegistration()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var firstCaseId = (await harness.AcceptAsync("mail-subject-thread-first")).Identity.CaseId;
+        var secondReceiptId = await harness.SeedManualUploadReceiptAsync("mail-subject-thread-second-upload");
+        await harness.AcceptAsync("mail-subject-thread-second", secondReceiptId);
+        var store = new EfIntakeMutationStore(harness.Factory);
+        var original = await harness.SeedRetainedMailReceiptAsync(
+            "subject-thread-original",
+            null,
+            "subject-thread-conversation");
+        await AssociateAsync(store, original, firstCaseId);
+        var followUp = await harness.SeedRetainedMailReceiptAsync(
+            "subject-thread-follow-up",
+            null,
+            "subject-thread-conversation",
+            subject: "Re: Your Reg: AB12CDE");
+
+        var evidence = await store.GetAsync(followUp, null, CancellationToken.None);
+        Assert.Equal([firstCaseId], evidence!.ThreadCaseIds);
+        Assert.Equal(2, evidence.RegistrationCandidates.Count);
+        Assert.Equal(
+            AutomaticCaseAssociationOutcome.Associated,
+            await new AssociateRetainedMailWithCase(store, store, TimeProvider.System).ExecuteAsync(followUp));
+        await using var context = await harness.Factory.CreateDbContextAsync();
+        Assert.Equal(
+            firstCaseId,
+            (await context.IntakeManualAssociations.AsNoTracking()
+                .SingleAsync(item => item.IntakeReceiptId == followUp)).CaseId);
+    }
+
+    /// <summary>
     /// An archived Case is dropped from every signal's candidate set before the
     /// Core policy sees it, so a reply chain or claim that points only at an
     /// archived Case links nothing (D16).

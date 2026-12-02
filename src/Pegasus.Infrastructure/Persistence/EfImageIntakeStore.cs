@@ -639,6 +639,83 @@ public sealed class EfImageIntakeStore(
         return Map(entity);
     }
 
+    /// <summary>
+    /// A registered identity otherwise never changes, so a correction is a
+    /// reasoned lifecycle event: the registration is replaced, the version
+    /// moves, and the event names the old and the new registration. The
+    /// Image reference, the request fingerprint and the creation operation
+    /// key stay as registered, so a replay of the original registration still
+    /// answers with the record and the Box folder keeps its name. Only a
+    /// record still awaiting its Case can be corrected.
+    /// </summary>
+    public async Task<ImageIntakeRecord> CorrectRegistrationAsync(
+        CorrectImageIntakeRegistrationRequest request,
+        CancellationToken cancellationToken)
+    {
+        ImageIntakeLifecycleRules.ValidateCorrectRegistration(request);
+        var registration = request.NormalizedVehicleRegistration;
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
+        await context.Database.ExecuteSqlAsync(
+            $"SELECT 1 FROM [ImageIntakes] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {request.ImageIntakeId}",
+            cancellationToken);
+        var entity = await context.ImageIntakes.SingleOrDefaultAsync(
+            item => item.Id == request.ImageIntakeId,
+            cancellationToken)
+            ?? throw new KeyNotFoundException($"Image intake '{request.ImageIntakeId}' was not found.");
+        if (entity.LifecycleVersion != request.ExpectedVersion)
+        {
+            throw new DbUpdateConcurrencyException(
+                "This Image Intake changed before the registration was corrected.");
+        }
+
+        var now = timeProvider?.GetUtcNow() ?? TimeProvider.System.GetUtcNow();
+        await EfEditScopeStore.RequireAsync(
+            context,
+            EditScopeKind.ImageIntake,
+            entity.Id,
+            entity.LifecycleVersion,
+            request.ExpectedVersion,
+            request.Actor,
+            request.EditLeaseToken,
+            now,
+            cancellationToken);
+        ImageIntakeLifecycleRules.RequireTransitionable(ParseState(entity.LifecycleState));
+
+        if (string.Equals(entity.NormalizedVehicleRegistration, registration, StringComparison.Ordinal))
+        {
+            EfEditScopeStore.Complete(context, EditScopeKind.ImageIntake, entity.Id, entity.LifecycleVersion);
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Map(entity);
+        }
+
+        var reason = $"Registration corrected from {entity.NormalizedVehicleRegistration} to {registration}.";
+        var before = entity.LifecycleVersion;
+        entity.NormalizedVehicleRegistration = registration;
+        entity.LifecycleVersion++;
+        EfEditScopeStore.Complete(context, EditScopeKind.ImageIntake, entity.Id, entity.LifecycleVersion);
+        context.ImageIntakeLifecycleEvents.Add(new ImageIntakeLifecycleEventEntity
+        {
+            Id = Guid.NewGuid(),
+            ImageIntakeId = entity.Id,
+            EventType = "image_intake_registration_corrected",
+            ActorKind = request.Actor.Kind.ToString(),
+            ActorSubjectId = request.Actor.SubjectId,
+            ActorRolesJson = JsonSerializer.Serialize(request.Actor.Roles.OrderBy(role => role)),
+            Reason = reason,
+            OperationKey = $"image-intake-registration-correct:{entity.Id:N}:{before.ToString(CultureInfo.InvariantCulture)}",
+            RequestFingerprint = TransitionFingerprint(
+                entity.Id, "image_intake_registration_corrected", request.Actor, reason, null, null),
+            OccurredAtUtc = now,
+            BeforeVersion = before,
+            AfterVersion = entity.LifecycleVersion
+        });
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return Map(entity);
+    }
+
     public async Task<IReadOnlyList<Principal>> ListActivePrincipalsAsync(
         CancellationToken cancellationToken)
     {

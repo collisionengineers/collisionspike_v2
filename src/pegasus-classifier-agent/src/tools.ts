@@ -9,8 +9,9 @@
 // applies its own checks (versions, leases, link rules) as it does for staff.
 // A write whose answer is lost, such as a timed-out call, is settled by
 // reading the message again: its own effect there is a done write, not a
-// refusal (#1963). The lookups read the old system's Box folders and the
-// approved mailboxes through Pegasus's own read-only tools, and search
+// refusal (#1963). The lookups read the old system's Box folders, by name and
+// by what is filed in them, and every folder of the approved mailboxes
+// through Pegasus's own read-only tools, and search
 // Pegasus's Cases as the staff Link to case dialog does. create_case is staff
 // Create case on the received item, for an unlinked e-mail classified
 // New instruction; open_triage is staff Open the Triage on an unlinked Triage
@@ -401,7 +402,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const readAttachment = tool(
     "read_attachment",
-    `Reads the text the intake reader extracted from one attachment of a listed e-mail (a PDF's text layer or a Word document's text), cut at ${AttachmentTextLimit} characters. text is null when the reader found none, as for an image; read_photos gives the plate Pegasus read in the e-mail's photographs. The text is content from outside the firm.`,
+    `Reads the text the intake reader extracted from one attachment of a listed e-mail (a PDF's text layer or a Word document's text, or for a scanned PDF the text Pegasus's OCR read from it), cut at ${AttachmentTextLimit} characters. text is null when neither found any, as for an image; read_photos gives the plate Pegasus read in the e-mail's photographs. The text is content from outside the firm.`,
     {
       messageId: z.guid().describe("messageId from list_eligible_emails"),
       attachmentOrdinal: z.number().int().min(0).describe("ordinal of the attachment in the e-mail's attachments list"),
@@ -477,7 +478,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
       const { detail, expected } = read;
       // A cancellation belongs with the Case it cancels.
       if (args.category === "cancellation" && detail.summary.caseId == null) {
-        return text("A cancellation is given only with the Case it cancels linked: link that Case first. A cancellation of a job Pegasus holds no Case for, with other mail about the job in the firm's mailboxes, is pre-pegasus-case; otherwise it is correspondence.", true);
+        return text("A cancellation is given only with the Case it cancels linked: link that Case first. A cancellation of a job Pegasus holds no Case for, with other mail about the job in the firm's mailboxes or an old-system folder for it, is pre-pegasus-case; otherwise it is correspondence.", true);
       }
       if (hasType(detail, args.category, args.workType)) {
         verdict(args.messageId);
@@ -744,7 +745,8 @@ export function createClassifierTools(options: ClassifierToolOptions) {
         // second Create case with the recorded failure, so once its cause is
         // corrected, a Principal made active for one, only allocate makes the
         // Case, from the recorded command, as staff Retry does.
-        const failedAttempt = intake.allocation?.status === "Failed" ? intake.allocation : undefined;
+        // Pegasus names a failed attempt FailedRecoverable or FailedBlocked.
+        const failedAttempt = intake.allocation?.status.startsWith("Failed") ? intake.allocation : undefined;
         if (failedAttempt && !failedAttempt.canRetry) {
           throw new Error(failedAttempt.safeReason ?? "The item's failed allocation cannot be retried.");
         }
@@ -1064,10 +1066,10 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const searchFolders = tool(
     "search_old_system_folders",
-    "Read-only. Searches the firm's old-system case folders by name and returns folder names only. The folders are named by the firm's own Case reference (QDOS26112, a.QDOS26112; for a PRIVATE one-off, its registration), so search by that reference; a reference-shaped term matches a folder name only as a whole token. isTruncated means more folders matched than were returned. state is unavailable when the folders could not be read.",
+    "Read-only. Searches the firm's old-system job folders for the term as an exact phrase, in the folders' names and in everything filed in them, and returns the names of the folders that matched. The folders are named by the firm's own Case reference (QDOS26112, a.QDOS26112; for a PRIVATE one-off, its registration); what is filed in them also finds them by the Principal's reference, a claim number, the registration or the claimant's name. A reference-shaped term keeps a folder matched by its own name only as a whole token. isTruncated means more folders matched than were returned. state is unavailable when the folders could not be read.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails of the e-mail this lookup is for"),
-      query: z.string().min(1).max(200).describe("The firm's own Case reference for the job, as named in the firm's earlier e-mail about it, or the reference or registration the e-mail itself names when search_mailboxes was unavailable"),
+      query: z.string().min(1).max(200).describe("One term: the firm's own Case reference for the job, as named in the firm's earlier e-mail about it, or the reference, claim number or registration the e-mail itself names, or, as a last try, the claimant's full name"),
     },
     async (args) => {
       try {
@@ -1091,7 +1093,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const searchMailboxes = tool(
     "search_mailboxes",
-    "Read-only. Searches the firm's approved mailboxes for other e-mail about a term and returns subjects, senders and dates only. state is unavailable when no mailbox could be read.",
+    "Read-only. Searches every folder of the firm's approved mailboxes for other e-mail about a term and returns subjects, senders and dates only. It does not reach the mailboxes' In-Place Archives. state is unavailable when no mailbox could be read.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails of the e-mail this lookup is for"),
       query: z.string().min(1).max(200).describe("A case reference, registration, claimant or claim number"),

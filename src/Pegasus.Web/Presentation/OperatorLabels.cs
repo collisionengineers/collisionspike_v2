@@ -336,13 +336,13 @@ public static partial class OperatorLabels
     }
 
     /// <summary>
-    /// Administration › E-mail templates: the area, its list and its dialog
+    /// Administration › Templates: the area, its list and its dialog
     /// (26 September 2026).
     /// </summary>
     public static class EmailTemplates
     {
-        public const string Area = "E-mail templates";
-        public const string ActionLogArea = "E-mail template";
+        public const string Area = "Templates";
+        public const string ActionLogArea = "Template";
         public const string Template = "Template";
         public const string LastChanged = "Last changed";
         public const string BuiltInWording = "Built-in wording";
@@ -352,7 +352,7 @@ public static partial class OperatorLabels
         public const string Placeholders = "Placeholders";
         public const string Cancel = "Cancel";
         public const string Save = "Save";
-        public const string Saved = "E-mail template saved.";
+        public const string Saved = "Template saved.";
         public const string Stale = "The template changed after this page was loaded. Reload it and try again.";
         public const string OperationConflict = "The form was already used for a different change. Retry from the current page.";
         public const string Expired = "The form has expired. Retry the operation.";

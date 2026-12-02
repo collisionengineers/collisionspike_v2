@@ -619,27 +619,48 @@ internal sealed partial class BoxContentClient(
         return folder;
     }
 
-    /// <summary>A folder Box's search returned, by name and identity.</summary>
-    internal sealed record BoxFolderHit(string Id, string Name, DateTimeOffset? ModifiedAtUtc);
+    /// <summary>
+    /// A job folder below the searched root, by name and identity.
+    /// FoundThroughContents is true when the search matched
+    /// something filed in it, a file or a folder below it, rather than the
+    /// folder itself; its modified time is then known only from a hit on the
+    /// folder itself.
+    /// </summary>
+    internal sealed record BoxFolderHit(
+        string Id,
+        string Name,
+        DateTimeOffset? ModifiedAtUtc,
+        bool FoundThroughContents = false);
+
+    // The hits one folder search reads (Box's page holds at most 200); they
+    // fold into fewer folders, so the page is read whole before the cap.
+    internal const int FolderSearchHits = 100;
 
     /// <summary>
-    /// Box's search, confined to folders below <paramref name="ancestorFolderId"/>.
-    /// The ancestor is sent as the search's own fence and checked
-    /// again on each hit's path, so a hit from anywhere else is dropped. This
-    /// is the one read that does not walk to the custody root: it names a
-    /// different root, and reads names only.
+    /// Box's search for the term as an exact phrase over everything below
+    /// <paramref name="ancestorFolderId"/>, each hit answered as the job
+    /// folder it is filed in, the folder <paramref name="jobFolderDepth"/>
+    /// levels below the ancestor: the saved instruction or the report in a
+    /// job's folder finds the job's folder by the Principal's reference,
+    /// which the folder's own name never carries. The ancestor is sent as
+    /// the search's own fence and checked again on each hit's path, so a hit
+    /// from anywhere else is dropped. This is the one read that does not
+    /// walk to the custody root: it names a different root, and returns
+    /// names only.
     /// </summary>
     public async Task<(IReadOnlyList<BoxFolderHit> Hits, bool IsTruncated)> SearchFoldersUnderAsync(
         string ancestorFolderId,
+        int jobFolderDepth,
         string term,
         int limit,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ancestorFolderId);
+        ArgumentOutOfRangeException.ThrowIfLessThan(jobFolderDepth, 1);
         var uri = new Uri(options.BaseUri,
-            $"search?query={Uri.EscapeDataString(term)}&type=folder" +
+            $"search?query={Uri.EscapeDataString(ExactPhrase(term))}" +
             $"&ancestor_folder_ids={Uri.EscapeDataString(ancestorFolderId)}" +
-            $"&limit={limit}&fields=id,name,type,modified_at,path_collection");
+            $"&limit={FolderSearchHits}&fields=id,name,type,modified_at,path_collection");
         using var response = await SendAsync(HttpMethod.Get, uri, null, cancellationToken);
         using var document = await ReadSuccessJsonAsync(response, cancellationToken);
         var root = document.RootElement;
@@ -647,34 +668,84 @@ internal sealed partial class BoxContentClient(
         {
             throw new InvalidDataException("Box returned an invalid search page.");
         }
-        var hits = entries.EnumerateArray()
-            .Where(entry => string.Equals(ReadString(entry, "type"), "folder", StringComparison.Ordinal)
-                && IsBelow(entry, ancestorFolderId))
-            .Select(entry => new BoxFolderHit(
-                ReadString(entry, "id") ?? throw new InvalidDataException("Box omitted a folder identity."),
-                ReadString(entry, "name") ?? string.Empty,
-                ReadString(entry, "modified_at") is { } modified
-                    && DateTimeOffset.TryParse(
-                        modified,
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        System.Globalization.DateTimeStyles.AssumeUniversal,
-                        out var modifiedAt)
-                    ? modifiedAt.ToUniversalTime()
-                    : null))
-            .ToArray();
+        var folders = new List<BoxFolderHit>();
+        foreach (var entry in entries.EnumerateArray())
+        {
+            if (JobFolderOf(entry, ancestorFolderId, jobFolderDepth) is not { } folder)
+            {
+                continue;
+            }
+            var index = folders.FindIndex(seen => string.Equals(seen.Id, folder.Id, StringComparison.Ordinal));
+            if (index < 0)
+            {
+                folders.Add(folder);
+                continue;
+            }
+            var existing = folders[index];
+            folders[index] = existing with
+            {
+                ModifiedAtUtc = existing.ModifiedAtUtc ?? folder.ModifiedAtUtc,
+                FoundThroughContents = existing.FoundThroughContents || folder.FoundThroughContents,
+            };
+        }
         var total = root.TryGetProperty("total_count", out var count) && count.TryGetInt64(out var totalCount)
             ? totalCount
-            : hits.Length;
-        return (hits, total > limit);
+            : entries.GetArrayLength();
+        return (folders.Take(limit).ToArray(), folders.Count > limit || total > FolderSearchHits);
     }
 
-    private static bool IsBelow(JsonElement entry, string ancestorFolderId) =>
-        entry.TryGetProperty("path_collection", out var path)
-        && path.ValueKind == JsonValueKind.Object
-        && path.TryGetProperty("entries", out var ancestors)
-        && ancestors.ValueKind == JsonValueKind.Array
-        && ancestors.EnumerateArray().Any(ancestor =>
+    /// <summary>Box's exact match: the term in double quotes, its own quotes dropped.</summary>
+    internal static string ExactPhrase(string term) =>
+        "\"" + term.Replace('"', ' ').Trim() + "\"";
+
+    /// <summary>
+    /// The job folder, <paramref name="jobFolderDepth"/> levels below
+    /// <paramref name="ancestorFolderId"/>, that the hit is or is filed in;
+    /// null for a hit outside the ancestor, or one above the job folders (a
+    /// container folder, or a file loose in one), which belongs to no job.
+    /// </summary>
+    private static BoxFolderHit? JobFolderOf(JsonElement entry, string ancestorFolderId, int jobFolderDepth)
+    {
+        if (!entry.TryGetProperty("path_collection", out var path)
+            || path.ValueKind != JsonValueKind.Object
+            || !path.TryGetProperty("entries", out var ancestors)
+            || ancestors.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+        var chain = ancestors.EnumerateArray().ToArray();
+        var ancestorAt = Array.FindIndex(chain, ancestor =>
             string.Equals(ReadString(ancestor, "id"), ancestorFolderId, StringComparison.Ordinal));
+        if (ancestorAt < 0)
+        {
+            return null;
+        }
+        var jobAt = ancestorAt + jobFolderDepth;
+        if (jobAt < chain.Length)
+        {
+            return new BoxFolderHit(
+                ReadString(chain[jobAt], "id") ?? throw new InvalidDataException("Box omitted a folder identity."),
+                ReadString(chain[jobAt], "name") ?? string.Empty,
+                null,
+                FoundThroughContents: true);
+        }
+        if (jobAt > chain.Length
+            || !string.Equals(ReadString(entry, "type"), "folder", StringComparison.Ordinal))
+        {
+            return null;
+        }
+        return new BoxFolderHit(
+            ReadString(entry, "id") ?? throw new InvalidDataException("Box omitted a folder identity."),
+            ReadString(entry, "name") ?? string.Empty,
+            ReadString(entry, "modified_at") is { } modified
+                && DateTimeOffset.TryParse(
+                    modified,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.AssumeUniversal,
+                    out var modifiedAt)
+                ? modifiedAt.ToUniversalTime()
+                : null);
+    }
 
     public async Task<BoxItem> GetFolderAsync(
         string folderId,
