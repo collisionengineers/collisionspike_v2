@@ -132,8 +132,9 @@ integration login: the instance's Glass's, Cazana, Brego and Experian logins
 are entered on its own Administration > Integrations page and kept in its
 database, and a production copy keeps them (section 7). A file written
 before the logins moved still holds `Glass__ValuationAccount__*`,
-`Cazana__CompanionAccount__*` and `Brego__ValuationAccount__*` lines: delete
-the `Cazana__` and `Brego__` ones, which `Start` refuses.
+`Cazana__CompanionAccount__*`, `Brego__ValuationAccount__*`,
+`Experian__HistoryAccount__*` or `Experian__CapAccount__*` lines: delete
+them. `Start` refuses the `Cazana__` and `Brego__` ones.
 Re-running the script with `-Approve` rewrites the file, so the hand-appended
 lines below go back in afterwards. Then append by hand, in the same file:
 
