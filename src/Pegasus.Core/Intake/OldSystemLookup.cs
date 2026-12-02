@@ -16,11 +16,17 @@ public enum OldSystemLookupState
     Unavailable
 }
 
-/// <summary>A folder under the old system's Box root, by name and identity only.</summary>
+/// <summary>
+/// A job folder under the old system's Box folder, by name and identity
+/// only. FoundThroughContents is true when the search matched something filed
+/// in it, a file's name or text or a folder below it, rather than the folder's
+/// own name.
+/// </summary>
 public sealed record OldSystemCaseFolder(
     string FolderId,
     string Name,
-    DateTimeOffset? ModifiedAtUtc);
+    DateTimeOffset? ModifiedAtUtc,
+    bool FoundThroughContents = false);
 
 public sealed record OldSystemCaseFolderSearchResult(
     IReadOnlyList<OldSystemCaseFolder> Items,
@@ -28,8 +34,10 @@ public sealed record OldSystemCaseFolderSearchResult(
     OldSystemLookupState State = OldSystemLookupState.Available);
 
 /// <summary>
-/// The read-only name search under the old system's Box folder. It returns
-/// names and identities, never content, and writes nothing.
+/// The read-only search under the old system's Box folder: the term as an
+/// exact phrase over the folders and everything filed in them, answered as
+/// the job folders the hits are filed in. It returns names and
+/// identities, never content, and writes nothing.
 /// </summary>
 public interface IOldSystemCaseFolderSearch
 {
@@ -116,10 +124,11 @@ public static class OldSystemLookupBounds
 
 /// <summary>
 /// The old-system folders are named by the firm's own Case reference.
-/// The source's search is a full-text
-/// match, so when the term is itself reference-shaped only the folders that
-/// name that reference as a whole token are hits; any other term keeps the
-/// source's hits as they are.
+/// The source's search is a full-text match: when the term is itself
+/// reference-shaped, a folder it matched by its own name is a hit only when
+/// that name is the reference as a whole token, and a folder found through
+/// what is filed in it is kept; any other term keeps the source's hits
+/// as they are.
 /// </summary>
 public static partial class OldSystemFolderNameMatch
 {
@@ -164,7 +173,7 @@ public static partial class OldSystemFolderNameMatch
             .Any(token => string.Equals(StripTypePrefix(token), wanted, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string StripTypePrefix(string value) =>
+    internal static string StripTypePrefix(string value) =>
         value.StartsWith(CaseReferenceFormat.AuditPrefix, StringComparison.OrdinalIgnoreCase)
         || value.StartsWith(CaseReferenceFormat.TriagePrefix, StringComparison.OrdinalIgnoreCase)
             ? value[CaseReferenceFormat.AuditPrefix.Length..]
@@ -180,9 +189,11 @@ public static partial class OldSystemFolderNameMatch
 }
 
 /// <summary>
-/// Searches the old system's case folders by name for a caseworker or the
-/// Automation actor. Read-only. A reference-shaped term keeps only the
-/// folders named by that reference.
+/// Searches the old system's case folders for a caseworker or the Automation
+/// actor. Read-only. A reference-shaped term is searched without its a. or t.
+/// prefix, and a folder it matched by its own name is kept only when that name
+/// is the reference as a whole token; a folder found through what is filed
+/// in it is kept.
 /// </summary>
 public sealed class SearchOldSystemCaseFolders(IOldSystemCaseFolderSearch source)
 {
@@ -201,9 +212,15 @@ public sealed class SearchOldSystemCaseFolders(IOldSystemCaseFolderSearch source
         }
 
         // The filter runs before the caller's cap: the source's first hits
-        // may all be near-misses, so it is asked for the full cap.
-        var result = await source.SearchAsync(trimmed, OldSystemLookupBounds.MaximumItems, cancellationToken);
-        var matches = result.Items.Where(folder => OldSystemFolderNameMatch.Matches(folder.Name, trimmed)).ToArray();
+        // may all be near-misses, so it is asked for the full cap. The prefix
+        // is dropped from the search so a.QDOS26112 also finds QDOS26112.
+        var result = await source.SearchAsync(
+            OldSystemFolderNameMatch.StripTypePrefix(trimmed),
+            OldSystemLookupBounds.MaximumItems,
+            cancellationToken);
+        var matches = result.Items
+            .Where(folder => folder.FoundThroughContents || OldSystemFolderNameMatch.Matches(folder.Name, trimmed))
+            .ToArray();
         return result with
         {
             Items = matches.Take(maximumItems).ToArray(),

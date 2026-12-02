@@ -147,6 +147,36 @@ describe("leave_email (#1915)", () => {
   });
 });
 
+describe("search_old_system_folders", () => {
+  it("finds a job folder through what is filed in it, by the Principal's reference", async () => {
+    const detail = mail();
+    const pegasus = new FixturePegasus({
+      candidates: [candidate(detail)],
+      mailboxCorpus: [],
+      folders: [
+        { name: "OAK24183", modifiedAtUtc: "2024-12-11T11:50:04Z", contents: ["FW_ Our Ref_ NAD_AURANGZEB_S405449_001.msg", "Our Reference: S405449.001"] },
+        { name: "s444bkr", modifiedAtUtc: null },
+      ],
+    });
+    const run = harness([candidate(detail)], { pegasus });
+
+    const mailboxes = await run.call("search_mailboxes", { messageId: detail.summary.id, query: "S405449.001" });
+    assert.match(mailboxes.text, /"messages": \[\]/);
+    const folders = await run.call("search_old_system_folders", { messageId: detail.summary.id, query: "S405449.001" });
+    assert.equal(folders.isError, false);
+    assert.match(folders.text, /"name": "OAK24183"/);
+    assert.doesNotMatch(folders.text, /s444bkr/);
+
+    const classified = await run.call("classify_email", {
+      messageId: detail.summary.id,
+      category: "pre-pegasus-case",
+      reason: "Oakwood chases S405449.001, which Pegasus holds no Case for; the old system holds it as OAK24183.",
+    });
+    assert.equal(classified.isError, false);
+    assert.ok(run.outcomes.verdicts.has(detail.summary.id));
+  });
+});
+
 describe("open_triage (#1890)", () => {
   const triageRequest = (subject: string) => mail({ outcome: "Classified", category: "triage-request", subject });
 
@@ -328,13 +358,35 @@ describe("create_case", () => {
     const candidates = [candidate(detail)];
     const pegasus = new Recording({
       candidates,
-      intake: { [receiptId]: { allocation: { attemptId, status: "Failed", safeReason: "The selected Principal is not available.", canRetry: true } } },
+      intake: { [receiptId]: { allocation: { attemptId, status: "FailedRecoverable", safeReason: "The selected Principal is not available.", canRetry: true } } },
     });
     const run = harness(candidates, { pegasus });
     const result = await run.call("create_case", { messageId: detail.summary.id, reason: "Park House instructs an inspection." });
     assert.equal(result.isError, false, result.text);
     assert.deepEqual(actions.map((item) => item.action), ["allocate"]);
     assert.equal(actions[0]?.expectedAttemptId, attemptId);
+  });
+
+  it("refuses a failed allocation Pegasus will not retry, without accepting again", async () => {
+    const receiptId = randomUUID();
+    const detail = mail({ outcome: "Classified", category: "new-instruction", caseType: "Inspection", receiptId });
+    const actions: Record<string, unknown>[] = [];
+    class Recording extends FixturePegasus {
+      override async intakeAction(args: Parameters<FixturePegasus["intakeAction"]>[0]) {
+        actions.push(args);
+        return super.intakeAction(args);
+      }
+    }
+    const candidates = [candidate(detail)];
+    const pegasus = new Recording({
+      candidates,
+      intake: { [receiptId]: { allocation: { attemptId: randomUUID(), status: "FailedBlocked", safeReason: "Review this item before creating a case.", canRetry: false } } },
+    });
+    const run = harness(candidates, { pegasus });
+    const result = await run.call("create_case", { messageId: detail.summary.id, reason: "Park House instructs an inspection." });
+    assert.equal(result.isError, true);
+    assert.match(result.text, /Review this item before creating a case/);
+    assert.deepEqual(actions, []);
   });
 
   it("does not hold back a Case for a missing claimant name or claim number", async () => {

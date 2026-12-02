@@ -8,9 +8,10 @@ namespace Pegasus.Infrastructure.Email;
 
 /// <summary>
 /// The approved-mailbox search port over Graph. It asks each pollable
-/// approved mailbox, or the one named, and reports a mailbox the tenant has
-/// not admitted, or one that throttled or failed, as Unavailable rather than
-/// empty. Read-only: nothing is marked read, moved or changed.
+/// approved mailbox, or the one named, in every folder that holds mail,
+/// and reports a mailbox the tenant has not admitted, or one that
+/// throttled or failed, as Unavailable rather than empty. The mailboxes are
+/// asked at once. Read-only: nothing is marked read, moved or changed.
 /// </summary>
 internal sealed class GraphApprovedMailboxSearchSource(
     GraphMailClient client,
@@ -23,14 +24,13 @@ internal sealed class GraphApprovedMailboxSearchSource(
         CancellationToken cancellationToken)
     {
         var approved = await approvedMailboxes.ListPollableAsync(cancellationToken);
-        var selected = mailboxId is null
-            ? approved
-            : approved.Where(item => item.ApprovedMailboxId == mailboxId).ToArray();
+        var selected = (mailboxId is null
+                ? approved
+                : approved.Where(item => item.ApprovedMailboxId == mailboxId))
+            .OrderBy(item => item.Address, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
-        var items = new List<MailboxSearchItem>();
-        var mailboxes = new List<MailboxSearchMailbox>();
-        var truncated = false;
-        foreach (var mailbox in selected.OrderBy(item => item.Address, StringComparer.OrdinalIgnoreCase))
+        var answers = await Task.WhenAll(selected.Select(async mailbox =>
         {
             try
             {
@@ -39,27 +39,35 @@ internal sealed class GraphApprovedMailboxSearchSource(
                     term,
                     maximumItemsPerMailbox,
                     cancellationToken);
-                items.AddRange(hits.Select(hit => new MailboxSearchItem(
-                    mailbox.ApprovedMailboxId,
-                    mailbox.Address,
-                    hit.Id,
-                    hit.Subject,
-                    hit.SenderAddress,
-                    hit.ReceivedAtUtc,
-                    hit.Preview)));
-                truncated |= hits.Count >= maximumItemsPerMailbox;
-                mailboxes.Add(new(mailbox.ApprovedMailboxId, mailbox.Address, OldSystemLookupState.Available));
+                return (Mailbox: mailbox, Hits: hits, State: OldSystemLookupState.Available);
             }
             catch (Exception exception) when (IsUnavailable(exception, cancellationToken))
             {
-                mailboxes.Add(new(mailbox.ApprovedMailboxId, mailbox.Address, OldSystemLookupState.Unavailable));
+                return (Mailbox: mailbox, Hits: (IReadOnlyList<GraphSearchHit>)[], State: OldSystemLookupState.Unavailable);
             }
-        }
+        }));
 
+        var items = answers
+            .SelectMany(answer => answer.Hits.Select(hit => new MailboxSearchItem(
+                answer.Mailbox.ApprovedMailboxId,
+                answer.Mailbox.Address,
+                hit.Id,
+                hit.Subject,
+                hit.SenderAddress,
+                hit.ReceivedAtUtc,
+                hit.Preview)))
+            .OrderByDescending(item => item.ReceivedAtUtc)
+            .ThenBy(item => item.MessageId, StringComparer.Ordinal)
+            .ToArray();
         return new(
-            items.OrderByDescending(item => item.ReceivedAtUtc).ThenBy(item => item.MessageId, StringComparer.Ordinal).ToArray(),
-            mailboxes,
-            truncated);
+            items,
+            answers
+                .Select(answer => new MailboxSearchMailbox(
+                    answer.Mailbox.ApprovedMailboxId,
+                    answer.Mailbox.Address,
+                    answer.State))
+                .ToArray(),
+            answers.Any(answer => answer.Hits.Count >= maximumItemsPerMailbox));
     }
 
     private static bool IsUnavailable(Exception exception, CancellationToken cancellationToken) =>
