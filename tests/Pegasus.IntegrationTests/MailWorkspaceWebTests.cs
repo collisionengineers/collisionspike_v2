@@ -1978,6 +1978,15 @@ public sealed class MailWorkspaceWebTests
         Assert.True(
             counter.CountMatching(sql => sql.Contains("[Text] LIKE", StringComparison.Ordinal)) == 1,
             counter.Describe());
+
+        // A Principal's search asks whose each matched message is once, not once a scope.
+        counter.Reset();
+        html = await GetHtmlAsync(client, "/Inbox?search=inspect&principal=NO-SUCH");
+
+        Assert.DoesNotContain("Message 0 from", html, StringComparison.Ordinal);
+        Assert.True(
+            counter.CountContaining("INNER HASH JOIN [dbo].[RetainedMailboxMessages]", "[Principals]") == 1,
+            counter.Describe());
     }
 
     [Fact]

@@ -196,6 +196,21 @@ public sealed class RetainedMailTests
     }
 
     [Fact]
+    public async Task MatchesOfAnotherPrincipalAreRefused()
+    {
+        var list = new ListRetainedMail(new Queries());
+        var found = await list.FindSearchMatchesAsync(Caseworker(), "estimate", " QDOS ");
+        var scope = new MailWorkspaceScope(MailboxA, MailFolderScope.Inbox, "estimate", "QDOS") { SearchMatches = found };
+
+        await list.ExecuteAsync(Caseworker(), scope, 1, 25);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            list.ExecuteAsync(Caseworker(), scope with { PrincipalCode = "PCH" }, 1, 25));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            list.ExecuteAsync(Caseworker(), scope with { PrincipalCode = null }, 1, 25));
+    }
+
+    [Fact]
     public async Task CountRequiresCaseworkAuthorization()
     {
         var queries = new Queries();
@@ -958,8 +973,8 @@ public sealed class RetainedMailTests
             return Task.FromResult(IdToReturnForToken);
         }
 
-        public Task<RetainedMailSearchMatches> FindSearchMatchesAsync(string searchTerm, CancellationToken cancellationToken) =>
-            Task.FromResult(new RetainedMailSearchMatches(searchTerm, []));
+        public Task<RetainedMailSearchMatches> FindSearchMatchesAsync(string searchTerm, string? principalCode, CancellationToken cancellationToken) =>
+            Task.FromResult(new RetainedMailSearchMatches(searchTerm, [], principalCode));
 
         public Task<RetainedMailPage> ListAsync(
             MailWorkspaceScope scope,
