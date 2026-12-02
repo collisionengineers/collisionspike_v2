@@ -165,6 +165,16 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         return row is null ? null : new(row.StagedBlobKey!, row.MimeType, row.FileName);
     }
 
+    public async Task<byte[]?> FindThumbnailAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<RetainedWhatsAppMessageEntity>()
+            .AsNoTracking()
+            .Where(message => message.Id == messageId && message.RevokedAtUtc == null)
+            .Select(message => message.Thumbnail)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<WhatsAppChatPage> ListChatsAsync(
         WhatsAppChatQuery query,
         CancellationToken cancellationToken)
@@ -185,7 +195,8 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                     && message.RevokedAtUtc == null
                     && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                     && !links.Any(link => link.MessageId == message.Id))),
-            WhatsAppChatScope.Unread => chats.Where(chat => chat.UnreadCount > 0),
+            // A chat marked unread without an unread message reads -1.
+            WhatsAppChatScope.Unread => chats.Where(chat => chat.UnreadCount != 0),
             _ => chats
         };
         var organizations = context.Set<OrganizationEntity>();
@@ -653,8 +664,11 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         List<WhatsAppCaseChip> cases,
         IReadOnlyList<WhatsAppEndedLink> endedLinks,
         bool chatHasConfirmedContact,
-        bool? chatCollectsFiles) =>
-        new(
+        bool? chatCollectsFiles)
+    {
+        var canBeRequested = StageWhatsAppMedia.CanBeRequested(message.MessageType, message.MimeType, message.FileSize);
+        var revoked = message.RevokedAtUtc is not null;
+        return new(
             message.Id,
             message.ProviderMessageId,
             message.ChatId,
@@ -674,8 +688,8 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             message.FileHash is not null || message.FileName is not null,
             message.StagedBlobKey is not null,
             message.IsMediaLocallyCachedOnHost,
-            message.MediaFetchRequested || (cases.Count > 0 && EfWhatsAppStore.LinkAsksForFile(message)),
-            message.RevokedAtUtc is not null,
+            (message.MediaFetchRequested && canBeRequested) || (cases.Count > 0 && EfWhatsAppStore.LinkAsksForFile(message)),
+            revoked,
             message.LatestEditTimestampUtc,
             message.AckStatus,
             message.QuotedBody,
@@ -686,7 +700,17 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             cases,
             endedLinks,
             chatHasConfirmedContact,
-            chatCollectsFiles);
+            chatCollectsFiles)
+        {
+            FileCanBeRequested = canBeRequested,
+            HasThumbnail = !revoked && message.Thumbnail is not null,
+            LocationText = revoked ? null : message.LocationText,
+            Latitude = revoked ? null : message.Latitude,
+            Longitude = revoked ? null : message.Longitude,
+            PollName = revoked ? null : message.PollName,
+            EventName = revoked ? null : message.EventName
+        };
+    }
 
     private static readonly JsonSerializerOptions ReactionJson = new(JsonSerializerDefaults.Web);
 

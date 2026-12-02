@@ -31,7 +31,10 @@ Case.
   and names they stand for.
 - **Messages**, with their text or caption, sender, time, type, delivery
   state, quoted reply, reactions, edits and revocations, the registrations
-  the reader found in them, and per-recipient receipts for group messages.
+  the reader found in them, a shared location's words and coordinates, a
+  poll's or an event's name, the small JPEG of up to 16 KiB WhatsApp keeps in
+  an image or video message, and per-recipient receipts for group messages,
+  with the recipient's name.
   Each message has one provider id, so a batch sent twice stores once.
 - **Images and documents** from chats whose files are wanted (below), those of
   messages that stand linked to a Case, and any file staff asked for, held
@@ -55,7 +58,8 @@ minute from one address.
 - `GET /api/whatsapp/state` and `POST /api/whatsapp/heartbeat` answer with the
   retention days, the chats whose files Pegasus wants and up to 100 single
   files asked for: those staff asked for, then those of messages that stand
-  linked to a Case. A heartbeat also records the reader's report, once a minute
+  linked to a Case, except one staff asked for that is of a kind or size that
+  can no longer be asked for (below). A heartbeat also records the reader's report, once a minute
   when nothing else is due.
 - `POST /api/whatsapp/ingest` takes up to 250 messages and 500 directory
   items, up to 4 MiB: the directory (identities, chats, group members), the
@@ -64,7 +68,10 @@ minute from one address.
   delivery state or a revocation changes the stored message, and a revocation
   or an edit time is never cleared by a later batch; reactions and
   registrations a batch leaves out stay as stored, and a list sent empty
-  clears them. A batch with a missing
+  clears them; a small JPEG or a recipient's name a batch leaves out stays as
+  stored, and a small JPEG over 16 KiB, or not a JPEG, is left out and the
+  message taken. A member Pegasus does not know is ignored, so the reader can
+  be updated first. A batch with a missing
   key, a key too long for its column or too many items is refused whole.
 - `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
   PDF of up to 25 MiB for a message Pegasus holds, only from a chat whose
@@ -173,8 +180,9 @@ Where the office PC has sent the files of a chat whose files are wanted, its
 received JPEG and PNG images go to Image Intake as bursts, described in
 [image-intake](image-intake.md#whatsapp-bursts), with channel *WhatsApp*.
 A burst's file waits at most an hour for the office PC; a message sent by
-Collision Engineers is never filed. Documents and video from a chat are kept,
-and filed only by a member of staff.
+Collision Engineers is never filed. Documents from a chat are kept, and filed
+only by a member of staff. A video's or voice note's file is never taken: its
+message is kept without it.
 
 ## Reading
 
@@ -189,9 +197,9 @@ and the Automation actor.
 - The **chat list** is the chats by latest activity, with each chat's message
   count, how many of its messages need a Case (not revoked, no Case link in
   any state), its latest message and its suggested and confirmed contacts. It
-  can be limited to groups, to direct chats, to chats with unread messages,
-  to chats with a suggested contact or to chats with messages that need a
-  Case; to chats with a confirmed Principal, Claim Source or Repairer
+  can be limited to groups, to direct chats, to chats with unread messages or
+  marked unread, to chats with a suggested contact or to chats with messages
+  that need a Case; to chats with a confirmed Principal, Claim Source or Repairer
   contact, with a suggested contact and no confirmed one, or with none; and to
   an audit category; and searched by chat name, by the words of a message, a
   caption or a file name, by a registration recorded on a message (read without
@@ -212,7 +220,9 @@ and the Automation actor.
   words or registrations hold a text, to messages that name a registration
   (read without spaces or hyphens and without regard to case, in the words of
   the message or in what it quoted; it applies with the text, not instead of
-  it), and to messages not linked to a given Case. A message also says whether its file was asked for, the Cases it
+  it), and to messages not linked to a given Case. A message also says whether
+  its file can be asked for and whether it was, whether it carries a small JPEG
+  that can be opened, the Cases it
   stands linked to (with what was filed or recorded from it), the links to
   Cases staff ended, and whether its chat has a confirmed contact and a file
   setting of its own.
@@ -226,7 +236,9 @@ own `automation.whatsapp` scope ([automation](automation.md#whatsapp)); none
 sends a message.
 
 Staff, and the Automation actor, can **ask for a file** the office PC has
-cached but not sent; the reader hears of it in its next state answer. Asking
+cached but not sent, unless it is an audio, video or sticker message's, is
+known not to be a JPEG, PNG, WebP or PDF, or is over 25 MiB; the reader hears
+of it in its next state answer. Asking
 leaves a history entry and takes no operation key: asking again for a file
 already asked for answers *already requested* and writes nothing. An
 Administrator can set, for one chat, whether its files are received into

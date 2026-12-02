@@ -128,6 +128,12 @@ internal sealed class RetainedWhatsAppMessageEntity
     public string? StagedBlobKey { get; set; }
     public string? StagedBlobSha256 { get; set; }
     public bool MediaFetchRequested { get; set; }
+    public byte[]? Thumbnail { get; set; }
+    public string? LocationText { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string? PollName { get; set; }
+    public string? EventName { get; set; }
     public string? ParentAlbumMessageKey { get; set; }
     public string? QuotedStanzaId { get; set; }
     public string? QuotedParticipantJid { get; set; }
@@ -289,6 +295,10 @@ internal static class WhatsAppModelConfiguration
             entity.Property(item => item.Version).IsConcurrencyToken();
             entity.Property(item => item.StagedBlobKey).HasMaxLength(200);
             entity.Property(item => item.StagedBlobSha256).HasMaxLength(64).IsFixedLength();
+            entity.Property(item => item.Thumbnail).HasColumnType("varbinary(max)");
+            entity.Property(item => item.LocationText).HasMaxLength(500);
+            entity.Property(item => item.PollName).HasMaxLength(300);
+            entity.Property(item => item.EventName).HasMaxLength(300);
             entity.Property(item => item.ParentAlbumMessageKey).HasMaxLength(200);
             entity.Property(item => item.QuotedStanzaId).HasMaxLength(200);
             entity.Property(item => item.QuotedParticipantJid).HasMaxLength(128);

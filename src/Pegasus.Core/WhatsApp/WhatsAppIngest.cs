@@ -106,7 +106,22 @@ public sealed record WhatsAppMessageInput(
     IReadOnlyList<string>? QuotedRegistrations,
     IReadOnlyList<WhatsAppReactionInput>? Reactions,
     DateTimeOffset? LatestEditTimestampUtc,
-    DateTimeOffset? RevokedAtUtc);
+    DateTimeOffset? RevokedAtUtc)
+{
+    /// <summary>The small JPEG WhatsApp keeps in the message itself, as base64.</summary>
+    public string? InlineThumbnailBase64 { get; init; }
+
+    /// <summary>The words a shared location carries.</summary>
+    public string? LocationText { get; init; }
+
+    public double? Latitude { get; init; }
+
+    public double? Longitude { get; init; }
+
+    public string? PollName { get; init; }
+
+    public string? EventName { get; init; }
+}
 
 public sealed record WhatsAppReceiptInput(
     string? ProviderMessageId,
@@ -191,6 +206,10 @@ public static class WhatsAppIngestPolicy
     public const int MimeTypeLength = 128;
     public const int FileHashLength = 64;
     public const int AlbumKeyLength = 200;
+    public const int LocationTextLength = 500;
+
+    /// <summary>The largest inline picture kept; a larger one is left out of the message.</summary>
+    public const int MaximumThumbnailBytes = 16 * 1024;
 
     /// <summary>A batch Pegasus refuses whole, with the reason for the reader's log.</summary>
     public static void Validate(WhatsAppIngestBatch batch)
@@ -263,6 +282,22 @@ public static class WhatsAppIngestPolicy
         string.IsNullOrWhiteSpace(value)
             ? null
             : value.Length <= length ? value : value[..length];
+
+    /// <summary>The inline picture's bytes, or null when it is missing, too large or not a JPEG.</summary>
+    public static byte[]? Thumbnail(string? base64)
+    {
+        if (string.IsNullOrWhiteSpace(base64) || base64.Length > MaximumThumbnailBytes / 3 * 4 + 4)
+        {
+            return null;
+        }
+
+        var buffer = new byte[MaximumThumbnailBytes + 3];
+        return Convert.TryFromBase64String(base64, buffer, out var length)
+            && length is > 3 and <= MaximumThumbnailBytes
+            && buffer[0] == 0xFF && buffer[1] == 0xD8 && buffer[2] == 0xFF
+                ? buffer[..length]
+                : null;
+    }
 
     /// <summary>
     /// A JSON list of the strings that fits <paramref name="length"/>

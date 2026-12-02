@@ -324,6 +324,15 @@ public sealed class WhatsAppPagesWebTests
 
         using var mediaRevoked = await client.GetAsync($"/WhatsApp/Media/{revokedMessageId:D}");
         Assert.Equal(HttpStatusCode.NotFound, mediaRevoked.StatusCode);
+
+        // The small picture the message carries is served the same way; a message without one, or revoked, has none.
+        using var thumbnail = await client.GetAsync($"/WhatsApp/Media/{keptMessageId:D}?thumbnail=true");
+        thumbnail.EnsureSuccessStatusCode();
+        Assert.Equal("image/jpeg", thumbnail.Content.Headers.ContentType?.MediaType);
+        Assert.True(thumbnail.Headers.CacheControl?.NoStore);
+        Assert.Equal(jpegBytes, await thumbnail.Content.ReadAsByteArrayAsync());
+        using var noThumbnail = await client.GetAsync($"/WhatsApp/Media/{revokedMessageId:D}?thumbnail=true");
+        Assert.Equal(HttpStatusCode.NotFound, noThumbnail.StatusCode);
     }
 
     [Fact]
@@ -919,6 +928,7 @@ public sealed class WhatsAppPagesWebTests
                         FileSize = jpegBytes.Length,
                         FileHash = hashKept,
                         IsMediaLocallyCached = true,
+                        InlineThumbnailBase64 = Convert.ToBase64String(jpegBytes),
                         FreshRegistrations = ["XY12 ZZZ"]
                     },
                     EmptyMessage("wa-msg-revoked", BusinessChatJid, now.AddMinutes(1)) with

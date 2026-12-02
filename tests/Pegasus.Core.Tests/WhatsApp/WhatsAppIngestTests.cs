@@ -73,6 +73,38 @@ public sealed class WhatsAppIngestTests
     }
 
     [Fact]
+    public void AnInlinePictureIsAJpegOfABoundedSize()
+    {
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+        var largest = new byte[WhatsAppIngestPolicy.MaximumThumbnailBytes];
+        jpeg.CopyTo(largest, 0);
+        var tooLarge = new byte[WhatsAppIngestPolicy.MaximumThumbnailBytes + 1];
+        jpeg.CopyTo(tooLarge, 0);
+
+        Assert.Equal(jpeg, WhatsAppIngestPolicy.Thumbnail(Convert.ToBase64String(jpeg)));
+        Assert.Equal(largest, WhatsAppIngestPolicy.Thumbnail(Convert.ToBase64String(largest)));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail(Convert.ToBase64String(tooLarge)));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail(Convert.ToBase64String("not a picture"u8)));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail("not base64!"));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail(" "));
+        Assert.Null(WhatsAppIngestPolicy.Thumbnail(null));
+    }
+
+    [Theory]
+    [InlineData("image", "image/jpeg", 1L, true)]
+    [InlineData("document", "APPLICATION/PDF", StageWhatsAppMedia.MaximumBytes, true)]
+    [InlineData("document", null, null, true)]
+    [InlineData("document", "application/pdf", StageWhatsAppMedia.MaximumBytes + 1, false)]
+    [InlineData("document", "application/zip", 1L, false)]
+    [InlineData("video", "video/mp4", 1L, false)]
+    [InlineData("audio", null, 1L, false)]
+    [InlineData("ptt", null, 1L, false)]
+    [InlineData("sticker", "image/webp", 1L, false)]
+    public void AFileOfAKindOrSizeTheReaderNeverSendsCannotBeAskedFor(
+        string messageType, string? mimeType, long? fileSize, bool expected) =>
+        Assert.Equal(expected, StageWhatsAppMedia.CanBeRequested(messageType, mimeType, fileSize));
+
+    [Fact]
     public async Task AFileIsKeptOnlyWhenItsContentMatchesItsHashAndItsChatOrItselfIsWanted()
     {
         var digest = SHA256.HashData(Picture);

@@ -46,6 +46,9 @@ internal sealed class EfWhatsAppChatCommands(IDbContextFactory<PegasusDbContext>
                 item.IsMediaLocallyCachedOnHost,
                 item.FileHash,
                 item.StagedBlobKey,
+                item.MessageType,
+                item.MimeType,
+                item.FileSize,
                 item.MediaFetchRequested
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -57,7 +60,8 @@ internal sealed class EfWhatsAppChatCommands(IDbContextFactory<PegasusDbContext>
         if (message.RevokedAtUtc is not null
             || !message.IsMediaLocallyCachedOnHost
             || message.FileHash is null
-            || message.StagedBlobKey is not null)
+            || message.StagedBlobKey is not null
+            || !StageWhatsAppMedia.CanBeRequested(message.MessageType, message.MimeType, message.FileSize))
         {
             return WhatsAppMediaRequestOutcome.NotRequestable;
         }

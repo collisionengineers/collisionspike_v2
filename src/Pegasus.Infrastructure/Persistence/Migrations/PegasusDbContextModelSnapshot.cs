@@ -8903,6 +8903,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ChatId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("EventName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("FileHash")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -8933,8 +8937,18 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsUnreadInChat")
                         .HasColumnType("bit");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
                     b.Property<DateTimeOffset?>("LatestEditTimestampUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LocationText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
 
                     b.Property<string>("MediaBurstKey")
                         .HasMaxLength(200)
@@ -8955,6 +8969,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("ParentAlbumMessageKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PollName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("ProviderMessageId")
                         .IsRequired()
@@ -9010,6 +9028,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("Subtype")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("Thumbnail")
+                        .HasColumnType("varbinary(max)");
 
                     b.Property<DateTimeOffset>("TimestampUtc")
                         .HasColumnType("datetimeoffset");

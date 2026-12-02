@@ -91,6 +91,20 @@ public sealed class StageWhatsAppMedia(
     public static IReadOnlyList<string> AllowedTypes { get; } =
         ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
+    /// <summary>The kinds of message whose file is never asked for one by one.</summary>
+    public static IReadOnlyList<string> NeverRequestedMessageTypes { get; } =
+        ["audio", "ptt", "video", "sticker"];
+
+    /// <summary>
+    /// Whether staff can ask for a message's file: not of a kind of message
+    /// or file the reader never sends, and not larger than Pegasus takes. A
+    /// file whose type is not known can be asked for.
+    /// </summary>
+    public static bool CanBeRequested(string messageType, string? mimeType, long? fileSize) =>
+        fileSize is not > MaximumBytes
+        && !NeverRequestedMessageTypes.Contains(messageType, StringComparer.OrdinalIgnoreCase)
+        && (mimeType is null || AllowedTypes.Contains(mimeType, StringComparer.OrdinalIgnoreCase));
+
     /// <summary>
     /// <paramref name="fileHash"/> is the file hash WhatsApp gave the message,
     /// base64 of the SHA-256; <paramref name="contentSha256"/> is the same
