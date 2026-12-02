@@ -13,7 +13,8 @@ Case.
   and images to Pegasus over HTTPS. WhatsApp Desktop's session and settings
   are left as they are.
 - Text from every chat is kept. Images and documents are kept only from
-  chats staff have confirmed a link to a contact for.
+  chats whose files are wanted: a chat with a confirmed contact link while
+  the setting for linked chats is on, or a chat staff switched on by itself.
 - A phone number may suggest that a chat belongs to a contact; staff confirm
   or dismiss the suggestion.
 - WhatsApp shows nowhere in Pegasus, and its endpoints answer 404, unless
@@ -30,7 +31,7 @@ Case.
   state, quoted reply, reactions, edits and revocations, the registrations
   the reader found in them, and per-recipient receipts for group messages.
   Each message has one provider id, so a batch sent twice stores once.
-- **Images and documents** from chats with a confirmed contact link, held
+- **Images and documents** from chats whose files are wanted (below), held
   in the intake staging container by their SHA-256 until they are filed on
   a Case or expire.
 - **Chat–contact links**, one per chat and contact, each *Suggested*,
@@ -105,12 +106,12 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
 
   Collision Engineers' own numbers are no evidence. A contact is not
   suggested for a chat already confirmed to another contact of its type. A
-  suggestion never makes or changes a contact, and no file is received from
-  a chat until its link is confirmed. At most 500 suggestions are recorded
-  an hour.
+  suggestion never makes or changes a contact, and a suggestion alone makes
+  no chat's files wanted. At most 500 suggestions are recorded an hour.
 - **Confirm, Dismiss and Unlink** are for Administrators only. Confirm makes
   a suggested, dismissed or new link confirmed; a chat may be confirmed to
-  one contact of each type at most. Dismiss turns a suggestion down.
+  one contact of each type at most, and a link to an inactive contact is
+  refused. Dismiss turns a suggestion down.
   Unlink ends a confirmed link; it becomes dismissed. A dismissed pair is
   never suggested again; an Administrator can confirm it later. Each
   decision names who made it and when, goes to history, and is safe to send
@@ -159,7 +160,7 @@ past retention with it and the system never links it again.
 
 ## Files into Image Intake
 
-Where the office PC has sent the files of a chat with a confirmed link, its
+Where the office PC has sent the files of a chat whose files are wanted, its
 received JPEG and PNG images go to Image Intake as bursts, described in
 [image-intake](image-intake.md#whatsapp-bursts), with channel *WhatsApp*.
 A burst's file waits at most an hour for the office PC; a message sent by
@@ -232,9 +233,9 @@ what they made.
   WhatsApp gave it, or one made from when the message was sent. The Case file
   is kept on the link, so a message is filed once and asking again adds
   nothing. Only a JPEG or PNG can be filed as an image; any other file (a PDF,
-a WebP picture) is filed as a document. A file name the Case's document store
-would refuse (over 255 characters, a path, a control character) is replaced
-by the generated one.
+  a WebP picture) is filed as a document. A file name the Case's document store
+  would refuse (over 255 characters, a path, a control character) is replaced
+  by the generated one.
 - **Chase** and **Query**: a chase recorded, or a query opened, from the
   message goes through the Case's own chase and query with the channel
   WhatsApp, and is kept on the link. A message's link keeps one of each.

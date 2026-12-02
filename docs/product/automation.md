@@ -68,7 +68,7 @@ the Automation client and switch Send to AI on and off.
 | `automation.jobs` | AI jobs | "List, create, take, progress, complete, fail, release, cancel and confirm AI jobs." |
 | `automation.send` | Sending | "Send a generated report to the Principal; send e-mail: chaser, reply, forward and the Triage reply; send a photo link by e-mail or text." |
 | `automation.glass` | Glass's | "Start, build, save and close Glass's estimates under the Automation's Glass's login; a saved estimate lands as a Draft repair spec." |
-| `automation.whatsapp` | WhatsApp | "Read the WhatsApp chats and messages Pegasus keeps and download their files; link messages to Cases, file their files on a Case, record a chase and open a query from a message; mark chatter that needs no Case. It cannot send a WhatsApp message." (a draft; see [Waiting for the operator] in the pull request) |
+| `automation.whatsapp` | WhatsApp | "Read the WhatsApp chats and messages Pegasus keeps and download their files; link messages to Cases, file their files on a Case, record a chase and open a query from a message; mark chatter that needs no Case. It cannot send a WhatsApp message." |
 
 The edit lease tools take the scope of the record they hold: Cases for a
 Case, Received files for a Triage Case or a Vehicle images record. The
@@ -452,7 +452,8 @@ under Areas > Additional `additional_labour`, `user_defined_paint`,
 `labour_descriptions`, `tyres`, `bulbs`, `special_metal` and
 `special_plastic`; and under Areas > Paint `paint_areas`. Each row answers the
 value an add takes it by, Glass's name, the list's name and the dialog it
-opens (`paint` for a code beginning L or AL, else `part`). A list the
+opens (`part_paintable` for a part whose dialog also has a paint section,
+`paint` for a code beginning L or AL, else `part`). A list the
 account's tree does not hold answers no rows and `glass.list.not_offered`.
 With `row` the search answers that row's every answer to its equipment
 question that leads to a part, with the row pair, part number, price and hours

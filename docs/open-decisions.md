@@ -153,3 +153,72 @@ once its answer is written into the doc that owns it.
   - The words Administration shows for the reader's health and settings.
   - Whether the audit's well-evidenced chat attributions start as confirmed
     links in production or all start as suggestions.
+  - Image bursts: a gap of 75 seconds, 90 seconds of quiet before a burst
+    settles, an hour's wait for a file, at most 20 images, received JPEG
+    and PNG only; a burst whose messages share exactly one linked Case is
+    filed on it without reading a plate; the two Intake log reasons.
+  - Work from a message: a file is filed to the Case once, as an image only
+    when JPEG or PNG; one chase and one query are kept on a message's link.
+  - Marking a message as needing no Case or as a job from before Pegasus,
+    and that marking does not change how long it is kept.
+  - The Automation's WhatsApp scope: its consent sentence, and that linking,
+    filing, chasing and opening a query need that scope alone.
+  - The words of the WhatsApp page and the Case's WhatsApp tab.
+
+## Cases: the In hire fact and QCL's Hackney rule
+
+- **Owner**: the operator.
+- **Affects**: the In hire fact ([case workspace](product/case-workspace.md))
+  and the sending-rule condition that reads it
+  ([reports and sending](product/reports-and-sending.md)).
+- **Decision needed**: whether a Case nobody has set reads Not told with
+  nothing stored, as built; where the field sits and its words; and whether
+  QCL's hold on every Hackney job gives way to the three rules that read the
+  fact (in hire, not in hire, not told).
+
+## Claim Sources: the Audit reports setting
+
+- **Owner**: the operator.
+- **Affects**: Create audit ([cases](product/cases.md#create-audit)) and the
+  setting on a Claim Source's Contact
+  ([contacts and access](product/contacts-and-access.md)).
+- **Decision needed**: the setting's three choices and the line "Audit not
+  produced — {Claim Source} rule (…)"; whether a standalone Audit is limited
+  too (it is not); and that Total loss means the recorded outcome Total loss
+  only.
+
+## Intake: the Principals given a route from their own instructions
+
+- **Owner**: the operator.
+- **Affects**: the routes and readers in
+  [principals](product/principals.md).
+- **Decision needed**:
+  - Countrywide: whether "arrange a desktop inspection" and "prepare a
+    desktop report" are an Inspection, as "arrange a physical inspection" is.
+  - Savas & Savage: whether an Inspection Request Sheet is always an
+    Inspection, and whose name its "Client or Third Party" cell is.
+  - Parkers: what work a "Desktop Report" is.
+  - Rees Clayton: whether the client's address is the inspection address.
+  - Parkers and Rees Clayton on a database that holds neither: the record
+    the migration creates (name, Physical address, the standard fee, the
+    default sending rules).
+  - Turnamms, Midas and Motor X have no route: Turnamms sends no one form,
+    and Midas and Motor X send the same third-party claim form, which names
+    neither firm and no work.
+
+## Estimates: two prints the reader refuses
+
+- **Owner**: the operator.
+- **Affects**: the import of [estimates](product/estimates.md).
+- **Decision needed**: how a Glass's calculation sheet that prints a
+  "Sundry items" row in its Summary lands (as the XML's small material is
+  noted, as a line, or refused as now); and whether an Audatex print in
+  invoice form, which carries no assessment number, is an estimate.
+
+## Image Intake: asking the holder to hand over a record
+
+- **Owner**: the operator.
+- **Affects**: editing a Vehicle images record
+  ([image intake](product/image-intake.md)).
+- **Decision needed**: the one sentence the request shows that the Case's
+  own does not already supply.
