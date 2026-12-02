@@ -91,6 +91,7 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             NoWhatsAppSuggestions(),
             new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
             NoWhatsAppAssociation(),
+            NoWhatsAppBursts(),
             new PrepareDocumentThumbnails(thumbnailCandidates, new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(estimateCandidates, new UnreachableDocumentReads(), []),
             NoDeferredOriginalReports(),
@@ -428,6 +429,7 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             NoWhatsAppSuggestions(),
             new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
             NoWhatsAppAssociation(),
+            NoWhatsAppBursts(),
             new PrepareDocumentThumbnails(
                 thumbnailCandidates ?? new NoDocumentThumbnailCandidates(), new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(
@@ -479,6 +481,42 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
         new(new EmptyWhatsAppContactLinks(), Pegasus.Core.WhatsApp.WhatsAppOwnNumbers.None, TimeProvider.System);
 
     /// <summary>A Case association pass with nothing to read, so the sweep's other tests do not link messages.</summary>
+    private static Pegasus.Core.WhatsApp.SettleWhatsAppMediaBursts NoWhatsAppBursts() =>
+        new(new EmptyWhatsAppBursts(), new UnreachableWhatsAppStaging(), new UnreachableGroupedSubmission(), TimeProvider.System);
+
+    private sealed class EmptyWhatsAppBursts : Pegasus.Core.WhatsApp.IWhatsAppBurstStore
+    {
+        public Task<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppBurst>> ListSettledAsync(
+            DateTimeOffset nowUtc, int maximumBursts, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppBurst>>([]);
+
+        public Task MarkSubmittedAsync(
+            IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppBurstMember> members, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
+
+        public Task<int> LinkReceiptsAsync(int maximum, CancellationToken cancellationToken) => Task.FromResult(0);
+    }
+
+    private sealed class UnreachableWhatsAppStaging : Pegasus.Core.WhatsApp.IWhatsAppMediaStaging
+    {
+        public Task<string> StoreAsync(
+            string sha256, ReadOnlyMemory<byte> content, string contentType, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException();
+
+        public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException();
+
+        public Task DeleteAsync(string storageKey, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException();
+    }
+
+    private sealed class UnreachableGroupedSubmission : Pegasus.Core.Intake.IGroupedIntakeSubmission
+    {
+        public Task<Pegasus.Core.Intake.GroupedIntakeSubmissionResult> ExecuteStreamedAsync(
+            Pegasus.Core.Intake.StreamedGroupedIntakeSubmissionRequest request,
+            CancellationToken cancellationToken = default) => throw new InvalidOperationException();
+    }
+
     private static Pegasus.Core.WhatsApp.AssociateRetainedWhatsAppWithCase NoWhatsAppAssociation() =>
         new(new EmptyWhatsAppCaseAssociations(), new Pegasus.Core.WhatsApp.WhatsAppAssociationSweepCursor(), TimeProvider.System);
 

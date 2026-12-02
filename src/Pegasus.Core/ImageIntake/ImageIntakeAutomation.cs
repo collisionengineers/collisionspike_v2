@@ -379,7 +379,9 @@ public sealed class ImageIntakeAutomation(
             return new(receipt);
         }
         if (group is null
-            || (!group.HasSiblingMembers && !PhotoCapture.PhotoCaptureIntakeRules.UsesDeclaredRegistration(group)))
+            || (!group.HasSiblingMembers
+                && group.Channel != IntakeSourceChannel.WhatsApp
+                && !PhotoCapture.PhotoCaptureIntakeRules.UsesDeclaredRegistration(group)))
         {
             // Every manual upload is a submission group, but this
             // decision table scopes itself to a submission with more than

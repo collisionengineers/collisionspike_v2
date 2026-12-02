@@ -22,7 +22,8 @@ public sealed class StreamedIntakeChannelTests
     [Theory]
     [InlineData(IntakeSourceChannel.ManualUpload)]
     [InlineData(IntakeSourceChannel.PhotoCapture)]
-    public void TheStaffUploadAndThePhotoLinkStreamTheirFiles(IntakeSourceChannel channel) =>
+    [InlineData(IntakeSourceChannel.WhatsApp)]
+    public void TheStaffUploadThePhotoLinkAndAWhatsAppBurstStreamTheirFiles(IntakeSourceChannel channel) =>
         Assert.Equal("01-03 Driver side.jpg", ReceiveIntake.ValidateStreamedSource(Source(channel), "photo-capture-item:1"));
 
     [Theory]

@@ -240,6 +240,37 @@ that Case as it arrives and forms no group.
 - Photos added after a settle are the next batch, matched again when it
   settles.
 
+## WhatsApp bursts
+
+Images from a chat whose files Pegasus wants ([whatsapp](whatsapp.md)) are
+filed by the Worker's minute step as one submission per burst, channel
+*WhatsApp*, never as single receipts.
+
+- A **burst** is one sender's images in a chat with no gap over 75 seconds
+  (or one WhatsApp album), at most 20. A group's image with no author is its
+  own burst. It settles once its last image is 90 seconds old and every
+  image's file has arrived; a file not sent within an hour is left out. Only
+  images received (not sent from the office PC) of JPEG or PNG type count.
+- A burst every one of whose messages stands linked to the same one Case
+  files its images on that Case, as a member of staff's choice would, and
+  reads no plate. One message linked elsewhere, or not linked, and the burst
+  is read like any other. The
+  Intake log's reason is "Destination: the Case the WhatsApp message is
+  linked to."
+- Any other burst is identified from its photographs as a staff upload's
+  batch is: one registration registers Vehicle images (which pair with the one
+  eligible Case that carries it); none, or conflicting readings, make one
+  Unidentified item. Nothing creates a Case, and a one-image burst routes as a
+  group. Its reason is "WhatsApp image: identified from its photographs; no
+  instruction was read."
+- An image whose file cannot be read, or is larger than a file may be, or
+  whose burst names a submission that no longer matches, is set aside: it is
+  not tried again, and the Worker logs a warning with how many.
+- The WhatsApp message keeps the token its image was submitted under
+  (`MediaBurstKey`) and, once the receipt exists, the receipt
+  (`IntakeReceiptId`), so a settled message is not filed twice and is not
+  purged while the item exists.
+
 ## Image intake records
 
 An Image intake is a lifecycle record over its origin receipt. It never

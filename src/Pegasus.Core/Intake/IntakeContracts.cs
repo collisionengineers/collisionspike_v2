@@ -244,6 +244,9 @@ public static class IntakeActorIdentity
         return false;
     }
 
+    /// <summary>The actor a settled WhatsApp burst's receipts carry: the settling pass, not a person.</summary>
+    public const string WhatsAppBurst = "whatsapp-burst";
+
     public static string Staff(string subjectId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(subjectId);
@@ -284,7 +287,15 @@ public enum IntakeSourceChannel
     /// an AMC's or bodyshop's phone. Each item is its own receipt;
     /// its capture decides where it files.
     /// </summary>
-    PhotoCapture
+    PhotoCapture,
+
+    /// <summary>
+    /// A burst of images from a WhatsApp chat linked to a contact, filed by
+    /// the Worker once the burst is quiet. The burst is one submission group;
+    /// where it files is decided by the Case its messages are linked to or by
+    /// the registration its photographs read.
+    /// </summary>
+    WhatsApp
 }
 
 public enum InstructionPolicyApplicability
