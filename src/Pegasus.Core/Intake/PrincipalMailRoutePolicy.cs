@@ -69,6 +69,7 @@ public sealed class PrincipalMailRoutePolicy : IMailRoutePolicy
             ["QDOS"] = ["qdosassist.co.uk", "qdoslaw.co.uk", "qdosassists.co.uk"],
             ["RJS"] = ["robertjameslaw.co.uk"],
             ["SBL"] = ["smartbusinesslink.com"],
+            ["SS"] = ["savasandsavage.co.uk"],
             ["SWAN"] = ["swansolicitors.co.uk"],
             ["TEN"] = ["tenlegal.co.uk"],
             ["ULA"] = ["united-legal.co.uk"],

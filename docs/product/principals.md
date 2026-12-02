@@ -163,6 +163,7 @@ API."
 | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
 | RJS | robertjameslaw.co.uk |
 | SBL | smartbusinesslink.com |
+| SS | savasandsavage.co.uk |
 | SWAN | swansolicitors.co.uk |
 | TEN | tenlegal.co.uk |
 | ULA | united-legal.co.uk |
@@ -320,6 +321,14 @@ in each policy.
   at" is the inspection address, unless the letter names an inspection or
   vehicle location itself. A "Re:" subject on a fresh instruction means
   "regarding". Its instructions never name the claim source.
+- **Savas & Savage (SS).** Two Word templates, both known by the firm's
+  domain in the document plus their own labels. The "Initial Instructions"
+  letter prints its file reference alone on its first line, then "Our
+  Client", "Accident on", the client's address, make, model and "Vehicle
+  Registration"; it says "inspect" and so is an Inspection. The "Inspection
+  Request Sheet" is a table read cell by cell ("File Ref No.", "Client or
+  Third Party", "Registration No.", "Accident Date", make and model); it
+  names no work, so the e-mail waits for staff.
 - **Smart Business Link (SBL).** Its "Introducer" names the Claim Source.
 - **United Legal Assistance (ULA).** The Word letter attached to mail from
   its route, known by its domain in the contact block and its "Our
