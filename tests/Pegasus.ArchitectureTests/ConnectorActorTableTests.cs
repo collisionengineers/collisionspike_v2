@@ -35,6 +35,7 @@ public sealed partial class ConnectorActorTableTests
         ("Pegasus.Core/AiWork/AiJobOperations.cs", 3, "An AI job is the Automation Actor's to take, progress, complete, fail and release; a member of staff is refused those and may cancel or confirm, as in Pegasus."),
         ("Pegasus.Core/Assessment/AssessmentPolicy.cs", 2, "Admits both kinds; the other names a system fill's recorder."),
         ("Pegasus.Core/Assessment/Estimates.cs", 1, "Holds the Automation Actor to an AI draft; the connector files an AI draft for a member of staff too, from the context."),
+        ("Pegasus.Core/Assessment/GlassRepairEstimates.cs", 5, "Whose a Glass's session is: the Automation's own is the Automation Actor's alone and a staff one its launcher's; the Glass's tools refuse a member of staff before they reach it, and the Case page's Close admits a member of staff to an Automation session."),
         ("Pegasus.Core/Assessment/RepairSpecifications.cs", 1, "The Case page's editor route by kind; the connector's estimate is an AI draft that waits for Use repair spec whoever it is recorded under."),
         ("Pegasus.Core/Cases/CaseWorkspace.cs", 1, "Admits both kinds to the Case save."),
         ("Pegasus.Core/Identity/IdentityContracts.cs", 1, "The Automation actor's factory."),
@@ -49,13 +50,16 @@ public sealed partial class ConnectorActorTableTests
         ("Pegasus.Core/Reports/CaseReportDelivery.cs", 1, "Admits both kinds."),
         ("Pegasus.Core/Triage/TriageLifecycle.cs", 1, "Admits both kinds."),
         ("Pegasus.Core/Workflow/CaseEditAuthority.cs", 4, "The lease rules by holder kind; a member of staff follows the staff rules (docs/product/case-workspace.md)."),
+        ("Pegasus.Infrastructure/Glass/GlassRepairEstimateGateway.cs", 6, "The Automation's own sessions: its start, build, finish and close, the login it signs in with, and who continues a piece of its work; a member of staff is refused the Glass's tools before any of it."),
+        ("Pegasus.Infrastructure/Glass/GlassSessionHelp.cs", 1, "Only the Automation helps in a member of staff's open session; a member of staff is refused."),
         ("Pegasus.Infrastructure/Persistence/CaseDataSnapshotFactory.cs", 1, "Admits both kinds."),
         ("Pegasus.Infrastructure/Persistence/EfAiJobStore.cs", 1, "Only the holding client moves a taken job on; a member of staff never holds one."),
         ("Pegasus.Infrastructure/Persistence/EfAutomationActivityStore.cs", 1, "Automation activity is the Automation Actor's; a member of staff's calls are not counted."),
         ("Pegasus.Infrastructure/Persistence/EfCaseAcceptanceStore.cs", 1, "Admits both kinds."),
         ("Pegasus.Infrastructure/Persistence/EfCaseQueryStore.cs", 1, "Reads a recorded actor back by kind."),
         ("Pegasus.Infrastructure/Persistence/EfCaseWorkflowStore.cs", 4, "Lease rules by holder kind, the Stop's release of Automation leases, and a recorded actor read back."),
-        ("Pegasus.Infrastructure/Persistence/EfEditScopeStore.cs", 1, "A write keeps an Automation scope and ends a staff one."),
+        ("Pegasus.Infrastructure/Persistence/EfEditScopeStore.cs", 2, "A write keeps an Automation scope and ends a staff one; nobody is asked to hand over an Automation scope."),
+        ("Pegasus.Infrastructure/Persistence/EfGlassRepairEstimateSessionStore.cs", 2, "Reads a session's recorded owner back by kind."),
         ("Pegasus.Infrastructure/Persistence/EfImageIntakeStore.cs", 1, "Reads a recorded actor back by kind."),
         ("Pegasus.Infrastructure/Persistence/EfIntakeAllocationStore.cs", 1, "Reads a recorded actor back by kind."),
         ("Pegasus.Infrastructure/Persistence/EfManualCaseCreationStore.cs", 1, "The history reason by kind; a member of staff's Case is created by staff."),
@@ -70,7 +74,8 @@ public sealed partial class ConnectorActorTableTests
         ("Pegasus.Infrastructure/Persistence/NewCaseAssessmentDefaults.cs", 2, "Names a system fill's recorder."),
         ("Pegasus.Infrastructure/Persistence/OriginalReportPrefillWriter.cs", 1, "Names a system fill's recorder."),
         ("Pegasus.Infrastructure/Persistence/TriageFindingFillWriter.cs", 3, "Names a system fill's recorder."),
-        ("Pegasus.Infrastructure/Persistence/VehicleCaptureFillWriter.cs", 3, "Names a system fill's recorder.")
+        ("Pegasus.Infrastructure/Persistence/VehicleCaptureFillWriter.cs", 3, "Names a system fill's recorder."),
+        ("Pegasus.Infrastructure/Persistence/V1FoundationEntities.cs", 1, "The stored name of the Automation owner kind on a Glass's session.")
     ];
 
     private static readonly string[] Projects = ["Pegasus.Core", "Pegasus.Infrastructure"];

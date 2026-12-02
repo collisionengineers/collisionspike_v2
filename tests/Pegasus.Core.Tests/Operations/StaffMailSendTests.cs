@@ -316,6 +316,43 @@ public sealed class StaffMailSendTests
         Assert.Equal(0, store.LatestOriginalReads);
     }
 
+    /// <summary>
+    /// An attachment whose version Box no longer holds is a known refusal, not
+    /// an unknown outcome: nothing reaches the provider, and the code names
+    /// the version.
+    /// </summary>
+    [Fact]
+    public async Task AnAttachmentVersionBoxNoLongerHoldsIsReturnedFailedAndNothingIsSent()
+    {
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        var command = Command(actor) with
+        {
+            Attachments = [new(Guid.NewGuid(), Guid.NewGuid(), new string('A', 64), 1,
+                "report.pdf", "application/pdf")]
+        };
+        var store = new Store();
+        var transport = new Transport();
+        var send = new StaffMailSend(store,
+            new Mailboxes(command.ApprovedMailboxId, command.ExpectedMailboxGeneration),
+            new VersionNotHeldReader(), transport, TimeProvider.System,
+            new ExecutionLock(), NoJobs, NoConfirm);
+
+        var operation = await send.SendAsync(command, CancellationToken.None);
+
+        Assert.Equal(0, transport.SendCount);
+        Assert.Equal(StaffMailState.Failed, operation.State);
+        Assert.Equal("retained_version_unavailable_3", operation.FailureCode);
+        Assert.Equal(3, StaffMailFailureCodes.RetainedVersion(operation.FailureCode));
+        Assert.Null(StaffMailFailureCodes.RetainedVersion("graph_rejected_403"));
+    }
+
+    private sealed class VersionNotHeldReader : IReadLogicalDocumentVersion
+    {
+        public Task<LogicalDocumentContent> OpenAsync(
+            ReadLogicalDocumentVersionRequest request, CancellationToken cancellationToken) =>
+            throw new RetainedVersionUnavailableException(3);
+    }
+
     [Fact]
     public async Task FinalReadinessFailureOccursBeforeSendingAndIsReturnedFailed()
     {
@@ -330,11 +367,11 @@ public sealed class StaffMailSendTests
             new ExecutionLock(), NoJobs, NoConfirm);
 
         var operation = await send.SendValidatedAsync(
-            command, _ => throw new InvalidDataException("report changed"), CancellationToken.None);
+            command, _ => throw new ReportSendNotReadyException("report changed"), CancellationToken.None);
 
         Assert.Equal(0, transport.SendCount);
         Assert.Equal(StaffMailState.Failed, operation.State);
-        Assert.Equal("staff_send_content_invalid", operation.FailureCode);
+        Assert.Equal("report_not_ready", operation.FailureCode);
         Assert.Equal(StaffMailState.Failed, store.Operation!.State);
         Assert.Equal(StaffMailAttemptStage.Attach, store.Operation.AttemptStage);
     }

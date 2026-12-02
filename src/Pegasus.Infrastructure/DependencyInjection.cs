@@ -38,6 +38,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Azure.Core;
 
 namespace Pegasus.Infrastructure;
@@ -299,6 +300,7 @@ public static class DependencyInjection
         services.AddSingleton<IMailRoutePolicy, PrincipalMailRoutePolicy>();
         services.AddScoped<IIntermediaryRegistry, EfIntermediaryRegistry>();
         services.AddScoped<IPrincipalSenderDirectory, EfPrincipalSenderDirectory>();
+        services.AddScoped<IIntakeMailText, EfIntakeMailText>();
         services.AddSingleton<IEnumerable<IMailClassificationPolicy>>(provider =>
             provider.GetServices<IInstructionExtractionPolicy>()
                 .Select(policy => (IMailClassificationPolicy)new PrincipalMailClassificationPolicy(policy.PrincipalCode))
@@ -320,21 +322,27 @@ public static class DependencyInjection
         services.AddSingleton<IInstructionExtractionPolicy, AxInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, BcInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, BlackInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, CwInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, DfdInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, FwInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, KbsInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, KerrInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, KmrInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, MattInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, MpInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, NorthoneInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, OakInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, PchInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, PhouseInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, PwInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, QclInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, RjsInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, RlInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, SblInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, SwanInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, TenInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, UlaInstructionExtractionPolicy>();
+        services.AddSingleton<IInstructionExtractionPolicy, WilInstructionExtractionPolicy>();
         services.AddSingleton<IInstructionExtractionPolicy, YmlInstructionExtractionPolicy>();
         services.AddScoped<InstructionExtractionPolicySelector>();
         services.AddScoped<EfRetainedInstructionAnalysisStore>();
@@ -470,6 +478,7 @@ public static class DependencyInjection
         services.AddScoped<LabourRateCardAdministration>();
         services.AddScoped<EfEditScopeStore>();
         services.AddScoped<IEditScopeLeases>(provider => provider.GetRequiredService<EfEditScopeStore>());
+        services.AddScoped<IEditScopeRequests>(provider => provider.GetRequiredService<EfEditScopeStore>());
         services.AddScoped<EfContactDirectoryAdministration>();
         services.AddScoped<IContactDirectoryAdministration>(provider => provider.GetRequiredService<EfContactDirectoryAdministration>());
         services.AddScoped<IContactDirectoryQueries>(provider => provider.GetRequiredService<EfContactDirectoryAdministration>());
@@ -496,12 +505,23 @@ public static class DependencyInjection
         services.AddScoped<AuthoriseGarage>();
         services.AddScoped<UndoGarageAuthorisation>();
         services.AddScoped<ReconcileGarageWaits>();
+        services.AddScoped<IRelaxedRequirementStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
+        services.AddScoped<ReconcileRelaxedRequirements>();
         services.AddScoped<IAutomationSwitchStore, EfAutomationSwitchStore>();
         services.AddScoped<IAutoLinkReportEvidenceStore>(
             provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<ICaseWorkflowQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<ICaseClosureReasonQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<IStaffNotificationStore, EfStaffNotificationStore>();
+        // The WhatsApp tables for the reader's endpoints and the hourly purge. Nothing
+        // reads them where WhatsApp is not composed.
+        services.AddScoped<IWhatsAppStore, EfWhatsAppStore>();
+        services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
+        services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
+        services.AddScoped<IWhatsAppReads, EfWhatsAppReads>();
+        services.AddScoped<EfWhatsAppChatCommands>();
+        services.AddScoped<IWhatsAppMediaRequests>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
+        services.AddScoped<IWhatsAppChatFileIntake>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
         services.AddScoped<RaiseStaffNotification>();
         services.AddScoped<ICaseStaffNotifier, CaseStaffNotifier>();
         services.AddScoped<IMyStaffNotifications, MyStaffNotifications>();
@@ -522,6 +542,7 @@ public static class DependencyInjection
         services.AddSingleton<ICaseEditSignal, InProcessCaseEditSignal>();
         services.AddScoped<CaseEditLeases>();
         services.AddScoped<CaseEditRequestWatch>();
+        services.AddScoped<EditScopeRequestWatch>();
         services.AddScoped<OneCommandEditAuthority>();
         services.AddScoped<ICaseDueWorkStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<ICaseDueWorkQueries>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
@@ -582,6 +603,8 @@ public static class DependencyInjection
         services.AddScoped<IGlassRepairEstimateSessionStore>(provider =>
             provider.GetRequiredService<EfGlassRepairEstimateSessionStore>());
         services.AddScoped<IGlassRepairEstimateSessionReader>(provider =>
+            provider.GetRequiredService<EfGlassRepairEstimateSessionStore>());
+        services.AddScoped<IGlassSessionHelpStore>(provider =>
             provider.GetRequiredService<EfGlassRepairEstimateSessionStore>());
         // The Glass's gateway itself is composed by the host, which decides
         // whether this process reaches the provider at all (AddGlassRepairEstimates
@@ -720,6 +743,8 @@ public static class DependencyInjection
                 provider.GetRequiredService<FileSystemIntakeArtifactStore>());
             services.AddSingleton<IDocumentUploadStaging>(provider =>
                 new FileSystemDocumentUploadStaging(localArtifactRootFactory(provider)));
+            services.AddSingleton<IWhatsAppMediaStaging>(provider =>
+                new Pegasus.Infrastructure.WhatsApp.FileSystemWhatsAppMediaStaging(localArtifactRootFactory(provider)));
 
             services.AddSingleton(provider =>
                 new LocalDocumentContentStore(Path.Combine(localArtifactRootFactory(provider), "custody")));
@@ -969,6 +994,8 @@ public static class DependencyInjection
         services.AddSingleton<LocalApprovedInboxOptions>(optionsFactory);
         services.AddSingleton<IApprovedInboxSource, LocalDurableApprovedInboxSource>();
         services.AddScoped<IApprovedInboxPollStore, EfApprovedInboxPollStore>();
+        services.AddSingleton<IOwnReplyDropLog>(provider => new OwnReplyDropLog(
+            provider.GetService<ILogger<OwnReplyDropLog>>() ?? NullLogger<OwnReplyDropLog>.Instance));
         services.AddScoped<PollApprovedInbox>();
         return services;
     }
@@ -1011,6 +1038,10 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentUploadStaging>(provider => new AzureBlobDocumentUploadStaging(
             intakeContainerFactory(provider),
             allowContainerCreateIfNotExists(provider)));
+        services.AddSingleton<IWhatsAppMediaStaging>(provider =>
+            new Pegasus.Infrastructure.WhatsApp.AzureBlobWhatsAppMediaStaging(
+                intakeContainerFactory(provider),
+                allowContainerCreateIfNotExists(provider)));
         services.AddScoped(provider => new CachedDocumentContentStore(
             provider.GetRequiredService<IDbContextFactory<PegasusDbContext>>(),
             intakeContainerFactory(provider),
@@ -1122,6 +1153,17 @@ public static class DependencyInjection
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddHostedService<CaseReferenceSuffixBoxRename>();
+        return services;
+    }
+
+    /// <summary>
+    /// The Worker's pass giving every non-Triage Case its case-match index
+    /// row at each start. Only the Worker calls this.
+    /// </summary>
+    public static IServiceCollection AddCaseMatchIndexBackfill(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddHostedService<CaseMatchIndexBackfill>();
         return services;
     }
 
@@ -1390,6 +1432,8 @@ public static class DependencyInjection
         services.AddSingleton<IApprovedSentSource, GraphApprovedSentSource>();
         services.AddScoped<IApprovedInboxPollStore, EfApprovedInboxPollStore>();
         services.AddScoped<ISentEvidencePollStore, EfSentEvidencePollStore>();
+        services.AddSingleton<IOwnReplyDropLog>(provider => new OwnReplyDropLog(
+            provider.GetService<ILogger<OwnReplyDropLog>>() ?? NullLogger<OwnReplyDropLog>.Instance));
         services.AddScoped<PollApprovedInbox>();
         services.AddScoped<PollSentEvidence>();
         return services;
@@ -1569,20 +1613,33 @@ public static class DependencyInjection
     /// provider. The options arrive as a value, not a factory: none of them is
     /// a secret, so a malformed or missing <c>Glass:*</c> setting fails at host
     /// build naming its key, as <see cref="GlassRepairEstimateOptions"/> promises,
-    /// rather than at an Engineer's Launch on a Case record.
+    /// rather than at an Engineer's Launch on a Case record. The Automation's
+    /// own login (<see cref="GlassAutomationAccount"/>) is a secret, so it
+    /// comes through a factory read on each Automation act; a host that names
+    /// none refuses those acts naming the missing key.
     /// </summary>
     public static IServiceCollection AddGlassRepairEstimates(
         this IServiceCollection services,
-        GlassRepairEstimateOptions options)
+        GlassRepairEstimateOptions options,
+        Func<IServiceProvider, GlassAutomationAccount>? automationAccount = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(options);
 
         services.AddSingleton(options);
+        services.AddSingleton(provider => new GlassAutomationAccountSource(
+            () => automationAccount is null
+                ? GlassAutomationAccount.Create(static _ => null)
+                : automationAccount(provider)));
         services.AddSingleton(GlassRepairEstimateAvailability.Configured);
         // The handler must not follow redirects and must not manage cookies: a
         // Glass's session's cookie jar is per session and durable, so the adapter
         // carries it in protected state rather than in a pooled handler.
+        // No default logging: its lines carry the request address, whose query
+        // holds a live editor key or a return address.
+        services.AddLogging(logging => logging.AddFilter(
+            "System.Net.Http.HttpClient." + GlassRepairEstimateOptions.HttpClientName,
+            LogLevel.None));
         services.AddHttpClient(GlassRepairEstimateOptions.HttpClientName)
             .ConfigureHttpClient(client => client.Timeout = options.RequestTimeout)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
@@ -1591,6 +1648,12 @@ public static class DependencyInjection
                 UseCookies = false,
             });
         services.AddScoped<IGlassRepairEstimateGateway, GlassRepairEstimateGateway>();
+        // The editor keys the Pegasus helper hands over live in this host's
+        // memory alone: one holder for the process.
+        services.AddSingleton<GlassHelpKeys>();
+        // The Automation's help in a member of staff's open session: the keys,
+        // an editor client and the help store's history rows, nothing more.
+        services.AddScoped<GlassSessionHelp>();
         return services;
     }
 

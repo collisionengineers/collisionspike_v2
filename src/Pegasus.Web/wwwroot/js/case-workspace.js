@@ -1540,17 +1540,22 @@
     // valuation's opening calculation), so both sides go by ownership. The
     // form's id is read as its attribute: the form posts a control named id,
     // which form.id would return instead.
-    function carryForward(parsed) {
+    function carryForward(parsed, command) {
         var form = caseForm();
         var id = form ? form.getAttribute('id') : null;
         if (!form || !parsed.getElementById(id)) { return; }
+        var written = parsed.querySelector('[data-estimate-written]');
+        var detail = {
+            estimateRows: command && command.estimateRows ? command.estimateRows : null,
+            written: written ? written.value : ''
+        };
         var owned = '#' + id + ' [data-carry-forward], [data-carry-forward][form="' + id + '"]';
         Array.prototype.forEach.call(parsed.querySelectorAll(owned), function (input) {
             var current = form.elements.namedItem(input.name);
             if (current && current.hasAttribute && current.hasAttribute('data-carry-forward')) {
                 current.value = input.value;
                 // A section that draws from what was carried redraws now.
-                current.dispatchEvent(new CustomEvent('pegasus:carried-forward', { bubbles: true }));
+                current.dispatchEvent(new CustomEvent('pegasus:carried-forward', { bubbles: true, detail: detail }));
             }
         });
     }
@@ -1607,7 +1612,7 @@
                     if (version) { version.value = incomingVersion; }
                 }
             });
-            carryForward(parsed);
+            carryForward(parsed, command);
             markSent(command.sent);
             if (command.wording && command.wording.panel.isConnected) {
                 command.wording.panel.pegasusWording.landed(command.wording.state);
@@ -1901,6 +1906,10 @@
             command.sent = sendingState(form).filter(function (state) {
                 return wordingSent || (state.control.name || '').indexOf('wordingEdits[') !== 0;
             });
+            var estimateGrid = document.querySelector('[data-estimate-grid-body]');
+            command.estimateRows = estimateGrid
+                ? Array.prototype.slice.call(estimateGrid.querySelectorAll('tr[data-estimate-line]'))
+                : [];
         }
         var done = false;
         var action = (submitter && submitter.getAttribute('formaction')) || form.getAttribute('action') || window.location.href;
@@ -2652,6 +2661,11 @@
         if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-glass-window')) { return; }
         event.preventDefault();
         if (glassOpening) { return; }
+        // An answer to the import question closes its dialog before
+        // the window opens, so focus returning to the page does not pull it
+        // back over Glass's; the form is found again by its action below.
+        var asking = form.closest('[data-dialog]');
+        if (asking && !asking.hidden && typeof asking.pegasusClose === 'function') { asking.pegasusClose(); }
         var windowName = 'pegasus-glass-' + window.location.pathname;
         // The window opens on Pegasus's own waiting card, so it is never blank
         // while the launch is on its way (v52 G); the launch then posts into it.
@@ -4112,13 +4126,16 @@
         var identitiesHost = form.closest('[data-estimate-section]') || form;
         identitiesHost.addEventListener('pegasus:carried-forward', function (event) {
             var carrier = event.target;
-            if (!carrier || !carrier.matches || !carrier.value) {
+            if (!carrier || !carrier.matches) {
                 return;
             }
             // A new spec's first commit created it: the editor posts its id
             // from now on, and the address names it, so the catch up that
             // follows draws the saved spec rather than a blank new one.
             if (carrier.matches('[data-estimate-written]')) {
+                if (!carrier.value) {
+                    return;
+                }
                 var posted = form.querySelector('input[name="estimateId"]');
                 if (posted && posted.value !== carrier.value) {
                     posted.value = carrier.value;
@@ -4131,16 +4148,33 @@
             if (!carrier.matches('[data-estimate-line-ids]')) {
                 return;
             }
+            var postedRows = event.detail && event.detail.estimateRows ? event.detail.estimateRows : null;
+            var emptied = !carrier.value && event.detail && event.detail.written && postedRows && !postedRows.length;
+            if (!carrier.value && !emptied) {
+                return;
+            }
             lineIdentities += 1;
-            var rows = body.querySelectorAll('tr[data-estimate-line]');
-            carrier.value.split(' ').forEach(function (entry) {
-                var parts = entry.split(':');
-                var row = rows[parseInt(parts[0], 10)];
-                var identity = row ? row.querySelector('input[name="lineId"]') : null;
-                if (identity && parts[1]) {
-                    identity.value = parts[1];
-                }
-            });
+            var sourceRows = postedRows || Array.prototype.slice.call(body.querySelectorAll('tr[data-estimate-line]'));
+            var assigned = [];
+            if (carrier.value) {
+                carrier.value.split(' ').forEach(function (entry) {
+                    var parts = entry.split(':');
+                    var row = sourceRows[parseInt(parts[0], 10)];
+                    var identity = row ? row.querySelector('input[name="lineId"]') : null;
+                    if (identity && parts[1]) {
+                        identity.value = parts[1];
+                        assigned.push(row);
+                    }
+                });
+            }
+            if (postedRows) {
+                body.querySelectorAll('tr[data-estimate-line]').forEach(function (row) {
+                    if (assigned.indexOf(row) < 0) {
+                        var identity = row.querySelector('input[name="lineId"]');
+                        if (identity) { identity.value = ''; }
+                    }
+                });
+            }
         });
 
         // The no-script Add line posts a redraw; with script a line is one
@@ -4186,6 +4220,20 @@
             var spec = host ? host.querySelector('input[name="estimateId"]') : null;
             var was = form.querySelector('input[name="estimateId"]');
             if (!grid || !spec || (was.value && spec.value && was.value !== spec.value)) { return; }
+            // A removal the Case refused leaves its line in the Case, and the
+            // catch up that followed drew it again: a row whose id the grid
+            // already holds is there once, so Undo puts nothing back for it.
+            // A removal that saved wrote every line afresh, so no id of the
+            // rows taken out is on the page.
+            var present = {};
+            grid.querySelectorAll('tr[data-estimate-line] input[name="lineId"]').forEach(function (identity) {
+                if (identity.value) { present[identity.value] = true; }
+            });
+            rows = rows.filter(function (row) {
+                var identity = row.querySelector('input[name="lineId"]');
+                return !(identity && identity.value && present[identity.value]);
+            });
+            if (!rows.length) { return; }
             if (grid !== body || since !== lineIdentities) {
                 rows.forEach(function (row) {
                     var identity = row.querySelector('input[name="lineId"]');

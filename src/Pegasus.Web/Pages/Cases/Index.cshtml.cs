@@ -735,7 +735,8 @@ public sealed class IndexModel(
             _ => null,
             currentReport,
             reportSent,
-            hasOpenTasks);
+            hasOpenTasks,
+            frame.AuditLimit);
 
         // With no step remaining the row is omitted.
         var work = new List<(string Label, string Value)>(3);

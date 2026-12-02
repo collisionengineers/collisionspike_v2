@@ -3661,6 +3661,32 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasColumnType("nchar(64)")
                         .IsFixedLength();
 
+                    b.Property<string>("EditRequestAnswer")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("EditRequestHolder")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("EditRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EditRequestOperationKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("EditRequestedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("EditRequester")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EditRequesterKind")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<long>("ExpectedVersion")
                         .HasColumnType("bigint");
 
@@ -3699,6 +3725,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.ToTable("EditScopes", null, t =>
                         {
+                            t.HasCheckConstraint("CK_EditScopes_EditRequestAnswer", "[EditRequestAnswer] IS NULL OR [EditRequestAnswer] IN ('accepted', 'declined', 'withdrawn')");
+
+                            t.HasCheckConstraint("CK_EditScopes_EditRequestShape", "([EditRequestId] IS NULL AND [EditRequesterKind] IS NULL AND [EditRequester] IS NULL AND [EditRequestHolder] IS NULL AND [EditRequestOperationKey] IS NULL AND [EditRequestedAtUtc] IS NULL AND [EditRequestAnswer] IS NULL) OR ([EditRequestId] IS NOT NULL AND [EditRequesterKind] IS NOT NULL AND [EditRequester] IS NOT NULL AND [EditRequestHolder] IS NOT NULL AND [EditRequestOperationKey] IS NOT NULL AND [EditRequestedAtUtc] IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_EditScopes_ExpectedVersion", "[ExpectedVersion] >= 0");
 
                             t.HasCheckConstraint("CK_EditScopes_Generation", "[Generation] > 0");
@@ -4001,6 +4031,12 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("ActiveAccountKey")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("AutomationJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("BuildJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset?>("CallbackConsumedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -4036,6 +4072,13 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("OperationKey")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("OwnerKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Staff");
 
                     b.Property<string>("ProtectedSession")
                         .IsRequired()
@@ -6214,6 +6257,13 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("AuditReports")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("allow");
+
                     b.Property<string>("Email")
                         .HasMaxLength(320)
                         .HasColumnType("nvarchar(320)");
@@ -6260,6 +6310,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Organizations", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Organizations_AuditReports", "[AuditReports] IN ('allow', 'total_loss', 'never')");
+
                             t.HasCheckConstraint("CK_Organizations_Name", "[Name] <> ''");
 
                             t.HasCheckConstraint("CK_Organizations_Role", "[Role] IN ('principal', 'claim_source', 'repairer')");
@@ -10166,12 +10218,6 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.HasOne("Pegasus.Infrastructure.Persistence.CaseEntity", null)
                         .WithMany()
                         .HasForeignKey("CaseId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Pegasus.Infrastructure.Persistence.PegasusIdentityUser", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

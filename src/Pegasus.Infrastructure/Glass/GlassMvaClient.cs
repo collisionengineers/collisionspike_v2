@@ -110,6 +110,16 @@ internal static class GlassFailure
     public const string TransportFailed = "glass.transport.failed";
     public const string TransportUnknown = "glass.transport.unknown";
     public const string Interrupted = "glass.interrupted";
+    public const string EditorHost = "glass.editor.host";
+    public const string EditorLaunch = "glass.editor.launch";
+    public const string EditorBlocked = "glass.editor.blocked";
+    public const string EditorKey = "glass.editor.key";
+    public const string EditorRequest = "glass.editor.request";
+    public const string EditorDialog = "glass.editor.dialog";
+    public const string EditorRefused = "glass.editor.refused";
+    public const string EditorAnswer = "glass.editor.answer";
+    public const string EditorSave = "glass.editor.save";
+    public const string EditorReturn = "glass.editor.return";
 }
 
 /// <summary>What stage 6's fresh lookup established about the vehicle.</summary>

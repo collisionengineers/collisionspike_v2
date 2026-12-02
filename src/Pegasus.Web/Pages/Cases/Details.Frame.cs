@@ -28,7 +28,9 @@ public sealed partial class DetailsModel
     /// edit session is open. A Completed or Query Case offers no session of
     /// its own; Return to Engineer runs from the Actions menu without one.
     /// </summary>
-    public bool IsEditing => !string.IsNullOrWhiteSpace(LeaseToken) && CurrentWorkflow?.Archive is null;
+    public bool IsEditing => !string.IsNullOrWhiteSpace(LeaseToken)
+        && CurrentWorkflow is { Archive: null } workflow
+        && !CaseLifecycleRules.IsTerminal(workflow.State);
 
     /// <summary>A colleague holds the Case's edit lease.</summary>
     public bool ColleagueIsEditing =>
@@ -117,7 +119,7 @@ public sealed partial class DetailsModel
     /// Why the listed Create audit is greyed out, stated on hover, or null
     /// when it is live: a colleague holds the lease, or Core's shared Audit
     /// policy refuses it (Held, closed, archived, an Audit already, no
-    /// Engineer). The command runs under the session's lease or one claimed
+    /// Engineer, or its Claim Source's rule). The command runs under the session's lease or one claimed
     /// for it (operator, 29 September 2026), so it is live in and out of an
     /// edit session.
     /// </summary>
@@ -133,8 +135,8 @@ public sealed partial class DetailsModel
             {
                 return $"{EditModeDisplay.HolderName(holder)} is editing";
             }
-            return AuditPolicy.Refusal(details.Summary.CaseType, details.Workflow, Works) is { } refusal
-                ? AuditPolicy.Message(refusal)
+            return AuditPolicy.Refusal(details.Summary.CaseType, details.Workflow, Works, details.AuditLimit) is { } refusal
+                ? AuditPolicy.Message(refusal, details.AuditLimit)
                 : null;
         }
     }
@@ -217,7 +219,11 @@ public sealed partial class DetailsModel
 
     /// <summary>Whether the section's controls are live in the current session.</summary>
     public bool SectionIsEditable(string key) =>
-        EngineerSectionKeys.Contains(key) ? CanEditEngineering : CanEditCaseData;
+        key is "files" or "notes"
+            ? CanEditCaseData
+            : EngineerSectionKeys.Contains(key)
+                ? CanEditEngineering
+                : CanEditCaseFields;
 
     /// <summary>
     /// The one availability sentence a section states in its head while an
@@ -255,7 +261,9 @@ public sealed partial class DetailsModel
     public bool SectionOffersEdit(string key) =>
         !IsEditing
         && CurrentEditLease is null
-        && CurrentWorkflow?.Archive is null
+        && CurrentWorkflow is { Archive: null } workflow
+        && !CaseLifecycleRules.IsTerminal(workflow.State)
+        && workflow.State != CaseLifecycleState.Held
         && key is not ("files" or "notes" or "queries")
         // An Engineer section offers Edit only where this viewer's session
         // would edit it (v36 item W, 9 October 2026): claiming the lease from
@@ -414,7 +422,8 @@ public sealed partial class DetailsModel
             BlockerSectionKey,
             CurrentReportGeneration,
             ReportSendHistory.Accepted,
-            OpenTasks.Count > 0);
+            OpenTasks.Count > 0,
+            details.AuditLimit);
         return next is { Blocker: not null } && AssessmentIsReadOnly
             ? new(CaseWorkspaceLabels.Report.NotReady, "report")
             : next;

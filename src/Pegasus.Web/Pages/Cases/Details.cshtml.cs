@@ -498,9 +498,17 @@ public sealed partial class DetailsModel(
             : Labels.CaseWorkspace.AbsentValue;
 
     public bool CanEditCaseData => !string.IsNullOrWhiteSpace(RenderLeaseToken)
-        && CurrentWorkflow?.Archive is null;
+        && CurrentWorkflow is { Archive: null } workflow
+        && !CaseLifecycleRules.IsTerminal(workflow.State);
 
-    public bool CanEditEngineering => CanEditCaseData && AssessmentCanOpen && !AssessmentIsReadOnly;
+    /// <summary>
+    /// Case fields and Engineer sections are read-only while Held or closed;
+    /// Held Cases keep the edit lease for Files and custody controls.
+    /// </summary>
+    public bool CanEditCaseFields => CanEditCaseData
+        && CurrentWorkflow!.State != CaseLifecycleState.Held;
+
+    public bool CanEditEngineering => CanEditCaseFields && AssessmentCanOpen && !AssessmentIsReadOnly;
 
     public bool CanEditAssessmentField(string path) => CanEditEngineering;
 
@@ -874,8 +882,12 @@ public sealed partial class DetailsModel(
         var otherHistory = generated && OtherReportGeneration is not null
             ? reads.Start(token => reportSendHistory.GetAsync(id, otherWork, token))
             : null;
+        // Whether Glass's asks first needs the spec on the screen and
+        // this staff member's session, both known only now.
+        var buildOffer = reads.Start(token => ReadGlassBuildOfferAsync(token));
         await reads.WhenAllAsync();
 
+        AsksGlassBuild = await buildOffer;
         ApplyEstimateSnapshots(snapshotRead is null ? [] : await snapshotRead, dialog);
         ReportSendHistory = history is null
             ? CaseReportSendHistory.None
@@ -1213,6 +1225,7 @@ public sealed partial class DetailsModel(
     {
         var details = Case!;
         var canEditCaseData = CanEditCaseData;
+        var canEditCaseFields = CanEditCaseFields;
         var inspectionRendered = !SectionIsDeferred("inspection");
         var filesRendered = !SectionIsDeferred("files");
         var extrasInputs = new WorkspaceExtrasInputs(
@@ -1227,7 +1240,7 @@ public sealed partial class DetailsModel(
             && CaseEditAuthority.IsHolder(activeLease.HolderKind, activeLease.Holder, actor);
 
         using var reads = new Pegasus.Web.Presentation.BoundedReads(cancellationToken);
-        var claimSources = canEditCaseData
+        var claimSources = canEditCaseFields
             ? reads.Start(token => contactDirectory.ListByRoleAsync(actor, ContactRole.ClaimSource, token))
             : null;
         var previousAddresses = inspectionRendered
@@ -1236,7 +1249,7 @@ public sealed partial class DetailsModel(
         var directoryLocations = inspectionRendered
             ? reads.Start(token => inspectionAddressChoicesQueries.GetDirectoryLocationsAsync(id, token))
             : null;
-        var repairers = inspectionRendered && canEditCaseData
+        var repairers = inspectionRendered && canEditCaseFields
             ? reads.Start(token => contactDirectory.ListByRoleAsync(actor, ContactRole.Repairer, token))
             : null;
         var files = filesRendered
@@ -1455,6 +1468,7 @@ public sealed partial class DetailsModel(
         Guid? repairerDirectoryId,
         string? principalNotes,
         string? claimSourceNotes,
+        bool? inHire,
         Guid? claimSourceId,
         string? claimSourceContactName,
         string? claimSourceContactTelephone,
@@ -1623,7 +1637,7 @@ public sealed partial class DetailsModel(
                     nameof(claimNumber),
                     nameof(incidentDate), nameof(dueBy), nameof(accidentCircumstances), nameof(vatStatus),
                     nameof(repairerName), nameof(repairerAddress), nameof(repairerDirectoryId),
-                    nameof(principalNotes), nameof(claimSourceNotes), nameof(claimSourceId),
+                    nameof(principalNotes), nameof(claimSourceNotes), nameof(inHire), nameof(claimSourceId),
                     nameof(claimSourceContactName), nameof(claimSourceContactTelephone),
                     nameof(claimSourceContactEmail) }.Any(Posted);
                 // The claim source is a choice from the active Claim source
@@ -1749,7 +1763,8 @@ public sealed partial class DetailsModel(
                             nameof(dueBy),
                             dueBy,
                             current.Workflow.DueWork?.DueBy
-                                ?? Accepted(data.Inspection.Deadline)?.Value)),
+                                ?? Accepted(data.Inspection.Deadline)?.Value),
+                        Submitted(nameof(inHire), inHire, persisted?.InHire)),
                     Inspection = !inspectionSubmitted ? null : new(treatment, address, persisted?.InspectionLocationProvenance,
                         Submitted(nameof(storageLocation), storageLocation, Accepted(data.Inspection.StorageLocation)?.Value),
                         Submitted(nameof(inspectionDate), inspectionDate, Accepted(data.Inspection.InspectionDate)?.Value),
@@ -2284,6 +2299,10 @@ public sealed partial class DetailsModel(
     /// </summary>
     private string DisplayValue(string field, string value)
     {
+        if (field == "inHire")
+        {
+            return FrameLabels.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(bool.TryParse(value, out var posted) ? posted : null));
+        }
         if (string.IsNullOrWhiteSpace(value)) return Labels.CaseWorkspace.AbsentValue;
         if (field == "signOffEngineerId")
         {
@@ -2331,6 +2350,7 @@ public sealed partial class DetailsModel(
                     ?? Accepted(data.Inspection.Deadline)?.Value)
                 ?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "vatStatus" => Accepted(data.Instruction.VatStatus)?.Value,
+            "inHire" => FrameLabels.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(data.Workspace?.InHire)),
             "inspectionDate" => Accepted(data.Inspection.InspectionDate)?.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "inspectionDeadline" => Accepted(data.Inspection.Deadline)?.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "inspectionAddress" => Accepted(data.Inspection.Address)?.Value,
@@ -2365,6 +2385,7 @@ public sealed partial class DetailsModel(
         "incidentDate" => "Incident date",
         "dueBy" => FrameLabels.Due,
         "vatStatus" => FrameLabels.VatStatus,
+        "inHire" => FrameLabels.InHire,
         "inspectionDate" => "Inspection date",
         "inspectionDeadline" => "Inspection deadline",
         "inspectionAddress" => "Inspection address",

@@ -561,6 +561,7 @@ public sealed class PollApprovedInboxTests
     public async Task TheMailboxesOwnReplyCopyIsNotPassedOnAndTheCursorMovesPastIt()
     {
         var harness = new Harness(FirstMailbox);
+        harness.Policy.AllowOutgoing(FirstMailbox.Address);
         harness.Source.Enqueue(
             FirstMailbox.GraphMailboxId,
             DisplayableMessage(
@@ -581,6 +582,41 @@ public sealed class PollApprovedInboxTests
         Assert.Equal("cursor-a2", harness.PollStore.Cursors["mailbox-a"]);
         Assert.Empty(harness.PollStore.Quarantines);
         Assert.Empty(harness.PollStore.Releases);
+        Assert.Equal([(FirstMailbox.ApprovedMailboxId, "a-1")], harness.Drops.Dropped);
+    }
+
+    /// <summary>
+    /// Nothing reads the Sent Items of a mailbox that is not Outgoing, so its
+    /// own copy is intake like any other message, swept or notified.
+    /// </summary>
+    [Fact]
+    public async Task AnIncomingOnlyMailboxesOwnCopyIsIntake()
+    {
+        var harness = new Harness(FirstMailbox);
+        harness.Source.Enqueue(
+            FirstMailbox.GraphMailboxId,
+            DisplayableMessage(
+                "a-1",
+                "cursor-a1",
+                Metadata(toAddresses: [FirstMailbox.Address], senderAddress: FirstMailbox.Address)));
+        harness.Source.Notified = DisplayableMessage(
+            "notified",
+            "not-a-scan-cursor",
+            Metadata(
+                toAddresses: [FirstMailbox.Address],
+                senderAddress: FirstMailbox.Address,
+                internetMessageIdentity: "<notified@example.invalid>"));
+
+        await harness.Poll().ExecuteAsync(10, WorkerActor(), CancellationToken.None);
+        await harness.Poll().ExecuteNotificationAsync(
+            FirstMailbox.ApprovedMailboxId,
+            FirstMailbox.Generation,
+            "notified",
+            WorkerActor(),
+            CancellationToken.None);
+
+        Assert.Equal(["a-1", "notified"], harness.Retained.Retained.Select(item => item.ImmutableMessageId));
+        Assert.Empty(harness.Drops.Dropped);
     }
 
     /// <summary>
@@ -609,6 +645,7 @@ public sealed class PollApprovedInboxTests
     public async Task ANotifiedOwnReplyCopyIsNotPassedOnAndTheNotificationCompletes()
     {
         var harness = new Harness(FirstMailbox);
+        harness.Policy.AllowOutgoing(FirstMailbox.Address);
         harness.Source.Notified = DisplayableMessage(
             "notified",
             "not-a-scan-cursor",
@@ -973,6 +1010,8 @@ public sealed class PollApprovedInboxTests
 
         internal RetainedStore Retained { get; } = new();
 
+        internal DropLog Drops { get; } = new();
+
         internal PollApprovedInbox Poll()
         {
             var artifacts = new ArtifactStore();
@@ -990,8 +1029,17 @@ public sealed class PollApprovedInboxTests
                     timeProvider,
                     new CommittedWorkPublisherDouble()),
                 Retained,
+                Drops,
                 timeProvider);
         }
+    }
+
+    private sealed class DropLog : IOwnReplyDropLog
+    {
+        internal List<(Guid MailboxId, string MessageId)> Dropped { get; } = [];
+
+        void IOwnReplyDropLog.Dropped(Guid approvedMailboxId, string immutableMessageId) =>
+            Dropped.Add((approvedMailboxId, immutableMessageId));
     }
 
     private sealed class RetainedStore : IRetainedMailboxMessageStore
@@ -1052,7 +1100,11 @@ public sealed class PollApprovedInboxTests
 
     private sealed class MailboxPolicy(HashSet<string> approvedAddresses) : IApprovedMailboxPolicy
     {
+        private readonly HashSet<string> outgoing = new(StringComparer.OrdinalIgnoreCase);
+
         internal void Withdraw(string address) => approvedAddresses.Remove(address);
+
+        internal void AllowOutgoing(string address) => outgoing.Add(address);
 
         public Task<bool> IsApprovedAsync(
             string mailboxAddress,
@@ -1060,7 +1112,8 @@ public sealed class PollApprovedInboxTests
             CancellationToken cancellationToken) =>
             Task.FromResult(
                 routeScope == ApprovedMailboxRouteScope.Incoming
-                && approvedAddresses.Contains(mailboxAddress));
+                    ? approvedAddresses.Contains(mailboxAddress)
+                    : outgoing.Contains(mailboxAddress));
     }
 
     /// <summary>

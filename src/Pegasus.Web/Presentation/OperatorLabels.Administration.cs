@@ -199,12 +199,19 @@ public static partial class OperatorLabels
                     "The message could not be prepared for sending. It may be larger than the mailbox allows.",
                 "staff_send_authorization_lost" =>
                     "Your authorisation or the mailbox's send setting changed before the message was sent.",
+                _ when RetainedVersionFailure(failureCode) is { } unavailable => unavailable,
                 _ when failureCode.StartsWith("graph_rejected_", StringComparison.Ordinal) =>
                     $"The mail service refused the message (code {failureCode["graph_rejected_".Length..]}).",
                 _ => $"The message was refused ({failureCode})."
             };
             return reason + " Nothing was sent.";
         }
+
+        /// <summary>A send refused because Box no longer holds an attachment's version, or null.</summary>
+        public static string? RetainedVersionFailure(string? failureCode) =>
+            Pegasus.Core.Operations.StaffMailFailureCodes.RetainedVersion(failureCode) is { } version
+                ? Pegasus.Core.Documents.RetainedVersionUnavailableException.Sentence(version)
+                : null;
     }
 
     /// <summary>Administration → Contacts: the one type each contact has.</summary>
@@ -253,6 +260,20 @@ public static partial class OperatorLabels
         public const string AddressField = "address";
         public const string PostcodeField = "postcode";
         public const string NotesOnEveryCaseField = "notes on every Case";
+
+        /// <summary>A Claim Source's Audit reports setting: its field and its three choices.</summary>
+        public const string AuditReportsField = "Audit reports";
+        public const string AuditReportsAllow = "Allow audit reports";
+        public const string AuditReportsNotOnTotalLoss = "Do not produce an audit on Total loss";
+        public const string AuditReportsNever = "Do not produce an audit report";
+
+        public static string AuditReports(string code) => code switch
+        {
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode => AuditReportsAllow,
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NotOnTotalLossCode => AuditReportsNotOnTotalLoss,
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NeverCode => AuditReportsNever,
+            _ => throw new ArgumentOutOfRangeException(nameof(code), code, null)
+        };
 
         public const string Saved = "The contact was saved.";
         public const string ChooseType = "Choose a contact type.";
@@ -381,6 +402,7 @@ public static partial class OperatorLabels
             Pegasus.Core.Reports.ReportSendingFact.Sender => "Sender",
             Pegasus.Core.Reports.ReportSendingFact.RefPrefix => "Reference prefix",
             Pegasus.Core.Reports.ReportSendingFact.PreviousJob => "Previous job",
+            Pegasus.Core.Reports.ReportSendingFact.InHire => CaseWorkspaceLabels.Frame.InHire,
             _ => fact.ToString()
         };
 
@@ -755,6 +777,7 @@ public static partial class OperatorLabels
             "automation.mail" => "Mail",
             "automation.jobs" => "AI jobs",
             "automation.send" => "Sending",
+            "automation.glass" => "Glass's",
             _ => key
         };
     }

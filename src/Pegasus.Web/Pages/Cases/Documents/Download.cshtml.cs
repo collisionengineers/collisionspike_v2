@@ -130,6 +130,11 @@ public sealed partial class DownloadModel(
             Response.ContentLength = download.ContentLength;
             return File(download.Content, mediaType, fileName);
         }
+        catch (RetainedVersionUnavailableException exception)
+        {
+            LogDocumentDownloadDenied(logger, caseId, occurrenceId, versionId, exception);
+            return RetainedVersionUnavailable(Request, Response, exception);
+        }
         catch (Exception exception) when (IsMissing(exception))
         {
             LogDocumentDownloadDenied(logger, caseId, occurrenceId, versionId, exception);
@@ -343,6 +348,11 @@ public sealed partial class DownloadModel(
             Response.ContentLength = content.ContentLength;
             return File(content.Content, mediaType);
         }
+        catch (RetainedVersionUnavailableException exception)
+        {
+            LogDocumentDownloadDenied(logger, caseId, occurrenceId, versionId, exception);
+            return RetainedVersionUnavailable(Request, Response, exception);
+        }
         catch (Exception exception) when (IsMissing(exception))
         {
             LogDocumentDownloadDenied(logger, caseId, occurrenceId, versionId, exception);
@@ -521,6 +531,37 @@ public sealed partial class DownloadModel(
             }
         }
         return false;
+    }
+
+    /// <summary>
+    /// The sentence saying Box no longer holds the version: the viewer's fetch
+    /// reads it from a problem, and a plain link shows it as text.
+    /// </summary>
+    internal static IActionResult RetainedVersionUnavailable(
+        HttpRequest request,
+        HttpResponse response,
+        RetainedVersionUnavailableException exception)
+    {
+        response.Headers.CacheControl = "private, no-store";
+        if (!request.Headers.ContainsKey(DocumentPreviewHeader))
+        {
+            return new ContentResult
+            {
+                StatusCode = StatusCodes.Status422UnprocessableEntity,
+                Content = exception.Message,
+                ContentType = "text/plain; charset=utf-8"
+            };
+        }
+        var refusal = new ObjectResult(new ProblemDetails
+        {
+            Status = StatusCodes.Status422UnprocessableEntity,
+            Detail = exception.Message,
+        })
+        {
+            StatusCode = StatusCodes.Status422UnprocessableEntity,
+        };
+        refusal.ContentTypes.Add("application/problem+json");
+        return refusal;
     }
 
     private StatusCodeResult TransientlyUnavailable()

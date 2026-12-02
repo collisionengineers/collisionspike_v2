@@ -41,16 +41,158 @@ Case.
   many keys it loaded and how many records it could not decrypt or decode,
   its last report and its last accepted batch.
 
+## What the reader sends
+
+The reader presents `WhatsApp:BridgeToken` as a bearer token to four
+endpoints under `/api/whatsapp`; a refused token is a security event, the
+answer is never a redirect to sign-in, and the surface allows 120 calls a
+minute from one address.
+
+- `GET /api/whatsapp/state` and `POST /api/whatsapp/heartbeat` answer with the
+  retention days, the chats whose files Pegasus wants and the single files
+  staff asked for. A heartbeat also records the reader's report, once a minute
+  when nothing else is due.
+- `POST /api/whatsapp/ingest` takes up to 250 messages and 500 directory
+  items, up to 4 MiB: the directory (identities, chats, group members), the
+  messages, receipts, and which files the office PC has cached. A message
+  that already exists is updated, never stored twice; an edit, a reaction, a
+  delivery state or a revocation changes the stored message, and a revocation
+  or an edit time is never cleared by a later batch; reactions and
+  registrations a batch leaves out stay as stored, and a list sent empty
+  clears them. A batch with a missing
+  key, a key too long for its column or too many items is refused whole.
+- `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
+  PDF of up to 25 MiB for a message Pegasus holds, only from a chat whose
+  files are wanted or for a file staff asked for, and only when its content
+  matches the SHA-256 the reader names. It is kept once under its hash in the
+  intake staging container; sending it again changes nothing.
+
+A chat's files are wanted when a contact link to it is confirmed and the
+setting that receives photos from linked chats is on, or when staff switched
+that chat on by itself; a chat switched off is never wanted.
+
+Collision Engineers' own numbers (`WhatsApp:OwnNumbers`,
+[configuration](../engineering/configuration.md)) make a message theirs
+wherever it was sent from.
+
+## Chat links
+
+A chat is linked to a contact (a Principal, Claim Source or Repairer) in one
+of three states: *Suggested*, *Confirmed* or *Dismissed*.
+
+- **Suggestions** are made about hourly, by the Worker, for every chat and
+  every active contact, from the strongest evidence a chat has:
+  1. a phone number of the one-to-one chat, or of a group member, that is
+     the contact's telephone number (numbers are compared as digits, with
+     `00` removed and a leading `0` read as `44`; a chat or member the
+     reader knows only by an `@lid` id uses the number the reader mapped it
+     to);
+  2. at least two group members a contact's confirmed chat also has;
+  3. a chat named as the contact, compared by the name key
+     ([contacts and access](contacts-and-access.md)) with "Collision
+     Engineers" also left out; for `<Person> (<contact name>)` the
+     part in brackets is tried first, then the whole name. A name two
+     contacts share suggests neither, and a name key shorter than three
+     characters is never compared.
+
+  Collision Engineers' own numbers are no evidence. A contact is not
+  suggested for a chat already confirmed to another contact of its type. A
+  suggestion never makes or changes a contact, and no file is received from
+  a chat until its link is confirmed. At most 500 suggestions are recorded
+  an hour.
+- **Confirm, Dismiss and Unlink** are for Administrators only. Confirm makes
+  a suggested, dismissed or new link confirmed; a chat may be confirmed to
+  one contact of each type at most. Dismiss turns a suggestion down.
+  Unlink ends a confirmed link; it becomes dismissed. A dismissed pair is
+  never suggested again; an Administrator can confirm it later. Each
+  decision names who made it and when, goes to history, and is safe to send
+  twice with the same operation key. A decision made from an out-of-date
+  view is refused.
+- A **note** on a link says how the chat relates to the contact, for example
+  that it is the person at the firm. Up to 300 characters; sent blank, it
+  clears.
+
+## Case links
+
+A message is linked to a Case, one link per message and Case while it
+stands, by the system or by staff. A link records who made it, why and when,
+and who ended it and why; ending one keeps the row, so the message is kept
+past retention with it and the system never links it again.
+
+- **The system** links a message that has no Case link in any state and is
+  not revoked, every minute, a few messages at a time, each pass resuming
+  where the last stopped, so a Case made after a message is still found. It
+  asks each of four signals for the Cases it points at, counting only Cases
+  that are not archived (a Triage Case counts): the message quotes a message
+  already linked to a Case; another message of the same album, or from the
+  same sender within 75 seconds, is linked to a Case; the message's own text
+  names a Case's reference or a claim reference; the message's own text
+  names exactly one vehicle registration and a Case carries it (a reference
+  that is shaped like a plate is not a registration, and a registration
+  staff cleared on a Case matches nothing). The signals that offer anything
+  are intersected, as mail is, and the message is linked only when exactly
+  one Case is left. A registration two Cases share waits for staff; the
+  chat's contact does not narrow it.
+- **Staff** link up to 100 messages to one Case in one request, or end one
+  message's link to a Case. A Case that is archived takes no link. A message
+  already on the Case is left as it is, and so is one a request linked
+  before and staff have since unlinked. Each request leaves one entry in the
+  Case's history.
+- The reasons a link records are the signals that agreed, such as
+  `quoted_reply` or `vehicle_registration`, or the staff member's reason, or
+  `staff`.
+
+## Reading
+
+What a page shows of the retained messages is read, never changed, by Staff
+and the Automation actor.
+
+- A **Case's** WhatsApp messages are the ones that stand linked to it, newest
+  first, each with the Cases it stands linked to; the count is the number of
+  messages that stand linked. For one of the Case's contacts, everything said
+  in the chats confirmed to that contact can be read too, linked to the Case
+  or not.
+- The **chat list** is the chats by latest activity, with each chat's message
+  count, how many of its messages need a Case (not revoked, no Case link in
+  any state), its latest message and its suggested and confirmed contacts. It
+  can be limited to groups, to direct chats, to chats with unread messages,
+  to chats with a suggested contact or to chats with messages that need a
+  Case; to chats with a confirmed Principal, Claim Source or Repairer
+  contact, with a suggested contact and no confirmed one, or with none; and to
+  an audit category; and searched by chat name or by the words of a message, a
+  caption or a file name. It also says how many chats match in all.
+- A **thread** is a chat's header (its members and contacts) and its messages
+  newest first, with the receivers of what Collision Engineers sent.
+- A contact's feed can be narrowed to messages since a date, to messages whose
+  words or registrations hold a text, and to messages not linked to a given
+  Case. A message also says whether its file was asked for, the Cases it
+  stands linked to (with what was filed or recorded from it) and the links to
+  Cases staff ended.
+- A page is at most 100 messages, 50 unless asked; the next page is asked for
+  by the last message's time and id. A search reads at most 100 characters.
+- A message's **file** can be opened when Pegasus keeps it and the message is
+  not revoked; any other message has nothing to open.
+
+Staff can **ask for a file** the office PC has cached but not sent; the
+reader hears of it in its next state answer. An Administrator can set, for
+one chat, whether its files are received into Image Intake (on, off, or
+following the standing setting), from the version they read; each leaves
+a history entry and is safe to send twice with the same operation key.
+
 ## Retention
 
-- A message not linked to a Case, and the files staged for it, are kept for
-  the number of days set under Administration › Configuration, 1 to 14, 14
-  unless changed, and then deleted.
-- A message linked to a Case, a message an Image Intake item was made from,
-  the files filed from them, and everything in the directory are kept
-  permanently.
+- A message with no Case link, and the file staged for it, are kept for the
+  number of days set under Administration › Configuration, 1 to 14, 14
+  unless changed, and then deleted. A message whose link staff ended still
+  has a link row and is kept. The check runs about hourly and deletes
+  at most 500 messages at a time, with the staged files no remaining message
+  names.
+- A message that has a Case link in any state, a message an Image Intake
+  item was made from, the files filed from them, and everything in the
+  directory are kept permanently.
 - Whether photos from chats linked to a contact are received into Image
-  Intake is a stored setting, on by default. It is not edited on a page.
+  Intake is a stored setting, on by default. It is not edited on a page; a
+  chat's own setting, when it has one, wins.
 
 ## Where it appears
 

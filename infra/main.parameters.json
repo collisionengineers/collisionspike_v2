@@ -35,6 +35,9 @@
     "alertEmailAddress": {
       "value": "${PEGASUS_ALERT_EMAIL}"
     },
+    "alertSecondEmailAddress": {
+      "value": "${PEGASUS_ALERT_EMAIL_SECOND=}"
+    },
     "graphChangeNotificationClientStateSecretUri": {
       "value": "${GRAPH_CHANGE_NOTIFICATION_CLIENT_STATE_SECRET_URI}"
     },
@@ -82,6 +85,12 @@
     },
     "glassRepairProfileId": {
       "value": "${GLASS_REPAIR_PROFILE_ID}"
+    },
+    "glassAutomationUsernameSecretUri": {
+      "value": "${GLASS_AUTOMATION_USERNAME_SECRET_URI}"
+    },
+    "glassAutomationPasswordSecretUri": {
+      "value": "${GLASS_AUTOMATION_PASSWORD_SECRET_URI}"
     },
     "experianBaseUri": {
       "value": "${EXPERIAN_BASE_URI}"

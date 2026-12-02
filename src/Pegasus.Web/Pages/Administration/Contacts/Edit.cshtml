@@ -38,6 +38,7 @@
         ReportSendingFact.ClaimSource or ReportSendingFact.Repairer => contactNames.TryGetValue(value, out var name) ? name : value,
         ReportSendingFact.Outcome => OperatorLabels.Humanise(value),
         ReportSendingFact.CaseType => OperatorLabels.CaseTypeName(value),
+        ReportSendingFact.InHire => Pegasus.Web.Presentation.CaseWorkspaceLabels.Frame.InHireValue(value),
         _ => value
     };
     async Task ConditionWords(ReportSendingCondition condition)
@@ -159,6 +160,17 @@
                     <div class="stack">
                         @if (contactRole == ContactRole.ClaimSource)
                         {
+                            @* The Audit reports setting is the Claim Source's own; Create audit reads it on every Case that names it. *@
+                            <div class="field field--narrow" data-audit-reports>
+                                <label for="contact-audit-reports">@OperatorLabels.Contacts.AuditReportsField</label>
+                                <select id="contact-audit-reports" name="AuditReports">
+                                    @foreach (var code in new[] { Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode, Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NotOnTotalLossCode, Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NeverCode })
+                                    {
+                                        <option value="@code" selected="@(Model.AuditReports == code)">@OperatorLabels.Contacts.AuditReports(code)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="AuditReports"></span>
+                            </div>
                             <div class="field" data-notes-on-every-case><label asp-for="NotesOnEveryCase">Notes on every Case</label><textarea asp-for="NotesOnEveryCase" rows="4" maxlength="@ContactDirectoryPolicy.MaximumNotesOnEveryCaseLength"></textarea><span asp-validation-for="NotesOnEveryCase"></span></div>
                         }
                         <fieldset class="field fieldset-plain fieldset-plain--label"><legend>Linked principals</legend><div class="contact-links">@foreach (var principal in Model.PrincipalChoices) { <label class="choice"><input type="checkbox" name="LinkedPrincipalIds" value="@principal.Principal.Id" @(Model.LinkedPrincipalIds.Contains(principal.Principal.Id) ? "checked" : null) /> <span>@principal.Name (@principal.Principal.Code)</span></label> }</div></fieldset>
@@ -527,6 +539,7 @@
                     <div data-rule-value="Repairer">@{ await ContactPicker($"{name}.Repairer", Sending.Fact(ReportSendingFact.Repairer), Model.RepairerChoices, condition.Fact == ReportSendingFact.Repairer ? condition.Choices : []); }</div>
                     <div class="rule-picks" data-rule-value="Outcome">@foreach (var code in outcomeCodes) { <label class="choice"><input type="checkbox" name="@(name).Outcome" value="@code" checked="@(condition.Fact == ReportSendingFact.Outcome && condition.Choices.Contains(code, StringComparer.Ordinal))" /> <span>@OperatorLabels.Humanise(code)</span></label> }</div>
                     <div class="rule-picks" data-rule-value="CaseType">@foreach (var caseType in PrincipalReportSendingRules.CaseTypeValues) { <label class="choice"><input type="checkbox" name="@(name).CaseType" value="@caseType" checked="@(condition.Fact == ReportSendingFact.CaseType && condition.Choices.Contains(caseType, StringComparer.Ordinal))" /> <span>@OperatorLabels.CaseTypeName(caseType)</span></label> }</div>
+                    <div class="rule-picks" data-rule-value="InHire">@foreach (var inHire in Pegasus.Core.Cases.CaseInHire.Values) { <label class="choice"><input type="checkbox" name="@(name).InHire" value="@inHire" checked="@(condition.Fact == ReportSendingFact.InHire && condition.Choices.Contains(inHire, StringComparer.Ordinal))" /> <span>@Pegasus.Web.Presentation.CaseWorkspaceLabels.Frame.InHireValue(inHire)</span></label> }</div>
                     <div data-rule-value="Sender RefPrefix"><input type="text" name="@(name).Text" value="@(SendingRuleDraft.IsTyped(condition.Fact) ? condition.Text : string.Empty)" autocomplete="off" aria-label="@Sending.Fact(typedFact)" data-rule-named /><p class="field-hint">@Sending.ValueHint</p></div>
                     <div class="rule-no-value" data-rule-value="PreviousJob">&mdash;</div>
                 </div>

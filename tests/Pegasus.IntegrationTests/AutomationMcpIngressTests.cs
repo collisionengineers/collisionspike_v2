@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -13,13 +14,14 @@ using Pegasus.Core.Workflow;
 using Pegasus.Web.Authentication;
 using Pegasus.Web.Mcp;
 using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
+using McpServerToolAttribute = ModelContextProtocol.Server.McpServerToolAttribute;
 
 namespace Pegasus.IntegrationTests;
 
 [Trait("Category", "SqlServer")]
 public sealed class AutomationMcpIngressTests
 {
-    // The approved inventory, 86 tools on the one server: the
+    // The approved inventory, 90 tools on the one server: the
     // edit-lease tools once, the shared reads once, sorted as a list is read.
     // A member of staff signed in from Pegasus Desktop is listed the same.
     internal static readonly string[] ExpectedTools =
@@ -51,6 +53,10 @@ public sealed class AutomationMcpIngressTests
         "pegasus_estimate_import",
         "pegasus_estimate_list",
         "pegasus_estimate_save",
+        "pegasus_glass_catalogue_search",
+        "pegasus_glass_position_act",
+        "pegasus_glass_session_act",
+        "pegasus_glass_session_get",
         "pegasus_image_intake_action",
         "pegasus_image_intake_get",
         "pegasus_image_intake_list",
@@ -196,7 +202,7 @@ public sealed class AutomationMcpIngressTests
                     .ToArray());
         }
 
-        // A token holding all seven scopes lists the whole inventory.
+        // A token holding all eight scopes lists the whole inventory.
         var accessToken = await RequestTokenAsync(client, string.Join(' ', AutomationMcp.Scopes));
         var rpcId = 2;
         using var toolsResponse = await PostMcpAsync(client, accessToken, ToolsListPayload(rpcId));
@@ -529,6 +535,73 @@ public sealed class AutomationMcpIngressTests
                     Assert.False(string.IsNullOrWhiteSpace(cursor.GetString()));
             }
         }
+    }
+
+    /// <summary>
+    /// A validating MCP client refuses an answer that lacks a property its
+    /// tool's output schema requires. Each structured tool's answer, with
+    /// every nullable value null, is checked against the schema tools/list
+    /// gives for it.
+    /// </summary>
+    [Fact]
+    public async Task EveryStructuredToolsNullAnswerFitsItsOwnOutputSchema()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, string.Join(' ', AutomationMcp.Scopes));
+        using var response = await PostMcpAsync(client, token, ToolsListPayload(1));
+        using var document = await ReadJsonRpcAsync(response);
+        var methods = typeof(AutomationMcp).Assembly.GetTypes()
+            .SelectMany(type => type.GetMethods(
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static))
+            .Select(method => (Method: method, Name: method.GetCustomAttribute<McpServerToolAttribute>()?.Name))
+            .Where(tool => tool.Name is not null)
+            .ToDictionary(tool => tool.Name!, tool => tool.Method, StringComparer.Ordinal);
+
+        var failures = new List<string>();
+        var checkedTools = 0;
+        foreach (var tool in document.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray())
+        {
+            if (!tool.TryGetProperty("outputSchema", out var schema))
+            {
+                continue;
+            }
+
+            checkedTools++;
+            var name = tool.GetProperty("name").GetString()!;
+            var answerType = methods[name].ReturnType.GetGenericArguments()[0];
+            try
+            {
+                var answer = JsonSerializer.SerializeToElement(
+                    McpNullAnswer.Of(answerType), answerType, AutomationMcpExtensions.ToolJson);
+                failures.AddRange(McpNullAnswer.Failures(schema, schema, answer, name));
+            }
+            catch (Exception exception)
+            {
+                failures.Add($"{name}: {exception.Message}");
+            }
+        }
+
+        Assert.Equal(methods.Values.Count(method =>
+            method.GetCustomAttribute<McpServerToolAttribute>()!.UseStructuredContent), checkedTools);
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>The registered tools write a null, as the last page's cursor shows.</summary>
+    [Fact]
+    public async Task ALastPageSearchAnswersItsCursorAsNull()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, "automation.cases");
+
+        using var response = await PostMcpAsync(
+            client, token, ToolCallPayload(2, "pegasus_case_search", new { query = "no-match" }));
+        var structured = await ReadStructuredContentAsync(response);
+
+        Assert.Equal(JsonValueKind.Null, structured.GetProperty("nextCursor").ValueKind);
     }
 
     [Fact]

@@ -175,6 +175,20 @@ public sealed class TelemetryFilterTests
     }
 
     [Fact]
+    public void AVehicleImagesPageLongPollIsDroppedUnlessItFailedAndItsClaimIsKept()
+    {
+        var poll = "/VehicleImages/7f3c1f5e-0d7a-4b8e-9c55-2f6d1b7a9e10?handler=WatchEditRequest";
+        var claim = "/VehicleImages/7f3c1f5e-0d7a-4b8e-9c55-2f6d1b7a9e10?handler=Edit";
+        var beat = "/VehicleImages/7f3c1f5e-0d7a-4b8e-9c55-2f6d1b7a9e10?handler=HeartbeatEdit";
+
+        Assert.Empty(Run(Request("POST", beat, "200")));
+        Assert.Single(Run(Request("POST", beat, "409")));
+        Assert.Empty(Run(Request("POST", poll, "200")));
+        Assert.Single(Run(Request("POST", poll, "500")));
+        Assert.Single(Run(Request("POST", claim, "200")));
+    }
+
+    [Fact]
     public void ACasePageClaimIsKept()
     {
         var path = "/Cases/7f3c1f5e-0d7a-4b8e-9c55-2f6d1b7a9e10?handler=ClaimLease";
@@ -199,12 +213,12 @@ public sealed class TelemetryFilterTests
     [Fact]
     public void AQuietPathIsMatchedByWholeSegments()
     {
-        foreach (var path in new[] { "/health/ready", "/css/x.css", "/js/x.js", "/fonts/x.woff2", "/images/x.png", "/diagnostics/version", "/capture/capture.css", "/capture/capture.js", "/capture/img/1.jpg" })
+        foreach (var path in new[] { "/health/ready", "/css/x.css", "/js/x.js", "/fonts/x.woff2", "/images/x.png", "/diagnostics/version", "/capture/capture.css", "/capture/capture.js", "/capture/img/1.jpg", "/Integrations/Glass/Help/Poll" })
         {
             Assert.True(QuietRequestTelemetryFilter.IsQuietPath(path), path);
         }
 
-        foreach (var path in new[] { "/", "/Index", "/Cases/Details", "/Mail/Index", "/healthy-food", "/cssx", "/capture/api/v1/context", "/capture/capture.css.map" })
+        foreach (var path in new[] { "/", "/Index", "/Cases/Details", "/Mail/Index", "/healthy-food", "/cssx", "/capture/api/v1/context", "/capture/capture.css.map", "/Integrations/Glass/Help", "/Integrations/Glass/Help/Key" })
         {
             Assert.False(QuietRequestTelemetryFilter.IsQuietPath(path), path);
         }

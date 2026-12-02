@@ -49,6 +49,11 @@ on the parties copied onto their Cases.
 - A Principal or Claim Source also holds Notes on every Case (up to 2,000
   characters), shown on its Cases ([principals](principals.md),
   [case-workspace](case-workspace.md)). A Repairer has no notes.
+- A Claim Source also holds **Audit reports**, which an Administrator sets on
+  its Contact: Allow audit reports (every Claim Source until changed), Do not
+  produce an audit on Total loss, or Do not produce an audit report. It
+  limits Create audit on the Inspection + Audit Cases that name the Claim
+  Source ([cases](cases.md#create-audit)). No other type holds it.
 - A contact holds no contact person: it is not on contacts, the Contacts list
   or page, the reference-data loader's files or `pegasus_directory_search`.
   The contact name on a Case's Claim source card is the Case's own
@@ -223,7 +228,7 @@ data.
 
 | Role | May do |
 | --- | --- |
-| Administrator | Everything an Engineer may, plus application management: staff accounts and their sign-off settings; contacts and Principals, successor codes and Principal API credentials; workflow configuration; e-mail templates; approved mailboxes; Automation clients and the integrations' logins; management reports and logs; release notes |
+| Administrator | Everything an Engineer may, plus application management: staff accounts and their sign-off settings; contacts and Principals, successor codes and Principal API credentials; workflow configuration; templates; approved mailboxes; Automation clients and the integrations' logins; management reports and logs; release notes |
 | Engineer | All casework: Intake, Triage, Case, document, evidence, task and transition actions, including assignment, valuation, findings, estimates and reports |
 | User | The same casework as an Engineer |
 
@@ -340,6 +345,9 @@ page and its confirmation are [administration](administration.md)'s.
 
 - A WhatsApp group is named as its Pegasus contact, and people are saved as
   `<Person> (<Pegasus contact name>)`.
-- The WhatsApp number goes on the contact.
+- The WhatsApp number goes on the contact. A chat's phone number that is the
+  contact's telephone number may suggest that the chat belongs to the
+  contact, for an Administrator to confirm or dismiss; it never creates or
+  changes a contact ([WhatsApp](whatsapp.md#chat-links)).
 - A group for a person at a firm says so in its description.
 - There is no standing photo link trial with image senders.

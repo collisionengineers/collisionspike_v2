@@ -125,6 +125,9 @@ public static class WorkerDependencyInjection
         // (Features:PhotoCapture); the gate is read here once, so the
         // timer never reads configuration.
         services.AddSingleton(new PhotoCaptureWorkerGate(configuration.GetValue<bool>("Features:PhotoCapture")));
+        // Cases written before their Principal had matching rules get their
+        // index rows.
+        services.AddCaseMatchIndexBackfill();
         if (!composesLocalArtifactRoot)
         {
             // Box folders follow the Case/PO's temporary -p suffix.
@@ -136,6 +139,14 @@ public static class WorkerDependencyInjection
         azureClientRegistration.AddTo(services);
         services.AddSingleton<StaffNotificationPurgeSchedule>();
         services.AddSingleton<DocumentUploadSweepSchedule>();
+        services.AddSingleton<WhatsAppRetentionPurgeSchedule>();
+        services.AddSingleton<WhatsAppLinkSuggestionSchedule>();
+        services.AddSingleton<Pegasus.Core.WhatsApp.WhatsAppAssociationSweepCursor>();
+        // Collision Engineers' own numbers are no evidence a chat belongs to a
+        // contact; the Web reads the same key to tell whose message it is.
+        var whatsAppOwnNumbers = configuration.GetSection("WhatsApp:OwnNumbers");
+        services.AddSingleton(new Pegasus.Core.WhatsApp.WhatsAppOwnNumbers(
+            whatsAppOwnNumbers.GetChildren().Select(child => child.Value).Append(whatsAppOwnNumbers.Value)));
         services.AddSingleton<StagedArtifactSweepCursor>();
         services.AddSingleton<Pegasus.Core.Documents.DocumentUploadSweepCursor>();
         services.AddSingleton<Pegasus.Core.Triage.TriagePairingSweepCursor>();
@@ -227,6 +238,9 @@ public static class WorkerDependencyInjection
         services.AddScoped<ReconcileStagedArtifacts>();
         services.AddScoped<Pegasus.Core.Documents.RetryDeferredOriginalReportRecognition>();
         services.AddScoped<Pegasus.Core.Documents.SweepAbandonedDocumentUploads>();
+        services.AddScoped<Pegasus.Core.WhatsApp.PurgeExpiredWhatsAppData>();
+        services.AddScoped<Pegasus.Core.WhatsApp.SuggestWhatsAppContactLinks>();
+        services.AddScoped<Pegasus.Core.WhatsApp.AssociateRetainedWhatsAppWithCase>();
         services.AddScoped<ReconcileGroupedImageIntake>();
         services.AddScoped<AssociateThreadSiblings>();
         services.AddScoped<ReplayCaseFilings>();

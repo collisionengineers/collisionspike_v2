@@ -183,6 +183,16 @@ Assert-TextAbsent ($combined.Replace("{ name: 'SCM_DO_BUILD_DURING_DEPLOYMENT', 
 Assert-TextAbsent $combined "(?i)offline-replay|rg-pegasus-dev|pegasusdev" 'Azure deployment files must not contain a development/offline target.'
 Assert-TextAbsent $combined '(?i)\bfoundry\b|\bmaps\b|\bvision\b|\bstaticwebapp\b' 'Deferred Azure services are prohibited from the alpha deployment.'
 
+# Recovery and alerting.
+Assert-Text $platformBicep "resource\s+sqlBackupRetention[\s\S]*?parent:\s*sqlDatabase[\s\S]*?retentionDays:\s*7\b" 'The database must declare its 7-day point-in-time retention.'
+foreach ($locked in @('sqlDatabase', 'transportStorage', 'custodyStorage')) {
+    Assert-Text $platformBicep "resource\s+${locked}Lock\s+'Microsoft\.Authorization/locks@[^']+'\s*=\s*\{[\s\S]{0,120}?scope:\s*$locked\s+properties:\s*\{\s*level:\s*'CanNotDelete'" "The template must hold a delete lock on $locked."
+}
+Assert-Text $platformBicep "resource\s+staleInboxAlert[\s\S]*?Name == `"PendingWorkRecoveryFunction`" and Success == false[\s\S]*?threshold:\s*3\b[\s\S]*?actionGroups:\s*\[actionGroup\.id\]" 'The stale-Inbox alert must page on three failed PendingWorkRecoveryFunction runs.'
+Assert-Text $platformBicep "resource\s+actionGroup[\s\S]*?emailAddress:\s*alertSecondEmailAddress" 'The action group must carry the second recipient.'
+Assert-Text $parameters 'PEGASUS_ALERT_EMAIL_SECOND' 'The second alert recipient must be a release input.'
+Assert-TextAbsent $combined '(?i)box-?link' 'The unused box-links container has left the template.'
+
 # Cost.
 Assert-Text $mainBicep "amount:\s*75" 'The monthly production budget must be GBP 75.'
 foreach ($threshold in @(50, 80, 100)) {
@@ -334,6 +344,8 @@ if ($Mode -eq 'PreProvision') {
     # An empty or malformed secret URI still deploys, as an app setting the
     # platform can never resolve; the feature behind it then fails for ever.
     foreach ($key in @('GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI',
+        'GLASS_AUTOMATION_USERNAME_SECRET_URI',
+        'GLASS_AUTOMATION_PASSWORD_SECRET_URI',
         'ANTHROPIC_API_KEY_SECRET_URI')) {
         $secretUri = $null
         if (-not [Uri]::TryCreate([string]$environmentValues[$key], [UriKind]::Absolute, [ref]$secretUri) -or

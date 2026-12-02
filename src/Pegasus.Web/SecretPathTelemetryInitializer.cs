@@ -11,7 +11,9 @@ namespace Pegasus.Web;
 /// recorded URL is the route template and nothing more, and a request name
 /// that carries the raw path is renamed to the template too. The logging
 /// scope's <c>RequestPath</c>, which every log written during the request
-/// carries as a property, is rewritten the same way.
+/// carries as a property, is rewritten the same way. An outbound call to
+/// Glass's, whose editor key and return address travel in the query, is
+/// recorded as its address without the query.
 /// </summary>
 public sealed class SecretPathTelemetryInitializer : ITelemetryInitializer
 {
@@ -21,6 +23,10 @@ public sealed class SecretPathTelemetryInitializer : ITelemetryInitializer
         ("/c/", "/c/{token}"),
         ("/s/", "/s/{slug}")
     ];
+
+    // Glass's editor and launch pages carry these in the query of the request
+    // Pegasus makes to them.
+    private static readonly string[] SecretQueryMarkers = ["ksid=", "ere_session=", "url0=", "caller="];
 
     // ASP.NET Core's hosting log scope names the raw request path so.
     private const string RequestPathProperty = "RequestPath";
@@ -39,6 +45,12 @@ public sealed class SecretPathTelemetryInitializer : ITelemetryInitializer
             && ScrubPath(requestPath) is { } scrubbedPath)
         {
             properties[RequestPathProperty] = scrubbedPath;
+        }
+
+        if (telemetry is DependencyTelemetry { Data: { Length: > 0 } data } dependency && CarriesASecret(data))
+        {
+            dependency.Data = WithoutQuery(data);
+            return;
         }
 
         if (telemetry is not RequestTelemetry { Url: { IsAbsoluteUri: true } url } request)
@@ -67,6 +79,32 @@ public sealed class SecretPathTelemetryInitializer : ITelemetryInitializer
 
             return;
         }
+    }
+
+    /// <summary>
+    /// Whether an outbound call's recorded address holds a live editor key, a
+    /// launch address or a one-use callback token: Glass's editor takes its
+    /// session key in the query, and a launch names the callback it returns to.
+    /// </summary>
+    private static bool CarriesASecret(string data) =>
+        SecretQueryMarkers.Any(marker => data.Contains(marker, StringComparison.OrdinalIgnoreCase))
+        || data.Contains(SecretPaths[0].Prefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The address with no query, and a secret path as its template: the host
+    /// and the page asked for, which is all a trace needs.
+    /// </summary>
+    private static string WithoutQuery(string data)
+    {
+        if (!Uri.TryCreate(data, UriKind.Absolute, out var address))
+        {
+            var query = data.IndexOf('?', StringComparison.Ordinal);
+            return query < 0 ? data : data[..query];
+        }
+
+        return ScrubPath(address.AbsolutePath) is { } template
+            ? address.GetLeftPart(UriPartial.Authority) + template
+            : address.GetLeftPart(UriPartial.Path);
     }
 
     /// <summary>The template for a secret path, or null for any other path.</summary>

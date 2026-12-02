@@ -5,7 +5,9 @@
     Glass's, and the Glass's, Cazana and Brego guide valuations, with the
     secrets read from the production Key Vault. The guide valuations sign in
     with the logins the run's own database holds, entered on its
-    Administration > Integrations page; this file carries none.
+    Administration > Integrations page; this file carries none. The Glass's
+    account the Automation's own repair-estimate sessions sign in with is the
+    one login this file does carry.
 
     .DESCRIPTION
     Nothing is read until -Approve is given; without it the script prints the
@@ -73,6 +75,9 @@ $secretNames = [ordered]@{
     Dvsa__ClientId = 'dvsa-client-id'
     Dvsa__ClientSecret = 'dvsa-client-secret'
     Dvsa__ApiKey = 'dvsa-api-key'
+    # The Glass's account the Automation's own repair-estimate sessions use.
+    Glass__AutomationAccount__Username = 'glass-automation-username'
+    Glass__AutomationAccount__Password = 'glass-automation-password'
 }
 if ($IncludeProblemReports) {
     $secretNames['GitHub__ProblemReports__Token'] = 'github-problem-report-token'

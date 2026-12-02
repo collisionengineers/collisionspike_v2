@@ -192,7 +192,7 @@ public sealed class CaseReportDeliveryPersistenceTests
         await readiness.RequireReadyAsync(command.Report, CancellationToken.None);
 
         await harness.TamperVersionAsync(harness.ArtifactVersionId);
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => readiness.RequireReadyAsync(command.Report, CancellationToken.None));
     }
 
@@ -204,7 +204,7 @@ public sealed class CaseReportDeliveryPersistenceTests
 
         await harness.SetGenerationStateAsync(nameof(CaseReportGenerationState.Stale));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => harness.Readiness().RequireReadyAsync(command.Report, CancellationToken.None));
     }
 
@@ -378,6 +378,26 @@ public sealed class CaseReportDeliveryPersistenceTests
         Assert.False((await harness.FactsOfAsync(harness.CaseId)).PreviousJob);
         Assert.False((await harness.FactsOfAsync(otherVehicle)).PreviousJob);
         Assert.False((await harness.FactsOfAsync(otherPrincipal)).PreviousJob);
+    }
+
+    /// <summary>
+    /// The In hire fact reaches the dispatch facts as staff set it: true, false,
+    /// or not told when the Case holds none or staff emptied the box.
+    /// </summary>
+    [Fact]
+    public async Task TheInHireFactReachesTheDispatchFactsAsStaffSetIt()
+    {
+        await using var harness = await Harness.CreateAsync();
+        Assert.Null((await harness.FactsOfAsync(harness.CaseId)).InHire);
+
+        await harness.SeedInHireAsync("true");
+        Assert.True((await harness.FactsOfAsync(harness.CaseId)).InHire);
+
+        await harness.SetInHireAsync("false");
+        Assert.False((await harness.FactsOfAsync(harness.CaseId)).InHire);
+
+        await harness.SetInHireAsync(string.Empty);
+        Assert.Null((await harness.FactsOfAsync(harness.CaseId)).InHire);
     }
 
     /// <summary>
@@ -646,7 +666,7 @@ public sealed class CaseReportDeliveryPersistenceTests
         await readiness.RequireReadyAsync(command.Report, CancellationToken.None);
 
         await harness.TamperVersionAsync(filed.VersionId!.Value);
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => readiness.RequireReadyAsync(command.Report, CancellationToken.None));
     }
 
@@ -712,7 +732,7 @@ public sealed class CaseReportDeliveryPersistenceTests
         var readiness = harness.Readiness();
         await readiness.RequireReadyAsync(command.Report, CancellationToken.None);
         await harness.TamperVersionAsync(invoice.Attachment.VersionId!.Value);
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(
             () => readiness.RequireReadyAsync(command.Report, CancellationToken.None));
     }
 
@@ -1056,6 +1076,33 @@ public sealed class CaseReportDeliveryPersistenceTests
             };
 
         /// <summary>The intake read the registration as a fact and suggested another.</summary>
+        /// <summary>Staff's confirmed In hire value on the Case (an empty value is a box staff emptied).</summary>
+        public async Task SeedInHireAsync(string value)
+        {
+            await using var context = await Factory.CreateDbContextAsync();
+            var field = Registration(CaseDataCodes.Confirmed, value);
+            field.FieldName = CaseDataFieldNames.InHire;
+            context.Set<CaseDataSnapshotEntity>().Add(new()
+            {
+                WorkId = CaseId,
+                CompletenessPolicyKey = "delivery-test",
+                CompletenessPolicyVersion = 1,
+                CompletenessPolicySatisfied = true,
+                AcceptedAtUtc = StartUtc,
+                Fields = [field]
+            });
+            await context.SaveChangesAsync();
+        }
+
+        public async Task SetInHireAsync(string value)
+        {
+            await using var context = await Factory.CreateDbContextAsync();
+            var field = await context.CaseDataFields.SingleAsync(item =>
+                item.WorkId == CaseId && item.FieldName == CaseDataFieldNames.InHire);
+            field.Value = value;
+            await context.SaveChangesAsync();
+        }
+
         public async Task SeedRegistrationAsync(string fact, string suggestion)
         {
             await using var context = await Factory.CreateDbContextAsync();

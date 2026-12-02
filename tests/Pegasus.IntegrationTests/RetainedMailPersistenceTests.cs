@@ -1563,6 +1563,20 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
         Assert.Contains(content.Matches, match =>
             match.Kind == MailSearchMatchKind.AttachmentContent
             && match.AttachmentFileName == "estimate.pdf");
+        // LIKE's own characters are searched for as they are written.
+        foreach (var wildcard in new[] { "%", "est_mate", "[e]stimate", "\\" })
+        {
+            Assert.Empty((await queries.ListAsync(
+                new(null, MailFolderScope.Inbox, wildcard), 1, 25, CancellationToken.None)).Items);
+        }
+        var counts = await queries.CountManyAsync(
+            [
+                new(null, MailFolderScope.Inbox, "replacement"),
+                new(null, MailFolderScope.Sent, "replacement"),
+                new(null, MailFolderScope.Inbox, "not present")
+            ],
+            CancellationToken.None);
+        Assert.Equal("1,0,0", string.Join(',', counts));
         Assert.Empty((await queries.ListAsync(
             new(null, MailFolderScope.Inbox, "not present"), 1, 25, CancellationToken.None)).Items);
         Assert.Empty((await queries.ListAsync(
@@ -1681,6 +1695,34 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
         Assert.Equal(
             1L,
             await database.ScalarAsync<long>("SELECT COUNT(*) FROM RetainedMailboxMessages"));
+    }
+
+    /// <summary>
+    /// One row holds the incoming item's id and another its Message-ID in its
+    /// folder: the item is already retained, and the row with its id is the
+    /// one it is checked against.
+    /// </summary>
+    [Fact]
+    public async Task AnItemThatMatchesTwoRetainedRowsIsTheRowWithItsOwnId()
+    {
+        const string sharedIdentity = "<shared@example.invalid>";
+        var database = await shared.FreshAsync();
+        await SeedPollStateAsync(database);
+        await RetainAsync(database, Message("item", internetMessageIdentity: sharedIdentity)
+            with { Folder = MailFolderScope.Sent });
+        await RetainAsync(database, Message("other-item", internetMessageIdentity: sharedIdentity));
+
+        await RetainAsync(database, Message("item", internetMessageIdentity: sharedIdentity));
+
+        Assert.Equal(
+            2L,
+            await database.ScalarAsync<long>("SELECT COUNT(*) FROM RetainedMailboxMessages"));
+
+        // The row with the id is retained under another Message-ID: the same
+        // contradiction as when it is the only row.
+        await RetainAsync(database, Message("renamed-item"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => RetainAsync(
+            database, Message("renamed-item", internetMessageIdentity: sharedIdentity)));
     }
 
     [Fact]

@@ -234,7 +234,11 @@ Inspect at ([reports-and-sending](reports-and-sending.md)).
 **The move.** When every requirement is met, a Not ready Case with no
 Engineer moves to Review inside the write that completed it (a save, lookup,
 filing or release from hold), from stored facts only, recording the
-readiness policy and version. A claim posted from a screen is never
+readiness policy and version. A Case held only by a requirement that a
+Workflow configuration save no longer asks for moves to Review on a later
+Worker run, with a history line by the system; one open for editing waits for
+the session to end, and one returned to Not ready after it had met its
+requirements is left there. A claim posted from a screen is never
 evidence; there is no staff act of reviewing and no line of its own. A Not
 ready Case that has an Engineer never moves to Review by itself (a garage
 Audit's wait has its own rules). Saving unchanged or unrelated data never
@@ -385,7 +389,18 @@ outcome. Core refuses, in this order: another Case type; Created in error;
 archived; the Audit already exists; Held ("A held case cannot have an audit
 created from it."); closed ("A closed case cannot have an audit created
 from it."); no assigned Engineer ("Report preparation requires an assigned
-Engineer."). The Engineer's account must exist and be enabled.
+Engineer."); then the Claim Source's rule. The Engineer's account must exist
+and be enabled.
+
+The Claim Source's rule is the **Audit reports** setting on the Claim Source
+the Case names ([contacts-and-access](contacts-and-access.md)), read when
+Create audit runs. Do not produce an audit report refuses every such Case;
+Do not produce an audit on Total loss refuses a Case whose Inspection
+outcome is Total loss, and not one with another or no outcome; Allow audit
+reports never refuses. The refusal reads "Audit not produced — {Claim Source}
+rule (no audit on any Case)." or "(no audit on Total loss).", for staff and
+the Automation alike. A Case with no Claim Source, or that already has its
+Audit, is not affected.
 
 In one operation, under the lease and current version, it:
 

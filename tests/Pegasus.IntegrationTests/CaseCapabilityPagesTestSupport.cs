@@ -1177,7 +1177,11 @@ internal static partial class CaseWebTestSupport
         private CaseSectionFrame FocusedFrame()
         {
             var workflow = CreateWorkflow();
-            return new(CreateSummary(workflow), workflow, ActiveLease(), Works: Works) { EditRequest = EditRequest };
+            return new(CreateSummary(workflow), workflow, ActiveLease(), Works: Works)
+            {
+                EditRequest = EditRequest,
+                AuditLimit = AuditLimit
+            };
         }
 
         /// <summary>

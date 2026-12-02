@@ -33,6 +33,8 @@ public sealed partial class ConnectorToolAnnotationTests
         "pegasus_document_download_batch",
         "pegasus_estimate_get",
         "pegasus_estimate_list",
+        "pegasus_glass_catalogue_search",
+        "pegasus_glass_session_get",
         "pegasus_image_intake_get",
         "pegasus_image_intake_list",
         "pegasus_image_preparation_get",
@@ -131,6 +133,22 @@ public sealed partial class ConnectorToolAnnotationTests
         // The mechanics are what the writes are made of, so the scan is not vacuous.
         Assert.Contains("leases.", bodies["pegasus_document_add"], StringComparison.Ordinal);
         Assert.Contains("RequireOperationKey(", bodies["pegasus_upload_begin"], StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A group of tools registered without the server's own JSON options
+    /// leaves its nulls out, and its answers fail their output schemas.
+    /// </summary>
+    [Fact]
+    public void EveryGroupOfToolsIsRegisteredWithTheServersJsonOptions()
+    {
+        var source = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "Mcp", "AutomationMcpExtensions.cs"));
+        var groups = source.Split(".WithTools<").Skip(1).ToArray();
+
+        Assert.NotEmpty(groups);
+        Assert.All(groups, group => Assert.Contains(
+            ">(ToolJson)", group.Split('\n')[0], StringComparison.Ordinal));
     }
 
     /// <summary>

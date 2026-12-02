@@ -121,6 +121,18 @@ instruction profile selected for it conflicts with the route or is
 ambiguous. No route, no Principal. Open the Triage, Create case on the item,
 the Automation `accept` and automatic allocation use this one answer.
 
+**Sender Principals.** For an item with no established Principal, the
+Automation read names the one active Principal contact the sender belongs to
+(exact domain, or the whole address on a shared mail domain) unless the sender
+is also a Claim Source linked to another Principal. A sender the directory ties
+to several Principals, its own contact's and those it is a Claim Source for,
+has them all listed in code order instead, and `accept` takes one of exactly
+those, never another. Accident Specialists' own Principal is accepted only
+when the e-mail's own text (not the history quoted beneath) asks for a
+"private report"; Claim Specialists' own Principal is never accepted from an
+e-mail, because its work does not arrive by e-mail. The refusal leaves the
+item for staff. The website form's sender never has a Principal.
+
 **Identity-critical fields.** The vehicle registration, and for a private
 one-off the customer's name, must be given where a person or caller creates
 the Case: New case, Create case on a received item, a corrected draft, the
@@ -149,6 +161,14 @@ report is a Case requirement, not a gate ([cases](cases.md)). A Principal API
 instruction matching existing Case work of its Principal is refused, never
 allocated or associated; a Principal with no e-mail instruction profile is
 matched, and its Cases indexed, by the default full-reference normalisation.
+
+**Index rows for older Cases.** A Case gets its match-index row when a writer
+saves it, so a Case written before its Principal had matching rules, and never
+edited since, has none. At every start the Worker gives each non-Triage Case
+without a row the row a save would make, from its current case data, in
+batches. It adds rows only: a Case that has a row is not read, so a second run
+changes nothing. It logs the Cases without a row before and after; a Case with
+no Principal code recorded stays without one.
 
 ## Matching
 

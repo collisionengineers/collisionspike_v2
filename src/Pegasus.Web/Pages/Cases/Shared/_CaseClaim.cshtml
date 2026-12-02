@@ -13,13 +13,16 @@
     var details = Model.Case!;
     var data = details.Data;
     var summary = details.Summary;
-    var mayEdit = Model.CanEditCaseData && data is not null;
+    var mayEdit = Model.CanEditCaseFields && data is not null;
     var headTools = new Pegasus.Web.Pages.Cases.CaseSectionHeadView(Model, "claim");
     var claimantValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Claimant.Name);
     var claimant = claimantValue?.Value ?? (data is null ? summary.Claimant : null);
     var claimantContactValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Claimant.ContactNumber);
     var claimantAddressValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Claimant.Address);
     var vatStatusValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Instruction.VatStatus);
+    // Staff set whether the vehicle is in hire; a Case never told reads Not told.
+    var inHire = data?.Workspace?.InHire;
+    var inHireText = CaseWorkspaceLabels.Frame.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(inHire));
     var claimantContact = claimantContactValue?.Value;
     var claimantAddress = claimantAddressValue?.Value;
     var vatStatus = vatStatusValue?.Value;
@@ -69,6 +72,14 @@
                         </select>
                     }
                 </div>
+                <div class="fc @Ro()" data-field="@Pegasus.Core.Cases.CaseDataFieldNames.InHire">@{ Lbl("f-in-hire", Frame.InHire); }<div class="fv">@inHireText</div>@if (mayEdit)
+                    {
+                        <select id="f-in-hire" class="fi" name="inHire" form="case-edit-form">
+                            <option value="" selected="@(inHire is null)">@Frame.InHireNotTold</option>
+                            <option value="true" selected="@(inHire == true)">@Frame.InHireYes</option>
+                            <option value="false" selected="@(inHire == false)">@Frame.InHireNo</option>
+                        </select>
+                    }</div>
             </div>
         </div>
     </div>
@@ -79,7 +90,7 @@
     private void Lbl(string id, string text, Pegasus.Core.Cases.CaseDataSource? source = null)
     {
         var tag = OperatorLabels.SourceTag(source);
-        if (Model.CanEditCaseData && Model.Case!.Data is not null)
+        if (Model.CanEditCaseFields && Model.Case!.Data is not null)
         {
             <label for="@id">@text@(tag?.Render())</label>
         }

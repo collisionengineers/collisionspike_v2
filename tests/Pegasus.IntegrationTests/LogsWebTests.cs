@@ -521,6 +521,75 @@ public sealed class LogsWebTests
         return await GetHtmlAsync(client, response.Headers.Location!.OriginalString);
     }
 
+    /// <summary>
+    /// A reversed date range is refused after the counts and before the list is
+    /// read, in the page's own approved sentence, the one Action logs shows for
+    /// its period, rather than Core's exception text. To exactly one day before
+    /// From is refused too, which Core's own check misses because To is sent as
+    /// the start of the next day.
+    /// </summary>
+    [Theory]
+    [InlineData("2026-12-10", "2026-12-01")]
+    [InlineData("2026-12-10", "2026-12-09")]
+    public async Task AReversedIntakeRangeShowsThePagesOwnSentence(string from, string to)
+    {
+        var log = new RecordingIntakeLog();
+        using var baseFactory = IntakeWebApplicationFactory.WithoutDatabase();
+        using var factory = Configure(baseFactory, log);
+        using var client = CreateClient(factory);
+
+        var html = await GetHtmlAsync(
+            client, $"/Administration/Logs?tab=intake&IntakeFrom={from}&IntakeTo={to}");
+
+        Assert.Contains(OperatorLabels.IntakeLog.PeriodInvalid, html, StringComparison.Ordinal);
+        // The counts still show, and the list was never asked for.
+        Assert.Contains("data-failed-intake", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("The date range is reversed", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("(Parameter", html, StringComparison.Ordinal);
+        Assert.Empty(log.Filters);
+    }
+
+    /// <summary>One day, or a start with no end, is a range: it lists and is not refused.</summary>
+    [Fact]
+    public async Task AnOrderedOrOneSidedIntakeRangeLists()
+    {
+        var log = new RecordingIntakeLog();
+        using var baseFactory = IntakeWebApplicationFactory.WithoutDatabase();
+        using var factory = Configure(baseFactory, log);
+        using var client = CreateClient(factory);
+
+        var oneDay = await GetHtmlAsync(
+            client, "/Administration/Logs?tab=intake&IntakeFrom=2026-12-10&IntakeTo=2026-12-10");
+        var fromOnly = await GetHtmlAsync(client, "/Administration/Logs?tab=intake&IntakeFrom=2026-12-10");
+
+        Assert.Equal(2, log.Filters.Count);
+        Assert.DoesNotContain(OperatorLabels.IntakeLog.PeriodInvalid, oneDay, StringComparison.Ordinal);
+        Assert.DoesNotContain(OperatorLabels.IntakeLog.PeriodInvalid, fromOnly, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// An over-long search text is refused in the form's own approved over-long
+    /// sentence before the list is read, not in Core's exception text.
+    /// </summary>
+    [Fact]
+    public async Task AnOverlongIntakeSearchTextIsRefusedInTheFormsOwnSentence()
+    {
+        var log = new RecordingIntakeLog();
+        using var baseFactory = IntakeWebApplicationFactory.WithoutDatabase();
+        using var factory = Configure(baseFactory, log);
+        using var client = CreateClient(factory);
+
+        var text = new string('a', IntakeLogPolicy.MaximumTextLength + 1);
+        var html = await GetHtmlAsync(client, $"/Administration/Logs?tab=intake&IntakeText={text}");
+
+        Assert.Contains(
+            "The search must be 200 characters or fewer.",
+            html,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("(Parameter", html, StringComparison.Ordinal);
+        Assert.Empty(log.Filters);
+    }
+
     private static async Task<List<IntakeMutationHistoryEntity>> HistoryAsync(
         PegasusDbContext context, Guid receiptId, string eventType) =>
         await context.IntakeMutationHistory.AsNoTracking()

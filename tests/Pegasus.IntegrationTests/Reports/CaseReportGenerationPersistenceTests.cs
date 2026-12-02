@@ -248,7 +248,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
         Assert.Equal(CaseReportStaleReasons.SourceDocumentsChanged, await harness.StaleReasonAsync());
         Assert.Equal(generation.SnapshotHash, stale.SnapshotHash);
         await Assert.ThrowsAsync<InvalidOperationException>(() => harness.SendReportAsync(generation));
-        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => harness.RequireDeliveryReadyAsync(delivery));
+        await Assert.ThrowsAsync<ReportSendNotReadyException>(() => harness.RequireDeliveryReadyAsync(delivery));
     }
 
     [Theory]
@@ -282,7 +282,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
             Assert.Equal(CaseReportGenerationState.Stale, current.State);
             Assert.Equal(CaseReportStaleReasons.SignatoryChanged, await harness.StaleReasonAsync());
             await Assert.ThrowsAsync<InvalidOperationException>(() => harness.SendReportAsync(generation));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => harness.RequireDeliveryReadyAsync(delivery));
+            await Assert.ThrowsAsync<ReportSendNotReadyException>(() => harness.RequireDeliveryReadyAsync(delivery));
         }
     }
 

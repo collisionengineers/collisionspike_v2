@@ -953,8 +953,18 @@ public sealed partial class DetailsModel
             return NotFound();
         }
 
-        var content = await generatedArtifacts.OpenAsync(
-            actor, id, generationId, artifactId, cancellationToken);
+        Pegasus.Core.Documents.LogicalDocumentContent content;
+        try
+        {
+            content = await generatedArtifacts.OpenAsync(
+                actor, id, generationId, artifactId, cancellationToken);
+        }
+        catch (Pegasus.Core.Documents.RetainedVersionUnavailableException exception)
+        {
+            LogCaseCommandFailed(logger, id, "open_generated_artifact", exception);
+            return Pegasus.Web.Pages.Cases.Documents.DownloadModel.RetainedVersionUnavailable(
+                Request, Response, exception);
+        }
         // The file result owns and disposes the stream once the body is
         // written; disposing here would close it before MVC reads it.
         return File(content.Content, content.MediaType, content.FileName);
@@ -1085,7 +1095,8 @@ public sealed partial class DetailsModel
                 break;
             case StaffMailState.Failed:
                 TempData["CaseError"] =
-                    Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.SendFailed;
+                    Pegasus.Web.Presentation.OperatorLabels.StaffMail.RetainedVersionFailure(operation.FailureCode)
+                    ?? Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.SendFailed;
                 break;
             case StaffMailState.Unknown:
                 TempData["CaseError"] =

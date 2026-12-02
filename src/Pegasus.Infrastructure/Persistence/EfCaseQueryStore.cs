@@ -478,9 +478,22 @@ public sealed class EfCaseQueryStore(
 
         var summary = MapSearchItem(await SearchRows(context)
             .SingleAsync(item => item.CaseId == caseId, cancellationToken), timeProvider.GetUtcNow());
-        return CreateSectionFrame(
-            summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken));
+        return await WithAuditLimitAsync(
+            context,
+            CreateSectionFrame(
+                summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken)),
+            cancellationToken);
     }
+
+    /// <summary>
+    /// The Claim Source's Audit reports rule, for the one Case it can apply to:
+    /// an Inspection + Audit Case with no Audit yet.
+    /// </summary>
+    private static async Task<CaseSectionFrame> WithAuditLimitAsync(
+        PegasusDbContext context, CaseSectionFrame frame, CancellationToken cancellationToken) =>
+        frame.Summary.CaseType == CaseType.InspectionAndAudit && frame.Works is { HasAudit: false } works
+            ? frame with { AuditLimit = await EfCaseAuditLimit.ReadAsync(context, works.Primary.Id, cancellationToken) }
+            : frame;
 
     /// <summary>
     /// The first-response frame excludes every lazily mounted body. Documents
@@ -545,8 +558,11 @@ public sealed class EfCaseQueryStore(
     {
         var summary = MapSearchItem(await SearchRows(context)
             .SingleAsync(item => item.CaseId == caseId, cancellationToken), timeProvider.GetUtcNow());
-        var frame = CreateSectionFrame(
-            summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken));
+        var frame = await WithAuditLimitAsync(
+            context,
+            CreateSectionFrame(
+                summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken)),
+            cancellationToken);
         // The Next action's cancellation row reads the linked mail's current
         // classification on every render, and only while the Case can show one.
         return (
