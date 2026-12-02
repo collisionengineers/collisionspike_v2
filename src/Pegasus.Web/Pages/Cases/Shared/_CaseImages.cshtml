@@ -403,7 +403,11 @@
     var isCaseLink = capture.Origin == Pegasus.Core.PhotoCapture.PhotoCaptureOrigin.CaseLink;
     var linkLive = Model.IsPhotoLinkLive(capture);
     var primarySummary = LinkSummary(primary, folded: false);
-    var answers = OperatorLabels.PhotoCapture.KeyAnswers(capture).Take(4).ToArray();
+    // At most four; a skipped dashboard, listed last, keeps the fourth place.
+    var keyAnswers = OperatorLabels.PhotoCapture.KeyAnswers(capture);
+    (string Label, string Value)[] answers = capture.Details.NoKeys && keyAnswers.Count > 4
+        ? [.. keyAnswers.Take(3), keyAnswers[keyAnswers.Count - 1]]
+        : [.. keyAnswers.Take(4)];
     var note = string.IsNullOrWhiteSpace(capture.Note) ? null : capture.Note.Trim();
     // A Case link with something missing names it in one line (v51 C, I).
     var missingLine = isCaseLink && Model.PhotoLinkState(primary) == Pegasus.Core.PhotoCapture.PhotoCaptureState.SomethingMissing
