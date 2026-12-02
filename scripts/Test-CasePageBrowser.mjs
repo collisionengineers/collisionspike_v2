@@ -806,6 +806,13 @@ try {
         await evaluate("press('.toast--undo button')");
         await delay(2500);
         seen.refusedRemoval = await evaluate(`({ saves: at().saves, secondPosted: saved()[1].postedLines })`);
+        // Refused removal save, then the catch up draws the Case's lines again: Undo puts nothing back a second time.
+        await open('editing=1');
+        await evaluate(`mark('#section-estimate'); window.refuseNextSave = true; ${removeWing}`);
+        await waitFor("saved().length === 1 && drawn('#section-estimate')");
+        await evaluate("press('.toast--undo button')");
+        await delay(2500);
+        seen.refusedRedrawn = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
         // Delete all saved and drawn afresh.
         await open('editing=1');
         await evaluate("mark('#section-estimate'); press('[data-estimate-delete-all]')");
@@ -840,6 +847,9 @@ try {
         assert.deepEqual(seen.duringDeleteAllSave.page, every);
         assert.deepEqual(seen.refusedRemoval.saves, ['without wording, refused', 'without wording, landed']);
         assert.equal(seen.refusedRemoval.secondPosted[1].id, 'L2', 'Undo after a refused removal keeps the line id');
+        assert.deepEqual(seen.refusedRedrawn.page, every, 'After a refused removal and its redraw each line is on the page once, Undo or not');
+        assert.deepEqual(seen.refusedRedrawn.stored, every);
+        assert.deepEqual(seen.refusedRedrawn.saves, ['without wording, refused'], 'Undo after the redraw saves nothing');
         assert.deepEqual(seen.deleted, []);
         assert.deepEqual(seen.afterDeleteAll.page, every, 'Every line is back after Delete all saved');
         assert.deepEqual(seen.afterDeleteAll.saves, twice);
