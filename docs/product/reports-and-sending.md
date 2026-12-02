@@ -388,9 +388,12 @@ numbered rules, each "If … Then …". Send from,
   A new Principal starts with Reply all and Attach Separate fee note.
 - **Files.** Vehicle images document and Figure breakdown are required
   companions. Audatex attaches recognised filed estimates read as Audatex,
-  Estimate the rest; none filed is a warning. The offered files list each
-  confirmed current External estimate or Repair invoice not already attached.
-  A confirmed separate fee note and ULA Invoice are offered ticked.
+  Estimate the rest; none filed warns "No recognised estimate is filed on
+  this Case." The offered files list each confirmed current External
+  estimate or Repair invoice not already attached. A confirmed separate fee
+  note and ULA Invoice are offered ticked; Attach Separate fee note with no
+  fee note confirmed warns "This Principal expects the fee note as a separate
+  document and none is confirmed."
 - **Hold** must be ticked Done or the send is refused. **Stop** refuses it
   unless staff with casework rights give a reason. Both are recorded.
 - **Add a Case task** becomes a Case task once the report is sent
@@ -531,9 +534,5 @@ it is refused (Automation: `deleteCaseCorrespondence`).
 
 ## Return by the Principal API
 
-A Principal's setting sends its report by e-mail, the Principal API or both
-([principals](principals.md)). The API return goes when staff send the report
-and is part of that send, not an automatic one. For an API-only Principal an
-accepted push moves the Case to Report sent and a refused or failed one
-leaves it short of Report sent for staff to see; a pulled return counts once
-published at Send. See [principal-api](principal-api.md).
+A report can also go back to its Principal by the Principal API, as part of
+the send staff make; [principal-api](principal-api.md) owns when and how.
