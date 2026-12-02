@@ -5,6 +5,8 @@ description: Design or refine server-rendered ASP.NET Core Razor Pages and MVC v
 
 # Razor Pages UI design
 
+For Pegasus Web work, [pegasus-ui-guardrails](../pegasus-ui-guardrails/SKILL.md) is mandatory: read it before designing or changing anything under `src/Pegasus.Web`.
+
 Help shape a clear interface before or alongside implementation. Treat the user's goal and the project's design authority as primary; this skill supplies judgment, not a house style.
 
 ## Start with the actual product

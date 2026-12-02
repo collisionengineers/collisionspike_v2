@@ -86,7 +86,8 @@ action that now exists".
 that"
 **Title:** `Work Centre Activity: should Completed count Cases or completion events?`
 **Label:** `type:decision`. Body states the current behaviour (events), the
-two readings, and "Done when: FRD-15 says which and the query matches".
+two readings, and "Done when: `docs/product/work-centre.md` says which and
+the query matches".
 
 ## What good looks like
 

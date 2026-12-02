@@ -32,7 +32,7 @@ Invoking this skill authorises:
 It does not authorise: pushing to or merging into the integration branch,
 closing the issue, force-pushing, touching other worktrees or branches,
 non-additive migrations (the class in
-[engineering](../../../docs/engineering.md#migrations)), or any write to a
+[engineering](../../../docs/engineering.md), Migrations), or any write to a
 cloud, mailbox, storage or vendor system. Ask for each of those; an approval
 covers only the operation named.
 
@@ -82,9 +82,12 @@ this worktree; the main checkout may hold another session's edits.
 
 The smallest change that fully resolves the issue, including everything it
 reaches: callers, tests, fixtures, migrations, configuration, and the docs
-the repo's owner map requires when behaviour or structure changes (FRD, ADR,
-architecture, operations). Keep one policy owner; do not add a second
-implementation of a rule that already has one.
+the repo's owner map requires when behaviour or structure changes. In
+Pegasus that is the owning area doc under `docs/product/` (or
+`docs/architecture.md`), updated in the same PR; an operator decision the
+fix applies goes into that doc, and the operator's words are quoted in the PR
+body. Keep one policy owner; do not add a second implementation of a rule
+that already has one.
 
 - Grep every caller of what you change before you change it. The blast
   radius table from the investigation is the checklist.

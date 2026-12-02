@@ -1467,7 +1467,7 @@ function Complete-Release {
 
 function Write-Record {
     Write-Host ''
-    Write-Host "=== Record for docs/operations.md (at most 15 lines; owed items become issues) ==="
+    Write-Host "=== Record for docs/operations.md: it replaces the previous release record, which moves to docs/operations-history.md as one row (at most 15 lines; owed items become issues) ==="
     Write-Host "## Release $Version - $([DateTimeOffset]::UtcNow.ToString('d MMMM yyyy')) (deployment live)"
     Write-Host ''
     Write-Host "Release $Version deployed <what>. $Route route; <migration or 'no migration'>; <outage or 'no outage'>."
@@ -1494,7 +1494,7 @@ switch ($PSCmdlet.ParameterSetName) {
     }
     'PromoteOnly' {
         Invoke-Promotion -Sha $ApprovedReleaseSha
-        Write-Host 'Promotion only: no build, no Azure write. Record the promotion in docs/operations.md in one line.'
+        Write-Host 'Promotion only: no build, no Azure write. Record the promotion as one row in docs/operations-history.md; the release record in docs/operations.md stays.'
     }
     'Execute' {
         $account = Invoke-AzJson -Failure 'az account show failed.' -Arguments @('account', 'show', '--query', '{subscription:id,tenant:tenantId}')

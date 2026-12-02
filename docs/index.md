@@ -1,68 +1,63 @@
 # Repository documentation
 
-Use the owner of the question. Current operator instructions and accepted
-requirements establish intent. Source establishes implementation; dated exact
-artifact observations establish deployment. A green test does not override a
-business requirement or prove live acceptance. Resolve material conflicts in
-the affected owner; record only the genuinely undecided portion.
+Each question has one owning doc; read that owner, not every doc. The
+operator's current instructions set intent, the docs state what Pegasus does
+now, the source shows how it is built, and operations records what is
+deployed. A green test does not override a documented rule or prove live
+acceptance.
 
-| Question | Canonical owner |
+| Question | Owner |
 | --- | --- |
-| Agent entry and non-obvious repository constraints | [AGENTS](../AGENTS.md) |
-| Product outcomes, users, quality targets and exclusions | [PRD](prd/pegasus-product.md) |
-| Functional behavior, state, limits and acceptance | [FRDs](frd/README.md) |
-| Durable technical decisions and current successors | [ADRs](adr/README.md) |
-| Domain terminology | [CONTEXT](../CONTEXT.md) |
-| Stable capability identities and requirement links | [Capabilities](capabilities.md) |
-| Current work, ordering, grants and delivery evidence | Current operator task and its linked PR/CI records |
-| Unresolved product or technical choices | [Open decisions](open-decisions.md) |
-| Operator rulings, the decision record every `Rnnn` citation names | [Rulings](rulings.md) |
-| Source structure and policy/caller locations | [Architecture](current-architecture.md) |
-| Last observed deployed estate and operational support | [Operations](operations.md) |
-| Release records before Release 124, one line each | [Operations history](operations-history.md) |
-| Engineering and verification policy | [Engineering](engineering.md) |
-| Local, verification and operational procedures | [Runbook directory](runbook.md) and existing release/wipe skills |
-| Visual assets, components and presentation | [Design](design/README.md); functional interactions remain in FRD-12 and FRD-15 to FRD-17 |
-| Historical mockup rounds and planning evidence | [Design archive](https://github.com/collisionengineers/pegasus-design-archive) (start with [v26](https://github.com/collisionengineers/pegasus-design-archive/blob/main/v26_planning/README.md) or [v41](https://github.com/collisionengineers/pegasus-design-archive/blob/main/v41_planning/README.md)); retained reference, not current requirements |
-| Principal-policy evidence and descriptive companions | [Principal mappings](principal-profiles/README.md) |
+| Business terms | [CONTEXT](../CONTEXT.md) |
+| What Pegasus does, area by area | [Product overview](product/README.md) and the area docs beside it |
+| How it is built: hosting, data, ports, caching, tests, CI | [Architecture](architecture.md) |
+| Engineering and verification policy, page budgets, migrations, branches and releases | [Engineering](engineering.md) |
+| What each configuration setting means | [Configuration](engineering/configuration.md) |
+| What the test instance's verification walk proves | [Local live verification](engineering/local-live-verification.md) |
+| How to run, verify and diagnose: local runs, the test instance, restore | [Runbook](runbook.md) and the skills in `.agents/skills/` |
+| The deployed estate now | [Operations](operations.md) |
+| Past releases | [Operations history](operations-history.md) |
+| Visual design: tokens, components, icons | [Design](design/README.md) |
+| Questions waiting for the operator | [Open decisions](open-decisions.md) |
+| Principal-policy evidence | [Principal profiles](principal-profiles/README.md) |
 | Supplied domain evidence | [Reference](../reference/README.md) |
-| Supplied vendor/component contracts | [External component documents](external-component-documents/README.md) |
-| Retired source imports and admission boundary | [Workspaces](../workspaces/README.md) |
+| Supplied vendor and component contracts | [External component documents](external-component-documents/README.md) |
+| Past mockup rounds | [Design archive](https://github.com/collisionengineers/pegasus-design-archive): history, not requirements |
+| Current work, scope and authorization | The operator's task and its pull request and CI records |
 
-## New Markdown files
+Before 2 December 2026 the repository kept FRDs, ADRs, a rulings register, a
+PRD and a capability register. Read them with `git show dd1662589:<path>`;
+they are history, not requirements. Old tickets and retired plans are
+history too.
 
-Create a PRD for product intent, an FRD for functional behavior, and an ADR for
-a durable technical choice. Use their existing directories and indexes. Put a
-rule in its existing canonical owner whenever possible; add a focused document
-only when it answers a distinct recurring question that lacks an owner.
+## Writing docs
 
-Operational procedures remain in the runbook. Existing release, wipe, corpus holding, test-instance and Razor
-skills retain their defined scope; do not create skills for documentation sections. Engineering/configuration references may live under
-`docs/engineering/`; vendor evidence stays under `docs/external-component-documents/`.
-These locations do not create new product or workflow authority.
+- State current truth only. Product docs and the architecture doc carry no
+  dates, no ruling, FRD, ADR, capability, issue or PR numbers, no "was",
+  "used to" or "no longer", and no names of who decided.
+- One owner per fact. Another doc gives one sentence and a link to the
+  owner. Nothing cites a file the repository does not hold.
+- A behaviour change or an operator decision edits its owning doc in the same
+  PR.
+- An open question goes in [open decisions](open-decisions.md) with its owner
+  and the decision needed, and leaves once its answer is in the owning doc.
+- Procedures stay in the runbook and the existing skills; do not create a
+  skill for a documentation section. Engineering references may live under
+  `docs/engineering/`; vendor evidence stays under
+  `docs/external-component-documents/`.
+- A temporary review artifact the operator asks for is marked temporary and
+  removed once its results are in their owning docs.
 
-Routine task review and proof belong with the PR and CI records. An explicit
-operator request may create a temporary review artifact at the requested path;
-mark it temporary and remove it when its useful results have durable owners.
-Do not invent a technical ADR merely to authorize a documentation move.
-
-## Markdown convention
+## Markdown format
 
 - Start ordinary prose with an H1. Supported YAML frontmatter and managed
-  preambles may precede it. Preserve generated formats and vendor source fidelity.
+  preambles may precede it. Preserve generated formats and vendor source
+  fidelity.
 - Separate headings and lists from surrounding prose with blank lines.
-- Use compact Markdown tables with `| --- |` delimiters, without alignment padding.
-- Hard-wrap ordinary prose near 78 columns; tables, code and link-dense lines
-  may run longer. Readability matters more than a line-count target.
-- Use relative links to canonical clauses; repair inbound links when moving or
-  retiring a heading. Immutable supplied evidence is not reformatted merely to
-  satisfy prose conventions.
-
-## Decision records
-
-Keep issued ADR IDs and rationale recoverable. A changed technical decision
-uses the next unissued ID; do not fill the deliberately unissued ADR-0017 gap.
-Frontmatter records status and successor relationships. For partial replacement,
-identify replaced clauses and surviving owners explicitly: a whole-file
-superseded label must not hide a still-active rule. PRD/FRD indexes define their
-document shapes.
+- Use compact Markdown tables with `| --- |` delimiters, without alignment
+  padding.
+- Hard-wrap ordinary prose near 78 columns; tables, code and link-dense
+  lines may run longer. Readability matters more than a line-count target.
+- Use relative links to the owning doc; repair inbound links when moving or
+  retiring a heading. CI checks that every relative link resolves. Immutable
+  supplied evidence is not reformatted merely to satisfy prose conventions.

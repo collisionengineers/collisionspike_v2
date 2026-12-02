@@ -9,14 +9,14 @@ These rules apply to every change under `src/Pegasus.Web`.
 
 They exist to prevent incidental feature work, bug fixes, refactors, or agent preference
 from redesigning Pegasus. They supplement the repository-root instructions, the Razor
-UI skills, `docs/design/README.md`, and FRD-12.
+UI skills, `docs/design/README.md`, and the owning area docs under `docs/product/`.
 
 ## Authority
 
 Use this order when requirements conflict:
 
 1. The operator's explicit instruction for the current task.
-2. Current functional requirements, especially `docs/frd/frd-12-operator-experience.md` (shell and page contract), `docs/frd/frd-15-work-centre-queues-and-search.md`, `docs/frd/frd-16-case-record-workspace.md` and `docs/frd/frd-17-administration-workspace.md`.
+2. The owning area doc under `docs/product/`, especially `docs/product/work-centre.md` (shell, navigation, queues and search), `docs/product/case-workspace.md` and `docs/product/administration.md`.
 3. `docs/design/README.md` for presentation, components, assets, layout and visual language.
 4. The current routed implementation and shared design-system classes.
 5. Historical mockups/commits only as evidence of intent.
@@ -26,14 +26,16 @@ the UI. Unless the task explicitly asks to change layout/style/design, preserve 
 existing v26 visual contract and place the new behaviour inside the established pattern.
 
 If an explicit task does require a lasting design-contract change, update the owning
-design/FRD documentation in the same change. Do not silently create a second convention.
+design documentation and area doc under `docs/product/` in the same change. Do not
+silently create a second convention.
 
 ## Mandatory pre-edit check
 
 Before changing Web UI:
 
 - Read the relevant portion of `docs/design/README.md`.
-- Read the relevant interaction requirement in FRD-12.
+- Read the relevant interaction rule in the owning area doc under `docs/product/`
+  (`docs/product/work-centre.md` for the shell and page contract).
 - Inspect the nearest current routed page/partial and the shared CSS/JS it already uses.
 - Reuse the existing component/class/interaction when the same need already exists.
 - State internally whether the task explicitly authorizes a design/layout divergence.
@@ -67,7 +69,7 @@ Preserve the current design-system values unless the task explicitly changes the
 - Dense operational rows: 40px.
 - Rail: 220px expanded, 64px collapsed.
 - Utility bar: 48px.
-- No working-set strip: it was removed from every page (operator, 24 September 2026).
+- No working-set strip on any page.
 - Main page padding: 18px desktop.
 - Content cap: 1580px and centred.
 - Base radius: 3px; large radius: 4px.
@@ -116,7 +118,7 @@ Recent examples that are now guardrails:
   its own Save, and do not reintroduce **Add valuation**, **Use this value** or a second
   source-button row.
 - The Engineer's Value stands in one place, its box. Do not reintroduce a second
-  "Proposed" total or an "Applied" block beside it (operator, 6 October 2026).
+  "Proposed" total or an "Applied" block beside it.
 - The Estimate header does not show a locked pill saying a confirmed Engineer's Value is
   required when the action is already absent until the condition is met.
 
@@ -153,7 +155,8 @@ Do not represent unavailable/loading/failed data as zero, blank, "none", or a su
 
 Do not add "reason" boxes or confirmation dialogs by habit.
 
-- A reason field/dialog exists only where Core/FRD/business policy requires a reason.
+- A reason field/dialog exists only where Core, the owning area doc or business policy
+  requires a reason.
 - Normal Case data Save does not gain a free-text reason merely for audit narration.
 - **Cancel** means discard/cancel the current edit and must not ask a redundant confirmation.
 - Navigation or section switching may still protect genuinely unsaved work.
@@ -280,5 +283,7 @@ Visual verification:
 Do not update a screenshot/reference solely to make a regression pass. A changed baseline requires
 the same explicit design authorization as the underlying design change.
 
-Run the focused Web/interaction tests that own the changed contract and any shared-shell tests
-affected by shared CSS/JS. Report any browser walk still outstanding.
+The Web/interaction tests that own the changed contract, and any shared-shell tests affected by
+shared CSS/JS, run in CI on the pull request's head: do not run them locally (AGENTS.md). Name
+them in the PR body's "How verified", read CI's result on the exact head, and report any browser
+walk still outstanding.
