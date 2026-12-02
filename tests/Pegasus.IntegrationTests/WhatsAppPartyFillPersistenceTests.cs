@@ -117,6 +117,27 @@ public sealed class WhatsAppPartyFillPersistenceTests
         Assert.Equal(0L, await database.ScalarAsync<long>("SELECT SUM(Version) FROM CaseWorkflows"));
     }
 
+    [Fact]
+    public async Task AFilledClaimSourceIsTheOneTheAuditLimitIsReadFrom()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 31);
+        var insurer = await AddContactAsync(database, "Hallam Claims", "claim_source");
+        await database.ExecuteAsync(
+            $"UPDATE Organizations SET AuditReports = N'never' WHERE Id = '{insurer:D}'");
+        await ApplyAsync(database, Message("m-insurer", InsurerChat));
+        await ConfirmChatAsync(database, InsurerChat, insurer, WhatsAppLinkStates.Confirmed);
+        await LinkAsync(database, "m-insurer", caseId);
+
+        await SweepOf(database).ExecuteAsync(10, CancellationToken.None);
+
+        await using var context = await database.CreateContextAsync();
+        var limit = await EfCaseAuditLimit.ReadAsync(context, caseId, CancellationToken.None);
+        Assert.NotNull(limit);
+        Assert.Equal("Hallam Claims", limit.ClaimSourceName);
+        Assert.True(limit.Withholds);
+    }
+
     private static PooledDbContextFactory<PegasusDbContext> Factory(LocalDbTestDatabase database) =>
         new(new DbContextOptionsBuilder<PegasusDbContext>().UseSqlServer(database.ConnectionString).Options);
 

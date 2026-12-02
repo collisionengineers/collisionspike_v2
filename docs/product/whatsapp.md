@@ -216,8 +216,8 @@ from the contact of the chats its messages stand linked from.
   Two different contacts of one type leave that party empty for staff.
 - The fill writes the contact's record, version and name (and, for a Claim
   Source, its telephone and e-mail) as facts whose source is *WhatsApp chat
-  contact*, advances the Case once and leaves one history entry,
-  `whatsapp_party_filled`. Whoever is editing keeps their session, and a Save
+  contact*, advances the Case once for each party filled and leaves a history
+  entry, `whatsapp_party_filled`, for each. Whoever is editing keeps their session, and a Save
   prepared before the fill keeps it. A Case that is archived, ended without a
   report (cancelled, rejected, created in error or its source e-mail
   unlinked), or a Triage Case, takes none.
