@@ -119,7 +119,7 @@ public sealed class WhatsAppPagesWebTests
         Assert.Contains("data-integrations-whatsapp", integrationsHtml, StringComparison.Ordinal);
         Assert.Contains("data-integrations-whatsapp-open", integrationsHtml, StringComparison.Ordinal);
         Assert.Contains("href=\"/WhatsApp\"", integrationsHtml, StringComparison.Ordinal);
-        Assert.Contains("Current · Last report", integrationsHtml, StringComparison.Ordinal);
+        Assert.Contains("Current &#xB7; Last report", integrationsHtml, StringComparison.Ordinal);
 
         using var allPage = await client.GetAsync($"/WhatsApp?category={WhatsAppAuditCategories.All}");
         allPage.EnsureSuccessStatusCode();

@@ -280,30 +280,32 @@ from the contact of the chats its messages stand linked from.
 
 - **Administration › Integrations and the WhatsApp page.** WhatsApp is not in
   the left rail or command palette. Where `WhatsApp:BridgeToken` is
-  configured, **Administration › Integrations** shows a **WhatsApp** panel
-  with the reader's state and a link opening `/WhatsApp`. `/WhatsApp` shows
-  under Administration (the rail marks **Administration** current, its eyebrow
-  reads **Administration**, and Administrators have a **Back to Integrations**
-  link; it keeps the full content width without the Administration side
-  navigation so the two-pane workbench fits at 1366 px). The left pane offers
-  scope tabs (**All chats**, **Needs Case**, **Unread**, **Groups**, **Direct**),
-  search, and two filters (**Contact** and **Category** with one *Business*
-  entry) over a compact chat list; an empty deployment shows *No chats yet.*
-  The thread pane shows the chat's confirmed contact (linked to its contact
-  page for Administrators, without the relationship note), its group
-  description when present, a **Select** toggle for linking messages to a Case,
-  and an Administrator-only **Manage** menu holding linked-contact actions
-  (**Edit note**, **Unlink**, **Add contact link** / **Link to contact**),
-  suggested-contact decisions (**Confirm** omitted where that role is already
-  linked, **Dismiss**), and per-chat **File collection** override (*Follow
-  setting*, *On*, or *Off*). Messages group by day and sender run with
-  Collision Engineers' own messages labelled **Collision Engineers**,
-  consecutive images from one sender grouped and selected as an album, quoted
-  replies linking to in-thread parents, unknown message types carrying a
-  fallback label, kept files in the shared viewer
-  (`/WhatsApp/Media/{messageId}`, `NoStore`), **Request file** on cached
-  uncollected files, members and receipts in dialogs, and Case chips with
-  unlink.
+  configured, **Administration › Integrations** (Administrators only) shows a
+  **WhatsApp** panel with the reader's state and a link opening `/WhatsApp`;
+  other staff reach `/WhatsApp` from a Case's **Open in WhatsApp** link.
+  `/WhatsApp` shows under Administration (for Administrators the rail marks
+  **Administration** current and the header carries a **Back to Integrations**
+  link; the eyebrow reads **Administration** and the page keeps the full
+  content width without the Administration side navigation so the two-pane
+  workbench fits at 1366 px). The left pane offers scope tabs (**All chats**,
+  **Needs Case**, **Unread**, **Groups**, **Direct**), search, and two filters
+  (**Contact** and **Category** with one *Business* entry) over a compact chat
+  list; an empty deployment shows *No chats yet.* The thread pane shows the
+  chat's confirmed contact (linked to its contact page for Administrators,
+  without the relationship note), its group description when present, a
+  **Select** toggle for linking messages to a Case, and an Administrator-only
+  **Manage** menu holding linked-contact actions (**Edit note**, **Unlink**,
+  **Add contact link** / **Link to contact**), suggested-contact decisions
+  (**Confirm** omitted where that role is already linked, **Dismiss**), and
+  per-chat **File collection** override (*Follow setting*, *On*, or *Off*).
+  Messages group by day and sender run with Collision Engineers' office
+  account labelled **Collision Engineers** (and colleagues' own numbers
+  keeping their name on the outbound side), consecutive images from one sender
+  with the same Case links grouped and selected as an album, quoted replies
+  linking to in-thread parents, unknown message types carrying a fallback
+  label, kept files in the shared viewer (`/WhatsApp/Media/{messageId}`,
+  `NoStore`), **Request file** on cached uncollected files, members and
+  receipts in dialogs, and Case chips with unlink.
 - **A Case's Files.** On a Case, a Triage Case included, **Files** has a
   **WhatsApp · N** tab. N, the count of linked messages, is one read on the
   Case page where WhatsApp is configured; the linked messages and the **All
