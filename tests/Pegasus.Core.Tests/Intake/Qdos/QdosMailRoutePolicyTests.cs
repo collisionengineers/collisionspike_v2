@@ -27,12 +27,12 @@ public sealed class PrincipalMailRoutePolicyTests
     [InlineData("QDOS", "instructions@qdosassist.co.uk")]
     [InlineData("RJS", "instructions@robertjameslaw.co.uk")]
     [InlineData("SBL", "Claims@smartbusinesslink.com")]
-    [InlineData("SS", "tm@savasandsavage.co.uk")]
+    [InlineData("SS", "handler@savasandsavage.co.uk")]
     [InlineData("SWAN", "instructions@swansolicitors.co.uk")]
     [InlineData("TEN", "instructions@tenlegal.co.uk")]
-    [InlineData("TP", "tj@taylorprice.co.uk")]
+    [InlineData("TP", "handler@taylorprice.co.uk")]
     [InlineData("ULA", "claims@united-legal.co.uk")]
-    [InlineData("WLS", "AS@woodlands-solicitors.com")]
+    [InlineData("WLS", "handler@woodlands-solicitors.com")]
     [InlineData("YML", "networkhduk@gmail.com")]
     public void EvidencedIdentityHasTheSamePrincipalDirectAndStaffForwarded(string principal, string address)
     {
