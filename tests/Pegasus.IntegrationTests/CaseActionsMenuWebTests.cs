@@ -611,9 +611,9 @@ public sealed class CaseActionsMenuWebTests
     }
 
     /// <summary>
-    /// A Held Case keeps Case fields and Engineer sections read-only (no
-    /// section-head Edit, no Case Save form and no Save now button) while
-    /// keeping the lease open for Files and custody controls.
+    /// A Held Case keeps Case fields, Engineer sections, image preparation and
+    /// the DVLA/MOT lookup read-only/absent while keeping the lease open for
+    /// Files (documents, tags and In report).
     /// </summary>
     [Fact]
     public async Task AHeldCaseKeepsCaseFieldsReadOnlyWhilePermittingFilesUnderTheLease()
@@ -627,6 +627,27 @@ public sealed class CaseActionsMenuWebTests
         Assert.Contains("data-case-editing=\"true\"", editing, StringComparison.Ordinal);
         Assert.DoesNotContain("id=\"case-edit-form\"", editing, StringComparison.Ordinal);
         Assert.DoesNotContain("data-case-save-now", RecordBar(editing), StringComparison.Ordinal);
+
+        using var vehicleRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/Cases/{store.CaseId:D}/Section?section=vehicle");
+        vehicleRequest.Headers.Add("X-Pegasus-Edit-Lease", store.LeaseToken);
+        using var vehicleResponse = await workspace.Client.SendAsync(vehicleRequest);
+        vehicleResponse.EnsureSuccessStatusCode();
+        var vehicle = await vehicleResponse.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("data-vehicle-lookup", vehicle, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"vehicleRegistration\"", vehicle, StringComparison.Ordinal);
+
+        using var filesRequest = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/Cases/{store.CaseId:D}/Section?section=files");
+        filesRequest.Headers.Add("X-Pegasus-Edit-Lease", store.LeaseToken);
+        using var filesResponse = await workspace.Client.SendAsync(filesRequest);
+        filesResponse.EnsureSuccessStatusCode();
+        var files = await filesResponse.Content.ReadAsStringAsync();
+        Assert.Contains("data-add-evidence", files, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-preparation-crop", files, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-preparation-rotate", files, StringComparison.Ordinal);
     }
 
     /// <summary>The store's own Case data with this Case's notes recorded on it.</summary>

@@ -71,7 +71,7 @@
     var lookupLine = VehicleLabels.LookupLine(observation);
     // The lookup fills the current work: the Inspection view offers it once
     // the lookup names the work it was asked from.
-    var offersLookup = mayEdit && !string.IsNullOrWhiteSpace(registration) && !Model.IsInspectionView;
+    var offersLookup = Model.CanEditCaseFields && !string.IsNullOrWhiteSpace(registration) && !Model.IsInspectionView;
     // Run Experian check replaces the Vehicle history text, so it is offered
     // only where that text is editable and there is a registration to check;
     // otherwise it is absent, never disabled.
