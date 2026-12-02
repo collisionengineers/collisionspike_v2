@@ -9,7 +9,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The test instance's read of the live classifier's runs from the live
-/// storage account's <c>runs</c> table (R1319), against a fake Table service:
+/// storage account's <c>runs</c> table, against a fake Table service:
 /// one query over the period's days that follows the service's continuation,
 /// the entity the classifier writes read back as a run, one run's messages
 /// by a point read, and a refused or failed read named as such.

@@ -23,7 +23,7 @@ public sealed class RetainedMailDismissalTests
 
     /// <summary>
     /// Dismiss and Restore are casework, so the Automation Actor performs them
-    /// as staff do (ADR-0064); a system worker or Principal does not.
+    /// as staff do; a system worker or Principal does not.
     /// </summary>
     [Fact]
     public async Task TheAutomationActorDismissesAndRestoresAMessage()

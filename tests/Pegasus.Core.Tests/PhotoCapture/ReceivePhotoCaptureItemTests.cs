@@ -37,8 +37,7 @@ public sealed class ReceivePhotoCaptureItemTests
 
     /// <summary>
     /// Paperwork on a capture with no Case declares no Case and still its
-    /// kind's type, so it files as Other when the capture reaches a Case
-    /// (operator, 9 November 2026; R803).
+    /// kind's type, so it files as Other when the capture reaches a Case.
     /// </summary>
     [Fact]
     public async Task AnItemWithNoCaseDeclaresNoCaseAndItsKindsDocumentType()
@@ -90,7 +89,7 @@ public sealed class ReceivePhotoCaptureItemTests
         Assert.Equal(Convert.ToHexString(SHA256.HashData(Pdf)), Assert.Single(staged).ContentSha256);
     }
 
-    /// <summary>A part of an original sent to a link that takes none is refused as the commit would refuse it, before its bytes are kept (R801).</summary>
+    /// <summary>A part of an original sent to a link that takes none is refused as the commit would refuse it, before its bytes are kept.</summary>
     [Fact]
     public async Task APartOfAnOriginalOnALinkThatTakesNoneIsRefused()
     {

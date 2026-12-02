@@ -6,7 +6,7 @@ namespace Pegasus.Core.Documents;
 
 /// <summary>
 /// Changes the type of a document already filed on a Case, with the reason
-/// the actor typed (operator, 22 October 2026; R204). The version is the
+/// the actor typed. The version is the
 /// occurrence's current one, as Mark as original report names it, because a
 /// change to Audit report reads that version first.
 /// </summary>
@@ -43,7 +43,7 @@ public interface ISetDocumentTypeStore
 }
 
 /// <summary>
-/// The one command for a document's type (R204). A change to Audit report is
+/// The one command for a document's type. A change to Audit report is
 /// Mark as original report's act, so the document is read before the store's
 /// transaction opens, exactly as <see cref="MarkAsOriginalReport"/> reads it;
 /// any other change reads nothing.
@@ -74,12 +74,12 @@ public sealed class SetDocumentType(ISetDocumentTypeStore store, IReadOriginalRe
 }
 
 /// <summary>
-/// Which types a document may be given and the refusals of a change (operator,
-/// 22 October 2026; R204): every type except Original source, Audit report
-/// included as a second route to Mark as original report for the Automation
-/// Actor; a typed reason of up to 500 characters; an issued report's documents
-/// and an Audit report document may be retyped. On the Documents tab Audit
-/// report is Mark as original report's alone (operator, 30 October 2026; R562).
+/// Which types a document may be given and the refusals of a change: every
+/// type except Original source, Audit report included as a second route to
+/// Mark as original report for the Automation Actor; a typed reason of up to
+/// 500 characters; an issued report's documents and an Audit report document
+/// may be retyped. On the Documents tab Audit
+/// report is Mark as original report's alone.
 /// </summary>
 public static class DocumentTypePolicy
 {
@@ -95,7 +95,7 @@ public static class DocumentTypePolicy
 
     /// <summary>
     /// The types a member of staff may give a file as they upload it to a
-    /// declared Case, one choice per file (operator, 30 October 2026; R564):
+    /// declared Case, one choice per file:
     /// the staff set less Image, which the file's own format decides, and
     /// Audit report, which stays Mark as original report's after filing.
     /// </summary>
@@ -104,14 +104,14 @@ public static class DocumentTypePolicy
         .. StaffMayChoose.Where(role => role is not (DocumentSemanticRole.Image or DocumentSemanticRole.AuditReport))
     ];
 
-    /// <summary>What a declared-Case upload files as when no type was chosen (operator, 30 October 2026; R565).</summary>
+    /// <summary>What a declared-Case upload files as when no type was chosen.</summary>
     public const DocumentSemanticRole DefaultUploadType = DocumentSemanticRole.Other;
 
     /// <summary>
     /// The types the Documents tab offers <paramref name="file"/>, read from
     /// the loaded row alone: not the type it has; Image only for a JPEG or PNG
     /// file; never Audit report, which the tab reaches through Mark as
-    /// original report (R562). A version that is not current, or was removed,
+    /// original report. A version that is not current, or was removed,
     /// offers none.
     /// </summary>
     public static IReadOnlyList<DocumentSemanticRole> Choices(CaseFile file)

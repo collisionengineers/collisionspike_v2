@@ -18,7 +18,7 @@ internal static class CaseGarage
     /// <summary>
     /// The facts of a Case being created: nothing is filed or authorised yet,
     /// so a Garage authorisation and invoice Audit starts Not ready until its
-    /// External estimate arrives (R1141).
+    /// External estimate arrives.
     /// </summary>
     internal static CaseGarageFacts ForNewCase(CaseEntity caseEntity) =>
         new(Applies(caseEntity), false, false, false, false);
@@ -94,8 +94,7 @@ internal static class CaseGarage
     /// <summary>
     /// Whether a save recorded an Outcome that waives the garage's
     /// authorisation and invoice where the Outcome before did not: the
-    /// assessment saves that end a waiting Case's wait in the same save
-    /// (R1143, R1196).
+    /// assessment saves that end a waiting Case's wait in the same save.
     /// </summary>
     internal static bool RecordsWaivingOutcome(
         IReadOnlyDictionary<string, string?> before,
@@ -122,7 +121,7 @@ internal static class CaseGarage
     /// <summary>
     /// The confirmed, current, kept occurrences of every type that Pegasus did
     /// not generate: the one definition the typed reads above and the report
-    /// send's offered files (R1151) share.
+    /// send's offered files share.
     /// </summary>
     internal static IQueryable<DocumentOccurrenceEntity> Confirmed(PegasusDbContext db) =>
         db.Set<DocumentOccurrenceEntity>().AsNoTracking()

@@ -9,8 +9,7 @@ namespace Pegasus.Core.Cases;
 /// Inspection + Audit. The Audit report of an Inspection + Audit Case is
 /// referenced <c>a.{Case/PO}</c>. A one-off Case for a private customer is
 /// the exception: its Case/PO is the vehicle registration, and a later one-off
-/// for the same registration is <c>{registration}.2</c>, then <c>.3</c>
-/// (operator, 31 October 2026; R574, R575).
+/// for the same registration is <c>{registration}.2</c>, then <c>.3</c>.
 /// </summary>
 public static class CaseReferenceFormat
 {
@@ -24,7 +23,7 @@ public static class CaseReferenceFormat
     /// Ends every Case/PO minted while the Administrator's switch is on, so a
     /// Pegasus reference never collides with an old-system case number:
     /// <c>a.QDOS26158-p</c>. Temporary; existing Cases were rewritten to
-    /// carry it when it shipped, on (operator, 4 November 2026; R656).
+    /// carry it when it shipped, on.
     /// </summary>
     public const string ReferenceSuffix = "-p";
 
@@ -77,8 +76,7 @@ public static class CaseReferenceFormat
     /// <see cref="ReferenceSuffix"/>. The highest is used, not a
     /// count, so a gap can never hand out a reference twice. A one-off Audit's
     /// <c>a.</c> reference takes its repeat from the same count, so
-    /// <c>a.AB12CDE</c> and a later <c>AB12CDE.2</c> never share a base
-    /// (operator, 2 November 2026; R600, R601).
+    /// <c>a.AB12CDE</c> and a later <c>AB12CDE.2</c> never share a base.
     /// </summary>
     public static int NextRegistrationRepeat(
         string normalisedRegistration,

@@ -27,8 +27,8 @@ internal static class V1FoundationModelConfiguration
         {
             var states = string.Join(", ", Enum.GetNames<Pegasus.Core.Operations.StaffMailState>().Select(x => $"'{x}'"));
             var stages = string.Join(", ", Enum.GetNames<Pegasus.Core.Operations.StaffMailAttemptStage>().Select(x => $"'{x}'"));
-            // Staff mail is sent by a member of staff or the Automation Actor
-            // (ADR-0064); no other actor kind sends it.
+            // Staff mail is sent by a member of staff or the Automation Actor;
+            // no other actor kind sends it.
             e.ToTable("StaffMailSendOperations", t => { t.HasCheckConstraint("CK_StaffMailSendOperations_State", $"[State] IN ({states})"); t.HasCheckConstraint("CK_StaffMailSendOperations_AttemptStage", $"[AttemptStage] IS NULL OR [AttemptStage] IN ({stages})"); t.HasCheckConstraint("CK_StaffMailSendOperations_ActorKind", "[ActorKind] IN ('Staff', 'Automation')"); t.HasCheckConstraint("CK_StaffMailSendOperations_SecondReport", "([SecondContextId] IS NULL AND [SecondContextVersion] IS NULL) OR ([SecondContextId] IS NOT NULL AND [SecondContextVersion] > 0 AND [Purpose] = 'CaseReport' AND [SecondContextId] <> [ContextId])"); t.HasCheckConstraint(CorrespondenceTidyConstraint, "[TidiesCaseCorrespondence] = 0 OR [Purpose] IN ('CaseReport', 'TriageOutcomeReply') OR ([Purpose] = 'GeneralCorrespondence' AND [ComposeMode] IN ('Reply', 'ReplyAll'))"); }); e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.ActorSubjectId, x.MailboxId, x.OperationKey }).IsUnique();
             // Report sends are read by time: the Work Centre's Reports sent and every Management Report (ReportSends).
@@ -38,7 +38,7 @@ internal static class V1FoundationModelConfiguration
             e.Property(x => x.InstructionMoveState).HasMaxLength(20);
             e.Property(x => x.InstructionMoveFailureCode).HasMaxLength(100);
             e.Property(x => x.InstructionMoveAttempts).HasDefaultValue(0);
-            // The Delete case correspondence tidy (ADR-0071, R902) reads the ticked, confirmed sends
+            // The Delete case correspondence tidy reads the ticked, confirmed sends
             // still due, oldest Sent item first. Named, so it never stands in for another index.
             e.HasIndex(x => new { x.State, x.ObservedSentAtUtc }, CorrespondenceTidyDueIndex)
                 .HasFilter("[TidiesCaseCorrespondence] = 1 AND [CorrespondenceMoveState] IS NULL");
@@ -54,7 +54,7 @@ internal static class V1FoundationModelConfiguration
         });
         builder.Entity<ValuationPresetEntity>(e =>
         {
-            // A removed preset frees its label (R530), as a removed Case list preset frees its name.
+            // A removed preset frees its label, as a removed Case list preset frees its name.
             e.ToTable("ValuationPresets"); e.HasKey(x => x.Id); e.HasIndex(x => x.Label).IsUnique().HasFilter("[RemovedAtUtc] IS NULL");
             e.Property(x => x.Label).HasMaxLength(200); e.Property(x => x.UpdatedBy).HasMaxLength(200);
             e.Property(x => x.SuggestedAmount).HasPrecision(18, 2);
@@ -153,7 +153,7 @@ internal static class V1FoundationModelConfiguration
             // One entry per source identity per kind: the content itself, and
             // each derived rendering of it. The version's index carries the
             // expiry, so the thumbnail sweep's live-entry probes seek it
-            // instead of scanning the table once per image version (#2003, R818).
+            // instead of scanning the table once per image version (#2003).
             e.HasIndex(x => new { x.DocumentVersionId, x.Variant }).IsUnique().IncludeProperties(x => new { x.ExpiresAtUtc }); e.HasIndex(x => new { x.IntakeAssetId, x.Variant }).IsUnique();
             e.Property(x => x.Variant).HasMaxLength(64).IsRequired();
             e.Property(x => x.VerifiedSha256).HasMaxLength(64).IsFixedLength(); e.Property(x => x.Version).IsConcurrencyToken();

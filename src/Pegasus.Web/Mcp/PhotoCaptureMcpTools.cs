@@ -106,8 +106,8 @@ internal sealed record PhotoLinkSendToolResult(
     string OperationKey);
 
 /// <summary>
-/// The Automation Actor's guided photo capture links (FRD-28), with the
-/// casework a member of staff does on the Photo capture pages (R1039, R1040):
+/// The Automation Actor's guided photo capture links, with the
+/// casework a member of staff does on the Photo capture pages:
 /// the lists and a link's page under <c>automation.cases</c>, the link acts
 /// that send nothing under <c>automation.cases</c>, and sending a link by
 /// e-mail or text under <c>automation.send</c>. Each act is the Core command
@@ -370,8 +370,8 @@ internal sealed class PhotoCaptureMcpTools(
                 }
 
                 // Core takes each act only where the link offers it, and a
-                // repeated key that already recorded it is answered as done
-                // (#2130; R1092).
+                // repeated key that already recorded it is answered as done.
+                // (#2130).
                 switch (verb)
                 {
                     case "extend":
@@ -655,7 +655,7 @@ internal sealed class PhotoCaptureMcpTools(
         }
         catch (StaffMailOutcomeUnknownException unknown)
         {
-            // Recorded Unknown: answered as a returned Unknown is (R1069, R1123).
+            // Recorded Unknown: answered as a returned Unknown is.
             Pegasus.Web.Pages.Mail.StaffMailSendLog.OutcomeUnknown(
                 logger, unknown.Operation.Id, unknown.Operation.ApprovedMailboxId, unknown);
             operation = unknown.Operation;
@@ -669,7 +669,7 @@ internal sealed class PhotoCaptureMcpTools(
         return await SentAsync(verb, "email", capture.Id, url, false, operation, null, key, cancellationToken);
     }
 
-    /// <summary>The issued link's text, as Send and Resend compose and send it (R918, R919).</summary>
+    /// <summary>The issued link's text, as Send and Resend compose and send it.</summary>
     private async Task<PhotoLinkSendToolResult> TextAsync(
         PhotoLinkMail mail,
         AutomationActorContext context,
@@ -725,7 +725,7 @@ internal sealed class PhotoCaptureMcpTools(
             replayed,
             key);
 
-    /// <summary>A new link's details: what the caller gave, else where Send starts from Administration's settings (R813, R817).</summary>
+    /// <summary>A new link's details: what the caller gave, else where Send starts from Administration's settings.</summary>
     private async Task<NewLink> NewLinkAsync(
         string? customerName,
         string? mobile,

@@ -5,10 +5,9 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Documents;
 
 /// <summary>
-/// The figures of a document staged in parts (operator, 22 October 2026,
-/// R203 and R448): one document of at most 10 MiB, sent in parts of
-/// <see cref="PartBytes"/> (65,536 base64 characters) but the last, kept for
-/// R100's 24 hours.
+/// The figures of a document staged in parts: one document of at most 10 MiB,
+/// sent in parts of <see cref="PartBytes"/> (65,536 base64 characters) but
+/// the last, kept for the staging grace period of 24 hours.
 /// </summary>
 public static class DocumentUploadLimits
 {
@@ -18,7 +17,7 @@ public static class DocumentUploadLimits
     /// <summary>The length of every part but the last.</summary>
     public const int PartBytes = 49_152;
 
-    /// <summary>How long a staged upload lives: R100's staging grace period.</summary>
+    /// <summary>How long a staged upload lives: the staging grace period.</summary>
     public static TimeSpan Lifetime => ReconcileStagedArtifacts.ExpiryGracePeriod;
 
     public static int PartCount(long totalBytes) =>
@@ -31,8 +30,7 @@ public static class DocumentUploadLimits
 }
 
 /// <summary>
-/// The agent-facing refusals of a staged upload. Drafted for the operator
-/// (OQ-194, R448); the operation-key sentence is the one the other Automation
+/// The agent-facing refusals of a staged upload. Drafted for the operator; the operation-key sentence is the one the other Automation
 /// commands already use.
 /// </summary>
 public static class DocumentUploadRefusals
@@ -157,7 +155,7 @@ public sealed record OpenDocumentUploadRequest(Guid UploadId, string Owner);
 public sealed record DocumentUploadContent(ReadOnlyMemory<byte> Content, string Sha256);
 
 /// <summary>
-/// A document staged in parts (R203): begin declares its size and SHA-256,
+/// A document staged in parts: begin declares its size and SHA-256,
 /// each part is checked against its own SHA-256 before it is stored, and the
 /// call that uses the upload opens it whole, checked against the declaration.
 /// None of these writes a Case record or custody; opening deletes and marks

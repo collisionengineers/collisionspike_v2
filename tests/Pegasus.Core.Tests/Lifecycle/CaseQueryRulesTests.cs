@@ -6,7 +6,7 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Core.Tests.Lifecycle;
 
 /// <summary>
-/// FRD-13 "Report sent and queries" (operator, 11 October 2026): a query is
+/// Report sent and queries (docs/product/cases.md): a query is
 /// a record on the Case, raised by a post-report e-mail joining a Report sent
 /// Case or logged by staff, and the Query stage follows the open-query mark.
 /// </summary>

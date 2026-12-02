@@ -6,10 +6,10 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// Reads a Case's market research submissions for the Valuation section's
-/// space (issue 2166; R1313): two statements whatever their number, and one
+/// space (issue 2166): two statements whatever their number, and one
 /// for a Case with none. A file is listed while the Case document it was
 /// filed as can still be opened: the report is one of the Case's own
-/// documents, so staff may have removed it since (R763), and then the
+/// documents, so staff may have removed it since, and then the
 /// submission stands without it.
 /// </summary>
 internal sealed class EfMarketResearchSubmissionQueries(

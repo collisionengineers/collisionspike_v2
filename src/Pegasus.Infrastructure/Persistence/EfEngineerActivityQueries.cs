@@ -6,9 +6,9 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The Engineer Report's counts (MI-01, D12), read from the records that
+/// The Engineer Report's counts (D12), read from the records that
 /// hold each fact: the report sends (<see cref="ReportSends"/>), each report
-/// counted once on its first send and every later send a re-send (R673),
+/// counted once on its first send and every later send a re-send,
 /// credited to their recorded staff sender, or for any other kind of sender
 /// (Automation) to that kind's one row. Queries are CaseQueries rows that are
 /// open or Done, not withdrawn, raised in the window and credited to the

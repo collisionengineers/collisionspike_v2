@@ -7,8 +7,7 @@ namespace Pegasus.Core.Intake;
 /// Our Reference line above its Dear Sirs salutation, and from the salutation
 /// to its Yours faithfully closing the Our Client line and, where the letter
 /// prints one, the Accident line. The letter states no vehicle registration,
-/// so the draft has none and the Case starts Not ready (operator, 12 November
-/// 2026; R981).
+/// so the draft has none and the Case starts Not ready.
 /// </summary>
 public sealed partial class AbrahamsInstructionExtractionPolicy
     : IInstructionExtractionPolicy, IInstructionDocumentProfile, IInstructionFieldRoles

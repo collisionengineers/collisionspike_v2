@@ -8,7 +8,7 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Core.Tests.Vehicle;
 
 /// <summary>
-/// Run Experian check (ADR-0089; operator, 6 November 2026, R741 to R748):
+/// Run Experian check:
 /// the wording it records and the one save it makes.
 /// </summary>
 public sealed class VehicleHistoryCheckTests
@@ -24,7 +24,7 @@ public sealed class VehicleHistoryCheckTests
             VehicleHistoryCheckNarrative.Compose(VehicleHistoryCheckResult.Found([])));
     }
 
-    /// <summary>SV20VXT as UAT answered it on 20 November 2026 (R1218).</summary>
+    /// <summary>SV20VXT as UAT answered it on 20 November 2026.</summary>
     [Fact]
     public void OneEntryIsOneSentenceInTheReportsCase()
     {
@@ -38,7 +38,7 @@ public sealed class VehicleHistoryCheckTests
     /// <summary>
     /// SA15HNH as UAT answered it, its entries in Experian's order reversed:
     /// newest first under a count and the latest loss date, then the plate
-    /// change, without Experian's guidance (R1218).
+    /// change, without Experian's guidance.
     /// </summary>
     [Fact]
     public void SeveralEntriesAreCountedAndListedNewestFirst()
@@ -59,7 +59,7 @@ public sealed class VehicleHistoryCheckTests
             text);
     }
 
-    /// <summary>WV10WPY's recovered entry keeps its hyphenated words (R1218).</summary>
+    /// <summary>WV10WPY's recovered entry keeps its hyphenated words.</summary>
     [Fact]
     public void ARecoveredEntryReadsAsTheReportsDid()
     {
@@ -78,7 +78,7 @@ public sealed class VehicleHistoryCheckTests
             VehicleHistoryCheckNarrative.Compose(VehicleHistoryCheckResult.Found([], plateChangeOnRecord: true)));
     }
 
-    /// <summary>BP60XUK's import and AB12ABC's missing DVLA registration (R1218).</summary>
+    /// <summary>BP60XUK's import and AB12ABC's missing DVLA registration.</summary>
     [Fact]
     public void AnImportAndNoDvlaRegistrationEachHaveTheirLine()
     {
@@ -200,7 +200,7 @@ public sealed class VehicleHistoryCheckTests
     }
 
     /// <summary>
-    /// The automatic Experian check (R1286, R1291) is Run Experian check run by
+    /// The automatic Experian check is Run Experian check run by
     /// the system: it claims the Case's edit lease for that one command as the
     /// Automation recorder of the check, records the text under it through the
     /// same save, and gives the lease back. It asks only for an accepted
@@ -241,7 +241,7 @@ public sealed class VehicleHistoryCheckTests
     /// accepted registration, while anyone holds the Case's edit lease, and
     /// while the Case's assessment is not writable (a Held Case), as Run
     /// Experian check is offered only while the Vehicle history text is
-    /// editable (R746).
+    /// editable.
     /// </summary>
     [Theory]
     [InlineData("registration")]
@@ -270,7 +270,7 @@ public sealed class VehicleHistoryCheckTests
 
     /// <summary>
     /// Vehicle history text that already holds words is never replaced by the
-    /// automatic check (R1291), and Experian not being connected settles the
+    /// automatic check, and Experian not being connected settles the
     /// request unasked; neither claims a lease.
     /// </summary>
     [Theory]
@@ -302,7 +302,7 @@ public sealed class VehicleHistoryCheckTests
 
     /// <summary>
     /// A vehicle Experian holds no data for settles the request with nothing
-    /// written and no notice (R1291); the lease is still given back.
+    /// written and no notice; the lease is still given back.
     /// </summary>
     [Fact]
     public async Task AnAutomaticCheckOfAVehicleExperianDoesNotHoldWritesNothing()

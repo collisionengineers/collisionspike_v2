@@ -102,7 +102,7 @@ public sealed record CaseSearchItem(
 
     /// <summary>
     /// What a standalone Audit works from, taken from its Principal when the
-    /// Case was created (R1138); the original engineer's report on every other
+    /// Case was created; the original engineer's report on every other
     /// Case type.
     /// </summary>
     public AuditWorkflowKind AuditWorkflow { get; init; }
@@ -221,7 +221,7 @@ public sealed record CaseCorrespondenceEmail(
 }
 
 /// <summary>
-/// One query on a Case (FRD-13 "Report sent and queries"): a linked e-mail,
+/// One query on a Case (see docs/product/cases.md): a linked e-mail,
 /// shown through its message, or a staff-logged query with its channel and
 /// details. Open while <see cref="ClosedAs"/> is null. A new query is
 /// Unassigned until taken or assigned.
@@ -306,7 +306,7 @@ public sealed record CaseSectionFrame(
     Guid? StandaloneAuditEvidenceId = null)
 {
     /// <summary>
-    /// The request to edit standing against <see cref="ActiveEditLease"/> (FRD-14 §Take over),
+    /// The request to edit standing against <see cref="ActiveEditLease"/>,
     /// read with the lease; null when none stands.
     /// </summary>
     public CaseEditRequestSnapshot? EditRequest { get; init; }
@@ -382,7 +382,7 @@ public sealed record CasePageFrameData(
 }
 
 /// <summary>
-/// A Triage Case linked to this Case (FRD-03 "Linking"), as the Case aside
+/// A Triage Case linked to this Case (see docs/product/intake.md), as the Case aside
 /// lists it: its <c>t.</c> Case/PO, state and current finding, whose two
 /// dimensions are each null until recorded.
 /// </summary>
@@ -394,8 +394,8 @@ public sealed record CaseLinkedTriage(
     AssessmentFinding? Assessment);
 
 /// <summary>
-/// The cancellation an open Case shows in its Next action (FRD-13 "Cancellation
-/// messages"): the newest linked received message whose current classification
+/// The cancellation an open Case shows in its Next action (see
+/// docs/product/cases.md): the newest linked received message whose current classification
 /// is a cancellation, while the Case is neither closed nor archived. The
 /// classification is read live, so a correction shows or clears it at once.
 /// </summary>
@@ -422,7 +422,7 @@ public sealed record CaseValuationSection(
 
 /// <summary>
 /// One page of a Notes section tab, newest first, with the number of entries
-/// the tab holds in all (operator, 25 November 2026; R1253 and R1256).
+/// the tab holds in all.
 /// </summary>
 public sealed record CaseTimelinePage(IReadOnlyList<CaseHistoryEntry> Items, int Total, int Page)
 {
@@ -459,7 +459,7 @@ public sealed record CaseQueriesSection(
     IReadOnlyList<CaseQueryItem> Queries);
 
 /// <summary>
-/// The Tasks body source (CASE-20): the Case's tasks, open ones first; the names of the
+/// The Tasks body source: the Case's tasks, open ones first; the names of the
 /// enabled staff they are assigned to; and the enabled staff, an open task's Assign
 /// choices, read only while an Assign form can render or a task names an assignee. A task
 /// held by an account that is no longer enabled has no name here and reads Unassigned
@@ -1124,12 +1124,12 @@ public interface ICaseDocumentQueries
 /// <summary>
 /// What holds a Not ready Case besides its instruction and image facts, so
 /// the Not ready queue names it rather than leaving a row that lacks neither
-/// unexplained (operator, 11 November 2026; R929).
+/// unexplained.
 /// </summary>
 /// <param name="CustodyFailed">The Case's document storage failed, which holds it Not ready until a retry confirms it.</param>
 /// <param name="VehicleGate">
 /// Whether the Case's accepted data holds a registration and a mileage;
-/// without either it stays Not ready (R759, R1081).
+/// without either it stays Not ready.
 /// </param>
 /// <param name="OriginalReportMissing"><see cref="OriginalReportPolicy.IsMissing"/> for the Case.</param>
 public sealed record NotReadyCaseBlockers(

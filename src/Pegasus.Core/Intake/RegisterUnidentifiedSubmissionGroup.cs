@@ -8,9 +8,9 @@ namespace Pegasus.Core.Intake;
 /// resolved it Unidentified (<c>ProcessQueuedIntake</c>) or its escape window
 /// closed first (<see cref="ReconcileGroupedImageIntake"/>). Nothing is held
 /// while the group is pending, so every member stays in retained blob storage
-/// until then (operator, 19 October 2026; R382). It holds the member receipts
+/// until then. It holds the member receipts
 /// the caller's pass already read and never reads the group or a member
-/// receipt again. A photo link's group is never Unidentified (FRD-28): it is
+/// receipt again. A photo link's group is never Unidentified: it is
 /// neither held nor registered here.
 /// </summary>
 public sealed class RegisterUnidentifiedSubmissionGroup(

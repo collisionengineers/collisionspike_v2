@@ -89,7 +89,7 @@ public sealed class StructuredIntakeSourceReaderTests
     }
 
     /// <summary>
-    /// #1493 (criterion 10, R225): a letterhead placed on every page of a ten
+    /// #1493 (criterion 10): a letterhead placed on every page of a ten
     /// page report is one image object to the reader. Every placement is its
     /// own candidate, all ten share one converted buffer, and the reading
     /// states the report's ten pages and its readable text layer.
@@ -121,7 +121,7 @@ public sealed class StructuredIntakeSourceReaderTests
     }
 
     /// <summary>
-    /// #1493 (R297): an e-mail's PDF attachment is stated whatever its media
+    /// #1493: an e-mail's PDF attachment is stated whatever its media
     /// type says, the reader's own test, and a PDF of photographs alone states
     /// no text layer.
     /// </summary>
@@ -209,7 +209,7 @@ public sealed class StructuredIntakeSourceReaderTests
     }
 
     /// <summary>
-    /// U76 on the hosted test instance (11 November 2026, R939, R940): an
+    /// U76 on the hosted test instance: an
     /// instruction letter sent as a .docx whose header lays its letterhead
     /// behind the text. The reader states where each picture sits, and that
     /// the source carries a Word document, and decides nothing itself:
@@ -396,7 +396,7 @@ public sealed class StructuredIntakeSourceReaderTests
 
     /// <summary>
     /// A full-page raster the third path cannot read either keeps today's
-    /// path: a document page, unmeasured, that goes to OCR (ADR-0061).
+    /// path: a document page, unmeasured, that goes to OCR.
     /// </summary>
     [Fact]
     public async Task AFullPageRasterTheFallbackAlsoRefusesStaysADocumentPage()
@@ -441,7 +441,7 @@ public sealed class StructuredIntakeSourceReaderTests
     }
 
     /// <summary>
-    /// R194 and R209: a photograph filling the page as JPEG 2000, which no
+    /// A photograph filling the page as JPEG 2000, which no
     /// decode path hands over, is drawn as its page at the raster's own size,
     /// kept as a JPEG and not sent to OCR. The reader version names the
     /// engine that drew it.
@@ -474,7 +474,7 @@ public sealed class StructuredIntakeSourceReaderTests
     /// A JPEG 2000 raster that PDFium is not given, because its own header
     /// declares a size other than its image dictionary's, or that draws
     /// nothing, because its data is cut off after the header, keeps today's
-    /// path: an unmeasured document page that goes to OCR (ADR-0061).
+    /// path: an unmeasured document page that goes to OCR.
     /// </summary>
     [Theory]
     [InlineData("other-size")]
@@ -500,7 +500,7 @@ public sealed class StructuredIntakeSourceReaderTests
     }
 
     /// <summary>
-    /// OQ-207, answered by R194 (text PDFs untouched): a JPEG 2000 photograph
+    /// Text PDFs are untouched: a JPEG 2000 photograph
     /// on a page with readable text is not drawn; it is named in its own
     /// issue as before.
     /// </summary>
@@ -556,7 +556,7 @@ public sealed class StructuredIntakeSourceReaderTests
     /// A full-page JBIG2 raster is not given to PDFium, which decodes every
     /// region the stream declares: a black page that would draw as a
     /// photograph keeps today's path, an unmeasured document page that goes
-    /// to OCR (ADR-0061).
+    /// to OCR.
     /// </summary>
     [Fact]
     public async Task AFullPageJbig2RasterIsNotDrawnAndStaysAnUnmeasuredDocumentPage()
@@ -584,7 +584,7 @@ public sealed class StructuredIntakeSourceReaderTests
     /// The full-size drawing proves its own page: where it draws nothing, as
     /// the page with no content here, it returns no JPEG rather than a blank
     /// white page, which the reader reads as an unmeasured document page that
-    /// goes to OCR (ADR-0081).
+    /// goes to OCR.
     /// </summary>
     [Fact]
     public void AFullSizeRenderThatDrawsNothingReturnsNoJpeg()

@@ -22,7 +22,7 @@ using static Pegasus.IntegrationTests.CaseWebTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Report a problem (FRD-12, FRD-17, ADR-0055) through the real pages, Core
+/// Report a problem through the real pages, Core
 /// and the EF store over the seeded LocalDB, with the outward sink replaced:
 /// a report is kept, raised, and listed; a failed raise is kept as Not sent
 /// and an Administrator retries it.
@@ -283,7 +283,7 @@ public sealed class ProblemReportsWebTests
     /// <summary>
     /// The list pages its 201 reports at 50 across five pages, and the oldest,
     /// Not sent, is on one of them with its Retry; no page reads more than a page and one
-    /// row, and none reads a snapshot (#1542, R242).
+    /// row, and none reads a snapshot (#1542).
     /// </summary>
     [Fact]
     public async Task TheAdministrationListKeepsTheOldestFailedReportBeyondTwoHundredRows()
@@ -398,7 +398,7 @@ public sealed class ProblemReportsWebTests
         using var second = await RetryAsync(administrator, list, id);
         Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
         Assert.Equal(1, sink.SuccessfulCalls);
-        // A Retry that finds another still sending says nothing (R423).
+        // A Retry that finds another still sending says nothing.
         Assert.DoesNotContain("data-problem-notice", await GetHtmlAsync(administrator, ListPage), StringComparison.Ordinal);
 
         sink.Release.TrySetResult(true);
@@ -455,7 +455,7 @@ public sealed class ProblemReportsWebTests
             $"{ListPage}?handler=ConfirmNoIssue&id={id}", AdminForm(list));
         Assert.Equal(HttpStatusCode.Redirect, reconciled.StatusCode);
         list = await GetHtmlAsync(administrator, ListPage);
-        // Not sent with the reason, beside the chip (#1578, R538).
+        // Not sent with the reason, beside the chip (#1578).
         Assert.Matches(
             $">{OperatorLabels.ProblemReports.NotSent}</span>\\s*<span class=\"muted\">{Regex.Escape(ProblemReportPolicy.NoIssueConfirmed)}</span>",
             list);
@@ -589,7 +589,7 @@ public sealed class ProblemReportsWebTests
         Assert.Contains($">{OperatorLabels.ProblemReports.MatchingIssueNumber}</label>", list, StringComparison.Ordinal);
         Assert.Contains($">{OperatorLabels.ProblemReports.ConfirmIssue}</button>", list, StringComparison.Ordinal);
         Assert.Contains($">{OperatorLabels.ProblemReports.ConfirmNoIssue}</button>", list, StringComparison.Ordinal);
-        // R533: the unruled guidance sentence is gone; the row posts no key (#1579).
+        // The unruled guidance sentence is gone; the row posts no key (#1579).
         Assert.DoesNotContain("Search the approved GitHub repository", list, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"operationKey\"", list, StringComparison.Ordinal);
 

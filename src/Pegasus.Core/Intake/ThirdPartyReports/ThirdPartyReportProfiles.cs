@@ -35,7 +35,7 @@ public enum ThirdPartyDocumentRole
     ImageEvidence,
 
     /// <summary>
-    /// A capture service's PDF (Tractable, FRD-02 EXT-17): a document type,
+    /// A capture service's PDF (Tractable): a document type,
     /// not a Principal or an issuer. Its vehicle identity is read and its
     /// photographs are kept; it yields no report verdict.
     /// </summary>
@@ -320,7 +320,7 @@ public static class ThirdPartyReportProfiles
         // Tractable's PDF never prints its own name (its logo is an image),
         // so the layout is the evidence: the preliminary AI estimate or quote
         // heading, the vehicle block and the photograph page. Its format is
-        // the same whichever Principal used the service (FRD-02 EXT-17).
+        // the same whichever Principal used the service.
         new("tractable-capture/1", "1", null, null,
             ThirdPartyDocumentRole.VehicleCapture, @"Preliminary\s+AI\s+(?:Estimate|quote)",
             [CaptureImagesHeading, @"Vehicle\s+Information", @"Registration\s+Number"], [])
@@ -347,13 +347,12 @@ public static class ThirdPartyReportProfiles
     /// merely to test a route guard. A capture PDF is not one: its
     /// photographs are the material image automation exists to place.
     ///
-    /// A source carrying a PDF is one too, whatever its issuer (operator,
-    /// 22 October 2026): any PDF a source carries, and an uploaded PDF with a
-    /// readable text layer. So is a source carrying a Word document (operator,
-    /// 11 November 2026, R940). One signal covers the whole source, so its loose
-    /// photographs are filed with it once its Case is matched. A capture PDF is
-    /// known from the reading's capture designation, the one retention already
-    /// made, so its signature is not matched a second time.
+    /// A source carrying a PDF is one too, whatever its issuer: any PDF a source carries, and an uploaded PDF with a
+    /// readable text layer. So is a source carrying a Word document. One signal
+    /// covers the whole source, so its loose photographs are filed with it once
+    /// its Case is matched. A capture PDF is known from the reading's capture
+    /// designation, the one retention already made, so its signature is not
+    /// matched a second time.
     /// </summary>
     internal static bool HasRecognizedNonImageDocument(
         IntakeSourceReadResult readResult,
@@ -381,7 +380,7 @@ public static class ThirdPartyReportProfiles
 
     /// <summary>
     /// Whether the source carries a file that makes it a document carrier: a
-    /// PDF (R296, R297) or a Word document (R940). U76 was an instruction
+    /// PDF or a Word document. U76 was an instruction
     /// letter sent as a .docx, whose e-mail became Unidentified because only a
     /// PDF counted. Read from what the reader states it opened, with no page
     /// read and no signature match. An incomplete read asks only this. A Word

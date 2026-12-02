@@ -166,7 +166,7 @@ public sealed class CaseEstimateDocumentWebTests
     /// The estimate document names the vehicle by its make and model, and
     /// falls back to the instruction's own description only where staff
     /// emptied neither box: the description would bring back what they
-    /// cleared (R1077, R1121).
+    /// cleared.
     /// </summary>
     [Theory]
     [InlineData(false, "FORD FOCUS 1.6")]

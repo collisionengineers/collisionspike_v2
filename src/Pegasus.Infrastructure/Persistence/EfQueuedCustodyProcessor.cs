@@ -557,7 +557,7 @@ internal sealed class EfQueuedCustodyProcessor(
             {
                 // Crop, rotation and tags made on the image before it had a Case
                 // travel with it onto the Case document, and a photo link's
-                // image arrives in its basket (FRD-28).
+                // image arrives in its basket.
                 EfPreCaseImagePreparationStore.ApplyToOccurrence(
                     context,
                     occurrence,
@@ -576,7 +576,7 @@ internal sealed class EfQueuedCustodyProcessor(
 
     /// <summary>
     /// Moves a document another filing recorded on one of initial custody's
-    /// numbers to the Case's next free number (R719, 6 November 2026; #1964).
+    /// numbers to the Case's next free number (#1964).
     /// Initial custody numbers the instruction's files from 2 and puts those
     /// numbers in their Box names before it records them. A filing made in
     /// between, such as the automatic Glass's valuation report, takes the
@@ -863,7 +863,7 @@ internal sealed class EfQueuedCustodyProcessor(
             caseEntity.AuditCustodyConfirmedAtUtc = now;
         }
         // Use the same factual completeness rule as intake acceptance, the
-        // vehicle gate included (R759, R1081).
+        // vehicle gate included.
         var completeness = new CaseCompleteness(
             caseEntity.InstructionComplete,
             caseEntity.ImagesComplete);
@@ -1038,7 +1038,7 @@ internal sealed class EfQueuedCustodyProcessor(
         HttpRequestException or IOException => "custody_dependency_failure",
         // Another filing took the Case document number first. The files are
         // already in the Case folder, so image custody retries and takes the
-        // next. Initial case custody is never retried automatically (FRD-05);
+        // next. Initial case custody is never retried automatically;
         // it moves an unfiled document off its numbers instead, and a document
         // already in Box stays a failure that staff or the Automation Actor retry.
         DbUpdateException collision when IsDocumentOrdinalCollision(collision) =>
@@ -1325,10 +1325,10 @@ internal sealed class EfQueuedCustodyProcessor(
     /// The first failure stops the batch: uploads not yet started never start,
     /// running ones are cancelled, and that first failure, not a sibling's
     /// cancellation, is what surfaces. Each upload has already sent a 429 or
-    /// 5xx answer again before it fails (R1341), so a failure here is Box
+    /// 5xx answer again before it fails, so a failure here is Box
     /// failing every attempt, and it is the work item's failure. An image-case
     /// custody item then re-arms itself with backoff. A Case's custody item
-    /// stays failed until the Automation Actor retries it (R1082).
+    /// stays failed until the Automation Actor retries it.
     ///
     /// The lease is checked once after the batch, and the caller checked it
     /// before. The adapter checks it once more before each upload, as it always
@@ -1617,7 +1617,7 @@ internal sealed class EfQueuedCustodyProcessor(
     /// <summary>
     /// Records the fold under one Case version. It is system work, so a member
     /// of staff editing the Case keeps their lease, and their next save, sent
-    /// with the version they loaded, lands (FRD-14). A staff save that commits
+    /// with the version they loaded, lands. A staff save that commits
     /// between this read and its save, or a Case document number another
     /// filing took first, is retried in process from a fresh read.
     /// </summary>
@@ -1675,7 +1675,7 @@ internal sealed class EfQueuedCustodyProcessor(
         if (folded && !alreadyMerged)
         {
             // A record a photo link's batch made completes the Case's images
-            // only if its capture has not (R841): the capture is read under
+            // only if its capture has not: the capture is read under
             // its lock, taken after the Case's, before the Case is read.
             capture = await LockRecordCaptureAsync(context, intake.SubmissionGroupId, caseId, cancellationToken);
             // A Triage Case has no workflow: its Triage is the authority, and
@@ -1739,7 +1739,7 @@ internal sealed class EfQueuedCustodyProcessor(
             if (filed > 0 && capture is { ImagesCompletedAtUtc: null })
             {
                 // The capture's one images-complete is spent with its photos
-                // on the Case, in the transaction that merged them (R792, R841).
+                // on the Case, in the transaction that merged them.
                 capture.ImagesCompletedAtUtc = now;
                 capture.Version++;
             }
@@ -1804,7 +1804,7 @@ internal sealed class EfQueuedCustodyProcessor(
     /// <summary>
     /// The Case's photographs are confirmed in its custody, so its images are
     /// complete and its readiness is re-evaluated as it is when a linked
-    /// message's photographs are filed (FRD-13). Recorded under the fold's
+    /// message's photographs are filed. Recorded under the fold's
     /// version, with the readiness policy it used.
     /// </summary>
     private static async Task CompleteCaseImagesAsync(
@@ -1835,7 +1835,7 @@ internal sealed class EfQueuedCustodyProcessor(
     }
 
     /// <summary>
-    /// Records what the fold moved as documents of the Case (FRD-19): the
+    /// Records what the fold moved as documents of the Case: the
     /// record's received files and their attachments — a report PDF the
     /// photographs came out of, which staff may then mark as the original
     /// report — and each photograph as an image. Returns how many photographs

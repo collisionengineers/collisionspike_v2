@@ -19,8 +19,8 @@ using CaptureRecord = Pegasus.Core.PhotoCapture.PhotoCapture;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// A contact's standing link through the composed Web host, up to the settle
-/// (FRD-28 "Standing photo links" and "Routing and filing"): the phone starts
+/// A contact's standing link through the composed Web host, up to the settle:
+/// (docs/product/photo-capture.md "Standing photo links" and "Routing and filing"): the phone starts
 /// or hands on a capture with <c>X-Capture-Link: s.{slug}</c> and sends its
 /// photos on the capture's token, and the in-process drain stands in for the
 /// Worker. The settle tests run the Worker's settle in process as well.
@@ -89,7 +89,7 @@ public sealed partial class StandingCaptureWebTests
 
     /// <summary>
     /// A photo on a capture with no Case waits for its capture to be sent:
-    /// its receipt needs sorting with the waiting reason (R805), is linked to
+    /// its receipt needs sorting with the waiting reason, is linked to
     /// no Case, is in no submission group yet, and is never Unidentified.
     /// </summary>
     [Fact]
@@ -122,7 +122,7 @@ public sealed partial class StandingCaptureWebTests
     /// <summary>
     /// Paperwork on a capture with no Case is taken, not refused: its staged
     /// receipt declares no Case, and declares its kind's type, Other, so it
-    /// files as Other when the capture reaches a Case (FRD-28; R803).
+    /// files as Other when the capture reaches a Case.
     /// </summary>
     [Fact]
     public async Task PaperworkOnACaptureWithNoCaseIsTakenAndDeclaresOnlyItsType()
@@ -144,8 +144,8 @@ public sealed partial class StandingCaptureWebTests
     }
 
     /// <summary>
-    /// Until its first photo a capture is routed again on each details call
-    /// (FRD-28 "Registration"): a changed registration a Case holds sends it
+    /// Until its first photo a capture is routed again on each details call:
+    /// (docs/product/photo-capture.md "Registration"): a changed registration a Case holds sends it
     /// to that Case. Once a photo is in, a different registration is refused
     /// and nothing is written, and the same details sent again are taken.
     /// </summary>
@@ -195,7 +195,7 @@ public sealed partial class StandingCaptureWebTests
     }
 
     /// <summary>
-    /// A capture with no Case takes no originals (R801): its context says so,
+    /// A capture with no Case takes no originals: its context says so,
     /// and an original sent all the same is refused as a type it does not take.
     /// </summary>
     [Fact]
@@ -282,7 +282,7 @@ public sealed partial class StandingCaptureWebTests
         Assert.False(
             (await StandingCaptureDriver.CaptureAsync(factory, capture.Id)).OpenedAtUtc.HasValue,
             "Paperwork sent under the Session token opened the customer's link.");
-        // Standing links lists it (v51 P; R948), and its History has no Opened line.
+        // Standing links lists it (v51 P), and its History has no Opened line.
         StandingCaptureDriver.ListRow(
             await IntakeWebDriver.GetHtmlAsync(client, $"/PhotoCapture?tab={OperatorLabels.PhotoCapture.StandingLinksKey}"), capture.Id);
         Assert.DoesNotContain(
@@ -445,7 +445,7 @@ public sealed partial class StandingCaptureWebTests
     /// <summary>
     /// A capture with no Case settles as one submission group of its
     /// photographs on the Photo capture channel, carrying the typed
-    /// registration and date (R791); the paperwork waits outside it (R803).
+    /// registration and date; the paperwork waits outside it.
     /// The group registers a Vehicle images record awaiting its instruction,
     /// nothing is Unidentified, and the record's page shows the Photo link.
     /// </summary>
@@ -494,7 +494,7 @@ public sealed partial class StandingCaptureWebTests
     /// <summary>
     /// A Case that appears after the start, under the link's Principal with
     /// the registration and no contradicting date, takes the batch at the
-    /// settle (R791): the photos file straight on it, with no group and no
+    /// settle: the photos file straight on it, with no group and no
     /// Vehicle images record, and the capture records the Case.
     /// </summary>
     [Fact]
@@ -533,7 +533,7 @@ public sealed partial class StandingCaptureWebTests
         Assert.Equal(1, await StandingCaptureDriver.PhotosReceivedCountAsync(factory, caseId));
     }
 
-    /// <summary>Two eligible Cases are no match (R791): the settle makes the record and files on neither.</summary>
+    /// <summary>Two eligible Cases are no match: the settle makes the record and files on neither.</summary>
     [Fact]
     public async Task TwoEligibleCasesMakeTheRecordAndNeitherTakesThePhotos()
     {
@@ -563,7 +563,7 @@ public sealed partial class StandingCaptureWebTests
 
     /// <summary>
     /// A Case whose incident date contradicts the typed one is no match at the
-    /// settle (R791): the batch makes the record, which carries the typed date
+    /// settle: the batch makes the record, which carries the typed date
     /// and does not pair with that Case.
     /// </summary>
     [Fact]
@@ -600,8 +600,8 @@ public sealed partial class StandingCaptureWebTests
     }
 
     /// <summary>
-    /// A settled capture whose record later reaches a Case finishes there
-    /// (R803, R804): the note is written, the kept paperwork files as Other,
+    /// A settled capture whose record later reaches a Case finishes there:
+    /// the note is written, the kept paperwork files as Other,
     /// the capture records the Case and the bell rings once. The record is
     /// merged by staff as the merge tests do, and its fold run as the Worker
     /// runs it.
@@ -692,7 +692,7 @@ public sealed partial class StandingCaptureWebTests
     }
 
     /// <summary>
-    /// A photo link's group is never Unidentified (FRD-28): a settled
+    /// A photo link's group is never Unidentified: a settled
     /// capture's group past its window, and a waiting capture's receipt past
     /// it, are left as they are by the grouped-image sweep.
     /// </summary>
@@ -742,7 +742,7 @@ public sealed partial class StandingCaptureWebTests
 
     /// <summary>
     /// The settle lists a cancelled capture that holds a photo, whose photos
-    /// still settle (R794), and not a cancelled one with none (R792).
+    /// still settle, and not a cancelled one with none.
     /// </summary>
     [Fact]
     public async Task ACancelledCaptureWithPhotosIsListedForSettleAndOneWithoutIsNot()
@@ -769,7 +769,7 @@ public sealed partial class StandingCaptureWebTests
 
     /// <summary>
     /// An earlier batch's record that reaches a Case after a later batch went
-    /// straight to another Case finishes on its own Case (R803, R804): the
+    /// straight to another Case finishes on its own Case: the
     /// note is written there, its own kept paperwork files there, and the
     /// bell rings for it, while the later batch's paperwork stays where its
     /// own settle filed it and the capture keeps its Case.
@@ -882,7 +882,7 @@ public sealed partial class StandingCaptureWebTests
     /// <summary>
     /// A record a member of staff merged takes its batch's kept paperwork as
     /// that member of staff's decision, which files on a Case in any state
-    /// that is not archived (R790): here the Case's report was sent between
+    /// that is not archived: here the Case's report was sent between
     /// the merge and the settle.
     /// </summary>
     [Fact]
@@ -918,8 +918,7 @@ public sealed partial class StandingCaptureWebTests
     /// <summary>
     /// A record Pegasus paired with a Case takes its batch's kept paperwork as
     /// the system work that follows the record's merge, not as any member of
-    /// staff's decision, so it files wherever the photos went (operator,
-    /// 10 November 2026; R844); it files as Other and the bell rings once.
+    /// staff's decision, so it files wherever the photos went; it files as Other and the bell rings once.
     /// </summary>
     [Fact]
     public async Task APegasusPairingFilesTheKeptPaperworkAsTheWorkThatFollowsTheMerge()

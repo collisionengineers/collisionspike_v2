@@ -52,7 +52,7 @@ public sealed record GraphApprovedMailboxOptions(Uri BaseUri)
 /// directory permission, only the Exchange RBAC mail scope (runbook "admitting a new
 /// mailbox"), so a directory lookup the tenant refuses falls back to the address itself:
 /// the mail endpoints resolve it for every mailbox in that scope, and the address is then
-/// the stored provider coordinate (ADR-0024). A 404 (address not in the tenant) or any
+/// the stored provider coordinate. A 404 (address not in the tenant) or any
 /// other transport/authorization failure resolves to null: the caller fails closed either
 /// way, and never learns which one happened.
 /// </summary>
@@ -353,8 +353,8 @@ internal sealed class GraphMailClient(
     internal const int MaximumMessagesByInternetMessageId = 10;
 
     /// <summary>
-    /// The messages of the mailbox carrying one Message-ID, across its folders
-    /// (R975). Graph holds the header value with its angle brackets, so a
+    /// The messages of the mailbox carrying one Message-ID, across its folders.
+    /// Graph holds the header value with its angle brackets, so a
     /// reply identity retained without them is given them; a quote in the
     /// value is doubled for the filter.
     /// </summary>
@@ -639,7 +639,7 @@ internal sealed class GraphMailClient(
     }
 
     /// <summary>
-    /// Graph's message search over one mailbox (R561): <c>$search</c> cannot be
+    /// Graph's message search over one mailbox: <c>$search</c> cannot be
     /// combined with <c>$filter</c> or <c>$orderby</c>, so the URI carries the
     /// quoted term, the header fields and the cap only.
     /// </summary>
@@ -1174,7 +1174,7 @@ internal sealed class GraphApprovedInboxSource(
         && !value.Any(character => char.IsControl(character) || char.IsWhiteSpace(character));
 }
 
-/// <param name="artifacts">Keeps each discovered Sent item's MIME under its content hash (R1279).</param>
+/// <param name="artifacts">Keeps each discovered Sent item's MIME under its content hash.</param>
 internal sealed partial class GraphApprovedSentSource(
     GraphMailClient client,
     IIntakeArtifactStore artifacts,
@@ -1391,8 +1391,8 @@ internal sealed partial class GraphApprovedSentSource(
     }
 
     /// <summary>
-    /// Keeps the Sent item's original so the e-mail can be shown as it was sent
-    /// (R1279). A failure does not fail the poll: the e-mail then has no
+    /// Keeps the Sent item's original so the e-mail can be shown as it was sent.
+    /// A failure does not fail the poll: the e-mail then has no
     /// formatted view.
     /// </summary>
     private async Task KeepOriginalAsync(string sourceHash, byte[] mime, CancellationToken cancellationToken)
@@ -1466,7 +1466,7 @@ internal sealed record GraphDeltaPage(
     IReadOnlyList<GraphDeltaItem> Items, Uri NextUri, bool HasNextPage);
 internal sealed record GraphFolderPage(IReadOnlyList<GraphDeltaItem> Items, Uri? NextUri);
 
-/// <summary>One header a Graph message search returned (R561).</summary>
+/// <summary>One header a Graph message search returned.</summary>
 internal sealed record GraphSearchHit(
     string Id,
     string? Subject,

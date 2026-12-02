@@ -4,7 +4,7 @@ namespace Pegasus.Core.Tests.Documents;
 
 /// <summary>
 /// An abandoned upload is deleted object by object once each is older than
-/// R100's 24 hours, never a younger one; a failed delete is counted and the
+/// 24 hours, never a younger one; a failed delete is counted and the
 /// rest still run; the listing resumes past a page of young objects.
 /// </summary>
 public sealed class SweepAbandonedDocumentUploadsTests

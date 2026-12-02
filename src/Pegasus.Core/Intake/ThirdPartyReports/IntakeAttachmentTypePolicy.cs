@@ -5,13 +5,13 @@ namespace Pegasus.Core.Intake.ThirdPartyReports;
 
 /// <summary>
 /// The type a new Case's mailed attachment is filed with when what it prints
-/// says it is not an instruction (operator, 27 November 2026; R1336, R1337).
+/// says it is not an instruction.
 /// Read from the attachment's own retained text, never its file name:
 /// <list type="bullet">
 /// <item>An Audatex costing that prints no assessment number, the invoice
 /// form Exclusive Repair Network sends, is an External estimate. An Audatex
 /// report that prints its assessment number is left as filed, so the Worker
-/// types it by its header when it reads it (R1140, R1281, R1285).</item>
+/// types it by its header when it reads it.</item>
 /// <item>A photo sheet, a PDF whose pages carry only photographs, is Other;
 /// the photographs inside it are filed as Image on their own.</item>
 /// </list>

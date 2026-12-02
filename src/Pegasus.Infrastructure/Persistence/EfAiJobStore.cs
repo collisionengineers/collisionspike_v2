@@ -9,7 +9,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Persists the AI job ledger (ADR-0035): creation
+/// Persists the AI job ledger: creation
 /// is idempotent per operation key (a replay with different inputs is a
 /// conflict), transitions are optimistic on Version and validated against
 /// the Core state graph, and every change writes permanent attributable

@@ -43,11 +43,11 @@ public static partial class OperatorLabels
         public const string Remove = "Remove";
 
         // A destination declared before the upload: Add evidence on a Case
-        // page opened Upload for that Case (FRD-18). The card alone says
+        // page opened Upload for that Case. The card alone says
         // where the files go; no sentence follows it.
         public const string AddingTo = "Adding to";
         // The type a file takes on the declared Case, chosen per file on its
-        // row (FRD-18; operator, 30 October 2026); Other unless chosen.
+        // row; Other unless chosen.
         public const string Type = "Type";
         public const string DestinationUnavailable = "This Case is not available for evidence. Files you upload here will need a destination after upload.";
 
@@ -264,7 +264,7 @@ public static partial class OperatorLabels
         public const string OpenFile = "Open file";
         public const string OpenMessage = "Open message";
 
-        /// <summary>The Action logs period error (R438): the Management Reports sentence.</summary>
+        /// <summary>The Action logs period error: the Management Reports sentence.</summary>
         public const string PeriodInvalid = "Choose a valid date range.";
 
         /// <summary>A drawer action posted without a valid operation key or version.</summary>
@@ -272,13 +272,13 @@ public static partial class OperatorLabels
 
         public const string ReasonRequired = "Give a reason for this action.";
 
-        /// <summary>A reason over Core's 500-character limit (R543).</summary>
+        /// <summary>A reason over Core's 500-character limit.</summary>
         public const string ReasonTooLong = "The reason must be 500 characters or fewer.";
 
         /// <summary>A drawer action posted at a version or with a key that no longer holds.</summary>
         public const string ItemChanged = "The received item changed. Reload it before trying again.";
 
-        // The store's refusals, one sentence each (R542, R543, 29 October 2026).
+        // The store's refusals, one sentence each.
 
         /// <summary>Re-evaluate while the file is already being evaluated.</summary>
         public const string AlreadyReevaluating = "This file is already being re-evaluated.";
@@ -295,7 +295,7 @@ public static partial class OperatorLabels
         /// <summary>An action on a file whose Unidentified item is closed.</summary>
         public const string UnidentifiedClosed = "This file's Unidentified item is closed and can no longer be changed here.";
 
-        /// <summary>Re-evaluate refused because the retained file no longer matches what was received; the sentence stands (R543).</summary>
+        /// <summary>Re-evaluate refused because the retained file no longer matches what was received; the sentence stands.</summary>
         public static string RetainedFileMismatch => IntakeFailure("artifact_integrity_failure");
 
         public static string Outcome(IntakeLogOutcome outcome) => outcome switch
@@ -382,7 +382,7 @@ public static partial class OperatorLabels
 
         /// <summary>
         /// The line above the list after a bulk post that could not change some
-        /// ticked messages (operator, 22 October 2026, R180): the number not
+        /// ticked messages: the number not
         /// changed; those rows stay ticked so they can be retried.
         /// </summary>
         public static string NotChanged(int count) => $"{count} not changed";
@@ -401,8 +401,8 @@ public static partial class OperatorLabels
         public const string SaveCorrection = "Save correction";
 
         // The record's Case row (v41 I9): its buttons, and the Case / PO picker
-        // the Link to Case and Change linked Case dialogs hold (v44, R632). The
-        // cog menu's button reads Change; its dialog is titled Change linked Case (R633).
+        // the Link to Case and Change linked Case dialogs hold (v44). The
+        // cog menu's button reads Change; its dialog is titled Change linked Case.
         public const string CasePo = "Case / PO";
         public const string Change = "Change";
         public const string CasePoHint = "Search by Case / PO, registration, claimant, claim number, or Principal.";
@@ -443,13 +443,13 @@ public static partial class OperatorLabels
 
         /// <summary>
         /// A message file the viewer cannot show, in place of its View (v54
-        /// D10, R1280): a Word file Box does not hold yet, a video, an SVG or
+        /// D10): a Word file Box does not hold yet, a video, an SVG or
         /// a type it does not know. The viewer's own refusal reads the same.
         /// </summary>
         public const string PreviewUnavailable = "Preview unavailable";
 
         /// <summary>
-        /// A message's two views (R1277, R1280): as it was sent, with its
+        /// A message's two views: as it was sent, with its
         /// formatting, and its plain text. The small switch on the message
         /// names the view it switches to.
         /// </summary>
@@ -492,7 +492,7 @@ public static partial class OperatorLabels
     /// <summary>
     /// Register images: the staff registration that makes Unidentified image
     /// material an Image-initiated Case, the same act on the Unidentified record
-    /// and on the upload review (operator, 28 October 2026, R463).
+    /// and on the upload review.
     /// </summary>
     public static class RegisterImages
     {

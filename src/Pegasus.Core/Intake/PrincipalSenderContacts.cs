@@ -12,7 +12,7 @@ public interface IPrincipalSenderDirectory
 /// shared mail domain matches by its full mailbox address, any other by its
 /// exact domain, as an intermediary's does. The answer is a Principal only
 /// when exactly one matches and the directory does not also make the sender
-/// an intermediary for a different one (operator, 11 November 2026; R969).
+/// an intermediary for a different one.
 /// It names a Principal for Create case by the Automation actor; it is not a
 /// mail route and classifies nothing.
 /// </summary>
@@ -51,8 +51,7 @@ public sealed class PrincipalSenderContacts
 
 /// <summary>
 /// The firm's website enquiry form, which e-mails each enquiry from one
-/// address. A website enquiry is a private customer's, never a Triage request
-/// (operator, 11 November 2026; R972).
+/// address. A website enquiry is a private customer's, never a Triage request.
 /// </summary>
 public static class WebsiteEnquiryMail
 {

@@ -12,7 +12,7 @@ internal sealed class EfReleaseNoteStore(
 {
     // Each person's unacknowledged note is kept in IMemoryCache. Publishing and
     // acknowledging are the only writes that change it, and the Web is their
-    // only writer (ADR-0054) and runs as one instance (ADR-0058), so each
+    // only writer and runs as one instance, so each
     // clears what it changes. A change made outside Pegasus (direct SQL) is
     // seen once the entry expires.
     private static readonly TimeSpan UnacknowledgedSlidingWindow = TimeSpan.FromSeconds(30);

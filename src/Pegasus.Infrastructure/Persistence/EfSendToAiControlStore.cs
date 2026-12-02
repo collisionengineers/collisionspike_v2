@@ -10,14 +10,14 @@ namespace Pegasus.Infrastructure.Persistence;
 /// <summary>
 /// The Administrator-held switches, one row each: Send to AI, the immediate
 /// operational cut point for new AI jobs, and the automatic Glass's valuation
-/// at Case creation (R546), both on the Automation &amp; AI settings panel; the
+/// at Case creation, both on the Automation &amp; AI settings panel; the
 /// automatic Brego, Cazana and CAP valuations and the automatic Experian
-/// vehicle history check (R1286); and the temporary Case/PO suffix on
-/// Configuration (R656). An absent row means the switch's
+/// vehicle history check; and the temporary Case/PO suffix on
+/// Configuration. An absent row means the switch's
 /// <see cref="SendToAiControlEntity.DefaultEnabled"/> state: on, except for the
 /// four automatic switches added on 26 November 2026, which are off until
-/// turned on (R1287). Send to AI alone is kept in <see cref="IMemoryCache"/>
-/// for <see cref="SendToAiLifetime"/> (R766): the Case page reads it on every
+/// turned on. Send to AI alone is kept in <see cref="IMemoryCache"/>
+/// for <see cref="SendToAiLifetime"/>: the Case page reads it on every
 /// open, the Administration save evicts it so this process sees the cut at
 /// once, and any other copy of it expires within the lifetime. The other
 /// switches, and every read inside a store's own transaction, read the row.
@@ -27,7 +27,7 @@ public sealed class EfSendToAiControlStore(
     TimeProvider timeProvider,
     IMemoryCache cache) : ISendToAiControl, IAutomaticRequestControl, ICaseReferenceSuffixControl
 {
-    // R342's lifetime for a switch a Worker copy could hold: the cut reaches it
+    // The lifetime for a switch a Worker copy could hold: the cut reaches it
     // within this long.
     internal static readonly TimeSpan SendToAiLifetime = TimeSpan.FromSeconds(30);
 
@@ -65,7 +65,7 @@ public sealed class EfSendToAiControlStore(
             operationKey,
             cancellationToken);
 
-    /// <summary>The switch row each automatic request kind is held in (R546, R1286).</summary>
+    /// <summary>The switch row each automatic request kind is held in.</summary>
     internal static string AutomaticSwitchId(AutomaticRequestKind kind) => kind switch
     {
         AutomaticRequestKind.GlassesValuation => SendToAiControlEntity.AutomaticGuideValuationId,

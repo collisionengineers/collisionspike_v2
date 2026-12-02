@@ -309,7 +309,7 @@ public sealed class AutomationConnectorAuthorizationTests
     }
 
     /// <summary>
-    /// ADR-0087 decision 4: the grant holds the scopes the Administrator left
+    /// The grant holds the scopes the Administrator left
     /// ticked. With Sending unticked the token lists no send tool, a send is
     /// refused by scope, and the decision records the granted scope alone.
     /// </summary>
@@ -403,7 +403,7 @@ public sealed class AutomationConnectorAuthorizationTests
     }
 
     /// <summary>
-    /// ADR-0087 decision 4: approving with no scope ticked is the refusal the
+    /// Approving with no scope ticked is the refusal the
     /// Refuse button records, and the connector receives access_denied.
     /// </summary>
     [Fact]
@@ -436,7 +436,7 @@ public sealed class AutomationConnectorAuthorizationTests
     }
 
     /// <summary>
-    /// ADR-0087 decision 6, stated from the code. A token carries the shared
+    /// Stated from the code: a token carries the shared
     /// audience, its scopes and its grant, never a path, so the one server
     /// takes a token whose consent predates it and a refresh naming /mcp or
     /// no resource.
@@ -629,8 +629,8 @@ public sealed class AutomationConnectorAuthorizationTests
     }
 
     /// <summary>
-    /// The page admits any member of staff for Pegasus Desktop's client
-    /// (ADR-0092). For the Automation client it stays the Administrator's
+    /// The page admits any member of staff for Pegasus Desktop's client.
+    /// For the Automation client it stays the Administrator's
     /// alone: the page and both of its handlers refuse every other role, and
     /// nothing is recorded as a decision.
     /// </summary>

@@ -15,7 +15,7 @@ public enum UploadOutcomeKind
     /// <summary>Still Received or Processing; nothing to confirm yet.</summary>
     Working,
 
-    /// <summary>Automatically associated with a case at the INT-28 bar. Reported, not re-offered.</summary>
+    /// <summary>Automatically associated with a case at the automatic-association bar. Reported, not re-offered.</summary>
     Attached,
 
     /// <summary>Automatically registered as a new Image-initiated Case. Reported, not re-offered.</summary>

@@ -21,7 +21,7 @@
     }
 }
 
-@* The direct form's Files panel is the Upload sheet's picker (R596); the
+@* The direct form's Files panel is the Upload sheet's picker; the
    form opened from a receipt has no picker, so the script finds nothing there. *@
 @section Styles {
     <link rel="stylesheet" href="~/css/upload.css" asp-append-version="true" />
@@ -89,7 +89,7 @@
                 @* A one-off Case for a private customer names no Principal:
                    the tick hides the Principal code, keeps the Claimant
                    labels, adds the Claimant address, makes the claim number
-                   optional and withdraws Triage (R574, R577, R579). *@
+                   optional and withdraws Triage. *@
                 <div class="field">
                     <label class="choice"><input asp-for="IsPrivateCustomer" type="checkbox" data-manual-private-customer /> <span>Private customer</span></label>
                     <span asp-validation-for="IsPrivateCustomer" class="field-error"></span>
@@ -103,7 +103,7 @@
                     <div class="field" data-triage-hidden>
                         <label asp-for="ClaimSourceId">Claim Source</label>
                         @* The Claim Sources linked to the typed Principal come first, under its
-                           code (R1013, R1016); site.js regroups the list as the code changes. *@
+                           code; site.js regroups the list as the code changes. *@
                         <select asp-for="ClaimSourceId" data-linked-choices="[name='@nameof(Model.PrincipalCode)']" data-others-label="@CaseWorkspaceLabels.Frame.OtherClaimSources">
                             <option value="">Not recorded</option>
                             @foreach (var group in LinkedContactChoices.For(Model.ClaimSourceChoices, Model.IsPrivateCustomer ? null : Model.PrincipalCode, CaseWorkspaceLabels.Frame.OtherClaimSources))
@@ -180,8 +180,7 @@
 
         @* Files chosen here are the Upload sheet's own picker: the one Create
            case press creates the Case, then files them on it through the
-           declared-Case upload, each with its chosen Type (FRD-18; operator,
-           30 October 2026, R596). Every Case type takes them, a Triage
+           declared-Case upload, each with its chosen Type. Every Case type takes them, a Triage
            included, as its page has Add evidence too. *@
         <section class="panel" aria-labelledby="files-title">
             <div class="panel-head"><h2 id="files-title">Files</h2></div>

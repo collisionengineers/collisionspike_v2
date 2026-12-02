@@ -399,7 +399,7 @@ public sealed class ImageIntakeWebTests
     }
 
     /// <summary>
-    /// A Tractable capture e-mail (FRD-02 EXT-17, operator 12 October 2026):
+    /// A Tractable capture e-mail:
     /// its PDF's printed registration, not a plate read, files the photographs
     /// on the matching Case; every photograph on the images page is kept
     /// whatever its size and the letterhead logo and page icons are not; and
@@ -487,7 +487,7 @@ public sealed class ImageIntakeWebTests
     /// A capture e-mail whose printed registration no Case holds registers
     /// nothing: no Image intake, no Case and no Unidentified item. It stays
     /// image-only and NeedsSorting, waiting in No Case Found with its
-    /// photographs (operator, 4 November 2026, R663; FRD-02 EXT-17).
+    /// photographs.
     /// </summary>
     [Fact]
     public async Task ACaptureEmailNoCaseHoldsRegistersNothingAndIsNotUnidentified()

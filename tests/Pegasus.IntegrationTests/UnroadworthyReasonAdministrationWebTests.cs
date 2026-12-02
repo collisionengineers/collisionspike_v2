@@ -7,8 +7,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Administration › Unroadworthy reasons (operator, 11 November 2026; R952 to
-/// R954), driven through the real page, the real Core use cases and the real
+/// Administration › Unroadworthy reasons, driven through the real page, the real Core use cases and the real
 /// EF store over the seeded LocalDB.
 /// </summary>
 [Trait("Category", "SqlServer")]

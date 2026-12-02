@@ -102,7 +102,7 @@ public sealed class EfLinkedCaseReplacementStore(
         // same prefix; it never carries an Audit report reference of its own.
         var now = timeProvider.GetUtcNow();
         // Correct principal carries no registration to allocation, so the
-        // standing Private customer record is refused here (R581).
+        // standing Private customer record is refused here.
         var allocatedIdentity = await CaseIdentityAllocator.AllocateAsync(
             context,
             replacementPrincipal,
@@ -131,7 +131,7 @@ public sealed class EfLinkedCaseReplacementStore(
             AuditReference = null,
             Type = original.Case.Type,
             // The replacement is a new Case of the corrected Principal, so a
-            // standalone Audit takes that Principal's Audit workflow (R1138).
+            // standalone Audit takes that Principal's Audit workflow.
             AuditWorkflow = PrincipalAuditWorkflowPolicy.ToCode(PrincipalAuditWorkflowPolicy.ForNewCase(
                 CaseTypeCodes.Parse(original.Case.Type),
                 PrincipalAuditWorkflowPolicy.Parse(replacementPrincipal.AuditWorkflow))),

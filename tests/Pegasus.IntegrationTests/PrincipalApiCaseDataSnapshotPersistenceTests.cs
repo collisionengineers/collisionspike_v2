@@ -57,7 +57,7 @@ public sealed class PrincipalApiCaseDataSnapshotPersistenceTests
     /// <summary>
     /// Only the system worker's acceptance claims the "authenticated
     /// credential binding" label. Staff never create a Principal API
-    /// submission's Case (R1361: <c>AttemptStaffCreateAsync</c> refuses it);
+    /// submission's Case (<c>AttemptStaffCreateAsync</c> refuses it);
     /// a staff actor reaches this acceptance only through the reasoned retry
     /// of a failed automatic allocation, which keeps the key's Principal.
     /// Labelling a staff actor's acceptance as the credential binding would

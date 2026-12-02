@@ -83,7 +83,7 @@ public InstructionExtractionResult Extract(IntakeSourceReadResult readResult, In
             foreach (Match match in regex.Matches(body)) yield return Label(fragment, label, match.Groups["value"].Value);
         // The address the letter says the client "is available at" is the
         // inspection address unless the letter names an inspection or vehicle
-        // location itself (operator, 5 November 2026, R715).
+        // location itself.
         var namesInspectionAddress = InspectionAddressRegex().IsMatch(body);
         var availableAt = AvailableAtRegex().Match(body);
         var inspectionAddressYielded = namesInspectionAddress || !availableAt.Success;

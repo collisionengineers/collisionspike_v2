@@ -13,7 +13,7 @@ public sealed record ImageMatchLeaveFile(bool PossibleMatch, IntakeReceipt? Rece
 /// Leave, declining the image match so the images register, is offered only
 /// while the upload awaits its decision and every file is a possible match
 /// and image-only. The upload pages, their handlers and the Automation Actor's
-/// leave all follow this one rule (R1092).
+/// leave all follow this one rule.
 /// </summary>
 public static class ImageMatchLeave
 {
@@ -47,9 +47,9 @@ public interface IDeclineImageMatch
 /// Case now rather than at the end of the wait. The enqueue is best effort;
 /// <see cref="ReconcileGroupedImageIntake"/> is the backstop. A missing,
 /// discarded or non-manual upload is left alone, an upload already left is
-/// answered as done (its members re-driven, the decline as first recorded;
-/// R1130), and any other is refused where
-/// <see cref="ImageMatchLeave.IsOffered"/> does not offer Leave (R1092).
+/// answered as done (its members re-driven, the decline as first recorded),
+/// and any other is refused where
+/// <see cref="ImageMatchLeave.IsOffered"/> does not offer Leave.
 /// </summary>
 public sealed class DeclineImageMatch(
     IIntakeSubmissionGroupStore groups,
@@ -80,7 +80,7 @@ public sealed class DeclineImageMatch(
         }
 
         // An upload already left is answered as done: the decline stays as
-        // first recorded and its members are re-driven, as before (R1130).
+        // first recorded and its members are re-driven, as before.
         if (group.ImageMatchDeclined is null && !ImageMatchLeave.IsOffered(awaitsDecision, files))
         {
             throw new InvalidOperationException("Leave is not offered on this upload.");

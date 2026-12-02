@@ -38,7 +38,7 @@ public sealed class ProcessIntakeTests
         Assert.NotEqual(CaseMatchOutcome.UniqueMatch, receipt.CaseMatchDecision?.Outcome);
         Assert.Contains("conflicts", receipt.DecisionReason, StringComparison.Ordinal);
         // The route is accepted, but a conflicting profile leaves the item
-        // with no established Principal (R966).
+        // with no established Principal.
         Assert.Equal("QDOS", EstablishedIntakePrincipal.RouteCode(receipt.MailRouteDecision));
         Assert.Null(EstablishedIntakePrincipal.CodeFor(receipt));
     }
@@ -48,7 +48,7 @@ public sealed class ProcessIntakeTests
     {
         // An informal e-mail from a Principal's own domain: no profile is
         // selected, so there is no draft, and the route names the Principal
-        // for Open the Triage and Create case (R966).
+        // for Open the Triage and Create case.
         var read = Readable(
             transportEvidence:
             [
@@ -102,7 +102,7 @@ public sealed class ProcessIntakeTests
 
     /// <summary>
     /// Add evidence on a Case page declares the upload's Case before the
-    /// upload (FRD-18). Processing keeps the file and its photographs like
+    /// upload. Processing keeps the file and its photographs like
     /// any other upload but identifies nothing: no principal, no OCR, no
     /// Unidentified item. The queued caller links it where the member of
     /// staff said.
@@ -146,7 +146,7 @@ public sealed class ProcessIntakeTests
         Assert.Equal(ProcessQueuedIntake.DeclaredDestinationReason, draft.DecisionReason);
         Assert.Equal(declaredCaseId, draft.DeclaredCaseId);
         // The type chosen at upload reaches the processed receipt with the
-        // declaration (R564), for the filer to read.
+        // declaration, for the filer to read.
         Assert.Equal(DocumentSemanticRole.ExternalEstimate, draft.DeclaredDocumentType);
         Assert.Contains(draft.Evidence, evidence =>
             evidence.Signal == IntakeEvidenceSignals.DeclaredDestination
@@ -201,7 +201,7 @@ public sealed class ProcessIntakeTests
     /// <summary>
     /// A photo link's item with no Case yet waits for its capture to be sent:
     /// nothing identifies it, and the Intake log gives the reason in the
-    /// operator's words (9 November 2026; R805), not a staff upload's.
+    /// operator's words, not a staff upload's.
     /// </summary>
     [Fact]
     public async Task APhotoLinkItemWithNoCaseRecordsThatItWaitsForItsCapture()
@@ -228,7 +228,7 @@ public sealed class ProcessIntakeTests
 
     /// <summary>
     /// A photo link's item whose capture has its Case gives the Intake log
-    /// the sentence R805 fixed for whoever declared that Case: the link sent
+    /// the fixed sentence for whoever declared that Case: the link sent
     /// from the Case, or the registration typed on the link; never a staff
     /// upload's.
     /// </summary>
@@ -547,8 +547,8 @@ public sealed class ProcessIntakeTests
     [Fact]
     public async Task IncompleteReadWithPhotographsRegistersUnidentifiedWithoutDeferringToImageAutomation()
     {
-        // An incomplete read never enters image automation (ADR-0005 item 11,
-        // operator, 12 October 2026), so this hook registers it itself.
+        // An incomplete read never enters image automation
+        // (docs/product/image-intake.md), so this hook registers it itself.
         var photograph = new IntakeAssetCandidate(
             "incomplete.pdf, page 1, image 1",
             "page-1-image-1.jpg",
@@ -793,7 +793,7 @@ public sealed class ProcessIntakeTests
     }
 
     /// <summary>
-    /// R225 (operator, 22 October 2026): one row per visible placement, the
+    /// One row per visible placement, the
     /// bytes stored once and shared.
     /// </summary>
     [Fact]
@@ -1010,9 +1010,9 @@ public sealed class ProcessIntakeTests
         Assert.Empty(receipt.Fields);
         Assert.Contains(receipt.Evidence, item =>
             item.Signal == IntakeEvidenceSignals.RecognizedNonImageDocument);
-        // R186: the report is correspondence or evidence, so it is neither
+        // The report is correspondence or evidence, so it is neither
         // Image Intake nor Unidentified material; its photograph is still
-        // selected, to be filed with it once its Case is matched (R226).
+        // selected, to be filed with it once its Case is matched.
         Assert.False(ImageIntakeLifecycleRules.IsImageOnlyMaterial(receipt));
         Assert.False(ImageIntakeLifecycleRules.IsImageAutomationEligible(receipt));
         Assert.False(ProcessIntake.IsDeferredForAutomation(receipt));
@@ -1021,12 +1021,12 @@ public sealed class ProcessIntakeTests
     }
 
     /// <summary>
-    /// R296-R298 (operator, 22 October 2026): a PDF with a readable text layer
+    /// A PDF with a readable text layer
     /// is a document whatever its issuer, an image-only PDF a source carries is
     /// a document too, and one signal covers the whole source, so its loose
     /// photographs open no Image Intake or Unidentified item. Every shape's
     /// photographs stay selected, and once its Case is matched they are filed
-    /// with it as Case images (R226). An uploaded PDF of photographs alone,
+    /// with it as Case images. An uploaded PDF of photographs alone,
     /// and photographs with no PDF, stay image material.
     /// </summary>
     [Theory]
@@ -1097,7 +1097,7 @@ public sealed class ProcessIntakeTests
     }
 
     /// <summary>
-    /// R297-R298 (operator, 22 October 2026): an e-mail whose PDF attachment
+    /// An e-mail whose PDF attachment
     /// a read limit stopped still carries a PDF, so it is a document carrier:
     /// the photographs read before the stop are kept and selected, and the
     /// e-mail opens no Image Intake or Unidentified item.
@@ -1134,7 +1134,7 @@ public sealed class ProcessIntakeTests
     }
 
     /// <summary>
-    /// R939 and R940 (operator, 11 November 2026), from U76: an instruction
+    /// From U76: an instruction
     /// letter sent as a .docx whose header picture was its only "photograph".
     /// A source carrying a Word document is a document carrier as one carrying
     /// a PDF is, whether or not its read completed, and a picture in the
@@ -1666,7 +1666,7 @@ public sealed class ProcessIntakeTests
     }
 
     /// <summary>
-    /// R1361: a submission is accepted or rejected, never left for sorting. A
+    /// A submission is accepted or rejected, never left for sorting. A
     /// Principal API source no retained submission is bound to fails as an
     /// unreadable retained submission does, with the reason it was refused.
     /// </summary>

@@ -78,7 +78,7 @@ public sealed class AssociatedMailEvidenceIntegrationTests
 
     /// <summary>
     /// Filing a linked message's photographs carries what staff made of each
-    /// before the Case had it: its crop, rotation and tags (FRD-19). One
+    /// before the Case had it: its crop, rotation and tags. One
     /// tagged Third party arrives out of the report.
     /// </summary>
     [Fact]
@@ -583,7 +583,7 @@ public sealed class AssociatedMailEvidenceIntegrationTests
     /// <summary>
     /// A linked receipt replayed while a member of staff edits its Case files
     /// its evidence there without waiting for the editor, and the editor's
-    /// lease stands (R728, 6 November 2026; #1852).
+    /// lease stands (#1852).
     /// </summary>
     [Fact]
     public async Task AnEditedCaseReceivesItsLinkedEvidenceAndTheLeaseStands()
@@ -626,7 +626,7 @@ public sealed class AssociatedMailEvidenceIntegrationTests
     }
 
     /// <summary>
-    /// T6 (#1499; R190): a Case-filing replay that ends in
+    /// T6 (#1499): a Case-filing replay that ends in
     /// <c>replay_exhausted</c> leaves the receipt's work item completed, so
     /// when a member of staff later unlinks the pipeline's association and
     /// links the receipt to the Case, the Worker's replay of the link files
@@ -849,7 +849,7 @@ public sealed class AssociatedMailEvidenceIntegrationTests
 
     /// <param name="registered">
     /// Whether the Case holds a registration; without one a Case that has
-    /// everything else stays Not ready (R1081).
+    /// everything else stays Not ready.
     /// </param>
     internal static async Task<Guid> SeedCaseAsync(IntakeWebApplicationFactory factory,
         bool instructionsComplete = true, bool hasCustodyRoot = true, int sequence = 9, bool registered = false)
@@ -879,7 +879,7 @@ public sealed class AssociatedMailEvidenceIntegrationTests
                 CaseId = id, PrincipalCode = "QDOS", DurableClaimToken = "48450/1",
                 MatchPolicyKey = "principal_case_match", MatchPolicyVersion = 1, UpdatedAtUtc = now
             },
-            // The Case has its mileage: no mileage would keep it Not ready (R759).
+            // The Case has its mileage: no mileage would keep it Not ready.
             new CaseDataFieldEntity
             {
                 WorkId = id, FieldName = CaseDataFieldNames.VehicleMileage, ValueKind = CaseDataCodes.Confirmed,
@@ -898,7 +898,7 @@ public sealed class AssociatedMailEvidenceIntegrationTests
             });
         if (registered)
         {
-            // No registration would keep the Case Not ready (R1081).
+            // No registration would keep the Case Not ready.
             db.Add(new CaseDataFieldEntity
             {
                 WorkId = id, FieldName = CaseDataFieldNames.VehicleRegistration, ValueKind = CaseDataCodes.Confirmed,

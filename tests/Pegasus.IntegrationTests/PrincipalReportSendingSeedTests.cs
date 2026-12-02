@@ -27,7 +27,7 @@ public sealed class PrincipalReportSendingSeedTests
     private static readonly ReportSendingAction ReplyAll = new(Act.ReplyAll);
     private static readonly ReportSendingAction FeeNoteSeparate = Attach(SendingFile.FeeNoteSeparate);
 
-    /// <summary>The rule Garage figures became, last of a Principal's rules (R1270).</summary>
+    /// <summary>The rule Garage figures became, last of a Principal's rules.</summary>
     private static readonly ReportSendingRule GarageFigures = new(
         [[new(SendingFact.Outcome, ["repairable"])]],
         [AddTask(ReportDispatchPolicy.GarageFiguresTask)]);
@@ -44,7 +44,7 @@ public sealed class PrincipalReportSendingSeedTests
     /// The rules each Principal Report Sending SOP v8 names has, derived from
     /// docs/principal-profiles/sop-guides/report_sending_sop.v5.yaml (version
     /// 8) by a one-off script and built as rules by the migration
-    /// SendingRulesAreBuilt (R1267 to R1270). <c>send_to: original_sender</c>
+    /// SendingRulesAreBuilt. <c>send_to: original_sender</c>
     /// is no Send to and <c>send_from</c> is the Principal's Send from, a
     /// column of its own. A <c>source</c> condition is that Claim Source by
     /// name, except ACSP and CS: they are Principals only.
@@ -52,15 +52,14 @@ public sealed class PrincipalReportSendingSeedTests
     /// task. PCH's notes name its report. Two rules no longer follow the YAML:
     /// its <c>bodyshop_mentions</c> (AX) and <c>images_from</c> (YML)
     /// conditions had no Case fact and were only ever asked of staff, so the
-    /// operator restated them on the Case's Repairer and Claim Source (12
-    /// November 2026; R1023, R1025, R1026). Two more follow the Report Sending
+    /// operator restated them on the Case's Repairer and Claim Source. Two more follow the Report Sending
     /// Quick Reference of 29 October 2026 instead: SBL never copies
     /// SBL@connexus.co.uk, and PCH's iRevolution rule reads the Case's
-    /// Repairer (13 November 2026; R1031, R1033). "Instruction mentions" is
-    /// retired (R1268): PCH's audit rule keeps its other two conditions, and
+    /// Repairer. "Instruction mentions" is
+    /// retired: PCH's audit rule keeps its other two conditions, and
     /// RJS's two rules read the Claim Sources Claim Specialists and Accident
-    /// Specialists where a database has them, and are gone where it has not
-    /// (R1265). The YAML stays as supplied evidence (R3).
+    /// Specialists where a database has them, and are gone where it has not.
+    /// The YAML stays as supplied evidence.
     /// </summary>
     private static Dictionary<string, PrincipalReportSendingRules> SopRules(
         Func<string, string> claimSource, Func<string, string?> claimSourceIfAny)
@@ -223,10 +222,9 @@ public sealed class PrincipalReportSendingSeedTests
 
     /// <summary>
     /// Every Principal Report Sending SOP v8 names has the rules and TL
-    /// threshold the SOP gives it (operator, 15 October 2026). FRZ was created
-    /// inactive for its route to activate; it is active without one (operator,
-    /// 13 November 2026; R1036). SWADE, which v8 drops, keeps its rules for
-    /// its existing Cases (operator, 16 October 2026).
+    /// threshold the SOP gives it. FRZ was created
+    /// inactive for its route to activate; it is active without one. SWADE, which v8 drops, keeps its rules for
+    /// its existing Cases.
     /// </summary>
     [Fact]
     public async Task LiveRulesEqualTheSopYaml()
@@ -265,8 +263,8 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Equal(
             ["Ontrack789@gmail.com"],
             principals["SWADE"].Rules.EveryCase.Single(action => action.Kind == Act.SendTo).Addresses!.ToArray());
-        // Send from and Report images left the rules for their own columns
-        // (R1267): CS names its mailbox and MP's reports carry no images; no
+        // Send from and Report images left the rules for their own columns:
+        // CS names its mailbox and MP's reports carry no images; no
         // other Principal does either.
         Assert.Equal(
             ["CS"],
@@ -277,8 +275,8 @@ public sealed class PrincipalReportSendingSeedTests
             principals.Where(pair => !pair.Value.Principal.ReportImages).Select(pair => pair.Key).ToArray());
 
         // PCH's seeded attachment name became its Inspection report names, in
-        // the new tokens (R740); its Audit report keeps the standard name
-        // (R755). No other Principal names any.
+        // the new tokens; its Audit report keeps the standard name.
+        // No other Principal names any.
         Assert.Equal(
             new PrincipalReportNames("{REG} Initial", "{REG} Supplementary", null, null),
             EfOrganizationAdministration.ReadReportNames(principals["PCH"].Principal));
@@ -288,7 +286,7 @@ public sealed class PrincipalReportSendingSeedTests
     }
 
     /// <summary>
-    /// The restatement of the retired kinds guesses at nothing (R1023): met a
+    /// The restatement of the retired kinds guesses at nothing: met a
     /// second time it changes no rule, and a rule that names a retired kind
     /// in any shape it does not know stops it, so that rule is restated by
     /// hand and never dropped.
@@ -334,14 +332,14 @@ public sealed class PrincipalReportSendingSeedTests
     }
 
     /// <summary>
-    /// Rules in the earlier shape are built (R1267 to R1270), exactly as the
+    /// Rules in the earlier shape are built, exactly as the
     /// migration SendingRulesAreBuilt words them: the fixed settings become
     /// every-Case actions in their fixed order, Send from and Report images
     /// move to their columns, "All" is one group and "Any" one per condition,
     /// "Sender is not" is Sender with "is not", "Instruction mentions" goes
     /// with a rule left with nothing else, Rate card and Garage figures become
-    /// tasks, and RJS's two rules read the Claim Sources that exist and active
-    /// (R1268). Met again it changes nothing, and an old condition kind it
+    /// tasks, and RJS's two rules read the Claim Sources that exist and active.
+    /// Met again it changes nothing, and an old condition kind it
     /// does not know, or a rule adding and removing the same Cc address,
     /// stops it with the row unchanged.
     /// </summary>
@@ -451,7 +449,7 @@ public sealed class PrincipalReportSendingSeedTests
 
     /// <summary>
     /// The Contact records follow the Report Sending Quick Reference of 29
-    /// October 2026 (operator, 13 November 2026; R1030 to R1036). A fresh
+    /// October 2026. A fresh
     /// database is left with the introducers Oakwood's instructions name as
     /// Claim Sources linked to OAK and the iRevolution Repairer linked to
     /// PCH. Met again over records it did not seed, the restatement retires
@@ -508,7 +506,7 @@ public sealed class PrincipalReportSendingSeedTests
             "Inbox: Engineers\r\nSending Report: Fee note separate return to file handler\r\n\r\nInbox: Andrew");
         await SetNotesAsync("QCL", "Contract repair at 75%.\r\n\r\nInbox: Engineers");
         // Its SBL and PCH steps read the rules' earlier shape, so over built
-        // rules (R1267) they change nothing.
+        // rules they change nothing.
         var seededSbl = await context.Principals.AsNoTracking()
             .Where(principal => principal.Code == "SBL")
             .Select(principal => principal.ReportSendingRulesJson)
@@ -634,7 +632,7 @@ public sealed class PrincipalReportSendingSeedTests
             [.. rules.EveryCase.Where(action => action.Kind == kind).SelectMany(action => action.Addresses ?? [])];
 
         // AX: Repairer is Easdons Bodyshop and Claim Source is Guardian
-        // Accident Claims or James Claims (R1025), then Garage figures last.
+        // Accident Claims or James Claims, then Garage figures last.
         Assert.Equal(2, Rules("AX").Rules.Count);
         var ax = Rules("AX").Rules[0];
         var axGroup = Assert.Single(ax.If);
@@ -653,7 +651,7 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Equal("CarClaims job. This needs checking with Andy before it is sent.", dfdStop.Text);
         Assert.Equal([IdOf("CarClaims")], Assert.Single(Assert.Single(Rules("DFD").Rules[2].If)).Values.ToArray());
 
-        // YML: Claim Source is Swinton (R1026), an after-sending task.
+        // YML: Claim Source is Swinton, an after-sending task.
         var yml = Assert.Single(Rules("YML").Rules);
         var ymlCondition = Assert.Single(Assert.Single(yml.If));
         Assert.Equal(SendingFact.ClaimSource, ymlCondition.Fact);
@@ -675,9 +673,9 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Equal("credithire@hackneysolutions.co.uk", Assert.Single(Addresses(Rules("QCL"), Act.NeverCc)));
 
         // PCH: Repairer is iRevolution Repair Network and the outcome is
-        // repairable (R1033); its audit rule lost "mentions audit" (R1268) and
+        // repairable; its audit rule lost "mentions audit" and
         // keeps reference prefix a or a previous job. SBL never copies its
-        // Connexus address (R1031).
+        // Connexus address.
         var pch = Assert.Single(Rules("PCH").Rules[0].If);
         Assert.Equal([SendingFact.Repairer, SendingFact.Outcome], pch.Select(condition => condition.Fact).ToArray());
         Assert.Equal([ContactsFollowQuickReference.IRevolutionRepairerId], pch[0].Values.ToArray());
@@ -705,7 +703,7 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Contains("TL threshold: 70%", Notes("RJS"), StringComparison.Ordinal);
         Assert.Contains("TL threshold: 66%", Notes("SBL"), StringComparison.Ordinal);
         Assert.StartsWith("TL threshold: 66% (always)", Notes("PCH"), StringComparison.Ordinal);
-        // QCL's contract repair line is the quick reference's QCL note (R1035).
+        // QCL's contract repair line is the quick reference's QCL note.
         Assert.StartsWith(ContactsFollowQuickReference.QclNote + "\r\n", Notes("QCL"), StringComparison.Ordinal);
         // Release 103 kept only the TL thresholds and QCL's contract repair line;
         // the contact SOP seed of 13 October 2026 adds the job sheet, not these v5 notes.
@@ -756,7 +754,7 @@ public sealed class PrincipalReportSendingSeedTests
         Assert.Contains("Solicitors Instructions: Accident Specialist", Notes("RJS"), StringComparison.Ordinal);
         // The Report sending tab says how a report goes, so the job sheet's
         // "Sending Report:" passages are gone from the Principals the quick
-        // reference names (R1034) and stay on the others.
+        // reference names and stay on the others.
         Assert.EndsWith("Image based or address: Inspection address listed in report", Notes("MP"), StringComparison.Ordinal);
         Assert.All(
             ContactsFollowQuickReference.SendingPassages.Select(item => item.Code).Distinct(),
@@ -768,8 +766,7 @@ public sealed class PrincipalReportSendingSeedTests
     }
 
     /// <summary>
-    /// The standing Private customer record (operator, 31 October 2026;
-    /// R574): one active Principal, code PRIVATE, referenced by registration,
+    /// The standing Private customer record: one active Principal, code PRIVATE, referenced by registration,
     /// with the standard default fee and the default sending rules, as a new
     /// Principal Contact saves; every other Principal keeps its sequence.
     /// </summary>
@@ -800,11 +797,11 @@ public sealed class PrincipalReportSendingSeedTests
     }
 
     /// <summary>
-    /// United Legal Assistance (operator, 17 November 2026; R1145, R1152):
+    /// United Legal Assistance:
     /// one active Principal, code ULA, always Image Based Assessment, on the
     /// Garage authorisation and invoice Audit workflow with the ULA Invoice,
     /// the standard default fee and report names, the default sending rules
-    /// with both Offer ticks on (R1151), and no Invoice VAT number, payment
+    /// with both Offer ticks on, and no Invoice VAT number, payment
     /// terms or notes. No other Principal
     /// is on that workflow or has an invoice of its own, and the seed met
     /// again changes nothing.
@@ -861,7 +858,7 @@ public sealed class PrincipalReportSendingSeedTests
     }
 
     /// <summary>
-    /// Parkhouse (operator, 18 November 2026; R1191, R1192, R1194, R1195):
+    /// Parkhouse:
     /// one active Principal, code PHOUSE, with a physical inspection address,
     /// the standard default fee and the default sending rules, and the
     /// Repairer "Parkhouse Bodyshop" linked to it with the address Parkhouse
@@ -920,7 +917,7 @@ public sealed class PrincipalReportSendingSeedTests
     }
 
     /// <summary>
-    /// Easy Claim (operator, 26 November 2026; R1302): one active Claim
+    /// Easy Claim: one active Claim
     /// Source with its name and nothing else, linked to RJS and no other
     /// Principal, and RJS's sending rules do not copy it. The seed met again
     /// changes nothing.

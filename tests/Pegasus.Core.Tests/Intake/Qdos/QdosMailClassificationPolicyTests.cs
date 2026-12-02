@@ -581,7 +581,7 @@ public sealed class PrincipalMailClassificationPolicyTests
     [Fact]
     public void ForwardedReplyToATriageRequestIsReplyContextNotANewRequest()
     {
-        // Without this the thread test where the Triage opens (R195) never
+        // Without this the thread test where the Triage opens never
         // runs on the shape it was written for, and thread correspondence
         // opens a second Triage.
         var result = Classify(

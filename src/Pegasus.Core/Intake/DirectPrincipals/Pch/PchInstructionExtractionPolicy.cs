@@ -5,7 +5,7 @@ namespace Pegasus.Core.Intake;
 /// <summary>
 /// Reads a Performance Car Hire (PCH) instruction: rank 2 by observed
 /// volume — this policy proposes candidates and allocates nothing. Parkhouse
-/// is its own Principal, PHOUSE (operator, 18 November 2026, R1191).
+/// is its own Principal, PHOUSE.
 /// `partial` because it owns generated regexes.
 ///
 /// PCH prints two documents that read alike and mean different things: an

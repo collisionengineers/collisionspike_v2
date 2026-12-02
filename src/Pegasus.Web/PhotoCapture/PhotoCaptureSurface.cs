@@ -5,11 +5,10 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.Web.PhotoCapture;
 
 /// <summary>
-/// Fixed names for the composition-gated public capture surface (FRD-28,
-/// ADR-0090): the pages a link opens, the app's API, the credential header,
-/// and the per-IP rate limits FRD-28's limits table names. Off,
-/// <c>Features:PhotoCapture</c> composes none of it and every path below
-/// answers 404 before routing.
+/// Fixed names for the composition-gated public capture surface: the pages a
+/// link opens, the app's API, the credential header, and the per-IP rate limits
+/// docs/product/photo-capture.md names. Off, <c>Features:PhotoCapture</c> composes none
+/// of it and every path below answers 404 before routing.
 /// </summary>
 public static class PhotoCaptureSurface
 {
@@ -58,7 +57,7 @@ public static class PhotoCaptureSurface
 }
 
 /// <summary>
-/// The origin the links print (R779): an absolute HTTPS origin with a
+/// The origin the links print: an absolute HTTPS origin with a
 /// trailing slash, read once at startup when the surface is composed.
 /// </summary>
 public sealed record PhotoCaptureOptions(Uri PublicOrigin)

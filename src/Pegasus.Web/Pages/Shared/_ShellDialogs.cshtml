@@ -26,7 +26,7 @@
     // ?notifications=1 opens the dialog on load, so a link (or a screenshot)
     // can land on it; that page draws the list itself rather than fetching it.
     var openOnLoad = string.Equals(Context.Request.Query["notifications"], "1", StringComparison.Ordinal) ? "true" : null;
-    // What's new (FRD-12): the newest published release note this person has
+    // What's new: the newest published release note this person has
     // not acknowledged, read once by ShellPageFilter. It opens on load
     // until Got it is pressed; the page behind it is the one they asked for.
     var releaseNote = ViewData["ReleaseNote"] as Pegasus.Core.ReleaseNotes.ReleaseNote;

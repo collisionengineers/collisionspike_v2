@@ -64,8 +64,7 @@ public sealed class EfContactDirectoryAdministration(
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
         var contacts = context.Organizations.AsNoTracking().Where(item => item.Role == role);
         // A Principal is found by the start of its name or of any code it holds, an
-        // earlier one included; every other type by its name only (operator,
-        // 18 November 2026; R1190).
+        // earlier one included; every other type by its name only.
         if (!string.IsNullOrWhiteSpace(prefix))
         {
             contacts = query.Role == ContactRole.Principal
@@ -93,7 +92,7 @@ public sealed class EfContactDirectoryAdministration(
     {
         StaffAuthorization.Require(actor, StaffAccessRight.ManageOrganizationsAndPrincipals);
         var normalized = name?.Trim() ?? string.Empty;
-        // Any name is checked, one character included (operator, 29 October 2026, R537);
+        // Any name is checked, one character included;
         // only an empty one has nothing to match.
         if (normalized.Length == 0) return [];
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
@@ -137,7 +136,7 @@ public sealed class EfContactDirectoryAdministration(
     /// The active contacts of one role in name order, each with the codes of
     /// the Principals it is linked to, in one statement. The role lists read
     /// it, and so does the intake acceptance, inside its own transaction, to
-    /// fill a new Case's Claim Source and Repairer (R1014, R1027, R1264).
+    /// fill a new Case's Claim Source and Repairer.
     /// </summary>
     internal static Task<IReadOnlyList<ContactChoice>> ReadActiveByRoleAsync(
         PegasusDbContext context,
@@ -218,7 +217,7 @@ public sealed class EfContactDirectoryAdministration(
 
         var isPrincipal = request.Role == ContactRole.Principal;
         var creatingPrincipal = isPrincipal && entity.Principals.Count == 0;
-        // A Principal contact's save carries its Case defaults (R1266): the fee
+        // A Principal contact's save carries its Case defaults: the fee
         // is required on an existing Principal and standard on a new one that
         // posts none.
         var defaultFee = isPrincipal ? ContactDirectoryPolicy.PrincipalDefaultFee(request, creatingPrincipal) : 0m;
@@ -322,7 +321,7 @@ public sealed class EfContactDirectoryAdministration(
 
     /// <summary>
     /// The possible matches' read: the organisation's own columns and nothing
-    /// else, since a match draws no Principal link (R373).
+    /// else, since a match draws no Principal link.
     /// </summary>
     private static async Task<IReadOnlyList<ContactChoice>> ReadChoicesAsync(
         IQueryable<OrganizationEntity> ordered,
@@ -352,7 +351,7 @@ public sealed class EfContactDirectoryAdministration(
     /// <summary>
     /// A role list's read: the same columns and, in the same statement, the
     /// codes of the Principals each organisation is linked to, which order a
-    /// Case's list (R1013, R1015).
+    /// Case's list.
     /// </summary>
     private static async Task<IReadOnlyList<ContactChoice>> ReadLinkedChoicesAsync(
         IQueryable<OrganizationEntity> ordered,

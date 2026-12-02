@@ -5,19 +5,19 @@ namespace Pegasus.Core.Intake;
 /// <summary>
 /// The Repairer a received item establishes for the Case made from it, and
 /// the instruction field that named it; <paramref name="Field"/> is null when
-/// the instruction's text named it instead (R1264).
+/// the instruction's text named it instead.
 /// </summary>
 public sealed record EstablishedRepairer(ContactChoice Repairer, InstructionReviewField? Field);
 
 /// <summary>
-/// The Repairer a received item has established: the one owner of that answer
-/// for every route that makes a Case from the item (operator, 12 November
-/// 2026; R1025, R1027). It is the rule <see cref="EstablishedIntakeClaimSource"/>
-/// applies to an instruction's claim source: the repairer the instruction
-/// names is the Case's when that name is an active Repairer's, ignoring
-/// capitals. Otherwise the instruction's text: the one active Repairer linked
+/// The Repairer a received item has established: the one owner of that answer for
+/// every route that makes a Case from the item. It is the rule
+/// <see cref="EstablishedIntakeClaimSource"/> applies to an instruction's claim
+/// source: the repairer the instruction names is the Case's when that name is an
+/// active Repairer's, ignoring capitals. Otherwise the instruction's text: the
+/// one active Repairer linked
 /// to the Case's Principal that its subject, body or attachment text names,
-/// ignoring capitals and spaces (operator, 25 November 2026; R1264). Two or
+/// ignoring capitals and spaces. Two or
 /// more matches, or none, establish nothing, and a name that is not a
 /// Repairer never becomes one.
 /// </summary>

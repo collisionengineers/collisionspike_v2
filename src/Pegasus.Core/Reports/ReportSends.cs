@@ -3,8 +3,7 @@ using Pegasus.Core.Cases;
 namespace Pegasus.Core.Reports;
 
 /// <summary>
-/// What counts as a report sent (FRD-15, FRD-17; operator, 4 November 2026,
-/// R673). A report is one work's report, the Inspection report or the Audit
+/// What counts as a report sent (see docs/product/work-centre.md). A report is one work's report, the Inspection report or the Audit
 /// report (<see cref="CaseWorkPolicy.IsAuditReport"/>), so an Inspection +
 /// Audit Case has two. A send of a report is an observed Pegasus report
 /// e-mail that carried it, and one e-mail that carried both reports is a send

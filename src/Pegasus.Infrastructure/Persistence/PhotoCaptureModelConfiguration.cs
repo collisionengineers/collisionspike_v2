@@ -5,7 +5,7 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The photo capture tables (FRD-28). The intake rows a capture's items
+/// The photo capture tables. The intake rows a capture's items
 /// become are referred to by id only, with no foreign key, so the intake
 /// tables keep their own lifecycle; the Case, the contact and the standing
 /// link are real references.

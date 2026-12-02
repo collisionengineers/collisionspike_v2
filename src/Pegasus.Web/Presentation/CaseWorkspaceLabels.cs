@@ -40,7 +40,7 @@ public static class CaseWorkspaceLabels
         public const string ExpandSection = "Expand section";
         public const string TakeOver = "Take over";
         /// <summary>
-        /// Requests to edit (R550–R557, 30 October 2026): the second editor on a Case a member
+        /// Requests to edit: the second editor on a Case a member
         /// of staff holds asks; the holder answers Accept or Deny in a popup; an unanswered
         /// request offers Take over anyway.
         /// </summary>
@@ -95,14 +95,14 @@ public static class CaseWorkspaceLabels
         public const string ReturnToReview = "Return to Review";
         public const string ReturnToEngineer = "Return to Engineer";
         // The garage authorisation milestone of a Garage authorisation and
-        // invoice Audit (operator, 17 November 2026; R1142): the Next action's
+        // invoice Audit: the Next action's
         // one-click button and the Actions menu's item with its reason dialog.
         public const string MarkGarageAuthorised = "Mark done";
         public const string UndoGarageAuthorisation = "Undo garage authorisation";
 
         /// <summary>
-        /// Return to work on a closed Case (R157, FRD-13; v41 K10, signed off
-        /// 19 October 2026): the Actions item and its dialog's title.
+        /// Return to work on a closed Case (v41 K10, signed off 19 October
+        /// 2026): the Actions item and its dialog's title.
         /// </summary>
         public const string ReturnToWork = "Return to work";
 
@@ -131,9 +131,9 @@ public static class CaseWorkspaceLabels
         public const string SendChaser = "Send chaser";
         // The AI Proposal by its reserved term (v36 item C, 9 October 2026).
         public const string ReviewEstimate = "Review AI Proposal";
-        /// <summary>The Next action row an open Case shows while a linked message is a cancellation (FRD-13).</summary>
+        /// <summary>The Next action row an open Case shows while a linked message is a cancellation.</summary>
         public const string CancellationReceived = "Cancellation received";
-        /// <summary>The Damage markers step's control to the Case's images window (operator, 8 November 2026; R757).</summary>
+        /// <summary>The Damage markers step's control to the Case's images window.</summary>
         public const string ViewImages = "View images";
         public const string Review = "Review";
         public const string CaseType = "Case type";
@@ -157,15 +157,15 @@ public static class CaseWorkspaceLabels
         public const string ClaimSourceNotesThisCase = "Claim source notes · this Case";
         public const string AccidentCircumstances = "Accident circumstances";
         public const string NoClaimSource = "None";
-        // The heading over the Claim sources not linked to the Case's Principal (R1016).
+        // The heading over the Claim sources not linked to the Case's Principal.
         public const string OtherClaimSources = "Other claim sources";
         public const string ReportSent = "Report sent";
     }
 
     // The Case editor's assessment-field membership and labels. Types, allowed
     // codes and finding authority remain owned by AssessmentVocabulary and the
-    // workspace command. The Automation MCP write reuses this membership
-    // (HasStaffEditor, FRD-10), so adding an editor here widens what
+    // workspace command. The Automation MCP write reuses this membership,
+    // (HasStaffEditor), so adding an editor here widens what
     // automation may write.
     public static class Editors
     {
@@ -278,7 +278,7 @@ public static class CaseWorkspaceLabels
         /// Every assessment path a staff member records, and so can change or
         /// clear, through the Case editor: the editor fields above and the
         /// paths a section writes through its own typed member.
-        /// pegasus_assessment_update accepts only these (FRD-10).
+        /// pegasus_assessment_update accepts only these.
         /// </summary>
         public static bool HasStaffEditor(string path) =>
             IsAssessmentField(path) || CaseWorkspacePolicy.TypedPaths.Contains(path);
@@ -286,7 +286,7 @@ public static class CaseWorkspaceLabels
         /// <summary>
         /// The Case section whose controls record <paramref name="field"/> (an
         /// assessment path or a Case data field name), for a readiness
-        /// blocker's link (FRD-13); null when no section records it.
+        /// blocker's link; null when no section records it.
         /// </summary>
         public static string? SectionOf(string field)
         {
@@ -381,7 +381,7 @@ public static class CaseWorkspaceLabels
         public const string EngineersValue = "Engineer's Value";
         public const string SalvageValue = "Salvage value";
 
-        /// <summary>The settlement a Total loss report prints under its own heading (R730).</summary>
+        /// <summary>The settlement a Total loss report prints under its own heading.</summary>
         public const string RecommendedSettlement = "Settlement";
         public const string Equity = "Equity";
         public const string RepairCostIncVat = "Repair cost inc VAT";
@@ -418,7 +418,7 @@ public static class CaseWorkspaceLabels
         public const string ValuationCommentary = "Valuation commentary";
         public const string UnrelatedDamage = "Unrelated damage";
 
-        /// <summary>The two switches that are on until turned off (R610, R611).</summary>
+        /// <summary>The two switches that are on until turned off.</summary>
         public const string FaoTheCourt = "FAO The Court";
         public const string IncludeStatementOfTruth = "Include statement of truth";
         public const string ReviewedRecipients = "Reviewed recipients";
@@ -426,7 +426,7 @@ public static class CaseWorkspaceLabels
         public const string AddCc = "Add Cc recipient";
 
         /// <summary>
-        /// The section that clears a report blocker (FRD-13): the one
+        /// The section that clears a report blocker: the one
         /// recording the fact it names, else the one owning the material it
         /// names; null when none does.
         /// </summary>
@@ -445,7 +445,7 @@ public static class CaseWorkspaceLabels
             {
                 Requirement: CaseReportReadiness.OverviewImageRequirement
                     or CaseReportReadiness.ImageSourceRequirement
-                    // The repairer's invoice is filed on Files (R1151).
+                    // The repairer's invoice is filed on Files.
                     or CaseReportReadiness.RepairInvoiceRequirement
             } => "files",
             _ => null
@@ -623,7 +623,7 @@ public static class CaseWorkspaceLabels
         /// <summary>The import a line came in on, as its Source chip reads it (v28 P18).</summary>
         public static string ImportedFrom(RepairSpecificationSourceRoute route) => route switch
         {
-            // "Auda", not "AX": AX is a Principal's code (operator, 2 November 2026; R613).
+            // "Auda", not "AX": AX is a Principal's code.
             RepairSpecificationSourceRoute.AudatexPdf => SourceImported + " \u00b7 Auda",
             RepairSpecificationSourceRoute.Glasses => SourceImported + " \u00b7 GL",
             RepairSpecificationSourceRoute.Json => SourceImported + " \u00b7 JSON",
@@ -694,7 +694,7 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// A file already imported replays the spec it made and leaves the
-        /// spec in use as it was (FRD-25); Use repair spec switches to it.
+        /// spec in use as it was; Use repair spec switches to it.
         /// </summary>
         public const string AlreadyImported = "This file was already imported. Its repair spec is shown; the repair spec in use is unchanged.";
     }
@@ -736,16 +736,16 @@ public static class CaseWorkspaceLabels
         public const string Kilometres = "Kilometres";
         public const string History = "Vehicle history";
 
-        /// <summary>The Experian seam's control, in the design README's own words (ADR-0089; R746).</summary>
+        /// <summary>The Experian seam's control, in the design README's own words.</summary>
         public const string RunExperianCheck = "Run Experian check";
 
-        /// <summary>Run Experian check when Experian could not answer (operator, 6 November 2026; R747).</summary>
+        /// <summary>Run Experian check when Experian could not answer.</summary>
         public const string ExperianCheckUnavailable =
             "The Experian check is unavailable. Contact an administrator or report a problem.";
 
         /// <summary>
-        /// Run Experian check when Experian holds no vehicle for the registration
-        /// (operator, 6 November 2026; R748), shown as information: the Vehicle
+        /// Run Experian check when Experian holds no vehicle for the registration,
+        /// shown as information: the Vehicle
         /// history text is unchanged.
         /// </summary>
         public const string ExperianNoVehicleData =
@@ -852,25 +852,25 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// Get valuation when the source answers that the vehicle's mileage is
-        /// too high to value, CAP's message 108 (operator-approved wording,
-        /// 24 November 2026; R1236). It names no mileage: the limit differs
-        /// between vehicles.
+        /// too high to value, CAP's message 108 (operator-approved wording, 24
+        /// November 2026). It names no mileage: the limit differs between
+        /// vehicles.
         /// </summary>
         public static string MileageTooHighNotValued(ValuationSource source) =>
             SourceLabel(source) + " cannot value this vehicle because its mileage is too high.";
 
         /// <summary>
         /// Get valuation when the source answers that the vehicle's mileage is
-        /// too low to value, CAP's message 109 (operator-approved wording,
-        /// 24 November 2026; R1236).
+        /// too low to value, CAP's message 109 (operator-approved wording, 24
+        /// November 2026).
         /// </summary>
         public static string MileageTooLowNotValued(ValuationSource source) =>
             SourceLabel(source) + " cannot value this vehicle because its mileage is too low.";
 
         /// <summary>
         /// Get valuation when the source answers without a valuation and
-        /// without a more specific reason, CAP's message 107 among them
-        /// (operator-approved wording, 24 November 2026; R1236).
+        /// without a more specific reason, CAP's message 107 among them.
+        /// (operator-approved wording).
         /// </summary>
         public static string DeclinedNotValued(ValuationSource source) =>
             SourceLabel(source) + " cannot value this vehicle.";
@@ -888,15 +888,14 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// A Get valuation refused because the source has already answered for
-        /// this Case, month, registration and mileage (operator, 10 November
-        /// 2026, R900).
+        /// this Case, month, registration and mileage.
         /// </summary>
         public static string AlreadyFetched(ValuationSource source) =>
             SourceLabel(source) + " has already been asked for this Case.";
 
         /// <summary>
         /// The tooltip on the greyed guide month of a source valued only as
-        /// it stands today (operator, 19 November 2026, R1203): "CAP can only
+        /// it stands today: "CAP can only
         /// do valuations for the current day."
         /// </summary>
         public static string TodayOnlyMonth(ValuationSource source) =>
@@ -923,8 +922,7 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// What an Other row's three controls are called aloud: the row shows
-        /// only its "Other…" placeholder, so each is named by the row's number
-        /// (operator, 11 November 2026; R938).
+        /// only its "Other…" placeholder, so each is named by the row's number.
         /// </summary>
         public static string OtherIncrease(int number) =>
             "Other increase " + number.ToString(CultureInfo.InvariantCulture);
@@ -963,14 +961,13 @@ public static class CaseWorkspaceLabels
         public const string BasisGone = "The chosen card is no longer on the Case. Refresh the page.";
         public const string CannotCalculate = "The calculation could not be worked out. Check the figures.";
 
-        // Research is filed without ending the edit (FRD-24).
+        // Research is filed without ending the edit.
         public const string ResearchFiledNote = "The result is filed here without ending your edit. Save or refresh to see it.";
 
         // The market research space under the calculation (issue 2166). Its
-        // words are the operator's (27 November 2026; R1317): each is already
+        // words are the operator's: each is already
         // on the Case page or in the Advert Evidence Pack. A submission says
-        // who submitted it and when, and nothing of acceptance or review
-        // (operator, 26 November 2026; R1313, R1316).
+        // who submitted it and when, and nothing of acceptance or review.
         public const string MarketResearch = "Market research";
 
         /// <summary>One submission's line: "Submitted by {name}, {date}", the date in the office's zone.</summary>
@@ -1007,10 +1004,10 @@ public static class CaseWorkspaceLabels
     }
 
     /// <summary>
-    /// The Notes section's two tabs (v53; operator, 25 November 2026, R1253):
+    /// The Notes section's two tabs (v53):
     /// what was written about the Case, and everything else that happened to
     /// it. Each shows <see cref="Pegasus.Core.Cases.CaseTimelinePage.Size"/>
-    /// entries at a time (R1256).
+    /// entries at a time.
     /// </summary>
     public static class Notes
     {
@@ -1038,7 +1035,7 @@ public static class CaseWorkspaceLabels
 
         /// <summary>
         /// An entry's words after its actor: its label, then its reason unless
-        /// the reason only repeats the label (R1258).
+        /// the reason only repeats the label.
         /// </summary>
         public static string Words(string label, string? reason) =>
             string.IsNullOrWhiteSpace(reason)
@@ -1062,7 +1059,7 @@ public static class CaseWorkspaceLabels
     }
 
     /// <summary>
-    /// The Tasks section (FRD-16, CASE-20): what is still to do on the Case. Complete, Cancel,
+    /// The Tasks section: what is still to do on the Case. Complete, Cancel,
     /// Assign and Add task are edit-session actions with one fixed recorded reason each, so the
     /// section carries no reason box.
     /// </summary>
@@ -1304,7 +1301,7 @@ public static class CaseWorkspaceLabels
             $"Enter the message, at most {Pegasus.Core.Operations.EmailTemplates.MaximumBodyLength} characters.";
 
         // The Principal's report sending rules, as the delivery form reads
-        // them (FRD-11 Report sending rules).
+        // them (docs/product/reports-and-sending.md).
         public static string AlreadySent(string when, string recipients) =>
             string.IsNullOrWhiteSpace(recipients)
                 ? $"Already sent on {when}."
@@ -1409,7 +1406,7 @@ public static class CaseWorkspaceLabels
         public const string CloseTitle = "Close Glass's session";
 
         /// <summary>
-        /// The Close dialog's one prompt (operator, 3 November 2026; R674):
+        /// The Close dialog's one prompt:
         /// it states the condition, and pressing Close session confirms it.
         /// </summary>
         public const string ClosePrompt = "Only close this once Glass's is closed and no estimate is open. The Glass's account is then free for another estimate.";
@@ -1481,15 +1478,15 @@ public static class CaseWorkspaceLabels
 
         public const string BringingBack = "Bringing the estimate back…";
 
-        /// <summary>The Glass's window as it hands its outcome to the Case and closes (v52 H, R1234).</summary>
+        /// <summary>The Glass's window as it hands its outcome to the Case and closes (v52 H).</summary>
         public const string Returning = "Returning to the Case…";
 
-        /// <summary>The one line under the window's status (v52 C, R1234).</summary>
+        /// <summary>The one line under the window's status (v52 C).</summary>
         public const string KeepOpen = "Keep this window open.";
 
         /// <summary>
         /// The Case a Glass's window belongs to, as the ribbon names it: its
-        /// reference, then its registration when it has one (v52 F, R1234).
+        /// reference, then its registration when it has one (v52 F).
         /// </summary>
         public static string CaseLine(string reference, string? registration) =>
             string.IsNullOrWhiteSpace(registration) ? reference : $"{reference} · {registration}";

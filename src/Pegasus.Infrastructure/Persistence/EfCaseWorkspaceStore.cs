@@ -352,7 +352,7 @@ public sealed class EfCaseWorkspaceStore(
 
         // A saved required instruction item clears its blocker at once: the
         // instruction is complete as soon as the Case's data answers every
-        // required item (FRD-13).
+        // required item.
         if (movesCase)
         {
             CaseInstructionCompleteness.CompleteIfPresent(snapshot);
@@ -420,7 +420,7 @@ public sealed class EfCaseWorkspaceStore(
                 dueWorkVersionBeforeSave);
         }
 
-        // One note per save session (R466, operator, 28 October 2026), read
+        // One note per save session, read
         // before the version moves. Only a session save can carry one on; any
         // other save (an Automation write) keeps its own line and reads nothing.
         var session = request.ContinuesSession
@@ -433,7 +433,7 @@ public sealed class EfCaseWorkspaceStore(
             : null;
         var beforeVersion = workflow.Version;
         // A session save keeps its lease and takes the next token here, inside
-        // the one transaction, so the page claims nothing after it (R770).
+        // the one transaction, so the page claims nothing after it.
         var sessionLease = CaseMutationGuard.CompleteSessionWrite(workflow, request.ContinuesSession, now);
         var afterJson = JsonSerializer.Serialize(
             new
@@ -560,7 +560,7 @@ public sealed class EfCaseWorkspaceStore(
             await context.SaveChangesAsync(cancellationToken);
             // A waiving Outcome returns a Case waiting for its repair invoice
             // in the same save, as a Case change of its own; the answer
-            // carries the moved version (R1143, R1196).
+            // carries the moved version.
             if (CaseGarage.RecordsWaivingOutcome(beforeAssessment, afterAssessment)
                 && await EfCaseWorkflowStore.EndGarageWaitAsync(
                     context, workflow, request.Actor, null, now, cancellationToken))
@@ -596,7 +596,7 @@ public sealed class EfCaseWorkspaceStore(
         // is this save's own, not a later read's. Every write above goes
         // through the tracker; a bulk write to one of these rows would have to
         // refresh the tracked entity too.
-        // Read again: the save may have recorded the Outcome the garage facts turn on (R1143).
+        // Read again: the save may have recorded the Outcome the garage facts turn on.
         var savedGarage = await CaseGarage.ReadAsync(
             context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
         return Project(snapshot, workflow, assessmentFields, estimateEdit?.Entity, configuration, savedGarage, wasReplay: false)
@@ -674,7 +674,7 @@ public sealed class EfCaseWorkspaceStore(
     /// <summary>
     /// The lease a replayed session save hands back: the caller's own live
     /// lease as it stands, token and expiry, while they still hold it; null
-    /// when they do not, and the page then reads (R770). Nothing is written.
+    /// when they do not, and the page then reads. Nothing is written.
     /// </summary>
     private async Task<CaseSessionLease?> RetainedSessionLeaseAsync(
         PegasusDbContext context,
@@ -749,19 +749,18 @@ public sealed class EfCaseWorkspaceStore(
     }
 
     /// <summary>
-    /// The save session this save carries on (R466, operator, 28 October
-    /// 2026), or null when it opens one. It carries one on when the line at the
-    /// Case's version is the same person's Case save, nothing else has been
-    /// written to the Case since (an event that moves no version, a Case note
-    /// or a take-over, records the version it found), and the edit lease was
-    /// neither claimed nor released at that version: a session save keeps its
-    /// lease (R770), so the lease the page holds came through the previous
-    /// save, while a save that ended its lease leaves none behind and any
-    /// later save at that version needs a claim, recorded at it. Done, or a
-    /// link away from the Case, releases it; a lapsed lease claimed again, or a
-    /// colleague's take-over, is a claim. Only a session save asks; an
-    /// Automation write keeps its own line without reading. One command reads
-    /// it all.
+    /// The save session this save carries on, or null when it opens one. It
+    /// carries one on when the line at the Case's version is the same person's
+    /// Case save, nothing else has been written to the Case since (an event
+    /// that moves no version, a Case note or a take-over, records the version
+    /// it found), and the edit lease was neither claimed nor released at that
+    /// version: a session save keeps its lease, so the lease the page holds
+    /// came through the previous save, while a save that ended its lease leaves
+    /// none behind and any later save at that version needs a claim, recorded
+    /// at it. Done, or a link away from the Case, releases it; a lapsed lease
+    /// claimed again, or a colleague's take-over, is a claim. Only a session
+    /// save asks; an Automation write keeps its own line without reading. One
+    /// command reads it all.
     /// </summary>
     private static async Task<SaveSession?> ContinuedSessionAsync(
         PegasusDbContext context,

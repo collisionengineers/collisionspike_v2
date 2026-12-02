@@ -56,7 +56,7 @@ public sealed class AssignCaseEngineerTests
 
     /// <summary>
     /// Unassigned is a target (#1213): the Case lands With Engineer with no Engineer,
-    /// and the line has no full stop (R161 a).
+    /// and the line has no full stop.
     /// </summary>
     [Fact]
     public async Task UnassignedHistoryReadsSetToUnassigned()
@@ -234,7 +234,7 @@ public sealed class AssignCaseEngineerTests
     /// <summary>
     /// A Case save carries the Sign-off Engineer its editor showed back with
     /// every other value. Only someone other than the one shown is a pick;
-    /// none, where one was shown, removes the pick (R1019).
+    /// none, where one was shown, removes the pick.
     /// </summary>
     [Fact]
     public void ASaveRecordsASignOffEngineerOnlyWhenSomeoneOtherThanTheOneShownIsChosen()

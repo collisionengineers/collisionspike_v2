@@ -205,7 +205,7 @@ public sealed partial class DownloadModel(
             return await PdfRenditionAsync(
                 preview with { Sha256 = sha256 }, fileName, actor, renderer, cancellationToken);
         }
-        // A PDF stored as application/octet-stream (R1246) is drawn as the PDF
+        // A PDF stored as application/octet-stream is drawn as the PDF
         // it is named as; the saved download keeps the stored media type.
         mediaType = CaseDocumentPreviews.ShownMediaType(mediaType, fileName);
 
@@ -321,7 +321,7 @@ public sealed partial class DownloadModel(
                         IntakeReceiptId: null,
                         ExpectedSha256: sha256,
                         ExpectedContentLength: preview.ContentLength,
-                        // A seek in a video costs its slice (FRD-05).
+                        // A seek in a video costs its slice.
                         Seekable: VideoSnapshotPolicy.IsSupportedVideoMediaType(mediaType)),
                     cancellationToken);
             }

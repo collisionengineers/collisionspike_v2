@@ -12,7 +12,7 @@ namespace Pegasus.Web.Pages.Intake;
 /// Serves one retained intake asset. Only the admitted raster image types
 /// render inline for the evidence viewer; every other type is a forced
 /// download, so retained SVG, HTML or scripts can never execute from this
-/// origin. Asked with <c>inline=true</c>, as an e-mail's View asks (R1275),
+/// origin. Asked with <c>inline=true</c>, as an e-mail's View asks,
 /// a PDF is inline too; anything else, another image type included, is
 /// still the download.
 /// </summary>
@@ -91,7 +91,7 @@ public sealed partial class AssetModel(
             // active content when navigated from this origin.
             if (!CaseDocumentPreviews.IsInlineIntakeImage(mediaType.MediaType.Value))
             {
-                // The viewer's own request (R1275): a PDF, an octet-stream
+                // The viewer's own request: a PDF, an octet-stream
                 // one known by its name included, is shown as
                 // application/pdf. The admitted images are served above; any
                 // other image type, SVG, video, Word and anything unknown
@@ -147,7 +147,7 @@ public sealed partial class AssetModel(
     }
 
     /// <summary>
-    /// The viewer's PDF rendering of a retained Word file (R1275), answered as
+    /// The viewer's PDF rendering of a retained Word file, answered as
     /// the Case's rendering is (<see cref="Pegasus.Web.Pages.Cases.Documents.DownloadModel"/>):
     /// the PDF inline, kept by the browser only when the address names the
     /// current rendering; 422 problem+json when none can be made and the

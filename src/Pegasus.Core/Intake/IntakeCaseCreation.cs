@@ -5,13 +5,13 @@ namespace Pegasus.Core.Intake;
 
 /// <summary>
 /// The steps of making a Case from a received item that the staff Create case
-/// page and the Automation Actor's <c>accept</c> share (ADR-0064, R1042): which
+/// page and the Automation Actor's <c>accept</c> share: which
 /// decisions a person may create a Case on, the item's inspection address
 /// resolution as both read it, the draft address of an image-based Principal,
 /// whether the item's images are complete, and the item's own standalone Audit
 /// evidence. Where the two differ by ruling they
 /// keep their own step: an unsettled inspection address refuses the page's
-/// submit but not <c>accept</c>, whose Case starts Not ready (R965).
+/// submit but not <c>accept</c>, whose Case starts Not ready.
 /// </summary>
 public sealed class IntakeCaseCreation(
     IStandaloneAuditEvidenceQueries standaloneAuditEvidence,

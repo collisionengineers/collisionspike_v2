@@ -214,7 +214,7 @@ internal sealed class EfPreCaseImagePreparationStore(
     }
 
     /// <summary>
-    /// What a photo link's item arrives as on the Case (FRD-28; R775): its
+    /// What a photo link's item arrives as on the Case: its
     /// kind, for the tag it arrives with, and whether it arrives In report.
     /// </summary>
     internal sealed record PhotoCaptureArrival(PhotoCaptureItemKind Kind, bool InReportOnArrival);
@@ -269,7 +269,7 @@ internal sealed class EfPreCaseImagePreparationStore(
             });
         }
 
-        // A photo link's image arrives in its basket (FRD-28; R775): another
+        // A photo link's image arrives in its basket: another
         // vehicle's photo tagged Third party, as the routing's system work,
         // beside any tag staff already gave it, and the additional
         // information out of the report.

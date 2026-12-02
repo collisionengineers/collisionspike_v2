@@ -4,13 +4,13 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Operations;
 
 /// <summary>
-/// The Work Centre's activity figures (FRD-15, operator 5 October 2026): what
+/// The Work Centre's activity figures: what
 /// the office took in and sent out today and this week. Each is a count of
 /// recorded facts; none is a workflow state.
 /// </summary>
 /// <param name="NewCases">Cases created, excluding Triage Cases, as the New cases list counts them.</param>
 /// <param name="SentToEngineer">Cases first sent to Engineer: each Case counted once, on its first entry into With Engineer.</param>
-/// <param name="ReportsSent">Reports first sent, each once (<see cref="Pegasus.Core.Reports.ReportSendPolicy"/>): an Inspection + Audit Case's two reports count two, even when one e-mail carried both, and a re-send is not counted (R673).</param>
+/// <param name="ReportsSent">Reports first sent, each once (<see cref="Pegasus.Core.Reports.ReportSendPolicy"/>): an Inspection + Audit Case's two reports count two, even when one e-mail carried both, and a re-send is not counted.</param>
 /// <param name="EmailsReceived">Mailbox receipts; an upload is also a receipt and is not counted.</param>
 public sealed record WorkCentreActivityCounts(
     WorkCentreActivityFigure NewCases,

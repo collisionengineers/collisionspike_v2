@@ -15,7 +15,7 @@ public sealed class InspectionAddressResolutionStore(
     private const string ResolutionSignalFamily = "ext18-address-resolution/";
 
     /// <summary>
-    /// v2 records the settler as its actor kind and subject (ADR-0064): a
+    /// v2 records the settler as its actor kind and subject: a
     /// member of staff or the Automation actor. The migration of 7 October 2026
     /// rewrote every v1 resolution, which named a staff identifier only, so no
     /// v1 signal remains to read.

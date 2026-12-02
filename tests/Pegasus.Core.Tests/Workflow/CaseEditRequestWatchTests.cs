@@ -4,8 +4,7 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Core.Tests.Workflow;
 
 /// <summary>
-/// The long poll behind the Case page and the Automation Actor's waiting call (R551, 30 October
-/// 2026): it answers at once on a change, holds on the Case's signal otherwise, and never holds
+/// The long poll behind the Case page and the Automation Actor's waiting call: it answers at once on a change, holds on the Case's signal otherwise, and never holds
 /// past the request's answer window.
 /// </summary>
 public sealed class CaseEditRequestWatchTests

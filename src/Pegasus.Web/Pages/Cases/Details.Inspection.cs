@@ -35,7 +35,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// <summary>
 /// The Inspection details section's members: the inspection address and
 /// repairer choices. Moved out of Details.cshtml.cs unchanged so the
-/// section has its own file (#1730, R1112).
+/// section has its own file (#1730).
 /// </summary>
 public sealed partial class DetailsModel
 {

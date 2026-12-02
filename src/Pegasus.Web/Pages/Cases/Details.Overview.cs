@@ -35,7 +35,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// <summary>
 /// The Case details section's members: the claim source choices and the
 /// sign-off Engineer the section offers. Moved out of Details.cshtml.cs
-/// unchanged so the section has its own file (#1730, R1112).
+/// unchanged so the section has its own file (#1730).
 /// </summary>
 public sealed partial class DetailsModel
 {

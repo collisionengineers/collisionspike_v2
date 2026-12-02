@@ -9,7 +9,7 @@ namespace Pegasus.Core.Documents;
 /// <summary>
 /// Captures one still image from a confirmed Case video and files it on the
 /// Case as a staff-uploaded <see cref="DocumentSemanticRole.Image"/> in the
-/// report set (operator, 11 November 2026; R964).
+/// report set.
 /// </summary>
 public sealed record SnapshotCaseVideoCommand(
     Guid CaseId,
@@ -29,14 +29,14 @@ public interface ISnapshotCaseVideo
 
 /// <summary>
 /// Validation, replay-stable occurrence identity, and bounded custody-safe file
-/// naming for still frames captured from a Case video (R964).
+/// naming for still frames captured from a Case video.
 /// </summary>
 public static class VideoSnapshotPolicy
 {
     /// <summary>Matches the Case document upload ceiling (25 MiB).</summary>
     public const long MaximumSnapshotBytes = 25L * 1024 * 1024;
 
-    /// <summary>Custody's file-name ceiling, extension included (R895).</summary>
+    /// <summary>Custody's file-name ceiling, extension included.</summary>
     public const int MaximumFileNameLength = 120;
 
     /// <summary>
@@ -141,7 +141,7 @@ public static class VideoSnapshotPolicy
     /// Formats a snapshot file name as <c>{video-stem}-frame-{mm}m{ss}s.jpg</c>
     /// (or <c>.png</c>), disambiguating collisions on the Case first with
     /// <c>{ms}ms</c> and then with <c> (2)</c>, <c> (3)</c> while keeping the
-    /// full name custody-safe and within <see cref="MaximumFileNameLength"/> (R895, R896, R964).
+    /// full name custody-safe and within <see cref="MaximumFileNameLength"/>.
     /// </summary>
     public static string FileNameFor(
         string? sourceVideoFileName,

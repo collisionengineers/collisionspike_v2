@@ -3,10 +3,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// One problem report (FRD-12 Report a problem; ADR-0055): the person's words,
-/// the state captured with them as JSON, and where the report went. Kept so
-/// nothing a person wrote is lost when the outward post fails; an
-/// Administrator retries from the list.
+/// One problem report: the person's words, the state captured with them as
+/// JSON, and where the report went. Kept so nothing a person wrote is lost when
+/// the outward post fails; an Administrator retries from the list.
 /// </summary>
 internal sealed class ProblemReportEntity
 {

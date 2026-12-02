@@ -104,7 +104,7 @@ public sealed class AdministrationPolicyTests
 
     /// <summary>
     /// A refusal names the rule it broke, so the page can say it beside the
-    /// setting (operator, 10 November 2026; R868).
+    /// setting.
     /// </summary>
     [Fact]
     public async Task PhotoLinkSettingsOfferALifetimeAndStartOnOneTheyOfferOrNothingIsSaved()

@@ -53,20 +53,20 @@ public sealed class OrganizationAdministrationPersistenceTests
         var updated = await update.ExecuteAsync(
             Request(principal.Version, principal.ContactVersion, "principal:report-settings:direct"), default);
         Assert.Equal(principal.Version + 1, updated.Version);
-        // Report images is saved with the report settings (R1267).
+        // Report images is saved with the report settings.
         Assert.False(updated.ReportImages);
-        // The report names are saved with them, trimmed (R740).
+        // The report names are saved with them, trimmed.
         Assert.Equal(new PrincipalReportNames(null, null, "{REG}_{CASE REF}_AUDIT", null), updated.ReportNames);
         Assert.Equal("{REG}_{CASE REF}_AUDIT", await (await factory.DatabaseAsync).ScalarAsync<string>(
             $"SELECT AuditReportNameFirst FROM Principals WHERE Id = '{principal.Id:D}';"));
         Assert.False(await (await factory.DatabaseAsync).ScalarAsync<bool>(
             $"SELECT ReportImages FROM Principals WHERE Id = '{principal.Id:D}';"));
-        // The fee note VAT number is saved with them, trimmed and as typed (R1006, R1007).
+        // The fee note VAT number is saved with them, trimmed and as typed.
         Assert.Equal("GB 123 4567 89", updated.FeeNoteVatNumber);
         Assert.Equal("GB 123 4567 89", await (await factory.DatabaseAsync).ScalarAsync<string>(
             $"SELECT FeeNoteVatNumber FROM Principals WHERE Id = '{principal.Id:D}';"));
         // The Audit workflow and the Principal's own invoice are saved with
-        // them, by their codes, the two invoice values trimmed (R1138, R1147, R1148).
+        // them, by their codes, the two invoice values trimmed.
         Assert.Equal(AuditWorkflowKind.GarageAuthorisationAndInvoice, updated.AuditWorkflow);
         Assert.Equal(PrincipalInvoiceKind.UlaInvoice, updated.PrincipalInvoice);
         Assert.Equal("GB 987 6543 21", updated.InvoiceVatNumber);
@@ -136,7 +136,7 @@ public sealed class OrganizationAdministrationPersistenceTests
                 "SELECT COUNT(*) FROM ActionHistory WHERE CorrelationId = 'principal:report-sending:first' AND EventKind = 'principal_report_sending_updated';"));
         var after = await getPrincipal.ExecuteAsync(Administrator, principal.Id, default);
         Assert.Equal(rules, after!.Principal.ReportSending);
-        // Stored in the built shape, enums by name (R1267).
+        // Stored in the built shape, enums by name.
         Assert.Equal(
             "Check first.",
             await (await factory.DatabaseAsync).ScalarAsync<string>(
@@ -218,8 +218,7 @@ public sealed class OrganizationAdministrationPersistenceTests
         ]);
 
     /// <summary>
-    /// A Principal contact's save carries its Case defaults (operator, 25
-    /// November 2026; R1266, R1267): the fee, the default inspection location
+    /// A Principal contact's save carries its Case defaults: the fee, the default inspection location
     /// and the Send from mailbox are written to the current Principal, its
     /// version and the contact's both move, and the save's history records
     /// them. Image Based Assessment clears the location, a physical address
@@ -329,7 +328,7 @@ public sealed class OrganizationAdministrationPersistenceTests
     /// <summary>
     /// A successor code keeps the way its Cases are referenced: replacing the
     /// standing Private customer record's code still gives registration
-    /// references, and no other Principal gains them (R574).
+    /// references, and no other Principal gains them.
     /// </summary>
     [Fact]
     public async Task ReplacingThePrivateCustomerCodeKeepsRegistrationReferences()
@@ -380,7 +379,7 @@ public sealed class OrganizationAdministrationPersistenceTests
         var getPrincipal = scope.ServiceProvider.GetRequiredService<IGetPrincipal>();
         var acceptIntake = scope.ServiceProvider.GetRequiredService<IAcceptIntake>();
 
-        // The foundation migration (C-F05) already seeds the QDOS principal
+        // The foundation migration already seeds the QDOS principal
         // and its owning work-provider organization exactly once; a fresh
         // create with the same principal code would collide with it
         // globally (Principal.Code has no per-organization scope), so the
@@ -464,14 +463,14 @@ public sealed class OrganizationAdministrationPersistenceTests
                 persistedSuccessor.DefaultInspectionSourceRecordId,
                 persistedSuccessor.DefaultInspectionSourceVersion));
         Assert.Equal(210.00m, persistedSuccessor.DefaultFee);
-        // And starts on its predecessor's Send from and Report images (R1267).
+        // And starts on its predecessor's Send from and Report images.
         Assert.Equal("engineers@collisionengineers.co.uk", persistedSuccessor.SendFromMailbox);
         Assert.False(persistedSuccessor.ReportImages);
-        // A successor code is named as its predecessor was (R740).
+        // A successor code is named as its predecessor was.
         Assert.Equal("{REG} Initial", persistedSuccessor.ReportNames.InspectionFirst);
-        // And prints the fee note VAT number its predecessor did (R1006).
+        // And prints the fee note VAT number its predecessor did.
         Assert.Equal("GB 123 4567 89", persistedSuccessor.FeeNoteVatNumber);
-        // And keeps its Audit workflow and its own invoice (R1138, R1147).
+        // And keeps its Audit workflow and its own invoice.
         Assert.Equal(AuditWorkflowKind.GarageAuthorisationAndInvoice, persistedSuccessor.AuditWorkflow);
         Assert.Equal(PrincipalInvoiceKind.UlaInvoice, persistedSuccessor.PrincipalInvoice);
         Assert.Equal("30 days", persistedSuccessor.InvoicePaymentTerms);
@@ -659,15 +658,15 @@ public sealed class OrganizationAdministrationPersistenceTests
     }
 
     /// <summary>
-    /// C-F05/EXT-18 item 1: the fresh-database migration seeds the current
+    /// The fresh-database migration seeds the current
     /// top-15 principal identities exactly once, by the exact code/GUID the
     /// foundation handoff froze — and YML (the confirmed HDUK-branded route)
     /// stays a distinct principal role rather than merging with a document
     /// issuer or any other principal. The Report Sending SOP seed adds the
     /// other 17 SOP Principals, the contact SOP seed the 20 job-sheet
     /// Principals, the SOP v8 sync FRZ, the one-off migration the standing
-    /// Private customer record PRIVATE (R574) and the ULA seed United Legal
-    /// Assistance (R1145), so a fresh database holds 55.
+    /// Private customer record PRIVATE and the ULA seed United Legal
+    /// Assistance, so a fresh database holds 55.
     /// </summary>
     [Fact]
     public async Task FreshDatabaseSeedsTheFifteenFrozenPrincipalsOnce()

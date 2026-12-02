@@ -53,13 +53,13 @@ public sealed class ClosureModel(
     /// <see cref="ICloseCase"/> itself.
     /// </summary>
     /// <remarks>
-    /// <paramref name="emailPrincipal"/> is the dialog's tick (operator,
-    /// 27 November 2026; R1321 to R1323): once a Case is closed as Collision
-    /// Engineers rejected, it returns to the Case with the e-mail dialogue
-    /// opening on the Case rejection template, as a reply to the instruction
-    /// e-mail or, for a Case with none, as a new message. The close has
-    /// already been recorded; the e-mail is sent, or not, in the dialogue. A
-    /// refused close, another outcome or no tick returns as it always did.
+    /// <paramref name="emailPrincipal"/> is the dialog's tick: once a Case is
+    /// closed as Collision Engineers rejected, it returns to the Case with the
+    /// e-mail dialogue opening on the Case rejection template, as a reply to
+    /// the instruction e-mail or, for a Case with none, as a new message. The
+    /// close has already been recorded; the e-mail is sent, or not, in the
+    /// dialogue. A refused close, another outcome or no tick returns as it
+    /// always did.
     /// </remarks>
     public async Task<IActionResult> OnPostCloseAsync(
         Guid id,
@@ -120,7 +120,7 @@ public sealed class ClosureModel(
             : throw new InvalidOperationException("A closure outcome is required.");
 
     /// <summary>
-    /// Return to work (R157): the closed Case's dialog posts the stage to
+    /// Return to work: the closed Case's dialog posts the stage to
     /// return to and a reason, in or out of an edit session, as Archive does.
     /// </summary>
     public Task<IActionResult> OnPostReopenAsync(

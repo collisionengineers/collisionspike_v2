@@ -15,7 +15,7 @@ internal sealed record CaseQueryToolResult(
     string OperationKey);
 
 /// <summary>
-/// Automation Actor query acts (FRD-10): open, mark done, reopen and assign,
+/// Automation Actor query acts: open, mark done, reopen and assign,
 /// through the same Core commands as the Case page. No edit lease, expected
 /// version or reason. Reopen honours <see cref="CaseQueryRules.CanReopen"/>.
 /// </summary>

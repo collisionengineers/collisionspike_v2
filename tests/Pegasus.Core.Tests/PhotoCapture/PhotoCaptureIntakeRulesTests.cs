@@ -58,8 +58,7 @@ public sealed class PhotoCaptureIntakeRulesTests
     /// A link sent from a Case is the decision of the member of staff who
     /// sent it, so its photos file on any Case that is not archived; a
     /// capture from a standing or website link that Pegasus routed is the
-    /// routing's system work. Each records its own reason (operator,
-    /// 9 November 2026; R790, R805).
+    /// routing's system work. Each records its own reason.
     /// </summary>
     [Theory]
     [InlineData(PhotoCaptureOrigin.CaseLink, true)]

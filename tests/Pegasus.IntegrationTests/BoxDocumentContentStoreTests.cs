@@ -444,7 +444,7 @@ public sealed class BoxDocumentContentStoreTests
     }
 
     /// <summary>
-    /// R1238: the one subfolder of a Case's folder. The store makes it in the
+    /// The one subfolder of a Case's folder. The store makes it in the
     /// Case's folder, a file addressed to it is filed in it, and that file is
     /// read back through the subfolder and not through the Case's folder.
     /// </summary>
@@ -1169,8 +1169,7 @@ public sealed class BoxDocumentContentStoreTests
     /// <summary>
     /// A regenerated document whose own name differs from its series file's
     /// renames the file with its new version: the file takes the document's
-    /// name and number, so Box names it as Case documents do (operator,
-    /// 6 November 2026; R755). The earlier version still reads as it was.
+    /// name and number, so Box names it as Case documents do. The earlier version still reads as it was.
     /// </summary>
     [Fact]
     public async Task ARegenerationUnderANewNameRenamesItsSeriesFile()
@@ -1238,7 +1237,7 @@ public sealed class BoxDocumentContentStoreTests
     /// A version Box took between the read and the upload makes the upload a
     /// 412. The file is read again and the upload made once more; a second
     /// 412 files nothing and answers Deferred, which leaves the document
-    /// pending (R764).
+    /// pending.
     /// </summary>
     [Fact]
     public async Task AVersionTakenMeanwhileIsReadAgainOnceAndThenLeftPending()

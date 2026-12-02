@@ -84,7 +84,7 @@ public sealed class CaseDocumentDownloadWebTests
     /// A PDF the viewer shows is kept like an image: the URL names the
     /// version and the ETag is its SHA-256, so a kept copy is never stale.
     /// A PDF stored as <c>application/octet-stream</c>, as AX's mailed
-    /// instructions arrive, is served as the PDF it is named as (R1246).
+    /// instructions arrive, is served as the PDF it is named as.
     /// </summary>
     [Theory]
     [InlineData("application/pdf")]

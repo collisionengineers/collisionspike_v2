@@ -18,8 +18,8 @@ public sealed partial class FwInstructionExtractionPolicy
     /// <summary>
     /// The heading every Fairway instruction opens with. The profile is known
     /// by it, not by the firm's name in an e-mail footer, which an instruction
-    /// sent without its footer does not carry (operator, 11 November 2026;
-    /// R973). Whether the sender is Fairway is the mail route's question.
+    /// sent without its footer does not carry. Whether the sender is Fairway
+    /// is the mail route's question.
     /// </summary>
     private const string InstructionMarker = "New INSTRUCTIONS:";
 

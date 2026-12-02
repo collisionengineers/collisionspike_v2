@@ -164,7 +164,7 @@ public sealed class CaseImagesWindowWebTests
         Assert.Contains("scanned-claim-form.jpg", files, StringComparison.Ordinal);
         Assert.DoesNotContain($"data-evidence-occurrence=\"{jpegOccurrenceId:D}\"", files, StringComparison.Ordinal);
         Assert.Contains($"data-evidence-occurrence=\"{videoOccurrenceId:D}\"", files, StringComparison.Ordinal);
-        // No readable Case image, so no Pop out in the Files head either (R757).
+        // No readable Case image, so no Pop out in the Files head either.
         Assert.DoesNotContain("data-images-popout", files, StringComparison.Ordinal);
     }
 

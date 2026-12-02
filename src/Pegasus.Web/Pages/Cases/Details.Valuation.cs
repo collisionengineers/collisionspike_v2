@@ -57,11 +57,10 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// The market research submitted to the Case from Pegasus Desktop, newest
-    /// first: the section's market research space (issue 2166; R1313, R1316,
-    /// R1317). It is the Case's, so both views of an Inspection + Audit Case
-    /// show it. It is read where the section's body is drawn, on the page and
-    /// as a mounted section, and not for a commit's answer, which draws no
-    /// section body.
+    /// first: the section's market research space (issue 2166). It is the
+    /// Case's, so both views of an Inspection + Audit Case show it. It is read
+    /// where the section's body is drawn, on the page and as a mounted section,
+    /// and not for a commit's answer, which draws no section body.
     /// </summary>
     public IReadOnlyList<CaseMarketResearchSubmission> MarketResearchSubmissions { get; private set; } = [];
 
@@ -275,7 +274,7 @@ public sealed partial class DetailsModel
         !ClaimantVatRegistered && RecordedValuation is { Calculation.CommercialVatApplied: true },
         RecordedValuation?.Calculation.PriorTotalLossPercentage,
         [.. ValuationIncreaseRows
-            // The same test the posted rows pass (R934), so an Other line
+            // The same test the posted rows pass, so an Other line
             // recorded with no amount is no difference from what is posted.
             .Where(row => row.Selected
                 && (row.PresetId != Guid.Empty || ValuationSelectionForm.OtherRowCounts(row.Label, row.Amount ?? 0m)))
@@ -437,7 +436,7 @@ public sealed partial class DetailsModel
 
         /// <summary>
         /// Whether an Other row is a value increase yet: it has a name and an
-        /// amount above zero (operator, 11 November 2026; R934). A ticked row
+        /// amount above zero. A ticked row
         /// short of either is still being typed, so it is left out of the
         /// calculation and refuses nothing.
         /// </summary>
@@ -716,7 +715,7 @@ public sealed partial class DetailsModel
     /// showing the source's recorded figures, so an untouched card never
     /// writes a row. Each card is stamped with the moment of the save, as a
     /// hand-recorded guide card always was. A source valued only as it stands
-    /// today (CAP) is recorded for the current month (R1203).
+    /// today (CAP) is recorded for the current month.
     /// </summary>
     private static List<ValuationDetails> GuideEntriesToRecord(
         GuideEntryForm[] forms,
@@ -727,7 +726,7 @@ public sealed partial class DetailsModel
         foreach (var form in forms)
         {
             // The month of a source valued only as it stands today is never
-            // staff's entry (R1203), so on its card a month alone is no card.
+            // staff's entry, so on its card a month alone is no card.
             var monthEntered = ValuationSources.IsValuedTodayOnly(form.Source) ? null : form.GuideMonth;
             if (new[] { form.RetailValue, form.TradeValue, monthEntered }.All(string.IsNullOrWhiteSpace))
             {
@@ -751,7 +750,7 @@ public sealed partial class DetailsModel
                 continue;
             }
 
-            // A changed card of such a source is the current month's (R1203).
+            // A changed card of such a source is the current month's.
             entries.Add(details with
             {
                 GuideMonth = ValuationPolicy.GuideMonthToRecord(
@@ -878,7 +877,7 @@ public sealed partial class DetailsModel
         }
         catch (GuideValuationAlreadyFetchedException)
         {
-            // The button stays; a repeat press is refused on the card (R900).
+            // The button stays; a repeat press is refused on the card.
             var message = CaseWorkspaceLabels.Valuation.AlreadyFetched(source);
             if (json)
             {

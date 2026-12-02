@@ -6,24 +6,23 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The staff reads of photo links (FRD-28). A capture's status is derived
-/// on read and never stored. Direct links reads its whole tab's captures and
-/// evaluates each one's missing items and status in memory, once per request:
-/// that one evaluation gives the scopes' counts, before any filter, and the
-/// rows the scope and search filters keep, which are then paged (v51 N;
-/// R948). Standing links filters by nothing a capture derives, only its
-/// standing link and the search, so it reads its tab narrowly, cuts the page
-/// and evaluates the rows it shows alone (#2088; <see cref="ListStandingAsync"/>).
-/// Of the items an evaluation reads only what the required items rule and
-/// the photograph count use, grouped in SQL (<see cref="ItemFactsAsync"/>),
-/// so a repeated photo of the same thing adds to a count and not a row;
-/// issue #2020 measured the lists at scale before this and keeps measuring
-/// them (<c>PhotoCaptureListScaleTests</c>; R881, R882). The statement count
-/// is fixed whatever the row count: the captures, their item facts, their
-/// contacts, which quick Case links were handed on, their Vehicle images
-/// records, the issuers' names (kept in <see cref="StaffAccountReads"/>) and
-/// which of their Cases are archived. The rows shown then read their From
-/// and their preview photographs (<see cref="ShownAsync"/>).
+/// The staff reads of photo links. A capture's status is derived on read and never
+/// stored. Direct links reads its whole tab's captures and evaluates each one's
+/// missing items and status in memory, once per request: that one evaluation gives
+/// the scopes' counts, before any filter, and the rows the scope and search
+/// filters keep, which are then paged. Standing links filters by nothing a capture
+/// derives, only its standing link and the search, so it reads its tab narrowly,
+/// cuts the page and evaluates the rows it shows alone (#2088; <see
+/// cref="ListStandingAsync"/>). Of the items an evaluation reads only what the
+/// required items rule and the photograph count use, grouped in SQL (<see
+/// cref="ItemFactsAsync"/>), so a repeated photo of the same thing adds to a count
+/// and not a row; issue #2020 measured the lists at scale before this and keeps
+/// measuring them (<c>PhotoCaptureListScaleTests</c>). The statement count is
+/// fixed whatever the row count: the captures, their item facts, their contacts,
+/// which quick Case links were handed on, their Vehicle images records, the
+/// issuers' names (kept in <see cref="StaffAccountReads"/>) and which of their
+/// Cases are archived. The rows shown then read their From and their preview
+/// photographs (<see cref="ShownAsync"/>).
 /// </summary>
 public sealed class EfPhotoCaptureQueries(
     IDbContextFactory<PegasusDbContext> contextFactory,
@@ -206,7 +205,7 @@ public sealed class EfPhotoCaptureQueries(
     /// <summary>
     /// Whether the Automation Actor issued the link: the actor of its first
     /// <see cref="PhotoLinkActs.Issued"/> act. Its page's Sent by and Created
-    /// line then read "Automation" (#2147; R1093). Read for the one link a
+    /// line then read "Automation" (#2147). Read for the one link a
     /// page or tool shows, never for a list.
     /// </summary>
     private static async Task<bool> IssuedByAutomationAsync(
@@ -231,7 +230,7 @@ public sealed class EfPhotoCaptureQueries(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         // The captures recorded on the Case, and those any of whose Vehicle
         // images records was merged into it before the settle sweep recorded
-        // the Case: each batch makes its own record (FRD-28).
+        // the Case: each batch makes its own record.
         var mergedReceipts = MemberReceipts(
             context, context.ImageIntakes.Where(record => record.MergedIntoCaseId == caseId));
         var captures = await context.PhotoCaptures.AsNoTracking()
@@ -272,7 +271,7 @@ public sealed class EfPhotoCaptureQueries(
     public async Task<IReadOnlyList<StandingPhotoLinkListing>> ListStandingLinksAsync(CancellationToken cancellationToken)
     {
         // Two statements: the links with their contacts, and one grouped
-        // count of the captures each started (v51 P; R948).
+        // count of the captures each started (v51 P).
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var links = await EfStandingPhotoLinkStore.ReadAllAsync(context, link => link.RetiredAtUtc == null, cancellationToken);
         if (links.Count == 0)
@@ -324,7 +323,7 @@ public sealed class EfPhotoCaptureQueries(
         }
 
         // A member of staff's act names them; the Automation Actor's reads
-        // "Automation" (#2147; R1093); any other stays unnamed.
+        // "Automation" (#2147); any other stays unnamed.
         var staffIds = rows
             .Select(row => StaffIdOf(row.ActorKind, row.ActorSubjectId))
             .OfType<Guid>()
@@ -388,7 +387,7 @@ public sealed class EfPhotoCaptureQueries(
         var itemFacts = await ItemFactsAsync(context, captures, cancellationToken);
         var contacts = await ContactsAsync(context, captures, cancellationToken);
         // Read before the required items, so a handed-on link's missing VIN,
-        // its status, the tab's counts and its "Sent on" agree (R874).
+        // its status, the tab's counts and its "Sent on" agree.
         var handedOn = await HandedOnAsync(context, mapped, cancellationToken);
         var groupIds = captures
             .Where(capture => capture.SubmissionGroupId is not null)
@@ -419,7 +418,7 @@ public sealed class EfPhotoCaptureQueries(
             ? new Dictionary<Guid, string>()
             : await staffAccounts.GetNamesAsync(issuerIds, cancellationToken);
 
-        // A capture whose Case is archived reads Expired and is due nothing (R793).
+        // A capture whose Case is archived reads Expired and is due nothing.
         var caseIds = captures
             .Where(capture => capture.CaseId is not null)
             .Select(capture => capture.CaseId!.Value)
@@ -483,8 +482,8 @@ public sealed class EfPhotoCaptureQueries(
     /// What the lists need of the captures' items, in one statement for all
     /// of them and never the item rows themselves (#2020). Only photographs
     /// are read: they are what the Photos column counts and what decides
-    /// Opened or Photos coming in, paperwork or video alone not being photos
-    /// (R877), and the required items rule asks for nothing else. They are
+    /// Opened or Photos coming in, paperwork or video alone not being photos,
+    /// and the required items rule asks for nothing else. They are
     /// grouped by capture and kind with only the columns the rule reads of
     /// that kind, a damage photo's area and stage and an overview's position,
     /// so a repeated photo of the same thing adds to its group's count and not
@@ -549,14 +548,14 @@ public sealed class EfPhotoCaptureQueries(
         return facts;
     }
 
-    /// <summary>The photographs a list row previews (v51 N; R948).</summary>
+    /// <summary>The photographs a list row previews (v51 N).</summary>
     private const int PreviewPhotographs = 3;
 
     /// <summary>
     /// What only the rows being shown carry, read after the page is cut and
     /// never for the whole tab: a Case link's From, which is the Case's
-    /// Principal read now (R805), so a corrected Principal shows at once; and
-    /// the first photographs each row previews (v51 N; R948). At most two
+    /// Principal read now, so a corrected Principal shows at once; and
+    /// the first photographs each row previews (v51 N). At most two
     /// statements, each for the page's rows.
     /// </summary>
     private static async Task<PhotoCaptureListRow[]> ShownAsync(
@@ -666,8 +665,8 @@ public sealed class EfPhotoCaptureQueries(
 
     /// <summary>
     /// The quick Case links among <paramref name="captures"/> their firm
-    /// handed on to their customer, which a Handoff token on it records
-    /// (R798): one statement, and none when no capture is a quick Case link.
+    /// handed on to their customer, which a Handoff token on it records:
+    /// one statement, and none when no capture is a quick Case link.
     /// </summary>
     private static async Task<HashSet<Guid>> HandedOnAsync(
         PegasusDbContext context,

@@ -115,7 +115,7 @@ public sealed class MailWorkspaceWebTests
     }
 
     /// <summary>
-    /// A message as sent (v54 D5 to D8; R1277, R1280) is its own document under
+    /// A message as sent (v54 D5 to D8) is its own document under
     /// its own policy: no script, no form, pictures and inline styles only,
     /// framed by Pegasus alone and sandboxed. A message whose original cannot be
     /// read (a seeded message keeps none) is the empty answer, never kept by the
@@ -1035,7 +1035,7 @@ public sealed class MailWorkspaceWebTests
         var rendered = await GetHtmlAsync(client, create.Headers.Location!.ToString());
         Assert.Contains(OperatorLabels.QueryResponseJobs.Created, rendered, StringComparison.Ordinal);
 
-        // The foot reads the live job in place of the start button (FRD-27).
+        // The foot reads the live job in place of the start button.
         Guid jobId;
         await using (var scope = factory.Services.CreateAsyncScope())
         {
@@ -1416,8 +1416,8 @@ public sealed class MailWorkspaceWebTests
         Assert.Contains("reports@collisionengineers.co.uk", html, StringComparison.Ordinal);
         Assert.Contains("Message 1 from instructions", html, StringComparison.Ordinal);
         // The ledger row (v42 I): the unread dot and class, the Type of an
-        // unlinked message with no category as the neutral No Case Found chip
-        // (R559, R571), the subject with its one-line
+        // unlinked message with no category as the neutral No Case Found chip,
+        // the subject with its one-line
         // excerpt beneath, the sender, and the received date with its clock.
         Assert.Equal(3, CountOccurrences(html, "inbox-ledger-row unread"));
         Assert.Equal(3, CountOccurrences(html, "class=\"unread-indicator\""));
@@ -1444,7 +1444,7 @@ public sealed class MailWorkspaceWebTests
     /// <summary>
     /// A received message offers Reply on its row and on its record (v42 I)
     /// whenever a mailbox can send, the one it arrived in or another, since
-    /// staff choose From (operator, 4 November 2026; R655); the row's other
+    /// staff choose From; the row's other
     /// action is Dismiss. While no mailbox can send, a row offers Dismiss
     /// alone and its record no Reply.
     /// </summary>
@@ -1578,7 +1578,7 @@ public sealed class MailWorkspaceWebTests
     }
 
     /// <summary>
-    /// A message's files are one viewer set (v54 D10, D11; R1275, R1280): a
+    /// A message's files are one viewer set (v54 D10, D11): a
     /// retained PDF is viewed inline, a Word file Box holds as its PDF
     /// rendering, and one it does not hold reads Preview unavailable; each has
     /// its Download, and no row offers Open file. The Inbox draws the viewer
@@ -1645,14 +1645,14 @@ public sealed class MailWorkspaceWebTests
     /// <summary>
     /// The Type cell (v42 H, I): a category is its status chip with the work
     /// type beneath a New instruction as a plain neutral chip; Correspondence is
-    /// a neutral chip (R559).
+    /// a neutral chip.
     /// </summary>
     [Theory]
     [InlineData(MailCategory.NewInstruction, "Audit", "navy", "Audit", "/Inbox")]
     [InlineData(MailCategory.TriageRequest, null, "amber", null, "/Inbox")]
     // An unlinked cancellation waits in No Case Found (D2).
     [InlineData(MailCategory.Cancellation, null, "neutral", null, "/Inbox?queue=no_case_found")]
-    // A Pre-Pegasus case leaves No Case Found and lists in All (R561).
+    // A Pre-Pegasus case leaves No Case Found and lists in All.
     [InlineData(MailCategory.PrePegasusCase, null, "neutral", null, "/Inbox")]
     public async Task TheTypeCellIsTheCategorysChipWithTheWorkTypeBeneath(
         MailCategory category, string? caseType, string tone, string? sub, string list)
@@ -1767,7 +1767,7 @@ public sealed class MailWorkspaceWebTests
 
         var row = MailRow(html, messageId);
         Assert.Contains($">{OperatorLabels.Inbox.NoCase}<", row, StringComparison.Ordinal);
-        // No category and no Case reads No Case Found, never Correspondence (R571).
+        // No category and no Case reads No Case Found, never Correspondence.
         Assert.Contains($"<span class=\"status status--neutral\">{OperatorLabels.Inbox.NoCaseFound}</span>", row, StringComparison.Ordinal);
         Assert.DoesNotContain(OperatorLabels.Inbox.Correspondence, row, StringComparison.Ordinal);
         Assert.DoesNotContain(">Unidentified<", row, StringComparison.Ordinal);
@@ -2009,7 +2009,7 @@ public sealed class MailWorkspaceWebTests
         Assert.DoesNotContain("id=\"queue-filter\"", all, StringComparison.Ordinal);
         Assert.Contains("id=\"principal-filter\"", all, StringComparison.Ordinal);
         Assert.Contains("Message 0 from instructions", all, StringComparison.Ordinal);
-        // All lists every message, the unlinked ones included (R570).
+        // All lists every message, the unlinked ones included.
         foreach (var listed in new[] { 1, 2, 3, 4, 5 })
         {
             Assert.Contains($"Message {listed} from instructions", all, StringComparison.Ordinal);
@@ -2234,7 +2234,7 @@ public sealed class MailWorkspaceWebTests
         Assert.DoesNotContain($">{OperatorLabels.Inbox.Decided}<", html, StringComparison.Ordinal);
         // The record's Dismiss.
         Assert.Equal(1, CountOccurrences(html, "method=\"post\""));
-        // R560: the page draws the dialog's head: the context bar under the one
+        // The page draws the dialog's head: the context bar under the one
         // subject, the cog once, among the page's actions; no dark record head.
         Assert.DoesNotContain("record-head", html, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(html, "data-mail-context-bar"));
@@ -2268,7 +2268,7 @@ public sealed class MailWorkspaceWebTests
             .ToArray();
         Assert.Equal(MailClassificationSelection.TypeSelectOptions.Select(option => option.Value).ToArray(), options);
         // Unlinked with no category: the context bar and the no-category option
-        // read No Case Found, not Correspondence (R571).
+        // read No Case Found, not Correspondence.
         Assert.Contains($"data-context-type>{OperatorLabels.Inbox.NoCaseFound}</strong>", html, StringComparison.Ordinal);
         Assert.Matches(
             $"value=\"{MailClassificationSelection.CorrespondenceKey}\"[^>]*>{OperatorLabels.Inbox.NoCaseFound}</option>",
@@ -2550,7 +2550,7 @@ public sealed class MailWorkspaceWebTests
     /// <summary>
     /// A message decided to be a Pre-Pegasus case has left No Case Found by
     /// that decision alone, so opened from that view it says so, and opened
-    /// from All it does not (operator, 30 October 2026, R561).
+    /// from All it does not.
     /// </summary>
     [Fact]
     public async Task APrePegasusCaseMessageIsOutsideTheNoCaseFoundViewAndInsideAll()
@@ -2592,7 +2592,7 @@ public sealed class MailWorkspaceWebTests
     /// <summary>
     /// The outcome chip names the category for a Pre-Pegasus case, as it
     /// names Triage for a Triage request, instead of the scope the message
-    /// has left (operator, 30 October 2026, R561).
+    /// has left.
     /// </summary>
     [Fact]
     public void ThePrePegasusCaseOutcomeChipNamesTheCategoryNotNoCaseFound()
@@ -2835,7 +2835,7 @@ public sealed class MailWorkspaceWebTests
         var ids = await SeedAsync(factory, FirstMailboxId, FirstMailboxAddress, count: 3);
         for (var index = 0; index < ids.Length; index++)
         {
-            // Each row reads New instruction; All lists every message either way (R570).
+            // Each row reads New instruction; All lists every message either way.
             await StoreClassifiedInstructionAsync(factory, FirstMailboxId, $"{FirstMailboxId}-{index}");
         }
         using var client = IntakeWebDriver.CreateClient(factory);
@@ -2974,7 +2974,7 @@ public sealed class MailWorkspaceWebTests
     }
 
     /// <summary>
-    /// R1278: a Sent item is in a Case's Correspondence without being linked
+    /// A Sent item is in a Case's Correspondence without being linked
     /// to it, as the Sent item of a send made for the Case. Opened from that
     /// Case, the dialog carries the Case back on its forms, states no Inbox
     /// scope, and its Dismiss lands on the Case's Correspondence.
@@ -3025,7 +3025,7 @@ public sealed class MailWorkspaceWebTests
     }
 
     /// <summary>
-    /// R1278 C6: opened from the Case it is linked to while the member of
+    /// Opened from the Case it is linked to while the member of
     /// staff holds that Case's edit lease, the dialog offers neither Change nor
     /// Unlink for it; with no lease held it offers Unlink.
     /// </summary>
@@ -3266,7 +3266,7 @@ public sealed class MailWorkspaceWebTests
     /// <summary>
     /// The sender's paragraphs (v54 D9): a blank line starts a paragraph and a
     /// single line break stays a line break inside it, in the dialog, which
-    /// the Case page opens too (R1278).
+    /// the Case page opens too.
     /// </summary>
     [Fact]
     public async Task ABlankLineStartsAParagraphAndASingleLineBreakStaysInIt()

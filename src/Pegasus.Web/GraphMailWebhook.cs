@@ -84,7 +84,7 @@ internal static partial class GraphMailWebhook
             // The subscription id Graph issued, the client state and the tenant
             // name exactly one approved mailbox at its current generation; the
             // resource is read only for the message id, since Graph names the
-            // mailbox by its user id whatever form the subscription used (R883).
+            // mailbox by its user id whatever form the subscription used.
             if (subscription is null)
             {
                 LogSkipped(logger, notification.SubscriptionId,

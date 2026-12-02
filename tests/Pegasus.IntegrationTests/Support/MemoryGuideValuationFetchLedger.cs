@@ -5,7 +5,7 @@ namespace Pegasus.IntegrationTests.Support;
 
 /// <summary>
 /// The guide valuation ask ledger's contract in memory, for a host whose Case
-/// is a recording fake with no Cases row for the ledger's key (R900).
+/// is a recording fake with no Cases row for the ledger's key.
 /// </summary>
 internal sealed class MemoryGuideValuationFetchLedger : IGuideValuationFetchLedger
 {

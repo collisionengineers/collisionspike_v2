@@ -38,7 +38,7 @@ public sealed class CustodyRecoveryPolicyTests
 
     /// <summary>
     /// The Automation Actor holds the casework right and retries custody as a
-    /// member of staff does (ADR-0064); its request is hashed with its own kind.
+    /// member of staff does; its request is hashed with its own kind.
     /// </summary>
     [Fact]
     public async Task AutomationActorRetriesCustodyWithItsOwnAttribution()

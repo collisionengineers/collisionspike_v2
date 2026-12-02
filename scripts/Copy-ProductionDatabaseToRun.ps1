@@ -1,7 +1,7 @@
 <#
     .SYNOPSIS
     Copies the production database into a hosted test instance's run database
-    for release rehearsal (ADR-0088): a read-only SqlPackage extract of
+    for release rehearsal: a read-only SqlPackage extract of
     production to a local .dacpac, published over the run's own database, then
     every approved mailbox deactivated so the test Worker polls nothing until
     an Administrator re-enables a mailbox there.
@@ -15,7 +15,7 @@
     Stopped; its database container is started for the publish and stopped
     again, and the run manifest is not touched.
 
-    The hosted test instance's host only (R694): the copy refuses any other
+    The hosted test instance's host only: the copy refuses any other
     machine before printing its plan, and the run must be the instance's (its
     manifest records the instance's public origin). The extract is removed
     once published, whether or not the publish succeeded, so the run database
@@ -64,7 +64,7 @@ $sqlDatabase = 'pegasus'
 $excludedObjectTypes = 'Users;Logins;RoleMembership;Permissions'
 
 if ((Get-PegasusDatabaseEngineKind) -ne 'DockerSqlServer') {
-    throw 'This copy supports the Linux container engine the hosted test instance runs on (ADR-0088).'
+    throw 'This copy supports the Linux container engine the hosted test instance runs on.'
 }
 Assert-PegasusTestInstanceHost -Operation 'The production copy'
 
@@ -85,7 +85,7 @@ if (-not $manifest.resources.database.created) {
 }
 $runOrigin = $manifest.runtime.PSObject.Properties['publicOrigin']
 if ($null -eq $runOrigin -or -not (Test-PegasusTestInstanceOrigin -Origin ([string]$runOrigin.Value))) {
-    throw "Run '$RunId' is not the hosted test instance's run: its manifest records no public origin of $(Get-PegasusTestInstanceOrigin). Production is copied only into the instance (ADR-0088)."
+    throw "Run '$RunId' is not the hosted test instance's run: its manifest records no public origin of $(Get-PegasusTestInstanceOrigin). Production is copied only into the instance."
 }
 
 $databaseName = [string]$manifest.resources.database.databaseName
@@ -99,30 +99,30 @@ $stamp = [DateTimeOffset]::UtcNow.ToString('yyyyMMddTHHmmssZ')
 $dacpacPath = Join-Path $runRoot "state/pegasus-production-$stamp.dacpac"
 $recordPath = Join-Path $runRoot "state/production-copy-$stamp.json"
 $deactivateStatement = 'UPDATE dbo.ApprovedMailboxes SET ActivatedAtUtc = NULL WHERE ActivatedAtUtc IS NOT NULL;'
-# R678: a copied subscription row would make the instance renew production's
+# A copied subscription row would make the instance renew production's
 # subscription instead of creating its own under its own webhook.
 $clearSubscriptionsStatement = 'DELETE FROM dbo.ApprovedMailboxSubscriptions;'
-# R679: production's Principal API keys must not authenticate against the instance.
+# Production's Principal API keys must not authenticate against the instance.
 $pauseCredentialsStatement = "UPDATE dbo.PrincipalApiCredentials SET State = 'Paused', PausedAtUtc = SYSUTCDATETIME(), Version = Version + 1 WHERE State = 'Active';"
-# R680: the copied pending answered-instruction tidies are closed here, so
+# The copied pending answered-instruction tidies are closed here, so
 # enabling a production mailbox on the instance moves none of them. The tidy
-# also moves only in an activated mailbox (R961), so the instance's own send
+# also moves only in an activated mailbox, so the instance's own send
 # that answers a copied instruction moves nothing in a mailbox not enabled.
 $closeTidiesStatement = "UPDATE dbo.StaffMailSendOperations SET InstructionMoveState = 'Failed', InstructionMoveFailureCode = 'production_copy' WHERE InstructionMoveState IS NULL AND Purpose = 'CaseReport' AND State = 'Sent';"
-# R680, R902: the Delete case correspondence tidy moves only in an activated
-# mailbox (R916), but a copied ticked send would move production mail as soon
+# The Delete case correspondence tidy moves only in an activated
+# mailbox, but a copied ticked send would move production mail as soon
 # as the operator enabled that mailbox on the instance, so the copied ticked
 # sends are closed too, whatever their state: a copied Submitted send later
 # seen as Sent must not move production mail. A copy from before the column
 # existed has none to close.
 $closeCorrespondenceTidiesStatement = "IF COL_LENGTH('dbo.StaffMailSendOperations', 'CorrespondenceMoveState') IS NOT NULL EXEC('UPDATE dbo.StaffMailSendOperations SET CorrespondenceMoveState = ''Failed'', CorrespondenceMoveFailureCode = ''production_copy'' WHERE TidiesCaseCorrespondence = 1 AND CorrespondenceMoveState IS NULL;');"
-# R708: per-user external credentials (Glass's logins) are protected under
+# Per-user external credentials (Glass's logins) are protected under
 # production's key ring, which stays in production; the copied rows are cleared
 # as Clear does, and the logins are re-entered on the instance.
 $clearExternalCredentialsStatement = "UPDATE dbo.UserExternalCredentials SET Enabled = 0, ProtectedCredential = '', CredentialGeneration = CredentialGeneration + 1, Version = Version + 1, ConcurrencyToken = NEWID(), UpdatedBy = 'production_copy', UpdatedAtUtc = SYSUTCDATETIME() WHERE ProtectedCredential <> '';"
-# R1288: the integrations' logins are protected under the key ring of the host
-# that stored them, so production's copied rows are unreadable here (R708's
-# reason). The instance keeps its own: they are set aside in the container's
+# The integrations' logins are protected under the key ring of the host
+# that stored them, so production's copied rows are unreadable here.
+# The instance keeps its own: they are set aside in the container's
 # tempdb before the publish replaces the run database, and put back in place of
 # production's after it; with none kept, production's rows are still removed,
 # so the logins read as not set. Each statement passes over a schema without
@@ -218,7 +218,7 @@ function Remove-Extract {
 # The record is written once the publish has replaced the run database,
 # whether or not the statements after it complete: a run holding a copy whose
 # deactivations failed is production's live configuration under a test Worker,
-# and Start refuses it until the copy is re-run (R696).
+# and Start refuses it until the copy is re-run.
 $published = $false
 $statementsCompleted = $false
 $deactivated = $subscriptionsCleared = $credentialsPaused = $tidiesClosed = $correspondenceTidiesClosed = $externalCredentialsCleared = $integrationLoginsKept = $migrationHead = $caseCount = $null
@@ -279,7 +279,7 @@ Write-Host "Extracted $dacpacBytes bytes, SHA-256 $dacpacSha256."
 Start-PegasusDatabaseInstance -InstanceName $databaseName -Command $docker -ContainerName $containerName -RunId $RunId
 try {
     Wait-RunDatabase
-    # R1288: the instance's own integration logins, set aside before the
+    # The instance's own integration logins, set aside before the
     # publish replaces the database that holds them.
     $integrationLoginsSetAside = Invoke-RunSql -Query $keepIntegrationLoginsStatement
     Write-Host "Set aside $integrationLoginsSetAside integration login row(s) of the instance."
@@ -301,14 +301,13 @@ try {
     }
     $published = $true
 
-    # 3. Deactivate every approved mailbox (R627): the copy carries production's
+    # 3. Deactivate every approved mailbox: the copy carries production's
     #    activated rows, and the test Worker must poll nothing until an
     #    Administrator enables a mailbox on the instance. Then clear the copied
-    #    subscriptions (R678), pause the copied Principal API keys (R679) and
-    #    close the copied pending instruction and correspondence tidies (R680,
-    #    R902) and clear the copied
-    #    external credentials production's key ring protects (R708). The
-    #    instance's own integration logins go back first (R1288), so a later
+    # subscriptions, pause the copied Principal API keys and
+    #    close the copied pending instruction and correspondence tidies and clear the copied
+    # external credentials production's key ring protects. The
+    # instance's own integration logins go back first, so a later
     #    statement that fails cannot leave them in the container's tempdb.
     $integrationLoginsKept = Invoke-RunSql -Query $restoreIntegrationLoginsStatement
     $deactivated = Invoke-RunSql -Query ($deactivateStatement + ' SELECT @@ROWCOUNT;')

@@ -8,7 +8,7 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// The unroadworthy reason bank (v28 P15): one list for every Case, oldest
-/// first (operator, 11 November 2026; R952).
+/// first.
 /// </summary>
 public sealed class EfUnroadworthyReasonBankStore(
     IDbContextFactory<PegasusDbContext> contextFactory,

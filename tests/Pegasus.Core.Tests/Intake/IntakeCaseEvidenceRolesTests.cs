@@ -28,8 +28,7 @@ public sealed class IntakeCaseEvidenceRolesTests
 
     /// <summary>
     /// A file uploaded to a declared Case takes the type chosen for it, Other
-    /// when none; a photograph is an Image whatever was chosen (operator, 30
-    /// October 2026; R564, R565).
+    /// when none; a photograph is an Image whatever was chosen.
     /// </summary>
     [Theory]
     [InlineData("estimate.pdf", "application/pdf", DocumentSemanticRole.ExternalEstimate, DocumentSemanticRole.ExternalEstimate)]

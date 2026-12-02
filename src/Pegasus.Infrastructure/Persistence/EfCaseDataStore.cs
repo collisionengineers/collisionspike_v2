@@ -59,7 +59,7 @@ public sealed class EfCaseDataStore(
         var configuration = row.Configuration
             ?? throw new InvalidOperationException(
                 "The current workflow configuration has not been initialized.");
-        // A Garage authorisation and invoice Audit's own facts (R1141, R1144);
+        // A Garage authorisation and invoice Audit's own facts;
         // any other Case costs no read here.
         var garage = await CaseGarage.ReadAsync(
             context, row.Snapshot.Work.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
@@ -77,7 +77,7 @@ public sealed class EfCaseDataStore(
             Completeness = data.Completeness with
             {
                 // The accepted registration and mileage, as the stores' gate
-                // reads them (R759, R1081).
+                // reads them.
                 Evaluation = CaseCompletenessPolicy.Evaluate(
                     data.Completeness.Values,
                     configuration,
@@ -250,7 +250,7 @@ public sealed class EfCaseDataStore(
         if (CaseDataFieldValues.IsClearedField(values, fieldName))
         {
             // A box staff emptied has no value, and the fact or suggestion
-            // behind it is not shown (R1077).
+            // behind it is not shown.
             return new(null, null, null) { Cleared = true };
         }
 
@@ -347,7 +347,7 @@ internal static class CaseDataFieldWriter
         void Day(string name, DateOnly? value) =>
             SetConfirmed(context, snapshot, name, CaseDataCodes.Date, Date(value), actor, now);
         // A mileage with no stated unit is in miles: the default, never
-        // staff's choice (R1080). Staff's row holds a unit only where it
+        // staff's choice. Staff's row holds a unit only where it
         // differs from the one standing without it (CaseOdometer.UnitWrite).
         void MileageUnit(string? unit)
         {
@@ -356,7 +356,7 @@ internal static class CaseDataFieldWriter
                 item => item.FieldName == name && item.ValueKind == CaseDataCodes.Confirmed);
             if (unit is null)
             {
-                // A mileage staff emptied empties its unit with it (R1077).
+                // A mileage staff emptied empties its unit with it.
                 // With no reading at all there is no unit to clear, so staff's
                 // own unit goes and nothing is recorded over the instruction's.
                 if (CaseDataFieldValues.IsClearedField(snapshot.Fields, CaseDataFieldNames.VehicleMileage))
@@ -371,7 +371,7 @@ internal static class CaseDataFieldWriter
                 return;
             }
 
-            // A cleared unit row reads as no stated unit: miles (R1080).
+            // A cleared unit row reads as no stated unit: miles.
             var extracted = snapshot.Fields.SingleOrDefault(
                 item => item.FieldName == name && item.ValueKind == CaseDataCodes.Fact);
             var write = CaseOdometer.UnitWrite((staff ?? extracted)?.Value, extracted?.Value, unit);
@@ -489,7 +489,7 @@ internal static class CaseDataFieldWriter
         AcceptedText(snapshot, CaseDataFieldNames.VehicleMake),
         AcceptedText(snapshot, CaseDataFieldNames.VehicleModel),
         AcceptedLong(snapshot, CaseDataFieldNames.VehicleMileage),
-        // A mileage with no stated unit is in miles (R1080), so an unrelated
+        // A mileage with no stated unit is in miles, so an unrelated
         // save neither changes the unit nor names it in history.
         CaseOdometer.UnitOf(
             AcceptedLong(snapshot, CaseDataFieldNames.VehicleMileage),
@@ -598,7 +598,7 @@ internal static class CaseDataFieldWriter
     }
 
     /// <summary>
-    /// Staff emptied the box (R1077). With an extracted, looked-up or
+    /// Staff emptied the box. With an extracted, looked-up or
     /// suggested value behind it, staff's row records the clear: an empty
     /// value under their name and time, so the value behind it is no longer
     /// shown or used, and it stays in history. A box already cleared is left
@@ -768,7 +768,7 @@ internal static class CaseDueWorkScheduler
     /// <param name="reason">
     /// What the Case is chased for; the general reason when none is named. A
     /// Garage authorisation and invoice Audit waiting for its repair invoice
-    /// names that (R1144).
+    /// names that.
     /// </param>
     public static async Task ScheduleAsync(
         PegasusDbContext context,

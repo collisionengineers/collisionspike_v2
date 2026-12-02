@@ -7,10 +7,10 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Activity figures read from the real stores (FRD-15, v32 items C to H):
+/// The Activity figures read from the real stores (v32 items C to H):
 /// each figure counts only its own facts, only inside its own window, and
 /// the sources settled with the operator on 5 October 2026. Reports sent
-/// counts reports on their first observed send (R673).
+/// counts reports on their first observed send.
 /// </summary>
 [Trait("Category", "SqlServer")]
 public sealed class WorkCentreActivityPersistenceTests
@@ -100,7 +100,7 @@ public sealed class WorkCentreActivityPersistenceTests
                 Event(lastWeek.Id, "state_ReportPreparation", DayStart.AddHours(2), version: 5));
 
             // Reports sent: each report once, on its first observed send, by
-            // whoever sent it (R673): one first sent today, whose re-send later
+            // whoever sent it: one first sent today, whose re-send later
             // today is not a second report; one first sent earlier this week,
             // re-sent today; one first sent last week, whose re-send today
             // counts for nothing; and an Inspection + Audit Case, created last

@@ -494,7 +494,7 @@ public sealed partial class MimeKitPdfPigOpenXmlIntakeSourceReader(TimeProvider 
     /// <summary>
     /// Reads the dominant raster of a full-page-raster page and says what the
     /// page is. A raster the reader cannot hand over is drawn as its page
-    /// instead (R194). A raster that can be neither read nor drawn is a
+    /// instead. A raster that can be neither read nor drawn is a
     /// document page: it goes to OCR and never to a gallery. The verdict and
     /// its measurement are issues on the receipt, so a wrong call is visible
     /// rather than silent.
@@ -553,7 +553,7 @@ public sealed partial class MimeKitPdfPigOpenXmlIntakeSourceReader(TimeProvider 
     }
 
     /// <summary>
-    /// R194 and R209: the page around a raster the reader cannot hand over is
+    /// The page around a raster the reader cannot hand over is
     /// drawn small and classified first, so a scanned page costs one small
     /// drawing; only a photograph is drawn again at the raster's own size and
     /// kept as a JPEG at the report-photo quality. A page that draws nothing
@@ -752,7 +752,7 @@ public sealed partial class MimeKitPdfPigOpenXmlIntakeSourceReader(TimeProvider 
     /// <summary>
     /// One image object is converted once however many times it is placed:
     /// every placement shares the one converted buffer, so retention hashes
-    /// and stores it once (R225). A conversion that failed is not tried again.
+    /// and stores it once. A conversion that failed is not tried again.
     /// </summary>
     private static bool TryReadPdfImageOnce(
         IPdfImage image,
@@ -1682,7 +1682,7 @@ public sealed partial class MimeKitPdfPigOpenXmlIntakeSourceReader(TimeProvider 
     }
 
     /// <summary>
-    /// The reply identities the classifier reads (R713). A message that carries
+    /// The reply identities the classifier reads. A message that carries
     /// In-Reply-To or References but none the display reader could keep (a
     /// malformed or over-long value is dropped) reports null, "could not
     /// tell", never an empty list that would read as carrying neither header.
@@ -1980,7 +1980,7 @@ public sealed partial class MimeKitPdfPigOpenXmlIntakeSourceReader(TimeProvider 
         /// <summary>
         /// An image budget stops image extraction only. The text of every
         /// page is still read, and the intake is incomplete, so it never
-        /// enters image automation (ADR-0005 item 11).
+        /// enters image automation.
         /// </summary>
         private void StopImages(ReadAccumulator result, string sourceLabel, string message)
         {

@@ -105,7 +105,7 @@ internal static class CurrentIntakeAssociations
     /// stands linked to now, and the Triage Case each one opened. A Triage's
     /// origin message is linked by the Triage itself, not by an association
     /// row, so both are read; a reply links to the Triage as a reply links to
-    /// a Case (operator, 28 October 2026; R469).
+    /// a Case.
     /// </summary>
     internal static async Task<Guid[]> HeldCaseIdsAsync(
         PegasusDbContext context,

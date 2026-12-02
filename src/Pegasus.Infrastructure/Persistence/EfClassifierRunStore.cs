@@ -6,7 +6,7 @@ using Pegasus.Core.Operations;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The classifier's runs in this deployment's database (FRD-08; R1318). A run
+/// The classifier's runs in this deployment's database. A run
 /// is opened once and closed once: a second open or close under the same id
 /// is answered as a replay and writes nothing. A run's messages are written
 /// with its close, in the same commit.

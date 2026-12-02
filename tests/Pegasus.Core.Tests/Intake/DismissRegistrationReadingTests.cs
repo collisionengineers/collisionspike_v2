@@ -8,7 +8,7 @@ namespace Pegasus.Core.Tests.Intake;
 /// <summary>
 /// Dismiss is offered only on a pending, suggested reading of an open item with
 /// a file of its own, and the record, its handler and the Automation Actor all
-/// follow that one rule (R1092). A reading already decided goes to the store,
+/// follow that one rule. A reading already decided goes to the store,
 /// which answers the key that decided it.
 /// </summary>
 public sealed class DismissRegistrationReadingTests

@@ -12,7 +12,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.Cases;
 
 /// <summary>
-/// The answer to a save-as-you-go commit (FRD-16). Every field commit of the
+/// The answer to a save-as-you-go commit. Every field commit of the
 /// page script posts the Save handler. The script keeps every section as the
 /// operator has it and swaps only the notices, the ribbon, the aside and the
 /// dialogs, copies the next authority out of the Save form, and, when staged
@@ -27,8 +27,8 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// Answers a commit that ran, landed or refused, with the parts the script
-    /// swaps. A save keeps the session's lease and issues the next token itself
-    /// (R770), so the answer carries it; a commit that landed but ended the
+    /// swaps. A save keeps the session's lease and issues the next token itself,
+    /// so the answer carries it; a commit that landed but ended the
     /// edit session (a replay that handed no lease back, and the lease could
     /// not be claimed again) leaves nothing to update in place, and the script
     /// draws the whole record afresh, so that commit takes the redirect and

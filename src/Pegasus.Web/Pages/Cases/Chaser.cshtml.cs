@@ -10,13 +10,13 @@ namespace Pegasus.Web.Pages.Cases;
 
 /// <summary>
 /// The Case ribbon's Send chaser (operator, 12 October 2026), in the one
-/// send-e-mail dialogue over the Case (R1330; <c>?handler=Dialog</c>), and as
-/// this page without script or after a refused send: a reply to the
-/// Case's instruction email; with no instruction email to reply to, a new
-/// message. It opens addressed, titled and worded from the Case, its From on
-/// the default sender (<see cref="ResolveCaseMailSender"/>: the mailbox the
-/// instruction arrived in, else the Principal's Send from; R654, R655); staff
-/// change any of it before sending.
+/// send-e-mail dialogue over the Case (<c>?handler=Dialog</c>), and as this
+/// page without script or after a refused send: a reply to the Case's
+/// instruction email; with no instruction email to reply to, a new message. It
+/// opens addressed, titled and worded from the Case, its From on the default
+/// sender (<see cref="ResolveCaseMailSender"/>: the mailbox the instruction
+/// arrived in, else the Principal's Send from); staff change any of it before
+/// sending.
 /// </summary>
 public sealed class ChaserModel(
     IStaffMailSend staffMailSend,
@@ -45,7 +45,7 @@ public sealed class ChaserModel(
     [BindProperty]
     public Guid? FromMailboxId { get; set; }
 
-    /// <summary>One box per address (R1329).</summary>
+    /// <summary>One box per address.</summary>
     [BindProperty]
     public List<string> To { get; set; } = [];
 
@@ -207,7 +207,7 @@ public sealed class ChaserModel(
         catch (StaffMailOutcomeUnknownException exception)
         {
             // Recorded Unknown: staff stay on the composer with the sentence
-            // and its Send status (R1069, R1123). The form keeps this
+            // and its Send status. The form keeps this
             // operation key, so sending it again replays the Unknown send.
             Pegasus.Web.Pages.Mail.StaffMailSendLog.OutcomeUnknown(
                 logger, exception.Operation.Id, sender.Mailbox.Id, exception);

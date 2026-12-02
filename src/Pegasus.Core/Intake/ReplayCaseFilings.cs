@@ -68,7 +68,7 @@ public interface ICaseFilingReplayStore
     /// discarded group's member, and with
     /// neither a completed filing on that Case nor a <c>replay_exhausted</c>
     /// row since the association was made. A pipeline association made at or
-    /// before <paramref name="systemAssociationCutoff"/> is not listed (FRD-22); a
+    /// before <paramref name="systemAssociationCutoff"/> is not listed; a
     /// member of staff's is listed until it files. Each candidate carries its
     /// plan's counts, read for the whole page at once. The store reads no
     /// clock of its own.
@@ -91,15 +91,13 @@ public interface ICaseFilingReplayStore
 /// but whose filing did not complete in the receipt's own processing pass,
 /// such as one that failed or one linked by staff afterwards. It calls the
 /// filer (<see cref="PromoteAssociatedIntakeCaseEvidence"/>) directly; the
-/// receipt's other replay steps already ran (operator, 22 October 2026;
-/// R367).
+/// receipt's other replay steps already ran.
 /// </summary>
 /// <remarks>
 /// A pipeline association is filed only inside the replay window the
 /// grouped-image sweep already has, two hours from the association; after it
-/// the mail stays No Case Found for a person. A member of staff's
-/// association has no window. No filing waits for a Case editor (R189,
-/// R377, R727, R728).
+/// the mail stays No Case Found for a person. A member of staff's association
+/// has no window. No filing waits for a Case editor.
 /// <para>
 /// Each attempt that fails with a fault worth retrying records a
 /// <c>replay_failed</c> row and is tried again after the live filing path's
@@ -107,7 +105,7 @@ public interface ICaseFilingReplayStore
 /// fifth attempt, or any other fault at once, records <c>replay_exhausted</c>
 /// and no further attempt is made for that association. The receipt's work
 /// item is never written, so it stays completed and a later replay of the
-/// receipt, a staff link's included, still runs (R190, R378). A set whose
+/// receipt, a staff link's included, still runs. A set whose
 /// planned files are all recorded with one still waiting for custody is
 /// <c>ReconcilePendingArtifactCustody</c>'s.
 /// </para>
@@ -118,7 +116,7 @@ public sealed class ReplayCaseFilings(
     PromoteAssociatedIntakeCaseEvidence filer,
     TimeProvider timeProvider)
 {
-    /// <summary>The attempts one association gets: the live filing path's own bound (R190).</summary>
+    /// <summary>The attempts one association gets: the live filing path's own bound.</summary>
     public static int MaximumAttempts => ProcessQueuedIntake.RetryDelays.Length;
 
     public async Task<ReplayCaseFilingsResult> ExecuteAsync(

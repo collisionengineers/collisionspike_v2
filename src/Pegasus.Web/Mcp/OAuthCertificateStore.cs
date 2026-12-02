@@ -64,7 +64,7 @@ internal sealed class OAuthCertificateStore
     /// options, and building them without certificates would fail for good. The
     /// probes pass only because their endpoints short-circuit after routing and
     /// never reach authentication. The Principal API's refusal is a problem
-    /// document, as every answer under its surface is (FRD-09, R1342).
+    /// document, as every answer under its surface is.
     /// </summary>
     public Task Gate(HttpContext context, RequestDelegate next)
     {

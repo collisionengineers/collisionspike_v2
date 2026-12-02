@@ -5,24 +5,24 @@ namespace Pegasus.Core.Lifecycle;
 
 /// <summary>
 /// The one owner of the garage authorisation milestone on a Garage
-/// authorisation and invoice Audit (operator, 17 November 2026; R1142 to
-/// R1144, R1159, R1161). The Engineer authorises the garage outside Pegasus
-/// and marks it done here: the Case then waits in Not ready, keeping its
-/// Engineer, for the repairer's invoice, and returns to With Engineer when a
+/// authorisation and invoice Audit. The Engineer authorises the garage
+/// outside Pegasus and marks it done here: the Case then waits in Not ready,
+/// keeping its Engineer, for the repairer's invoice, and returns to With
+/// Engineer when a
 /// confirmed Repair invoice is filed. A total loss or cash in lieu Outcome
 /// waives both the authorisation and the invoice. The page, its handler, the
 /// Automation tool and the store all ask these rules.
 /// </summary>
 public static class GarageAuthorisationPolicy
 {
-    /// <summary>The history reason Mark done records; the act takes none from staff (R1161).</summary>
+    /// <summary>The history reason Mark done records; the act takes none from staff.</summary>
     public const string HistoryReason = "Garage authorised.";
 
-    /// <summary>The chase reason while the Case waits for the repairer's invoice (R1144).</summary>
+    /// <summary>The chase reason while the Case waits for the repairer's invoice.</summary>
     public const string AwaitingRepairInvoice = "Awaiting repair invoice";
 
     // The two refusals and the three history reasons below are worded as
-    // the operator kept them (18 November 2026; R1165).
+    // the operator kept them.
     public const string AuthoriseNotOffered = "Authorise garage is not offered on this Case.";
     public const string UndoNotOffered = "Undo garage authorisation is not offered on this Case.";
 
@@ -47,7 +47,7 @@ public static class GarageAuthorisationPolicy
     /// <summary>
     /// Whether the recorded Outcome waives the authorisation and the repair
     /// invoice: a total loss or a cash in lieu has no repair to authorise or
-    /// to invoice (R1143).
+    /// to invoice.
     /// </summary>
     public static bool IsWaived(string? outcomeCode) =>
         outcomeCode is "total_loss" or "cash_in_lieu";
@@ -55,7 +55,7 @@ public static class GarageAuthorisationPolicy
     /// <summary>
     /// Authorise garage is offered while such an Audit is With Engineer with
     /// an Engineer, its garage is not yet authorised and its Outcome does not
-    /// waive it (R1142, R1143).
+    /// waive it.
     /// </summary>
     public static bool CanAuthorise(
         CaseLifecycleState state,
@@ -78,7 +78,7 @@ public static class GarageAuthorisationPolicy
 
     /// <summary>
     /// Undo garage authorisation is offered on such an Audit once its garage
-    /// is authorised, while the Case is open and not held (R1142).
+    /// is authorised, while the Case is open and not held.
     /// </summary>
     public static bool CanUndo(CaseLifecycleState state, bool isArchived, CaseGarageFacts garage) =>
         garage is { Applies: true, Authorised: true }
@@ -100,14 +100,14 @@ public static class GarageAuthorisationPolicy
     /// Whether marking the garage authorised leaves the Case waiting in Not
     /// ready: it does unless a confirmed Repair invoice is already filed, in
     /// which case there is nothing to wait for and the Case stays With
-    /// Engineer (R1144).
+    /// Engineer.
     /// </summary>
     public static bool WaitsAfterAuthorisation(CaseGarageFacts garage) => !garage.RepairInvoiceFiled;
 
     /// <summary>
     /// Whether a Case waiting for its repair invoice returns to With Engineer
-    /// now: a confirmed Repair invoice is filed (R1144), the Outcome waives it
-    /// (R1143), or the authorisation was undone (R1159).
+    /// now: a confirmed Repair invoice is filed, the Outcome waives it,
+    /// or the authorisation was undone.
     /// </summary>
     public static bool WaitIsOver(CaseLifecycleState state, CaseGarageFacts garage) =>
         state == CaseLifecycleState.NotReady
@@ -118,9 +118,9 @@ public static class GarageAuthorisationPolicy
 /// <summary>
 /// Moves on the Garage authorisation and invoice Audits whose wait a stored
 /// fact has ended: a confirmed Repair invoice or a waiving Outcome returns a
-/// waiting Case to With Engineer (R1143, R1144), and a confirmed External
-/// estimate lets a complete Case into Review (R1141). The staff acts that
-/// file the fact move the Case in their own save (R1196); this sweep moves it
+/// waiting Case to With Engineer, and a confirmed External
+/// estimate lets a complete Case into Review. The staff acts that
+/// file the fact move the Case in their own save; this sweep moves it
 /// for every other route a file or an Outcome arrives by.
 /// </summary>
 public interface IGarageWaitStore
@@ -140,7 +140,7 @@ public sealed class ReconcileGarageWaits(IGarageWaitStore store)
     }
 }
 
-/// <summary>Marks the garage authorised (R1142).</summary>
+/// <summary>Marks the garage authorised.</summary>
 public sealed class AuthoriseGarage(IGarageAuthorisationStore store)
 {
     private readonly IGarageAuthorisationStore _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -150,7 +150,7 @@ public sealed class AuthoriseGarage(IGarageAuthorisationStore store)
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        // The history reason is Core's for every caller (R1161), composed
+        // The history reason is Core's for every caller, composed
         // before the replay check: the operation's hash covers it.
         request = request with { Reason = GarageAuthorisationPolicy.HistoryReason };
         CaseLifecycleRules.ValidateMutation(request);
@@ -158,7 +158,7 @@ public sealed class AuthoriseGarage(IGarageAuthorisationStore store)
     }
 }
 
-/// <summary>Takes the garage's authorisation back, with a reason (R1142).</summary>
+/// <summary>Takes the garage's authorisation back, with a reason.</summary>
 public sealed class UndoGarageAuthorisation(IGarageAuthorisationStore store)
 {
     private readonly IGarageAuthorisationStore _store = store ?? throw new ArgumentNullException(nameof(store));

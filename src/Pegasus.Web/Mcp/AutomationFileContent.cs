@@ -132,7 +132,7 @@ internal static class AutomationFileContent
     }
 
     /// <summary>
-    /// A Word document as staff view it (R949): the page text of the PDF
+    /// A Word document as staff view it: the page text of the PDF
     /// rendering of the stored version. The rendering is derived data, so the
     /// summary and contentUrl stay the Word document's own.
     /// </summary>
@@ -174,19 +174,19 @@ internal static class AutomationFileContent
     public static string InlineLimitNotice(long contentLength, string mediaType, int inlineLimit) =>
         $"The content ({contentLength} bytes, {mediaType}) exceeds the inline limit of {inlineLimit} bytes or is not an image, PDF or text file; fetch contentUrl with this bearer token.";
 
-    /// <summary>The reason a batch item that does not fit whole in what remains is withheld (R192).</summary>
+    /// <summary>The reason a batch item that does not fit whole in what remains is withheld.</summary>
     public static string DoesNotFitWholeNotice(int inlineLimit) =>
         $"The whole file does not fit in what remains of the inline limit of {inlineLimit} bytes; fetch contentUrl with this bearer token.";
 
-    /// <summary>The reason every batch item after the first that does not fit whole is withheld unread (R192).</summary>
+    /// <summary>The reason every batch item after the first that does not fit whole is withheld unread.</summary>
     public const string AfterTheStopNotice =
         "The batch stopped at an earlier item that does not fit whole; fetch contentUrl with this bearer token.";
 
-    /// <summary>The reason an image that is not a decodable image is withheld (R211).</summary>
+    /// <summary>The reason an image that is not a decodable image is withheld.</summary>
     public const string UndecodableImageNotice =
         "The image is undecodable; fetch contentUrl with this bearer token.";
 
-    /// <summary>The reason an image past the renderer's decode bound is withheld (R211).</summary>
+    /// <summary>The reason an image past the renderer's decode bound is withheld.</summary>
     public static readonly string OversizedImageNotice = string.Create(
         CultureInfo.InvariantCulture,
         $"The image is oversized (over {DeliveryImageRendering.MaximumPixels:N0} pixels); fetch contentUrl with this bearer token.");
@@ -203,7 +203,7 @@ internal static class AutomationFileContent
         "The Word document's rendering is still being made; call again shortly, or fetch contentUrl with this bearer token.";
 
     /// <summary>
-    /// The batch download (R192): one walk over the items in request order,
+    /// The batch download: one walk over the items in request order,
     /// charging what is sent in <c>content</c> at its encoded size, text at
     /// its UTF-8 bytes and an image block at its base64 length, each once. A
     /// whole file either fits what remains or is withheld with its reason, and
@@ -213,7 +213,7 @@ internal static class AutomationFileContent
     /// been fetched and are dropped). An item its type or size never admits is
     /// metadata only without stopping the walk, as is a PDF that cannot be read and, of the three
     /// reasons the renderer gives, an image that is undecodable or oversized;
-    /// only "no quality fits" stops it at an image (R211). A metadata-only
+    /// only "no quality fits" stops it at an image. A metadata-only
     /// answer is one whole line, never cut, charged to what remains down to
     /// zero. The single download keeps its own character cut
     /// (<see cref="DeliverAsync"/>). The walk's decisions, what is charged,
@@ -606,7 +606,7 @@ internal static class AutomationFileContent
                 : TextFits(entry, remaining);
 
     /// <summary>
-    /// The reads of a batch, run ahead of the walk (R363): at most three are
+    /// The reads of a batch, run ahead of the walk: at most three are
     /// started and not yet finished at once, in request order, so the next blob
     /// is on its way while the item before it is rendered. The walk takes each
     /// in request order and every charge, render and stop is its own, one item

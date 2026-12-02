@@ -2,9 +2,8 @@ name: Record that a lane passed on this input tree
 description: >
   Uploads a marker named for the lane and the input-tree digest it tested. The
   changes job looks for that name before it runs a lane, so a lane that has
-  passed on an identical input tree is not run again (R1249, #2164; amended
-  R1366, #2255). The step runs last in its lane, and only when everything
-  before it passed.
+  passed on an identical input tree is not run again. The step runs last in
+  its lane, and only when everything before it passed.
 
 inputs:
   lane:

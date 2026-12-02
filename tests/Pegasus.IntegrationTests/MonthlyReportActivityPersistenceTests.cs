@@ -7,7 +7,7 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// MI-02's periods and Outcomes read from the real stores (R673): each report
+/// MI-02's periods and Outcomes read from the real stores: each report
 /// counts once, in the London month of its first observed send, with the fee
 /// and outcome frozen in the report that send carried; every later send of it
 /// is a re-send in its own month. The monthly and per-Principal reads agree.
@@ -152,7 +152,7 @@ public sealed class MonthlyReportActivityPersistenceTests
     }
 
     /// <summary>
-    /// R673: one e-mail that carried both of an Inspection + Audit Case's
+    /// One e-mail that carried both of an Inspection + Audit Case's
     /// reports is a send of each: two reports sent, one of them the Audit's,
     /// and no re-send. The e-mail that later carried both again is two
     /// re-sends, one of them the Audit's, and adds no fee.
@@ -208,7 +208,7 @@ public sealed class MonthlyReportActivityPersistenceTests
     }
 
     /// <summary>
-    /// Outcomes (item O; R673): each report first sent in the period counts
+    /// Outcomes (item O): each report first sent in the period counts
     /// under the outcome frozen in the report that send carried, never an
     /// unsent Generate's or a later re-send's; the Audit report differs from
     /// the Inspection's recorded outcome it reviews. The outcomes are the
@@ -298,7 +298,7 @@ public sealed class MonthlyReportActivityPersistenceTests
             .GetAsync(From, To, CancellationToken.None));
     }
 
-    /// <summary>R46: the agreed fee is read from the snapshot in SQL; a report first sent without a valid one stops both activity reads, never a zero.</summary>
+    /// <summary>The agreed fee is read from the snapshot in SQL; a report first sent without a valid one stops both activity reads, never a zero.</summary>
     [Theory]
     [InlineData("missing", "{\"report\":{}}", "has no valid agreed fee")]
     [InlineData("text", "{\"agreedFee\":\"abc\"}", "has no valid agreed fee")]
@@ -337,7 +337,7 @@ public sealed class MonthlyReportActivityPersistenceTests
     }
 
     /// <summary>
-    /// R375: only the reports first sent in the period have their snapshots
+    /// Only the reports first sent in the period have their snapshots
     /// read, so a regenerated report holding a snapshot that is not JSON, sent
     /// again later, stops neither activity read.
     /// </summary>

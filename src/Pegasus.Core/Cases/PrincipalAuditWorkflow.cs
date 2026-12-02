@@ -1,11 +1,11 @@
 namespace Pegasus.Core.Cases;
 
 /// <summary>
-/// What a standalone Audit of a Principal works from (operator, 17 November
-/// 2026; R1138). <see cref="OriginalEngineerReport"/> is the Audit of another
-/// engineering firm's original report. <see cref="GarageAuthorisationAndInvoice"/>
-/// is the Audit of a garage's repair: it waits for the garage's estimate, the
-/// Engineer's authorisation of the garage and the repairer's invoice, and has
+/// What a standalone Audit of a Principal works from.
+/// <see cref="OriginalEngineerReport"/> is the Audit of another engineering firm's
+/// original report. <see cref="GarageAuthorisationAndInvoice"/> is the Audit of a
+/// garage's repair: it waits for the garage's estimate, the Engineer's
+/// authorisation of the garage and the repairer's invoice, and has
 /// no original report. The setting is the Principal's; a standalone Audit
 /// takes it when it is created and keeps it, so a later change to the
 /// Principal never changes a Case that already exists.
@@ -18,7 +18,7 @@ public enum AuditWorkflowKind
 
 /// <summary>
 /// The invoice Generate report also makes in the Principal's own name, for the
-/// Principal's client (operator, 17 November 2026; R1147, R1162).
+/// Principal's client.
 /// </summary>
 public enum PrincipalInvoiceKind
 {
@@ -28,7 +28,7 @@ public enum PrincipalInvoiceKind
 
 /// <summary>
 /// The stored codes of <see cref="AuditWorkflowKind"/> and the one rule for
-/// which workflow a new Case takes (R1138).
+/// which workflow a new Case takes.
 /// </summary>
 public static class PrincipalAuditWorkflowPolicy
 {
@@ -73,7 +73,7 @@ public static class PrincipalAuditWorkflowPolicy
 
 /// <summary>
 /// The stored codes of <see cref="PrincipalInvoiceKind"/> and the bounds of
-/// the two values the invoice prints from the Principal (R1148).
+/// the two values the invoice prints from the Principal.
 /// </summary>
 public static class PrincipalInvoicePolicy
 {

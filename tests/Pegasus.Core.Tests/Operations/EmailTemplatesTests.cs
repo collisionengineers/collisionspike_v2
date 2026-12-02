@@ -36,10 +36,10 @@ public sealed class EmailTemplatesTests
     ];
 
     /// <summary>
-    /// The Case rejection (operator, 27 November 2026; R1324): its six
+    /// The Case rejection: its six
     /// placeholders, and its built-in body rendered from a Case's facts with
     /// the reason the close gave. A new message's subject is the registration
-    /// and the claimant (R1327).
+    /// and the claimant.
     /// </summary>
     [Fact]
     public void TheCaseRejectionRendersItsBuiltInBodyFromTheCasesFacts()

@@ -12,7 +12,7 @@ namespace Pegasus.Infrastructure.Persistence;
 /// check. Original bytes and <c>DocumentVersion.Sha256</c> are never touched.
 /// A Case's set carries the story place of each photo link photograph in
 /// the report nobody has ordered (<see cref="StoryPlacesAsync"/>), which
-/// orders it until someone does (R854).
+/// orders it until someone does.
 /// </summary>
 public sealed class EfCaseAssetPreparationStore(
     IDbContextFactory<PegasusDbContext> contextFactory) : ICaseAssetPreparationQueries
@@ -141,7 +141,7 @@ public sealed class EfCaseAssetPreparationStore(
         var tags = await TagsAsync(context, [.. occurrences.Select(item => item.Id)], cancellationToken);
         // The save renumbers the report's images, so the story places its
         // unordered photo link photos as the read does, an edit's order
-        // standing in for the stored one (R854).
+        // standing in for the stored one.
         var stories = await StoryPlacesAsync(
             context,
             [.. occurrences.Where(item => CaseAssetPreparationPolicy.TakesStoryPlace(
@@ -268,7 +268,7 @@ public sealed class EfCaseAssetPreparationStore(
     /// only the images a story can place
     /// (<see cref="CaseAssetPreparationPolicy.TakesStoryPlace"/>), so a Case
     /// whose images are all ordered, or none of whose unordered images came
-    /// through intake, sends no statement (R854). A
+    /// through intake, sends no statement. A
     /// photo link's image is filed from its intake asset, which the
     /// occurrence names directly or through a Vehicle images record's fold
     /// (<see cref="IntakeImageOccurrenceIdentity"/>), and the capture item

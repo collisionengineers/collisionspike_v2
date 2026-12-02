@@ -104,7 +104,7 @@ public sealed class MailboxesModel(
             : Mailboxes.SingleOrDefault(mailbox => mailbox.Id == input.MailboxId);
         ApprovedMailboxIdentityResolution? resolution = null;
         // A Disabled row saves with no address check; the address and read-access
-        // checks run when the saved state is Approved (R528).
+        // checks run when the saved state is Approved.
         var requiresIdentityCheck = state == ApprovedMailboxState.Approved
             && (isNewMailbox || existingMailbox is { State: ApprovedMailboxState.Disabled });
         // Approving needs the stored identities in the request. A Disabled save

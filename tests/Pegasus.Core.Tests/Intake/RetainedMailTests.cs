@@ -785,8 +785,8 @@ public sealed class RetainedMailTests
                 NowUtc));
     /// <summary>
     /// The photo registrations read back what the Worker recorded: one agreed
-    /// read at the bar, none, or a disagreement; a read below the bar is none
-    /// (R732 to R734). Nothing is recognised or written.
+    /// read at the bar, none, or a disagreement; a read below the bar is none.
+    /// Nothing is recognised or written.
     /// </summary>
     [Theory]
     [InlineData("", RetainedMailPhotoReadState.None, null, 0)]

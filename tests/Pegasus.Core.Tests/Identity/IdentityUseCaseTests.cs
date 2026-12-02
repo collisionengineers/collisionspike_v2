@@ -147,7 +147,7 @@ public sealed class IdentityUseCaseTests
 
     /// <summary>
     /// The Staff accounts list reads 50 a page and counts every account for
-    /// its heading (#1542, R418, R421).
+    /// its heading (#1542).
     /// </summary>
     [Fact]
     public async Task TheStaffAccountListReadsOnePageAndCountsEveryAccount()

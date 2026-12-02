@@ -33,7 +33,7 @@ public sealed record IntakeSubmissionGroup(
     /// <summary>
     /// The registration the submission declared for its images, which stands
     /// in for plate recognition in the group's routing: a photo link's
-    /// capture carries the registration its sender typed (FRD-28). Null for
+    /// capture carries the registration its sender typed. Null for
     /// a submission whose images are read for their plates.
     /// </summary>
     public string? DeclaredRegistration { get; init; }
@@ -41,7 +41,7 @@ public sealed record IntakeSubmissionGroup(
     /// <summary>
     /// The accident date a photo link's sender typed, which the record the
     /// group registers carries so that it never pairs with a Case whose
-    /// incident date contradicts it (operator, 9 November 2026; R791). Null
+    /// incident date contradicts it. Null
     /// when none was typed and for every other submission.
     /// </summary>
     public DateOnly? DeclaredIncidentDate { get; init; }
@@ -85,7 +85,7 @@ public sealed record StreamedGroupedIntakeFile(int Ordinal, StreamedIntakeSource
 /// <param name="DeclaredCaseId">
 /// The one destination the member of staff chose before uploading (Add
 /// evidence on a Case page): the submission's one decision, stamped on every
-/// file (FRD-18). Null for an upload whose destination is still to be chosen.
+/// file. Null for an upload whose destination is still to be chosen.
 /// </param>
 public sealed record StreamedGroupedIntakeSubmissionRequest(string SubmissionToken, string Actor,
     DateTimeOffset ReceivedAtUtc, IReadOnlyList<StreamedGroupedIntakeFile> Files,

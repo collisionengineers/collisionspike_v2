@@ -21,7 +21,7 @@ public sealed class AssessmentPolicyTests
         var outcomeOnly = new[] { AssessmentVocabulary.Outcome };
         AssessmentPolicy.RequireOriginalReportScope(
             outcomeOnly, CaseType.Inspection, AuditWorkflowKind.OriginalEngineerReport);
-        // A Garage authorisation and invoice Audit has no original report (R1138).
+        // A Garage authorisation and invoice Audit has no original report.
         var refused = Assert.Throws<InvalidOperationException>(() =>
             AssessmentPolicy.RequireOriginalReportScope(
                 paths, CaseType.Audit, AuditWorkflowKind.GarageAuthorisationAndInvoice));
@@ -352,8 +352,7 @@ public sealed class AssessmentPolicyTests
     }
 
     /// <summary>
-    /// Skip impacts stands only while no impact row exists (v47 items B and D;
-    /// R649): a save leaving it ticked beside any row, complete or not, is
+    /// Skip impacts stands only while no impact row exists (v47 items B and D): a save leaving it ticked beside any row, complete or not, is
     /// refused, and an unticked skip or a skip with no row stands.
     /// </summary>
     [Fact]
@@ -495,7 +494,7 @@ public sealed class AssessmentPolicyTests
     [InlineData(0.5, 1.03)]
     public void AMarkerMaySitJustPastTheVehiclesEdge(double x, double y)
     {
-        // The plan's margin around the body box (R758): damage at the
+        // The plan's margin around the body box: damage at the
         // vehicle's edge is marked around it.
         var json = FormattableString.Invariant($"[{{\"x\":{x},\"y\":{y},\"r\":0.1}}]");
 
@@ -806,7 +805,7 @@ public sealed class AssessmentPolicyTests
     [Fact]
     public void ASpecAtTheLineCeilingIsKeptAndOneLineMoreIsRefused()
     {
-        // R767: the ceiling is the most the Case form and the printout carry.
+        // The ceiling is the most the Case form and the printout carry.
         var atCeiling = Enumerable.Range(0, AssessmentPolicy.MaximumEstimateLines)
             .Select(_ => Line("repair") with { WorkUnits = 0.5m })
             .ToList();
@@ -957,14 +956,13 @@ public sealed class AssessmentPolicyTests
     /// <summary>
     /// Entry to Review proves only instruction and image completeness, so each
     /// Case fact the report prints is a post-Review blocker naming its Case
-    /// field and the section that records it (operator, 24 September 2026).
+    /// field and the section that records it.
     /// The date instructions were received is the Case's received date, which
     /// every Case has, so it is never one of them.
     /// </summary>
     /// <summary>
     /// A one-off Case for a private customer has no claim number to print, so
-    /// none is asked for; every other printed Case fact still is (operator,
-    /// 1 November 2026; R578).
+    /// none is asked for; every other printed Case fact still is.
     /// </summary>
     [Fact]
     public void AOneOffForAPrivateCustomerIsReadyWithoutAClaimReference()
@@ -1097,7 +1095,7 @@ public sealed class AssessmentPolicyTests
     }
 
     /// <summary>
-    /// R311: an AI market research card has no Trade, so the report does not
+    /// An AI market research card has no Trade, so the report does not
     /// need one when that card is the basis; its Retail is still needed, and a
     /// guide basis with no Trade still names it.
     /// </summary>
@@ -1115,7 +1113,7 @@ public sealed class AssessmentPolicyTests
     }
 
     /// <summary>
-    /// FRD-13: a blocker identifies exactly which field or material it names,
+    /// A blocker identifies exactly which field or material it names,
     /// so the Case page can send the operator to the section that clears it
     /// without reading requirement text.
     /// </summary>

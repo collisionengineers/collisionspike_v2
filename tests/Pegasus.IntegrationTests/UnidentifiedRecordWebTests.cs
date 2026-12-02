@@ -110,7 +110,7 @@ public sealed class UnidentifiedRecordWebTests
 
     /// <summary>
     /// Operator, 12 October 2026: material that came in an e-mail offers Reply
-    /// to that e-mail once the item is closed, when a mailbox can send (R655).
+    /// to that e-mail once the item is closed, when a mailbox can send.
     /// While it is open, Request again is that same reply, so Reply is not
     /// offered beside it.
     /// </summary>
@@ -160,7 +160,7 @@ public sealed class UnidentifiedRecordWebTests
         Assert.DoesNotContain("compose=reply", record, StringComparison.Ordinal);
     }
 
-    /// <summary>R599: a stored original that opens through Open message never reads "Original file unavailable".</summary>
+    /// <summary>A stored original that opens through Open message never reads "Original file unavailable".</summary>
     [Fact]
     public async Task AStoredEmailSourceDoesNotReadUnavailable()
     {
@@ -356,7 +356,7 @@ public sealed class UnidentifiedRecordWebTests
         var job = Assert.Single(await scope.ServiceProvider
             .GetRequiredService<IAiJobQueries>()
             .ListOpenAsync(CancellationToken.None));
-        // FRD-27: the job's input is the U reference alone, started by staff.
+        // The job's input is the U reference alone, started by staff.
         Assert.Equal(AiJobKind.UnidentifiedResolution, job.Kind);
         Assert.Equal(itemId, job.SubjectId);
         Assert.Equal(reference, job.SubjectReference);
@@ -428,7 +428,7 @@ public sealed class UnidentifiedRecordWebTests
 
     /// <summary>
     /// Dismiss is offered only on a pending, suggested reading of an open item
-    /// with a file of its own, and its handler follows that same rule (R1092).
+    /// with a file of its own, and its handler follows that same rule.
     /// </summary>
     [Fact]
     public async Task DismissOnAPendingSuggestedReadingDismissesIt()

@@ -4,12 +4,11 @@ namespace Pegasus.Infrastructure.Experian;
 
 /// <summary>
 /// One Experian Automotive API account and where it signs in: Collision
-/// Engineers' client and user credentials, held in the database (R1288,
-/// ADR-0091), and the two endpoint addresses, which are settings (ADR-0089).
-/// Experian issues an account per permission, so each act is handed its own:
-/// the history login holds condition records for Run Experian check and the
-/// CAP login holds CAP valuations (R1207, R1215). The addresses are shared.
-///
+/// Engineers' client and user credentials, held in the database, and the two
+/// endpoint addresses, which are settings. Experian issues an account per
+/// permission, so each act is handed its own: the history login holds condition
+/// records for Run Experian check and the CAP login holds CAP valuations. The
+/// addresses are shared.
 /// <para>
 /// A class rather than a record on purpose: a record's generated
 /// <c>ToString</c> would print the secrets into whatever logged it.
@@ -53,7 +52,7 @@ public sealed class ExperianAccount
     public string Password { get; }
 
     /// <summary>
-    /// The login as the database holds it (R1288, ADR-0091), read on each
+    /// The login as the database holds it, read on each
     /// call, and the two addresses from the host's configuration lookup. A
     /// login not set, or one the key ring can no longer read, is named as
     /// that, never as a bad secret. Both addresses are HTTPS on an Experian

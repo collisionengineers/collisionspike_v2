@@ -396,9 +396,8 @@ public sealed class CaseCursorQueryPersistenceTests
     }
 
     /// <summary>
-    /// The Notes section's two tabs (operator, 25 November 2026; R1253, R1255
-    /// and R1256): the Case notes, and every other entry of the timeline with
-    /// a session's saves shown once (R466), each newest first and fifty at a
+    /// The Notes section's two tabs: the Case notes, and every other entry of the timeline with
+    /// a session's saves shown once, each newest first and fifty at a
     /// time with no ceiling, in at most three commands.
     /// </summary>
     [Fact]

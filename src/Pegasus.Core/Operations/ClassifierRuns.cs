@@ -4,8 +4,8 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Operations;
 
 /// <summary>
-/// What the mail classifier did with one message of its batch in one run
-/// (FRD-08). The six acts that change something come first; a dry run
+/// What the mail classifier did with one message of its batch in one run.
+/// The six acts that change something come first; a dry run
 /// records them as what it would have done.
 /// </summary>
 public enum ClassifierRunAction
@@ -38,8 +38,7 @@ public enum ClassifierRunOutcome
 
 /// <summary>
 /// Whose classifier a run belongs to. A deployment's own runs are its own
-/// environment's; the hosted test instance also shows the live ones (operator,
-/// 27 November 2026; R1318).
+/// environment's; the hosted test instance also shows the live ones.
 /// </summary>
 public enum ClassifierRunEnvironment
 {
@@ -225,8 +224,8 @@ public interface IClassifierRunStore
 
 /// <summary>
 /// The live classifier's runs as its own storage account keeps them, read by
-/// the hosted test instance alone (ADR-0088 as amended; R1318, R1319). Read
-/// when the page opens and never kept (R696).
+/// the hosted test instance alone. Read
+/// when the page opens and never kept.
 /// </summary>
 public interface IProductionClassifierRuns
 {
@@ -247,7 +246,7 @@ public sealed class ProductionClassifierRunsUnavailableException(bool refused, s
     public bool Refused { get; } = refused;
 }
 
-/// <summary>The rules a run's record is read by (FRD-08; FRD-17 Classifier).</summary>
+/// <summary>The rules a run's record is read by (see docs/product/administration.md).</summary>
 public static class ClassifierRunPolicy
 {
     public const int PageSize = 50;
@@ -446,8 +445,8 @@ public static class ClassifierRunPolicy
 }
 
 /// <summary>
-/// The classifier's record of its own runs (FRD-08; operator, 27 November
-/// 2026; R1318): it opens a run as a sweep starts and closes it with how it
+/// The classifier's record of its own runs (see
+/// docs/product/mailbox.md): it opens a run as a sweep starts and closes it with how it
 /// ended and one row per message of its batch. It is the classifier's own
 /// record, so only the Automation Actor writes one; a member of staff signed
 /// in from Pegasus Desktop is refused. Text past its column's length is cut,
@@ -584,12 +583,12 @@ public sealed record ClassifierRunsView(
     ClassifierLiveRunsState LiveRuns);
 
 /// <summary>
-/// The Administrator's Classifier page (FRD-17; operator, 27 November 2026;
-/// R1318, R1319): each deployment reads its own runs; the hosted test instance
+/// The Administrator's Classifier page (see
+/// docs/product/administration.md): each deployment reads its own runs; the hosted test instance
 /// also reads the live classifier's, from the live storage account, when it
 /// has been given that read, and shows both with their environment. Live
-/// runs are read when the page opens and never kept (R696). Production never
-/// reads the instance (ADR-0014 OPS-11).
+/// runs are read when the page opens and never kept. Production never
+/// reads the instance.
 /// </summary>
 public sealed class ListClassifierRuns(
     IClassifierRunStore store,

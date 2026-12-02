@@ -4,9 +4,8 @@ namespace Pegasus.Infrastructure.Glass;
 
 /// <summary>
 /// The Glass's account Get valuation signs in with: one account Collision
-/// Engineers holds for valuations, held in the database (ADR-0060, ADR-0091). The
-/// repair estimate never uses it; each Engineer's own account stays theirs
-/// (ADR-0043).
+/// Engineers holds for valuations, held in the database. The
+/// repair estimate never uses it; each Engineer's own account stays theirs.
 ///
 /// <para>
 /// A class rather than a record on purpose: a record's generated
@@ -28,7 +27,7 @@ public sealed class GlassValuationAccount
     public string Password { get; }
 
     /// <summary>
-    /// The login as the database holds it (R1288, ADR-0091), read on each
+    /// The login as the database holds it, read on each
     /// valuation. A login not set, or one the key ring can no longer read, is
     /// named as that, never as a bad password.
     /// </summary>

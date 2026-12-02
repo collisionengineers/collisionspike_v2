@@ -8,11 +8,11 @@ using Pegasus.Infrastructure.Experian;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Experian as the vehicle history check (ADR-0089): the password-grant
-/// sign-in and its cached token, the condition-only Custom Search (R741), the
-/// write-off records without the removed ones (R743), Experian's own "not
-/// found" (R748), and the one answer — unavailable — every other failure
-/// gives (R747), with the credentials, token and registration kept out of
+/// Experian as the vehicle history check: the password-grant
+/// sign-in and its cached token, the condition-only Custom Search, the
+/// write-off records without the removed ones, Experian's own "not
+/// found", and the one answer — unavailable — every other failure
+/// gives, with the credentials, token and registration kept out of
 /// every URL and log.
 /// </summary>
 public sealed class ExperianVehicleHistoryProviderTests
@@ -105,7 +105,7 @@ public sealed class ExperianVehicleHistoryProviderTests
 
     /// <summary>
     /// A replaced login is used on the next check: the token kept for the
-    /// login's old generation is not reused, however long it has left (R1288).
+    /// login's old generation is not reused, however long it has left.
     /// </summary>
     [Fact]
     public async Task ATokenKeptForAnOlderGenerationOfTheLoginIsNotReused()
@@ -220,7 +220,7 @@ public sealed class ExperianVehicleHistoryProviderTests
     /// <summary>
     /// Experian leaves the condition block out for a vehicle with no records
     /// (UAT, 20 November 2026: SW15CWX, SC15ZXZ and MT73GGO answered the
-    /// vehicle alone, with no messages), so that answer is clean (R1217).
+    /// vehicle alone, with no messages), so that answer is clean.
     /// </summary>
     [Fact]
     public async Task AnAnswerWithoutAConditionBlockOrRefusalIsClean()
@@ -240,7 +240,7 @@ public sealed class ExperianVehicleHistoryProviderTests
     /// Message 13 is a plate change on record (UAT, 20 November 2026,
     /// PF15UJM), carried without the PlateChanges block. Its refusal, when
     /// plate changes were asked for, does not make the write-off answer
-    /// unavailable (R1217).
+    /// unavailable.
     /// </summary>
     [Fact]
     public async Task APlateChangeMessageIsCarriedAndAnotherBlocksRefusalIsNotUnavailable()
@@ -285,7 +285,7 @@ public sealed class ExperianVehicleHistoryProviderTests
     /// <summary>
     /// BP60XUK as UAT answered it on 20 November 2026: message 20 and
     /// <c>status.imported</c> "NonEU", with the summary's first UK
-    /// registration and manufacture dates (R1218).
+    /// registration and manufacture dates.
     /// </summary>
     [Fact]
     public async Task AnImportFromOutsideTheEuCarriesItsYears()
@@ -315,7 +315,7 @@ public sealed class ExperianVehicleHistoryProviderTests
         Assert.Equal(new VehicleImportRecord(null, 2015), result.ImportedFromOutsideEu);
     }
 
-    /// <summary>AB12ABC as UAT answered it on 20 November 2026: message 29 (R1218).</summary>
+    /// <summary>AB12ABC as UAT answered it on 20 November 2026: message 29.</summary>
     [Fact]
     public async Task NoDvlaRegistrationIsCarried()
     {

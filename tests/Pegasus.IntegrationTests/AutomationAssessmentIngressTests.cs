@@ -272,7 +272,7 @@ public sealed class AutomationAssessmentIngressTests
         }
         var request = Assert.IsType<ImportRawEstimateRequest>(importer.Request);
         Assert.Equal(ActorKind.Automation, request.Actor.Kind);
-        // An import through the connector waits for Use repair spec (R1306).
+        // An import through the connector waits for Use repair spec.
         Assert.True(request.AwaitsUse);
         Assert.Equal(caseId, request.CaseId);
         Assert.Equal(occurrenceId, request.OccurrenceId);
@@ -546,7 +546,7 @@ public sealed class AutomationAssessmentIngressTests
 
         // Stored values carry the automation provenance. The agreed fee the
         // Case took from its Principal and the Good pre-incident condition it
-        // started with (R598) are not this save's.
+        // started with are not this save's.
         Assert.Equal(2, await (await factory.DatabaseAsync).ScalarAsync<int>(
             $"""
             SELECT COUNT(*) FROM CaseAssessmentFields
@@ -903,7 +903,7 @@ public sealed class AutomationAssessmentIngressTests
         "Refused: no answer to the request within 45 seconds. The case is at version 0; the Case is still held, ask again later.";
 
     /// <summary>
-    /// The Automation Actor asks rather than seizes (R554, 30 October 2026): on a staff-held Case
+    /// The Automation Actor asks rather than seizes: on a staff-held Case
     /// its plain claim is refused, and with takeOver the call raises a request to the holder and
     /// waits inside the call. The holder accepts while it waits: the call returns the handed
     /// lease, the holder's next heartbeat is refused, the hand-over is history once, and the
@@ -975,7 +975,7 @@ public sealed class AutomationAssessmentIngressTests
     }
 
     /// <summary>
-    /// The holder declines the Automation Actor's request while the call waits (R554): the call
+    /// The holder declines the Automation Actor's request while the call waits: the call
     /// answers the Declined refusal, and the holder keeps the lease and its session.
     /// </summary>
     [Fact]
@@ -1003,7 +1003,7 @@ public sealed class AutomationAssessmentIngressTests
     }
 
     /// <summary>
-    /// The Automation Actor never forces (R554): a request nobody answers within the 45-second
+    /// The Automation Actor never forces: a request nobody answers within the 45-second
     /// window answers the NoAnswer refusal, and asking again under a new key is a new request,
     /// never a takeover; it too goes unanswered, and the holder keeps the lease throughout.
     /// </summary>
@@ -1070,7 +1070,7 @@ public sealed class AutomationAssessmentIngressTests
     }
 
     /// <summary>
-    /// One request stands per Case (R550): while a colleague's request to the holder is still
+    /// One request stands per Case: while a colleague's request to the holder is still
     /// being asked, the Automation Actor's request answers the AlreadyAsked refusal at once and
     /// the colleague's request stands.
     /// </summary>
@@ -1547,7 +1547,7 @@ public sealed class AutomationAssessmentIngressTests
         {
             var structured = await ReadStructuredContentAsync(response);
             Assert.Equal("mcp:note-1", structured.GetProperty("operationKey").GetString());
-            // A write result carries the caller's key once (R1042).
+            // A write result carries the caller's key once.
             Assert.False(structured.TryGetProperty("correlationId", out _));
         }
         using (var replay = await PostMcpAsync(client, token, ToolCallPayload(18, "pegasus_case_note_add", note)))
@@ -1584,7 +1584,7 @@ public sealed class AutomationAssessmentIngressTests
     }
 
     /// <summary>
-    /// FRD-10 § AI job and estimate tools: an estimate the Automation actor
+    /// docs/product/automation.md § AI job and estimate tools: an estimate the Automation actor
     /// types in lands as an AI draft in Draft, never as Current, and is
     /// listed with Pegasus-computed totals. Citing the Estimate job it
     /// fulfils is optional (operator, 7 October 2026): a cited job must be an
@@ -1821,8 +1821,8 @@ public sealed class AutomationAssessmentIngressTests
     }
 
     /// <summary>
-    /// Core refuses a repairer VAT status that is no choice for every caller
-    /// (R200), by name, by number or undefined, and nothing is saved.
+    /// Core refuses a repairer VAT status that is no choice for every caller,
+    /// by name, by number or undefined, and nothing is saved.
     /// </summary>
     [Theory]
     [InlineData("name", "Unknown")]
@@ -1859,7 +1859,7 @@ public sealed class AutomationAssessmentIngressTests
 
     /// <summary>
     /// An edit that omits the repairer VAT status keeps the recorded choice;
-    /// over a stored Unknown it records Registered (R200).
+    /// over a stored Unknown it records Registered.
     /// </summary>
     [Fact]
     public async Task AnOmittedRepairerVatStatusKeepsTheRecordedChoice()
@@ -1988,7 +1988,7 @@ public sealed class AutomationAssessmentIngressTests
     /// <summary>
     /// v47 item D: pegasus_assessment_update writes Skip impacts as staff
     /// record it, the vocabulary says it is writable, and a skip left beside
-    /// an impact row is refused as it is for staff (R649), writing nothing.
+    /// an impact row is refused as it is for staff, writing nothing.
     /// </summary>
     [Fact]
     public async Task AssessmentUpdateWritesSkipImpactsAndRefusesItBesideAnImpact()
@@ -2068,7 +2068,7 @@ public sealed class AutomationAssessmentIngressTests
 
     /// <summary>
     /// The vocabulary names the enabled staff by username, so an assign
-    /// action can be resolved from a name (R593); a disabled account is not
+    /// action can be resolved from a name; a disabled account is not
     /// offered, as the Triage page does not offer it.
     /// </summary>
     [Fact]
@@ -2228,7 +2228,7 @@ public sealed class AutomationAssessmentIngressTests
             version = (await ReadStructuredContentAsync(response)).GetProperty("caseVersion").GetInt64();
         }
         // An Automation write never rotates the token: a save keeps the lease and
-        // issues the next token only for a staff session save (R770).
+        // issues the next token only for a staff session save.
         Assert.Equal(
             leaseToken,
             await (await factory.DatabaseAsync).ScalarAsync<string>(
@@ -2274,7 +2274,7 @@ public sealed class AutomationAssessmentIngressTests
             version = fetched.GetProperty("caseVersion").GetInt64();
         }
         // The same source and month at the same registration and mileage is
-        // not asked again (R900): nothing is fetched, charged or recorded.
+        // not asked again: nothing is fetched, charged or recorded.
         using (var response = await PostMcpAsync(client, token, ToolCallPayload(50, "pegasus_valuation_get", new
         {
             caseId,

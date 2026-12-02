@@ -251,7 +251,7 @@ public sealed class EfTriageStore(
     }
 
     /// <summary>
-    /// A link combines the Triage Case with its instruction Case (FRD-03), in
+    /// A link combines the Triage Case with its instruction Case, in
     /// the link's own transaction: it closes the Triage
     /// (<see cref="TriageLifecycleRules.ClosureOnInstructionLink"/>) and queues
     /// the copy of its files onto the Case (<see cref="TriageCaseFilesPolicy"/>).
@@ -685,7 +685,7 @@ public sealed class EfTriageStore(
     /// (<see cref="EstablishedIntakePrincipal"/>): the originating instruction
     /// draft's suggested principal code, else the accepted mail route's when
     /// the instruction profile selection neither conflicts with it nor is
-    /// ambiguous (R966). It is accepted only when it resolves to exactly one
+    /// ambiguous. It is accepted only when it resolves to exactly one
     /// active principal. Anything else, such as no route, an unknown code or
     /// a deactivated principal, leaves the receipt without one, and it is not
     /// classified into a Triage Case. Nothing is inferred from the vehicle
@@ -876,12 +876,13 @@ public sealed class EfTriageStore(
     }
 
     /// <summary>
-    /// A note system work writes (<see cref="AddTriageNote.ExecuteForSystemAsync"/>;
-    /// R845): the same note entry <see cref="AddNoteAsync"/> appends, with no
-    /// edit scope, and at the Triage's current version, as an edit-scope
-    /// takeover's entry is, so a member of staff's open edit stands. The
-    /// Triage row is locked first, so a completion or cancellation committing
-    /// at the same moment is seen and the note is not written to it.
+    /// A note system work writes (<see
+    /// cref="AddTriageNote.ExecuteForSystemAsync"/>): the same note entry <see
+    /// cref="AddNoteAsync"/> appends, with no edit scope, and at the Triage's
+    /// current version, as an edit-scope takeover's entry is, so a member of staff's
+    /// open edit stands. The Triage row is locked first, so a completion or
+    /// cancellation committing at the same moment is seen and the note is not
+    /// written to it.
     /// </summary>
     public async Task<bool> AddSystemNoteAsync(
         Guid triageCaseId,
@@ -909,7 +910,7 @@ public sealed class EfTriageStore(
             ?? throw new KeyNotFoundException($"Triage '{triageCaseId}' does not exist.");
         if (!TriageLifecycleRules.ActiveStates.Contains(ParseState(triage.State)))
         {
-            // A completed or cancelled Triage takes no note (R845).
+            // A completed or cancelled Triage takes no note.
             return false;
         }
 

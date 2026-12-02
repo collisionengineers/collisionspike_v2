@@ -9,13 +9,12 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// A Case's automatic requests (R545, 29 October 2026; R1286, 26 November
-/// 2026): one external work item per kind whose Administrator switch is on
-/// (R546, R1287), recorded by Case creation in the creation's own transaction
-/// and beside its automatic vehicle lookup. Each operation key names the kind
-/// and the Case, and the key is unique, so a replayed creation or any later
-/// path cannot record a second. The Web host runs them
-/// (<see cref="RunAutomaticRequest"/>); the Worker's dispatch leaves them alone.
+/// A Case's automatic requests: one external work item per kind whose
+/// Administrator switch is on recorded by Case creation in the creation's own,
+/// transaction and beside its automatic vehicle lookup. Each operation key names
+/// the kind and the Case, and the key is unique, so a replayed creation or any
+/// later path cannot record a second. The Web host runs them (<see
+/// cref="RunAutomaticRequest"/>); the Worker's dispatch leaves them alone.
 /// </summary>
 internal sealed class EfAutomaticRequestStore(
     IDbContextFactory<PegasusDbContext> contextFactory) : IAutomaticRequestStore
@@ -184,7 +183,7 @@ internal sealed class EfAutomaticRequestStore(
 
     /// <summary>
     /// A valuation's card, recorded as system work under the Case's workflow
-    /// lock (FRD-14): the Case must still be open and its current work hold no
+    /// lock: the Case must still be open and its current work hold no
     /// card of the source, so a card staff recorded while the provider answered
     /// stands; the card is recorded as a Save records it, the version advances,
     /// and whoever holds the lease keeps it.
@@ -268,8 +267,7 @@ internal sealed class EfAutomaticRequestStore(
 
     /// <summary>
     /// The history check's answer is Vehicle history text on the current work:
-    /// text that already holds words is never replaced by the automatic check
-    /// (R1291).
+    /// text that already holds words is never replaced by the automatic check.
     /// </summary>
     private static async Task<AutomaticRequestTarget> HistoryCheckTargetAsync(
         PegasusDbContext context,

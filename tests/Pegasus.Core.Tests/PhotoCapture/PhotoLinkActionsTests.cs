@@ -7,11 +7,11 @@ namespace Pegasus.Core.Tests.PhotoCapture;
 
 /// <summary>
 /// What Send and Resend refuse, and in which words: a closed Case sends no
-/// photo link (R847), and a dead link says whether it was cancelled or has
-/// expired (R863). Resend counts as a reminder only when one was due, and Ask
-/// for it on a capture not sent from a Case always counts (R914, R842).
+/// photo link, and a dead link says whether it was cancelled or has
+/// expired. Resend counts as a reminder only when one was due, and Ask
+/// for it on a capture not sent from a Case always counts.
 /// Cancel, Extend and Log call are taken only where the link offers them,
-/// and a repeated operation key is answered as done (#2130; R1092).
+/// and a repeated operation key is answered as done (#2130).
 /// </summary>
 public sealed class PhotoLinkActionsTests
 {
@@ -19,8 +19,8 @@ public sealed class PhotoLinkActionsTests
         ActionActor.Staff(Guid.Parse("44444444-4444-4444-4444-444444444444"), [StaffRole.Administrator]);
 
     /// <summary>
-    /// A closed Case cannot send a photo link, with the existing sentence
-    /// (operator, 10 November 2026; R847), and no capture is made.
+    /// A closed Case cannot send a photo link, with the existing sentence,
+    /// and no capture is made.
     /// </summary>
     [Fact]
     public async Task AClosedCaseIsRefusedALink()
@@ -55,8 +55,7 @@ public sealed class PhotoLinkActionsTests
 
     /// <summary>
     /// Resend on a cancelled link says it was cancelled, even once
-    /// it has also expired, since a cancelled link cannot be extended
-    /// (operator, 10 November 2026; R863).
+    /// it has also expired, since a cancelled link cannot be extended.
     /// </summary>
     [Fact]
     public async Task ACancelledLinkIsNotSentAgainAndSaysSo()
@@ -68,7 +67,7 @@ public sealed class PhotoLinkActionsTests
         Assert.Equal("The link was cancelled; send a new one from the Case.", refusal.Message);
     }
 
-    /// <summary>Resend on an expired link says to extend it first (R863).</summary>
+    /// <summary>Resend on an expired link says to extend it first.</summary>
     [Fact]
     public async Task AnExpiredLinkIsNotSentAgainUntilItIsExtended()
     {
@@ -81,7 +80,7 @@ public sealed class PhotoLinkActionsTests
 
     /// <summary>
     /// Resend on a Case link counts as a reminder when one is due: here the
-    /// link has gone unopened for more than a day (R914).
+    /// link has gone unopened for more than a day.
     /// </summary>
     [Fact]
     public async Task ResendOnACaseLinkDueAReminderCountsAsOne()
@@ -97,7 +96,7 @@ public sealed class PhotoLinkActionsTests
 
     /// <summary>
     /// Resend on a Case link with no reminder due makes a fresh link and does
-    /// not count as a reminder, so it does not bring the phone call nearer (R914).
+    /// not count as a reminder, so it does not bring the phone call nearer.
     /// </summary>
     [Fact]
     public async Task ResendOnACaseLinkWithNothingDueIsNotAReminder()
@@ -112,7 +111,7 @@ public sealed class PhotoLinkActionsTests
     }
 
     /// <summary>
-    /// Ask for it is retired (v51 Q; R948): a capture a standing or website
+    /// Ask for it is retired (v51 Q): a capture a standing or website
     /// link started is never sent again, so no token is minted for it.
     /// </summary>
     [Fact]
@@ -169,7 +168,7 @@ public sealed class PhotoLinkActionsTests
 
     /// <summary>
     /// Resend posted again under its operation key makes no second token and
-    /// counts no second reminder (R914).
+    /// counts no second reminder.
     /// </summary>
     [Fact]
     public async Task OneOperationKeyResendsOnce()
@@ -190,9 +189,9 @@ public sealed class PhotoLinkActionsTests
 
     /// <summary>
     /// The acts a link offers, the one rule its page, its handlers and the
-    /// photo link tools follow (#2130; R1092): a live Case link offers all
+    /// photo link tools follow (#2130): a live Case link offers all
     /// four; a cancelled one none; an expired one Log call and Extend; one
-    /// whose Case is archived Log call alone (R793); a live website capture
+    /// whose Case is archived Log call alone; a live website capture
     /// Extend and Cancel, since only a Case link is sent again or called.
     /// </summary>
     [Fact]
@@ -215,7 +214,7 @@ public sealed class PhotoLinkActionsTests
             PhotoLinkOffers.For(Row(Capture(origin: PhotoCaptureOrigin.Website)), Now));
     }
 
-    /// <summary>A cancelled link is not extended: the act is refused as not offered and the store is not asked (R1092).</summary>
+    /// <summary>A cancelled link is not extended: the act is refused as not offered and the store is not asked.</summary>
     [Fact]
     public async Task ACancelledLinkIsNotExtended()
     {
@@ -229,7 +228,7 @@ public sealed class PhotoLinkActionsTests
         Assert.DoesNotContain(nameof(IPhotoCaptureStore.ExtendAsync), captures.Calls);
     }
 
-    /// <summary>An expired link is not cancelled: it no longer takes photos (R1092).</summary>
+    /// <summary>An expired link is not cancelled: it no longer takes photos.</summary>
     [Fact]
     public async Task AnExpiredLinkIsNotCancelled()
     {
@@ -243,7 +242,7 @@ public sealed class PhotoLinkActionsTests
         Assert.DoesNotContain(nameof(IPhotoCaptureStore.RevokeAsync), captures.Calls);
     }
 
-    /// <summary>No call is logged on a cancelled link (R1092).</summary>
+    /// <summary>No call is logged on a cancelled link.</summary>
     [Fact]
     public async Task NoCallIsLoggedOnACancelledLink()
     {
@@ -260,7 +259,7 @@ public sealed class PhotoLinkActionsTests
     /// <summary>
     /// A repeat is answered as done: an operation key that already recorded
     /// the act goes to the store, which replays it, even once the link no
-    /// longer offers the act (operator, 17 November 2026; R1092).
+    /// longer offers the act.
     /// </summary>
     [Fact]
     public async Task ARepeatedKeyIsAnsweredAsDoneOnceTheLinkHasMovedOn()
@@ -292,7 +291,7 @@ public sealed class PhotoLinkActionsTests
 
     /// <summary>
     /// Extend on a link whose Case is archived still says the Case cannot
-    /// take a photo link (R793, R847), before the offers are asked.
+    /// take a photo link, before the offers are asked.
     /// </summary>
     [Fact]
     public async Task ALinkWhoseCaseIsArchivedStillSaysTheCaseCannotTakeALink()

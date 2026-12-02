@@ -6,7 +6,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// One paid ask of a guide provider for a Case (R900): its key is unique, so a
+/// One paid ask of a guide provider for a Case: its key is unique, so a
 /// source is asked once per Case, guide month, registration and mileage. A row
 /// is <c>Asking</c> while its claim runs and <c>Answered</c> once figures came
 /// back; an ask that answered no figures leaves no row.

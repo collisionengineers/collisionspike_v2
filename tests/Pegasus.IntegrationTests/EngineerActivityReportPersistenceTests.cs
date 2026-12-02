@@ -7,7 +7,7 @@ namespace Pegasus.IntegrationTests;
 /// <summary>
 /// MI-01. The Engineer Report counts against a real database: each report
 /// counts once, on its first observed send, for whoever made that send, and
-/// every later send of it is a re-send counted for its own sender (R673);
+/// every later send of it is a re-send counted for its own sender;
 /// queries are CaseQueries rows that are open or Done, not withdrawn
 /// (operator, 27 October 2026); both bounded by the half-open period. A
 /// mailbox receipt is not a query. Classified mail does not count.
@@ -94,7 +94,7 @@ public sealed class EngineerActivityReportPersistenceTests
                 }),
             all);
 
-        // F254 (R326): one staff member asked for is exactly that sender's row of
+        // F254: one staff member asked for is exactly that sender's row of
         // the unfiltered read, with no other sender's sends or queries; one
         // with no activity is absent.
         foreach (var engineer in new[] { engineerA, engineerB })
@@ -161,7 +161,7 @@ public sealed class EngineerActivityReportPersistenceTests
     /// Audit work's report is an Audit report and its turnaround runs from the
     /// Audit's creation; the Inspection report keeps its receipt turnaround.
     /// Two e-mails on different days are one report sent each, each in the
-    /// period of its own e-mail (R673).
+    /// period of its own e-mail.
     /// </summary>
     [Fact]
     public async Task AnAuditWorksReportIsAnAuditReportTimedFromTheAuditsCreation()
@@ -206,7 +206,7 @@ public sealed class EngineerActivityReportPersistenceTests
     }
 
     /// <summary>
-    /// R673: one e-mail that carried both of an Inspection + Audit Case's
+    /// One e-mail that carried both of an Inspection + Audit Case's
     /// reports is a send of each: two reports sent, one of them the Audit's,
     /// and no re-send. Each is timed from its own start: the Inspection
     /// report from the receipt, the Audit report from Create audit.
@@ -244,7 +244,7 @@ public sealed class EngineerActivityReportPersistenceTests
     }
 
     /// <summary>
-    /// R673: a re-send is counted on its own, for whoever made it, and is
+    /// A re-send is counted on its own, for whoever made it, and is
     /// never another report sent. First send and re-send are told apart over
     /// every sender's sends before the period or the Person narrows them, so
     /// a report first sent before the period, or by someone else, is a
@@ -300,7 +300,7 @@ public sealed class EngineerActivityReportPersistenceTests
     }
 
     /// <summary>
-    /// R673: after Create audit, one e-mail that carried the Audit report for
+    /// After Create audit, one e-mail that carried the Audit report for
     /// the first time and the Inspection report again is one report sent, the
     /// Audit's, timed from Create audit, and one re-send, the Inspection's.
     /// </summary>

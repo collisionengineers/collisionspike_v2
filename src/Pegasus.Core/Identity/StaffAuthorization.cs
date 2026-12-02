@@ -35,7 +35,7 @@ public static class StaffAuthorization
             StaffAccessRight.AccessStaffApplication => actor.Kind == ActorKind.Staff,
 
             // The Automation Actor is granted only the ordinary operational
-            // casework surface (ADR-0011). Every management, configuration,
+            // casework surface. Every management, configuration,
             // credential and system-work rights below stay
             // denied for it, and unknown combinations fail closed.
             StaffAccessRight.PerformCasework =>
@@ -52,7 +52,7 @@ public static class StaffAuthorization
                 actor.Kind == ActorKind.Staff && actor.IsInRole(StaffRole.Administrator),
 
             StaffAccessRight.ExecuteSystemWork => actor.Kind == ActorKind.SystemWorker,
-            // The Principal API actor (API-01) may only submit its own
+            // The Principal API actor may only submit its own
             // Principal's instructions and read its own receipts; every staff,
             // management and system-work right above stays denied for it.
             StaffAccessRight.SubmitPrincipalInstruction => actor.Kind == ActorKind.Principal,
