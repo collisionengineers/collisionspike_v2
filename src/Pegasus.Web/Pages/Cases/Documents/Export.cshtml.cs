@@ -75,6 +75,11 @@ public sealed partial class ExportModel(
         {
             return Forbid();
         }
+        catch (RetainedVersionUnavailableException exception)
+        {
+            LogDocumentExportFailed(logger, caseId, exception);
+            return Refuse(caseId, exception.Message);
+        }
         // An export reads every photograph out of Box, so a custody
         // transport failure is an ordinary way for it to fail. Without
         // HttpRequestException here the operator got the generic error page

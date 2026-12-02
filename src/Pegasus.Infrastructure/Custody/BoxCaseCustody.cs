@@ -1739,7 +1739,16 @@ internal sealed partial class BoxContentClient(
             {
                 await EnsureDescendantAsync(expectedParentId, cancellationToken);
             }
-            opened = await content;
+            try
+            {
+                opened = await content;
+            }
+            catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+            {
+                // The file is there and passed every check, so the missing
+                // thing is this version of it.
+                throw new BoxVersionNotHeldException(exception);
+            }
             return opened;
         }
         catch (Exception exception) when (IsFenceFailure(exception))

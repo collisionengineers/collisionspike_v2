@@ -986,9 +986,11 @@ public sealed class BoxDocumentContentStoreTests
         var filesBefore = TemporaryDownloadFiles();
         var contentRequestsBefore = box.ContentRequestCount;
 
-        await Assert.ThrowsAsync(expected, () =>
+        var failure = await Assert.ThrowsAsync(expected, () =>
             store.OpenReadVersionAsync(address, hash, content.Length, default));
 
+        // Not the answer for a version Box dropped: the file itself failed.
+        Assert.IsNotType<BoxVersionNotHeldException>(failure.InnerException);
         Assert.Equal(1, box.ContentRequestCount - contentRequestsBefore);
         Assert.Empty(TemporaryDownloadFiles().Except(filesBefore));
     }
@@ -1012,8 +1014,9 @@ public sealed class BoxDocumentContentStoreTests
         var filesBefore = TemporaryDownloadFiles();
 
         box.ContentStatus = HttpStatusCode.NotFound;
-        await Assert.ThrowsAsync<FileNotFoundException>(() =>
+        var failure = await Assert.ThrowsAsync<FileNotFoundException>(() =>
             store.OpenReadVersionAsync(address, hash, content.Length, default));
+        Assert.IsType<BoxVersionNotHeldException>(failure.InnerException);
         box.ContentStatus = null;
 
         Assert.Empty(TemporaryDownloadFiles().Except(filesBefore));
