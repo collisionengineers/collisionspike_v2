@@ -174,6 +174,22 @@ one chat, whether its files are received into Image Intake (on, off, or
 following the standing setting), from the version they read; each leaves
 a history entry and is safe to send twice with the same operation key.
 
+## Work from a message
+
+Staff work from a message that stands linked to a Case, and its link keeps
+what they made.
+
+- **File to Case**: the file Pegasus holds for the message (not revoked) is
+  added to the Case as an image or as a document, through the Case's own way
+  of adding a document, under the Case's edit lease. An image is filed with the
+  Case's images; a document with its other documents. The file keeps the name
+  WhatsApp gave it, or one made from when the message was sent. The Case file
+  is kept on the link, so a message is filed once and asking again adds
+  nothing. A PDF cannot be filed as an image.
+- **Chase** and **Query**: a chase recorded, or a query opened, from the
+  message goes through the Case's own chase and query with the channel
+  WhatsApp, and is kept on the link. A message's link keeps one of each.
+
 ## Retention
 
 - A message with no Case link, and the file staged for it, are kept for the

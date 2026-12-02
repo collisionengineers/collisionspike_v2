@@ -405,6 +405,52 @@ public sealed class WhatsAppReadsPersistenceTests
         Assert.Equal(2, await database.ScalarAsync<int>("SELECT COUNT(*) FROM ActionHistory WHERE EventKind = N'whatsapp_chat_file_collection_set'"));
     }
 
+    [Fact]
+    public async Task AFilingIsKeptOnTheStandingLinkOnceAndAnEndedOrMissingLinkRefusesIt()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var caseId = await SeedCaseAsync(database, 57);
+        await ApplyAsync(
+            database,
+            Message("shot", ContactChat, At, null) with { FileHash = new string('A', 64), IsMediaLocallyCached = true },
+            Message("gone", ContactChat, At.AddMinutes(1), "ended"),
+            Message("loose", ContactChat, At.AddMinutes(2), "never linked"));
+        await new EfWhatsAppStore(Factory(database)).RecordStagedMediaAsync(
+            "shot", WhatsAppMediaKeys.KeyOf(new string('A', 64)), new string('A', 64), At, CancellationToken.None);
+        await LinkAsync(database, caseId, "shot", automatic: false);
+        await LinkAsync(database, caseId, "gone", automatic: false, ended: true);
+        var links = new EfWhatsAppCaseActionLinks(Factory(database));
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        var shot = await MessageIdAsync(database, "shot");
+        var occurrence = Guid.NewGuid();
+
+        var read = await links.ReadAsync(caseId, shot, CancellationToken.None);
+        Assert.NotNull(read!.StagedBlobKey);
+        Assert.Null(read.PromotedCaseDocumentId);
+        Assert.False(read.Revoked);
+        Assert.Null(await links.ReadAsync(caseId, await MessageIdAsync(database, "gone"), CancellationToken.None));
+        Assert.Null(await links.ReadAsync(caseId, await MessageIdAsync(database, "loose"), CancellationToken.None));
+        Assert.Null(await links.ReadAsync(Guid.NewGuid(), shot, CancellationToken.None));
+
+        await links.RecordFiledAsync(staff, caseId, shot, occurrence, "file-1", At, CancellationToken.None);
+        await links.RecordFiledAsync(staff, caseId, shot, occurrence, "file-1", At, CancellationToken.None);
+        Assert.Equal(occurrence, (await links.ReadAsync(caseId, shot, CancellationToken.None))!.PromotedCaseDocumentId);
+        Assert.Equal(
+            WhatsAppCaseLinkError.AlreadyRecorded,
+            (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(() => links.RecordFiledAsync(
+                staff, caseId, shot, Guid.NewGuid(), "file-2", At, CancellationToken.None))).Error);
+        Assert.Equal(
+            WhatsAppCaseLinkError.LinkNotFound,
+            (await Assert.ThrowsAsync<WhatsAppCaseLinkException>(() => links.RecordFiledAsync(
+                staff, caseId, await MessageIdAsync(database, "gone"), occurrence, "file-3", At, CancellationToken.None))).Error);
+        Assert.Equal(1, await database.ScalarAsync<int>("SELECT COUNT(*) FROM ActionHistory WHERE EventKind = N'whatsapp_media_filed'"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => links.RecordChaseAsync(
+            staff, caseId, shot, "no-such-chase", At, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => links.RecordQueryAsync(
+            staff, caseId, shot, Guid.NewGuid(), At, CancellationToken.None));
+    }
+
     private static async Task<WhatsAppLinkError> ErrorAsync(Func<Task> action) =>
         (await Assert.ThrowsAsync<WhatsAppLinkException>(action)).Error;
 

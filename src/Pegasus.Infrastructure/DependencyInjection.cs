@@ -508,6 +508,7 @@ public static class DependencyInjection
         services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
         services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
         services.AddScoped<IWhatsAppReads, EfWhatsAppReads>();
+        services.AddScoped<IWhatsAppCaseActionLinks, EfWhatsAppCaseActionLinks>();
         services.AddScoped<EfWhatsAppChatCommands>();
         services.AddScoped<IWhatsAppMediaRequests>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
         services.AddScoped<IWhatsAppChatFileIntake>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
