@@ -559,6 +559,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
     WhatsAppRetentionPurgeSchedule whatsAppRetentionPurgeSchedule,
     SuggestWhatsAppContactLinks suggestWhatsAppContactLinks,
     WhatsAppLinkSuggestionSchedule whatsAppLinkSuggestionSchedule,
+    AssociateRetainedWhatsAppWithCase associateRetainedWhatsAppWithCase,
     PrepareDocumentThumbnails prepareDocumentThumbnails,
     RecogniseFiledEstimates recogniseFiledEstimates,
     RetryDeferredOriginalReportRecognition retryDeferredOriginalReportRecognition,
@@ -570,6 +571,12 @@ public sealed partial class StagedArtifactReconciliationFunction(
     /// time. The sweep runs every minute and each Case is one short transaction.
     /// </summary>
     private const int GarageWaitsPerRun = 25;
+
+    /// <summary>
+    /// How many unlinked WhatsApp messages one run reads for a Case. The sweep
+    /// runs every minute and resumes where it stopped.
+    /// </summary>
+    private const int WhatsAppMessagesPerRun = 50;
 
     /// <summary>
     /// How many plain thumbnails one run makes. The sweep runs every minute,
@@ -626,7 +633,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
         [TimerTrigger("%IntakeStagedArtifactReconciliationSchedule%", RunOnStartup = false, UseMonitor = false)] TimerInfo timer,
         CancellationToken cancellationToken)
     {
-        // Steps 1 to 3 and 5 to 14 each run under RunStepAsync: a step that throws
+        // Steps 1 to 3 and 5 to 15 each run under RunStepAsync: a step that throws
         // is logged and the steps after it still run, then the tick fails after
         // the last step so the failed request reaches the exception alert.
         var failures = new List<ExceptionDispatchInfo>();
@@ -939,6 +946,20 @@ public sealed partial class StagedArtifactReconciliationFunction(
             }
         }, failures, cancellationToken);
 
+        // A few retained WhatsApp messages with no Case link are read for the one
+        // Case their text and their neighbours point at, and linked to it. Same
+        // existing timer trigger deliberately; this is not a new schedule. An
+        // idle run logs nothing.
+        await RunStepAsync("WhatsApp case association", async () =>
+        {
+            var associated = await associateRetainedWhatsAppWithCase.ExecuteAsync(
+                WhatsAppMessagesPerRun, cancellationToken);
+            if (associated.Linked > 0)
+            {
+                LogWhatsAppCaseAssociation(logger, associated.Linked, associated.Read);
+            }
+        }, failures, cancellationToken);
+
         // Plain gallery thumbnails of newly filed photographs, made before
         // the first view. Same existing timer trigger deliberately; this is
         // not a new schedule. It runs last, inside its own time budget, and
@@ -1217,6 +1238,11 @@ public sealed partial class StagedArtifactReconciliationFunction(
         Level = LogLevel.Information,
         Message = "Purged {Messages} WhatsApp messages and {Files} staged files past retention.")]
     private static partial void LogWhatsAppRetentionPurge(ILogger logger, int messages, int files);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Linked {Linked} of {Read} WhatsApp messages to Cases.")]
+    private static partial void LogWhatsAppCaseAssociation(ILogger logger, int linked, int read);
 
     [LoggerMessage(
         Level = LogLevel.Information,
