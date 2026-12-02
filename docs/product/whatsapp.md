@@ -171,7 +171,8 @@ and the Automation actor.
   caption or a file name. It also says how many chats match in all. Unless an
   audit category is asked for, chats the audit called Private or CE internal
   are left out and chats with no category are kept; asking for a category
-  lists the chats of that category, those two included.
+  lists the chats of that category, those two included; asking for *All*
+  lists every chat.
 - A **thread** is a chat's header (its members and contacts) and its messages
   newest first, with the receivers of what Collision Engineers sent.
 - A Case's **contacts** are its Principal's organisation and the Claim Source

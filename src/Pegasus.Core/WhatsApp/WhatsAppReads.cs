@@ -146,6 +146,9 @@ public static class WhatsAppAuditCategories
     public const string CeInternal = "CE internal";
     public const string Private = "Private";
 
+    /// <summary>Asks for every chat whatever its category, those hidden by default included.</summary>
+    public const string All = "All";
+
     /// <summary>Whether a chat of the category is left out of the chat list unless the list asks for a category.</summary>
     public static bool HiddenByDefault(string? category) =>
         string.Equals(category, CeInternal, StringComparison.Ordinal)
@@ -156,7 +159,8 @@ public static class WhatsAppAuditCategories
 /// A page of the chat list: newest activity first, by position. With no
 /// <see cref="AuditSeedCategory"/>, chats whose audit category is Private or
 /// CE internal are left out and chats with no category are kept; with one,
-/// the list holds the chats of that category.
+/// the list holds the chats of that category, and with
+/// <see cref="WhatsAppAuditCategories.All"/> every chat.
 /// </summary>
 public sealed record WhatsAppChatQuery(
     WhatsAppChatScope Scope,

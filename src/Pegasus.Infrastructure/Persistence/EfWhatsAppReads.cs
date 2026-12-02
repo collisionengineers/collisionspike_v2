@@ -200,7 +200,10 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         };
         if (query.AuditSeedCategory is { } category)
         {
-            chats = chats.Where(chat => chat.AuditSeedCategory == category);
+            if (!string.Equals(category, WhatsAppAuditCategories.All, StringComparison.Ordinal))
+            {
+                chats = chats.Where(chat => chat.AuditSeedCategory == category);
+            }
         }
         else
         {

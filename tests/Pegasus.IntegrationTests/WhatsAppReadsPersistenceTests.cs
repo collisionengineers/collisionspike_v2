@@ -475,6 +475,7 @@ public sealed class WhatsAppReadsPersistenceTests
         Assert.Equal(["A garage"], await Names("Private"));
         Assert.Equal(["Other garage"], await Names("CE internal"));
         Assert.Empty(await Names("Business"));
+        Assert.Equal(["A garage", "Oakwood group", "Other garage"], await Names("All"));
         await database.ExecuteAsync($"UPDATE WhatsAppChats SET AuditSeedCategory = N'Business' WHERE ChatJid = N'{GroupChat}'");
         Assert.Equal(["Oakwood group"], await Names(null));
         Assert.Equal(["Oakwood group"], await Names("Business"));
