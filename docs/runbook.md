@@ -895,10 +895,40 @@ without a release, as an Azure write under exact-target approval:
 WhatsApp is off until the Web carries `WhatsApp:BridgeToken`
 ([configuration](engineering/configuration.md#whatsapp)); until then
 `/api/whatsapp` answers 404. To turn it on, set the token as a secret on the
-Web App, set the same value in the reader's configuration on the office PC,
-and restart the Web. Rotating it is the same two edits; the old token is
-refused at once and the refusal is a `whatsapp_bridge_token_rejected`
-security event.
+Web App, restart the Web, and give the reader the same value
+([below](#the-reader-on-the-office-pc)). Rotating it is the same two steps;
+the old token is refused at once and the refusal is a
+`whatsapp_bridge_token_rejected` security event.
+
+### The reader on the office PC
+
+The reader is `WhatsAppSync.exe`, built from `tools/WhatsAppReader.Cli` in
+the `collision-packages` repository, whose README has the publish, update
+and remove commands. It runs with no window as the scheduled task
+`PegasusWhatsAppSync`, in the Windows account that is signed in and running
+WhatsApp Desktop. Everything it keeps is in
+`%LOCALAPPDATA%\Pegasus\WhatsApp`: the program in `app`, the token and the
+key ring protected for that account, its position (`cursor.json.gz`) and
+`sync.log`, which holds counts and outcomes only.
+
+- **Install.** Publish into `app`, put `bridge-token.txt` (the token alone)
+  and `ear_key.json` (a copy of the key file) in the folder, and run
+  `app\Register-WhatsAppSyncTask.ps1 -Server <Pegasus's https address> -Start`.
+  The reader takes both files in, protects them and deletes them. The first
+  load is the whole directory and the last 14 days of messages.
+- **A new token** is a new `bridge-token.txt` dropped in the folder.
+- **Starts.** The task starts the reader at log-on and offers a start every
+  five minutes, so a reader that has ended is running again within five
+  minutes. While Pegasus does not answer, the reader tries again after 5,
+  15 and then every 60 seconds and loses nothing.
+- **Stop.** `Disable-ScheduledTask -TaskName PegasusWhatsAppSync`, then
+  `Stop-ScheduledTask -TaskName PegasusWhatsAppSync`. Stopping alone lasts
+  until the next offer.
+- **Send the first load again.** Disable and stop the task, delete
+  `cursor.json.gz`, enable and start it. Pegasus updates the messages it
+  holds and stores none twice. This is how a change to
+  `WhatsApp:OwnNumbers` reaches messages already taken in: whose message it
+  is is decided when the message arrives.
 
 The reader reports to Administration › Health. A WhatsApp row that reads
 "No recorded activity" means nothing has reached Pegasus since the token was
