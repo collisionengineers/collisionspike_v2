@@ -183,7 +183,7 @@ settings changed. Reload the page before trying again.").
 | Required before Review | Whether instructions and images are required before Review | [cases](cases.md) |
 | Case/PO | **Add -p to new Case/PO**, on by default | [cases](cases.md) |
 | Chasing and due targets | Chase interval, 1 to 365 days (default 7); due targets, 0 to 365 days: Unidentified (0, due by the midnight after receipt), Triage (1), Held decision (7), Review (1), AI draft (1) | [cases](cases.md), [work-centre](work-centre.md) |
-| WhatsApp (only where WhatsApp is configured) | WhatsApp retention, 1 to 14 days (default 14): how long chats nobody has linked are kept | [whatsapp](whatsapp.md) |
+| WhatsApp (only where WhatsApp is configured) | WhatsApp retention, 1 to 14 days (default 14): how long messages not linked to a Case are kept | [whatsapp](whatsapp.md) |
 | Labour-rate cards | The hourly rate of the two fixed cards, Standard and Prestige/Aluminium | [estimates](estimates.md) |
 
 - Days are whole calendar days. A missing or out-of-range value is refused

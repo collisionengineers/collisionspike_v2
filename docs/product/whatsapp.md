@@ -43,18 +43,19 @@ Case.
 
 ## Retention
 
-- A message in a chat nobody has linked, and the files staged for it, are
-  kept for the number of days set under Administration › Configuration,
-  1 to 14, 14 unless changed, and then deleted.
-- A message linked to a Case, the files filed from it, and everything in the
-  directory are kept permanently.
+- A message not linked to a Case, and the files staged for it, are kept for
+  the number of days set under Administration › Configuration, 1 to 14, 14
+  unless changed, and then deleted.
+- A message linked to a Case, a message an Image Intake item was made from,
+  the files filed from them, and everything in the directory are kept
+  permanently.
 - Whether photos from chats linked to a contact are received into Image
   Intake is a stored setting, on by default. It is not edited on a page.
 
 ## Where it appears
 
 - **Administration › Configuration** has a WhatsApp panel with the number of
-  days unlinked chats are kept, on its own Save like the other panels. The
+  days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.
 - **Administration › Health** has a WhatsApp row ([administration](administration.md#service-health)).
   The row is a report of the reader's last report and raises no alert.

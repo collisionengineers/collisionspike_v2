@@ -95,7 +95,7 @@ lifetimes it offers are settings an Administrator changes on Administration
 | --- | --- |
 | `WhatsApp:BridgeToken` | The bearer token the office PC's WhatsApp reader presents. A secret; it is never logged. Unset, nothing of WhatsApp is composed: the reader's endpoints answer 404, Administration › Configuration has no WhatsApp panel and Service health has no WhatsApp row. Set, the Web composes them. |
 
-How long unlinked chats are kept is a workflow setting an Administrator
+How long messages not linked to a Case are kept is a workflow setting an Administrator
 changes on Administration › Configuration, not a deployment setting
 ([WhatsApp](../product/whatsapp.md)).
 
