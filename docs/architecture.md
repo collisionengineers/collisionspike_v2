@@ -468,8 +468,8 @@ built.
   deploys and restarts.
 - **Decision.** One `IMemoryCache` per process through
   `EvictableCacheEntry`; a Web writer evicts after commit, other copies
-  expire. Cached: account reads, names, signatures and staff summaries
-  (300 s; a save re-reads the version it compares), workflow configuration
+  expire. Cached: account reads, names and signatures (300 s; a save
+  re-reads the version it compares), workflow configuration
   and the Send to AI switch (30 s), the mailbox list and unacknowledged
   release note (30 s sliding, 300 s ceiling), the unread count (30 s).
   **Why.** One mechanism, exact eviction on the one Web instance.
@@ -477,8 +477,7 @@ built.
   each on its own context. **Why.** A page cannot flood the database.
 - **Decision.** Pages read only what they show: shell dialogs and the bell's
   list load on open; the Contacts edit page reads only the shown tab and
-  counts allocated Cases once, for the current code, only when Replace can
-  show; Accounts and Problem reports page at 50, never reading snapshots;
+  counts a Principal's allocated Cases with each read of it; Accounts and Problem reports page at 50, never reading snapshots;
   the Inbox picker is one statement per page; Unlink and Change read only a
   version; quick detail and Search read tasks and circumstances only where
   shown; render loops build lookups once; VAT status names are one static

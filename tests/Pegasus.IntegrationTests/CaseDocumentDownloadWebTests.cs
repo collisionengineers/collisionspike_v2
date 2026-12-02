@@ -459,6 +459,40 @@ public sealed class CaseDocumentDownloadWebTests
         Assert.Equal(0, ports.LogicalReads);
     }
 
+    /// <summary>
+    /// A version Box no longer holds is refused with its sentence, on the saved
+    /// download and the preview: text for a plain link, a problem for the
+    /// viewer's fetch.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AVersionBoxNoLongerHoldsIsRefusedWithItsSentence(bool preview, bool viewerFetch)
+    {
+        var ports = new DocumentPorts { ReadFailure = new RetainedVersionUnavailableException(3) };
+        using var baseFactory = IntakeWebApplicationFactory.WithoutDatabase();
+        using var factory = CreateFactory(baseFactory, ports);
+        using var client = CreateClient(factory);
+        using var request = new HttpRequestMessage(HttpMethod.Get, preview ? PreviewRoute() : DownloadRoute());
+        if (viewerFetch)
+        {
+            request.Headers.Add("X-Pegasus-Document-Preview", "1");
+        }
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal(
+            viewerFetch ? "application/problem+json" : "text/plain",
+            response.Content.Headers.ContentType?.MediaType);
+        Assert.True(response.Headers.CacheControl!.NoStore);
+        Assert.Contains(
+            "This generation can no longer be opened: Box no longer holds version 3 of this file.",
+            await response.Content.ReadAsStringAsync(),
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AThrottledSaveIsRetriableRatherThanMissing()
     {
