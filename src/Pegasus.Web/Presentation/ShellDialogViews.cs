@@ -20,7 +20,7 @@ public static class ShellRail
         || (environment.IsDevelopment() && configuration.GetValue<bool>("Features:LocalIntake"));
 
     /// <summary>
-    /// Whether guided photo capture (FRD-28) is composed in this deployment:
+    /// Whether guided photo capture is composed in this deployment:
     /// the <c>Features:PhotoCapture</c> switch. Off, its rail item, its pages'
     /// entry points and the Case ribbon's Send photo link are absent.
     /// </summary>

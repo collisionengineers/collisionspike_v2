@@ -43,7 +43,7 @@ public static partial class OperatorLabels
 
     /// <summary>
     /// An over-long field's refusal: the form's own field word and the stored
-    /// limit (operator, 29 October 2026, R539). <c>{0}</c> is the field word and
+    /// limit. <c>{0}</c> is the field word and
     /// <c>{1}</c> the limit, the places a <c>StringLength</c> message fills.
     /// </summary>
     public const string TooLongFormat = "The {0} must be {1} characters or fewer.";
@@ -56,13 +56,13 @@ public static partial class OperatorLabels
 
     /// <summary>
     /// The Case requirement an Audit lists first until its original report is
-    /// filed (FRD-01): the Case page's aside and the Cases quick detail name it.
+    /// filed: the Case page's aside and the Cases quick detail name it.
     /// </summary>
     public const string OriginalReportMissing = "Original report missing";
 
     /// <summary>
     /// A Case's failed document storage, as its history names it and as the
-    /// Not ready queue and the Next action name what holds the Case (R929).
+    /// Not ready queue and the Next action name what holds the Case.
     /// </summary>
     public const string DocumentStorageFailed = "Document storage failed";
 
@@ -252,7 +252,7 @@ public static partial class OperatorLabels
 
     /// <summary>
     /// One named closure outcome, as the operator chooses it in the Close
-    /// dialog: FRD-13's disposition names (operator, 16 October 2026). Every
+    /// dialog: the disposition names of docs/product/cases.md. Every
     /// disposition reads <see cref="ClosedStage"/> as the Case's stage.
     /// </summary>
     public static string CaseClosure(CaseClosureOutcome outcome) => outcome switch
@@ -620,7 +620,7 @@ public static partial class OperatorLabels
             : Humanise(state);
 
     /// <summary>
-    /// The Work Centre's work-item kinds (FRD-12 § Work Centre): the row's
+    /// The Work Centre's work-item kinds: the row's
     /// "kind · reference" lead-in and the selected-work eyebrow both read
     /// from this one list.
     /// </summary>
@@ -946,12 +946,12 @@ public static partial class OperatorLabels
         "case_query_resolved" => "Query marked done",
         "case_query_reopened" => "Query reopened",
         "case_query_assigned" => "Query assigned",
-        // What the two sent-mail tidies did (operator, 11 November 2026; R959).
+        // What the two sent-mail tidies did.
         "correspondence_moved_to_deleted_items" => StaffMail.CaseEmailsMoved,
         "correspondence_move_failed" => StaffMail.CaseEmailsNotMoved,
         "instruction_moved_to_deleted_items" => StaffMail.InstructionMoved,
         "instruction_move_failed" => StaffMail.InstructionNotMoved,
-        // A submission from Pegasus Desktop (operator, 26 November 2026; R1314).
+        // A submission from Pegasus Desktop.
         Pegasus.Core.Assessment.MarketResearchSubmissionPolicy.SubmittedEventType =>
             Pegasus.Core.Assessment.MarketResearchSubmissionPolicy.HistoryReason,
         _ => Humanise(eventType)
@@ -1006,7 +1006,7 @@ public static partial class OperatorLabels
     /// and a KB branch lets a 10 MB limit render as "10240 KB", so MB with one
     /// decimal is the only form — and only where the size matters at all. A
     /// megabyte is 1,000,000 bytes, the unit the upload limits are declared
-    /// in (FRD-18), so 100,000,000 bytes reads "100.0 MB".
+    /// in, so 100,000,000 bytes reads "100.0 MB".
     /// </summary>
     public static string FileSize(long bytes)
     {
@@ -1116,7 +1116,7 @@ public static partial class OperatorLabels
             // Service health and request operations
             "running" => "blue",
 
-            // The mail classifier's runs (R1320): a run that stopped without
+            // The mail classifier's runs: a run that stopped without
             // its close failed; one cut short, or that found the list hiding
             // mail, needs a look.
             "did not finish" => "red",
@@ -1198,7 +1198,7 @@ public static partial class OperatorLabels
     /// The Automation actor's label in Action logs and on AI jobs, resolved
     /// from the raw subject id recorded on an Automation action or a denied
     /// automation request.
-    /// There is exactly one Automation client per deployment (ADR-0011): a
+    /// There is exactly one Automation client per deployment: a
     /// subject matching its configured client id is that client; anything else
     /// that is shaped like a GUID cannot be resolved to an identity and is never
     /// shown raw. A non-GUID subject (for example "anonymous", written for a
@@ -1223,7 +1223,7 @@ public static partial class OperatorLabels
         "ai_job" => "AI job",
         Pegasus.Web.Mcp.AutomationMcpAuditor.AutomationAggregateType => "Automation",
         // The product's own name, for a sign-in decision made on its page and
-        // for what a member of staff then does from it (ADR-0092, R1304).
+        // for what a member of staff then does from it.
         Pegasus.Web.Mcp.AutomationClientRegistry.DesktopAggregateType =>
             Pegasus.Web.Mcp.AutomationMcp.DesktopClientDisplayName,
         "email_template" => EmailTemplates.ActionLogArea,
@@ -1243,7 +1243,7 @@ public static partial class OperatorLabels
     /// </summary>
     public static string ActionLogAction(string operation) => operation switch
     {
-        // The two decisions on the Pegasus Desktop sign-in page, in the operator's words (R1308).
+        // The two decisions on the Pegasus Desktop sign-in page, in the operator's words.
         Pegasus.Web.Mcp.AutomationClientRegistry.DesktopSignInEvent => DesktopSignIn.SignedInAction,
         Pegasus.Web.Mcp.AutomationClientRegistry.DesktopSignInRefusedEvent => DesktopSignIn.RefusedAction,
         _ => string.Join(' ', Humanise(operation).Split(' ').Select(word => word.ToLowerInvariant() switch
@@ -1349,10 +1349,10 @@ public static partial class OperatorLabels
     /// writes read Lookup, an Original report cell filled from the filed report
     /// and a VIN filled from a capture document Extracted, the agreed fee a new Case took from its Principal Principal,
     /// the findings a linked Triage filled Triage, the Vehicle history text the
-    /// automatic Experian check recorded Automatic (R1291), any other Automation
+    /// automatic Experian check recorded Automatic, any other Automation
     /// actor's AI, a Pegasus worker's Automatic; a staff
     /// value and the Good pre-incident condition every Case starts with
-    /// (R598) carry none.
+    /// carry none.
     /// </summary>
     public static SourceTagWord? SourceTag(AssessmentFieldValue? field) => field is null ? null : field.RecordedByKind switch
     {

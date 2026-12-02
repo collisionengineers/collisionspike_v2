@@ -7,13 +7,13 @@ namespace Pegasus.Core.Documents;
 
 /// <summary>
 /// Recognises the original report among the files an intake receipt filed on
-/// an open Audit whose original report is missing (FRD-16): the uploaded
+/// an open Audit whose original report is missing: the uploaded
 /// file, an e-mail's attachments, whichever route filed them. Exactly one file
 /// matching a catalogued report signature is recorded as the original report
 /// and fills the Original report cells, as a staff Mark does. None, two or
 /// more, or a file that could not be read leave the requirement for staff to
 /// mark (operator, 28 September 2026). While the Case is being edited,
-/// recording waits for the editor and retries (R728): the recording is
+/// recording waits for the editor and retries: the recording is
 /// deferred (<see cref="IOriginalReportRecognitionDeferrals"/>) and
 /// <see cref="RetryDeferredOriginalReportRecognition"/> tries it again, so the
 /// filing that found the report neither fails nor waits (#1981).
@@ -138,7 +138,7 @@ public enum OriginalReportRecognitionResult
     AwaitingFiling,
     Recorded,
 
-    /// <summary>One report was recognised while an editor held the Case; recording it is deferred and retried (R728).</summary>
+    /// <summary>One report was recognised while an editor held the Case; recording it is deferred and retried.</summary>
     WaitingForEditor
 }
 
@@ -166,8 +166,8 @@ public interface IOriginalReportRecognitionDeferrals
 public sealed record RetryDeferredOriginalReportRecognitionResult(int Candidates, int Settled, int Waiting, int Failures);
 
 /// <summary>
-/// Tries again each original report recording that waited for a Case editor
-/// (R728, #1981), on the Worker's one-minute timer. A wait ends when the report
+/// Tries again each original report recording that waited for a Case editor,
+/// (#1981), on the Worker's one-minute timer. A wait ends when the report
 /// is recorded, or when the Case no longer awaits it, or when the receipt is
 /// gone. An editor still holding the Case leaves it waiting. A fault that
 /// retrying cannot clear ends it too, and the report is left for staff to mark,

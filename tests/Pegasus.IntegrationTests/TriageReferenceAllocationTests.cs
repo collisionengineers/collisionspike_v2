@@ -77,7 +77,7 @@ public sealed class TriageReferenceAllocationTests
     /// One-off Cases for one private customer's vehicle racing: the PRIVATE
     /// lineage's locked allocation queues them, so the references are the
     /// registration, <c>.2</c>, <c>.3</c> and on, with no duplicate and no
-    /// gap (R575).
+    /// gap.
     /// </summary>
     [Fact]
     public async Task ConcurrentOneOffsForOneRegistrationTakeTheRegistrationThenItsRepeats()
@@ -274,7 +274,7 @@ public sealed class TriageReferenceAllocationTests
 
     /// <summary>
     /// A takeover from a holder whose staff account name cannot be resolved records them as
-    /// unnamed, never by their subject identifier (R520, 29 October 2026).
+    /// unnamed, never by their subject identifier.
     /// </summary>
     [Fact]
     public async Task ATakeoverFromAnUnresolvableHolderNeverNamesItsIdentifier()
@@ -311,8 +311,7 @@ public sealed class TriageReferenceAllocationTests
     /// <summary>
     /// A one-off claim is refused while the holder's own scope is live, so it never ends their
     /// open window. Claiming their own scope again resumes it: the same token comes back, the
-    /// earlier window keeps heartbeating, and no takeover of themselves is recorded (R518,
-    /// 29 October 2026).
+    /// earlier window keeps heartbeating, and no takeover of themselves is recorded.
     /// </summary>
     [Fact]
     public async Task TheHoldersOwnScopeResumesWithTheSameTokenWithoutATakeover()
@@ -354,7 +353,7 @@ public sealed class TriageReferenceAllocationTests
 
     /// <summary>
     /// An Automation session never takes over a Triage scope another Automation session holds,
-    /// as for a Case lease; a member of staff may (R517, 29 October 2026).
+    /// as for a Case lease; a member of staff may.
     /// </summary>
     [Fact]
     public async Task AutomationNeverTakesOverAnAutomationHeldTriageScope()
@@ -399,7 +398,7 @@ public sealed class TriageReferenceAllocationTests
     /// <summary>
     /// A claim replayed with its operation key returns the token it was issued, as a Case
     /// claim's replay does, and records nothing more; the same key with other details is a new
-    /// claim, refused while the scope is live (R519, 29 October 2026).
+    /// claim, refused while the scope is live.
     /// </summary>
     [Fact]
     public async Task AReplayedTriageClaimReturnsTheSameToken()
@@ -425,7 +424,7 @@ public sealed class TriageReferenceAllocationTests
     /// <summary>
     /// A scope is claimed at the record's current version: a claim from a page that read an
     /// older version is issued at the version the record now stands at, and only a version from
-    /// the future is refused (R516, 29 October 2026).
+    /// the future is refused.
     /// </summary>
     [Fact]
     public async Task ATriageScopeIsClaimedAtTheCurrentVersionAndRefusesOnlyANewerOne()
@@ -469,8 +468,7 @@ public sealed class TriageReferenceAllocationTests
 
     /// <summary>
     /// A holder whose scope lapsed, with nobody having claimed the record since, carries on with
-    /// the same token, as a Case lease does: the heartbeat picks it up again (R515, 29 October
-    /// 2026).
+    /// the same token, as a Case lease does: the heartbeat picks it up again.
     /// </summary>
     [Fact]
     public async Task ALapsedTriageScopeWhoseTokenStillMatchesCarriesOn()

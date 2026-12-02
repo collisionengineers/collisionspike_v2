@@ -12,8 +12,7 @@ using static Pegasus.Core.Tests.PhotoCapture.PhotoCaptureTestData;
 namespace Pegasus.Core.Tests.PhotoCapture;
 
 /// <summary>
-/// The settle (FRD-28; operator, 9 November 2026, R791 to R794, R803,
-/// R804): a Case batch waits until its photos have filed or ended for good,
+/// The settle (docs/product/photo-capture.md): a Case batch waits until its photos have filed or ended for good,
 /// writes on the Case only when a photo filed, completes the images once per
 /// capture, writes the note once per wording, closes with its bell owed and
 /// rings it after; a Vehicle images batch is matched again with the link's
@@ -120,7 +119,7 @@ public sealed class SettlePhotoCapturesTests
     }
 
     /// <summary>
-    /// The images complete once per capture (R792): a second batch never
+    /// The images complete once per capture: a second batch never
     /// completes them again, so a later staff change stands.
     /// </summary>
     [Fact]
@@ -164,7 +163,7 @@ public sealed class SettlePhotoCapturesTests
     /// <summary>
     /// A note changed after the settle read the capture, while the batch was
     /// settling, is not lost under the close: the close waits, and the next
-    /// run writes the changed note and then closes (R792).
+    /// run writes the changed note and then closes.
     /// </summary>
     [Fact]
     public async Task ANoteChangedBetweenTheListingAndTheCloseIsWritten()
@@ -336,7 +335,7 @@ public sealed class SettlePhotoCapturesTests
     /// <summary>
     /// A batch with no photograph filed on its Case, its photos failed or
     /// moved to another Case, closes with nothing written and spends none of
-    /// the capture's one images-complete (R792).
+    /// the capture's one images-complete.
     /// </summary>
     [Fact]
     public async Task ABatchWithNoFiledPhotographWritesNothing()
@@ -365,8 +364,7 @@ public sealed class SettlePhotoCapturesTests
     /// A photo whose filing ended for good without filing (its replay
     /// exhausted after its filing started, or Pegasus's link three hours old
     /// with its filing never started) no longer holds the batch, which
-    /// settles on the photos that did file: the operator's rule
-    /// (operator, 10 November 2026; R840).
+    /// settles on the photos that did file: the operator's rule.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -480,7 +478,7 @@ public sealed class SettlePhotoCapturesTests
     /// No Case for the typed registration: the batch closes as one group of
     /// its evaluated photographs, carrying the registration and the date,
     /// before its first member is re-driven to register the record; the
-    /// paperwork waits outside the group (R791, R803).
+    /// paperwork waits outside the group.
     /// </summary>
     [Fact]
     public async Task AVehicleImagesBatchClosesWithItsGroupBeforeTheFirstMemberIsRedriven()
@@ -548,8 +546,7 @@ public sealed class SettlePhotoCapturesTests
 
     /// <summary>
     /// None, several, or one whose date contradicts the typed one, or one of
-    /// another Principal's Cases: the batch becomes a group with the date
-    /// (R791).
+    /// another Principal's Cases: the batch becomes a group with the date.
     /// </summary>
     [Theory]
     [InlineData("none")]
@@ -578,7 +575,7 @@ public sealed class SettlePhotoCapturesTests
 
     /// <summary>
     /// One eligible Case of the link's Principal whose date does not
-    /// contradict: the batch goes straight onto it (R791), every receipt,
+    /// contradict: the batch goes straight onto it, every receipt,
     /// paperwork included, linked as the routing's system work and re-driven
     /// to file; no group and no record. It closes once they have filed.
     /// </summary>
@@ -627,9 +624,8 @@ public sealed class SettlePhotoCapturesTests
     /// <summary>
     /// A record Pegasus paired that reaches a Case: its own batch's kept
     /// paperwork linked as the work that follows the record's merge, so it
-    /// files wherever the photos went (R844), then its note and fill, and
-    /// the reach recorded with its bell owed and then rung once (R803,
-    /// R804); the merge completed the images, so no images call.
+    /// files wherever the photos went, then its note and fill, and
+    /// the reach recorded with its bell owed and then rung once; the merge completed the images, so no images call.
     /// </summary>
     [Fact]
     public async Task TheReachedPathMakesNoImagesCallFilesTheKeptPaperworkAndRingsOnce()
@@ -720,7 +716,7 @@ public sealed class SettlePhotoCapturesTests
     }
 
     /// <summary>
-    /// A kept file holds the reach as a photograph holds its batch (R844):
+    /// A kept file holds the reach as a photograph holds its batch:
     /// linked and re-driven, it is waited for until it has filed, and only
     /// then are the note and the bell written.
     /// </summary>
@@ -781,8 +777,8 @@ public sealed class SettlePhotoCapturesTests
     }
 
     /// <summary>
-    /// A cancelled link's photos still settle as normal (R794), and the
-    /// Case history's reason says so (operator, 10 November 2026; R871).
+    /// A cancelled link's photos still settle as normal, and the
+    /// Case history's reason says so.
     /// </summary>
     [Fact]
     public async Task ACancelledCaptureWithPhotosSettles()
@@ -806,7 +802,7 @@ public sealed class SettlePhotoCapturesTests
     /// <summary>
     /// A Triage Case keeps no Case Notes: the sender's note is written as its
     /// own Triage note, with the words a Case note gets, once; a changed note
-    /// is appended (operator, 10 November 2026; R845, R792).
+    /// is appended.
     /// </summary>
     [Fact]
     public async Task ATriageCaseTakesTheNoteAsATriageNoteOnceAndAChangedNoteIsAppended()
@@ -835,7 +831,7 @@ public sealed class SettlePhotoCapturesTests
 
     /// <summary>
     /// A Triage note holds 500 characters, so a longer note is written as
-    /// up to four Triage notes, in order, the words starting the first (R845).
+    /// up to four Triage notes, in order, the words starting the first.
     /// </summary>
     [Fact]
     public async Task ATriageCaseTakesALongNoteAsSeveralTriageNotesInOrder()
@@ -858,7 +854,7 @@ public sealed class SettlePhotoCapturesTests
         Assert.Empty(harness.Notes.Written);
     }
 
-    /// <summary>A completed or cancelled Triage Case takes no note (R845).</summary>
+    /// <summary>A completed or cancelled Triage Case takes no note.</summary>
     [Fact]
     public async Task AFinishedTriageCaseTakesNoNote()
     {
@@ -875,7 +871,7 @@ public sealed class SettlePhotoCapturesTests
     }
 
     /// <summary>
-    /// The settle runs every minute (R838): a run that settles and reaches
+    /// The settle runs every minute: a run that settles and reaches
     /// nothing reads the owed bells once, the reaches and the waiting
     /// captures, and nothing else.
     /// </summary>
@@ -892,7 +888,7 @@ public sealed class SettlePhotoCapturesTests
         Assert.Equal(IdleRunReads, harness.Store.Calls);
     }
 
-    /// <summary>An archived Case: the batch closes and nothing is written to the Case (R793).</summary>
+    /// <summary>An archived Case: the batch closes and nothing is written to the Case.</summary>
     [Fact]
     public async Task AnArchivedCaseClosesTheBatchWithNoWriterCalls()
     {
@@ -1101,7 +1097,7 @@ public sealed class SettlePhotoCapturesTests
                 row.BellOwed |= (bool)args[3]!;
                 Reached.Add((captureId, caseId));
                 var capture = Captures[captureId];
-                // The images marker is the record's merge's, not the reach's (R841).
+                // The images marker is the record's merge's, not the reach's.
                 Captures[captureId] = capture with
                 {
                     CaseId = capture.CaseId ?? caseId,
@@ -1337,7 +1333,7 @@ public sealed class SettlePhotoCapturesTests
 
             Links.Add(request);
             events.Add($"link:{request.ReceiptId}");
-            // A link that follows a record's merge files as a member of staff's does (R844).
+            // A link that follows a record's merge files as a member of staff's does.
             var bySystem = request.Decider.Kind == ActorKind.SystemWorker
                 && !PhotoCaptureIntakeRules.FollowsRecordMerge(request.Decider.Kind.ToString(), request.Decider.SubjectId);
             var linked = store.Link(request.ReceiptId, request.CaseId, bySystem, occurredAtUtc);

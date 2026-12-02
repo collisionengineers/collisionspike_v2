@@ -24,9 +24,9 @@ const PATHM = /\/(c|s)\/([^/?#]+)\/?$/.exec(location.pathname);
 let LINK = PATHM ? PATHM[1]+'.'+PATHM[2] : '';
 const isStanding = () => LINK.indexOf('s.')===0;
 
-/* The sentences the prototype never needed because it had no network (operator, 9 November 2026; R786),
-   the server's own sentence for a file over the link's size, shown when the app refuses one (operator, 10 November 2026; R878),
-   and the one for a file the phone itself can no longer read (operator, 12 November 2026; R983). */
+/* The sentences the prototype never needed because it had no network,
+   the server's own sentence for a file over the link's size, shown when the app refuses one,
+   and the one for a file the phone itself can no longer read. */
 const COPY = { offline: 'We couldn’t reach Collision Engineers. Check your signal and try again.', tooLarge: 'The file is larger than this link accepts.', unreadable: 'We couldn’t read that file from your phone. Please add it again.' };
 
 let CTX = null, PRIOR = null, LIVE = false, GUIDED = true, GONE = false;
@@ -39,14 +39,14 @@ function setContext(ctx){
   if(!PRIOR || !JOBS.length) PRIOR = CTX.counts;
   LIVE = !!CTX.liveCameraOnly;
   GUIDED = CTX.mode !== 'quick';
-  /* originals are off while the capture has no Case (R801): what waits to go is dropped, and nothing more is sent */
+  /* originals are off while the capture has no Case: what waits to go is dropped, and nothing more is sent */
   if(!CTX.originals) JOBS.forEach(j=>{ if(j.original && j.state==='queued') dropOriginal(j); });
 }
 /* Which start screen and first form: replaces the prototype's #claimsco / #bodyshop / #client hash. */
 function mkSrc(kind, st, preset){ return { kind, preset:!!preset, name:(st&&st.name)||'', addresses:(st&&Array.isArray(st.addresses))?st.addresses:[], lifetimeDays:(st&&st.lifetimeDays)||7 }; }
 function sourceFrom(ctx){
   const st = ctx.standing;
-  /* a quick link sent from a Case: the handover's "case link sent by HQ" start and form for that kind of firm, with the registration fixed (R798, R808) */
+  /* a quick link sent from a Case: the handover's "case link sent by HQ" start and form for that kind of firm, with the registration fixed */
   if(ctx.origin==='case' && ctx.quickLinkFor) return mkSrc(ctx.quickLinkFor==='bodyshop'?'bodyshop':'source', st, true);
   if(ctx.kind==='standing') return (st&&st.kind==='website') ? mkSrc('client',st) : mkSrc(st&&st.isRepairer?'bodyshop':'source', st);
   if(ctx.origin==='website') return mkSrc('client', st);
@@ -119,7 +119,7 @@ function save(){
 /* Server copy of the typed details wins over localStorage. */
 function applyServer(ctx){
   if(SRC && ctx.registration) S.ins.reg=String(ctx.registration).toUpperCase().replace(/[^A-Z0-9]/g,'');
-  /* the firm's form starts with the customer's name and accident date typed on the Send page, still editable; a field already filled is left alone, and the Bodyshop form has no accident date (operator, 10 November 2026; R853) */
+  /* the firm's form starts with the customer's name and accident date typed on the Send page, still editable; a field already filled is left alone, and the Bodyshop form has no accident date */
   if(SRC){ if(ctx.customerName && !S.ins.customer) S.ins.customer=String(ctx.customerName);
     if(ctx.incidentDate && !S.ins.accident && SRC.kind!=='bodyshop') S.ins.accident=String(ctx.incidentDate); }
   const d=ctx.details; if(!d) return;
@@ -200,7 +200,7 @@ function gone(){
   if(camStream){ camStream.getTracks().forEach(tr=>tr.stop()); camStream=null; }
   document.documentElement.style.overflow=''; document.body.style.overflow='';
   $('#stepLabel').textContent=''; const pg=$('#prog'); if(pg) pg.style.width='0%';
-  /* the same two lines as the page an unavailable link gets (R789) */
+  /* the same two lines as the page an unavailable link gets */
   main.innerHTML='<div class="done-wrap"><h1>This link is no longer active.</h1><p class="lede">Ask whoever sent it to you for a new one.</p></div>'; cta.innerHTML='';
 }
 
@@ -259,7 +259,7 @@ async function run(job){
   if(st===200||st===201){ job.state='done'; job.tries=0;
     if(!job.original){ job.p.uploaded=true; queueOriginal(job.p); } else job.p.file=null; }
   else if(st===404){ job.state='failed'; return; }
-  /* the phone cannot read the file: it is not added, the app says so, and nothing is tried again; an original is let go and its photo stands (R983) */
+  /* the phone cannot read the file: it is not added, the app says so, and nothing is tried again; an original is let go and its photo stands */
   else if(r.unreadable){ if(job.original) dropOriginal(job); else { job.state='failed'; job.p.failed=true; note(COPY.unreadable); } }
   else if(job.original && !CTX.originals) dropOriginal(job);
   else if(st===0 || st===429 || st>=500 || (st===409 && code==='not_ready')){
@@ -281,7 +281,7 @@ function queueOriginal(p){
 function dropOriginal(job){ job.state='dropped'; job.p.file=null; }
 function origPending(){ return JOBS.some(j=>j.original && (j.state==='queued'||j.state==='busy')); }
 /* What is sent is read from the file into memory first, one request's worth at a time: a picked file the phone can no longer read
-   fails here, as itself, and what goes cannot change on the way. A video is never read whole (R983). */
+   fails here, as itself, and what goes cannot change on the way. A video is never read whole. */
 const UNREADABLE={};
 async function readPiece(blob, from, to){ try{ return await blob.slice(from,to).arrayBuffer(); }catch(e){ throw UNREADABLE; } }
 async function sendJob(job){
@@ -341,7 +341,7 @@ function upChanged(){
   if(STEPS[S.step]==='extras') drawVideoRow();
   document.querySelectorAll('.uplog[data-ul]').forEach(el=>{ const l=UPL[+el.dataset.ul]; if(l) el.innerHTML=uplogInner(l); });
 }
-/* Stalled: photos are waiting and the phone is offline or one has failed to go three times running; the app then says so (R786) with a retry. */
+/* Stalled: photos are waiting and the phone is offline or one has failed to go three times running; the app then says so with a retry. */
 function stalled(){ return upBusy>0 && (navigator.onLine===false || JOBS.some(j=>!j.original && j.state==='queued' && j.tries>=3)); }
 function retryHTML(){ return `<button type="button" class="linkbtn" data-retry>${COPY.offline}</button>`; }
 function retryNow(){ JOBS.forEach(j=>{ if(j.state==='queued') j.at=0; }); pump(); }
@@ -484,9 +484,9 @@ let camStream=null;
 function pick(kind,id){ pending={kind,id}; const el=(kind==='damage'||kind==='scene'||kind==='other'||kind==='overview'?fileMulti:fileSingle); if(LIVE && !['scene','other','docs','video'].includes(kind)) el.setAttribute('capture','environment'); else el.removeAttribute('capture');  /* live-only covers the vehicle photos; scene and other-vehicle photos, paperwork and video can come from the camera roll */ el.click(); }
 function liveNote(){ return LIVE ? `<p class="hint livenote"><span class="livenote-ico">${ICON.shield}</span><span>For this job, photos must be taken live on this device. Choosing from your gallery is switched off.</span></p>` : ''; }
 const onDocs = e=>{ for(const f of e.target.files){ addPhoto('docs',{name:f.name, bytes:f.size, orig:f.size, blob:f, type:f.type||'application/octet-stream', file:null, t:f.lastModified||Date.now()}); } e.target.value=''; render(); };
-/* Record opens the camera; Choose leaves the phone's own picker, which is the gallery (operator, 12 November 2026; R984) */
+/* Record opens the camera; Choose leaves the phone's own picker, which is the gallery */
 function pickVideo(record){ if(record) fileVideo.setAttribute('capture','environment'); else fileVideo.removeAttribute('capture'); fileVideo.click(); }
-/* The Extras rows. The video's, until it has one, offers Record and Choose in place of Add (operator, 12 November 2026; R984, R985);
+/* The Extras rows. The video's, until it has one, offers Record and Choose in place of Add;
    a video the server refused, or the phone could not read, is not added: its row is outlined and offers them again. */
 function xrow(id,title,sub,done,btn){
   const two=id==='video'&&!done;  /* two actions sit under the row's words, which a phone's width cannot hold beside them */
@@ -748,7 +748,7 @@ function nudge(n){
   sh.querySelector('#nmore').onclick=()=>{ close(); const as=dmgAreas(), w=as.findIndex(a=>dmgCount(a)<3); if(w>=0){ S.dmgAi=w; S.dmgSt=0; S.dmgXi=0; } DMGRUN={scope:w>=0?'area':'none'}; shoot('damage'); };
   sh.querySelector('#nanyway').onclick=()=>{ close(); let j=S.step+1; while(STEPS[j]==='handoff') j++; go(j); };
 }
-/* After Send: what the server says is still missing, in its own words; the heading and buttons are the operator's (9 November 2026; R787). */
+/* After Send: what the server says is still missing, in its own words; the heading and buttons are the operator's. */
 function missingSheet(list){
   const sh=sheet(`<h2 id="shh">Could you add a few more?</h2>
     <ul class="misslist">${list.map(m=>`<li>${esc(m.label)}</li>`).join('')}</ul>
@@ -784,7 +784,7 @@ const EX = {
 function canDel(p){ return !!p && !p.uploaded && !(p.job && p.job.state==='busy'); }
 /* a review-strip picture; one the server refused is outlined */
 function simg(p){ return `<img src="${p.url}" alt=""${p.failed?' class="failed"':''}>`; }
-/* a review strip shows this visit's pictures only: under it, how many of its count an earlier visit sent (operator, 10 November 2026; R862) */
+/* a review strip shows this visit's pictures only: under it, how many of its count an earlier visit sent */
 function sentEarlier(n){ return n>0 ? `<span class="hint hint-t">Plus ${n} sent earlier</span>` : ''; }
 function thumbHTML(p, onDel, tag){
   return `<div class="thumb${p.failed?' failed':''}"><img src="${p.url}" alt="">${tag?`<span class="tag">${esc(tag)}</span>`:''}${canDel(p)?`<button class="del" aria-label="Remove photo" data-del="${onDel}">${ICON.trash}</button>`:''}</div>`;
@@ -1073,7 +1073,7 @@ const R = {
     }
     /* a quick Case link for a Bodyshop names no firm, so it says nothing of where the report goes */
     const who = SRC&&SRC.kind!=='client' ? (SRC.name ? `The report comes back to ${esc(SRC.name)}` : '') : 'Your report goes to whoever is handling your claim';
-    /* started from a standing or website link by whoever holds the phone, where opening that link again starts a new capture (R809) */
+    /* started from a standing or website link by whoever holds the phone, where opening that link again starts a new capture */
     const startedHere = CTX.origin==='staff' || CTX.origin==='website';
     main.innerHTML = `<div class="done-wrap left">
       <span class="tick">${ICON.check}</span>
@@ -1158,7 +1158,7 @@ function render(){
   $('#stepLabel').textContent = k==='welcome' ? regShown() : k==='done' ? 'Complete' : k==='handoff' ? TITLES[k] : `Step ${si} of ${sn} · ${TITLES[k]}`;
   const pg=$('#prog'); if(pg) pg.style.width = (k==='done'?100:k==='handoff'?(2/sn)*100:(si/sn)*100)+'%';
   R[k]();
-  /* only when a damaged area has fewer than 3 photos (operator, 10 November 2026; R875) */
+  /* only when a damaged area has fewer than 3 photos */
   if(k==='damage' && !returnTo){ const nb=$('#next'); if(nb && weakAreas().length) nb.onclick=()=>nudge(dmgTotal()); }
   if(returnTo){ const nb=$('#next'); if(nb){ nb.textContent='Back to review'; nb.className='btn primary'; } const ab=$('#add2'); if(ab) ab.className='btn outline'; }
   main.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const [kind,i]=b.dataset.del.split(':'); const p=S[kind][+i]; if(canDel(p)){ S[kind].splice(+i,1); cancelUpload(p); } render(); });

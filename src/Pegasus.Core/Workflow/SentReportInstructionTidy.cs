@@ -6,7 +6,7 @@ namespace Pegasus.Core.Workflow;
 
 /// <summary>
 /// A Report sent whose instruction e-mail has not yet been tidied: the answered
-/// instruction still sits where Pegasus found it (ADR-0071).
+/// instruction still sits where Pegasus found it.
 /// </summary>
 public sealed record SentReportInstructionCandidate(
     Guid OperationId,
@@ -66,7 +66,7 @@ public sealed record RetainedMessageMove(
     string DestinationFolderId);
 
 /// <summary>
-/// The mailbox side of the tidy (ADR-0071). Only the Worker composes the Graph
+/// The mailbox side of the tidy. Only the Worker composes the Graph
 /// mover; every other host has <see cref="UnavailableRetainedMessageMover"/>.
 /// </summary>
 public interface IRetainedMessageMover
@@ -87,7 +87,7 @@ public interface IRetainedMessageMover
     /// <summary>
     /// The messages of the mailbox that carry this Message-ID, in whichever
     /// folders they sit: how the original of a staff forward is found when
-    /// Pegasus holds no copy of it (R975). The Message-ID is given with or
+    /// Pegasus holds no copy of it. The Message-ID is given with or
     /// without its angle brackets.
     /// </summary>
     Task<IReadOnlyList<MailboxMessageLocation>> FindMessagesAsync(
@@ -119,7 +119,7 @@ public sealed class UnavailableRetainedMessageMover : IRetainedMessageMover
 
 /// <summary>
 /// After a report send is confirmed by its Sent item, moves the answered
-/// instruction e-mail to Deleted Items, once, recoverably (ADR-0071). It never
+/// instruction e-mail to Deleted Items, once, recoverably. It never
 /// deletes permanently, never touches an unrelated message, and does nothing in
 /// a host that cannot reach the mailbox.
 /// </summary>

@@ -2,8 +2,8 @@ namespace Pegasus.Core.Intake;
 
 /// <summary>
 /// The accepted Triage match, derived from the message's classification rather
-/// than from a separate matcher (FRD-03 "How a Triage starts"; ADR-0008 makes
-/// the route policy the only owner of message-type classification). The
+/// than from a separate matcher (the route policy is
+/// the only owner of message-type classification). The
 /// evidence is kept in step with the current classification: processing writes
 /// it from the automatic decision, and a staff correction to or from Triage
 /// request writes or removes it, so Open the Triage reads one fact.
@@ -14,7 +14,7 @@ public static class MailTriageMatch
     /// The evidence a Triage-request classification puts on its receipt, or null
     /// when the classification is not one. A request in reply form names it
     /// too: whether its thread already holds a Case or Triage is decided where
-    /// the Triage opens (R195, operator, 22 October 2026).
+    /// the Triage opens.
     /// </summary>
     /// <param name="staffCorrected">
     /// True when staff corrected the message to Triage request: the source is

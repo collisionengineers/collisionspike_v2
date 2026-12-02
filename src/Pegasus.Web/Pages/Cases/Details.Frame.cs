@@ -16,7 +16,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// aside (Figures and Next action). The
 /// section-owned members live in their own partial files beside this one, each
 /// named for its section; <c>Details.cshtml.cs</c> keeps the page's load, the
-/// shared Save and what several sections use (#1730, R1112).
+/// shared Save and what several sections use (#1730).
 /// </summary>
 public sealed partial class DetailsModel
 {
@@ -36,7 +36,7 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// The viewer's own request to edit standing against the colleague's lease, whatever its
-    /// answer (FRD-14 §Take over, R550): pending draws the waiting line, unanswered offers Take
+    /// answer: pending draws the waiting line, unanswered offers Take
     /// over anyway, declined says so and offers Ask to edit again.
     /// </summary>
     public CaseEditRequestSnapshot? ViewerEditRequest { get; private set; }
@@ -166,7 +166,7 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// The ribbon's Engineer: the assigned Engineer's name, else Unassigned
-    /// before the report (R161 (b)), else Not recorded.
+    /// before the report, else Not recorded.
     /// </summary>
     public string RibbonEngineer =>
         EngineerDisplayName
@@ -175,7 +175,7 @@ public sealed partial class DetailsModel
             : OperatorLabels.CaseWorkspace.Unassigned);
 
     /// <summary>
-    /// Return to work is live (R157): a closed Case other than Created in
+    /// Return to work is live: a closed Case other than Created in
     /// error, not archived, that no colleague is editing. Its dialog renders
     /// and the Actions menu opens it.
     /// </summary>
@@ -276,7 +276,7 @@ public sealed partial class DetailsModel
     }
 
     /// <summary>
-    /// Whether the Overview draws Overdue beside Due by (CASE-17, R307, R308):
+    /// Whether the Overview draws Overdue beside Due by:
     /// an open Case whose persisted due instant the Work Centre's one rule
     /// (<see cref="Pegasus.Core.Operations.NeedsAttentionPolicy.Priority"/>) reads as Overdue.
     /// Report sent and the closures never draw it.
@@ -302,7 +302,7 @@ public sealed partial class DetailsModel
     /// <summary>
     /// A standalone Audit of an original engineer's report carries the
     /// Original report section (v28 P51); a Garage authorisation and invoice
-    /// Audit has no original report (operator, 17 November 2026; R1138).
+    /// Audit has no original report.
     /// </summary>
     public bool IsAuditCase => Case?.Summary is
     {
@@ -329,7 +329,7 @@ public sealed partial class DetailsModel
     /// <summary>
     /// The report blockers the aside's Report not ready card lists: while the
     /// viewed work's report is not ready, every blocker, each linking to the
-    /// section that clears it (FRD-13). The Inspection view lists the
+    /// section that clears it. The Inspection view lists the
     /// Inspection report's own blockers whatever the Case's state (operator,
     /// 2 October 2026); the Audit view lists the Audit's while its assessment
     /// is writable. Empty otherwise.

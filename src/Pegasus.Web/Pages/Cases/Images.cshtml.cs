@@ -12,7 +12,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// read-mode Files tiles and the same full-screen viewer, opened on the
 /// image Pop out was pressed on, so the photographs can stay on a second
 /// screen while the Case is worked on. It holds no edit lease and posts
-/// nothing: crop, tag and In report stay on the Case record (FRD-14: a
+/// nothing: crop, tag and In report stay on the Case record (a
 /// second window of the same holder shares the Case lease, so this one
 /// never takes it).
 /// </summary>

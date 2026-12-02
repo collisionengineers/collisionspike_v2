@@ -5,7 +5,7 @@ namespace Pegasus.Web;
 /// <summary>
 /// The Web host's post-commit external-work publication: the work is already
 /// committed, so the claim, the queue send and the mark follow the response in
-/// the request's own scope instead of holding the page (R315). A publication
+/// the request's own scope instead of holding the page. A publication
 /// that fails is logged and left to the recovery sweep, which claims anything
 /// still pending; it never reaches the page. Outside a request (a background
 /// piece of Web work) there is no response to follow, so the publication is

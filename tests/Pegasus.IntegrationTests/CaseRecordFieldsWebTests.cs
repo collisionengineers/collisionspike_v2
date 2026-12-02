@@ -123,9 +123,8 @@ public sealed class CaseRecordFieldsWebTests
     /// <summary>
     /// Every save carries the Repairer select back. The link the Case already
     /// holds is not linked again: the copy the Case took keeps its version
-    /// whatever the directory record says now (FRD-04), and the name and
-    /// address typed are saved as the Case's own (operator, 12 November 2026,
-    /// R1022).
+    /// whatever the directory record says now, and the name and
+    /// address typed are saved as the Case's own.
     /// </summary>
     [Fact]
     public async Task TheRepairerLinkTheCaseHoldsIsCarriedBackAndNotCopiedAgain()
@@ -171,8 +170,7 @@ public sealed class CaseRecordFieldsWebTests
     /// <summary>
     /// A linked Repairer whose directory record is no longer active is still
     /// this Case's link. The select draws it as its own option, so a save
-    /// carries it back; it used to draw Not linked, and any save unlinked it
-    /// (R1022).
+    /// carries it back; it used to draw Not linked, and any save unlinked it.
     /// </summary>
     [Fact]
     public async Task ARepairerLinkNoLongerActiveKeepsItsOptionAndSurvivesASave()
@@ -212,8 +210,7 @@ public sealed class CaseRecordFieldsWebTests
     }
 
     /// <summary>
-    /// The Due cell carries Overdue by the Work Centre's one rule (CASE-17,
-    /// R307, R308): the persisted due instant at or before now, on an open
+    /// The Due cell carries Overdue by the Work Centre's one rule: the persisted due instant at or before now, on an open
     /// Case only. The host clock is fixed at the instant the rows are
     /// measured from, so "at" is exact.
     /// </summary>
@@ -391,8 +388,8 @@ public sealed class CaseRecordFieldsWebTests
     /// <summary>
     /// Report wording's settings hold all five report switches, and Valuation
     /// none (operator, 2 November 2026; v45). FAO The Court and Include
-    /// statement of truth are ticked on a Case that never recorded them
-    /// (R610, R611). Unticking them posts their hidden "false" alone, which
+    /// statement of truth are ticked on a Case that never recorded them.
+    /// Unticking them posts their hidden "false" alone, which
     /// the save records.
     /// </summary>
     [Fact]
@@ -443,7 +440,7 @@ public sealed class CaseRecordFieldsWebTests
 
     /// <summary>
     /// Once a Case records FAO The Court and Include statement of truth as
-    /// "false" their ticks in Report wording's settings open unticked (R611).
+    /// "false" their ticks in Report wording's settings open unticked.
     /// </summary>
     [Fact]
     public async Task TheCourtAndStatementSwitchesOpenUntickedOnceRecordedOff()
@@ -824,7 +821,7 @@ public sealed class CaseRecordFieldsWebTests
         // something else; here the Case holds a physical address of its own.
         Assert.Contains("data-inspection-principal-default hidden", panel, StringComparison.Ordinal);
         // Every Case's Inspection type is Image Based Assessment, a place at
-        // Inspect at included (R1078).
+        // Inspect at included.
         Assert.Contains("Image Based Assessment", InspectionTypeCell(panel), StringComparison.Ordinal);
         Assert.DoesNotContain("Physical address", panel, StringComparison.Ordinal);
         Assert.DoesNotContain("status--navy", AddressCell(panel), StringComparison.Ordinal);

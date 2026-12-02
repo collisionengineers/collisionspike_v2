@@ -431,7 +431,7 @@ public sealed class CaseReportDeliveryPersistenceTests
         var facts = await harness.FactsAsync();
 
         // Each with its occurrence, which the Send report dialog opens and
-        // renames it by (R1176).
+        // renames it by.
         Assert.Equal(
             [new FiledEstimateAttachment(filed.Attachment, Pegasus.Core.Assessment.EstimateFormats.AudatexProvider, filed.OccurrenceId)],
             listed);
@@ -440,7 +440,7 @@ public sealed class CaseReportDeliveryPersistenceTests
 
     /// <summary>
     /// With a retained instruction and no From chosen, the report replies in
-    /// its thread from the mailbox that holds it, the default (R655), under
+    /// its thread from the mailbox that holds it, the default, under
     /// its subject, to the plan's recipients; the operation the send prepares
     /// names the message it answers.
     /// </summary>
@@ -494,7 +494,7 @@ public sealed class CaseReportDeliveryPersistenceTests
 
     /// <summary>
     /// A Case with no Claim Source meets a rule's "Claim Source is not"
-    /// condition (R1269), so the copy the rule adds is made, labelled by its
+    /// condition, so the copy the rule adds is made, labelled by its
     /// rule; the every-Case Cc is labelled "On every Case".
     /// </summary>
     [Fact]
@@ -530,7 +530,7 @@ public sealed class CaseReportDeliveryPersistenceTests
     /// The send records what staff decided on the form with its operation:
     /// the holds they ticked, the Stop they overrode with its reason, and the
     /// after-send list, which the prepared operation stores as its report
-    /// dispatch. It holds no answers: the rules ask none (R1023).
+    /// dispatch. It holds no answers: the rules ask none.
     /// </summary>
     [Fact]
     public async Task TheSendRecordsTheHoldsTheOverriddenStopAndTheAfterSendTasks()
@@ -655,7 +655,7 @@ public sealed class CaseReportDeliveryPersistenceTests
         new ReportSendingAction(ReportSendingActionKind.Attach, File: ReportSendingFile.OfferRepairInvoices));
 
     /// <summary>
-    /// The files the Offer ticks may offer (R1151) are the Case's External
+    /// The files the Offer ticks may offer are the Case's External
     /// estimates and Repair invoices as the garage facts read them: not
     /// generated, current, not removed and confirmed in custody, in the
     /// Case's file order. The dispatch facts carry them only while the
@@ -686,7 +686,7 @@ public sealed class CaseReportDeliveryPersistenceTests
     }
 
     /// <summary>
-    /// A ticked offered file (R1151) goes with the report after its
+    /// A ticked offered file goes with the report after its
     /// documents, under its filed name, is recorded with the send, links
     /// the send to the Case, and is re-read from its document version at the
     /// send boundary like every other attachment.
@@ -718,9 +718,9 @@ public sealed class CaseReportDeliveryPersistenceTests
 
     /// <summary>
     /// A send naming a file the plan does not offer is refused as an
-    /// attachment no longer available and sends nothing (R1151): a file of
+    /// attachment no longer available and sends nothing: a file of
     /// a type the Principal's rules do not offer, a removed file, another
-    /// Case's file, or a file the Estimate tick already attaches (R1158).
+    /// Case's file, or a file the Estimate tick already attaches.
     /// </summary>
     [Fact]
     public async Task ASendNamingAFileThatIsNotOfferedIsRefusedAndSendsNothing()
@@ -905,7 +905,7 @@ public sealed class CaseReportDeliveryPersistenceTests
             return refused.Message;
         }
 
-        /// <summary>A send Core refuses as an attachment no longer available (R1151); nothing is sent.</summary>
+        /// <summary>A send Core refuses as an attachment no longer available; nothing is sent.</summary>
         public async Task<string> SelectionRefusalAsync(SendCaseReportRequest request)
         {
             var drawn = await DrawnAsync(request);
@@ -1224,7 +1224,7 @@ public sealed class CaseReportDeliveryPersistenceTests
 
         /// <summary>
         /// A file of <paramref name="role"/> filed on the Case, as the offered
-        /// files read it (R1151): its occurrence and the attachment it sends as.
+        /// files read it: its occurrence and the attachment it sends as.
         /// </summary>
         public async Task<OfferedCaseFile> SeedCaseFileAsync(
             DocumentSemanticRole role,

@@ -11,7 +11,7 @@ namespace Pegasus.Infrastructure.Brego;
 /// Skia/PDF report (produced when a vehicle's historical dealer advert photos
 /// return HTTP 404 during Brego's render) and replaces Page 1 and Page 2's
 /// broken placeholders in place with Brego's <c>view=front</c> and
-/// <c>view=side</c> studio stock images from <c>assets.brego.io</c> (ADR-0084).
+/// <c>view=side</c> studio stock images from <c>assets.brego.io</c>.
 /// </summary>
 internal static partial class BregoPdfImageRepair
 {

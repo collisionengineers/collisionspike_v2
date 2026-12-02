@@ -4,14 +4,13 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Reports;
 
 /// <summary>
-/// The Engineer Report (MI-01; FRD-17 § Management Reports): per recorded
+/// The Engineer Report: per recorded
 /// sender and period, reports sent, re-sends and queries received. A send is
 /// credited to its recorded sender: a staff member by account, and every
 /// other kind of sender (Automation) as one row of its own, so the reports
 /// sent agree with Reports by Principal. A report counts once, on its first
-/// send, and every later send of it is a re-send (<see cref="ReportSendPolicy"/>,
-/// R673). A query is credited to the assigned Engineer of its associated case
-/// (operator decision D12). Those are separate dimensions. Both are counted
+/// send, and every later send of it is a re-send (<see cref="ReportSendPolicy"/>). A query is credited to the assigned
+/// Engineer of its associated case (operator decision D12). Those are separate dimensions. Both are counted
 /// by the time the mail was sent or received, in the half-open period
 /// <c>[from, to)</c>.
 /// </summary>
@@ -48,7 +47,7 @@ public interface IEngineerActivityQueries
 
 /// <param name="ReportsSent">Reports first sent, each once (<see cref="ReportSendPolicy"/>).</param>
 /// <param name="QueriesReceived">Mail classified as a query; disputes and amendment requests included.</param>
-/// <param name="AuditReportsSent">Audit reports sent (<c>CaseWorkPolicy.IsAuditReport</c>: a standalone Audit Case's or an Inspection + Audit Case's Audit); part of <paramref name="ReportsSent"/> (MI-01's Audit uplift).</param>
+/// <param name="AuditReportsSent">Audit reports sent (<c>CaseWorkPolicy.IsAuditReport</c>: a standalone Audit Case's or an Inspection + Audit Case's Audit); part of <paramref name="ReportsSent"/>.</param>
 /// <param name="AverageReceivedToSent">Instruction received to a report's first send, averaged over those with a known origin; an Audit work's report counts from the Audit's creation (<see cref="ReportSendPolicy.TurnaroundStart"/>).</param>
 /// <param name="Resends">Later sends of reports already sent, counted on their own.</param>
 public sealed record EngineerActivityRow(

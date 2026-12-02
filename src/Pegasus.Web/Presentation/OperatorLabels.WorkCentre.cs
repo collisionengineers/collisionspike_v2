@@ -22,7 +22,7 @@ public static partial class OperatorLabels
     /// </summary>
     public static class WorkCentre
     {
-        /// <summary>The Office queues (FRD-15), each opening its Cases tab; Triages last.</summary>
+        /// <summary>The Office queues, each opening its Cases tab; Triages last.</summary>
         public const string NotReadyQueue = "Not ready";
         public const string ReviewQueue = "Review";
         public const string HeldQueue = "Held";
@@ -145,8 +145,8 @@ public static partial class OperatorLabels
         }
 
         /// <summary>
-        /// Early vehicle images paired with their Case (FRD-19, operator,
-        /// 28 September 2026): the chip, the row's kind and its bold line.
+        /// Early vehicle images paired with their Case: the chip, the row's
+        /// kind and its bold line.
         /// </summary>
         public const string VehicleImagesPaired = "Vehicle images paired";
 
@@ -310,7 +310,7 @@ public static partial class OperatorLabels
         public const string JobCompleted = "The AI job was completed.";
         public const string JobRefused = "The AI job changed before it could be completed. Refresh and try again.";
 
-        /// <summary>Every row's Dismiss (FRD-15); the New cases icon button names its Case.</summary>
+        /// <summary>Every row's Dismiss; the New cases icon button names its Case.</summary>
         public const string Dismiss = "Dismiss";
 
         public static string DismissRow(string reference) => $"{Dismiss} {reference}";

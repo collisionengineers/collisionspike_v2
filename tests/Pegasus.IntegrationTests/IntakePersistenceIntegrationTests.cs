@@ -38,10 +38,10 @@ public sealed class IntakePersistenceIntegrationTests
             "SELECT COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID(N'IntakeOcrOperations') AND name = N'IX_IntakeOcrOperations_IntakeAssetId'"));
         Assert.Equal(1, await database.ScalarAsync<int>(
             "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'DocumentContentCacheEntries') AND name = N'DocumentVersionId'"));
-        // The Glass callback finds its session by this index (R328); it is not unique.
+        // The Glass callback finds its session by this index; it is not unique.
         Assert.Equal(1, await database.ScalarAsync<int>(
             "SELECT COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID(N'GlassRepairEstimateSessions') AND name = N'IX_GlassRepairEstimateSessions_CallbackDigest' AND is_unique = 0"));
-        // Reply-header association seeks a Message-ID across every mailbox by this index (FRD-22 v2).
+        // Reply-header association seeks a Message-ID across every mailbox by this index (docs/product/intake.md v2).
         Assert.Equal(1, await database.ScalarAsync<int>(
             "SELECT COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID(N'RetainedMailboxMessages') AND name = N'IX_RetainedMailboxMessages_FolderScope_CanonicalInternetMessageIdentity' AND is_unique = 0 AND has_filter = 1"));
         // The accept-recovery joins compare SQL Server's uniqueidentifier
@@ -728,7 +728,7 @@ internal sealed class LocalDbTestDatabase : IAsyncDisposable
     }
 
     /// <summary>
-    /// The temporary Case/PO suffix switch (R656). Production ships it on, but
+    /// The temporary Case/PO suffix switch. Production ships it on, but
     /// the suite's databases start with it off, and so the template does
     /// too: the references the suite asserts are the permanent form, and only
     /// the suffix's own tests switch it on.
@@ -887,7 +887,7 @@ internal sealed class LocalDbTestDatabase : IAsyncDisposable
         command.CommandTimeout = LifecycleCommandTimeoutSeconds;
         await command.ExecuteNonQueryAsync();
         // Azure SQL Database has read-committed snapshot on by default and
-        // LocalDB has it off (ADR-0074). The template is created here too, so
+        // LocalDB has it off. The template is created here too, so
         // every restore carries the setting.
         command.CommandText = $"ALTER DATABASE [{DatabaseName}] SET READ_COMMITTED_SNAPSHOT ON";
         await command.ExecuteNonQueryAsync();

@@ -192,7 +192,7 @@ public sealed class WordBinaryExtractorTests
     [Fact]
     public void ExtractDeclaredPicturesAreRecordedWithoutClaimingTextIsMissing()
     {
-        // A picture is not document text and is never opened (ADR-0025), so its
+        // A picture is not document text and is never opened, so its
         // presence is recorded and the text read stays complete.
         CompoundFile file = WordBinaryFixture.Create(
             [new(0, 2, 700, false, "Hi")], hasPictures: true);

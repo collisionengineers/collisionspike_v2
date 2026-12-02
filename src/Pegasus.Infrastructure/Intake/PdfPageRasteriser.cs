@@ -5,9 +5,9 @@ using SkiaSharp;
 namespace Pegasus.Infrastructure.Intake;
 
 /// <summary>
-/// Draws one PDF page as an image with PDFium, through PDFtoImage (ADR-0081).
+/// Draws one PDF page as an image with PDFium, through PDFtoImage.
 /// The PDF reader calls it only for a full-page raster it cannot hand over
-/// itself (R194); it owns no policy, so what the page is stays the
+/// itself; it owns no policy, so what the page is stays the
 /// classifier's call and what is kept stays the reader's.
 /// </summary>
 internal static class PdfPageRasteriser

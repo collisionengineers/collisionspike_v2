@@ -332,7 +332,7 @@ public sealed class UploadGroupStatusModel(
     }
 
     /// <summary>
-    /// Leave undecided. Where Leave declines the image match (R1092) the
+    /// Leave undecided. Where Leave declines the image match the
     /// decline is recorded; anywhere else nothing is written and the post
     /// returns to Upload, as the plain link the page then shows does.
     /// </summary>

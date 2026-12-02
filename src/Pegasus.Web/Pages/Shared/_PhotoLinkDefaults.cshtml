@@ -1,8 +1,8 @@
 @*
-    A standing link's defaults (FRD-28 Standing photo links): the mode a link
+    A standing link's defaults (Standing photo links, docs/product/photo-capture.md): the mode a link
     sent on to a customer takes, Live camera only, the lifetime and the
     originals choice. One partial for a contact's Photo links tab and the
-    website link panel, whose mode is fixed guided (R797), so it leaves the
+    website link panel, whose mode is fixed guided, so it leaves the
     mode out. The fields only: each page draws its own form, version and Save.
 
     Model: the link, and whether the mode is offered.
@@ -13,7 +13,7 @@
 @{
     var link = Model.Link;
 }
-@* Each setting is a row, its label left of its control (v50 F; R1009). *@
+@* Each setting is a row, its label left of its control (v50 F). *@
 @if (Model.OffersMode)
 {
     <fieldset class="fieldset-plain photo-link-row">

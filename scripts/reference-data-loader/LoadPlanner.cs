@@ -22,7 +22,7 @@ internal sealed record PlannedLoad(LoadPlan Plan, IReadOnlyDictionary<string, Gu
 /// through the query ports only and writes nothing; <see cref="LoadRunner"/>
 /// writes exactly what it plans. The loader matches a stored Principal by
 /// code and a stored Claim Source by name and never merges any other
-/// contact (FRD-04).
+/// contact.
 /// </summary>
 internal sealed class LoadPlanner(ReferenceData data, LoadSettings settings, LoadPorts ports)
 {
@@ -219,8 +219,8 @@ internal sealed class LoadPlanner(ReferenceData data, LoadSettings settings, Loa
         var operationKey = string.Create(
             CultureInfo.InvariantCulture, $"ref04:{settings.Batch}:{file.Kind}:{rowId}:v{expectedVersion}");
 
-        // A blank cell keeps the stored value (R15 "enriched"); a value
-        // Normalize refuses is left blank and reported (R23).
+        // A blank cell keeps the stored value ("enriched"); a value
+        // Normalize refuses is left blank and reported.
         var active = Flag(row[ReferenceFiles.Active]) ?? current?.Active
             ?? throw new ArgumentException("active is blank.");
         var mode = isPrincipal
@@ -446,7 +446,7 @@ internal sealed class LoadPlanner(ReferenceData data, LoadSettings settings, Loa
     /// <summary>
     /// The cell, or null when it is blank or <see cref="ContactDirectoryPolicy.Normalize"/>
     /// refuses it; a refusal is reported with the row, column, value and
-    /// reason, and no rule is added (R23).
+    /// reason, and no rule is added.
     /// </summary>
     private string? Clean(ContactFile file, CsvRow row, string rowId, string column)
     {

@@ -23,7 +23,7 @@ namespace Pegasus.Web.Presentation;
 /// requested with <c>?notifications=1</c>, which opens the dialog on load,
 /// reads the list here (<c>ViewData["Notifications"]</c>) and counts its unread
 /// rows. A failed read sets <c>NotificationsUnavailable</c> so the dialog states
-/// it, and the page still renders (FRD-12). The bell and the release note start
+/// it, and the page still renders. The bell and the release note start
 /// together.
 ///
 /// A global <c>IAsyncPageFilter</c> is the direct ASP.NET Core mechanism for
@@ -195,7 +195,7 @@ public sealed partial class ShellPageFilter(
     }
 
     /// <summary>
-    /// What's new (FRD-12): the newest published release note this person has
+    /// What's new: the newest published release note this person has
     /// not acknowledged opens once as a dialog. A failed read shows nothing
     /// rather than blocking the page.
     /// </summary>

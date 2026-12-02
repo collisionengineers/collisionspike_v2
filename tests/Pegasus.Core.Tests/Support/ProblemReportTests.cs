@@ -215,7 +215,7 @@ public sealed class ProblemReportTests
 
     /// <summary>
     /// The list reads every retained report across its pages of 50, newest
-    /// first, and says whether another page follows (#1542, R242).
+    /// first, and says whether another page follows (#1542).
     /// </summary>
     [Fact]
     public async Task ListPagesEveryRetainedReportInNewestFirstOrder()

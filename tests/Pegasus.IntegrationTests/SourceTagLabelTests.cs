@@ -53,7 +53,7 @@ public sealed class SourceTagLabelTests
         Assert.Equal(
             new OperatorLabels.SourceTagWord("Principal", ""),
             OperatorLabels.SourceTag(Recorded(ActorKind.Automation, PrincipalDefaultFeePolicy.RecorderId)));
-        // The Vehicle history text the automatic Experian check recorded (R1291).
+        // The Vehicle history text the automatic Experian check recorded.
         Assert.Equal(
             new OperatorLabels.SourceTagWord("Automatic", ""),
             OperatorLabels.SourceTag(Recorded(ActorKind.Automation, AutomaticRequestPolicy.VehicleHistoryCheckActorId)));
@@ -61,7 +61,7 @@ public sealed class SourceTagLabelTests
             new OperatorLabels.SourceTagWord("AI", "ai"),
             OperatorLabels.SourceTag(Recorded(ActorKind.Automation, "pegasus-automation")));
         Assert.Null(OperatorLabels.SourceTag(Recorded(ActorKind.Staff, "recorded-engineer")));
-        // The Good pre-incident condition every Case starts with reads as staff's (R598).
+        // The Good pre-incident condition every Case starts with reads as staff's.
         Assert.Null(OperatorLabels.SourceTag(Recorded(ActorKind.Automation, VehicleConditionDefault.RecorderId)));
     }
 

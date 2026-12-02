@@ -5,7 +5,7 @@ namespace Pegasus.Infrastructure;
 /// <c>@Microsoft.KeyVault(...)</c> placeholder instead of the secret it names.
 /// An adapter that reads a Key Vault-held setting names that state directly,
 /// so it is never mistaken for a malformed secret; the Web's one-time import of
-/// the integrations' logins skips one (R1288).
+/// the integrations' logins skips one.
 /// </summary>
 public static class KeyVaultReference
 {

@@ -104,14 +104,14 @@ public sealed record CaseWorkflowConfiguration(
     /// <summary>An AI job in Draft ready is due this many days after the draft was written.</summary>
     public int AiDraftTargetDays { get; init; } = 1;
 
-    /// <summary>The mode Send a photo link starts on (operator, 9 November 2026; R813).</summary>
+    /// <summary>The mode Send a photo link starts on.</summary>
     public Pegasus.Core.PhotoCapture.PhotoCaptureMode PhotoLinkStartMode { get; init; } =
         Pegasus.Core.PhotoCapture.PhotoCaptureMode.Guided;
 
-    /// <summary>Whether Send starts with Live camera only on (R813).</summary>
+    /// <summary>Whether Send starts with Live camera only on.</summary>
     public bool PhotoLinkStartLiveCameraOnly { get; init; } = true;
 
-    /// <summary>Whether Send starts with full-size originals on (R813).</summary>
+    /// <summary>Whether Send starts with full-size originals on.</summary>
     public bool PhotoLinkStartOriginals { get; init; } = true;
 
     // Held as text so two configurations with the same lifetimes are equal:
@@ -120,7 +120,7 @@ public sealed record CaseWorkflowConfiguration(
         FormatLifetimes(Pegasus.Core.PhotoCapture.CaptureLimits.LifetimeDays);
 
     /// <summary>
-    /// The lifetimes Send offers, in days, from 3, 7 and 14 (R817); Extend and
+    /// The lifetimes Send offers, in days, from 3, 7 and 14; Extend and
     /// a contact's link defaults keep all three.
     /// </summary>
     public IReadOnlyList<int> PhotoLinkLifetimesOffered
@@ -138,34 +138,31 @@ public sealed record CaseWorkflowConfiguration(
     private static string FormatLifetimes(IEnumerable<int> days) =>
         string.Join(',', days.Select(day => day.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
-    /// <summary>The offered lifetime Send starts selected (R817).</summary>
+    /// <summary>The offered lifetime Send starts selected.</summary>
     public int PhotoLinkDefaultLifetimeDays { get; init; } =
         Pegasus.Core.PhotoCapture.CaptureLimits.DefaultLifetimeDays;
 
     /// <summary>
     /// The Case requirement a Case with no mileage names on its way into
-    /// Review, on every route (operator, 8 November 2026; R759).
+    /// Review, on every route.
     /// </summary>
     public const string VehicleMileageRequirement = "Vehicle mileage";
 
     /// <summary>
     /// The Case requirement a Not ready Case with no registration names, and
-    /// which holds it there even when its mileage is recorded (operator,
-    /// 16 November 2026; R1081).
+    /// which holds it there even when its mileage is recorded.
     /// </summary>
     public const string VehicleRegistrationRequirement = "Vehicle registration";
 
     /// <summary>
     /// The Case requirement a Garage authorisation and invoice Audit names on
-    /// its way into Review until a confirmed External estimate is filed
-    /// (operator, 17 November 2026; R1141).
+    /// its way into Review until a confirmed External estimate is filed.
     /// </summary>
     public const string ExternalEstimateRequirement = "External estimate";
 
     /// <summary>
     /// The Case requirement such an Audit names while it is Not ready after
-    /// its garage is authorised, until a confirmed Repair invoice is filed
-    /// (R1144).
+    /// its garage is authorised, until a confirmed Repair invoice is filed.
     /// </summary>
     public const string RepairInvoiceRequirement = "Repair invoice";
 
@@ -173,7 +170,7 @@ public sealed record CaseWorkflowConfiguration(
     /// <param name="vehicleGate">
     /// The Case's vehicle gate (<see cref="CaseCompletenessPolicy.VehicleGate"/>).
     /// It is not configuration: no registration or no mileage keeps a Case
-    /// Not ready whatever the required items are (R759, R1081).
+    /// Not ready whatever the required items are.
     /// </param>
     public IReadOnlyList<string> MissingRequirements(CaseCompleteness facts, CaseVehicleGate vehicleGate)
     {
@@ -192,7 +189,7 @@ public sealed record CaseWorkflowConfiguration(
             if (!vehicleGate.MileageRecorded) missing.Add(VehicleMileageRequirement);
         }
         if (RequireImages && !facts.ImagesComplete) missing.Add("Images");
-        // Neither is configuration: they belong to the Case's Audit workflow (R1141, R1144).
+        // Neither is configuration: they belong to the Case's Audit workflow.
         if (!vehicleGate.ExternalEstimateFiled) missing.Add(ExternalEstimateRequirement);
         if (!vehicleGate.RepairInvoiceFiled) missing.Add(RepairInvoiceRequirement);
         return missing;
@@ -266,14 +263,14 @@ public sealed record CaseWorkflowRecord(
 
     /// <summary>
     /// What a standalone Audit works from, taken from its Principal when the
-    /// Case was created (R1138); the original engineer's report on every other
+    /// Case was created; the original engineer's report on every other
     /// Case type.
     /// </summary>
     public AuditWorkflowKind AuditWorkflow { get; init; }
 
     /// <summary>
     /// When the Engineer marked the garage authorised on a Garage
-    /// authorisation and invoice Audit (R1142); null until then, and again
+    /// authorisation and invoice Audit; null until then, and again
     /// after Undo garage authorisation.
     /// </summary>
     public DateTimeOffset? GarageAuthorisedAtUtc { get; init; }
@@ -450,9 +447,9 @@ public sealed record ReturnCaseToReviewRequest(
     : CaseMutationRequest(CaseId, ExpectedVersion, Actor, OperationKey, Reason, EditLeaseToken);
 
 /// <summary>
-/// Mark the garage authorised on a Garage authorisation and invoice Audit
-/// (operator, 17 November 2026; R1142). It takes no reason from the caller:
-/// the history reason is Core's (R1161), so a caller's Reason is replaced.
+/// Mark the garage authorised on a Garage authorisation and invoice Audit.
+/// It takes no reason from the caller:
+/// the history reason is Core's, so a caller's Reason is replaced.
 /// </summary>
 public sealed record AuthoriseGarageRequest(
     Guid CaseId,
@@ -463,7 +460,7 @@ public sealed record AuthoriseGarageRequest(
     string EditLeaseToken)
     : CaseMutationRequest(CaseId, ExpectedVersion, Actor, OperationKey, Reason, EditLeaseToken);
 
-/// <summary>Take the garage's authorisation back, with a reason (R1142).</summary>
+/// <summary>Take the garage's authorisation back, with a reason.</summary>
 public sealed record UndoGarageAuthorisationRequest(
     Guid CaseId,
     long ExpectedVersion,
@@ -586,7 +583,7 @@ public sealed record AutoLinkReportEvidenceResult(
 {
     /// <summary>
     /// The tasks this link created, in the same transaction, from the after-send
-    /// list the delivery froze (CASE-20). Empty when nothing was linked, the send
+    /// list the delivery froze. Empty when nothing was linked, the send
     /// was not Pegasus's own, the list was empty, or the link replayed.
     /// </summary>
     public IReadOnlyList<CaseTaskRecord> TasksCreated { get; init; } = [];
@@ -722,7 +719,7 @@ public interface ILeaseCaseForEdit
     Task ReleaseAsync(ReleaseCaseEditLeaseRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Asks the member of staff holding the lease to hand it over (FRD-14, R550). One request
+    /// Asks the member of staff holding the lease to hand it over. One request
     /// stands per Case: another editor's pending request refuses the call with
     /// <see cref="CaseEditRequestRefusedException"/>, and the caller's own request sent again
     /// answers its current state. A free lease, the caller's own lease and an Automation-held
@@ -754,7 +751,7 @@ public interface ILeaseCaseForEdit
 }
 
 /// <summary>
-/// The Automation kill switch (FRD-17): the client registration's grant change, Stop's release of
+/// The Automation kill switch: the client registration's grant change, Stop's release of
 /// every Case lease and Triage or Image Intake scope Automation holds, live or lapsed, and the
 /// permanent history row commit together or not at all. The store locks the registration row and
 /// reads its enabled state under that lock; <c>changeGrant</c> is the caller's change to the

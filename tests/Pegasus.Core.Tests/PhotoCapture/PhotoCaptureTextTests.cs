@@ -71,8 +71,7 @@ public sealed class PhotoCaptureTextTests
 
     /// <summary>
     /// The greeting skips a leading title: "Mr Leroy Ejiofor" is greeted
-    /// "Leroy", and a title with a surname alone is greeted as typed
-    /// (operator, 10 November 2026; R855).
+    /// "Leroy", and a title with a surname alone is greeted as typed.
     /// </summary>
     [Theory]
     [InlineData("Mr Leroy Ejiofor", "Leroy")]

@@ -8,8 +8,7 @@ namespace Pegasus.Core.Intake;
 /// <summary>
 /// Whether a read-only lookup reached its source. Unavailable is a source
 /// that refused, throttled or failed, or one no host has composed; a caller
-/// shows it as such and never as "nothing found" (operator, 30 October 2026,
-/// R561).
+/// shows it as such and never as "nothing found".
 /// </summary>
 public enum OldSystemLookupState
 {
@@ -116,8 +115,8 @@ public static class OldSystemLookupBounds
 }
 
 /// <summary>
-/// The old-system folders are named by the firm's own Case reference
-/// (operator, 2 November 2026, R592). The source's search is a full-text
+/// The old-system folders are named by the firm's own Case reference.
+/// The source's search is a full-text
 /// match, so when the term is itself reference-shaped only the folders that
 /// name that reference as a whole token are hits; any other term keeps the
 /// source's hits as they are.
@@ -182,8 +181,8 @@ public static partial class OldSystemFolderNameMatch
 
 /// <summary>
 /// Searches the old system's case folders by name for a caseworker or the
-/// Automation actor (R561). Read-only. A reference-shaped term keeps only the
-/// folders named by that reference (R592).
+/// Automation actor. Read-only. A reference-shaped term keeps only the
+/// folders named by that reference.
 /// </summary>
 public sealed class SearchOldSystemCaseFolders(IOldSystemCaseFolderSearch source)
 {
@@ -215,7 +214,7 @@ public sealed class SearchOldSystemCaseFolders(IOldSystemCaseFolderSearch source
 
 /// <summary>
 /// Searches the approved mailboxes for a term, for a caseworker or the
-/// Automation actor (R561). Read-only; headers only.
+/// Automation actor. Read-only; headers only.
 /// </summary>
 public sealed class SearchApprovedMailboxes(IApprovedMailboxSearchSource source)
 {

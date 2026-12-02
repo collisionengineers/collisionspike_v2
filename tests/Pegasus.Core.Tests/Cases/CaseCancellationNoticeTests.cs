@@ -5,7 +5,7 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Core.Tests.Cases;
 
 /// <summary>
-/// FRD-13 "Cancellation messages": an open Case's Next action names the newest
+/// Cancellation messages (docs/product/cases.md): an open Case's Next action names the newest
 /// linked message whose current classification is a cancellation; a closed or
 /// archived Case names none.
 /// </summary>

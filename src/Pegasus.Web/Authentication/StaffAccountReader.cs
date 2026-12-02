@@ -7,7 +7,7 @@ namespace Pegasus.Web.Authentication;
 /// <summary>
 /// The one read of a staff account's authority: the staff cookie makes it on
 /// every request (<see cref="StaffPrincipalValidator"/>), and a Pegasus
-/// Desktop token when it is issued or renewed (ADR-0092). It is kept by
+/// Desktop token when it is issued or renewed. It is kept by
 /// <see cref="StaffAccountReads"/> until a write to the account evicts it, so
 /// both see a disable, a role change, a password reset and a forced sign-out
 /// on the next request.

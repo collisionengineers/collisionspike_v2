@@ -32,8 +32,7 @@ public sealed class CreateAuditTests
     }
 
     /// <summary>
-    /// The Audit's copy leaves open what the Inspection's outcome names
-    /// (operator, 6 November 2026; R729).
+    /// The Audit's copy leaves open what the Inspection's outcome names.
     /// </summary>
     [Theory]
     [InlineData("total_loss", true, true, false)]

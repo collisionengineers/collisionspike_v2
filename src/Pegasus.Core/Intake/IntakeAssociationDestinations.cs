@@ -66,7 +66,7 @@ public interface IIntakeAssociationDestinationQueries
 
     /// <summary>
     /// A Case or Triage Case as a destination before anything has been
-    /// uploaded to it: what Add evidence on a Case page declares (FRD-18).
+    /// uploaded to it: what Add evidence on a Case page declares.
     /// Null when the Case is unknown or archived.
     /// </summary>
     Task<IntakeAssociationDestination?> GetAsync(
@@ -103,7 +103,7 @@ public static class IntakeAssociationDestinationPolicy
     public static bool CanOfferToChange(IntakeReceipt receipt) =>
         receipt.CurrentCaseId is not null && CanBeLinked(receipt);
 
-    // A Principal API submission is never linked or relinked by hand (R1361).
+    // A Principal API submission is never linked or relinked by hand.
     private static bool CanBeLinked(IntakeReceipt receipt) =>
         IntakeChannelPolicy.IsStaffSortable(receipt.SourceIdentity)
         && (receipt.Decision == IntakeDecision.OcrRequired

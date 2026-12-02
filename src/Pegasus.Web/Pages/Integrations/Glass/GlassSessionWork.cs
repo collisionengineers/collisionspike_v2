@@ -35,7 +35,7 @@ namespace Pegasus.Web.Pages.Integrations.Glass;
 /// 6 October 2026). The import advances the Case without ending that session,
 /// so a page they keep open catches up on it as it does on any system write.
 /// Only a Case another staff member holds waits for Resume, so nobody's edit
-/// session is overtaken (FRD-25).
+/// session is overtaken.
 /// </para>
 /// </remarks>
 public sealed partial class GlassSessionWork(

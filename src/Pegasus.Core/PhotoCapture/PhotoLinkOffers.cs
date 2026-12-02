@@ -2,10 +2,10 @@ namespace Pegasus.Core.PhotoCapture;
 
 /// <summary>
 /// The acts a link offers now, which its page shows, its own handlers take
-/// and the Automation Actor's photo link tools follow alike (#2130; R1092):
-/// Resend on a live link HQ sent from a Case (R914); Log call on one HQ sent
+/// and the Automation Actor's photo link tools follow alike (#2130):
+/// Resend on a live link HQ sent from a Case; Log call on one HQ sent
 /// from a Case that is not cancelled; Extend on one not cancelled whose Case
-/// is not archived (R793); Cancel while it is live.
+/// is not archived; Cancel while it is live.
 /// </summary>
 public sealed record PhotoLinkOffers(bool Resend, bool LogCall, bool Extend, bool Cancel)
 {

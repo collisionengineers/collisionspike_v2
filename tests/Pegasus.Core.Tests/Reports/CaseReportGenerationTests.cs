@@ -665,7 +665,7 @@ public sealed class CaseReportGenerationTests
 
     /// <summary>
     /// The report is filed under the name frozen with its snapshot, the
-    /// Principal's or the standard one (R740); each companion under the name
+    /// Principal's or the standard one; each companion under the name
     /// its renderer gives it. Each kind is filed in the series of its work and
     /// kind, and a repair specification in that of the estimate it prints as
     /// well, so a regeneration is the next Box version of the same file
@@ -1040,7 +1040,7 @@ public sealed class CaseReportGenerationTests
 
     /// <summary>
     /// The report and its fee note are filed inside the one custody batch the
-    /// caller opens, so the Case folder is proved once for both (FRD-05, #1952).
+    /// caller opens, so the Case folder is proved once for both (#1952).
     /// </summary>
     [Fact]
     public async Task BeginBatchIsCustodysDocumentBatch()
@@ -1147,7 +1147,7 @@ public sealed class CaseReportGenerationTests
     /// The Principal's own invoice (the ULA Invoice) is made for a report
     /// request whose generation is Confirmed with a Confirmed report, whose
     /// frozen report holds the invoice's facts and has an invoice outcome, and
-    /// which has no Confirmed invoice yet; for nothing else (R1143, R1147).
+    /// which has no Confirmed invoice yet; for nothing else.
     /// A null generation state is no generation at all.
     /// </summary>
     public static TheoryData<
@@ -1167,7 +1167,7 @@ public sealed class CaseReportGenerationTests
             CaseReportArtifactKind.AssessmentReport, CaseReportGenerationState.Confirmed,
             CaseReportArtifactStatus.Confirmed, null, AssessmentReportOutcome.ContractRepair, true, true
         },
-        // A Total loss and a Cash in lieu have no invoice (R1143).
+        // A Total loss and a Cash in lieu have no invoice.
         {
             CaseReportArtifactKind.AssessmentReport, CaseReportGenerationState.Confirmed,
             CaseReportArtifactStatus.Confirmed, null, AssessmentReportOutcome.TotalLoss, true, false
@@ -1377,7 +1377,7 @@ public sealed class CaseReportGenerationTests
     }
 
     // An assessment that opens is never read-only, so the gate is the
-    // assessment's own (R1095): every writable state opens, no other does.
+    // assessment's own: every writable state opens, no other does.
     [Theory]
     [InlineData(Pegasus.Core.Workflow.CaseLifecycleState.NotReady, CaseReportActAccess.Open)]
     [InlineData(Pegasus.Core.Workflow.CaseLifecycleState.Review, CaseReportActAccess.Open)]
@@ -1404,8 +1404,8 @@ public sealed class CaseReportGenerationTests
 
     /// <summary>
     /// Generate report goes on to make each companion Send report would
-    /// require and is not yet confirmed, images before the Repair Spec
-    /// (R1262), from the Principal's rules as they read the Case now.
+    /// require and is not yet confirmed, images before the Repair Spec,
+    /// from the Principal's rules as they read the Case now.
     /// </summary>
     [Fact]
     public async Task AReportRequestMakesTheCompanionsThePrincipalRequires()

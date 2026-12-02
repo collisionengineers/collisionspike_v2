@@ -13,9 +13,9 @@ namespace Pegasus.Core.Assessment;
 /// the spec itself, the only owner of the fact. A spec with no recorded
 /// status stands on <see cref="RepairerVatStatuses.Default"/> (operator, 19
 /// October 2026). <see cref="RepairerVatStatus.Unknown"/> is stored nowhere:
-/// live specs and frozen versions were rewritten to Registered (R386), a save
-/// refuses it and a restore records <see cref="RepairerVatStatuses.Default"/>
-/// (R199, R200). The claimant's VAT position never controls estimate VAT.
+/// live specs and frozen versions were rewritten to Registered, a save
+/// refuses it and a restore records <see cref="RepairerVatStatuses.Default"/>.
+/// The claimant's VAT position never controls estimate VAT.
 /// </summary>
 public enum RepairerVatStatus
 {
@@ -106,7 +106,7 @@ public sealed record EstimateVatPolicy(
     /// The policy a live spec may stand on. A choosable status stands as it
     /// is; Unknown (a version frozen before Registered became the default)
     /// stands on <see cref="RepairerVatStatuses.Default"/>, keeping hand-picked
-    /// categories and taking the default's own otherwise (R199).
+    /// categories and taking the default's own otherwise.
     /// </summary>
     public EstimateVatPolicy Standing()
     {
@@ -147,8 +147,8 @@ public sealed record EstimateRateSnapshot(
     decimal HourlyRate);
 
 /// <summary>
-/// The editable header of one named repair specification on a Case (FRD-11
-/// § Estimate VAT on the rendered report). Money is in pounds to two places;
+/// The editable header of one named repair specification on a Case (see
+/// docs/product/estimates.md). Money is in pounds to two places;
 /// the one labour rate is per hour, lifted by <see cref="RegionalUpliftFactor"/>
 /// when the regional uplift is on (v28 P17); the VAT percentage is free per
 /// estimate (D9). Materials sit on the lines (v28 P48), so the header carries
@@ -323,7 +323,7 @@ public enum EstimateLineColumns
 }
 
 /// <summary>
-/// Glass's included operations (FRD-25, operator, 29 September 2026): an
+/// Glass's included operations: an
 /// operation Glass's marks as included in another row's labour lands as an
 /// Other line with neither hours nor a price, noted as included in its row.
 /// The note is the line's Justification; this is the one place that writes
@@ -519,8 +519,8 @@ public sealed record EstimateHours(
 }
 
 /// <summary>
-/// The single owner of estimate money (FRD-11 § Estimate VAT on the rendered
-/// report, plan B04). Nothing else in the application adds up an estimate.
+/// The single owner of estimate money (see
+/// docs/product/estimates.md). Nothing else in the application adds up an estimate.
 /// </summary>
 public sealed record EstimateTotals(
     EstimateRawTotals Raw,
@@ -585,7 +585,7 @@ public sealed record EstimateTotals(
     }
 
     /// <summary>
-    /// The EVA breakdown's figures (operator, 6 November 2026; R751): each
+    /// The EVA breakdown's figures: each
     /// category before any discount, printed to the penny, and what its
     /// discounts took off it, its share of the overall discount included.
     /// Each discount is the category before discount less the printed
@@ -930,7 +930,7 @@ public static class EstimatePolicy
             : submitted;
 
     /// <summary>
-    /// The decimals the editor reads and shows hours to (R193); stored hours
+    /// The decimals the editor reads and shows hours to; stored hours
     /// keep <see cref="WorkUnitDecimals"/>.
     /// </summary>
     public const int EditorHoursDecimals = 2;
@@ -1008,7 +1008,7 @@ public static class EstimatePolicy
     }
 
     /// <summary>
-    /// The status must be a choice, whoever saves (FRD-11; R200). Categories
+    /// The status must be a choice, whoever saves. Categories
     /// that were not overridden by hand must be the repairer status's own
     /// defaults, so the recorded policy and the status can never disagree
     /// about why VAT is charged.
@@ -1176,7 +1176,7 @@ public static class EstimatePolicy
     }
 
     /// <summary>
-    /// Use repair spec switches the Case to another live estimate (FRD-25):
+    /// Use repair spec switches the Case to another live estimate:
     /// an older one, a copy or an AI draft. A new staff estimate is already in
     /// use when it is created.
     /// </summary>
@@ -1233,7 +1233,7 @@ public sealed record SaveEstimateRequest(
     /// <summary>
     /// A new specification that waits for Use repair spec whoever recorded it:
     /// what the assistant in Pegasus Desktop files under a member of staff's
-    /// name (R1306; <see cref="RepairSpecificationPolicy.BecomesCurrentWhenCreated(ActionActor, RepairSpecificationSourceRoute, bool)"/>).
+    /// name (<see cref="RepairSpecificationPolicy.BecomesCurrentWhenCreated(ActionActor, RepairSpecificationSourceRoute, bool)"/>).
     /// Left out of the request's replay identity unless it is set, so a save
     /// recorded before the mark existed still replays.
     /// </summary>
@@ -1428,8 +1428,8 @@ public sealed class DiscardEstimate(IRepairSpecificationStore store) : IDiscardE
 /// <summary>
 /// Use repair spec. It also consumes an Estimate job's result: once the AI
 /// draft is Current, the Draft-ready job it cites is confirmed Completed
-/// through the one confirm (<see cref="AiJobConsumption"/>, FRD-27 § AI Job
-/// List). A job the confirm leaves as it was stays so — a staff member's
+/// through the one confirm (<see cref="AiJobConsumption"/>; see
+/// docs/product/automation.md). A job the confirm leaves as it was stays so — a staff member's
 /// choice of estimate never depends on the ledger.
 /// </summary>
 public sealed class SetCurrentEstimate(

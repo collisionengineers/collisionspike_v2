@@ -225,7 +225,7 @@ public sealed class AutomationDocumentIngressTests
         var (noteOccurrence, noteVersion) = await AddWithoutLeaseAsync(
             client, token, caseId, 3, "note.txt", "text/plain", "batch note text"u8.ToArray(), "Other", "mcp:add-note");
 
-        // At the default limit the walk binds (R192). The first photograph is
+        // At the default limit the walk binds. The first photograph is
         // offered everything after its caption, less base64's growth, so it is
         // the renderer's answer for that bound, not a share; the PDF and then
         // photo-rear.jpg are offered what it leaves, and note.txt what remains
@@ -306,7 +306,7 @@ public sealed class AutomationDocumentIngressTests
     /// <summary>
     /// A PDF whose page text is fewer characters than <c>maxInlineBytes</c> can
     /// still be more UTF-8 bytes, once pound signs and accents are counted.
-    /// The batch charges the UTF-8 bytes (R192): at a limit of the text's
+    /// The batch charges the UTF-8 bytes: at a limit of the text's
     /// characters the PDF does not fit whole, so it is withheld and the
     /// photograph after it is not delivered; at a limit of its UTF-8 bytes the
     /// multi-byte text comes back whole, within that limit.
@@ -403,7 +403,7 @@ public sealed class AutomationDocumentIngressTests
     /// <summary>
     /// The walk at a limit the photograph cannot fit: the PDF comes back, the
     /// undecodable image is withheld with its reason and does not stop the
-    /// walk (R211), the photograph for which no quality fits stops it, and
+    /// walk, the photograph for which no quality fits stops it, and
     /// the text file after it is withheld unread. Every withheld item keeps
     /// its whole line, and only the PDF, the one item handed back, has a
     /// <c>document_downloaded</c> row.
@@ -487,7 +487,7 @@ public sealed class AutomationDocumentIngressTests
     /// <summary>
     /// An image already smaller than the renderer's floor edge is rendered at
     /// its own size, not refused as if no quality fitted, so it cannot stop a
-    /// batch it fits (R211). The renderer's floor in bytes is a rendering it
+    /// batch it fits. The renderer's floor in bytes is a rendering it
     /// can give: one grey pixel renders at it, and a byte less fits nothing.
     /// </summary>
     [Fact]
@@ -746,7 +746,7 @@ public sealed class AutomationDocumentIngressTests
     /// <summary>
     /// Adding an extracted video frame or photograph through <c>pegasus_document_add</c>
     /// as <c>Image</c> enforces JPEG or PNG bytes, marks the Case's images complete,
-    /// and moves an eligible Not ready Case with mileage to Review (R964).
+    /// and moves an eligible Not ready Case with mileage to Review.
     /// </summary>
     [Fact]
     public async Task AddingAnImageCompletesCaseImagesAndRefusesNonImageMediaTypes()
@@ -869,7 +869,7 @@ public sealed class AutomationDocumentIngressTests
 
     /// <summary>
     /// What the content array costs at its encoded size, as the batch charges
-    /// it (R192): text at its UTF-8 bytes, an image block at its base64 length.
+    /// it: text at its UTF-8 bytes, an image block at its base64 length.
     /// </summary>
     private static int InlineContentBytes(IEnumerable<JsonElement> blocks)
     {
@@ -891,7 +891,7 @@ public sealed class AutomationDocumentIngressTests
     }
 
     /// <summary>
-    /// The bound the batch offers an image (R192): what remains after its
+    /// The bound the batch offers an image: what remains after its
     /// summary and the longest caption tail an image can carry, less
     /// base64's four bytes for three. The summary is the caption up to its tail.
     /// </summary>

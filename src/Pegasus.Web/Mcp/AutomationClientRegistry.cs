@@ -15,7 +15,7 @@ public sealed record AutomationClientStatus(
 /// <summary>
 /// Owns the single seeded Automation client registration and its
 /// Administrator-held kill switch, and Pegasus Desktop's registration, which
-/// exists only as configuration says (ADR-0092). The enabled state is the presence of the
+/// exists only as configuration says. The enabled state is the presence of the
 /// client-credentials grant permission on the OpenIddict application: while
 /// disabled the token endpoint refuses new tokens outright, and because the
 /// per-request check below is cached for seconds (not minutes) and access
@@ -82,7 +82,7 @@ public sealed class AutomationClientRegistry(
     }
 
     /// <summary>
-    /// Pegasus Desktop's registration follows configuration (R1297): with
+    /// Pegasus Desktop's registration follows configuration: with
     /// redirect URIs configured it is created or reconciled; without them a
     /// registration left by an earlier configuration is rewritten to permit
     /// nothing, because the Web's database role may not delete one. With
@@ -253,7 +253,7 @@ public sealed class AutomationClientRegistry(
     }
 
     /// <summary>
-    /// Pegasus Desktop's client (ADR-0092): public and native, so it holds no
+    /// Pegasus Desktop's client: public and native, so it holds no
     /// secret and its loopback redirect may carry any port where the
     /// configured URI names none (RFC 8252 section 7.3). It may ask for an
     /// authorisation code with PKCE, renew its token and revoke it, and it

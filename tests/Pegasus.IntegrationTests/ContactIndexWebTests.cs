@@ -86,7 +86,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// #1550 and #1551 (R539): a New dialog saved with no Organisation name
+    /// #1550 and #1551: a New dialog saved with no Organisation name
     /// shows the label-owned refusal once, in the dialog's summary, and
     /// creates nothing.
     /// </summary>
@@ -110,7 +110,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// #1551 (R539): an over-long field is refused with the form's own field
+    /// #1551: an over-long field is refused with the form's own field
     /// word and the stored limit, never the framework's wording.
     /// </summary>
     [Fact]
@@ -133,7 +133,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// #1547 and #1551 (R539): a new Principal's code is refused with the
+    /// #1547 and #1551: a new Principal's code is refused with the
     /// rule it fails: the stored length, or letters and digits only.
     /// </summary>
     [Fact]
@@ -162,7 +162,7 @@ public sealed partial class ContactIndexWebTests
             "SELECT COUNT(*) FROM Organizations WHERE Name IN ('Long code principal', 'Hyphenated code principal');"));
     }
 
-    /// <summary>#1548 (R535): the search box is labelled Name, the field it matches.</summary>
+    /// <summary>#1548: the search box is labelled Name, the field it matches.</summary>
     [Fact]
     public async Task TheSearchBoxIsLabelledName()
     {
@@ -176,7 +176,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// #1549 (R537): Check existing contacts with a name nothing starts with
+    /// #1549: Check existing contacts with a name nothing starts with
     /// says No contacts found. inside the dialog.
     /// </summary>
     [Fact]
@@ -192,7 +192,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// #1549 (R537): a one-character name is checked like any other: it finds
+    /// #1549: a one-character name is checked like any other: it finds
     /// the contact that starts with it, and says No contacts found. when none does.
     /// </summary>
     [Fact]
@@ -399,7 +399,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// R128: a panel shows 50 contacts, and in the all-types view its Next opens
+    /// A panel shows 50 contacts, and in the all-types view its Next opens
     /// that type's own list at page 2; a panel that fits one page has no pager,
     /// and the all-types view ignores a page number.
     /// </summary>
@@ -480,7 +480,7 @@ public sealed partial class ContactIndexWebTests
 
     /// <summary>
     /// The list reads no panel once per row: with the same types present, six
-    /// contacts send the same SQL commands as three (R25).
+    /// contacts send the same SQL commands as three.
     /// </summary>
     [Fact]
     public async Task TheContactsListReadsTheSameForThreeRowsAndSixRows()
@@ -561,7 +561,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// R119: a contact's link to an inactive Principal is offered, ticked, in
+    /// A contact's link to an inactive Principal is offered, ticked, in
     /// Linked principals on its page, so saving the page keeps the link.
     /// </summary>
     [Fact]
@@ -577,7 +577,7 @@ public sealed partial class ContactIndexWebTests
                 Administrator, Guid.NewGuid(), 0, "Inactive Link Fixture Principal", null, null, null, null, true,
                 ContactRole.Principal, "ILFP1", CaseInspectionMode.PhysicalAddress, [], "contact-edit:inactive-principal");
             var created = await administration.SaveAsync(principal, default);
-            // An existing Principal's save carries its default fee (R1266).
+            // An existing Principal's save carries its default fee.
             await administration.SaveAsync(principal with
             {
                 ExpectedVersion = created.Version,
@@ -618,7 +618,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// R118: the page shows and posts the mode of the Principal its save writes,
+    /// The page shows and posts the mode of the Principal its save writes,
     /// the one without a successor, even when the replaced predecessor is the one shown.
     /// </summary>
     [Fact]
@@ -643,7 +643,7 @@ public sealed partial class ContactIndexWebTests
                     "contact-edit:replaced-mode:replace", null, created.Version), default)).Id;
             var replaced = await services.GetRequiredService<IContactDirectoryQueries>()
                 .GetAsync(Administrator, contactId, default);
-            // An existing Principal's save carries its default fee (R1266).
+            // An existing Principal's save carries its default fee.
             var imageBased = await administration.SaveAsync(request with
             {
                 ExpectedVersion = replaced!.Version,
@@ -692,7 +692,7 @@ public sealed partial class ContactIndexWebTests
     }
 
     /// <summary>
-    /// R1190: the search finds a Principal by the start of any code it holds, in
+    /// The search finds a Principal by the start of any code it holds, in
     /// any case and an earlier code included, and shows its current code; a contact
     /// linked to that Principal is still found by its name only.
     /// </summary>

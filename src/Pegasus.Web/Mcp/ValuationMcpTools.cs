@@ -63,7 +63,7 @@ internal sealed record ValuationAdoptionToolInput(
     [property: Description("Condition deduction in pounds.")] decimal ConditionDeduction);
 
 /// <summary>
-/// Automation Actor valuation cards (FRD-10, ADR-0064): the guide cards and
+/// Automation Actor valuation cards: the guide cards and
 /// valuation calculation a staff member records in the Case's Valuation
 /// section, written through the same Core commands as the staff Case page.
 /// </summary>
@@ -142,7 +142,7 @@ internal sealed class ValuationMcpTools(
                             null,
                             card.RetailValue,
                             card.TradeValue,
-                            // A CAP card is the current month's whatever was sent (R1203).
+                            // A CAP card is the current month's whatever was sent.
                             ValuationPolicy.GuideMonthToRecord(
                                 cardSource, ParseGuideMonth(card.GuideMonth), DateOnly.FromDateTime(recordedAt)));
                     })

@@ -1,8 +1,7 @@
-// A photo link's Photos filters (FRD-28; operator, 11 November 2026; v51 B;
-// R948): All, Overview, Damage and Vehicle ID show the tiles of one kind in
-// place. The filters are drawn hidden and shown here, so without this asset
-// every photo shows and nothing offers a filter that cannot work. The
-// evidence viewer still pages through every photo of the link.
+// A photo link's Photos filters: All, Overview, Damage and Vehicle ID show the
+// tiles of one kind in place. The filters are drawn hidden and shown here, so
+// without this asset every photo shows and nothing offers a filter that cannot
+// work. The evidence viewer still pages through every photo of the link.
 (function () {
     'use strict';
 

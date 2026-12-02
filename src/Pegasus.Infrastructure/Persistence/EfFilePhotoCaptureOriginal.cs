@@ -7,13 +7,12 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Files a photo's full-size original as the next version of the Case image
-/// its compressed picture was filed as (FRD-28 Routing and filing): the image
-/// keeps its tile, tags, report place and crop, Box shows the compressed
-/// picture as the earlier version of the one file (R664), and the report
-/// prints the original once it is filed. Nothing is filed until the
-/// compressed picture is a confirmed Case image; the phone sends the original
-/// again later.
+/// Files a photo's full-size original as the next version of the Case image its
+/// compressed picture was filed as: the image keeps its tile, tags, report
+/// place and crop, Box shows the compressed picture as the earlier version of
+/// the one file, and the report prints the original once it is filed. Nothing
+/// is filed until the compressed picture is a confirmed Case image; the phone
+/// sends the original again later.
 /// </summary>
 public sealed class EfFilePhotoCaptureOriginal(
     IDbContextFactory<PegasusDbContext> contextFactory,

@@ -196,7 +196,7 @@ public sealed class RetainedMailConversationPolicyTests
     /// <summary>
     /// A received message offers its view as sent when its original is kept
     /// with its receipt, unless it is known to have no HTML part; a sent one
-    /// only when it is known to have one (R1277, R1279).
+    /// only when it is known to have one.
     /// </summary>
     [Theory]
     [InlineData(RetainedMailDirection.Received, true, null, true)]

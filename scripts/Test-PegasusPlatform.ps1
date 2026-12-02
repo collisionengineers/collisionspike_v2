@@ -21,7 +21,7 @@ if ($actualWorkerDisabledSettings.Count -ne $expectedWorkerDisabledSettings.Coun
     @($actualWorkerDisabledSettings | Select-Object -Unique).Count -ne $actualWorkerDisabledSettings.Count) {
     throw 'Worker Disabled setting producer must return the exact distinct five-name census.'
 }
-# R1248 (#2165): the release route reads the Web host's Production required
+# #2165: the release route reads the Web host's Production required
 # keys and the Web App's settings as text, at two SHAs. Both readers are held
 # to the real files here, on every change, so a rewrite of either file fails
 # this check and never a release.
@@ -81,7 +81,7 @@ finally {
 }
 
 # A migration's class is read from the operations its Up runs: never its Down,
-# a comment or the text of its SQL (engineering#migrations, R605, R761; #1845).
+# a comment or the text of its SQL (engineering#migrations; #1845).
 $classProbe = Join-Path ([IO.Path]::GetTempPath()) ("pegasus-migration-class-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $classProbe | Out-Null
 try {
@@ -224,10 +224,10 @@ finally {
     Remove-Item -LiteralPath $classProbe -Recurse -Force
 }
 
-# The hosted test instance's host (ADR-0088, R694): the origin is fixed, and
+# The hosted test instance's host: the origin is fixed, and
 # only the Tailscale node that owns its name is the host.
 if ((Get-PegasusTestInstanceOrigin) -cne 'https://cemattypc-1.tail432b53.ts.net/') {
-    throw 'The hosted test instance origin must be the one ADR-0088 records, with one trailing slash.'
+    throw 'The hosted test instance origin must be the one scripts/PegasusPlatform.ps1 records, with one trailing slash.'
 }
 foreach ($accepted in @('https://cemattypc-1.tail432b53.ts.net', 'https://cemattypc-1.tail432b53.ts.net/', 'HTTPS://CEMATTYPC-1.tail432b53.ts.net/')) {
     if (-not (Test-PegasusTestInstanceOrigin -Origin $accepted)) { throw "The instance origin '$accepted' must be accepted." }
@@ -269,7 +269,7 @@ finally {
 $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ("pegasus-release-contract-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $fixtureRoot | Out-Null
 try {
-    # ADR-0049: the manifest validator must never shell out; web.zip is a plain
+    # The manifest validator must never shell out; web.zip is a plain
     # publish and there is no image tooling to call.
     $script:NativeCalls = 0
     function oras { $script:NativeCalls++; throw 'ORAS must not be invoked.' }
@@ -530,7 +530,7 @@ if ($IsLinux) {
     # A local run's launcher is started through /bin/sh, which execs PowerShell,
     # and the launcher then makes itself a process group leader. Its ownership
     # record is handed over only once it leads that group (#2093), and a group
-    # whose launcher has exited is still stopped through the group (R978).
+    # whose launcher has exited is still stopped through the group.
     $launcherRoot = Join-Path ([IO.Path]::GetTempPath()) ("pegasus-launcher-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $launcherRoot | Out-Null
     $started = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()
@@ -586,7 +586,7 @@ if ($IsLinux) {
         Assert-GroupStopped -Case 'Stopping a running launcher' -RootProcessId $hold.Id
 
         # A launcher that exits leaves its child in the group; the group still
-        # proves ownership and is stopped (R978).
+        # proves ownership and is stopped.
         $leave = Start-ShellFixture -Name 'leave' -Body (New-LauncherFixture -Name 'leave' -Body (
                 "`$child = Start-Process -FilePath '/bin/sleep' -ArgumentList '60' -PassThru`n" +
                 "Set-Content -LiteralPath '$leftChildPidFile' -Value `$child.Id`n" +

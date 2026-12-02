@@ -10,7 +10,7 @@
     so this section never posts a second whole-record form. The address input
     is the one entry for `inspectionAddress`; site.js's Inspect-at block fills it
     from the Inspect-at choice. Every Case's Inspection type is Image Based
-    Assessment (R1078): the cell states it and nothing posts it.
+    Assessment: the cell states it and nothing posts it.
 *@
 @model Pegasus.Web.Pages.Cases.DetailsModel
 @using System.Globalization
@@ -100,7 +100,7 @@
                     <select id="inspection-address-choice" class="fi" data-inspection-address-choice form="case-edit-form">
                         @* A choice the Case cannot take is absent, never disabled (v36 item H, 9 October 2026).
                            Manual entry is a typed choice: picking it saves nothing until an
-                           address is typed (R1020), so the script's commit passes it by. *@
+                           address is typed, so the script's commit passes it by. *@
                         @foreach (var choice in choices.Where(choice => choice.IsAvailable || choice == selectedChoice))
                         {
                             <option value="@choice.Kind" data-address="@choice.Address"
@@ -142,12 +142,12 @@
                             <option value="" selected="@(linkedRepairerId is null ? "selected" : null)">@OperatorLabels.CaseWorkspace.NotLinked</option>
                             @* A link whose record is no longer an active Repairer is still this
                                Case's link: it has its own option, as a claim source has, so a
-                               save carries it back and does not unlink it (R1022). *@
+                               save carries it back and does not unlink it. *@
                             @if (linkedRepairerId is { } recordedLink && linkedRepairer is null)
                             {
                                 <option value="@recordedLink" selected="selected">@Value(linkedLabel)</option>
                             }
-                            @* The Repairers linked to the Case's Principal come first, under its code (R1015, R1016). *@
+                            @* The Repairers linked to the Case's Principal come first, under its code. *@
                             @foreach (var group in LinkedContactChoices.For(Model.RepairerChoices, details.Workflow.Identity.PrincipalCode, OperatorLabels.CaseWorkspace.OtherRepairers))
                             {
                                 if (group.Label is null)

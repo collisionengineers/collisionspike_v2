@@ -1,6 +1,5 @@
 @*
-    The market research space (issue 2166; operator, 26 and 27 November 2026;
-    R1313, R1316, R1317): the research submitted to the Case from Pegasus
+    The market research space (issue 2166): the research submitted to the Case from Pegasus
     Desktop, under the valuation calculation, newest first. It is the same in
     both modes and holds no control: nothing here is edited, and the report's
     own actions stay on its row in Files.
@@ -59,7 +58,7 @@
                             <span class="cluster">
                                 @if (report is not null)
                                 {
-                                    @* Written by the AI (R1239), as its Documents row says. *@
+                                    @* Written by the AI, as its Documents row says. *@
                                     FileLink(caseId, report, ValuationLabels.MarketValuationEvidence, "report");
                                     @OperatorLabels.SourceTagWord.Ai.Render()
                                 }

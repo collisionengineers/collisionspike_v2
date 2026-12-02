@@ -62,7 +62,7 @@ public interface IEstimateRecognitionCandidates
     /// is filed on, as system work, before its answer is recorded: the type
     /// its header gives each of its untyped files there
     /// (<see cref="FiledEstimateTypePolicy"/>), and the Case's empty mileage
-    /// and VIN, never replacing a value (R1140, R1141). It records nothing on
+    /// and VIN, never replacing a value. It records nothing on
     /// a closed or archived Case, and once only for a version. It throws an
     /// <see cref="IntakeDependencyUnavailableException"/> while a member of
     /// staff is editing the Case, so the version is read again later.
@@ -75,7 +75,7 @@ public interface IEstimateRecognitionCandidates
 
 /// <summary>
 /// What a filed Audatex estimate states for the Case it is filed on: the type
-/// its header gives it, and its VIN and odometer reading (R1140, R1141).
+/// its header gives it, and its VIN and odometer reading.
 /// </summary>
 public sealed record FiledEstimateReading(
     DocumentSemanticRole? HeaderType,
@@ -83,14 +83,13 @@ public sealed record FiledEstimateReading(
     long? Mileage,
     string? MileageUnit)
 {
-    /// <summary>The policy a Case mileage filled from a filed estimate records (R1141).</summary>
+    /// <summary>The policy a Case mileage filled from a filed estimate records.</summary>
     public const string MileagePolicyKey = "filed-estimate-mileage";
     public const int MileagePolicyVersion = 1;
 
     /// <summary>
-    /// The Case history's line for what the reading recorded (operator,
-    /// 26 November 2026; R1282). A VIN it filled records the line of its own
-    /// that every filled VIN records.
+    /// The Case history's line for what the reading recorded. A VIN it filled
+    /// records the line of its own that every filled VIN records.
     /// </summary>
     public static string HistoryLine(string fileName) => $"Estimate read: {fileName}";
 
@@ -117,10 +116,10 @@ public sealed record FiledEstimateReading(
 
 /// <summary>
 /// Which type a filed Audatex estimate takes from its header, and which of
-/// its files may take it (operator, 17 and 26 November 2026; R1140, R1281,
-/// R1285). A header naming Collision Engineers is a CE estimate, any other
-/// header an External estimate, and a report whose header cannot be read
-/// stays as it was filed. A type staff or the Automation Actor chose is never
+/// its files may take it. A header naming Collision Engineers is a CE
+/// estimate, any other header an External estimate, and a report whose header
+/// cannot be read stays as it was filed. A type staff or the Automation Actor
+/// chose is never
 /// overwritten.
 /// </summary>
 public static class FiledEstimateTypePolicy
@@ -145,8 +144,8 @@ public static class FiledEstimateTypePolicy
     /// <summary>
     /// Whether a filed file's type is one nobody chose, so its header may set
     /// it: a mailed attachment as intake filed it (Instruction or
-    /// Correspondence: an Audatex estimate is neither, R1285), an upload left
-    /// on the picker's Other (R1281), or the Repair Spec import's dropped
+    /// Correspondence: an Audatex estimate is neither), an upload left
+    /// on the picker's Other, or the Repair Spec import's dropped
     /// file, which offers no choice. Never a file whose type was changed
     /// after filing, one the Automation Actor added with its type, a
     /// generated one, an original source or an Audit report.
@@ -301,7 +300,7 @@ public sealed class RecogniseFiledEstimates(
             }
             // What the estimate states is recorded on its Case first, so a
             // Case being edited defers the version and nothing is lost; an
-            // estimate recognised before is never read for it again (R1281).
+            // estimate recognised before is never read for it again.
             if (parsed is not null && FiledEstimateReading.From(parsed) is { } reading)
             {
                 try

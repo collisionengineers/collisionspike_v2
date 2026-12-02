@@ -9,7 +9,7 @@ namespace Pegasus.Web.Pages.Cases;
 /// <summary>
 /// The Case workspace's vehicle actions: one DVLA/DVSA lookup, whose answers
 /// fill the Case's own empty fields, and Run Experian check, whose answer
-/// replaces the Vehicle history text (ADR-0089). Each redirects back to the
+/// replaces the Vehicle history text. Each redirects back to the
 /// Vehicle section.
 /// The lookup is an immediate post inside the edit session (v25 decision F):
 /// the store consumes the lease the request carried, so after success this
@@ -54,10 +54,10 @@ public sealed class VehicleModel(
             keepEditing: true);
 
     /// <summary>
-    /// Run Experian check, pressed while the Vehicle history text is editable
-    /// (R746). A recorded answer needs no notice: the text is the answer. A
-    /// vehicle Experian does not hold says so (R748), and a check that could not
-    /// answer says it is unavailable (R747); neither changes the text.
+    /// Run Experian check, pressed while the Vehicle history text is editable.
+    /// A recorded answer needs no notice: the text is the answer. A
+    /// vehicle Experian does not hold says so, and a check that could not
+    /// answer says it is unavailable; neither changes the text.
     /// </summary>
     public Task<IActionResult> OnPostRunExperianCheckAsync(
         Guid id,

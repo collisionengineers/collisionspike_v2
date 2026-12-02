@@ -202,7 +202,7 @@ public sealed class CaseTaskArchivePersistenceTests
     }
 
     /// <summary>
-    /// A1-07 (R249): the quick detail asks whether any task is open with one
+    /// A1-07: the quick detail asks whether any task is open with one
     /// exists read; only an Open task answers yes.
     /// </summary>
     [Fact]
@@ -296,8 +296,7 @@ public sealed class CaseTaskArchivePersistenceTests
     }
 
     /// <summary>
-    /// The automatic requests settle themselves on a closed Case (R545,
-    /// R1286), so one still waiting, the Experian check among them, never
+    /// The automatic requests settle themselves on a closed Case, so one still waiting, the Experian check among them, never
     /// holds up the Case's archive.
     /// </summary>
     [Fact]

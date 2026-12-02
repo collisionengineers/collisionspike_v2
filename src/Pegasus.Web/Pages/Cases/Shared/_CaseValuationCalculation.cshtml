@@ -116,8 +116,8 @@
                         else
                         {
                             @* An Other row counts once it is ticked and has a name and an
-                               amount above zero (R934). Its three controls are spoken by
-                               number, so the two rows can be told apart (R938). *@
+                               amount above zero. Its three controls are spoken by
+                               number, so the two rows can be told apart. *@
                             otherNumber++;
                             <div class="add add--custom @(row.Selected ? "on" : null)" data-valuation-add="@index" data-valuation-other>
                                 <input type="checkbox" name="selection.AdditionSelected" value="@index" form="@lineForm" id="f-valuation-add-@index" checked="@(row.Selected ? "checked" : null)" data-preset-toggle data-valuation-input aria-label="@ValuationLabels.OtherIncrease(otherNumber)" />
@@ -203,7 +203,7 @@
     </div>
     @* The Engineer's Value: the one box, then the basis the calculation
        starts from, or what it says when it has no figure: "None yet" only
-       while editing with no card chosen (FRD-24); the script puts a
+       while editing with no card chosen; the script puts a
        refusal's own reason here. *@
     <div class="valuation-value" data-valuation-values>
         @{ ValueCell(); }

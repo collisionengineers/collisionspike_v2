@@ -25,7 +25,7 @@
                  aria-modal="true" aria-labelledby="mail-compose-title" tabindex="-1" data-photo-link-compose>
             <header class="dialog-head">
                 <div>
-                    @* The Case, its registration and its Principal (v51 L; R948). *@
+                    @* The Case, its registration and its Principal (v51 L). *@
                     <p class="eyebrow">
                         @if (Model.EyebrowReference is { Length: > 0 } reference)
                         {
@@ -84,8 +84,8 @@
 }
 else
 {
-    @* The composer (R915): nothing is e-mailed until Send by e-mail. One
-       channel at a time (v51 L; R948), in the one send-e-mail dialogue's card
-       (R1330); the dialog the pages open is this composer too. *@
+    @* The composer: nothing is e-mailed until Send by e-mail. One
+       channel at a time (v51 L), in the one send-e-mail dialogue's card;
+ the dialog the pages open is this composer too. *@
     <partial name="_PhotoLinkComposer" model="Model" />
 }

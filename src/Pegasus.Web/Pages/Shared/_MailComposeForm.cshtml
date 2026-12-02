@@ -2,7 +2,7 @@
 @using Pegasus.Web.Presentation
 @using Labels = Pegasus.Web.Presentation.MailComposerView.Labels
 @*
-    The one composer's form (operator, 27 November 2026; R1329, R1330), the
+    The one composer's form, the
     Send report composer's (v48): the scrolling fields, then the pinned
     footer. From, To, Cc (and the e-mail dialogue's Case / PO) in two
     columns; To and Cc are boxes staff change, each after the first To with
@@ -66,7 +66,7 @@
                 <div class="field mail-compose-from">
                     @if (Model.FixedFrom is { } fixedFrom)
                     {
-                        @* A forward leaves the mailbox that holds the original (R655). *@
+                        @* A forward leaves the mailbox that holds the original. *@
                         <span class="lbl">@Labels.From</span>
                         <span class="fv" data-mail-fixed-from>@fixedFrom</span>
                     }

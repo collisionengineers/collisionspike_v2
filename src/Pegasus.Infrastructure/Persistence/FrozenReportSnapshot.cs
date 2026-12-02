@@ -43,7 +43,7 @@ internal static class FrozenReportSnapshot
 
     /// <summary>
     /// The agreed fee frozen in each named generation: a report's fee is the
-    /// one frozen in the report its first send carried (R673). One statement,
+    /// one frozen in the report its first send carried. One statement,
     /// the generations passed as one parameter; only these snapshots are
     /// opened.
     /// </summary>

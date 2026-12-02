@@ -410,7 +410,7 @@ public sealed class ImageViewingWebTests
         Assert.Equal("application/octet-stream", refusedPdf.Content.Headers.ContentType?.MediaType);
         Assert.Equal("attachment", refusedPdf.Content.Headers.ContentDisposition?.DispositionType);
 
-        // The viewer's own request shows a PDF inline as itself (R1275).
+        // The viewer's own request shows a PDF inline as itself.
         using var shownPdf = await client.GetAsync($"/Received/{receiptId:D}/Asset/{pdfAsset.Id:D}?inline=true");
         Assert.Equal(HttpStatusCode.OK, shownPdf.StatusCode);
         Assert.Equal("application/pdf", shownPdf.Content.Headers.ContentType?.MediaType);
@@ -460,7 +460,7 @@ public sealed class ImageViewingWebTests
 
     /// <summary>
     /// A PDF that arrived as <c>application/octet-stream</c> is known by its
-    /// name (R1246): the viewer's request shows it as the PDF it is, and the
+    /// name: the viewer's request shows it as the PDF it is, and the
     /// plain address is still the download.
     /// </summary>
     [Fact]

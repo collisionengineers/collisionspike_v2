@@ -38,7 +38,7 @@
     var incidentDate = incidentDateValue?.Value;
     var dueBy = workflow.DueWork?.DueBy
         ?? Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Inspection.Deadline)?.Value;
-    // Overdue beside Due by is the Work Centre's one rule on the persisted due instant (CASE-17), once per render.
+    // Overdue beside Due by is the Work Centre's one rule on the persisted due instant, once per render.
     var dueIsOverdue = Model.DueIsOverdue;
     var circumstancesValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Accident.Circumstances);
     var circumstances = circumstancesValue?.Value;
@@ -169,7 +169,7 @@
                                 {
                                     <option value="@recordedSourceId" data-notes="@notes.ClaimSourceNotes" data-contact-name="@claimSource.ContactName" data-contact-phone="@claimSource.ContactTelephone" data-contact-email="@claimSource.ContactEmailAddress" selected>@claimSource.Name</option>
                                 }
-                                @* The Claim sources linked to the Case's Principal come first, under its code (R1013, R1016). *@
+                                @* The Claim sources linked to the Case's Principal come first, under its code. *@
                                 @foreach (var group in LinkedContactChoices.For(Model.ClaimSourceChoices, workflow.Identity.PrincipalCode, Frame.OtherClaimSources))
                                 {
                                     if (group.Label is null)

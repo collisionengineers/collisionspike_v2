@@ -211,7 +211,7 @@ public sealed class LogsWebTests
 
     /// <summary>
     /// Retry OCR and Re-evaluate posted from the drawer run through the real
-    /// Core and store (FRD-17 §Acceptance evidence): each records one action
+    /// Core and store: each records one action
     /// with its reason and the Administrator, the drawer stops offering a
     /// queued OCR retry, and a refusal shows the page's words.
     /// </summary>
@@ -254,7 +254,7 @@ public sealed class LogsWebTests
         }
 
         // Retry OCR again, at the drawer's current version with a new key: the
-        // store refuses it, in the page's own sentence for it (#1566, R543).
+        // store refuses it, in the page's own sentence for it (#1566).
         var current = ActionForm(drawer, "reevaluate");
         drawer = await PostIntakeActionAsync(
             client, drawer, "RetryIntakeOcr", current, "Again.",
@@ -330,9 +330,9 @@ public sealed class LogsWebTests
     /// before anything else, so a blank key or a negative version reads as an
     /// expired form; an over-long reason, a file already being evaluated, a
     /// retained file that no longer matches and a closed Unidentified item each
-    /// read the page's own sentence (R543), never the store's, and never a
+    /// read the page's own sentence, never the store's, and never a
     /// server error. Nothing is recorded, and a closed Unidentified item is not
-    /// offered Re-evaluate (FRD-02).
+    /// offered Re-evaluate.
     /// </summary>
     [Fact]
     public async Task ReevaluateRefusalsOnTheRealStoreReadThePagesWordsAndRecordNothing()
@@ -401,7 +401,7 @@ public sealed class LogsWebTests
             await context.SaveChangesAsync();
         }
 
-        // The form read before the item closed is refused in its own sentence (R543).
+        // The form read before the item closed is refused in its own sentence.
         page = await PostIntakeActionAsync(
             client, drawer, "ReevaluateIntake", reevaluate, "Re-read the image.",
             operationKey: Guid.NewGuid().ToString("N"));
@@ -416,7 +416,7 @@ public sealed class LogsWebTests
     /// A receipt stored with no evaluation work is refused Re-evaluate in the
     /// page's sentence for it rather than a server error; once it has become a
     /// Case the drawer no longer offers Re-evaluate, and a form read before is
-    /// refused in the Case sentence (FRD-02, #1566, R543).
+    /// refused in the Case sentence (#1566).
     /// </summary>
     [Fact]
     public async Task AReceiptThatBecameACaseIsNotOfferedReevaluate()
@@ -445,7 +445,7 @@ public sealed class LogsWebTests
         Assert.Equal(1, await AllocationTestData.CountAsync(factory.Services, "CaseIntakeLinks"));
 
         // The form read before the Case existed, at the receipt's current
-        // version, is refused in its own sentence (R543).
+        // version, is refused in its own sentence.
         long currentVersion;
         await using (var scope = factory.Services.CreateAsyncScope())
         {

@@ -15,8 +15,7 @@ using ValuationLabels = Pegasus.Web.Presentation.CaseWorkspaceLabels.Valuation;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Valuation section's market research space (issue 2166; operator, 26
-/// and 27 November 2026; R1313, R1316, R1317), over the real stores: each
+/// The Valuation section's market research space (issue 2166), over the real stores: each
 /// submission is filed from Pegasus Desktop through the connector, as its own
 /// tests file one, and the Case page is read by a member of staff signed in
 /// to Pegasus.
@@ -81,7 +80,7 @@ public sealed partial class CaseValuationSectionWebTests
                 $"<span class=\"sr-only\">{ValuationLabels.Screenshot}</span>"
             ],
             Cells(block, "th").AsEnumerable());
-        // The operator's words themselves (R1317), read from the page and
+        // The operator's words themselves, read from the page and
         // not from the constants that hold them.
         Assert.Equal(
             ["No.", "Site", "Vehicle", "Year", "Mileage", "Price", "Seller", "Comment"],
@@ -129,7 +128,7 @@ public sealed partial class CaseValuationSectionWebTests
         Assert.Equal(space, Space(await GetHtmlAsync(viewer, mountedSection)));
         var readsWithOne = counter.CountMentioning("[MarketResearchSubmission");
 
-        // A second submission, filed with no report and never reviewed (R1310, R1311).
+        // A second submission, filed with no report and never reviewed.
         var second = await SubmitAsync(
             desktop, token, caseId, "space-2", "NotReviewed", proposed: 10400, withReport: false, adverts: 1);
 
@@ -335,7 +334,7 @@ public sealed partial class CaseValuationSectionWebTests
 
     /// <summary>
     /// The space says who submitted and when and nothing of how a report was
-    /// approved (R1316), and it is read-only: no form and no control.
+    /// approved, and it is read-only: no form and no control.
     /// </summary>
     private static void AssertSaysNothingOfReviewAndHoldsNoControl(string space)
     {

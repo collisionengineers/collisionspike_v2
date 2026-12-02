@@ -174,7 +174,7 @@ public sealed class CaseEstimateHeaderWebTests
 
     /// <summary>
     /// A spec tab and New repair spec fetch the Repair Spec part from the
-    /// fragment route with the lease header (R304). It draws the very markup
+    /// fragment route with the lease header. It draws the very markup
     /// the full page draws for the same choice, its forms carrying the lease
     /// and nothing written to a cookie; only the per-render operation keys and
     /// antiforgery tokens differ.

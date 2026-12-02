@@ -1,7 +1,7 @@
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// ADR-0074: <c>PegasusTransactions</c> is the one owner of a store
+/// <c>PegasusTransactions</c> is the one owner of a store
 /// transaction's isolation level, so no other Infrastructure source names one.
 /// </summary>
 public sealed class TransactionIsolationContractTests

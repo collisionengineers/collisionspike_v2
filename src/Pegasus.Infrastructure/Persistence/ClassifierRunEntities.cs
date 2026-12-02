@@ -4,7 +4,7 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// One run of the mail classifier, as it records itself through
-/// <c>pegasus_classifier_run_record</c> (FRD-08; R1318): the settings it
+/// <c>pegasus_classifier_run_record</c>: the settings it
 /// started with on its open, and how it ended on its close. A run with no
 /// close is running or did not finish.
 /// </summary>

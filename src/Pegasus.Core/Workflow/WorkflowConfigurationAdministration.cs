@@ -17,7 +17,7 @@ public sealed record UpdateWorkflowConfigurationRequest(
     public int ReviewTargetDays { get; init; } = 1;
     public int AiDraftTargetDays { get; init; } = 1;
 
-    // Send a photo link's starting values (R813) and its lifetimes (R817).
+    // Send a photo link's starting values and its lifetimes.
     public PhotoCaptureMode PhotoLinkStartMode { get; init; } = PhotoCaptureMode.Guided;
     public bool PhotoLinkStartLiveCameraOnly { get; init; } = true;
     public bool PhotoLinkStartOriginals { get; init; } = true;
@@ -41,7 +41,7 @@ public sealed record UpdateWorkflowConfigurationRequest(
 
 /// <summary>
 /// One whole-day workflow setting: the request field that carries it, the name
-/// its refusal uses and its allowed range (FRD-13 chase interval, FRD-17 due targets).
+/// its refusal uses and its allowed range (the chase interval and the due targets).
 /// </summary>
 public sealed record WorkflowDaySetting(string Field, string Label, int Minimum, int Maximum)
 {
@@ -160,11 +160,10 @@ public sealed class UpdateWorkflowConfiguration(IWorkflowConfigurationStore stor
 }
 
 /// <summary>
-/// The Send page's settings (operator, 9 November 2026; R813, R817): a mode
+/// The Send page's settings: a mode
 /// it has, and lifetimes from 3, 7 and 14 days with at least one offered and
 /// the starting one among them. No new numbers. A refusal names which rule
-/// failed, so the page can say it beside the setting (operator, 10 November
-/// 2026; R868).
+/// failed, so the page can say it beside the setting.
 /// </summary>
 public static class PhotoLinkSendSettings
 {
@@ -198,7 +197,7 @@ public static class PhotoLinkSendSettings
     public static IReadOnlyList<int> InOrder(IEnumerable<int> offered) => [.. offered.Order()];
 }
 
-/// <summary>Which of the photo link settings' rules a refused save broke (R868).</summary>
+/// <summary>Which of the photo link settings' rules a refused save broke.</summary>
 public enum PhotoLinkSendSettingsRule
 {
     /// <summary>An unknown mode, or a lifetime that is not 3, 7 or 14 days or is offered twice.</summary>

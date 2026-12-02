@@ -84,7 +84,7 @@ public sealed class InspectionAddressResolutionPolicyTests
     [Fact]
     public void TheAutomationActorSettlesAnAddressAsItselfAndNeverAsStaff()
     {
-        // ADR-0064: the Automation actor does the casework staff do, settling
+        // The Automation actor does the casework staff do, settling
         // an inspection address included, and its settlement is its own.
         var settler = InspectionAddressResolutionPolicy.RequireSettler(
             ActionActor.Automation("claude-desktop"));

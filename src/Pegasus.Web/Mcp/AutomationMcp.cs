@@ -3,12 +3,11 @@ using Microsoft.Extensions.Configuration;
 namespace Pegasus.Web.Mcp;
 
 /// <summary>
-/// Fixed names for the Automation Actor MCP ingress (ADR-0011, ADR-0013
-/// clause 10): one named vendor-neutral Automation client, authenticated by
+/// Fixed names for the Automation Actor MCP ingress: one named vendor-neutral Automation client, authenticated by
 /// client credentials or, for an external connector, by authorization code
-/// with PKCE (ADR-0027), per-area scopes, and a dedicated rate-limit policy.
+/// with PKCE, per-area scopes, and a dedicated rate-limit policy.
 /// The same authorization server also signs a member of staff in from
-/// Pegasus Desktop, where that is configured (ADR-0092).
+/// Pegasus Desktop, where that is configured.
 /// </summary>
 public static class AutomationMcp
 {
@@ -23,7 +22,7 @@ public static class AutomationMcp
     /// </summary>
     public const string ClientDisplayName = "Pegasus Automation Actor";
 
-    /// <summary>The one server's <c>ServerInfo.Name</c> (ADR-0087).</summary>
+    /// <summary>The one server's <c>ServerInfo.Name</c>.</summary>
     public const string ServerName = "pegasus-automation";
     public const string EndpointPolicy = "AutomationMcpEndpoint";
     public const string DocumentsEndpointPolicy = "AutomationMcpDocumentsEndpoint";
@@ -35,13 +34,13 @@ public static class AutomationMcp
 
     /// <summary>
     /// RFC 7009: where Pegasus Desktop ends its sign-in. The Automation
-    /// client holds no permission for it (ADR-0092).
+    /// client holds no permission for it.
     /// </summary>
     public const string RevocationEndpointPath = "/connect/revoke";
 
     /// <summary>
     /// Pegasus Desktop's client: public, native, and registered only where
-    /// <c>AutomationMcp:DesktopRedirectUris</c> is configured (ADR-0092, R1297).
+    /// <c>AutomationMcp:DesktopRedirectUris</c> is configured.
     /// Its tokens name the member of staff who signed in, never the
     /// Automation Actor.
     /// </summary>
@@ -50,7 +49,7 @@ public static class AutomationMcp
     /// <summary>The product's name, as the registration's display name.</summary>
     public const string DesktopClientDisplayName = "Pegasus Desktop";
 
-    /// <summary>The one server's path (ADR-0087): every tool is served here.</summary>
+    /// <summary>The one server's path: every tool is served here.</summary>
     public const string McpEndpointPath = "/mcp";
 
     /// <summary>The original-bytes routes a download tool names as its <c>contentUrl</c>.</summary>
@@ -68,9 +67,8 @@ public static class AutomationMcp
 
     /// <summary>
     /// Outward sending: a report to the Principal, staff mail (new, reply,
-    /// forward, the Triage reply) and a photo link by e-mail or text (R1039,
-    /// R1040). Its own scope, so a grant can hold casework without sending
-    /// (operator, 7 October 2026; ADR-0064).
+    /// forward, the Triage reply) and a photo link by e-mail or text. Its own
+    /// scope, so a grant can hold casework without sending.
     /// </summary>
     public const string SendScope = "automation.send";
     public const string GrantIdentityClaim = "pegasus_automation_grant";
@@ -78,7 +76,7 @@ public static class AutomationMcp
     /// <summary>
     /// The security stamp the member of staff's account had when they signed
     /// in from Pegasus Desktop. Only a Pegasus Desktop token carries it, and
-    /// the token is refused once the account's stamp has moved (ADR-0092).
+    /// the token is refused once the account's stamp has moved.
     /// Codes, access tokens and refresh tokens are all encrypted, so the stamp
     /// is never disclosed to the application.
     /// </summary>
@@ -97,20 +95,20 @@ public static class AutomationMcp
     /// <summary>
     /// The <c>HttpContext.Items</c> key the actor resolver sets on a request
     /// it refuses and records itself: a stopped client, once
-    /// <c>automation_client_disabled</c> is written for it (R1097), and a
+    /// <c>automation_client_disabled</c> is written for it, and a
     /// Pegasus Desktop token, once <c>desktop_access_denied</c> is. That
     /// refusal writes the resolver's event only, so the transport denial is
     /// not recorded again.
     /// </summary>
     public const string RefusalRecordedItem = "Pegasus.AutomationMcp.RefusalRecorded";
-    /// <summary>The rate limit's permits a minute, partitioned per IP address (ADR-0087).</summary>
+    /// <summary>The rate limit's permits a minute, partitioned per IP address.</summary>
     public const int RequestsPerIpAddressPerMinute = 120;
     public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(10);
     public static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(14);
 
     /// <summary>
     /// How long a sign-in from Pegasus Desktop lasts, measured from the
-    /// sign-in and not extended by use (R1298).
+    /// sign-in and not extended by use.
     /// </summary>
     public static readonly TimeSpan DesktopSignInLifetime = TimeSpan.FromHours(8);
 
@@ -130,9 +128,9 @@ public static class AutomationMcp
         || path.StartsWithSegments(DocumentContentPath)
         || path.StartsWithSegments(IntakeSourceContentPath);
 
-    // The cross-tool rules FRD-10 states, as the server's instructions restate
-    // them (ADR-0087 decision 1): agent-facing copy the
-    // operator approved as built (R526); the take-over clause added 10 November 2026 (R901).
+    // The cross-tool rules docs/product/automation.md states, as the server's instructions restate
+    // them: agent-facing copy the
+    // operator approved as built; the take-over clause added 10 November 2026.
     private const string Paging = "Lists page by cursor, 50 by default and 100 at most.";
     private const string OneCommandLease =
         "A write takes expectedVersion and operationKey and accepts an editLeaseToken from "
@@ -147,7 +145,7 @@ public static class AutomationMcp
 
     /// <summary>
     /// The one server's <c>ServerInstructions</c>: the four approved sentences,
-    /// restating FRD-10's cross-tool rules and making none.
+    /// restating the cross-tool rules of docs/product/automation.md and making none.
     /// </summary>
     public const string Instructions = $"{Paging} {OneCommandLease} {ExplicitLease} {NativeContent}";
 }
@@ -180,7 +178,7 @@ public sealed record AutomationMcpOptions(
 
     /// <summary>
     /// Sign-in from Pegasus Desktop is offered only where its redirect URIs
-    /// are configured (R1297). No deployment definition sets them, so
+    /// are configured. No deployment definition sets them, so
     /// production offers none.
     /// </summary>
     public bool DesktopSignInEnabled => DesktopRedirectUris.Count > 0;
@@ -254,7 +252,7 @@ public sealed record AutomationMcpOptions(
         // a native application, never a host name. An entry without a port
         // admits any port the application listens on; one with a port admits
         // that port only. Absent means sign-in from Pegasus Desktop is not
-        // offered (R1297).
+        // offered.
         var desktopRedirectUris = new List<Uri>();
         foreach (var candidate in SplitUris(configuration["AutomationMcp:DesktopRedirectUris"]))
         {

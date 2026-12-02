@@ -17,10 +17,10 @@ public readonly record struct CaptureLinkSecret(string Value)
 }
 
 /// <summary>
-/// The one owner of what a photo link token is (FRD-28, ADR-0090): 256 bits
+/// The one owner of what a photo link token is: 256 bits
 /// from the platform's random source, written as 43 base64url characters,
 /// and kept only as its SHA-256 digest. The same rule carried the removed
-/// request-scoped upload links (INT-31) and is kept rather than re-decided.
+/// request-scoped upload links and is kept rather than re-decided.
 /// A standing link's slug is not a secret: it lives on WhatsApp and in a QR
 /// code, and it can only start a capture, so it is shorter and stored as it is.
 /// </summary>

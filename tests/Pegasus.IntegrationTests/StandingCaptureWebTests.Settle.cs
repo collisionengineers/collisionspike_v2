@@ -6,10 +6,9 @@ using Pegasus.Core.PhotoCapture;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// A capture's Vehicle images records reaching a Case (FRD-28; operator,
-/// 10 November 2026): the kept paperwork follows the record's merge wherever
-/// the photos went (R844), and a capture completes the Case's images once,
-/// so a later record of the same capture never completes them again (R841).
+/// A capture's Vehicle images records reaching a Case (docs/product/photo-capture.md): the kept paperwork follows the record's merge wherever
+/// the photos went, and a capture completes the Case's images once,
+/// so a later record of the same capture never completes them again.
 /// </summary>
 public sealed partial class StandingCaptureWebTests
 {
@@ -18,7 +17,7 @@ public sealed partial class StandingCaptureWebTests
     /// <summary>
     /// A record Pegasus paired with a Case whose report has since been sent:
     /// the batch's kept paperwork files there all the same, as the work that
-    /// follows the record's merge (R844).
+    /// follows the record's merge.
     /// </summary>
     [Fact]
     public async Task APegasusPairingFilesTheKeptPaperworkOnAReportSentCase()
@@ -61,7 +60,7 @@ public sealed partial class StandingCaptureWebTests
     /// <summary>
     /// A record that merged into a Triage Case with no member of staff's
     /// decision: the batch's kept paperwork files on the Triage Case, where
-    /// the photos went (R844). The merge is recorded on the record as the
+    /// the photos went. The merge is recorded on the record as the
     /// pairing records it.
     /// </summary>
     [Fact]
@@ -101,7 +100,7 @@ public sealed partial class StandingCaptureWebTests
     /// Two batches of one capture make two records. The first record's merge
     /// completes the Case's images and spends the capture's one
     /// images-complete; staff then mark them incomplete, and the second
-    /// record's merge leaves them so (R792, R841).
+    /// record's merge leaves them so.
     /// </summary>
     [Fact]
     public async Task ALaterRecordOfTheSameCaptureNeverCompletesTheImagesAgain()

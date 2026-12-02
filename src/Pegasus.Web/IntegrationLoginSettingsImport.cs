@@ -19,7 +19,7 @@ internal enum IntegrationLoginImportResult
 
 /// <summary>
 /// The one-time import of the integrations' logins from the settings that held
-/// them before R1288 (ADR-0091). It ships in the release that moves the logins
+/// them before the logins moved to the database. It ships in the release that moves the logins
 /// into the database and is deleted, with those settings, in the next one.
 ///
 /// <para>

@@ -7,7 +7,7 @@ public sealed partial class PhotoLinkMailTests
 {
     /// <summary>
     /// The e-mail greets the name after a leading title, and a title with a
-    /// surname alone as typed (operator, 10 November 2026; R855).
+    /// surname alone as typed.
     /// </summary>
     [Theory]
     [InlineData("Mr Leroy Ejiofor", "Leroy")]

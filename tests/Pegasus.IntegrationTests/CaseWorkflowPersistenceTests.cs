@@ -303,7 +303,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// FRD-13 "Report sent and queries" (operator, 11 October 2026): a staff
+    /// Report sent and queries (docs/product/cases.md): a staff
     /// member logs a query on a Report sent Case under the lease; it is an open
     /// Staff row with its channel and details, and the Case carries the
     /// open-query mark. The state stays Report sent.
@@ -2045,8 +2045,8 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
         var second = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]);
         var held = await harness.Store.ClaimAsync(
             new ClaimCaseEditLeaseRequest(harness.CaseId, 0, first, "first-claim"), default);
-        // A colleague takes over only after asking and being left unanswered through the window
-        // (R552, 30 October 2026); before that the takeover is refused.
+        // A colleague takes over only after asking and being left unanswered through the window;
+        // before that the takeover is refused.
         await harness.Store.RaiseRequestAsync(
             new RaiseCaseEditRequestRequest(harness.CaseId, 0, second, "colleague-asks"), default);
         await Assert.ThrowsAsync<CaseEditLeaseConflictException>(() =>
@@ -2069,7 +2069,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             harness.Store.HeartbeatAsync(
                 new HeartbeatCaseEditLeaseRequest(harness.CaseId, first, held.Token), default));
         // The first holder has no staff account, so the history line cannot name them: they are
-        // unnamed, never their subject identifier (R520, 29 October 2026).
+        // unnamed, never their subject identifier.
         var history = Assert.Single(await harness.WorkflowEventsAsync("colleague-takeover"));
         Assert.Equal("Edit lease taken over from another member of staff.", history.Reason);
         var replay = await harness.Store.ClaimAsync(
@@ -2285,8 +2285,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// A colleague asks the member of staff who holds the Case to hand it over (FRD-14 §Take over,
-    /// R550, 30 October 2026). The request is retained on the Case's own row against that holder;
+    /// A colleague asks the member of staff who holds the Case to hand it over (docs/product/case-workspace.md §Take over). The request is retained on the Case's own row against that holder;
     /// asking is telemetry, so the lease is untouched and nothing is written as history. The
     /// requester reads the request pending against a live holder and no lease of their own; the
     /// holder reads the same request and their own lease.
@@ -2343,9 +2342,8 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// Only a member of staff's live lease held by someone else is asked for (R550, 30 October
-    /// 2026). With no live lease the caller simply claims; the holder asking is handed their own
-    /// lease; and nobody asks the Automation Actor, whose lease staff take over at once (ADR-0075).
+    /// Only a member of staff's live lease held by someone else is asked for. With no live lease the caller simply claims; the holder asking is handed their own
+    /// lease; and nobody asks the Automation Actor, whose lease staff take over at once.
     /// None of these writes a request.
     /// </summary>
     [Fact]
@@ -2385,9 +2383,9 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// The Automation Actor may ask a member of staff for the lease, as any casework actor may
-    /// (R550, 30 October 2026). When the holder accepts, the lease is the Actor's and the history
-    /// line names it "AI", never its grant id (R553, 30 October 2026).
+    /// The Automation Actor may ask a member of staff for the lease, as any casework actor may.
+    /// When the holder accepts, the lease is the Actor's and the history
+    /// line names it "AI", never its grant id.
     /// </summary>
     [Fact]
     public async Task TheAutomationActorMayAskAndIsHandedTheLeaseAsAI()
@@ -2423,9 +2421,9 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// One request stands per Case (R550, 30 October 2026): while a colleague's request is still
+    /// One request stands per Case: while a colleague's request is still
     /// inside its answer window another editor's is refused as already asked, and once the window
-    /// closes unanswered the next editor's request replaces it (R552).
+    /// closes unanswered the next editor's request replaces it.
     /// </summary>
     [Fact]
     public async Task OneRequestStandsPerCaseUntilItsAnswerWindowCloses()
@@ -2503,7 +2501,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// Accept hands the lease over in one transaction (R553, 30 October 2026): the requester holds
+    /// Accept hands the lease over in one transaction: the requester holds
     /// a new token at the next generation, the holder's old token is refused, and the hand-over is
     /// one history line under the takeover event type, written by the holder and naming the
     /// requester, at the Case's version with no version change.
@@ -2555,7 +2553,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// A declined request is recorded and ends the matter (R550, 30 October 2026): the lease is
+    /// A declined request is recorded and ends the matter: the lease is
     /// untouched, the holder carries on, nothing is written as history, and the requester's request
     /// sent again is refused as declined.
     /// </summary>
@@ -2682,7 +2680,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// A request is addressed to one holder (R550, 30 October 2026). The holder's own take-back
+    /// A request is addressed to one holder. The holder's own take-back
     /// leaves it standing; once their lease lapses and another member of staff claims the Case,
     /// the request is over.
     /// </summary>
@@ -2723,8 +2721,8 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     /// <summary>
     /// The holder's own action, which ends the lease and is followed by their re-claim, leaves the
     /// request standing; a claim by the same holder after the lease lapsed does not, because the
-    /// request was asked against a session that has ended (R550, 30 October 2026). A Case save
-    /// keeps the lease instead (R770, <see cref="AStandingRequestSurvivesTheHoldersSessionSave"/>).
+    /// request was asked against a session that has ended. A Case save
+    /// keeps the lease instead (<see cref="AStandingRequestSurvivesTheHoldersSessionSave"/>).
     /// </summary>
     [Fact]
     public async Task TheHoldersSaveKeepsTheRequestButTheirClaimAfterALapseEndsIt()
@@ -2758,7 +2756,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// A session save keeps the holder's lease (R770), so the request a colleague raised against
+    /// A session save keeps the holder's lease, so the request a colleague raised against
     /// that session still stands after it, unchanged and still pending, and the holder answers it
     /// with the token the save handed back.
     /// </summary>
@@ -2831,7 +2829,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// Done ends the request with the lease (R550, 30 October 2026): after the holder releases,
+    /// Done ends the request with the lease: after the holder releases,
     /// no request is retained and the colleague asking again finds the Case free to claim.
     /// </summary>
     [Fact]
@@ -2869,7 +2867,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
 
     /// <summary>
     /// The Case page's frame carries the request only while it stands against the live holder it
-    /// was addressed to (FRD-14 §Take over): through and past its answer window while that holder
+    /// was addressed to: through and past its answer window while that holder
     /// keeps the lease, and no longer once the lease has been handed to the requester.
     /// </summary>
     [Fact]
@@ -3438,8 +3436,8 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// Correct principal never lands on the standing Private customer record
-    /// (operator, 1 November 2026; R581): the replacement is refused with the
+    /// Correct principal never lands on the standing Private customer record:
+    /// the replacement is refused with the
     /// one-off message and the original Case is untouched.
     /// </summary>
     [Fact]
@@ -3539,7 +3537,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             allocated.Identity.Reference,
             await harness.ReadCaseReferenceAsync(allocated.Identity.CaseId));
         // The replacement starts with its corrected Principal's default fee
-        // and a Good pre-incident condition (R598).
+        // and a Good pre-incident condition.
         await using (var context = await harness.Factory.CreateDbContextAsync())
         {
             var fee = await context.CaseAssessmentFields.AsNoTracking().SingleAsync(item =>
@@ -3812,12 +3810,12 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
-    /// A Case row reads each fact as the Case's own sections read it (R1112):
+    /// A Case row reads each fact as the Case's own sections read it:
     /// a make, model, registration or claim number only the vehicle lookup or
     /// the instruction's extraction recorded shows before the instruction
     /// draft's, on Search and the Cases list alike, Triage included or not.
     /// Staff's value wins over it, and a make staff emptied shows nothing,
-    /// neither the looked-up one nor the draft's (R1077).
+    /// neither the looked-up one nor the draft's.
     /// </summary>
     [Fact]
     public async Task CaseRowsReadStaffsValueThenTheLookedUpOneThenTheDraft()
@@ -3873,8 +3871,8 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
 
     /// <summary>
     /// The Search preview's accident circumstances are the Case's accepted
-    /// value too (R1112): the extracted one before the draft's, and none where
-    /// staff emptied the box (R1077).
+    /// value too: the extracted one before the draft's, and none where
+    /// staff emptied the box.
     /// </summary>
     [Fact]
     public async Task ExtractedAccidentCircumstancesReadBeforeTheDraftsUntilStaffEmptyThem()
@@ -4083,7 +4081,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
         ["Send the figures to the garage", "Authorise the garage"];
 
     /// <summary>
-    /// Report sent creates the tasks the send recorded (FRD-13, CASE-20) in the transaction
+    /// Report sent creates the tasks the send recorded in the transaction
     /// that records the Worker's automatic link of that send: one open, unassigned task per
     /// description, with a case_task_created event each, in the name of the staff member who
     /// sent the report. A replay of the link creates none more.

@@ -10,13 +10,12 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.Administration;
 
 /// <summary>
-/// Administration › Mail classifier (FRD-17; operator, 27 November 2026;
-/// R1318 to R1320): the classifier's health, its runs newest first and, in a
-/// row dialog as the Intake log opens a received file, one run's facts, its
-/// summary and what it did with each e-mail. Production shows its own runs;
-/// the hosted test instance shows its own and, where it has been given the
-/// read, the live classifier's, each with its environment. Administrators
-/// only.
+/// Administration › Mail classifier: the classifier's health, its runs newest
+/// first and, in a row dialog as the Intake log opens a received file, one
+/// run's facts, its summary and what it did with each e-mail. Production shows
+/// its own runs; the hosted test instance shows its own and, where it has been
+/// given the read, the live classifier's, each with its environment.
+/// Administrators only.
 /// </summary>
 [Authorize(Policy = StaffRoleNames.Administrator)]
 public sealed class ClassifierModel(

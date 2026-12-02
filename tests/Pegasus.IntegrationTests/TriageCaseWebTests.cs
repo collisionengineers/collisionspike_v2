@@ -171,7 +171,7 @@ public sealed partial class TriageCaseWebTests
     }
 
     /// <summary>
-    /// R309: the Principal's "Notes on every Case" shows on a Triage Case in
+    /// The Principal's "Notes on every Case" shows on a Triage Case in
     /// every state, read-only (no control) and once; a Principal with no note,
     /// or only blanks, draws nothing.
     /// </summary>
@@ -213,7 +213,7 @@ public sealed partial class TriageCaseWebTests
     }
 
     /// <summary>
-    /// R309 and P17: every Triage Case of a Principal reads the Principal's
+    /// Every Triage Case of a Principal reads the Principal's
     /// current note, a change of the organisation's note shows on the next read
     /// with no Triage write, and the note is read inside the Triage statements
     /// (the organisation is joined, never read by a command of its own).

@@ -82,7 +82,7 @@ public sealed class IntakeAssociationDestinationTests
     }
 
     /// <summary>
-    /// R1361: a Principal API submission is never linked or relinked by hand,
+    /// A Principal API submission is never linked or relinked by hand,
     /// so neither Link to Case nor Change linked Case is offered for it.
     /// </summary>
     [Theory]

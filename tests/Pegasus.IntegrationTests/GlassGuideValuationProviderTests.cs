@@ -11,7 +11,7 @@ using static Pegasus.IntegrationTests.GlassProviderFixture;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Glass's as a guide valuation source (ADR-0060) against the scripted Market
+/// Glass's as a guide valuation source against the scripted Market
 /// Value Assessor: the figures, the month and mileage it is asked for, the
 /// stock save and the report the portal itself makes, and the one answer —
 /// unavailable — every failure gives the card, but for a vehicle too old to value.

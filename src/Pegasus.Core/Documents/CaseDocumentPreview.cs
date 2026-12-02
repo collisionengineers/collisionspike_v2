@@ -204,10 +204,9 @@ public enum CaseDocumentPreviewKind
 /// SVG is an image that executes script when it is navigated to, so it stays
 /// a download. A Word document is never served inline itself; the viewer is
 /// given a PDF rendering of the stored version, and the file a reader saves
-/// is still the Word document (operator, 11 November 2026, R949). A PDF
-/// that arrived as <c>application/octet-stream</c>, as AX's instructions do,
-/// is known by its <c>.pdf</c> name and shown as the PDF it is (operator,
-/// 25 November 2026, R1246).
+/// is still the Word document. A PDF that arrived as
+/// <c>application/octet-stream</c>, as AX's instructions do, is known by its
+/// <c>.pdf</c> name and shown as the PDF it is.
 /// </remarks>
 public static class CaseDocumentPreviews
 {
@@ -354,7 +353,7 @@ public interface IRenderDocumentAsPdf
     /// <summary>
     /// The PDF rendering of one retained intake file the browser cannot draw
     /// itself (a Word document attached to an e-mail, viewed before a Case as
-    /// after; R1275), made from its confirmed Box copy. Answers as
+    /// after), made from its confirmed Box copy. Answers as
     /// <see cref="RenderAsync"/> does. It is not kept: the derived renderings
     /// are keyed by a Case document version, which an intake file is not.
     /// </summary>

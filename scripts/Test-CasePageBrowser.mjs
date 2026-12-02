@@ -231,7 +231,7 @@ function fixture() {
             + '<div id="case-main">' + order.map(function (key) { return deferred(key) ? placeholder(key) : body(key); }).join('') + '</div>'
             + aside() + '</article><div data-case-viewer-host></div><div data-case-dialogs></div><div class="toast-region" data-toast-region></div>';
     }
-    // What the server answers a commit with (FRD-16, _CaseCommitResult): the wrapper that confirms it,
+    // What the server answers a commit with (_CaseCommitResult): the wrapper that confirms it,
     // the swap roots, the Save form and the Repair Spec's line identities the next commit carries
     // forward, and Files only when the commit recorded a rotation.
     function answer(commit, notice, files) {
@@ -271,7 +271,7 @@ function fixture() {
             var rotation = posted.get('preparationEdits[0].Rotation');
             if (rotation !== null) { entry.rotation = Number(rotation); }
             var refusal = entry.wording && !reportReady
-                // R572: nothing in a save carrying wording lands while the report is not ready.
+                // Nothing in a save carrying wording lands while the report is not ready.
                 ? wordingRefusal
                 // Estimates.ApplyEditorEvidence: a line the save names that the Case no longer has.
                 : lineIds.some(function (id) { return id && known.indexOf(id) < 0; }) ? 'An estimate line changed before this edit was saved.'
@@ -307,7 +307,7 @@ function fixture() {
                     state.identities = identities.join(' ');
                 }
                 if (rotation !== null) { state.prep.rotation = Number(rotation); state.prep.version++; }
-                // An Other row is recorded once it is ticked, named and above zero (R934); a calculation
+                // An Other row is recorded once it is ticked, named and above zero; a calculation
                 // that changed is recorded when Core can work it out.
                 if (posted.has('selection.AdditionLabel')) {
                     var ticked = posted.getAll('selection.AdditionSelected'), amounts = posted.getAll('selection.AdditionAmount');
@@ -550,7 +550,7 @@ try {
         return landed;
     });
 
-    await scenario('A field deep in its section is centred beneath the section row (R888)', async () => {
+    await scenario('A field deep in its section is centred beneath the section row', async () => {
         await open();
         await evaluate("press('#blocker-incident')");
         const landed = await settled();
@@ -661,7 +661,7 @@ try {
         return landed;
     });
 
-    await scenario('Wording the Case refused is left out of the saves that follow, and stays on screen (1814, R891)', async () => {
+    await scenario('Wording the Case refused is left out of the saves that follow, and stays on screen (1814)', async () => {
         const saved = count => waitFor(`trace.filter(function (entry) { return entry.save; }).length === ${count} && (held.save || []).length === 0`);
         await open('editing=1');
         await evaluate("reportReady = false; type('My own words.')");
@@ -689,7 +689,7 @@ try {
         return { refused, landed, again, stored };
     });
 
-    await scenario('Refused wording is offered again by the page once the report is ready, and once only (2043, R894)', async () => {
+    await scenario('Refused wording is offered again by the page once the report is ready, and once only (2043)', async () => {
         const saved = count => waitFor(`trace.filter(function (entry) { return entry.save; }).length === ${count}`);
         await open('editing=1');
         await evaluate("reportReady = false; type('My own words.')");
@@ -855,7 +855,7 @@ try {
         return seen;
     });
 
-    await scenario("A guide card's notices stand across a save's redraw until the card is acted on again or the Case supersedes them (2110 item 4, R1125)", async seen => {
+    await scenario("A guide card's notices stand across a save's redraw until the card is acted on again or the Case supersedes them (2110 item 4)", async seen => {
         const card = '[data-valuation-entry="cazana"]';
         const says = "({ notice: (function (n) { return n.hidden ? null : (n.querySelector('[data-valuation-refused]').hidden ? '' : n.querySelector('[data-valuation-refused]').textContent); })(document.querySelector('" + card + " [data-valuation-notice]')),"
             + " needs: !document.querySelector('" + card + " [data-valuation-needs-retail]').hidden,"

@@ -40,7 +40,7 @@ public sealed record CapturePartResponse(Guid ItemId, int Part, string Write);
 public sealed record CaptureCompleteResponse(IReadOnlyList<MissingCaptureItem> Missing, int Count);
 
 /// <summary>
-/// The capture app's API under <c>/capture/api/v1</c> (FRD-28, ADR-0090).
+/// The capture app's API under <c>/capture/api/v1</c>.
 /// Every route is anonymous: <see cref="CaptureLinkAdmission"/> admits it on
 /// the <c>X-Capture-Link</c> credential before a handler runs, and each
 /// handler reads its own body with a bound counted while reading, never by
@@ -75,7 +75,7 @@ public static partial class CaptureEndpoints
             .RequireRateLimiting(PhotoCaptureSurface.CaptureMintPolicy)
             .WithMetadata(new CaptureRoute(CaptureCredentialKind.Standing, CaptureLimits.DetailsBytes));
         // A standing link's staff hand a new capture on; a quick link sent
-        // from a Case hands its own capture on (R798).
+        // from a Case hands its own capture on.
         group.MapPost("/handoff", HandoffAsync)
             .RequireRateLimiting(PhotoCaptureSurface.CaptureMintPolicy)
             .WithMetadata(new CaptureRoute(CaptureCredentialKind.Any, CaptureLimits.DetailsBytes));

@@ -127,7 +127,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Locked Web runtime restore failed.' }
     & dotnet restore ./src/Pegasus.Worker/Pegasus.Worker.csproj --locked-mode
     if ($LASTEXITCODE -ne 0) { throw 'Locked Worker runtime restore failed.' }
-    # ADR-0049: web.zip is the Web release artifact. It is a framework-dependent
+    # Web.zip is the Web release artifact. It is a framework-dependent
     # Linux x64 publish for the App Service DOTNETCORE|10.0 stack, run from
     # package; no container image, registry or OCI tooling is involved. It is
     # compiled ReadyToRun, so a fresh instance does not JIT every first request.

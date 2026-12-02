@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The real letters behind Abrahams Solicitors' route and profile (R979):
+/// The real letters behind Abrahams Solicitors' route and profile:
 /// every e-mail from their domain held under <c>corpus/holding/</c> by the
 /// pegasus-corpus-holding skill goes through the real reader, the profile
 /// selector, the profile and the classification policy. A letter the profile

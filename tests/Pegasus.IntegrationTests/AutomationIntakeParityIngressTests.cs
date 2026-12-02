@@ -132,7 +132,7 @@ public sealed class AutomationIntakeParityIngressTests
     /// <summary>
     /// The Triage contract over real HTTP: the shared edit lease for a
     /// multi-step change, then every mutation with no lease token, each holding
-    /// the Triage for its one command as staff changes do (FRD-14), including
+    /// the Triage for its one command as staff changes do, including
     /// the merged finding, response-evidence and Case-link tools.
     /// </summary>
     [Fact]
@@ -357,7 +357,7 @@ public sealed class AutomationIntakeParityIngressTests
             _ = await ReadErrorTextAsync(unlinkUnknown);
         }
 
-        // Assignment and notes are the staff acts too (ADR-0064). The assignee
+        // Assignment and notes are the staff acts too. The assignee
         // is chosen from the enabled staff, never the acting client.
         using (var unassigned = await PostMcpAsync(client, token,
             ToolCallPayload(40, "pegasus_triage_assign", new
@@ -429,7 +429,7 @@ public sealed class AutomationIntakeParityIngressTests
         var staleVersion = version;
         version = Version(detail);
 
-        // A link closes an open Triage (FRD-03); this one is already
+        // A link closes an open Triage; this one is already
         // Completed, so linking and unlinking leave it as it is.
         // Linking the Triage to an instruction Case changes both records, so
         // both leases are held for the one command and both versions checked.

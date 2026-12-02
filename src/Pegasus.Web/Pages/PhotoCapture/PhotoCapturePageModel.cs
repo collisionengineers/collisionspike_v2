@@ -4,9 +4,8 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.PhotoCapture;
 
 /// <summary>
-/// The Photo capture pages (FRD-28 Staff pages) answer 404 while
-/// <c>Features:PhotoCapture</c> is off, before any handler runs: a capability
-/// that is not composed is absent (FRD-28 Feature off).
+/// The Photo capture pages answer 404 while <c>Features:PhotoCapture</c> is
+/// off, before any handler runs: a capability that is not composed is absent.
 /// </summary>
 public abstract class PhotoCapturePageModel : StaffPageModel
 {

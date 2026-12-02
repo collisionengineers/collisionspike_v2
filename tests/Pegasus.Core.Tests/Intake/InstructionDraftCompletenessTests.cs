@@ -75,9 +75,9 @@ public sealed class InstructionDraftCompletenessTests
 
     /// <summary>
     /// The allocation gate is narrower than the completeness rule on purpose:
-    /// FRD-22 (pre-Case gates) fails closed on the vehicle registration, then
+    /// docs/product/intake.md (pre-Case gates) fails closed on the vehicle registration, then
     /// requires allocation with a missing claimant name or claim number and
-    /// thin ordinary detail retained as `Not ready` (R1331).
+    /// thin ordinary detail retained as `Not ready`.
     /// </summary>
     [Fact]
     public void AMissingRegistrationStopsAllocation() =>
@@ -154,7 +154,7 @@ public sealed class InstructionDraftCompletenessTests
 
     /// <summary>
     /// A Case's own data is held to the same required items, and the gate
-    /// names those still blank in asking order (FRD-13).
+    /// names those still blank in asking order.
     /// </summary>
     [Fact]
     public void ACasesBlankRequiredItemsAreNamedInAskingOrder() =>
@@ -169,7 +169,7 @@ public sealed class InstructionDraftCompletenessTests
         Assert.Empty(InstructionDraftCompleteness.MissingCaseFieldNames(
             CompleteCaseData() with { InspectionDate = null }, privateCustomer: false));
 
-    /// <summary>A one-off for a private customer is complete without a claim number (R578).</summary>
+    /// <summary>A one-off for a private customer is complete without a claim number.</summary>
     [Fact]
     public void APrivateCustomerCaseIsNotAskedForAClaimNumber()
     {

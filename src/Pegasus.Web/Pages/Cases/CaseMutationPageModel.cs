@@ -82,7 +82,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
     }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>
-    /// The request is a commit made by the page script, and the page answers it in place (FRD-16)
+    /// The request is a commit made by the page script, and the page answers it in place
     /// rather than by redirect. What the command says is then held on the page model instead of
     /// queued in TempData for a page load that never follows, so a notice cannot appear twice.
     /// The lease the browser holds stays in TempData: the next page load reads it from there.
@@ -152,7 +152,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
     /// assessment agree about one lease without keeping two rules.
     /// </summary>
     /// <remarks>
-    /// The holder is the staff member, not the window (FRD-14). This browser keeps one lease token
+    /// The holder is the staff member, not the window. This browser keeps one lease token
     /// at a time, so a visit to another case, or a second tab, can leave it without the token for
     /// the case the viewer is editing. The viewer is then put straight back into edit mode by
     /// resuming the lease they hold, never offered a takeover of themselves.
@@ -389,7 +389,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
     /// 2026): the session's when the page holds one, otherwise one claimed for
     /// this command alone, the way Generate report claims its own outside edit
     /// mode. A lease claimed here is released after the command whatever it
-    /// answered (R523); one the command consumed has nothing left to release. A claim a colleague's
+    /// answered; one the command consumed has nothing left to release. A claim a colleague's
     /// live lease refuses states the claim's own wording, and the claimed
     /// token never reaches the browser: the page reads on afterwards. A
     /// command taken inside the session keeps it: the page reclaims the next
@@ -481,7 +481,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
 
     /// <summary>
     /// The one helper a command that holds the Case's edit authority for itself
-    /// claims, runs and releases through (R523).
+    /// claims, runs and releases through.
     /// </summary>
     protected Pegasus.Web.Presentation.OneCommandEdit OneCommandEdit =>
         HttpContext.RequestServices.GetRequiredService<Pegasus.Web.Presentation.OneCommandEdit>();
@@ -528,7 +528,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
 
     /// <summary>
     /// The next token a command's own transaction issued for the session it
-    /// kept (a Case save, R770): stored after the command in place of a claim.
+    /// kept (a Case save): stored after the command in place of a claim.
     /// </summary>
     private string? continuedLeaseToken;
 
@@ -621,7 +621,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
             if (continuedLeaseToken is { } continued)
             {
                 // The command kept the session's lease and issued its next token
-                // inside its own transaction (R770): nothing to claim.
+                // inside its own transaction: nothing to claim.
                 StoreLeaseAuthority(id, continued);
             }
             else if (keepEditing)
@@ -757,7 +757,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
     }
 
     /// <summary>
-    /// Asks the member of staff holding the lease to hand it over (FRD-14 §Take over, R550). The
+    /// Asks the member of staff holding the lease to hand it over. The
     /// page the requester lands on, or redraws, reads the request's state from the Case frame, so
     /// nothing is kept in TempData. An accepted request sent again hands the page its lease; a
     /// free Case, and the caller's own lease, are claimed or resumed by the page as usual.
@@ -818,7 +818,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
     }
 
     /// <summary>
-    /// The holder's Accept or Deny, or the requester's withdrawal (FRD-14 §Take over, R553).
+    /// The holder's Accept or Deny, or the requester's withdrawal.
     /// Accept hands the lease over, so the holder's page forgets the authority it held and
     /// redraws read-only; nothing is said in TempData, because the ribbon then names who is
     /// editing. A withdrawal is beacon-safe: it answers 204 whatever it found.
@@ -888,7 +888,7 @@ public abstract partial class CaseMutationPageModel(ILogger logger) : StaffPageM
     }
 
     /// <summary>
-    /// The long poll (R551): answers at once when the Case's lease or request differs from the
+    /// The long poll: answers at once when the Case's lease or request differs from the
     /// stamp the page last saw, otherwise holds on the Case's signal for up to
     /// <see cref="CaseEditRequestWatch.MaximumHold"/> and answers the Case as it stands. A page
     /// that has gone (the request aborted) gets nothing; a host that is stopping answers at once

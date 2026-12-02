@@ -1197,16 +1197,15 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// A placeholder's estimate, read from the estimator. Glass's publishes
-    /// no export for an estimate held on an unqualified vehicle, but the
-    /// estimator prints its calculation sheet (operator, 23 November 2026,
-    /// R1233; issue 1928). The stock vehicle is proved and selected again
-    /// unless a lookup has just done so, and the estimate is started as the
-    /// portal reopens one, <c>ere_id</c> 0 on the vehicle, which answers the
-    /// estimate that vehicle holds; only one of the session's own is opened.
-    /// The sheet is read by the reader a supplied Glass's sheet is imported
-    /// with and reconciled by the placeholder rule, then retained as the
-    /// session's PDF and imported in the export's place.
+    /// A placeholder's estimate, read from the estimator. Glass's publishes no
+    /// export for an estimate held on an unqualified vehicle, but the estimator
+    /// prints its calculation sheet (issue 1928). The stock vehicle is proved
+    /// and selected again unless a lookup has just done so, and the estimate is
+    /// started as the portal reopens one, <c>ere_id</c> 0 on the vehicle, which
+    /// answers the estimate that vehicle holds; only one of the session's own
+    /// is opened. The sheet is read by the reader a supplied Glass's sheet is
+    /// imported with and reconciled by the placeholder rule, then retained as
+    /// the session's PDF and imported in the export's place.
     /// </summary>
     /// <remarks>
     /// Whatever stops the proof or the start leaves the session Unknown, as a

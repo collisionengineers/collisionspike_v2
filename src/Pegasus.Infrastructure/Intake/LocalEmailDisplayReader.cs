@@ -122,7 +122,7 @@ public static partial class LocalEmailDisplayReader
     /// The exact messages this one answers, from its In-Reply-To and References
     /// headers, in the one comparison representation storage uses. The first
     /// is the message it answers directly, which for a forward is the message
-    /// forwarded (R957): In-Reply-To, or the last of References where a
+    /// forwarded: In-Reply-To, or the last of References where a
     /// client sent none. The rest of the thread follows. A header
     /// value outside the identity bound is dropped rather than poisoning the
     /// whole message, and the list is capped because it becomes a query bound.

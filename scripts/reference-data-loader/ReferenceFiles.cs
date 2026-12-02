@@ -58,7 +58,7 @@ internal static class ReferenceFiles
     internal const string Yes = "true";
     internal const string LocationAdd = "add";
 
-    /// <summary>A location the review matched to a repairer or storage contact: it writes nothing (R22).</summary>
+    /// <summary>A location the review matched to a repairer or storage contact: it writes nothing.</summary>
     internal const string LocationMatched = "moved";
 
     /// <summary>The source an inspection location is keyed by, with its register row id.</summary>

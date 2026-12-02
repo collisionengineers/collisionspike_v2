@@ -74,7 +74,7 @@ function Get-PegasusMigrationClass {
         .DESCRIPTION
         Returns Class, one of Additive, NonAdditive or Undetermined, and
         Operations, the operations that made it other than additive in the
-        order Up first runs them (engineering#migrations, R605, R761; #1845).
+        order Up first runs them (engineering#migrations; #1845).
         Only Up is read: a Down routinely drops what its Up added, and a
         forward-only Down throws. Comments and string literals are blanked
         first, so SQL text and a commented-out call are never read as an
@@ -88,12 +88,12 @@ function Get-PegasusMigrationClass {
 
     # Adds a table, column, index, key, constraint, sequence, schema or rows.
     # DropIndex is here too: a DropIndex and CreateIndex pair that swaps an
-    # index for its filtered form is additive (R432).
+    # index for its filtered form is additive.
     $additive = @(
         'AddCheckConstraint', 'AddColumn', 'AddForeignKey', 'AddPrimaryKey', 'AddUniqueConstraint',
         'CreateIndex', 'CreateSequence', 'CreateTable', 'DropIndex', 'EnsureSchema', 'InsertData')
     # Drops, renames or may narrow: an AlterColumn's name cannot tell a
-    # narrowing from a widening (R761).
+    # narrowing from a widening.
     $nonAdditive = @(
         'AlterColumn', 'DropCheckConstraint', 'DropColumn', 'DropForeignKey', 'DropPrimaryKey',
         'DropSchema', 'DropSequence', 'DropTable', 'DropUniqueConstraint',
@@ -166,7 +166,7 @@ function Test-PegasusArtifactManifest {
         Checks the schema-3 manifest identity, that exactly the Web ZIP, Worker
         ZIP, classifier ZIP and this workstation's migration bundle are present
         with matching size and SHA-256, that each ZIP has its required root
-        entries, and that a Linux migration bundle is executable. Never shells out (ADR-0049: no
+        entries, and that a Linux migration bundle is executable. Never shells out (no
         image tooling is part of the release).
     #>
     param([Parameter(Mandatory)][string] $Path)
@@ -265,7 +265,7 @@ function Test-PegasusArtifactManifest {
     }
 
     Assert-ZipRoot -ArchivePath (Join-Path $manifestDirectory 'worker.zip') -RequiredRoot '.azurefunctions/'
-    # ADR-0049: web.zip is a framework-dependent ReadyToRun publish that App Service runs
+    # Web.zip is a framework-dependent ReadyToRun publish that App Service runs
     # from package on the platform DOTNETCORE|10.0 stack; the entry assembly and
     # its runtimeconfig must sit at the zip root.
     Assert-ZipRootFile -ArchivePath (Join-Path $manifestDirectory 'web.zip') -RequiredFile 'Pegasus.Web.dll'
@@ -368,7 +368,7 @@ function Get-PegasusWebRequiredKeys {
         Program.cs is the one owner of the list: the loop whose body throws
         "<key> is required for the Production runtime profile.". The release
         route reads it at the live SHA to learn which settings the serving
-        package cannot start without (R1248, #2165). An empty result means the
+        package cannot start without (#2165). An empty result means the
         loop was not found; the caller refuses instead of assuming none.
     #>
     param([Parameter(Mandatory)][AllowEmptyString()][string] $ProgramText)
@@ -1368,11 +1368,11 @@ $script:PegasusLiveIntegrationFlagKeys = [ordered]@{
 # The hosted test instance's host
 # ---------------------------------------------------------------------------
 #
-# ADR-0088 has one hosted test instance, on one operator-owned Linux/WSL
+# The hosted test instance is one instance, on one operator-owned Linux/WSL
 # machine, reached at one Tailscale origin. The origin names the machine: only
 # the Tailscale node that owns the name can serve it, so the lifecycle and the
 # production copy accept that origin alone and refuse to run the instance on
-# any other machine (R694). Moving the instance is an operator decision that
+# any other machine. Moving the instance is an operator decision that
 # changes this constant, the Tailscale name and the operations record together.
 
 $script:PegasusTestInstanceOrigin = 'https://cemattypc-1.tail432b53.ts.net/'
@@ -1449,21 +1449,21 @@ function Assert-PegasusTestInstanceHost {
     <#
         .SYNOPSIS
         Throws unless this machine is the hosted test instance's host: Linux,
-        with the Tailscale node that owns the instance's origin (R694). The
+        with the Tailscale node that owns the instance's origin. The
         caller names what it refused to do.
     #>
     param([Parameter(Mandatory)][string]$Operation)
 
     $origin = $script:PegasusTestInstanceOrigin
     if (-not (Get-PegasusPlatform).IsLinux) {
-        throw "$Operation runs only on the hosted test instance's Linux/WSL host, the Tailscale node that owns $origin (ADR-0088, R694). This machine is $((Get-PegasusPlatform).Kind)."
+        throw "$Operation runs only on the hosted test instance's Linux/WSL host, the Tailscale node that owns $origin. This machine is $((Get-PegasusPlatform).Kind)."
     }
     $nodeName = Get-PegasusTailscaleNodeName
     if ($null -eq $nodeName) {
-        throw "$Operation runs only on the hosted test instance's host, the Tailscale node that owns $origin (ADR-0088, R694). This machine's Tailscale node name could not be read (tailscale status --json)."
+        throw "$Operation runs only on the hosted test instance's host, the Tailscale node that owns $origin. This machine's Tailscale node name could not be read (tailscale status --json)."
     }
     if (-not (Test-PegasusTestInstanceHost -NodeName $nodeName)) {
-        throw "$Operation runs only on the hosted test instance's host, the Tailscale node that owns $origin (ADR-0088, R694). This machine is the Tailscale node $nodeName; stop here."
+        throw "$Operation runs only on the hosted test instance's host, the Tailscale node that owns $origin. This machine is the Tailscale node $nodeName; stop here."
     }
 }
 

@@ -1,7 +1,7 @@
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// FRD-21, R916, R960: the Delete case correspondence tick is unticked each
+/// The Delete case correspondence tick is unticked each
 /// time its form opens, a refused send's redisplay included. A dialog closed
 /// without sending keeps its fields while the page lives, and the Send report
 /// dialog is carried across the Case page's in-place updates, so site.js

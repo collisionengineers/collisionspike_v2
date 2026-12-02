@@ -8,11 +8,10 @@ namespace Pegasus.Core.Intake;
 /// operator reads on the intake item.
 /// </summary>
 /// <param name="Required">The draft is not complete without it.</param>
-/// <param name="IdentityCritical">It alone may withhold a reference: only the vehicle registration (R1331).</param>
+/// <param name="IdentityCritical">It alone may withhold a reference: only the vehicle registration.</param>
 /// <param name="ClaimFact">
 /// It says which claim the Case is about. A Case is created without it, with
-/// its instruction incomplete and the field named as missing (operator,
-/// 27 November 2026, R1331).
+/// its instruction incomplete and the field named as missing.
 /// </param>
 /// <param name="StaffKeyed">A staff correction states it, so the correction is written back to its review field.</param>
 public sealed record InstructionDraftField(
@@ -80,7 +79,7 @@ public static class InstructionDraftFields
                 // The repairer the instruction names. The profiles print these
                 // two labels; the Case keeps the name and the address as its
                 // own facts, and a name that is an active Repairer's links
-                // the Case to it (EstablishedIntakeRepairer, R1027).
+                // the Case to it (EstablishedIntakeRepairer).
                 KeyValuePair.Create("Repairer name", CaseDataFieldNames.RepairerName),
                 KeyValuePair.Create("Repairer address", CaseDataFieldNames.RepairerAddress)
             ])

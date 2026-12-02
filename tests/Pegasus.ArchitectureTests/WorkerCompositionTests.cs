@@ -60,7 +60,7 @@ public sealed class WorkerCompositionTests
                 provider.GetRequiredService<IApprovedSentSource>().GetType().FullName);
             Assert.Null(provider.GetService<LocalApprovedSentOptions>());
             Assert.NotNull(scopedServices.GetRequiredService<PollSentEvidence>());
-            // Only the Worker can move the answered instruction to Deleted Items (ADR-0071).
+            // Only the Worker can move the answered instruction to Deleted Items.
             var mover = provider.GetRequiredService<IRetainedMessageMover>();
             Assert.Equal("Pegasus.Infrastructure.Email.GraphRetainedMessageMover", mover.GetType().FullName);
             Assert.True(mover.IsAvailable);
@@ -68,7 +68,7 @@ public sealed class WorkerCompositionTests
             Assert.Equal(
                 "Pegasus.Infrastructure.Persistence.EfSentReportInstructionTidyStore",
                 scopedServices.GetRequiredService<ISentReportInstructionTidyStore>().GetType().FullName);
-            // The same mover tidies a ticked send's Case correspondence (R902).
+            // The same mover tidies a ticked send's Case correspondence.
             Assert.NotNull(scopedServices.GetRequiredService<TidySentCaseCorrespondence>());
             Assert.Equal(
                 "Pegasus.Infrastructure.Persistence.EfSentCaseCorrespondenceTidyStore",
@@ -433,8 +433,8 @@ public sealed class WorkerCompositionTests
     /// <summary>
     /// Features:LiveGraphMail composes Production's Graph mail side over an app
     /// registration credential: the pollers, the answered-instruction move, staff
-    /// send and, with the webhook keys, change subscriptions (ADR-0088 as
-    /// amended, R675, R676).
+    /// send and, with the webhook keys, change subscriptions
+    /// (docs/architecture.md).
     /// </summary>
     [Fact]
     public void DevelopmentOfflineWithLiveGraphMailComposesProductionsGraphMailSide()
@@ -481,7 +481,7 @@ public sealed class WorkerCompositionTests
     /// <summary>
     /// Without the two webhook keys the instance is poll-only: the move and staff
     /// send are composed, no subscription provider is, and the maintenance pass
-    /// has nothing to call (R676).
+    /// has nothing to call.
     /// </summary>
     [Fact]
     public void DevelopmentOfflineWithLiveGraphMailWithoutWebhookKeysComposesNoSubscriptions()
@@ -562,8 +562,8 @@ public sealed class WorkerCompositionTests
     /// Features:LiveOcr composes Production's OCR adapter and processor against
     /// the endpoint it names, over the instance's Graph app registration handed
     /// to the adapter alone: no credential is registered for the other clients,
-    /// and the Graph mail side stays as its own opt-in leaves it (ADR-0088 as
-    /// amended, R931).
+    /// and the Graph mail side stays as its own opt-in leaves it
+    /// (docs/architecture.md).
     /// </summary>
     [Fact]
     public void DevelopmentOfflineWithLiveOcrComposesProductionsOcrAdapter()
@@ -789,7 +789,7 @@ public sealed class WorkerCompositionTests
 
     /// <summary>
     /// The Worker renames the Box folders of the Cases the temporary <c>-p</c>
-    /// suffix rewrote (R656); the offline profile files to a local folder
+    /// suffix rewrote; the offline profile files to a local folder
     /// keyed by Case id and has no Box folder to rename.
     /// </summary>
     [Theory]

@@ -6,7 +6,7 @@ namespace Pegasus.Core.PhotoCapture;
 /// <summary>
 /// The one owner of a capture's story: the order its items are shown and
 /// named in, the words the names use, and what each kind arrives as on the
-/// Case (FRD-28, FRD-05). The order is the app's own: the overview all the
+/// Case. The order is the app's own: the overview all the
 /// way round, each damaged area in marking order through its four stages,
 /// the number plate, the VIN, the dashboard, then the additional information
 /// that never goes into the report by itself.
@@ -60,7 +60,7 @@ public static class PhotoCaptureStory
     /// <summary>
     /// The Damage group a loose damage photo files in, one taken outside any
     /// marked area: after every area the app can mark, so marking another
-    /// area never renames it (operator, 9 November 2026; R802).
+    /// area never renames it.
     /// </summary>
     public const int LooseDamageGroup = FirstAreaGroup + PhotoCaptureAreas.MaximumAreas;
 
@@ -69,7 +69,7 @@ public static class PhotoCaptureStory
 
     /// <summary>
     /// The area an item keeps: a damage photo's zone, or none, which makes it
-    /// a loose damage photo (R802). No other kind has an area.
+    /// a loose damage photo. No other kind has an area.
     /// </summary>
     public static string? ItemArea(PhotoCaptureItemKind kind, string? area) =>
         kind == PhotoCaptureItemKind.Damage && IsZone(area) ? area : null;
@@ -169,7 +169,7 @@ public static class PhotoCaptureStory
 
     /// <summary>
     /// The digit a damage photo's stage shows as in its file name, in the
-    /// order the app takes the stages (operator, 12 November 2026; R1000).
+    /// order the app takes the stages.
     /// Its own list, so the name never follows the enum's numbering.
     /// </summary>
     private static int StageDigit(PhotoCaptureStage stage) => stage switch
@@ -190,8 +190,8 @@ public static class PhotoCaptureStory
     /// a stage carries the stage's digit before its two-digit position
     /// (<c>GG-SPP</c>: 1 overview, 2 closer, 3 close-up, 4 extra), so one
     /// area's names sort in story order; every other photo, a damage photo
-    /// with no stage among them, keeps two digits (operator, 12 November
-    /// 2026; R1000). <see cref="Label"/> reads the name back.
+    /// with no stage among them, keeps two digits. <see cref="Label"/> reads
+    /// the name back.
     /// </summary>
     public static string FileName(
         PhotoCaptureItemKind kind,
@@ -277,8 +277,7 @@ public static class PhotoCaptureStory
     /// <summary>
     /// What an item files as on the Case, by its kind: paperwork and video are
     /// documents of type Other, paperwork sent as a JPEG or PNG included; a
-    /// photograph declares none and files as an image (FRD-28; operator,
-    /// 9 November 2026, R803).
+    /// photograph declares none and files as an image.
     /// </summary>
     public static DocumentSemanticRole? DeclaredDocumentType(PhotoCaptureItemKind kind) =>
         IsPhotographKind(kind) ? null : DocumentSemanticRole.Other;
@@ -286,8 +285,8 @@ public static class PhotoCaptureStory
     public static bool IsPhotographKind(PhotoCaptureItemKind kind) => kind is not (PhotoCaptureItemKind.Paperwork or PhotoCaptureItemKind.Video);
 
     /// <summary>
-    /// The order a Case's photo links stand in on its Files → Images
-    /// (operator, 11 November 2026; v51 J; R948): first the primary link, the
+    /// The order a Case's photo links stand in on its Files → Images:
+    /// (v51 J): first the primary link, the
     /// latest that holds a photograph and is not cancelled, or else the
     /// latest; then the others, latest first. The Images bar shows the first
     /// and folds the rest under it, and the Case's images stand in the links'
@@ -313,7 +312,7 @@ public static class PhotoCaptureStory
 
     /// <summary>
     /// The name a photo's full-size original takes as the next version of the
-    /// same Case image (FRD-28 Routing and filing): the photo's own name, with
+    /// same Case image: the photo's own name, with
     /// the original's extension when its type differs.
     /// </summary>
     public static string OriginalFileName(string photoFileName, string mediaType)

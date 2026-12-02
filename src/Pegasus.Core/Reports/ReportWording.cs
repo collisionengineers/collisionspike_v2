@@ -6,7 +6,7 @@ namespace Pegasus.Core.Reports;
 /// <summary>
 /// One narrative block of the assessment report (v28 P30, ruled 20 September
 /// 2026: the report is composed from the Engineer's wording blocks in their
-/// order, replacing FRD-11's fixed template). A block's text is composed from
+/// order, replacing the fixed template). A block's text is composed from
 /// the accepted Case facts unless the Engineer has written their own, which
 /// <see cref="HandEdited"/> records.
 /// </summary>
@@ -384,17 +384,15 @@ public static class ReportWordingComposition
 
     /// <summary>
     /// The opening of the unroadworthy sentence, the same words the Case page
-    /// shows before the reason box so the Engineer finishes the sentence
-    /// (operator, 2 November 2026; R607, R612). It ends at "unroadworthy"
-    /// so the Engineer's reason chooses its own joining word (operator,
-    /// 6 November 2026; R756).
+    /// shows before the reason box so the Engineer finishes the sentence. It.
+    /// ends at "unroadworthy" so the Engineer's reason chooses its own
+    /// joining word.
     /// </summary>
     public const string UnroadworthyOpening = "Please note the vehicle is unroadworthy";
 
     /// <summary>
     /// The unroadworthy sentence as printed: the opening, the reason, one full
-    /// stop. A full stop the Engineer typed at the end is not doubled
-    /// (operator, 2 November 2026; R607).
+    /// stop. A full stop the Engineer typed at the end is not doubled.
     /// </summary>
     public static string UnroadworthySentence(string reason)
     {
@@ -405,7 +403,7 @@ public static class ReportWordingComposition
     /// <summary>
     /// The Engineer's Comments block composes the mileage and unroadworthy
     /// sentences only; the Engineer's own comments are the block's wording,
-    /// with no separate field (operator, 10 November 2026; R922).
+    /// with no separate field.
     /// </summary>
     private static string Comments(AssessmentReportSnapshot snapshot)
     {

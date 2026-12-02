@@ -6,7 +6,7 @@ using SkiaSharp;
 namespace Pegasus.Infrastructure.Vision;
 
 /// <summary>
-/// The in-process ADR-0019 engine: vendored hash-verified ONNX plate
+/// The in-process engine: vendored hash-verified ONNX plate
 /// detection and recognition, bytes in and a result out. It performs no I/O
 /// beyond the supplied bytes, never uploads an image anywhere, and fails
 /// toward abstention: an unusable model set is `Unavailable`, an undecodable
@@ -34,7 +34,7 @@ public sealed class OnnxVrmRecognitionEngine : IVrmRecognitionEngine, IDisposabl
     private const long MaximumDecodedPixels = 50_000_000;
 
     /// <summary>
-    /// The most plates one image sends to the recogniser (the Worker's bound of three, R45),
+    /// The most plates one image sends to the recogniser (the Worker's bound of three),
     /// best detection score first. The detector can return many boxes above the score floor,
     /// and a recogniser inference costs the same for each.
     /// </summary>

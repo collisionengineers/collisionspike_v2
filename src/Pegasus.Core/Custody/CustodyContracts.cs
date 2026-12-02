@@ -406,7 +406,7 @@ public sealed class RetryCaseCustody(ICustodyRecoveryPersistence persistence) : 
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        // Staff and the Automation Actor both perform casework (ADR-0064).
+        // Staff and the Automation Actor both perform casework.
         StaffAuthorization.Require(request.Actor, StaffAccessRight.PerformCasework);
         if (request.CaseId == Guid.Empty || request.ExpectedCaseVersion < 0)
         {
@@ -733,11 +733,11 @@ public sealed record CaseArtifactCustodyResult(
     string? MediaType, string? FailureCode, string? PendingContentStorageKey);
 
 /// <summary>
-/// Content filed as the next version of a Case image that is already filed
-/// (FRD-28 Routing and filing): the occurrence the image stands as keeps its
+/// Content filed as the next version of a Case image that is already filed:
+/// (see docs/product/photo-capture.md): the occurrence the image stands as keeps its
 /// identity, tags, report place and preparation and names the new version,
 /// and Box takes the bytes as the next version of the same file, which keeps
-/// its name (R664). The full-size original a phone sends after its compressed
+/// its name. The full-size original a phone sends after its compressed
 /// photo is what this is for.
 /// </summary>
 public sealed record CaseArtifactVersionRequest(
@@ -762,8 +762,8 @@ public interface ICaseArtifactCustody
 
     /// <summary>
     /// Marks the calls made until it is disposed as one batch of document
-    /// writes, so writes into one folder may share a single folder proof
-    /// (FRD-05). A custody with no folder proof to share returns an empty scope.
+    /// writes, so writes into one folder may share a single folder proof.
+    /// A custody with no folder proof to share returns an empty scope.
     /// Disposal is awaited because a custody may leave its best-effort
     /// follow-up work (the read-cache publish of a filed document) running
     /// beside the next write; the scope ends only when that work has.

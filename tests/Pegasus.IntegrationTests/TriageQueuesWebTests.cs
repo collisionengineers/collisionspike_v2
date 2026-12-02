@@ -28,7 +28,7 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class TriageQueuesWebTests
 {
-    /// <summary>The registration a Not ready fixture Case holds when it has one (R1081).</summary>
+    /// <summary>The registration a Not ready fixture Case holds when it has one.</summary>
     private const string FixtureRegistration = "QN21REG";
 
     private static ActionActor StaffActor() => ActionActor.Staff(
@@ -39,8 +39,8 @@ public sealed class TriageQueuesWebTests
     /// The Not ready list has no Missing filter: every Case is listed whatever
     /// it lacks, and each row's Missing column says what that is: the
     /// requirements the configuration names, the registration and the
-    /// mileage among them (R759, R1081), or what else holds a Case that lacks
-    /// none of those, a failed document storage first (R929). "Review
+    /// mileage among them, or what else holds a Case that lacks
+    /// none of those, a failed document storage first. "Review
     /// pending" is left for a Case nothing holds.
     /// </summary>
     [Fact]
@@ -103,7 +103,7 @@ public sealed class TriageQueuesWebTests
             nothingMissing,
             mileageRecorded: true,
             registration: FixtureRegistration);
-        // R1081: a Case with no registration names it, and its recorded
+        // A Case with no registration names it, and its recorded
         // mileage does not leave it reading "Review pending".
         await SeedNotReadyCaseAsync(
             services,
@@ -512,7 +512,7 @@ public sealed class TriageQueuesWebTests
         Assert.Contains(imageIntake.ImageIntakeReference, html, StringComparison.Ordinal);
         Assert.Contains(imageIntake.NormalizedVehicleRegistration, html, StringComparison.Ordinal);
         Assert.Contains("1 retained image", html, StringComparison.Ordinal);
-        // A Box folder is implied, so the quick detail names no custody (R594).
+        // A Box folder is implied, so the quick detail names no custody.
         Assert.DoesNotContain("<dt>Box</dt>", html, StringComparison.Ordinal);
         Assert.DoesNotContain("Storing", html, StringComparison.Ordinal);
         Assert.Contains("Manual upload", html, StringComparison.Ordinal);

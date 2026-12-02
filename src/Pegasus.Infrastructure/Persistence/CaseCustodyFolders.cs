@@ -7,7 +7,7 @@ namespace Pegasus.Infrastructure.Persistence;
 /// The persisted vocabulary of <see cref="CaseCustodyFolder"/> and the one
 /// place a document's Box folder is chosen: the Case folder, the <c>a.</c>
 /// folder of an Inspection + Audit Case's Audit, or the Case folder's one
-/// subfolder, <c>market-research</c> (R1238). Every managed-content address
+/// subfolder, <c>market-research</c>. Every managed-content address
 /// takes its root through here so a read, a write and the Box parent check
 /// agree on the folder; nothing else compares a folder code to choose one.
 /// </summary>
@@ -19,7 +19,7 @@ internal static class CaseCustodyFolders
     /// <summary>
     /// The subfolder of a Case's folder that holds what Pegasus Desktop
     /// submits beside its report: the Advert Evidence Pack and the advert
-    /// screenshots (R1238, R1313). Its name in Box and its persisted code.
+    /// screenshots. Its name in Box and its persisted code.
     /// </summary>
     public const string MarketResearch = "market-research";
 
@@ -103,7 +103,7 @@ internal static class CaseCustodyFolders
     /// <summary>
     /// The occurrences that are the Case's own documents: every one but those
     /// kept in a subfolder, which belong to a space of their own and are
-    /// listed only there (R1313).
+    /// listed only there.
     /// </summary>
     public static IQueryable<DocumentOccurrenceEntity> OfCaseDocuments(
         this IQueryable<DocumentOccurrenceEntity> occurrences,

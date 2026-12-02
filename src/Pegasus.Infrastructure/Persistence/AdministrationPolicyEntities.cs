@@ -15,8 +15,8 @@ internal sealed class WorkflowConfigurationEntity
     public int ReviewTargetDays { get; set; } = 1;
     public int AiDraftTargetDays { get; set; } = 1;
 
-    // What the photo link Send page starts with (R813) and which lifetimes it
-    // offers (R817); each defaults to the constant Send used before them.
+    // What the photo link Send page starts with and which lifetimes it
+    // offers; each defaults to the constant Send used before them.
     public string PhotoLinkStartMode { get; set; } = AdministrationPolicyModelConfiguration.PhotoLinkStartModeDefault;
     public bool PhotoLinkStartLiveCameraOnly { get; set; } = true;
     public bool PhotoLinkStartOriginals { get; set; } = true;

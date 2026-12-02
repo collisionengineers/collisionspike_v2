@@ -1,15 +1,15 @@
 namespace Pegasus.Infrastructure.Brego;
 
 /// <summary>
-/// Signing the Brego account in from Brego's own e-mail (26 November 2026,
-/// R1294, R1295), the one flow behind Refresh login on the Integrations page
-/// and a Get valuation that repairs a lost sign-in by itself: the saved
-/// password signs in, or Brego is asked for a sign-in link and the link is
-/// read from the account's mailbox and redeemed; when Brego then asks to
-/// approve Pegasus's device, the six-digit code it e-mails is read and
-/// entered. Each wait polls the mailbox every <see cref="PollInterval"/> for
-/// at most <see cref="PollLimit"/> on the host's <see cref="TimeProvider"/>.
-/// It stores nothing: its callers store what it signs in.
+/// Signing the Brego account in from Brego's own e-mail, the one flow behind
+/// Refresh login on the Integrations page and a Get valuation that repairs a
+/// lost sign-in by itself: the saved password signs in, or Brego is asked for a
+/// sign-in link and the link is read from the account's mailbox and redeemed;
+/// when Brego then asks to approve Pegasus's device, the six-digit code it
+/// e-mails is read and entered. Each wait polls the mailbox every <see
+/// cref="PollInterval"/> for at most <see cref="PollLimit"/> on the host's <see
+/// cref="TimeProvider"/>. It stores nothing: its callers store what it signs
+/// in.
 /// </summary>
 internal sealed class BregoMailSignIn(IBregoSignInMailReader reader, TimeProvider timeProvider)
 {

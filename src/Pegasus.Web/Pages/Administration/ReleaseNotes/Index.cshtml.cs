@@ -7,7 +7,7 @@ using Pegasus.Core.ReleaseNotes;
 namespace Pegasus.Web.Pages.Administration.ReleaseNotes;
 
 /// <summary>
-/// The Administrator's release notes (FRD-17): every note, newest change
+/// The Administrator's release notes: every note, newest change
 /// first, with its status and who published it. Writing happens on
 /// <see cref="EditModel"/>; nothing here changes a note.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class IndexModel(
             return Forbid();
         }
 
-        // One page of 50 with a pager (#1542, R418); a page Core refuses is not found, as AI jobs.
+        // One page of 50 with a pager (#1542); a page Core refuses is not found, as AI jobs.
         CurrentPage = pageNumber == 0 ? 1 : pageNumber;
         ReleaseNoteListPage page;
         try { page = await administration.ListAsync(actor, CurrentPage, cancellationToken); }

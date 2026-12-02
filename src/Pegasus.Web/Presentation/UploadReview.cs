@@ -52,7 +52,7 @@ public sealed record UploadReviewFile(
     /// <summary>
     /// The review image of an uploaded image file: its own bytes, read from what
     /// intake holds, so the tile shows at once, independent of processing and
-    /// custody (operator, 28 October 2026, R463). The address names the image's
+    /// custody. The address names the image's
     /// content hash, so the browser keeps the image while the page looks again.
     /// </summary>
     public static string? ImageUrlOf(Guid stagedReceiptId, string? mediaType, string? contentHash) =>
@@ -129,7 +129,7 @@ public sealed record UploadReviewReport(string Eyebrow, string Title, string? Se
 
 /// <summary>
 /// Register images on the upload review, for images the upload left in one
-/// Unidentified item that can register (operator, 28 October 2026, R463): the
+/// Unidentified item that can register: the
 /// item's one agreeing reading prefills the registration, as on its record.
 /// </summary>
 public sealed record UploadReviewRegistration(string? SuggestedRegistration);
@@ -171,7 +171,7 @@ public sealed record UploadReviewView(
 
     public UploadReviewRecord? Record { get; init; }
 
-    /// <summary>The editable new-Case proposal route for instruction material (FRD-18 row 3).</summary>
+    /// <summary>The editable new-Case proposal route for instruction material.</summary>
     public UploadOutcomeAction? Proposal { get; init; }
 
     public UploadReviewDestination? Destination { get; init; }

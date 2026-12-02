@@ -6,7 +6,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// An upload whose receipt intake staged but whose item never recorded it,
-/// its request having failed in between (FRD-28): the receipt's evaluation
+/// its request having failed in between: the receipt's evaluation
 /// and the batch's close adopt it, counted once, so the photo is never lost
 /// from its batch, and until then the lists do not count it.
 /// </summary>

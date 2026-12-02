@@ -4,7 +4,7 @@ using Pegasus.Core.Reports;
 namespace Pegasus.Core.Tests.Reports;
 
 /// <summary>
-/// R673: a report counts once, at its first observed send, and every later
+/// A report counts once, at its first observed send, and every later
 /// send of it is a re-send; one e-mail carrying both of a Case's reports is a
 /// send of each.
 /// </summary>

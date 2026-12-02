@@ -215,7 +215,7 @@ public sealed class ServiceHealthTests
 
     /// <summary>
     /// A failed source fails the whole snapshot: no partial table is built,
-    /// and the ingress switch is never read (FRD-17 § Service health).
+    /// and the ingress switch is never read.
     /// </summary>
     [Fact]
     public async Task SnapshotSurfacesAFailedSourceWholeAndNeverReadsTheIngressSwitch()

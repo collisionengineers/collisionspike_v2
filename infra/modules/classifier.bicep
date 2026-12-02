@@ -83,7 +83,7 @@ resource reviewedTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2
 
 // Each run the classifier records in Pegasus, kept here too, partitioned by
 // the UTC date it started on, so the hosted test instance can read
-// production's runs without reaching production's database (R1319). The
+// production's runs without reaching production's database. The
 // instance's read role on this account is granted by hand, not here: its
 // registration is not a production resource.
 resource runsTable 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01' = {

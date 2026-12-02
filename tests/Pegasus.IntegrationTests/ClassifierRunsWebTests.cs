@@ -11,7 +11,7 @@ using static Pegasus.IntegrationTests.IntakeWebDriver;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Administration › Mail classifier (FRD-17; R1318 to R1320) over the real
+/// Administration › Mail classifier over the real
 /// page, Core and the EF store: Administrators only; its health, its runs
 /// newest first with their filters and a run's dialog; an empty state on a
 /// fresh install; and on the test instance, which these tests run as, the

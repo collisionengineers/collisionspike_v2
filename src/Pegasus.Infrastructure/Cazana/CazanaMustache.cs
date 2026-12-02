@@ -6,7 +6,7 @@ namespace Pegasus.Infrastructure.Cazana;
 
 /// <summary>
 /// The part of mustache.js Cazana's Companion Report templates use, so the
-/// report renders here as it renders in Companion (ADR-0079): escaped
+/// report renders here as it renders in Companion: escaped
 /// variables, sections, inverted sections, comments and partials. A view is
 /// built from dictionaries, lists, strings, booleans, whole numbers, decimals
 /// and nulls; truthiness and name lookup follow JavaScript and mustache.js.

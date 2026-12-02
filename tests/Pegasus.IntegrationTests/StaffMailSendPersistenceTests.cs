@@ -132,7 +132,7 @@ public sealed class StaffMailSendPersistenceTests
         Assert.Contains(submitted.Id.ToString("N"), sentSnapshot.Origin, StringComparison.Ordinal);
         Assert.Equal(estimate.Details.Name,
             EfRepairSpecificationSnapshotStore.Map(sentSnapshot).Details.Name);
-        // R205: one management event on the Case, credited to the sender at
+        // One management event on the Case, credited to the sender at
         // the observation, carrying only the document the send attached. One
         // row after the rolled-back, concurrent and replayed observations means
         // only the observation that committed wrote it, once.
@@ -172,7 +172,7 @@ public sealed class StaffMailSendPersistenceTests
     }
 
     /// <summary>
-    /// R205: the Automation Actor's report send records its management event
+    /// The Automation Actor's report send records its management event
     /// in the Automation Actor's name, with no staff roles, and counts each
     /// recipient once however often To and Cc name it.
     /// </summary>
@@ -232,7 +232,7 @@ public sealed class StaffMailSendPersistenceTests
     }
 
     /// <summary>
-    /// The Delete case correspondence tick (ADR-0071, R902) is stored on the send it
+    /// The Delete case correspondence tick is stored on the send it
     /// was ticked on, its tidy not yet run; an unticked send stores none.
     /// </summary>
     [Fact]
@@ -473,7 +473,7 @@ public sealed class StaffMailSendPersistenceTests
 
     /// <summary>
     /// A reply composed on an AI draft completes its Query response job once
-    /// the provider accepts the send (FRD-27), under a key derived from the
+    /// the provider accepts the send, under a key derived from the
     /// send's so a replayed send confirms nothing twice and reports no
     /// refusal. A refused send leaves the job Draft ready, and a job that is
     /// not this message's draft is left as it is.
@@ -614,7 +614,7 @@ public sealed class StaffMailSendPersistenceTests
     }
 
     /// <summary>
-    /// A message's latest operation is its newest send (R1128): an Unknown
+    /// A message's latest operation is its newest send: an Unknown
     /// send with nothing after it reads Unknown, a later send that reached
     /// Sent reads Sent, and a send still under way comes first as before,
     /// even when it is the older.
@@ -844,7 +844,7 @@ public sealed class StaffMailSendPersistenceTests
     }
 
     /// <summary>
-    /// FRD-16 Notes, FRD-21: a general correspondence send, once its Sent item
+    /// docs/product/case-workspace.md Notes, docs/product/reports-and-sending.md: a general correspondence send, once its Sent item
     /// is observed, leaves one Notes line on its Case (the staff sender, the
     /// provider's sent time, the subject, at the Case's current version), and
     /// the Case's Correspondence lists the retained Sent item as Sent. A
@@ -931,7 +931,7 @@ public sealed class StaffMailSendPersistenceTests
     }
 
     /// <summary>
-    /// The Automation Actor sends as staff do (ADR-0064 phase 4): its send
+    /// The Automation Actor sends as staff do: its send
     /// records the Automation Actor as sender on the operation row, on every
     /// history row of the send (with no staff roles) and on the Case's Notes
     /// line once the Sent item is observed. Nothing reads it back as staff.

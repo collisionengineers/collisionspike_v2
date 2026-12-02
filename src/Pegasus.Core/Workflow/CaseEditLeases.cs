@@ -3,9 +3,9 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.Workflow;
 
 /// <summary>
-/// The Case edit lease use case (FRD-14, ADR-0075): it validates each request and hands it to the
+/// The Case edit lease use case: it validates each request and hands it to the
 /// <see cref="ILeaseCaseForEdit"/> port, which owns the lease rules. There is no renewal; a holder
-/// keeps the lease with a heartbeat (R524).
+/// keeps the lease with a heartbeat.
 /// </summary>
 public sealed class CaseEditLeases(ILeaseCaseForEdit leases, ICaseEditSignal signal)
 {
@@ -25,7 +25,7 @@ public sealed class CaseEditLeases(ILeaseCaseForEdit leases, ICaseEditSignal sig
     }
 
     /// <summary>
-    /// Asks the holder to hand the lease over (FRD-14 §Take over, R550). The request wakes the
+    /// Asks the holder to hand the lease over. The request wakes the
     /// holder's open page; the answer wakes the requester's.
     /// </summary>
     public async Task<CaseEditRequestRaised> RaiseRequestAsync(
@@ -78,7 +78,7 @@ public sealed class CaseEditLeases(ILeaseCaseForEdit leases, ICaseEditSignal sig
 
     /// <summary>
     /// Keeps the lease its holder already has from lapsing under an open editor. It carries no
-    /// operation key and leaves no replay record: FRD-01 counts a heartbeat as telemetry, and an
+    /// operation key and leaves no replay record: a heartbeat counts as telemetry, and an
     /// editor produces one every minute for as long as the page stays open.
     /// </summary>
     public Task<CaseEditLease> HeartbeatAsync(

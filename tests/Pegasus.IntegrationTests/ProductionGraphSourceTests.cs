@@ -60,7 +60,7 @@ public sealed class ProductionGraphSourceTests
     }
 
     /// <summary>
-    /// The approved-mailbox search (R561) issues Graph's message search with
+    /// The approved-mailbox search issues Graph's message search with
     /// the quoted term, the header fields and the cap, and no ordering; a
     /// mailbox the tenant refuses is reported unavailable beside the one that
     /// answered, and the result is still available.
@@ -1410,7 +1410,7 @@ public sealed class ProductionGraphSourceTests
 
     /// <summary>
     /// A discovered Sent item's original is kept under its content hash, so it
-    /// can be shown as it was sent, and the row records that it has HTML (R1279).
+    /// can be shown as it was sent, and the row records that it has HTML.
     /// </summary>
     [Fact]
     public async Task SentDeltaKeepsEachDiscoveredItemsOriginalUnderItsHash()
@@ -2101,7 +2101,7 @@ public sealed class ProductionGraphSourceTests
     }
 
     /// <summary>
-    /// R975: a staff forward's original Pegasus never retained is looked up in
+    /// A staff forward's original Pegasus never retained is looked up in
     /// the mailbox that forwarded it by its Message-ID. Graph holds the header
     /// with its angle brackets and compares it without regard to case, so a
     /// retained reply identity, upper-cased and without brackets, is given

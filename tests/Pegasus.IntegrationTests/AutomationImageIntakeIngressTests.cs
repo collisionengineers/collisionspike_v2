@@ -11,7 +11,7 @@ using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Caller evidence for the staff image acts the Automation Actor takes (R1041):
+/// Caller evidence for the staff image acts the Automation Actor takes:
 /// Register images and a reading's Dismiss on an Unidentified item and on a
 /// received item, the Vehicle images record's Principal and Close with reason,
 /// and the one decision on an upload of several files, each through the gated
@@ -25,7 +25,7 @@ public sealed class AutomationImageIntakeIngressTests
     public async Task TheActorDismissesAReadingRegistersImagesAndClosesTheVehicleImagesRecord()
     {
         // A read below the automatic bar: the image goes to Unidentified with a
-        // suggested reading, which is the reading Dismiss is offered on (R1092).
+        // suggested reading, which is the reading Dismiss is offered on.
         using var factory = new IntakeWebApplicationFactory(
             "Development",
             true,
@@ -363,7 +363,7 @@ public sealed class AutomationImageIntakeIngressTests
         }
 
         // Neither file is a possible match, so Leave declines no image match
-        // here and is refused, writing nothing (R1092).
+        // here and is refused, writing nothing.
         Assert.False(group.GetProperty("canLeave").GetBoolean());
         using (var refused = await PostMcpAsync(client, token, ToolCallPayload(3, "pegasus_upload_group_action", new
         {
@@ -429,7 +429,7 @@ public sealed class AutomationImageIntakeIngressTests
     /// <summary>
     /// An uploaded image whose read matched a Case waits for staff; Leave
     /// declines the match so its images register, and leaving it again is
-    /// answered as done (R1092).
+    /// answered as done.
     /// </summary>
     [Fact]
     public async Task TheActorLeavesAMatchedImageUploadUndecidedAsItsPageDoes()

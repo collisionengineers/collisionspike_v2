@@ -128,7 +128,7 @@ public static class AssessmentReportWording
     /// <summary>
     /// Date, Our Ref and Your Ref, in the template's order. The fee note
     /// prints the same three. A one-off for a private customer with no claim
-    /// number has no Your Ref row (R578).
+    /// number has no Your Ref row.
     /// </summary>
     public static IReadOnlyList<ReportRow> References(AssessmentReportSnapshot snapshot)
     {
@@ -199,7 +199,7 @@ public static class AssessmentReportWording
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         // What Inspect at held when the report was generated: a place, or the
-        // words themselves (R1116). A report frozen before then with no
+        // words themselves. A report frozen before then with no
         // address was image based.
         var location = string.IsNullOrWhiteSpace(snapshot.LocationAddress)
             ? ImageBasedAssessment
@@ -374,8 +374,7 @@ public static class AssessmentReportWording
     /// <summary>
     /// The last page's heading: the statement's while the Case includes the
     /// statement of truth, none when it is off and only the parts-price
-    /// caveat and the fee-note paragraph print (operator, 2 November 2026;
-    /// R609).
+    /// caveat and the fee-note paragraph print.
     /// </summary>
     public static string? StatementOfTruthHeadingOf(AssessmentReportSnapshot snapshot)
     {
@@ -383,13 +382,13 @@ public static class AssessmentReportWording
         return snapshot.Content.IncludeStatementOfTruth ? StatementOfTruthHeading : null;
     }
 
-    /// <summary>The line printed above the addressee when the report is for the court (operator, 2 November 2026; R610).</summary>
+    /// <summary>The line printed above the addressee when the report is for the court.</summary>
     public const string FaoTheCourt = "FAO The Court";
 
     /// <summary>
     /// The assessment report's Report For block: the FAO line, then the
     /// addressee, while FAO The Court is on. The image pack and the fee
-    /// note's Bill To print the addressee alone (R610).
+    /// note's Bill To print the addressee alone.
     /// </summary>
     public static IReadOnlyList<string> ReportForBlock(AssessmentReportSnapshot snapshot)
     {
@@ -518,9 +517,8 @@ public static class AssessmentReportWording
     /// <summary>
     /// The Report For block, and through it the fee note's Bill To: the
     /// Principal's organisation, or for a one-off Case for a private customer
-    /// the claimant at the Case's claimant address (operator, 31 October 2026;
-    /// R576). A claimant with no address prints their name alone, as a
-    /// Principal does.
+    /// the claimant at the Case's claimant address. A claimant with no address
+    /// prints their name alone, as a Principal does.
     /// </summary>
     public static IReadOnlyList<string> ReportAddressee(
         AssessmentCaseOwnedData owned,

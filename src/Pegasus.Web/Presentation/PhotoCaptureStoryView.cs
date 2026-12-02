@@ -9,10 +9,10 @@ public sealed record PhotoCaptureStoryStage(PhotoCaptureStage? Stage, string? La
 public sealed record PhotoCaptureStoryGroup(int Group, string Label, IReadOnlyList<PhotoCaptureStoryStage> Stages);
 
 /// <summary>
-/// A capture's items as the story the app took them in (FRD-28, FRD-16 Files):
-/// the groups in story order, a damaged area split by its four stages, and
-/// each group's items by their story sequence. The order and the words are
-/// <see cref="PhotoCaptureStory"/>'s; this only arranges them for a page.
+/// A capture's items as the story the app took them in: the groups in story
+/// order, a damaged area split by its four stages, and each group's items by
+/// their story sequence. The order and the words are <see
+/// cref="PhotoCaptureStory"/>'s; this only arranges them for a page.
 /// </summary>
 public static class PhotoCaptureStoryView
 {

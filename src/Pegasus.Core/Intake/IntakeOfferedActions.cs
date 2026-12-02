@@ -73,7 +73,7 @@ public sealed class GetIntakeOfferedActions(
         ArgumentNullException.ThrowIfNull(receipt);
         StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
         // A Principal API submission is accepted or rejected when it arrives,
-        // so nothing here is offered for it (R1361).
+        // so nothing here is offered for it.
         if (!IntakeChannelPolicy.IsStaffSortable(receipt.SourceIdentity))
         {
             return IntakeOfferedActions.None;
@@ -146,7 +146,7 @@ public sealed class GetIntakeOfferedActions(
     }
 
     // Register images: the staff route for unlinked image-only material with
-    // no mail category (FRD-19), still awaiting sorting.
+    // no mail category, still awaiting sorting.
     private static bool IsRegistrationOfferable(IntakeReceipt receipt) =>
         ImageIntakeLifecycleRules.IsImageRegistrationEligible(receipt)
         && receipt.Decision == IntakeDecision.NeedsSorting;

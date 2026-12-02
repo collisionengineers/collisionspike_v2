@@ -130,7 +130,7 @@ internal sealed class CaseRepairSpecificationSnapshotEntity
     public bool SentOnReport { get; set; }
 }
 
-/// <summary>One wording in the unroadworthy reason bank (v28 P15; R952).</summary>
+/// <summary>One wording in the unroadworthy reason bank (v28 P15).</summary>
 internal sealed class UnroadworthyReasonEntity
 {
     public Guid Id { get; set; }
@@ -218,9 +218,9 @@ internal sealed class MarketResearchSubmissionFileEntity
 
 /// <summary>
 /// One Administrator switch, mirroring the Automation client kill-switch
-/// pattern: Send to AI and the automatic Glass's valuation (R546) on the
+/// pattern: Send to AI and the automatic Glass's valuation on the
 /// Automation &amp; AI settings panel, and the temporary Case/PO suffix on
-/// Configuration (R656).
+/// Configuration.
 /// </summary>
 internal sealed class SendToAiControlEntity
 {
@@ -235,8 +235,8 @@ internal sealed class SendToAiControlEntity
     /// <summary>
     /// The state a switch with no row is in: on for Send to AI, the automatic
     /// Glass's valuation and the Case/PO suffix; off for the four automatic
-    /// switches added on 26 November 2026, each ask being paid or metered
-    /// (R1287). No row is seeded for any of them.
+    /// switches added on 26 November 2026, each ask being paid or metered.
+    /// No row is seeded for any of them.
     /// </summary>
     public static bool DefaultEnabled(string id) => id is not (
         AutomaticBregoValuationId
@@ -250,7 +250,7 @@ internal sealed class SendToAiControlEntity
 }
 
 /// <summary>
-/// One AI job on the pull-based ledger (AI-10, ADR-0035). Creation is
+/// One AI job on the pull-based ledger. Creation is
 /// idempotent per operation key; transitions are optimistic on Version.
 /// A subject that is a Case is correlated to it by SubjectId; no foreign
 /// key, because the subject may also be an Unidentified item or the queue.

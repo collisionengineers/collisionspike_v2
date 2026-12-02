@@ -184,7 +184,7 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
 
     /// <summary>
     /// A Disabled row saves before the tenant grant: the address and read-access
-    /// checks run only when the saved state is Approved (R528).
+    /// checks run only when the saved state is Approved.
     /// </summary>
     [Fact]
     public async Task ANewDisabledMailboxSavesWithoutResolvingItsAddress()

@@ -26,19 +26,18 @@ public sealed class StandingPhotoLinkException(StandingPhotoLinkError error)
 }
 
 /// <summary>
-/// The staff changes to a standing photo link (FRD-28 Standing photo links;
-/// R774, R780): a Principal, Claim Source or Repairer contact gets one
+/// The staff changes to a standing photo link (see
+/// docs/product/photo-capture.md): a Principal, Claim Source or Repairer contact gets one
 /// standing link and the website one, each created with the defaults a new
 /// link takes; a link is paused and resumed, given a new slug, retired for
-/// good (R796), and its defaults changed within the lifetimes and modes
+/// good, and its defaults changed within the lifetimes and modes
 /// offered. A contact's slug is made here; the website's is the address the
-/// Administrator typed, never one the code invents (R797). Every change
+/// Administrator typed, never one the code invents. Every change
 /// needs the contacts right. A change made over a stale read is refused as
 /// <see cref="StandingPhotoLinkError.StaleVersion"/>, which the store raises
 /// when the version it is given is not the row's. Every change, creating the
 /// link included, carries its form's operation key and writes one action
-/// history event naming who made it, as other Contacts changes do (FRD-04;
-/// operator, 10 November 2026; R846); the same key sent again changes nothing.
+/// history event naming who made it, as other Contacts changes do; the same key sent again changes nothing.
 /// </summary>
 public sealed class StandingPhotoLinkAdministration(
     IStandingPhotoLinkStore standingLinks,
@@ -69,7 +68,7 @@ public sealed class StandingPhotoLinkAdministration(
         return await CreateAsync(StandingPhotoLinkKind.Contact, organizationId, PhotoLinkToken.CreateSlug(), change, cancellationToken);
     }
 
-    /// <summary>The one website link, at the address the Administrator typed (R797).</summary>
+    /// <summary>The one website link, at the address the Administrator typed.</summary>
     public async Task<StandingPhotoLink> CreateWebsiteAsync(
         ActionActor actor,
         string operationKey,
@@ -105,7 +104,7 @@ public sealed class StandingPhotoLinkAdministration(
     /// <summary>
     /// A new slug; the old one answers like an unknown link from then on. A
     /// contact's is made here; the website's is <paramref name="typedSlug"/>,
-    /// the address the Administrator typed (R797), which a contact's ignores.
+    /// the address the Administrator typed, which a contact's ignores.
     /// </summary>
     public async Task<StandingPhotoLink> ReplaceAsync(
         ActionActor actor,
@@ -125,7 +124,7 @@ public sealed class StandingPhotoLinkAdministration(
     }
 
     /// <summary>
-    /// Ends the link for good (R796): its address answers like an unknown one
+    /// Ends the link for good: its address answers like an unknown one
     /// and it cannot be resumed; the contact, or the website, may be given a
     /// new link.
     /// </summary>
@@ -138,8 +137,8 @@ public sealed class StandingPhotoLinkAdministration(
         standingLinks.SetRetiredAsync(id, expectedVersion, Change(actor, operationKey), cancellationToken);
 
     /// <summary>
-    /// Saves an address on a contact's link (R806): shown as an inspection
-    /// location on its form after the ones taken from the contact (R815).
+    /// Saves an address on a contact's link: shown as an inspection
+    /// location on its form after the ones taken from the contact.
     /// The website link has no contact and keeps no addresses.
     /// </summary>
     public async Task<StandingPhotoLink> AddAddressAsync(
@@ -157,7 +156,7 @@ public sealed class StandingPhotoLinkAdministration(
         return await standingLinks.AddAddressAsync(id, expectedVersion, savedName, savedAddress, change, cancellationToken);
     }
 
-    /// <summary>Changes an address saved on the tab; the ones taken from the contact are not the tab's to change (R815).</summary>
+    /// <summary>Changes an address saved on the tab; the ones taken from the contact are not the tab's to change.</summary>
     public async Task<StandingPhotoLink> ChangeAddressAsync(
         ActionActor actor,
         string operationKey,
@@ -175,7 +174,7 @@ public sealed class StandingPhotoLinkAdministration(
             id, expectedVersion, addressId, savedName, savedAddress, change, cancellationToken);
     }
 
-    /// <summary>Removes an address saved on the tab (R815).</summary>
+    /// <summary>Removes an address saved on the tab.</summary>
     public async Task<StandingPhotoLink> RemoveAddressAsync(
         ActionActor actor,
         string operationKey,
@@ -270,7 +269,7 @@ public sealed class StandingPhotoLinkAdministration(
             cancellationToken);
 
     /// <summary>
-    /// The change as its history event records it (R846): an actor with the
+    /// The change as its history event records it: an actor with the
     /// contacts right, the form's operation key and now. The key is the
     /// event's correlation, so it is required and fits the history's column.
     /// </summary>

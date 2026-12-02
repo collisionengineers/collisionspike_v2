@@ -51,7 +51,7 @@ public sealed partial class AssessmentEstimateImportWebTests
         var caseId = Guid.NewGuid();
         var store = new RecordingStores(caseId);
         // The fixture prints £80.00/HR, the Prestige/Aluminium card's rate, so
-        // the new spec starts on that card rather than Standard (R1328).
+        // the new spec starts on that card rather than Standard.
         var card = new LabourRateCard(Guid.NewGuid(), LabourRateCardAdministration.PrestigeAluminium, 80m, 3);
         store.RateCards.Add(new LabourRateCard(Guid.NewGuid(), LabourRateCardAdministration.Standard, 75m, 1));
         store.RateCards.Add(card);
@@ -121,7 +121,7 @@ public sealed partial class AssessmentEstimateImportWebTests
         Assert.Contains("value=\"lease-3\"", afterHtml, StringComparison.Ordinal);
         Assert.Contains("data-case-editing=\"true\"", afterHtml, StringComparison.Ordinal);
         // The imported lines' Source chip names the Audatex import "Auda":
-        // AX is a Principal's code (operator, 2 November 2026; R613).
+        // AX is a Principal's code.
         var decoded = WebUtility.HtmlDecode(afterHtml);
         Assert.Equal("imported · Auda", CaseWorkspaceLabels.Estimate.ImportedFrom(RepairSpecificationSourceRoute.AudatexPdf));
         Assert.Contains(">imported · Auda</span>", decoded, StringComparison.Ordinal);
@@ -173,7 +173,7 @@ public sealed partial class AssessmentEstimateImportWebTests
 
     /// <summary>
     /// Import A, import B, then drop A's file again: the replay returns A and
-    /// leaves B in use (FRD-25; switching back is Use repair spec), and the
+    /// leaves B in use (switching back is Use repair spec), and the
     /// page says the file was already imported rather than that A is in use.
     /// </summary>
     [Fact]
@@ -1310,7 +1310,7 @@ public sealed partial class AssessmentEstimateImportWebTests
     /// <summary>
     /// Issue 1994: save as you go posts the whole Case form, and the Repair
     /// Spec grid binds nine inputs a line to it, so a spec at Core's line
-    /// ceiling (R767) is nine values a line before the rest of the form. The
+    /// ceiling is nine values a line before the rest of the form. The
     /// framework's default accepted 1,024 and refused a 108-line spec as a
     /// bare 400 before any handler ran. The page's limit is sized from the
     /// ceiling, so the save reaches the store with every line.
@@ -1644,7 +1644,7 @@ public sealed partial class AssessmentEstimateImportWebTests
 
     /// <summary>
     /// Core refuses a status that is no choice for every caller, so a page
-    /// that still posts Unknown saves nothing (R200). The page adds no
+    /// that still posts Unknown saves nothing. The page adds no
     /// sentence of its own: the refusal reads as every Core refusal does.
     /// </summary>
     [Fact]
@@ -2047,7 +2047,7 @@ public sealed partial class AssessmentEstimateImportWebTests
     }
 
     /// <summary>
-    /// R193: the editor shows hours to two decimals and posts exactly that,
+    /// The editor shows hours to two decimals and posts exactly that,
     /// every box a whole number of its step so the browser's validity check
     /// passes, while the stored six-decimal hours stay and the page prices
     /// them as the save and the report do.

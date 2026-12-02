@@ -48,7 +48,7 @@ public sealed record ListStaffAccountsRequest(
 
 /// <summary>
 /// One page of the staff accounts and the count of every account, which the
-/// list's heading shows on each page (R421).
+/// list's heading shows on each page.
 /// </summary>
 public sealed record ListStaffAccountsResult(
     IReadOnlyList<StaffAccountSummary> Accounts,
@@ -322,7 +322,7 @@ public sealed class ListStaffAccounts(IStaffAccountQueries queries)
 {
     public const int MaximumPageSize = 100;
 
-    /// <summary>The Staff accounts list's page: 50 accounts (R233, R418).</summary>
+    /// <summary>The Staff accounts list's page: 50 accounts.</summary>
     public const int DefaultPageSize = 50;
 
     /// <summary>The last page of <see cref="DefaultPageSize"/> whose first row's offset fits an <see cref="int"/>.</summary>

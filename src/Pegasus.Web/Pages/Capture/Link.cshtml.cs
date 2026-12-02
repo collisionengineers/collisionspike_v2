@@ -8,7 +8,7 @@ using Pegasus.Web.PhotoCapture;
 namespace Pegasus.Web.Pages.Capture;
 
 /// <summary>
-/// The page a photo link opens (FRD-28, ADR-0090): the capture app, outside
+/// The page a photo link opens: the capture app, outside
 /// the staff shell, with no cookie. A link that is unknown, expired, revoked
 /// or paused gets the one unavailable card and a 404. Opened is not recorded
 /// here, because link previews fetch pages; the app's first API call records it.

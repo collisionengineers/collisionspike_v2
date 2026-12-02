@@ -7,7 +7,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// What the two ways research reaches a Case share (FRD-27): a result from
+/// What the two ways research reaches a Case share: a result from
 /// the AI job list and a submission from Pegasus Desktop both file a report as
 /// Valuation Evidence marked as the AI's, write the one AI market research
 /// card for the guide month with its history, and take back what they filed
@@ -18,7 +18,7 @@ internal static class MarketResearchFiling
     /// <summary>
     /// The findings or report document of a research result: Valuation
     /// Evidence in the Case's folder with the Automation source, which draws
-    /// its AI tag in the Documents list, whoever files it (R1306). It claims
+    /// its AI tag in the Documents list, whoever files it. It claims
     /// no Case version and no edit lease.
     /// </summary>
     public static AddCaseDocumentCommand ReportDocument(

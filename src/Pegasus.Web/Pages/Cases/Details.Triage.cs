@@ -42,7 +42,7 @@ public sealed class TriageCaseView(TriageDetail triage)
 
     /// <summary>
     /// The outcome reply for this completion has been sent; only Reopen and a
-    /// fresh completion offer Reply with finding again (FRD-03).
+    /// fresh completion offer Reply with finding again.
     /// </summary>
     public bool OutcomeReplySent => TriageLifecycleRules.OutcomeReplySent(Triage);
 
@@ -166,7 +166,7 @@ public sealed class TriageCaseView(TriageDetail triage)
     }
 
     /// <summary>
-    /// The Images tab's Case images (FRD-19): the Triage Case's current image
+    /// The Images tab's Case images: the Triage Case's current image
     /// documents, such as merged vehicle images, less a photograph its request
     /// carried, which <see cref="EvidenceImages"/> already shows.
     /// </summary>
@@ -622,7 +622,7 @@ public sealed partial class DetailsModel
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ports);
-        // The composer posts one box per address (R1329); the reply reads
+        // The composer posts one box per address; the reply reads
         // them as the one list they were.
         var toText = Joined(to);
         var ccText = Joined(cc);
@@ -655,7 +655,7 @@ public sealed partial class DetailsModel
         // A refused send redisplays what the operator typed, never the
         // template again.
         // The Delete case correspondence tick is not among it: a refused send
-        // comes back unticked (operator, 11 November 2026; R960).
+        // comes back unticked.
         var draft = new TriageReplyDraft(
             toText, ccText, subject, body, selectedAttachments ?? [], fromMailboxId);
 
@@ -788,7 +788,7 @@ public sealed partial class DetailsModel
             Body: body!.Trim(),
             Attachments: attachments,
             OperationKey: operationKey.Trim(),
-            // Reply with finding alone offers the tick; the chaser never carries it (R904).
+            // Reply with finding alone offers the tick; the chaser never carries it.
             TidiesCaseCorrespondence: deleteCaseCorrespondence
                 && purpose == StaffMailPurpose.TriageOutcomeReply);
 
@@ -806,7 +806,7 @@ public sealed partial class DetailsModel
         catch (StaffMailOutcomeUnknownException exception)
         {
             // Recorded Unknown: the record says so beside its Latest send
-            // status, never the error page (R1069).
+            // status, never the error page.
             Pegasus.Web.Pages.Mail.StaffMailSendLog.OutcomeUnknown(
                 logger, exception.Operation.Id, exception.Operation.ApprovedMailboxId, exception);
             TempData["TriageStatus"] = CaseWorkspaceLabels.ReportDelivery.SendUnknown;
@@ -1006,8 +1006,8 @@ public sealed partial class DetailsModel
                 view.ReplySubject = TriageReplySubject(retainedMail.Summary);
                 if (view.OffersReply)
                 {
-                    // The Administrator's saved template, or the built-in
-                    // body until one is saved (FRD-17 E-mail templates).
+                    // The Administrator's saved template, or the built-in body
+                    // until one is saved.
                     view.ReplyBody = await ports.RenderTemplate.ExecuteAsync(
                         actor,
                         EmailTemplatePurpose.TriageOutcomeReply,
@@ -1338,7 +1338,7 @@ public sealed partial class DetailsModel
     /// <summary>
     /// A send still under way blocks another reply. An Unknown send does not:
     /// it stays Unknown until the Sent Items check finds it, and staff may send
-    /// again under a new operation key, as on the Inbox reply (R1070, R1122).
+    /// again under a new operation key, as on the Inbox reply.
     /// </summary>
     private static bool IsActiveTriageMailOperation(StaffMailOperation? operation) =>
         operation is not null

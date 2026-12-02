@@ -4,7 +4,7 @@ using Pegasus.Core.Documents;
 namespace Pegasus.Core.Tests.Documents;
 
 /// <summary>
-/// R203: a document staged in parts, each refused by its own SHA-256 before
+/// A document staged in parts, each refused by its own SHA-256 before
 /// it is stored, opened whole and checked against its declaration. Nothing
 /// here writes custody; the open marks nothing, so a replayed using call reads
 /// the same bytes until the upload expires.

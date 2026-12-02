@@ -122,7 +122,7 @@ public sealed class AudatexEstimatePdfParserTests
         Assert.Equal(110.00m, totals.Specialist);
         Assert.Null(totals.Net);
 
-        // The LABOUR heading's "Price = £80.00/HR" picks the new spec's card (R1328).
+        // The LABOUR heading's "Price = £80.00/HR" picks the new spec's card.
         Assert.Equal(80.00m, result.LabourRate);
 
         // A row's identity is its section and its ordinal within that section,
@@ -147,7 +147,7 @@ public sealed class AudatexEstimatePdfParserTests
     /// <summary>
     /// The LABOUR heading's price per hour is the labour rate; PAINT WORK's
     /// stands in only when LABOUR prints none, and a report that prints
-    /// neither still imports, with no rate (R1328).
+    /// neither still imports, with no rate.
     /// </summary>
     [Fact]
     public void TheLabourHeadingsPricePerHourIsTheLabourRate()
@@ -198,7 +198,7 @@ public sealed class AudatexEstimatePdfParserTests
     [Fact]
     public void ASundryAmountLandsAsOneNewPartAndTotalPartsIsTheSourceTotal()
     {
-        // R614: the Sub Total less a nil deduction, plus the sundry amount,
+        // The Sub Total less a nil deduction, plus the sundry amount,
         // is the printed Total Parts; the sundry amount is one more parts line.
         var result = Parse(AudatexEstimateFixture.Build(
             partsDeduction: ("0.0", "£0.00"), partsSundry: "£21.71", partsTotal: "£641.91"));
@@ -221,7 +221,7 @@ public sealed class AudatexEstimatePdfParserTests
     [Fact]
     public void ADeductionFromRrpBecomesThePartsDiscount()
     {
-        // R615: Sub Total £442.03 less 5 % is £419.93, and the sundry £6.30
+        // Sub Total £442.03 less 5 % is £419.93, and the sundry £6.30
         // makes the printed Total Parts £426.23. The 5 % lands as the
         // estimate's parts discount, a fraction of one.
         var result = Parse(AudatexEstimateFixture.Build(
@@ -264,7 +264,7 @@ public sealed class AudatexEstimatePdfParserTests
     [Fact]
     public void ASpecialistLabourLineIsSpecialistByHours()
     {
-        // R608: "1000 Specialist QC AND ROAD TEST 12.0*" at 12 WU to the hour
+        // "1000 Specialist QC AND ROAD TEST 12.0*" at 12 WU to the hour
         // is one hour of Specialist by hours, never a remove and refit.
         var result = Parse(AudatexEstimateFixture.Build(
             specialistLabour: true, labourUnitsPerHour: 12, labourTotalWorkUnits: "33.0"));
@@ -293,7 +293,7 @@ public sealed class AudatexEstimatePdfParserTests
     [Fact]
     public void AValuesAsteriskJoinedToItReadsAsTheSameValue()
     {
-        // "12.0*" printed as one word imports as "12.0" with a separate "*" (R659).
+        // "12.0*" printed as one word imports as "12.0" with a separate "*".
         // The fixture joins the mark on both paths a value takes to
         // ParseLineValue: the labour value on its own baseline one point below
         // its description (TryAttachValueRow) and the Extras price on its
@@ -382,8 +382,8 @@ public sealed class AudatexEstimatePdfParserTests
 
     /// <summary>
     /// Page one's header, above the assessment number, names the company that
-    /// produced the report; the vehicle details give its VIN and odometer
-    /// (R1140, R1141). The layout is the real reports' (R1281).
+    /// produced the report; the vehicle details give its VIN and odometer.
+    /// The layout is the real reports'.
     /// </summary>
     [Fact]
     public void ReadsTheHeaderVinAndOdometerTheReportPrints()
@@ -412,7 +412,7 @@ public sealed class AudatexEstimatePdfParserTests
     }
 
     /// <summary>
-    /// "Not Known" is no reading; a reading with no unit is in miles (R1080)
+    /// "Not Known" is no reading; a reading with no unit is in miles
     /// and one in kilometres keeps its unit; a word in the Model Specs column
     /// beside an empty value is never read as the value.
     /// </summary>
