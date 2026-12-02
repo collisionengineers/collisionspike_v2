@@ -146,6 +146,20 @@ valuation uses the repair estimate's `Glass:MarketValueAssessorBaseUri` and
 valuation unless `Features:LiveGuideValuation` is set, so its Glass's card
 says the source is unavailable.
 
+## Glass's Automation login
+
+The Automation Actor's own Glass's sessions sign in with one login held as
+deployment settings, unlike the five [integration logins](#integration-logins):
+`Glass:AutomationAccount:Username` and `Glass:AutomationAccount:Password`.
+Production deploys them as Web App settings that are Key Vault references
+(`Glass__AutomationAccount__Username` and `Glass__AutomationAccount__Password`,
+from the vault secrets `glass-automation-username` and
+`glass-automation-password`; the azd environment names their secret addresses
+`GLASS_AUTOMATION_USERNAME_SECRET_URI` and
+`GLASS_AUTOMATION_PASSWORD_SECRET_URI`). Both are required keys in Production
+and on any host with `Features:LiveGlass`; the Worker has neither. The login is
+read on each act, never cached, and is never shown or returned by a tool.
+
 ## Cazana valuation
 
 The Cazana Companion account is an

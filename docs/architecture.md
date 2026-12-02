@@ -145,8 +145,12 @@ off and seven-day blob soft delete; none has a lifecycle rule.
 - **Decision.** Telemetry is the classic Application Insights SDK (no
   OpenTelemetry) in Web and Worker with adaptive sampling and the daily cap;
   the Web sends no App Service HTTP logs, and a credential in a path
-  (photo-link token, Glass's callback) is rewritten to its route template.
-  **Why.** Bounded cost, and a photo link's path is its credential.
+  (photo-link token, Glass's callback) is rewritten to its route template; an
+  outbound call whose address carries a Glass's editor key or return address is
+  recorded without its query, the Glass's client logs no request lines of its
+  own, and the Glass's helper's two-second poll is dropped as quiet traffic.
+  **Why.** Bounded cost, and a photo link's path and a Glass's editor key are
+  credentials.
 - **Decision.** Alerts mail one action group: Web 5xx above one in five
   minutes and three failed readiness probes in 15 minutes (Sev1);
   correlated exceptions, or one exception repeated three times, over 30
@@ -313,7 +317,7 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   needs its own accounts, a changed account loses access at once, and no
   attacker can lock staff out.
 - **Decision.** The Automation MCP is one server at `/mcp` (the MCP C# SDK)
-  with an OpenIddict server and seven scopes; `tools/list` shows only what
+  with an OpenIddict server and eight scopes; `tools/list` shows only what
   the token allows, every call re-checks its scope, and an Administrator
   consents per scope. Tokens come by client credentials or code with PKCE
   to exact redirect URIs; access tokens last 10 minutes, refresh tokens 14
@@ -371,6 +375,60 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   Web, one record's work at a time, never in the Worker; a full queue runs
   the work in the request. **Why.** It needs the Web's key ring, and staff
   should not wait ten seconds per press.
+- **Decision.** Pegasus's server sends Glass's editor its own requests, with
+  a client (`GlassEditorClient`) beside the portal client. It opens an editor
+  session from the launch address, reads the estimate and the editor's lists,
+  adds, changes and removes positions, and saves and exits; it asks only the
+  editor's host, one request at a time with a pause between them, and follows
+  no redirect. **Why.** Glass's offers no interface for building an estimate
+  with no person at the editor; the editor's own pages do it with ordinary
+  requests carrying a session key, and Pegasus already holds the launch
+  address. Its users are the rebuild of a spec made outside Pegasus, the
+  Automation's own Glass's sessions, and the Automation's help in an
+  Engineer's open session.
+- **Decision.** The client posts what the page serves: a position is added by
+  asking for its dialog page and posting that page's own form, changed only in
+  the ways the dialog's script changes it. Pegasus makes up no price, time,
+  part number or code; a price, time or reason the Automation types is the
+  Automation's input. Where a page is not one the client knows, it refuses with
+  a `glass.editor.*` code and posts nothing. Every address and post is compared
+  in tests with what a browser sent for the same page. **Why.** The client
+  copies the provider's page behaviour and must not guess when the provider
+  changes a dialog.
+- **Decision.** Saving is two requests, save then close, then the launch page
+  on the way out, which names the address to return to; the return then runs
+  through the existing callback, relay, export and import. **Why.** Close alone
+  reports a save and records nothing.
+- **Decision.** Pegasus changes no Glass's file or request. In a staff
+  member's browser the Pegasus helper extension (`src/pegasus-glass-helper`)
+  defines the framing page's `dialog` before Glass's editor frame asks for it,
+  reads the editor frame's own address and the two cookies of Glass's load
+  balancer (`AWSALB`, `AWSALBCORS`) and hands them to Pegasus when that member
+  of staff's session is theirs and `Active`, and reloads the selected list when
+  asked. **Why.** One of Glass's servers holds an editor session and those
+  cookies name it; a request on the key alone reaches whichever server the
+  balancer picks and mostly gets a page with none of the editor's lists.
+  Neither cookie is a login.
+- **Decision.** The Glass's editor session key, the load balancer cookies, the
+  launch address and the return address are never logged and never put in an
+  error; a session's state is carried by its caller in protected state, and
+  the key a helper hands over is held only in the Web host's memory. **Why.**
+  The key is a secret.
+- **Decision.** The Automation's own Glass's sessions are owned by the
+  Automation (`OwnerKind`), not by a member of staff: the session row has no
+  staff account, any Automation grant acts in it, and it has no lifetime. Each
+  of its acts is its own piece of background work keyed on the session, so the
+  session's acts run one at a time; the editor stays open between calls, with
+  its session and the time of its last request kept in the session's protected
+  state. **Why.** A grant is renewed every fortnight and the session outlives
+  it.
+- **Decision.** Automation help in an Engineer's open session runs in the call
+  itself, never as background work, on the key the helper handed over, with no
+  Case lease, no session version move, and no save, exit or close; it takes no
+  Glass's login. **Why.** The Engineer holds the Case and watches the window.
+- **Decision.** The Automation's Glass's login is a deployment setting, not an
+  integration login. **Why.** It is signed in by the server for sessions no
+  member of staff owns, and the Worker needs none.
 - **Decision.** Experian uses one client per account, each holding its
   password-grant token until shortly before expiry and renewing once on a
   401, every call bounded at 30 seconds; its endpoints are required
