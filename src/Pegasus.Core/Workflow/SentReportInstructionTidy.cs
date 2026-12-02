@@ -71,6 +71,8 @@ public sealed record RetainedMessageMove(
 /// </summary>
 public interface IRetainedMessageMover
 {
+    // Every member throws ApprovedMailboxServerFaultException when the mailbox's
+    // server answers a 5xx; any other failure keeps its own type.
     bool IsAvailable { get; }
 
     /// <summary>The message's current folder, or null when it is no longer in the mailbox.</summary>
@@ -99,6 +101,14 @@ public interface IRetainedMessageMover
         RetainedMessageMove move,
         CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// The mailbox's server (Exchange, through Graph) answered a server error. A tidy
+/// counts it as no attempt: nothing is recorded and the mailbox is left alone for
+/// the rest of the run. The inner exception names Graph's error code and request id.
+/// </summary>
+public sealed class ApprovedMailboxServerFaultException(Exception inner)
+    : Exception(inner.Message, inner);
 
 public sealed class UnavailableRetainedMessageMover : IRetainedMessageMover
 {
@@ -292,9 +302,9 @@ public sealed class TidySentReportInstructions(
         }
     }
 
-    /// <summary>Graph answered 5xx: Exchange failed, not the move, so it is no attempt.</summary>
+    /// <summary>The mailbox's server failed, not the move, so it is no attempt.</summary>
     internal static bool IsGraphServerFault(Exception exception) =>
-        exception is HttpRequestException { StatusCode: { } status } && (int)status >= 500;
+        exception is ApprovedMailboxServerFaultException;
 
     private static string FailureCode(Exception exception) => exception switch
     {

@@ -1596,16 +1596,37 @@ internal sealed class GraphRetainedMessageMover(GraphMailClient client) : IRetai
     public bool IsAvailable => true;
 
     public Task MoveAsync(RetainedMessageMove move, CancellationToken cancellationToken) =>
-        client.MoveMessageAsync(move, cancellationToken);
+        TranslatingServerFaultAsync(async () =>
+        {
+            await client.MoveMessageAsync(move, cancellationToken);
+            return true;
+        });
 
     public Task<string?> GetParentFolderIdAsync(string mailboxIdentity, string immutableMessageId, CancellationToken cancellationToken) =>
-        client.ReadMessageParentFolderAsync(mailboxIdentity, immutableMessageId, cancellationToken);
+        TranslatingServerFaultAsync(() =>
+            client.ReadMessageParentFolderAsync(mailboxIdentity, immutableMessageId, cancellationToken));
 
     public Task<string> ResolveDeletedItemsFolderIdAsync(string mailboxIdentity, CancellationToken cancellationToken) =>
-        client.ResolveDeletedItemsFolderAsync(mailboxIdentity, cancellationToken);
+        TranslatingServerFaultAsync(() =>
+            client.ResolveDeletedItemsFolderAsync(mailboxIdentity, cancellationToken));
 
     public Task<IReadOnlyList<MailboxMessageLocation>> FindMessagesAsync(string mailboxIdentity, string internetMessageId, CancellationToken cancellationToken) =>
-        client.FindMessagesByInternetMessageIdAsync(mailboxIdentity, internetMessageId, cancellationToken);
+        TranslatingServerFaultAsync(() =>
+            client.FindMessagesByInternetMessageIdAsync(mailboxIdentity, internetMessageId, cancellationToken));
+
+    // Core cannot see HttpRequestException, so a Graph 5xx reaches the tidies as the
+    // fault of the mailbox's server, which they do not count as an attempt.
+    private static async Task<T> TranslatingServerFaultAsync<T>(Func<Task<T>> call)
+    {
+        try
+        {
+            return await call();
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode is { } status && (int)status >= 500)
+        {
+            throw new ApprovedMailboxServerFaultException(exception);
+        }
+    }
 }
 internal sealed class GraphDeltaResetRequiredException : Exception;
 internal sealed record GraphDeltaItem(

@@ -587,13 +587,8 @@ public sealed class TidySentCaseCorrespondenceTests
     /// attempt, the mailbox is left alone for the rest of the run, and the other
     /// mailboxes' sends are tidied and recorded.
     /// </summary>
-    [Theory]
-    [InlineData(System.Net.HttpStatusCode.InternalServerError)]
-    [InlineData(System.Net.HttpStatusCode.BadGateway)]
-    [InlineData(System.Net.HttpStatusCode.ServiceUnavailable)]
-    [InlineData(System.Net.HttpStatusCode.GatewayTimeout)]
-    public async Task AServerErrorFromOneMailboxRecordsNoAttemptAndTheOtherMailboxesCarryOn(
-        System.Net.HttpStatusCode status)
+    [Fact]
+    public async Task AServerErrorFromOneMailboxRecordsNoAttemptAndTheOtherMailboxesCarryOn()
     {
         var failingCase = Guid.NewGuid();
         var failingSend = Candidate(failingCase);
@@ -606,7 +601,7 @@ public sealed class TidySentCaseCorrespondenceTests
         {
             Parent = "inbox-id",
             DeletedItems = "deleted-id",
-            MoveFailures = new Dictionary<string, Exception> { ["msg-1"] = GraphServerFault(status) }
+            MoveFailures = new Dictionary<string, Exception> { ["msg-1"] = ServerFault() }
         };
 
         var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
@@ -634,7 +629,8 @@ public sealed class TidySentCaseCorrespondenceTests
             DeletedItems = "deleted-id",
             MoveFailures = new Dictionary<string, Exception>
             {
-                ["msg-1"] = GraphServerFault(System.Net.HttpStatusCode.BadRequest)
+                ["msg-1"] = new HttpRequestException(
+                    "Microsoft Graph returned a client error.", null, System.Net.HttpStatusCode.BadRequest)
             }
         };
 
@@ -656,7 +652,7 @@ public sealed class TidySentCaseCorrespondenceTests
         {
             Parent = null,
             DeletedItems = "deleted-id",
-            FindFailure = GraphServerFault()
+            FindFailure = ServerFault()
         };
 
         var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
@@ -790,8 +786,8 @@ public sealed class TidySentCaseCorrespondenceTests
         string? sentFolderIdentity = null) =>
         new(Guid.NewGuid(), mailbox, immutableMessageId, internetMessageId, sentFolderIdentity);
 
-    private static HttpRequestException GraphServerFault(System.Net.HttpStatusCode status = System.Net.HttpStatusCode.BadGateway) =>
-        new("Microsoft Graph returned a server error.", null, status);
+    private static ApprovedMailboxServerFaultException ServerFault() =>
+        new(new HttpRequestException("Microsoft Graph returned a server error.", null, System.Net.HttpStatusCode.BadGateway));
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
