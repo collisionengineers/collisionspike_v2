@@ -316,6 +316,79 @@ describe("create_case", () => {
     assert.equal(JSON.parse(run.pegasus.writes[0]?.detail ?? "{}").principalCode, "ABRAHAMS");
   });
 
+  describe("a sender the directory ties to several Principals", () => {
+    const several = {
+      establishedPrincipalCode: null, senderDirectoryPrincipalCode: null,
+      senderDirectoryPrincipalChoices: ["ACSP", "RJS"], draft: null, inspectionAddressState: "Unresolved",
+    };
+
+    it("lists the codes first and writes nothing", async () => {
+      const { detail, run } = instruction(several);
+      const result = await run.call("create_case", { messageId: detail.summary.id, reason: "The letter instructs an inspection.", ...facts });
+      assert.equal(result.isError, true);
+      assert.match(result.text, /several Principals: ACSP, RJS/);
+      assert.deepEqual(run.pegasus.writes, []);
+      assert.equal(run.outcomes.verdicts.has(detail.summary.id), false);
+    });
+
+    it("gives accept the chosen code, spelled as Pegasus lists it", async () => {
+      const { detail, run } = instruction(several);
+      const result = await run.call("create_case", {
+        messageId: detail.summary.id, reason: "It asks for a private report.", principalCode: "acsp", ...facts,
+      });
+      assert.equal(result.isError, false, result.text);
+      assert.equal(JSON.parse(run.pegasus.writes[0]?.detail ?? "{}").principalCode, "ACSP");
+    });
+
+    it("refuses a code outside the set without writing", async () => {
+      const { detail, run } = instruction(several);
+      const result = await run.call("create_case", {
+        messageId: detail.summary.id, reason: "It names QDOS.", principalCode: "QDOS", ...facts,
+      });
+      assert.equal(result.isError, true);
+      assert.match(result.text, /not one of the Principals Pegasus ties this sender to: ACSP, RJS/);
+      assert.deepEqual(run.pegasus.writes, []);
+    });
+
+    it("leaves the e-mail for staff when asked twice and the instruction names no one", async () => {
+      const { detail, run } = instruction(several);
+      await run.call("create_case", { messageId: detail.summary.id, reason: "The letter instructs an inspection.", ...facts });
+      const second = await run.call("create_case", { messageId: detail.summary.id, reason: "The letter instructs an inspection.", ...facts });
+      assert.equal(second.isError, true);
+      assert.match(second.text, /does not say whose work it is/);
+      assert.deepEqual(run.pegasus.writes.map((write) => write.kind), ["classify"]);
+      assert.equal((await run.pegasus.get(detail.summary.id)).classification?.current.category, null);
+    });
+
+    it("takes the type away when Pegasus refuses the choice", async () => {
+      const receiptId = randomUUID();
+      const detail = mail({ outcome: "Classified", category: "new-instruction", caseType: "Inspection", receiptId });
+      class Refusing extends FixturePegasus {
+        override async intakeAction(): Promise<never> {
+          throw new Error('A ACSP Case is made from this sender\'s e-mail only when it asks for a "private report", and this one does not.');
+        }
+      }
+      const candidates = [candidate(detail)];
+      const run = harness(candidates, { pegasus: new Refusing({ candidates, intake: { [receiptId]: several } }) });
+      const result = await run.call("create_case", {
+        messageId: detail.summary.id, reason: "ACSP's work.", principalCode: "ACSP", ...facts,
+      });
+      assert.equal(result.isError, true);
+      assert.match(result.text, /Pegasus refused the Case: A ACSP Case/);
+      assert.deepEqual(run.pegasus.writes.map((write) => write.kind), ["classify"]);
+    });
+
+    it("never takes a code where Pegasus names the Principal", async () => {
+      const { detail, run } = instruction({});
+      const result = await run.call("create_case", {
+        messageId: detail.summary.id, reason: "The letter instructs an inspection.", principalCode: "ACSP",
+      });
+      assert.equal(result.isError, true);
+      assert.match(result.text, /Pegasus names the Principal/);
+      assert.deepEqual(run.pegasus.writes, []);
+    });
+  });
+
   it("takes the type away when Pegasus knows no Principal for it", async () => {
     const { detail, run } = instruction({ establishedPrincipalCode: null, senderDirectoryPrincipalCode: null, draft: null });
     const result = await run.call("create_case", { messageId: detail.summary.id, reason: "The letter instructs an inspection.", ...facts });

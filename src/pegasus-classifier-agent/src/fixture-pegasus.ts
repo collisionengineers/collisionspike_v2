@@ -249,6 +249,7 @@ export class FixturePegasus implements ClassifierPegasus {
       classifiedCaseType: null,
       establishedPrincipalCode: "REPLAY",
       senderDirectoryPrincipalCode: null,
+      senderDirectoryPrincipalChoices: [],
       websiteEnquiry: false,
       draft: { claimantName: "Replay", claimNumber: "Replay", vehicleRegistration: "AB12CDE", dateOfIncident: "2026-01-01" },
       missingIdentityFields: [],
@@ -294,6 +295,10 @@ export class FixturePegasus implements ClassifierPegasus {
     }
     if (!(args.principalCode ?? intake.establishedPrincipalCode)) {
       throw new Error("A principal code is required.");
+    }
+    if (args.principalCode && intake.establishedPrincipalCode == null && intake.senderDirectoryPrincipalChoices.length > 0
+      && !intake.senderDirectoryPrincipalChoices.includes(args.principalCode)) {
+      throw new Error(`${args.principalCode} is not one of the Principals the Contacts directory ties this e-mail's sender to (${intake.senderDirectoryPrincipalChoices.join(", ")}). The e-mail waits for staff.`);
     }
     const caseId = randomUUID();
     this.created.set(args.receiptId, caseId);

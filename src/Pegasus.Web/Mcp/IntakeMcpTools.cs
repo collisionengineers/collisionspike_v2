@@ -46,6 +46,8 @@ internal sealed record IntakeToolDetail(
     string? ClassifiedCaseType,
     string? EstablishedPrincipalCode,
     string? SenderDirectoryPrincipalCode,
+    [property: Description("When the item has established no Principal and its sender belongs to several by the Contacts directory (its own and those it is a Claim Source for): exactly those Principals' codes, one of which accept takes as principalCode when the instruction says whose work it is. Empty otherwise.")]
+    IReadOnlyList<string> SenderDirectoryPrincipalChoices,
     bool WebsiteEnquiry,
     InstructionDraft? Draft,
     IReadOnlyList<string> MissingIdentityFields,
@@ -141,6 +143,7 @@ internal sealed class IntakeMcpTools(
     IPrincipalInspectionModeStore principalInspectionModes,
     IPrincipalSenderDirectory principalSenders,
     IIntermediaryRegistry intermediaries,
+    IIntakeMailText mailText,
     ICreateManualCase createManualCase,
     IContactDirectoryQueries contacts,
     ITriageQueries triages,
@@ -303,7 +306,7 @@ internal sealed class IntakeMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Gets one received item as the Create case page reviews it: its version, processing decision, the Case it already belongs to, the classified case type, the Principal the item has established (establishedPrincipalCode: the draft's suggested Principal, else an accepted mail route's unless the instruction profile conflicts with it) or, when it has established none, the one active Principal Contact its sender belongs to by the Contacts directory (senderDirectoryPrincipalCode, a code to give accept as principalCode), whether it is a website enquiry (websiteEnquiry: a private customer's, made a one-off Case with pegasus_case_create), the instruction draft and which identity-critical fields it still lacks, the allocation attempt (with attemptId and whether it can be retried), the inspection address: its state (Unresolved, Suggested, Accepted, Corrected or Supplied), the address extraction suggested with the fingerprint pegasus_intake_action resolve_inspection_address takes, and the settled value with the actor kind and subject that settled it; and the item's files (assetId, name, type, size and custody state; a Triage reply attaches Confirmed files by assetId).")]
+    [Description("Gets one received item as the Create case page reviews it: its version, processing decision, the Case it already belongs to, the classified case type, the Principal the item has established (establishedPrincipalCode: the draft's suggested Principal, else an accepted mail route's unless the instruction profile conflicts with it) or, when it has established none, the one active Principal Contact its sender belongs to by the Contacts directory (senderDirectoryPrincipalCode, a code to give accept as principalCode) or, when its sender belongs to several Principals by the directory (its own and those it is a Claim Source for), the codes of exactly those (senderDirectoryPrincipalChoices), one of which accept takes when the instruction says whose work it is and the e-mail carries that firm's own-work marker, whether it is a website enquiry (websiteEnquiry: a private customer's, made a one-off Case with pegasus_case_create), the instruction draft and which identity-critical fields it still lacks, the allocation attempt (with attemptId and whether it can be retried), the inspection address: its state (Unresolved, Suggested, Accepted, Corrected or Supplied), the address extraction suggested with the fingerprint pegasus_intake_action resolve_inspection_address takes, and the settled value with the actor kind and subject that settled it; and the item's files (assetId, name, type, size and custody state; a Triage reply attaches Confirmed files by assetId).")]
     public async Task<IntakeToolDetail> GetAsync(
         [Description(ReceiptIdDescription)] Guid receiptId,
         CancellationToken cancellationToken = default)
@@ -318,6 +321,12 @@ internal sealed class IntakeMcpTools(
                 var established = EstablishedIntakePrincipal.CodeFor(receipt);
                 var sender = receipt.MailRouteDecision?.EffectiveSender?.Address;
                 var websiteEnquiry = WebsiteEnquiryMail.IsFrom(sender);
+                var fromTheDirectory = established is null && !websiteEnquiry
+                    ? await principalSenders.LoadAsync(cancellationToken)
+                    : null;
+                var senderIntermediaries = fromTheDirectory is null
+                    ? null
+                    : await intermediaries.LoadAsync(cancellationToken);
                 return new IntakeToolDetail(
                     receipt.Id,
                     receipt.Version,
@@ -332,11 +341,8 @@ internal sealed class IntakeMcpTools(
                         : receipt.ManualLinkedCaseReference,
                     receipt.MailClassificationDecision?.CaseType?.ToString(),
                     established,
-                    established is null && !websiteEnquiry
-                        ? (await principalSenders.LoadAsync(cancellationToken)).SingleFor(
-                            sender,
-                            await intermediaries.LoadAsync(cancellationToken))
-                        : null,
+                    fromTheDirectory?.SingleFor(sender, senderIntermediaries!),
+                    fromTheDirectory?.ChoicesFor(sender, senderIntermediaries!) ?? [],
                     websiteEnquiry,
                     receipt.InstructionDraft,
                     receipt.InstructionDraft is { } draft
@@ -385,7 +391,7 @@ internal sealed class IntakeMcpTools(
         [Description("accept, resolve_inspection_address, allocate, open_triage or register_images.")] string action,
         [Description("The item version from pegasus_intake_get; a stale value fails closed.")] long expectedReceiptVersion,
         [Description("Caller idempotency key prefixed 'mcp:'; replaying the same key resumes the same act rather than starting another.")] string operationKey,
-        [Description("accept only: the Principal code the Case is allocated for, at most 20 characters; omit to use the Principal the item established.")] string? principalCode = null,
+        [Description("accept only: the Principal code the Case is allocated for, at most 20 characters; omit to use the Principal the item established. For an item that established none whose sender the directory ties to several Principals, one of senderDirectoryPrincipalChoices only; Pegasus refuses any other, and Accident Specialists' own Principal unless the e-mail asks for a \"private report\", and Claim Specialists' always.")] string? principalCode = null,
         [Description("accept only: Inspection, Audit or InspectionAndAudit; omit to use the classified case type, or Inspection when there is none.")] string? caseType = null,
         [Description("accept only: claimant name.")] string? claimantName = null,
         [Description("accept only: claim number.")] string? claimNumber = null,
@@ -702,6 +708,53 @@ internal sealed class IntakeMcpTools(
     }
 
     /// <summary>
+    /// A Principal named for an item that established none, whose sender the
+    /// directory ties to several, must be one of exactly those, and a firm's
+    /// own-work marker must be in the e-mail's fresh text
+    /// (<see cref="SenderPrincipalChoice"/>). Any other sender, and an item
+    /// that established its Principal, behave as before.
+    /// </summary>
+    private async Task RequireDirectoryChoiceAsync(
+        IntakeReceipt receipt,
+        string? namedPrincipalCode,
+        string principal,
+        CancellationToken cancellationToken)
+    {
+        var sender = receipt.MailRouteDecision?.EffectiveSender?.Address;
+        if (namedPrincipalCode is null
+            || EstablishedIntakePrincipal.CodeFor(receipt) is not null
+            || WebsiteEnquiryMail.IsFrom(sender))
+        {
+            return;
+        }
+
+        var choices = (await principalSenders.LoadAsync(cancellationToken))
+            .ChoicesFor(sender, await intermediaries.LoadAsync(cancellationToken));
+        if (choices.Count == 0)
+        {
+            return;
+        }
+
+        var body = await mailText.BodyTextAsync(receipt.Id, cancellationToken);
+        var outcome = SenderPrincipalChoice.Check(
+            choices,
+            principal,
+            body is null ? null : StaffForwardBodyCleaner.FreshBody(body, isStaffForward: false));
+        switch (outcome)
+        {
+            case SenderPrincipalChoiceOutcome.NotOneOfTheSendersPrincipals:
+                throw new McpException(
+                    $"{principal} is not one of the Principals the Contacts directory ties this e-mail's sender to ({string.Join(", ", choices)}). The e-mail waits for staff.");
+            case SenderPrincipalChoiceOutcome.NeverByEmail:
+                throw new McpException(
+                    $"A {principal} Case is never made from e-mail. The e-mail waits for staff.");
+            case SenderPrincipalChoiceOutcome.MarkerMissing:
+                throw new McpException(
+                    $"A {principal} Case is made from this sender's e-mail only when it asks for a \"private report\", and this one does not. The e-mail waits for staff.");
+        }
+    }
+
+    /// <summary>
     /// Create case on a received item, step for step as the staff page runs
     /// it: the reviewed draft, then the acceptance at the version that draft
     /// left. A replay of the same key replays the draft and resumes.
@@ -743,6 +796,7 @@ internal sealed class IntakeMcpTools(
         // Omitted, the Principal is the one the item established: the draft's
         // suggestion, else its accepted mail route's.
         var principal = RequirePrincipalCode(principalCode ?? EstablishedIntakePrincipal.CodeFor(receipt));
+        await RequireDirectoryChoiceAsync(receipt, principalCode, principal, cancellationToken);
         var principalIsImageBased = await principalInspectionModes.GetForPrincipalAsync(principal, cancellationToken)
             == CaseInspectionMode.ImageBasedAssessment;
         var resolution = await caseCreation.AddressResolutionAsync(receipt, cancellationToken);
