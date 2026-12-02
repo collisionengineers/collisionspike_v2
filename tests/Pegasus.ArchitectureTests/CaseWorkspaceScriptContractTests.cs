@@ -832,4 +832,28 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("if (name === 'input' && event.target.id === bar.sumId) { bar.sumTyped(); }", script, StringComparison.Ordinal);
         Assert.Contains("if (name === 'change' && event.target.id === bar.outcomeId) { bar.outcomeChosen(); }", script, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// Answered estimate line ids must be applied to the rows that were
+    /// actually posted (not by current DOM index), and any row in the grid that
+    /// was not in that posted commit — including rows restored by Undo during a
+    /// removal or Delete-all save — must have its retired lineId cleared.
+    /// </summary>
+    [Fact]
+    public void CarriedForwardEstimateLineIdsMatchPostedRowsAndClearUnpostedRows()
+    {
+        var script = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", "case-workspace.js"));
+
+        Assert.Contains("command.estimateRows = estimateGrid", script, StringComparison.Ordinal);
+        Assert.Contains("carryForward(parsed, command);", script, StringComparison.Ordinal);
+        Assert.Contains("written: written ? written.value : ''", script, StringComparison.Ordinal);
+
+        var grid = FunctionBody(script, "    function bindGrid(form) {", "    ");
+        Assert.Contains("var postedRows = event.detail && event.detail.estimateRows ? event.detail.estimateRows : null;", grid, StringComparison.Ordinal);
+        Assert.Contains("var emptied = !carrier.value && event.detail && event.detail.written && postedRows && !postedRows.length;", grid, StringComparison.Ordinal);
+        Assert.Contains("if (!carrier.value && !emptied) {", grid, StringComparison.Ordinal);
+        Assert.Contains("if (assigned.indexOf(row) < 0) {", grid, StringComparison.Ordinal);
+        Assert.Contains("if (identity) { identity.value = ''; }", grid, StringComparison.Ordinal);
+    }
 }
