@@ -444,7 +444,9 @@ public sealed record ImageIntakeOperationReplay(ImageIntakeRecord Result);
 /// <see cref="MergeAsync"/>/<see cref="CloseAsync"/>; case association lives
 /// exclusively on the origin receipt. The optional known principal is the one
 /// exception: it is not registration identity and is recorded, replaced or
-/// cleared through <see cref="SetPrincipalAsync"/> alone.
+/// cleared through <see cref="SetPrincipalAsync"/> alone. A misread
+/// registration is the other: staff replace it through
+/// <see cref="CorrectRegistrationAsync"/>, which keeps the Image reference.
 /// </summary>
 public interface IImageIntakeStore : IImageIntakeQueries
 {

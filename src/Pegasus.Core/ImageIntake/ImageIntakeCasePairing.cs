@@ -106,7 +106,7 @@ public sealed class ImageIntakeCasePairing(
         DateOnly? declaredIncidentDate = null)
     {
         var scoped = ScopedAndAdmitted(candidates, principalId, declaredIncidentDate);
-        // A registered identity is immutable: no near-miss completion here.
+        // A registered registration is taken as it stands: no near-miss completion here.
         // Preserve single-image exact precedence and the group's stricter
         // complete-candidate-count rule from its original routing decision.
         var exact = scoped.Where(candidate => candidate.ConfirmedRegistration == registration).ToArray();
