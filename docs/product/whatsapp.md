@@ -280,12 +280,14 @@ from the contact of the chats its messages stand linked from.
 
 - **Administration › Integrations and the WhatsApp page.** WhatsApp is not in
   the left rail or command palette. Where `WhatsApp:BridgeToken` is
-  configured, **Administration › Integrations** shows a **WhatsApp** panel
-  with the reader's state and a link opening `/WhatsApp`. `/WhatsApp` shows
-  under Administration (the rail marks **Administration** current, its eyebrow
-  reads **Administration**, and Administrators have a **Back to Integrations**
-  link; it keeps the full content width without the Administration side
-  navigation so the two-pane workbench fits at 1366 px). The page shows the
+  configured, **Administration › Integrations** (Administrators only) shows a
+  **WhatsApp** panel with the reader's state and a link opening `/WhatsApp`;
+  other staff reach `/WhatsApp` from a Case's **Open in WhatsApp** link.
+  `/WhatsApp` shows under Administration (for Administrators the rail marks
+  **Administration** current and the header carries a **Back to Integrations**
+  link; the eyebrow reads **Administration** and the page keeps the full
+  content width without the Administration side navigation so the two-pane
+  workbench fits at 1366 px). The page shows the
   chat list (by scope, contact, audit category and search) beside the chosen
   chat's thread, with its members and a message's receipts in dialogs, kept
   files in the shared viewer (`/WhatsApp/Media/{messageId}`, `NoStore`),
