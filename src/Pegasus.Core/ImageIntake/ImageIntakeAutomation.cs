@@ -880,17 +880,17 @@ public sealed class ImageIntakeAutomation(
             return new(receipt, AwaitingStaffDecision: true);
         }
 
-        if (isPrinted)
+        if (isPrinted && receipt.SourceIdentity.Channel == IntakeSourceChannel.Mailbox)
         {
-            // A vehicle-capture document is images for an existing Case, never
-            // new work: with no Case holding its printed registration the
-            // e-mail stays No Case Found with its photographs, for staff to
-            // link or register and for the classifier agent to read; no Image
-            // Intake is made for it, nor for a staff forward of it, and it is
-            // not registered Unidentified either.
-            return new(
-                receipt,
-                WaitsInNoCaseFound: receipt.SourceIdentity.Channel == IntakeSourceChannel.Mailbox);
+            // A vehicle-capture document on mail, or a staff forward of it, is
+            // images for an existing Case, never new work: with no Case
+            // holding its printed registration the e-mail stays No Case Found
+            // with its photographs, for staff to link or register and for the
+            // classifier agent to read; no Image Intake is made for it and it
+            // is not registered Unidentified either. A capture document staff
+            // upload by hand falls through and registers like any other
+            // upload, under the printed registration.
+            return new(receipt, WaitsInNoCaseFound: true);
         }
 
         var origin = await originResolver.ResolveOriginAsync(receipt.Id, cancellationToken);

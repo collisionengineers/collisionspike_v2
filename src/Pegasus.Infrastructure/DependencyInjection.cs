@@ -195,6 +195,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IVrmRecognitionEngine, OnnxVrmRecognitionEngine>();
         services.AddScoped<IImageIntakeAutomation, ImageIntakeAutomation>();
         services.AddScoped<IImageIntakeCasePairing, ImageIntakeCasePairing>();
+        services.AddScoped<CorrectImageIntakeRegistration>();
         // Photo links. Registered for both hosts: the Web gates its
         // endpoints and pages, the Worker its settle sweep.
         services.AddScoped<IPhotoCaptureStore, EfPhotoCaptureStore>();
