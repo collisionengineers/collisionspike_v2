@@ -92,6 +92,7 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
             NoWhatsAppAssociation(),
             NoWhatsAppBursts(),
+            NoWhatsAppPartyFill(),
             new PrepareDocumentThumbnails(thumbnailCandidates, new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(estimateCandidates, new UnreachableDocumentReads(), []),
             NoDeferredOriginalReports(),
@@ -430,6 +431,7 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             new WhatsAppLinkSuggestionSchedule(TimeProvider.System),
             NoWhatsAppAssociation(),
             NoWhatsAppBursts(),
+            NoWhatsAppPartyFill(),
             new PrepareDocumentThumbnails(
                 thumbnailCandidates ?? new NoDocumentThumbnailCandidates(), new UnreachableDocumentThumbnails()),
             new RecogniseFiledEstimates(
@@ -515,6 +517,23 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
         public Task<Pegasus.Core.Intake.GroupedIntakeSubmissionResult> ExecuteStreamedAsync(
             Pegasus.Core.Intake.StreamedGroupedIntakeSubmissionRequest request,
             CancellationToken cancellationToken = default) => throw new InvalidOperationException();
+    }
+
+    private static Pegasus.Core.WhatsApp.FillCasePartiesFromWhatsApp NoWhatsAppPartyFill() =>
+        new(new EmptyWhatsAppPartyFills(), new Pegasus.Core.WhatsApp.WhatsAppPartyFillCursor(), TimeProvider.System);
+
+    private sealed class EmptyWhatsAppPartyFills : Pegasus.Core.WhatsApp.IWhatsAppPartyFillStore
+    {
+        public Task<IReadOnlyList<Guid>> ListCasesAsync(
+            Guid? afterCaseId, int maximum, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Guid>>([]);
+
+        public Task<Pegasus.Core.WhatsApp.WhatsAppPartyEvidence?> ReadEvidenceAsync(
+            Guid caseId, CancellationToken cancellationToken) => throw new InvalidOperationException();
+
+        public Task<bool> FillAsync(
+            Pegasus.Core.WhatsApp.WhatsAppPartyFill fill, DateTimeOffset nowUtc,
+            CancellationToken cancellationToken) => throw new InvalidOperationException();
     }
 
     private static Pegasus.Core.WhatsApp.AssociateRetainedWhatsAppWithCase NoWhatsAppAssociation() =>

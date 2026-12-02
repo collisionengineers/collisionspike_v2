@@ -561,6 +561,7 @@ public sealed partial class StagedArtifactReconciliationFunction(
     WhatsAppLinkSuggestionSchedule whatsAppLinkSuggestionSchedule,
     AssociateRetainedWhatsAppWithCase associateRetainedWhatsAppWithCase,
     SettleWhatsAppMediaBursts settleWhatsAppMediaBursts,
+    FillCasePartiesFromWhatsApp fillCasePartiesFromWhatsApp,
     PrepareDocumentThumbnails prepareDocumentThumbnails,
     RecogniseFiledEstimates recogniseFiledEstimates,
     RetryDeferredOriginalReportRecognition retryDeferredOriginalReportRecognition,
@@ -585,6 +586,9 @@ public sealed partial class StagedArtifactReconciliationFunction(
 
     /// <summary>How many quiet WhatsApp image bursts one run files.</summary>
     private const int WhatsAppBurstsPerRun = 5;
+
+    /// <summary>How many Cases one run reads for a party a WhatsApp chat's contact can fill.</summary>
+    private const int WhatsAppPartyCasesPerRun = 50;
 
     /// <summary>
     /// How many plain thumbnails one run makes. The sweep runs every minute,
@@ -985,6 +989,19 @@ public sealed partial class StagedArtifactReconciliationFunction(
             }
         }, failures, cancellationToken);
 
+        // A Case's empty Claim Source or Repairer is filled from the confirmed
+        // contact of the chats its WhatsApp messages stand linked from. Same
+        // existing timer trigger deliberately; this is not a new schedule. An
+        // idle run logs nothing.
+        await RunStepAsync("WhatsApp party fill", async () =>
+        {
+            var filled = await fillCasePartiesFromWhatsApp.ExecuteAsync(WhatsAppPartyCasesPerRun, cancellationToken);
+            if (filled.Filled > 0)
+            {
+                LogWhatsAppPartyFill(logger, filled.Filled, filled.Read);
+            }
+        }, failures, cancellationToken);
+
         // Plain gallery thumbnails of newly filed photographs, made before
         // the first view. Same existing timer trigger deliberately; this is
         // not a new schedule. It runs last, inside its own time budget, and
@@ -1281,6 +1298,11 @@ public sealed partial class StagedArtifactReconciliationFunction(
         Level = LogLevel.Information,
         Message = "Filed {Bursts} WhatsApp image bursts of {Images} images.")]
     private static partial void LogWhatsAppBursts(ILogger logger, int bursts, int images);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Filled {Filled} Case parties from WhatsApp chat contacts across {Read} Cases.")]
+    private static partial void LogWhatsAppPartyFill(ILogger logger, int filled, int read);
 
     [LoggerMessage(
         Level = LogLevel.Warning,
