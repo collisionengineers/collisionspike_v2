@@ -151,8 +151,8 @@ public sealed record WhatsAppRequestedMedia(string ProviderMessageId, string Fil
 
 /// <summary>
 /// What Pegasus tells the reader with every answer: how long messages are
-/// kept, which chats' files it should send, and the single files staff asked
-/// for.
+/// kept, which chats' files it should send, and the single files asked for (by
+/// staff, or by a message's standing link to a Case).
 /// </summary>
 public sealed record WhatsAppBridgeInstructions(
     int RetentionDays,

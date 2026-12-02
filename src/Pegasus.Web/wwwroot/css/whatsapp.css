@@ -516,7 +516,6 @@
   gap: 8px;
   margin-bottom: 10px;
 }
-
 .wa-date-divider {
   display: flex;
   align-items: center;
@@ -536,7 +535,6 @@
   height: 1px;
   background: var(--line);
 }
-
 .wa-system-event {
   align-self: center;
   margin: 8px 0;

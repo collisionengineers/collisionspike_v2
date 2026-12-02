@@ -112,6 +112,15 @@ public static partial class OperatorLabels
         public const string DesktopClosed = "WhatsApp Desktop closed";
         public const string ConnectionStale = "WhatsApp connection stale";
 
+        // A contact's own page (Administration › Contacts).
+        public const string Chat = "Chat";
+        public const string LastActivity = "Last activity";
+        public const string Confirmed = "Confirmed";
+        public const string GroupChat = "Group chat";
+        public const string DirectChat = "Direct chat";
+        public const string LinkChat = "Link a chat";
+        public const string NoChatsLinkedToContact = "No WhatsApp chats linked to this contact.";
+
         public static string LinkedToCaseTab(int count) =>
             string.Create(CultureInfo.InvariantCulture, $"Linked to Case ({count})");
 
@@ -181,7 +190,6 @@ public static partial class OperatorLabels
                 _ when IsSystemNoticeType(messageType) => SystemNotice,
                 _ => UnsupportedMessage
             };
-
         public static string ShowingChatsRange(int skip, int shown, int total)
         {
             if (shown == 0 || total == 0)

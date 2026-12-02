@@ -76,8 +76,9 @@ public sealed record WhatsAppMediaResult(WhatsAppMediaOutcome Outcome, string? S
 
 /// <summary>
 /// Keeps one file the reader sends for a message: only a kind of file staff
-/// can view, only for a chat whose files are wanted or a file staff asked
-/// for, and only when its content is the content the reader named.
+/// can view, only for a chat whose files are wanted or a file asked for (by
+/// staff, or by its message's link to a Case), and only when its content is the
+/// content the reader named.
 /// </summary>
 public sealed class StageWhatsAppMedia(
     IWhatsAppStore store,
@@ -86,7 +87,8 @@ public sealed class StageWhatsAppMedia(
 {
     public const long MaximumBytes = 25L * 1024 * 1024;
 
-    private static readonly string[] AllowedTypes =
+    /// <summary>The kinds of file Pegasus takes.</summary>
+    public static IReadOnlyList<string> AllowedTypes { get; } =
         ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
     /// <summary>

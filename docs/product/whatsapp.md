@@ -14,8 +14,9 @@ Case.
   are left as they are.
 - Text from every chat is kept. Images and documents are kept only from
   chats whose files are wanted (a chat with a confirmed contact link while
-  the setting for linked chats is on, or a chat staff switched on by itself)
-  and for a file staff asked for one by one.
+  the setting for linked chats is on, or a chat staff switched on by itself),
+  of messages that stand linked to a Case, and for a file staff asked for one
+  by one.
 - A phone number may suggest that a chat belongs to a contact; staff confirm
   or dismiss the suggestion.
 - WhatsApp shows nowhere in Pegasus, and its endpoints answer 404, unless
@@ -32,8 +33,8 @@ Case.
   state, quoted reply, reactions, edits and revocations, the registrations
   the reader found in them, and per-recipient receipts for group messages.
   Each message has one provider id, so a batch sent twice stores once.
-- **Images and documents** from chats whose files are wanted (below), and any
-  file staff asked for one by one, held
+- **Images and documents** from chats whose files are wanted (below), those of
+  messages that stand linked to a Case, and any file staff asked for, held
   in the intake staging container by their SHA-256 until they are filed on
   a Case or expire.
 - **Chat–contact links**, one per chat and contact, each *Suggested*,
@@ -52,8 +53,9 @@ answer is never a redirect to sign-in, and the surface allows 120 calls a
 minute from one address.
 
 - `GET /api/whatsapp/state` and `POST /api/whatsapp/heartbeat` answer with the
-  retention days, the chats whose files Pegasus wants and the single files
-  staff asked for. A heartbeat also records the reader's report, once a minute
+  retention days, the chats whose files Pegasus wants and up to 100 single
+  files asked for: those staff asked for, then those of messages that stand
+  linked to a Case. A heartbeat also records the reader's report, once a minute
   when nothing else is due.
 - `POST /api/whatsapp/ingest` takes up to 250 messages and 500 directory
   items, up to 4 MiB: the directory (identities, chats, group members), the
@@ -66,13 +68,18 @@ minute from one address.
   key, a key too long for its column or too many items is refused whole.
 - `PUT /api/whatsapp/media/{providerMessageId}` takes one JPEG, PNG, WebP or
   PDF of up to 25 MiB for a message Pegasus holds, only from a chat whose
-  files are wanted or for a file staff asked for, and only when its content
+  files are wanted or for a file asked for, and only when its content
   matches the SHA-256 the reader names. It is kept once under its hash in the
   intake staging container; sending it again changes nothing.
 
 A chat's files are wanted when a contact link to it is confirmed and the
 setting that receives photos from linked chats is on, or when staff switched
 that chat on by itself; a chat switched off is never wanted.
+
+A message that stands linked to a Case, by the system or by staff, asks for
+its own file whatever its chat: a file of a kind and size Pegasus takes that
+the office PC has cached, Pegasus does not hold and the sender has not
+revoked. Unlinking the message ends the ask.
 
 Collision Engineers' own numbers (`WhatsApp:OwnNumbers`,
 [configuration](../engineering/configuration.md)) make a message theirs
@@ -119,6 +126,8 @@ of three states: *Suggested*, *Confirmed* or *Dismissed*.
   decision names who made it and when, goes to history, and is safe to send
   twice with the same operation key. A decision made from an out-of-date
   view is refused.
+- Each decision is made from the chat on the WhatsApp page or from the
+  contact's own page (below); both are the same decision.
 - A **note** on a link says how the chat relates to the contact, for example
   that it is the person at the firm. Up to 300 characters; sent blank, it
   clears.
@@ -186,25 +195,29 @@ and the Automation actor.
   to chats with a suggested contact or to chats with messages that need a
   Case; to chats with a confirmed Principal, Claim Source or Repairer
   contact, with a suggested contact and no confirmed one, or with none; and to
-  an audit category; and searched by chat name or by the words of a message, a
-  caption or a file name. It also says how many chats match in all. Unless an
+  an audit category; and searched by chat name, by the words of a message, a
+  caption or a file name, by a registration recorded on a message (read without
+  spaces or hyphens), by the name of a suggested or confirmed contact, or, with
+  a text of digits, by a phone number of the chat or of a group member (a
+  leading `00`, `0` or `44` is ignored). It also says how many chats match in all. Unless an
   audit category is asked for, chats the audit called Private or CE internal
   are left out and chats with no category are kept; asking for a category
   lists the chats of that category, those two included; asking for *All*
   lists every chat.
 - A **thread** is a chat's header (its members and contacts) and its messages
   newest first, with the receivers of what Collision Engineers sent.
-- A Case's **contacts** are its Principal's organisation and the Claim Source
-  and Repairer the Case names, each with its name and role; a Case that names
-  neither has its Principal alone. They are the contacts whose feeds the Case
-  can read.
+- A Case's **contacts** are those of its Principal's organisation and the Claim
+  Source and Repairer the Case names that have a confirmed chat, each with its
+  name and role. They are the contacts whose feeds the Case can read; a Case
+  with none says so.
 - A contact's feed can be narrowed to messages since a date, to messages whose
   words or registrations hold a text, to messages that name a registration
   (read without spaces or hyphens and without regard to case, in the words of
   the message or in what it quoted; it applies with the text, not instead of
   it), and to messages not linked to a given Case. A message also says whether its file was asked for, the Cases it
-  stands linked to (with what was filed or recorded from it) and the links to
-  Cases staff ended.
+  stands linked to (with what was filed or recorded from it), the links to
+  Cases staff ended, and whether its chat has a confirmed contact and a file
+  setting of its own.
 - A page is at most 100 messages, 50 unless asked; the next page is asked for
   by the last message's time and id. A search reads at most 100 characters.
 - A message's **file** can be opened when Pegasus keeps it and the message is
@@ -310,11 +323,23 @@ from the contact of the chats its messages stand linked from.
   **WhatsApp · N** tab. N, the count of linked messages, is one read on the
   Case page where WhatsApp is configured; the linked messages and the **All
   from contact** feed, with linking, unlinking and **Request file**, load when
-  the tab opens. On a standard open, non-archived Case, linked messages also
+  the tab opens. **Open in WhatsApp** opens the chat of the newest message
+  shown. On a standard open, non-archived Case, linked messages also
   offer **File to Case** (under the Case's edit lease; JPEG/PNG filed to Images,
   other files to Documents), **Record chase** on outbound messages of a *Not
   ready* Case with scheduled due work (under the edit lease), and **Open query**
   on inbound messages once the report is sent.
+- **Administration › Contacts › a contact.** The Contact tab has a
+  **WhatsApp** panel: the chats confirmed to the contact, each with **Unlink**,
+  then those suggested for it with their evidence, best first, each with
+  **Confirm** and **Dismiss**; a chat's name opens it on the WhatsApp page.
+  **Link a chat** offers, as a name is typed, up to 15 chats not confirmed to
+  the contact whose name holds it, newest activity first and without those the
+  audit called private or CE internal, and choosing one confirms it. An
+  inactive contact has no Confirm and no Link a chat. The link's note is not
+  shown. The Contacts list has a **WhatsApp** column with the number of chats
+  confirmed to each contact. Each is one read, and neither is drawn nor read
+  where `WhatsApp:BridgeToken` is not configured.
 - **Administration › Configuration** has a WhatsApp panel with the number of
   days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.
