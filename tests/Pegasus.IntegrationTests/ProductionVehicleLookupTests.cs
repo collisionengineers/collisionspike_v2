@@ -726,7 +726,136 @@ public sealed class ProductionVehicleLookupTests
         Assert.Null(result.Vehicle);
     }
 
-    private static DvlaDvsaProductionAdapter Create(Func<HttpRequestMessage, HttpResponseMessage> handler)
+    /// <summary>
+    /// A Northern Ireland car whose retest DVSA did not read: "0" in miles,
+    /// marked NO_ODOMETER. It is a test and not a reading.
+    /// </summary>
+    [Fact]
+    public async Task AnOdometerDvsaDidNotReadGivesNoReading()
+    {
+        using var adapter = CreateWithTests(
+            """{"completedDate":"2019-08-07","testResult":"FAILED","odometerValue":"76931","odometerUnit":"MI","odometerResultType":"READ"},{"completedDate":"2019-08-16","testResult":"PASSED","odometerValue":"0","odometerUnit":"MI","odometerResultType":"NO_ODOMETER"},{"completedDate":"2022-02-20","testResult":"PASSED","odometerValue":"89057","odometerUnit":"MI","odometerResultType":"READ"}""");
+
+        var result = await adapter.LookupAsync(new VehicleLookupRequest("AB12CDE"), CancellationToken.None);
+
+        Assert.Equal(3, result.MotTests.Count);
+        var unread = result.MotTests[1];
+        Assert.Equal("PASSED", unread.TestStatus);
+        Assert.Null(unread.Mileage);
+        Assert.Null(unread.MileageUnit);
+        var estimate = MotMileageEstimationPolicy.Estimate(
+            result.MotTests, new DateOnly(2019, 8, 16), result.FirstRegisteredOn);
+        Assert.Equal(77_049L, estimate?.Miles);
+    }
+
+    [Theory]
+    [InlineData("\"odometerUnit\":\"MI\",\"odometerResultType\":\"UNREADABLE\"", null)]
+    [InlineData("\"odometerUnit\":null", null)]
+    [InlineData("\"odometerUnit\":\"LEAGUES\"", null)]
+    [InlineData("\"odometerUnit\":\"KM\"", VehicleMileageUnit.Kilometres)]
+    [InlineData("\"odometerUnit\":\"mi\",\"odometerResultType\":\"READ\"", VehicleMileageUnit.Miles)]
+    public async Task OnlyAReadValueInAKnownUnitIsAReading(string odometer, VehicleMileageUnit? expected)
+    {
+        using var adapter = CreateWithTests(
+            """{"completedDate":"2026-01-02","testResult":"PASSED","odometerValue":"12000",""" + odometer + "}");
+
+        var result = await adapter.LookupAsync(new VehicleLookupRequest("AB12CDE"), CancellationToken.None);
+
+        var test = Assert.Single(result.MotTests);
+        Assert.Equal(expected, test.MileageUnit);
+        Assert.Equal(expected is null ? (long?)null : 12_000L, test.Mileage);
+    }
+
+    [Theory]
+    [InlineData("Remote endpoint not found")]
+    [InlineData("Promotion not found")]
+    [InlineData("No motor route")]
+    public async Task ARoute404WhoseWordsOnlyContainMotIsAFailure(string message)
+    {
+        using var adapter = Create(request => request.RequestUri!.Host switch
+        {
+            DvlaHost => Json(HttpStatusCode.NotFound, DvlaVehicleNotFound),
+            "login.microsoftonline.com" => Json(HttpStatusCode.OK, """{"access_token":"dvsa-token","expires_in":3600}"""),
+            _ => Json(HttpStatusCode.NotFound, $$"""{"message":"{{message}}"}""")
+        });
+
+        var result = await adapter.LookupAsync(new VehicleLookupRequest("AB12CDE"), CancellationToken.None);
+
+        Assert.Equal(VehicleLookupOutcome.Failed, result.Outcome);
+        Assert.Equal("dvsa_failed_404", result.Failure?.Code);
+    }
+
+    [Fact]
+    public async Task ADvlaRoute404WhoseWordsOnlyContainMotIsAFailure()
+    {
+        using var adapter = Create(request => request.RequestUri!.Host switch
+        {
+            DvlaHost => Json(HttpStatusCode.NotFound, """{"message":"Remote endpoint not found"}"""),
+            "login.microsoftonline.com" => Json(HttpStatusCode.OK, """{"access_token":"dvsa-token","expires_in":3600}"""),
+            _ => Json(HttpStatusCode.NotFound, DvsaVehicleNotFound)
+        });
+
+        var result = await adapter.LookupAsync(new VehicleLookupRequest("AB12CDE"), CancellationToken.None);
+
+        Assert.Equal("dvla_failed_404", result.Failure?.Code);
+    }
+
+    [Theory]
+    [InlineData("""{"errorCode":"MOTH-NF-01","errorMessage":"Not held"}""")]
+    [InlineData("""{"message":"No MOT tests found"}""")]
+    [InlineData("""{"message":"AB12CDE not found"}""")]
+    public async Task DvsasOwnNotFoundStillCounts(string body)
+    {
+        using var adapter = Create(request => request.RequestUri!.Host switch
+        {
+            DvlaHost => Json(HttpStatusCode.NotFound, DvlaVehicleNotFound),
+            "login.microsoftonline.com" => Json(HttpStatusCode.OK, """{"access_token":"dvsa-token","expires_in":3600}"""),
+            _ => Json(HttpStatusCode.NotFound, body)
+        });
+
+        var result = await adapter.LookupAsync(new VehicleLookupRequest("AB12CDE"), CancellationToken.None);
+
+        Assert.Equal(VehicleLookupOutcome.NotFound, result.Outcome);
+    }
+
+    [Fact]
+    public async Task AProviderThatDoesNotAnswerInTimeIsARetryableUnavailable()
+    {
+        using var client = new HttpClient(new UnansweringHandler()) { Timeout = TimeSpan.FromMilliseconds(50) };
+        using var adapter = Create(client);
+
+        var result = await adapter.LookupAsync(new VehicleLookupRequest("AB12CDE"), CancellationToken.None);
+
+        Assert.Equal(VehicleLookupOutcome.Unavailable, result.Outcome);
+        Assert.Equal("dvla_unavailable", result.Failure?.Code);
+        Assert.True(result.Failure!.Retryable);
+    }
+
+    [Fact]
+    public async Task TheCallersOwnCancellationStillThrows()
+    {
+        using var client = new HttpClient(new UnansweringHandler());
+        using var adapter = Create(client);
+        using var caller = new CancellationTokenSource();
+
+        var lookup = adapter.LookupAsync(new VehicleLookupRequest("AB12CDE"), caller.Token);
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => lookup);
+    }
+
+    private static DvlaDvsaProductionAdapter CreateWithTests(string tests) =>
+        Create(request => request.RequestUri!.Host switch
+        {
+            DvlaHost => Json(HttpStatusCode.OK, """{"make":"FORD"}"""),
+            "login.microsoftonline.com" => Json(HttpStatusCode.OK, """{"access_token":"dvsa-token","expires_in":3600}"""),
+            _ => Json(HttpStatusCode.OK, """{"make":"FORD","model":"FOCUS","motTests":[""" + tests + "]}")
+        });
+
+    private static DvlaDvsaProductionAdapter Create(Func<HttpRequestMessage, HttpResponseMessage> handler) =>
+        Create(new HttpClient(new DelegateHandler(handler)));
+
+    private static DvlaDvsaProductionAdapter Create(HttpClient client)
     {
         var values = new Dictionary<string, string?>
         {
@@ -741,12 +870,21 @@ public sealed class ProductionVehicleLookupTests
         };
         return new(
             DvlaDvsaProductionOptions.Create(values),
-            new HttpClient(new DelegateHandler(handler)),
+            client,
             TimeProvider.System);
     }
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+    private sealed class UnansweringHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("Never answered.");
+        }
+    }
 
     private sealed class DelegateHandler(Func<HttpRequestMessage, HttpResponseMessage> handler) : HttpMessageHandler
     {

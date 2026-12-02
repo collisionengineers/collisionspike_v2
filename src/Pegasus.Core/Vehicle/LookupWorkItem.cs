@@ -139,6 +139,7 @@ public sealed class ProcessQueuedVehicleLookup(
         }
         catch (Exception exception) when (exception is IOException
                                           or InvalidDataException
+                                          or OperationCanceledException
                                           or TimeoutException
                                           or UnauthorizedAccessException)
         {
