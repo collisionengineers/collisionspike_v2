@@ -25,6 +25,7 @@ using Pegasus.Core.Operations;
 using Pegasus.Core.PhotoCapture;
 using Pegasus.Core.PrincipalApi;
 using Pegasus.Core.Vehicle;
+using Pegasus.Core.WhatsApp;
 using Pegasus.Infrastructure.Intake;
 using Pegasus.Infrastructure.Email;
 using Pegasus.Infrastructure.Glass;
@@ -849,6 +850,18 @@ public static class DependencyInjection
             services.AddScoped<IMarketResearchSubmissionStore, EfMarketResearchSubmissionStore>();
             services.AddScoped<SubmitMarketResearch>();
         }
+        return services;
+    }
+
+    /// <summary>
+    /// The WhatsApp reader's state row. Web composes it only where
+    /// <c>WhatsApp:BridgeToken</c> is configured, so a deployment without the
+    /// reader has no WhatsApp row in Service health.
+    /// </summary>
+    public static IServiceCollection AddWhatsAppBridgeState(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<IWhatsAppBridgeStates, EfWhatsAppBridgeStateStore>();
         return services;
     }
 

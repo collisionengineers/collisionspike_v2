@@ -37,7 +37,7 @@ public sealed class LocalDbTemplateDatabaseTests
                 applied,
                 (await restoredContext.Database.GetAppliedMigrationsAsync()).ToArray());
             Assert.Empty(await restoredContext.Database.GetPendingMigrationsAsync());
-            Assert.False(restoredContext.Database.HasPendingModelChanges());
+            ModelSnapshotDifferences.AssertNone(restoredContext);
         }
 
         Assert.Equal(await ReadStructureAsync(migrated), await ReadStructureAsync(restored));

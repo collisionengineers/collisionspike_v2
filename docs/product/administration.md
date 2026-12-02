@@ -183,6 +183,7 @@ settings changed. Reload the page before trying again.").
 | Required before Review | Whether instructions and images are required before Review | [cases](cases.md) |
 | Case/PO | **Add -p to new Case/PO**, on by default | [cases](cases.md) |
 | Chasing and due targets | Chase interval, 1 to 365 days (default 7); due targets, 0 to 365 days: Unidentified (0, due by the midnight after receipt), Triage (1), Held decision (7), Review (1), AI draft (1) | [cases](cases.md), [work-centre](work-centre.md) |
+| WhatsApp (only where WhatsApp is configured) | WhatsApp retention, 1 to 14 days (default 14): how long messages not linked to a Case are kept | [whatsapp](whatsapp.md) |
 | Labour-rate cards | The hourly rate of the two fixed cards, Standard and Prestige/Aluminium | [estimates](estimates.md) |
 
 - Days are whole calendar days. A missing or out-of-range value is refused
@@ -372,11 +373,17 @@ has no row.
 - Rows, in order: each approved mailbox's Inbox poll and Sent evidence poll
   (Microsoft Graph); Receiving dispatch (Worker); External work, one row per
   retryable failed item named by its kind, or one row for the queue when
-  nothing has failed (Box or Worker); AI jobs; Automation clients.
+  nothing has failed (Box or Worker); AI jobs; Automation clients; and,
+  only where WhatsApp is configured, WhatsApp (the office PC's reader).
 - State reads **Working**, **Needs attention** or **No recorded activity**.
   A failed poll shows its reason; a completed poll older than the Inbox's
   stale threshold ([mailbox](mailbox.md)) needs attention; Send to AI
   switched off reads No recorded activity; a failed AI job needs attention.
+- WhatsApp reads **Working** while the reader's last report is under five
+  minutes old and it reports no fault, **Needs attention** when it is older
+  or WhatsApp is closed on the office PC, or when the reader reports records
+  it could not decrypt or decode (its reason shows), and **No recorded
+  activity** until it has reported. The row never raises an alert.
 - If any read fails, the page shows its unavailable notice instead of the
   table, never an empty or partial table, answers 200 and logs a Warning.
 

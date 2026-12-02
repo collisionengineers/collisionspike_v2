@@ -172,6 +172,18 @@ PhotoCapture__PublicOrigin=https://<host>.<tailnet>.ts.net:8443/
 instance prints open from a phone off the tailnet; the three capture
 paths are Funnelled in section 3 before the line goes in.
 
+For the WhatsApp reader on the office PC
+([WhatsApp](../../../docs/product/whatsapp.md)), when the operator turns it
+on there, also append:
+
+```text
+WhatsApp__BridgeToken=<a long random token>
+```
+
+It is a secret: never print it. Without the line nothing of WhatsApp is
+composed and the reader's endpoints answer 404. The same token goes in the
+reader's own configuration on the office PC.
+
 For sign-in from Pegasus Desktop
 ([automation](../../../docs/product/automation.md)), when
 the operator turns it on there, also append:

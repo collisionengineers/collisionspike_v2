@@ -10,6 +10,7 @@ acceptance.
 | --- | --- |
 | Business terms | [CONTEXT](../CONTEXT.md) |
 | What Pegasus does, area by area | [Product overview](product/README.md) and the area docs beside it |
+| What WhatsApp stores, keeps and shows | [WhatsApp](product/whatsapp.md) |
 | How it is built: hosting, data, ports, caching, tests, CI | [Architecture](architecture.md) |
 | Engineering and verification policy, page budgets, migrations, branches and releases | [Engineering](engineering.md) |
 | What each configuration setting means | [Configuration](engineering/configuration.md) |

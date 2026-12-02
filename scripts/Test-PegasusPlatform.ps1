@@ -470,9 +470,10 @@ try {
         'Experian__BaseUri=https://sandbox-uk-api.experian.com/ukci/automotive',
         'Graph__TenantId=858cf5b3-aa0a-47a6-9b40-4851fd0afa94',
         'DevelopmentOffline__AdministratorPassword=p#ss=word',
-        'GitHub__ProblemReports__Token=')
+        'GitHub__ProblemReports__Token=',
+        'WhatsApp__BridgeToken=token-for-the-reader')
     $settings = Read-PegasusLocalSettingsFile -Path $good
-    if ($settings.Count -ne 14) { throw "Expected 14 parsed settings; got $($settings.Count)." }
+    if ($settings.Count -ne 15) { throw "Expected 15 parsed settings; got $($settings.Count)." }
     if ($settings['Box__ConfigJson'] -cne '{"boxAppSettings":{"clientID":"a=b"},"enterpriseID":"1"}' -or
         $settings['Dvla__ApiKey'] -cne 'key=with=equals') {
         throw 'The first = must split a settings line and the rest is the verbatim value.'
@@ -492,14 +493,14 @@ try {
     $worker = Split-PegasusLocalSettings -Settings $settings -HostKind Worker
     if ($web.Contains('Dvla__ApiKey') -or $web.Contains('DocumentIntelligence__Endpoint') -or -not $web.Contains('Glass__RepairProfileId') -or -not $web.Contains('Graph__TenantId') -or
         -not $web.Contains('DevelopmentOffline__AdministratorPassword') -or -not $web.Contains('Box__ConfigJson') -or
-        -not $web.Contains('Experian__BaseUri')) {
-        throw 'The Web split must carry Features, Box, Glass, Experian, Graph, GitHub, DevelopmentOffline and AutomationMcp keys only.'
+        -not $web.Contains('Experian__BaseUri') -or -not $web.Contains('WhatsApp__BridgeToken')) {
+        throw 'The Web split must carry Features, Box, Glass, Experian, Graph, GitHub, DevelopmentOffline, AutomationMcp and WhatsApp keys only.'
     }
     if ($worker.Contains('Glass__RepairProfileId') -or $worker.Contains('DevelopmentOffline__AdministratorPassword') -or
         $worker.Contains('Experian__BaseUri') -or
         -not $worker.Contains('Dvla__ApiKey') -or -not $worker.Contains('Box__ConfigJson') -or -not $worker.Contains('Features__LiveVehicleLookup') -or
-        -not $worker.Contains('Graph__TenantId') -or -not $worker.Contains('DocumentIntelligence__Endpoint')) {
-        throw 'The Worker split must carry Features, Box, Dvla, Dvsa, Graph and DocumentIntelligence keys only.'
+        -not $worker.Contains('Graph__TenantId') -or -not $worker.Contains('DocumentIntelligence__Endpoint') -or -not $worker.Contains('WhatsApp__BridgeToken')) {
+        throw 'The Worker split must carry Features, Box, Dvla, Dvsa, Graph, DocumentIntelligence and WhatsApp keys only.'
     }
 
     Assert-SettingsRejected -Case 'unknown prefix' -ExpectedError 'not a recognised Web or Worker setting prefix' -Path (

@@ -17,6 +17,11 @@ public sealed record UpdateWorkflowConfigurationRequest(
     public int ReviewTargetDays { get; init; } = 1;
     public int AiDraftTargetDays { get; init; } = 1;
 
+    // How long WhatsApp messages not linked to a Case are kept, and whether photos
+    // from linked chats are received into Image Intake.
+    public int WhatsAppRetentionDays { get; init; } = Pegasus.Core.WhatsApp.WhatsAppRetention.DefaultDays;
+    public bool WhatsAppAutoIngestLinkedChatImages { get; init; } = true;
+
     // Send a photo link's starting values and its lifetimes.
     public PhotoCaptureMode PhotoLinkStartMode { get; init; } = PhotoCaptureMode.Guided;
     public bool PhotoLinkStartLiveCameraOnly { get; init; } = true;
@@ -25,7 +30,7 @@ public sealed record UpdateWorkflowConfigurationRequest(
     public int PhotoLinkDefaultLifetimeDays { get; init; } = CaptureLimits.DefaultLifetimeDays;
 
     /// <summary>
-    /// The chase interval and the five due targets, each with its value, so the
+    /// The chase interval, the five due targets and the WhatsApp retention, each with its value, so the
     /// range rule is stated once and checked once.
     /// </summary>
     public IReadOnlyList<(WorkflowDaySetting Setting, int Days)> DaySettings() =>
@@ -35,7 +40,8 @@ public sealed record UpdateWorkflowConfigurationRequest(
         (WorkflowDaySetting.TriageTarget, TriageTargetDays),
         (WorkflowDaySetting.HeldTarget, HeldTargetDays),
         (WorkflowDaySetting.ReviewTarget, ReviewTargetDays),
-        (WorkflowDaySetting.AiDraftTarget, AiDraftTargetDays)
+        (WorkflowDaySetting.AiDraftTarget, AiDraftTargetDays),
+        (WorkflowDaySetting.WhatsAppRetention, WhatsAppRetentionDays)
     ];
 }
 
@@ -63,6 +69,10 @@ public sealed record WorkflowDaySetting(string Field, string Label, int Minimum,
 
     public static WorkflowDaySetting AiDraftTarget { get; } = Target(
         nameof(UpdateWorkflowConfigurationRequest.AiDraftTargetDays), "AI draft target");
+
+    public static WorkflowDaySetting WhatsAppRetention { get; } = new(
+        nameof(UpdateWorkflowConfigurationRequest.WhatsAppRetentionDays), "WhatsApp retention",
+        Pegasus.Core.WhatsApp.WhatsAppRetention.MinimumDays, Pegasus.Core.WhatsApp.WhatsAppRetention.MaximumDays);
 
     /// <summary>The refusal for a value outside the range, or for no value at all.</summary>
     public string RangeMessage => $"{Label} must be between {Minimum} and {Maximum} days.";

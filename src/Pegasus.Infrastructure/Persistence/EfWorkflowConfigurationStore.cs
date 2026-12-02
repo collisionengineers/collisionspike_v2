@@ -95,6 +95,8 @@ public sealed class EfWorkflowConfigurationStore(
         entity.HeldTargetDays = request.HeldTargetDays;
         entity.ReviewTargetDays = request.ReviewTargetDays;
         entity.AiDraftTargetDays = request.AiDraftTargetDays;
+        entity.WhatsAppRetentionDays = request.WhatsAppRetentionDays;
+        entity.WhatsAppAutoIngestLinkedChatImages = request.WhatsAppAutoIngestLinkedChatImages;
         entity.PhotoLinkStartMode = PhotoCaptureCodes.ToCode(request.PhotoLinkStartMode);
         entity.PhotoLinkStartLiveCameraOnly = request.PhotoLinkStartLiveCameraOnly;
         entity.PhotoLinkStartOriginals = request.PhotoLinkStartOriginals;
@@ -152,6 +154,8 @@ public sealed class EfWorkflowConfigurationStore(
             || snapshot.HeldTargetDays != request.HeldTargetDays
             || snapshot.ReviewTargetDays != request.ReviewTargetDays
             || snapshot.AiDraftTargetDays != request.AiDraftTargetDays
+            || snapshot.WhatsAppRetentionDays != request.WhatsAppRetentionDays
+            || snapshot.WhatsAppAutoIngestLinkedChatImages != request.WhatsAppAutoIngestLinkedChatImages
             || (snapshot.PhotoLinkStartMode ?? AdministrationPolicyModelConfiguration.PhotoLinkStartModeDefault)
                 != PhotoCaptureCodes.ToCode(request.PhotoLinkStartMode)
             || snapshot.PhotoLinkStartLiveCameraOnly != request.PhotoLinkStartLiveCameraOnly
@@ -181,7 +185,9 @@ public sealed class EfWorkflowConfigurationStore(
         entity.PhotoLinkStartLiveCameraOnly,
         entity.PhotoLinkStartOriginals,
         entity.PhotoLinkLifetimesOffered,
-        entity.PhotoLinkDefaultLifetimeDays);
+        entity.PhotoLinkDefaultLifetimeDays,
+        entity.WhatsAppRetentionDays,
+        entity.WhatsAppAutoIngestLinkedChatImages);
 
     internal static CaseWorkflowConfiguration Map(WorkflowConfigurationEntity entity) =>
         Map(Snapshot(entity));
@@ -204,7 +210,9 @@ public sealed class EfWorkflowConfigurationStore(
         PhotoLinkStartOriginals = snapshot.PhotoLinkStartOriginals,
         PhotoLinkLifetimesOffered = ParseLifetimes(
             snapshot.PhotoLinkLifetimesOffered ?? AdministrationPolicyModelConfiguration.PhotoLinkLifetimesOfferedDefault),
-        PhotoLinkDefaultLifetimeDays = snapshot.PhotoLinkDefaultLifetimeDays
+        PhotoLinkDefaultLifetimeDays = snapshot.PhotoLinkDefaultLifetimeDays,
+        WhatsAppRetentionDays = snapshot.WhatsAppRetentionDays,
+        WhatsAppAutoIngestLinkedChatImages = snapshot.WhatsAppAutoIngestLinkedChatImages
     };
 
     // The offered lifetimes are stored as the days, comma separated ("3,7,14").
@@ -232,5 +240,8 @@ public sealed class EfWorkflowConfigurationStore(
         bool PhotoLinkStartLiveCameraOnly = true,
         bool PhotoLinkStartOriginals = true,
         string? PhotoLinkLifetimesOffered = null,
-        int PhotoLinkDefaultLifetimeDays = CaptureLimits.DefaultLifetimeDays);
+        int PhotoLinkDefaultLifetimeDays = CaptureLimits.DefaultLifetimeDays,
+        // History written before the WhatsApp settings existed carries none.
+        int WhatsAppRetentionDays = Pegasus.Core.WhatsApp.WhatsAppRetention.DefaultDays,
+        bool WhatsAppAutoIngestLinkedChatImages = true);
 }

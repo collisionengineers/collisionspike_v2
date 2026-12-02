@@ -793,6 +793,7 @@ public static partial class OperatorLabels
         ServiceHealthArea.Custody => "Box",
         ServiceHealthArea.Ai => "AI",
         ServiceHealthArea.Automation => "Automation",
+        ServiceHealthArea.WhatsApp => "WhatsApp",
         _ => Humanise(area.ToString())
     };
 
@@ -814,6 +815,7 @@ public static partial class OperatorLabels
         ServiceHealthDependency.Box => "Box",
         ServiceHealthDependency.AiConnector => "AI",
         ServiceHealthDependency.AutomationClient => "Automation client",
+        ServiceHealthDependency.WhatsAppReader => "WhatsApp reader",
         _ => Humanise(dependency.ToString())
     };
 
