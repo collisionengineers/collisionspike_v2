@@ -409,6 +409,59 @@
   flex-direction: column;
   gap: 10px;
 }
+.wa-inline-setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wa-inline-setting select {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.wa-chip-btn {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.wa-chip-btn:hover {
+  background: var(--surface-2);
+}
+.wa-chip-btn--confirm {
+  border-color: var(--green);
+  color: var(--green);
+}
+.wa-contact-select-list {
+  width: 100%;
+  margin-top: 6px;
+}
+.wa-msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.wa-inline-action {
+  position: relative;
+}
+.wa-inline-action summary {
+  list-style: none;
+  cursor: pointer;
+}
+.wa-inline-action summary::-webkit-details-marker {
+  display: none;
+}
+.wa-inline-action-form {
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-width: 240px;
+}
 
 @media (max-width: 1100px) {
   .wa-workbench {

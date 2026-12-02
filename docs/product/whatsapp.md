@@ -237,15 +237,21 @@ by the generated one.
 ## Where it appears
 
 - **Navigation rail & `/WhatsApp`:** When `WhatsApp:BridgeToken` is configured,
-  **WhatsApp** appears in the left rail after **Inbox** (no count badge) and
-  opens `/WhatsApp` — a two-pane operational workbench listing chats (by scope,
-  contact filter, audit category and search) beside the chronological thread,
-  members and receipts dialogs, kept media in the shared Evidence viewer
-  (`/WhatsApp/Media/{messageId}`), and manual Case linking and unlinking.
+  **WhatsApp** appears in the left rail after **Inbox** (no count badge) and in
+  the command palette, opening `/WhatsApp` — a two-pane operational workbench
+  listing chats (by scope, contact filter, audit category and search) beside the
+  chronological thread, members and receipts dialogs, kept media in the shared
+  Evidence viewer (`/WhatsApp/Media/{messageId}`, `NoStore`), **Request file**
+  on cached uncollected files, manual Case linking and unlinking, and
+  Administrator-only chat-contact controls (**Confirm**, **Dismiss**, **Unlink**,
+  **Edit note**, **Link contact**, and per-chat **File collection** override).
 - **Case `Files → WhatsApp · N`:** On a Case (including a Triage Case), a tab
   in **Files** shows the linked message count on Case GET (one `COUNT` read when
   configured) and lazily loads linked messages and the **All from contact** feed
-  with linking and unlinking. **Correspondence** is untouched.
+  with linking, unlinking, and **Request file**. On a standard Case, linked
+  messages also offer **File in Images** / **File in Documents** and **Record
+  chase** (under the Case's edit lease) and **Open query**. **Correspondence**
+  is untouched.
 - **Administration › Configuration** has a WhatsApp panel with the number of
   days messages not linked to a Case are kept, on its own Save like the other panels. The
   panel shows only where `WhatsApp:BridgeToken` is configured.

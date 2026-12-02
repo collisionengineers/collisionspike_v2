@@ -36,6 +36,33 @@ public static partial class OperatorLabels
         public const string Unlink = "Unlink";
         public const string LinkedToThisCase = "Linked to this Case.";
         public const string UnlinkedFromThisCase = "Unlinked from this Case.";
+        public const string Confirm = "Confirm";
+        public const string Dismiss = "Dismiss";
+        public const string EditNote = "Edit note";
+        public const string LinkContact = "Link contact";
+        public const string SaveNote = "Save note";
+        public const string ContactNote = "Note";
+        public const string FileCollection = "File collection";
+        public const string FileCollectionDefault = "Default";
+        public const string FileCollectionAlways = "Always collect";
+        public const string FileCollectionNever = "Never collect";
+        public const string Save = "Save";
+        public const string RequestFile = "Request file";
+        public const string FileInImages = "File in Images";
+        public const string FileInDocuments = "File in Documents";
+        public const string RecordChase = "Record chase";
+        public const string OpenQuery = "Open query";
+        public const string ContactLinked = "Contact linked to this chat.";
+        public const string ContactDismissed = "Contact suggestion dismissed.";
+        public const string ContactUnlinked = "Contact unlinked from this chat.";
+        public const string ContactNoteSaved = "Contact note saved.";
+        public const string FileCollectionSaved = "File collection setting saved.";
+        public const string FiledToCase = "Filed to Case.";
+        public const string AlreadyFiledToCase = "Already filed to this Case.";
+        public const string ChaseRecordedNotice = "Chase recorded on this Case.";
+        public const string QueryOpenedNotice = "Query opened on this Case.";
+        public const string EditLeaseRequiredNotice = "Start editing the Case to perform this action.";
+        public const string CaseVersionConflictNotice = "The Case changed while you were viewing it. Refresh and try again.";
         public const string Clear = "Clear";
         public const string Receipts = "Receipts";
         public const string MessageReceipts = "Message receipts";
@@ -271,6 +298,30 @@ public static partial class OperatorLabels
             WhatsAppCaseLinkError.CaseNotLinkable => "An archived Case cannot have WhatsApp messages linked to it.",
             WhatsAppCaseLinkError.MessageNotFound => "One or more selected messages could not be found.",
             WhatsAppCaseLinkError.LinkNotFound => "The message is not linked to this Case.",
+            WhatsAppCaseLinkError.NoFileToFile => "This message has no kept file to file to the Case.",
+            WhatsAppCaseLinkError.NotAnImage => "Only image files can be filed in Images.",
+            WhatsAppCaseLinkError.AlreadyRecorded => "That action has already been recorded for this message.",
+            _ => ActionNotApplied
+        };
+
+        public static string ContactLinkErrorText(WhatsAppLinkError error) => error switch
+        {
+            WhatsAppLinkError.ChatNotFound => "The chat could not be found.",
+            WhatsAppLinkError.ContactNotFound => "The contact could not be found.",
+            WhatsAppLinkError.LinkNotFound => "That contact link could not be found.",
+            WhatsAppLinkError.StaleVersion => "Another change was saved first. Refresh and try again.",
+            WhatsAppLinkError.InvalidTransition => "That contact link cannot be changed in its current state.",
+            WhatsAppLinkError.RoleAlreadyLinked => "A contact of that role is already linked to this chat.",
+            WhatsAppLinkError.OperationConflict => "That change has already been submitted with different details.",
+            _ => ActionNotApplied
+        };
+
+        public static string MediaRequestOutcomeText(WhatsAppMediaRequestOutcome outcome) => outcome switch
+        {
+            WhatsAppMediaRequestOutcome.Requested => "File requested from the office PC.",
+            WhatsAppMediaRequestOutcome.AlreadyRequested => "File has already been requested.",
+            WhatsAppMediaRequestOutcome.NotRequestable => "This file cannot be requested.",
+            WhatsAppMediaRequestOutcome.MessageNotFound => "The message could not be found.",
             _ => ActionNotApplied
         };
 

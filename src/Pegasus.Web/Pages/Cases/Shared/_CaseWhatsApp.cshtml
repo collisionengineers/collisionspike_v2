@@ -56,32 +56,88 @@
                     var sender = msg.FromMe
                         ? (string.IsNullOrWhiteSpace(msg.SenderName) ? "Collision Engineers" : msg.SenderName)
                         : (!string.IsNullOrWhiteSpace(msg.SenderName) ? msg.SenderName : (msg.SenderPhone ?? msg.ChatName));
+                    var caseChip = msg.Cases.FirstOrDefault(c => c.CaseId == Model.CaseId);
+                    var requestAction = !Model.IsArchived
+                        ? new WhatsAppRequestFileAction("/Cases/Details", "RequestWhatsAppMedia", RouteId: Model.CaseId)
+                        : null;
                     <article class="wa-msg wa-msg--no-tick @(isOutbound ? "wa-msg--outbound" : null) @(msg.Revoked ? "wa-msg--revoked" : null)" data-case-wa-msg="@msg.MessageId">
                         <div class="wa-msg-card">
                             <div class="wa-msg-head">
                                 <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
                                 <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
                             </div>
-                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, HasConfirmedContact: true, CaseId: Model.CaseId))" />
+                            <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, HasConfirmedContact: true, CaseId: Model.CaseId, RequestFile: requestAction))" />
                             <div class="wa-msg-foot">
                                 <div class="wa-chips">
-                                    @foreach (var chip in msg.Cases.Where(c => c.CaseId == Model.CaseId))
+                                    @if (caseChip?.CaseManualChaseId is not null)
                                     {
-                                        if (chip.CaseManualChaseId is not null)
-                                        {
-                                            <span class="status status--navy status--plain">@Wa.ChaseRecorded</span>
-                                        }
+                                        <span class="status status--navy status--plain">@Wa.ChaseRecorded</span>
                                     }
                                 </div>
-                                @if (!Model.IsArchived)
-                                {
-                                    <form method="post" asp-page="/Cases/Details" asp-page-handler="UnlinkWhatsApp" asp-route-id="@Model.CaseId" class="inline-form">
-                                        <input type="hidden" name="messageId" value="@msg.MessageId" />
-                                        <input type="hidden" name="caseReference" value="@Model.CaseReference" />
-                                        <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
-                                        <button type="submit" class="btn btn--small" data-case-wa-unlink="@msg.MessageId">@Wa.Unlink</button>
-                                    </form>
-                                }
+                                <div class="wa-msg-actions">
+                                    @if (!Model.IsTriage && !Model.IsArchived && !msg.Revoked && caseChip is not null)
+                                    {
+                                        if (Model.CanEditCase && msg.FileKept && caseChip.PromotedCaseDocumentId is null)
+                                        {
+                                            if (Wa.IsImageMime(msg.MimeType, msg.MessageType))
+                                            {
+                                                <form method="post" asp-page="/Cases/Details" asp-page-handler="FileWhatsAppMedia" asp-route-id="@Model.CaseId" class="inline-form">
+                                                    <input type="hidden" name="messageId" value="@msg.MessageId" />
+                                                    <input type="hidden" name="target" value="@WhatsAppFileTarget.Image" />
+                                                    <input type="hidden" name="expectedVersion" value="@Model.CaseVersion" />
+                                                    <input type="hidden" name="editLeaseToken" value="@Model.EditLeaseToken" />
+                                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                                    <button type="submit" class="btn btn--small" data-case-wa-file-image="@msg.MessageId">@Wa.FileInImages</button>
+                                                </form>
+                                            }
+                                            <form method="post" asp-page="/Cases/Details" asp-page-handler="FileWhatsAppMedia" asp-route-id="@Model.CaseId" class="inline-form">
+                                                <input type="hidden" name="messageId" value="@msg.MessageId" />
+                                                <input type="hidden" name="target" value="@WhatsAppFileTarget.Document" />
+                                                <input type="hidden" name="expectedVersion" value="@Model.CaseVersion" />
+                                                <input type="hidden" name="editLeaseToken" value="@Model.EditLeaseToken" />
+                                                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                                <button type="submit" class="btn btn--small" data-case-wa-file-doc="@msg.MessageId">@Wa.FileInDocuments</button>
+                                            </form>
+                                        }
+                                        if (Model.CanEditCase && caseChip.CaseManualChaseId is null)
+                                        {
+                                            <details class="wa-inline-action" data-case-wa-chase-panel="@msg.MessageId">
+                                                <summary class="btn btn--small">@Wa.RecordChase</summary>
+                                                <form method="post" asp-page="/Cases/Details" asp-page-handler="RecordWhatsAppChase" asp-route-id="@Model.CaseId" class="wa-inline-action-form stack">
+                                                    <input type="hidden" name="messageId" value="@msg.MessageId" />
+                                                    <input type="hidden" name="expectedVersion" value="@Model.CaseVersion" />
+                                                    <input type="hidden" name="editLeaseToken" value="@Model.EditLeaseToken" />
+                                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                                    <input name="targetParty" value="@msg.ChatName" required placeholder="Contact / recipient" aria-label="Contact or recipient" />
+                                                    <input name="outcome" required placeholder="Outcome (e.g. Answered, Left message)" aria-label="Chase outcome" />
+                                                    <input name="note" placeholder="Note (optional)" aria-label="Chase note" />
+                                                    <button type="submit" class="btn btn--small btn--primary">@Wa.RecordChase</button>
+                                                </form>
+                                            </details>
+                                        }
+                                        if (caseChip.CaseQueryId is null)
+                                        {
+                                            <details class="wa-inline-action" data-case-wa-query-panel="@msg.MessageId">
+                                                <summary class="btn btn--small">@Wa.OpenQuery</summary>
+                                                <form method="post" asp-page="/Cases/Details" asp-page-handler="OpenWhatsAppQuery" asp-route-id="@Model.CaseId" class="wa-inline-action-form stack">
+                                                    <input type="hidden" name="messageId" value="@msg.MessageId" />
+                                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                                    <input name="details" placeholder="Query details (optional)" aria-label="Query details" />
+                                                    <button type="submit" class="btn btn--small btn--primary">@Wa.OpenQuery</button>
+                                                </form>
+                                            </details>
+                                        }
+                                    }
+                                    @if (!Model.IsArchived)
+                                    {
+                                        <form method="post" asp-page="/Cases/Details" asp-page-handler="UnlinkWhatsApp" asp-route-id="@Model.CaseId" class="inline-form">
+                                            <input type="hidden" name="messageId" value="@msg.MessageId" />
+                                            <input type="hidden" name="caseReference" value="@Model.CaseReference" />
+                                            <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                            <button type="submit" class="btn btn--small" data-case-wa-unlink="@msg.MessageId">@Wa.Unlink</button>
+                                        </form>
+                                    }
+                                </div>
                             </div>
                         </div>
                     </article>
@@ -170,7 +226,7 @@
                                     <span class="wa-msg-sender">@sender <span class="muted">· @msg.ChatName</span></span>
                                     <span class="wa-msg-meta tabular">@OperatorLabels.OfficeTime(msg.TimestampUtc)</span>
                                 </div>
-                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, HasConfirmedContact: true, CaseId: Model.CaseId))" />
+                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, HasConfirmedContact: true, CaseId: Model.CaseId, RequestFile: !Model.IsArchived ? new WhatsAppRequestFileAction("/Cases/Details", "RequestWhatsAppMedia", RouteId: Model.CaseId) : null))" />
                                 <div class="wa-msg-foot">
                                     <div class="wa-chips">
                                         @if (onThisCase)

@@ -106,6 +106,28 @@ else
                     <span class="wa-media-name">@fileName</span>
                     <span class="wa-media-sub">@uncachedLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
                 </div>
+                @if (Model.RequestFile is { } req && msg.CachedOnOfficePc && !msg.MediaFetchRequested && !isVideo)
+                {
+                    <form method="post"
+                          asp-page="@req.Page"
+                          asp-page-handler="@req.Handler"
+                          asp-route-id="@req.RouteId"
+                          class="inline-form">
+                        <input type="hidden" name="messageId" value="@msg.MessageId" />
+                        @if (req.ChatId is { } rChat) { <input type="hidden" name="chatId" value="@rChat" /> }
+                        @if (req.Scope is { } rScope) { <input type="hidden" name="scope" value="@rScope" /> }
+                        @if (req.Contact is { } rContact) { <input type="hidden" name="contact" value="@rContact" /> }
+                        @if (!string.IsNullOrEmpty(req.Category)) { <input type="hidden" name="category" value="@req.Category" /> }
+                        @if (!string.IsNullOrEmpty(req.Search)) { <input type="hidden" name="search" value="@req.Search" /> }
+                        @if (req.ChatSkip is > 0) { <input type="hidden" name="chatSkip" value="@req.ChatSkip" /> }
+                        @if (req.BeforeUtc is { } rBu && req.BeforeId is { } rBi)
+                        {
+                            <input type="hidden" name="beforeUtc" value="@rBu.ToString("O")" />
+                            <input type="hidden" name="beforeId" value="@rBi" />
+                        }
+                        <button type="submit" class="btn btn--small" data-wa-request-file="@msg.MessageId">@Wa.RequestFile</button>
+                    </form>
+                }
             </div>
         }
     }

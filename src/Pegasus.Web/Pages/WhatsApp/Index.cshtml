@@ -206,6 +206,36 @@
                 <div class="wa-thread-head-top">
                     <h2 class="wa-thread-title">@chat.Name</h2>
                     <div class="cluster">
+                        @if (Model.CanManageContacts)
+                        {
+                            var collectVal = header.AutoIngestImagesOverride switch
+                            {
+                                true => "true",
+                                false => "false",
+                                null => ""
+                            };
+                            <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="SetFileCollection" class="wa-inline-setting" data-wa-file-collection-form>
+                                <input type="hidden" name="chatId" value="@chat.ChatId" />
+                                <input type="hidden" name="expectedVersion" value="@header.Version" />
+                                <input type="hidden" name="scope" value="@Model.Scope" />
+                                <input type="hidden" name="contact" value="@Model.Contact" />
+                                <input type="hidden" name="category" value="@Model.Category" />
+                                <input type="hidden" name="search" value="@Model.Search" />
+                                <input type="hidden" name="chatSkip" value="@Model.ChatSkip" />
+                                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                <label class="sr-only" for="wa-file-collection-select">@Wa.FileCollection</label>
+                                <select id="wa-file-collection-select" name="collect" aria-label="@Wa.FileCollection">
+                                    <option value="" selected="@(collectVal == "")">@Wa.FileCollection: @Wa.FileCollectionDefault</option>
+                                    <option value="true" selected="@(collectVal == "true")">@Wa.FileCollection: @Wa.FileCollectionAlways</option>
+                                    <option value="false" selected="@(collectVal == "false")">@Wa.FileCollection: @Wa.FileCollectionNever</option>
+                                </select>
+                                <button type="submit" class="btn btn--small" data-wa-save-file-collection>@Wa.Save</button>
+                            </form>
+                            <button type="button" class="btn btn--small" data-dialog-open="wa-link-contact-dialog" data-wa-link-contact-open>
+                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-link")" /></svg>
+                                <span>@Wa.LinkContact</span>
+                            </button>
+                        }
                         @if (chat.IsGroup && header.Members.Count > 0)
                         {
                             <button type="button" class="btn btn--small" data-dialog-open="wa-members-dialog">
@@ -225,6 +255,29 @@
                             {
                                 <span class="wa-contact-evidence">· @link.Note</span>
                             }
+                            @if (Model.CanManageContacts)
+                            {
+                                <button type="button"
+                                        class="wa-chip-btn"
+                                        data-dialog-open="wa-contact-note-dialog"
+                                        data-wa-note-open
+                                        data-org-id="@link.OrganizationId"
+                                        data-org-name="@link.ContactName"
+                                        data-link-version="@link.Version"
+                                        data-link-note="@(link.Note ?? string.Empty)">@Wa.EditNote</button>
+                                <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="UnlinkContact" class="inline-form">
+                                    <input type="hidden" name="chatId" value="@chat.ChatId" />
+                                    <input type="hidden" name="organizationId" value="@link.OrganizationId" />
+                                    <input type="hidden" name="expectedVersion" value="@link.Version" />
+                                    <input type="hidden" name="scope" value="@Model.Scope" />
+                                    <input type="hidden" name="contact" value="@Model.Contact" />
+                                    <input type="hidden" name="category" value="@Model.Category" />
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="chatSkip" value="@Model.ChatSkip" />
+                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                    <button type="submit" class="wa-chip-btn" data-wa-unlink-contact="@link.OrganizationId">@Wa.Unlink</button>
+                                </form>
+                            }
                         </span>
                     }
                     @foreach (var sug in suggestedLinks)
@@ -233,6 +286,33 @@
                             <span class="status status--amber status--plain">@Wa.Suggested</span>
                             <strong>@sug.ContactName</strong>
                             <span class="wa-contact-evidence">@Wa.ContactRoleLabel(sug.ContactRole) · @Wa.SuggestionEvidence(sug.EvidenceKind, sug.EvidenceSummary)</span>
+                            @if (Model.CanManageContacts)
+                            {
+                                <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="ConfirmContact" class="inline-form">
+                                    <input type="hidden" name="chatId" value="@chat.ChatId" />
+                                    <input type="hidden" name="organizationId" value="@sug.OrganizationId" />
+                                    <input type="hidden" name="expectedVersion" value="@sug.Version" />
+                                    <input type="hidden" name="scope" value="@Model.Scope" />
+                                    <input type="hidden" name="contact" value="@Model.Contact" />
+                                    <input type="hidden" name="category" value="@Model.Category" />
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="chatSkip" value="@Model.ChatSkip" />
+                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                    <button type="submit" class="wa-chip-btn wa-chip-btn--confirm" data-wa-confirm-contact="@sug.OrganizationId">@Wa.Confirm</button>
+                                </form>
+                                <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="DismissContact" class="inline-form">
+                                    <input type="hidden" name="chatId" value="@chat.ChatId" />
+                                    <input type="hidden" name="organizationId" value="@sug.OrganizationId" />
+                                    <input type="hidden" name="expectedVersion" value="@sug.Version" />
+                                    <input type="hidden" name="scope" value="@Model.Scope" />
+                                    <input type="hidden" name="contact" value="@Model.Contact" />
+                                    <input type="hidden" name="category" value="@Model.Category" />
+                                    <input type="hidden" name="search" value="@Model.Search" />
+                                    <input type="hidden" name="chatSkip" value="@Model.ChatSkip" />
+                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                    <button type="submit" class="wa-chip-btn" data-wa-dismiss-contact="@sug.OrganizationId">@Wa.Dismiss</button>
+                                </form>
+                            }
                         </span>
                     }
                     @if (!hasConfirmedContact && suggestedLinks.Count == 0)
@@ -346,7 +426,7 @@
                                     </span>
                                 </div>
 
-                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, hasConfirmedContact, header.AutoIngestImagesOverride))" />
+                                <partial name="Shared/_WhatsAppMessageBody" model="@(new WhatsAppMessageBodyView(msg, hasConfirmedContact, header.AutoIngestImagesOverride, RequestFile: new WhatsAppRequestFileAction("/WhatsApp/Index", "RequestMedia", ChatId: chat.ChatId, Scope: Model.Scope, Contact: Model.Contact, Category: Model.Category, Search: Model.Search, ChatSkip: Model.ChatSkip, BeforeUtc: Model.BeforeUtc, BeforeId: Model.BeforeId)))" />
 
                                 <div class="wa-msg-foot">
                                     <div class="wa-chips">
@@ -501,5 +581,83 @@
         </div>
     </section>
 </div>
+
+@if (Model.CanManageContacts && Model.SelectedThread is { Header.Chat: var activeChat })
+{
+    <!-- Edit contact note dialog -->
+    <div id="wa-contact-note-dialog" class="dialog-backdrop" data-dialog="wa-contact-note-dialog" hidden>
+        <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="wa-contact-note-title">
+            <div class="dialog-head">
+                <h2 id="wa-contact-note-title" tabindex="-1">@Wa.EditNote · <span data-wa-note-contact-name></span></h2>
+                <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+                </button>
+            </div>
+            <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="SetContactNote">
+                <input type="hidden" name="chatId" value="@activeChat.ChatId" />
+                <input type="hidden" name="organizationId" value="" data-wa-note-org-id />
+                <input type="hidden" name="expectedVersion" value="" data-wa-note-version />
+                <input type="hidden" name="scope" value="@Model.Scope" />
+                <input type="hidden" name="contact" value="@Model.Contact" />
+                <input type="hidden" name="category" value="@Model.Category" />
+                <input type="hidden" name="search" value="@Model.Search" />
+                <input type="hidden" name="chatSkip" value="@Model.ChatSkip" />
+                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                <div class="dialog-body stack">
+                    <div class="field">
+                        <label for="wa-contact-note-input">@Wa.ContactNote</label>
+                        <input id="wa-contact-note-input" name="note" maxlength="@WhatsAppLinkRules.MaximumNoteLength" autocomplete="off" data-wa-note-input data-dialog-initial-focus />
+                    </div>
+                </div>
+                <div class="dialog-foot">
+                    <button type="button" class="btn" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn--primary">@Wa.SaveNote</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <!-- Link contact dialog -->
+    <div id="wa-link-contact-dialog" class="dialog-backdrop" data-dialog="wa-link-contact-dialog" hidden>
+        <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="wa-link-contact-title">
+            <div class="dialog-head">
+                <h2 id="wa-link-contact-title" tabindex="-1">@Wa.LinkContact · @activeChat.Name</h2>
+                <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+                </button>
+            </div>
+            <form method="post" asp-page="/WhatsApp/Index" asp-page-handler="ConfirmContact">
+                <input type="hidden" name="chatId" value="@activeChat.ChatId" />
+                <input type="hidden" name="scope" value="@Model.Scope" />
+                <input type="hidden" name="contact" value="@Model.Contact" />
+                <input type="hidden" name="category" value="@Model.Category" />
+                <input type="hidden" name="search" value="@Model.Search" />
+                <input type="hidden" name="chatSkip" value="@Model.ChatSkip" />
+                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                <div class="dialog-body stack">
+                    <div class="field">
+                        <label class="req" for="wa-link-contact-search">@Wa.Contact</label>
+                        <input id="wa-link-contact-search"
+                               type="search"
+                               autocomplete="off"
+                               placeholder="Search contacts by name"
+                               data-wa-contact-search
+                               data-wa-contact-search-url="@Url.Page("/WhatsApp/Index", "ContactOptions")"
+                               data-dialog-initial-focus />
+                        <select name="organizationId" required size="5" class="wa-contact-select-list" data-wa-contact-results aria-label="@Wa.Contact"></select>
+                    </div>
+                    <div class="field">
+                        <label for="wa-link-contact-note">@Wa.ContactNote</label>
+                        <input id="wa-link-contact-note" name="note" maxlength="@WhatsAppLinkRules.MaximumNoteLength" autocomplete="off" />
+                    </div>
+                </div>
+                <div class="dialog-foot">
+                    <button type="button" class="btn" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn--primary">@Wa.LinkContact</button>
+                </div>
+            </form>
+        </section>
+    </div>
+}
 
 <partial name="Shared/_EvidenceViewer" />

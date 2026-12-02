@@ -39,7 +39,12 @@
     const seq = (Number(container.dataset.waSeq) || 0) + 1;
     container.dataset.waSeq = String(seq);
     container.dataset.waLoaded = 'loading';
-    fetch(url, { headers: { 'X-Requested-With': 'fetch' } })
+    const leaseInput = document.querySelector('#case-edit-form [name="editLeaseToken"]');
+    const headers = { 'X-Requested-With': 'fetch' };
+    if (leaseInput && leaseInput.value) {
+      headers['X-Pegasus-Edit-Lease'] = leaseInput.value;
+    }
+    fetch(url, { headers })
       .then((res) => {
         if (!res.ok) throw new Error('Load failed');
         return res.text();
@@ -169,11 +174,61 @@
       return;
     }
 
+    const noteBtn = t.closest('[data-wa-note-open]');
+    if (noteBtn) {
+      const dialog = document.getElementById('wa-contact-note-dialog');
+      if (dialog) {
+        const orgInput = dialog.querySelector('[data-wa-note-org-id]');
+        const verInput = dialog.querySelector('[data-wa-note-version]');
+        const nameEl = dialog.querySelector('[data-wa-note-contact-name]');
+        const textInput = dialog.querySelector('[data-wa-note-input]');
+        if (orgInput) orgInput.value = noteBtn.dataset.orgId || '';
+        if (verInput) verInput.value = noteBtn.dataset.linkVersion || '';
+        if (nameEl) nameEl.textContent = noteBtn.dataset.orgName || '';
+        if (textInput) textInput.value = noteBtn.dataset.linkNote || '';
+      }
+      return;
+    }
+
     const modeLink = t.closest('[data-case-wa-load]');
     if (modeLink) {
       e.preventDefault();
       const host = modeLink.closest('[data-case-whatsapp-host]');
       if (host) loadCaseWhatsApp(host, modeLink.getAttribute('href'));
     }
+  });
+
+  let contactSearchSeq = 0;
+  let contactSearchTimer = null;
+  document.addEventListener('input', (e) => {
+    const input = e.target;
+    if (!input.matches('[data-wa-contact-search]')) return;
+    const baseUrl = input.dataset.waContactSearchUrl;
+    const select = input.closest('form')?.querySelector('[data-wa-contact-results]');
+    if (!baseUrl || !select) return;
+    clearTimeout(contactSearchTimer);
+    const q = input.value.trim();
+    const seq = ++contactSearchSeq;
+    if (!q) {
+      select.innerHTML = '';
+      return;
+    }
+    contactSearchTimer = setTimeout(() => {
+      const url = new URL(baseUrl, window.location.href);
+      url.searchParams.set('q', q);
+      fetch(url.toString(), { headers: { 'X-Requested-With': 'fetch' } })
+        .then((res) => (res.ok ? res.json() : []))
+        .then((items) => {
+          if (seq !== contactSearchSeq) return;
+          select.innerHTML = '';
+          (items || []).forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.role ? `${item.name} · ${item.role}` : item.name;
+            select.appendChild(opt);
+          });
+        })
+        .catch(() => { /* ignore */ });
+    }, 180);
   });
 })();
