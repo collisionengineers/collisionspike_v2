@@ -602,7 +602,7 @@ One page in every deployment; the behaviour is in
 - Where the Automation client is composed, the **Automation** panel shows
   its state (Enabled or Stopped), the registered client, its client
   identifier and its granted scopes in words (Cases, Received files,
-  Documents, Assessment, Mail, AI jobs, "Sending"), each key as a hover
+  Documents, Assessment, Mail, AI jobs, "Sending", "Glass's"), each key as a hover
   title. Elsewhere the page says "This deployment does not have Automation
   or AI configuration available."
 - **Stop automation** and **Start automation** act on the click; Stop also

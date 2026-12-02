@@ -42,6 +42,10 @@ param dvsaScope string
 param glassMarketValueAssessorBaseUri string
 param glassEstimatorBaseUri string
 param glassRepairProfileId string
+// The Glass's account the Automation's own repair-estimate sessions sign in
+// with; the Web identity reads each secret through its own secret-scoped grant.
+param glassAutomationUsernameSecretUri string
+param glassAutomationPasswordSecretUri string
 // Experian's endpoints; its two logins are the database's.
 param experianBaseUri string
 param experianTokenUri string
@@ -503,6 +507,9 @@ resource webApp 'Microsoft.Web/sites@2024-04-01' = if (webActivationApproved) {
         { name: 'Glass__EstimatorBaseUri', value: glassEstimatorBaseUri }
         { name: 'Glass__CallbackBaseUri', value: webPublicOrigin }
         { name: 'Glass__RepairProfileId', value: glassRepairProfileId }
+        // Glass's account for the Automation's own repair-estimate sessions.
+        { name: 'Glass__AutomationAccount__Username', value: '@Microsoft.KeyVault(SecretUri=${glassAutomationUsernameSecretUri})' }
+        { name: 'Glass__AutomationAccount__Password', value: '@Microsoft.KeyVault(SecretUri=${glassAutomationPasswordSecretUri})' }
         // Experian endpoints, read on each call. The integrations' logins are
         // the database's, not settings.
         { name: 'Experian__BaseUri', value: experianBaseUri }

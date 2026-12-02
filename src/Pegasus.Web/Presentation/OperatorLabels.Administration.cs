@@ -199,12 +199,19 @@ public static partial class OperatorLabels
                     "The message could not be prepared for sending. It may be larger than the mailbox allows.",
                 "staff_send_authorization_lost" =>
                     "Your authorisation or the mailbox's send setting changed before the message was sent.",
+                _ when RetainedVersionFailure(failureCode) is { } unavailable => unavailable,
                 _ when failureCode.StartsWith("graph_rejected_", StringComparison.Ordinal) =>
                     $"The mail service refused the message (code {failureCode["graph_rejected_".Length..]}).",
                 _ => $"The message was refused ({failureCode})."
             };
             return reason + " Nothing was sent.";
         }
+
+        /// <summary>A send refused because Box no longer holds an attachment's version, or null.</summary>
+        public static string? RetainedVersionFailure(string? failureCode) =>
+            Pegasus.Core.Operations.StaffMailFailureCodes.RetainedVersion(failureCode) is { } version
+                ? Pegasus.Core.Documents.RetainedVersionUnavailableException.Sentence(version)
+                : null;
     }
 
     /// <summary>Administration → Contacts: the one type each contact has.</summary>
@@ -769,6 +776,7 @@ public static partial class OperatorLabels
             "automation.mail" => "Mail",
             "automation.jobs" => "AI jobs",
             "automation.send" => "Sending",
+            "automation.glass" => "Glass's",
             _ => key
         };
     }

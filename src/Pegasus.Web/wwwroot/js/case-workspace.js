@@ -2661,6 +2661,11 @@
         if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-glass-window')) { return; }
         event.preventDefault();
         if (glassOpening) { return; }
+        // An answer to the import question closes its dialog before
+        // the window opens, so focus returning to the page does not pull it
+        // back over Glass's; the form is found again by its action below.
+        var asking = form.closest('[data-dialog]');
+        if (asking && !asking.hidden && typeof asking.pegasusClose === 'function') { asking.pegasusClose(); }
         var windowName = 'pegasus-glass-' + window.location.pathname;
         // The window opens on Pegasus's own waiting card, so it is never blank
         // while the launch is on its way (v52 G); the launch then posts into it.
