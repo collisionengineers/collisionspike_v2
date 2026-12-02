@@ -671,6 +671,7 @@ pegasus_worker_runtime_role,G,INSERT,UnidentifiedItems
 pegasus_worker_runtime_role,G,INSERT,UnidentifiedSequences
 pegasus_worker_runtime_role,G,INSERT,VehicleLookupObservations
 pegasus_worker_runtime_role,G,INSERT,VehicleLookupRequests
+pegasus_worker_runtime_role,G,INSERT,WhatsAppChatContactLinks
 pegasus_worker_runtime_role,G,INSERT,WhatsAppMessageCaseLinks
 pegasus_worker_runtime_role,G,SELECT,ActionHistory
 pegasus_worker_runtime_role,G,SELECT,ApprovedInboxPoisonMessages

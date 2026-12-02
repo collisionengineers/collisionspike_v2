@@ -416,7 +416,7 @@ public partial class WhatsAppStorage : Migration
             GRANT SELECT ON OBJECT::[dbo].[WhatsAppIdentityMappings] TO [pegasus_worker_runtime_role];
             GRANT SELECT ON OBJECT::[dbo].[WhatsAppChats] TO [pegasus_worker_runtime_role];
             GRANT SELECT ON OBJECT::[dbo].[WhatsAppGroupParticipants] TO [pegasus_worker_runtime_role];
-            GRANT SELECT ON OBJECT::[dbo].[WhatsAppChatContactLinks] TO [pegasus_worker_runtime_role];
+            GRANT SELECT, INSERT ON OBJECT::[dbo].[WhatsAppChatContactLinks] TO [pegasus_worker_runtime_role];
             GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[dbo].[RetainedWhatsAppMessages] TO [pegasus_worker_runtime_role];
             GRANT SELECT, DELETE ON OBJECT::[dbo].[WhatsAppMessageReceipts] TO [pegasus_worker_runtime_role];
             GRANT SELECT, INSERT, UPDATE ON OBJECT::[dbo].[WhatsAppMessageCaseLinks] TO [pegasus_worker_runtime_role];
