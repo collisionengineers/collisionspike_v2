@@ -3,9 +3,10 @@ using Pegasus.Core.Operations;
 namespace Pegasus.Core.WhatsApp;
 
 /// <summary>
-/// How long a chat nobody has linked to a contact is kept: whole days from 1
-/// to 14, 14 unless an Administrator changes it. Messages linked to a Case and
-/// the files filed from them are kept for good.
+/// How long a message not linked to a Case is kept: whole days from 1 to 14,
+/// 14 unless an Administrator changes it. Messages linked to a Case, messages
+/// an Image Intake item was made from and the files filed from them are kept
+/// for good.
 /// </summary>
 public static class WhatsAppRetention
 {
