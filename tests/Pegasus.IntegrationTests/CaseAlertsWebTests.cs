@@ -69,7 +69,7 @@ public sealed partial class CaseAlertsWebTests
             $"/Cases/{openCaseId:D}?handler=RaiseCaseAlert",
             Form(
                 AntiforgeryValue(raiserInitial),
-                ("operationKey", "c1-raise-1"),
+                ("operationKey", Guid.NewGuid().ToString("N")),
                 ("text", "Do not release report before call"),
                 ("section", "overview"))))
         {
@@ -132,7 +132,7 @@ public sealed partial class CaseAlertsWebTests
             Form(
                 AntiforgeryValue(readerColleagueEditing),
                 ("alertId", alertIdMatch.Groups[1].Value),
-                ("operationKey", "c1-ack-1"),
+                ("operationKey", Guid.NewGuid().ToString("N")),
                 ("fromDialog", "false"),
                 ("section", "overview"))))
         {
@@ -150,7 +150,7 @@ public sealed partial class CaseAlertsWebTests
             Form(
                 AntiforgeryValue(raiserNotes),
                 ("id", openCaseId.ToString("D")),
-                ("operationKey", "c1-add-pinned-note-1"),
+                ("operationKey", Guid.NewGuid().ToString("N")),
                 ("note", "Insurer asked for front-quarter photo"),
                 ("pin", "true"))))
         {
