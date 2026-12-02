@@ -582,6 +582,25 @@
                                             var gridParts = threadItem.Messages.Where(x => x.Message.FileKept || x.Message.HasThumbnail).ToList();
                                             var uncachedParts = threadItem.Messages.Where(x => !x.Message.FileKept && !x.Message.HasThumbnail).ToList();
                                             var albumCaption = !string.IsNullOrWhiteSpace(msg.Caption) ? msg.Caption : msg.Body;
+                                            var unheldStates = new Dictionary<Guid, string>();
+                                            foreach (var part in threadItem.Messages)
+                                            {
+                                                var pm = part.Message;
+                                                if (!pm.FileKept)
+                                                {
+                                                    unheldStates[pm.MessageId] = Wa.UncachedMediaLabel(
+                                                        isVideo: false,
+                                                        pm.LinkAsksForFile,
+                                                        pm.CachedOnOfficePc,
+                                                        hasConfirmedContact,
+                                                        header.AutoIngestImagesOverride);
+                                                }
+                                            }
+
+                                            var distinctUnheldStates = unheldStates.Values.Distinct(StringComparer.Ordinal).ToList();
+                                            var sharedAlbumState = unheldStates.Count == threadItem.Messages.Count && distinctUnheldStates.Count == 1
+                                                ? distinctUnheldStates[0]
+                                                : null;
 
                                             @if (!string.IsNullOrWhiteSpace(msg.QuotedBody))
                                             {
@@ -635,18 +654,17 @@
                                                         else
                                                         {
                                                             var thumbHref = Url.Page("/WhatsApp/Media", new { messageId = pm.MessageId, thumbnail = true })!;
-                                                            var uncachedLabel = Wa.UncachedMediaLabel(
-                                                                isVideo: false,
-                                                                pm.LinkAsksForFile,
-                                                                pm.CachedOnOfficePc,
-                                                                hasConfirmedContact,
-                                                                header.AutoIngestImagesOverride);
-                                                            var thumbAlt = string.IsNullOrWhiteSpace(pm.FileName) ? uncachedLabel : pm.FileName;
+                                                            var uncachedLabel = unheldStates[pm.MessageId];
                                                             <div id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
                                                                  class="wa-album-tile wa-album-tile--thumb"
                                                                  data-media-state="thumbnail">
-                                                                <img src="@thumbHref" alt="@thumbAlt" loading="lazy" class="wa-thumb-preview" />
-                                                                <span class="wa-album-tile-state">@uncachedLabel</span>
+                                                                <div class="wa-album-tile-preview">
+                                                                    <img src="@thumbHref" alt="@pName" loading="lazy" class="wa-thumb-preview" />
+                                                                </div>
+                                                                @if (sharedAlbumState is null)
+                                                                {
+                                                                    <span class="wa-album-tile-state">@uncachedLabel</span>
+                                                                }
                                                             </div>
                                                         }
                                                     }
@@ -661,12 +679,10 @@
                                                         var pm = part.Message;
                                                         var pName = string.IsNullOrWhiteSpace(pm.FileName) ? "Image" : pm.FileName;
                                                         var pSize = Wa.FormatFileSizeMb(pm.FileSize);
-                                                        var uncachedLabel = Wa.UncachedMediaLabel(
-                                                            isVideo: false,
-                                                            pm.LinkAsksForFile,
-                                                            pm.CachedOnOfficePc,
-                                                            hasConfirmedContact,
-                                                            header.AutoIngestImagesOverride);
+                                                        var uncachedLabel = unheldStates[pm.MessageId];
+                                                        var subText = sharedAlbumState is null
+                                                            ? (!string.IsNullOrEmpty(pSize) ? $"{uncachedLabel} · {pSize}" : uncachedLabel)
+                                                            : pSize;
                                                         <div id="@(pm.MessageId != msg.MessageId ? $"wa-msg-{pm.MessageId}" : null)"
                                                              class="wa-media-row wa-media-row--uncached"
                                                              data-media-state="uncached">
@@ -675,7 +691,10 @@
                                                             </span>
                                                             <div class="wa-media-row-info">
                                                                 <span class="wa-media-row-name">@pName</span>
-                                                                <span class="wa-media-row-sub">@uncachedLabel@(!string.IsNullOrEmpty(pSize) ? $" · {pSize}" : null)</span>
+                                                                @if (!string.IsNullOrEmpty(subText))
+                                                                {
+                                                                    <span class="wa-media-row-sub">@subText</span>
+                                                                }
                                                             </div>
                                                         </div>
                                                     }
@@ -686,7 +705,14 @@
                                             {
                                                 <div class="wa-msg-body">@albumCaption</div>
                                             }
-                                            <span class="wa-media-caption-meta">@Wa.AlbumPhotosCount(threadItem.Messages.Count)</span>
+                                            @if (sharedAlbumState is not null)
+                                            {
+                                                <span class="wa-media-caption-meta" data-wa-album-meta>@Wa.AlbumPhotosCount(threadItem.Messages.Count) · @sharedAlbumState</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="wa-media-caption-meta" data-wa-album-meta>@Wa.AlbumPhotosCount(threadItem.Messages.Count)</span>
+                                            }
                                         }
                                         else
                                         {
