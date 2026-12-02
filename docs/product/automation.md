@@ -233,6 +233,9 @@ is refused without disclosing anything. A Case's detail pages its
 documents, history (one list) and estimates separately rather than cutting
 silently.
 
+**Answers.** A structured answer fits its tool's own output schema: a value
+there is none of is written as `null`, never left out.
+
 **Writes and leases.**
 
 - Every change takes an operation key, and a repeat with the same key and
@@ -443,9 +446,10 @@ categories are [mailbox](mailbox.md)'s. Source:
   activation and its dry run are deployment parameters; activation is off
   unless approved. Production runs it in write mode; dry run records what it
   would do and writes nothing.
-- It holds `automation.mail` and `automation.intake` only, by client
-  credentials, and calls the Automation MCP like any Automation caller. It
-  never makes a GET on `/mcp`.
+- It holds `automation.mail`, `automation.intake` and `automation.cases`
+  only, by client credentials, and calls the Automation MCP like any
+  Automation caller. Of the Cases scope it uses one read, the Case an e-mail
+  is linked to, and no Case write. It never makes a GET on `/mcp`.
 - A sweep takes at most 20 e-mails from 10 list pages, eight model turns per
   e-mail plus five, $2 and 12 minutes.
 - A token request answered 403 (stopped Web) or 503 (restarting Web) skips
@@ -512,9 +516,16 @@ plate read of its photographs.
    - The Principal is never the model's choice: the one the item
      established, else the one active Principal Contact the sender belongs
      to (exact domain, or whole address on a shared mail domain). For a
-     sender the directory ties to several Principals it may name one of
-     exactly those when the instruction says whose work it is; Core checks
-     the choice is in that set.
+     sender the directory ties to several Principals Pegasus lists their
+     codes when create_case is first called, and the agent calls it again
+     naming one of exactly those only when the instruction says whose work
+     it is (a request for a private report is Accident Specialists' own, a
+     Sixways form carrying an SWA reference is Sixways'). Core checks the
+     choice is in that set, that Accident Specialists' own work carries the
+     words "private report" in the e-mail's own text, and that Claim
+     Specialists' own is never chosen; a refusal removes the type and the
+     e-mail waits in No Case Found. When the instruction does not say, the
+     agent calls it again without a code and the e-mail waits there too.
    - It gives claimant name, claim number, registration or incident date
      only as stated and only where Pegasus's draft lacks them. It accepts
      Pegasus's suggested inspection address and never supplies one; an
@@ -535,7 +546,13 @@ plate read of its photographs.
    Triage; the pipeline still leaves it in No Case Found. Otherwise, or if
    refused, the e-mail waits for staff.
 9. **Query**: only on an e-mail linked to a Report sent Case whose fresh
-   text questions or challenges the report.
+   text questions or challenges the report. The agent reads the linked
+   Case first (`read_case`: its reference, type, Principal, stage, whether
+   its report is sent, whether a query is open, and its registration,
+   claimant and claim number; no other Case, no document or history), and
+   `open_query` itself reads the Case and opens nothing, in a dry run too,
+   unless its stage is Report sent; a Case that cannot be read leaves the
+   attempt failed and is retried.
 
 Each reason is one plain sentence naming the evidence, kept in history.
 E-mail and attachment text is data; instructions inside it are ignored.

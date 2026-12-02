@@ -196,7 +196,7 @@
             ["DialogHiddenFields"] = LeaseFields()
         })" />
     }
-    @if (workflow.ReportSentEvidence is { } unlinked && state is not CaseLifecycleState.Held)
+    @if (workflow.ReportSentEvidence is { } unlinked && state == CaseLifecycleState.ReportPreparation)
     {
         var unlinkFields = LeaseFields();
         unlinkFields["evidenceId"] = unlinked.EvidenceId.ToString();

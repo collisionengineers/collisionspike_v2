@@ -1269,17 +1269,20 @@ internal sealed class EfRetainedMailboxMessageStore(
     {
         // The Message-ID is unique per folder: the Sent copy of a message the
         // mailbox also received is its own item, not the Inbox row.
+        // Each half matches one row at most, and they can be two rows: the item
+        // itself is then the one already retained.
         var canonicalIdentity = CanonicalInternetMessageIdentity(message);
         var folder = ToCode(message.Folder);
         return await context.RetainedMailboxMessages
             .AsNoTracking()
-            .SingleOrDefaultAsync(
-                item => item.MailboxId == message.MailboxId
-                    && (item.ImmutableMessageId == message.ImmutableMessageId
-                        || (canonicalIdentity != null
-                            && item.FolderScope == folder
-                            && item.CanonicalInternetMessageIdentity == canonicalIdentity)),
-                cancellationToken);
+            .Where(item => item.MailboxId == message.MailboxId
+                && (item.ImmutableMessageId == message.ImmutableMessageId
+                    || (canonicalIdentity != null
+                        && item.FolderScope == folder
+                        && item.CanonicalInternetMessageIdentity == canonicalIdentity)))
+            .OrderBy(item => item.ImmutableMessageId == message.ImmutableMessageId ? 0 : 1)
+            .ThenBy(item => item.RetainedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     private static void VerifySameMessage(

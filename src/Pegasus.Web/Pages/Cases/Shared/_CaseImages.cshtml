@@ -265,10 +265,13 @@
                                     <span>@ReportImageLabels.InReport</span>
                                 </button>
                             </form>
-                            <label class="image-tile-order" title="@ReportImageLabels.Order" data-image-report data-image-order-cell hidden>
-                                <span>@ReportImageLabels.Order</span>
-                                <input class="fi num" type="number" min="1" step="1" value="@placed?.Order" readonly="@placeFixed" data-preparation-order />
-                            </label>
+                            @if (mayPrepareImages && preparation is not null)
+                            {
+                                <label class="image-tile-order" title="@ReportImageLabels.Order" data-image-report data-image-order-cell hidden>
+                                    <span>@ReportImageLabels.Order</span>
+                                    <input class="fi num" type="number" min="1" step="1" value="@placed?.Order" readonly="@placeFixed" data-preparation-order />
+                                </label>
+                            }
                         </div>
                     }
                     <div class="image-tile-row image-tile-toolbar">
@@ -292,12 +295,9 @@
                                      untagAction,
                                      createTagAction,
                                      Model.ViewRoute))" />
-                        @if (mayCrop)
+                        @if (mayPrepareImages && preparation is not null)
                         {
                             <button type="button" class="icon-button" data-preparation-crop data-preparation-crop-occurrence="@occurrence.Id" title="@TagLabels.Crop" aria-label="@TagLabels.Crop"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-crop")" /></svg></button>
-                        }
-                        @if (preparation is not null)
-                        {
                             <span class="image-tile-tools" data-image-report data-image-tools hidden>
                                 <button type="button" class="icon-button" data-preparation-rotate="90" title="@ReportImageLabels.Rotate" aria-label="@ReportImageLabels.Rotate"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-rotate-cw")" /></svg></button>
                                 <button type="button" class="icon-button" data-image-full-page hidden="@(preparation.InReport ? null : "hidden")" aria-pressed="@(preparation.FullPage ? "true" : "false")" title="@ReportImageLabels.PrintOnItsOwnPage" aria-label="@ReportImageLabels.PrintOnItsOwnPage"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-file-image")" /></svg></button>

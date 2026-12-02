@@ -95,6 +95,7 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             new RecogniseFiledEstimates(estimateCandidates, new UnreachableDocumentReads(), []),
             NoDeferredOriginalReports(),
             NoGarageWaits(),
+            new Pegasus.Core.Workflow.ReconcileRelaxedRequirements(new EmptyRelaxedRequirementStore()),
             logger);
 
         await function.RunAsync(null!, CancellationToken.None);
@@ -433,6 +434,7 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
                 estimateCandidates ?? new RecordingEstimateCandidates(), new UnreachableDocumentReads(), []),
             NoDeferredOriginalReports(),
             NoGarageWaits(),
+            new Pegasus.Core.Workflow.ReconcileRelaxedRequirements(new EmptyRelaxedRequirementStore()),
             logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<StagedArtifactReconciliationFunction>.Instance);
         return function.RunAsync(null!, cancellationToken);
     }
@@ -462,6 +464,11 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
     /// <summary>A garage wait reconciliation with no Case waiting.</summary>
     private static Pegasus.Core.Lifecycle.ReconcileGarageWaits NoGarageWaits() =>
         new(new EmptyGarageWaitStore());
+
+    private sealed class EmptyRelaxedRequirementStore : Pegasus.Core.Workflow.IRelaxedRequirementStore
+    {
+        public Task<int> MoveOnAsync(int limit, CancellationToken cancellationToken) => Task.FromResult(0);
+    }
 
     /// <summary>A WhatsApp purge with nothing to delete, so the sweep's other tests do not read it.</summary>
     private static Pegasus.Core.WhatsApp.PurgeExpiredWhatsAppData NoWhatsAppPurge() =>
