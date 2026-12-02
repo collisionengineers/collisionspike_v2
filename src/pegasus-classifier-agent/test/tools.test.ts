@@ -365,7 +365,7 @@ describe("create_case", () => {
       const detail = mail({ outcome: "Classified", category: "new-instruction", caseType: "Inspection", receiptId });
       class Refusing extends FixturePegasus {
         override async intakeAction(): Promise<never> {
-          throw new Error('A ACSP Case is made from this sender\'s e-mail only when it asks for a "private report", and this one does not.');
+          throw new Error('A Case for ACSP is made from this sender\'s e-mail only when it asks for a "private report", and this one does not.');
         }
       }
       const candidates = [candidate(detail)];
@@ -374,7 +374,7 @@ describe("create_case", () => {
         messageId: detail.summary.id, reason: "ACSP's work.", principalCode: "ACSP", ...facts,
       });
       assert.equal(result.isError, true);
-      assert.match(result.text, /Pegasus refused the Case: A ACSP Case/);
+      assert.match(result.text, /Pegasus refused the Case: A Case for ACSP/);
       assert.deepEqual(run.pegasus.writes.map((write) => write.kind), ["classify"]);
     });
 

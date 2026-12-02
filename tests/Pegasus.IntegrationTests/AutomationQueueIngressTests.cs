@@ -392,7 +392,7 @@ public sealed class AutomationQueueIngressTests
             versionWith = Version(await ReadStructuredContentAsync(response));
         }
 
-        Assert.Contains("never made from e-mail", await RefusedAsync(withTheWords.Id, versionWith, "CS", 4), StringComparison.Ordinal);
+        Assert.Contains("is never made from e-mail", await RefusedAsync(withTheWords.Id, versionWith, "CS", 4), StringComparison.Ordinal);
 
         using (var response = await PostMcpAsync(client, token, ToolCallPayload(6, "pegasus_intake_action", new
         {
@@ -409,6 +409,81 @@ public sealed class AutomationQueueIngressTests
             var accepted = await ReadStructuredContentAsync(response);
             Assert.Equal("Succeeded", accepted.GetProperty("allocationStatus").GetString());
             Assert.StartsWith("ACSP", accepted.GetProperty("caseReference").GetString(), StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// The marker is read from a staff forward's original, not its header block:
+    /// a forward whose header subject says "Private Report" but whose message does
+    /// not is refused, and one whose message asks for it is accepted.
+    /// </summary>
+    [Fact]
+    public async Task AStaffForwardCarriesTheMarkerOnlyInItsOriginalMessage()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        _ = await SeedAcceptedCaseAsync(mcpFactory);
+        var database = await factory.DatabaseAsync;
+        await database.ExecuteAsync(
+            "UPDATE Principals SET IsActive = 1 WHERE Code IN (N'ACSP', N'RJS')");
+        await database.ExecuteAsync(
+            "UPDATE Organizations SET Email = N'desk@forward-firm.example' WHERE Id IN (SELECT OrganizationId FROM Principals WHERE Code IN (N'ACSP', N'RJS'))");
+        var forward = new MailRouteEvaluationResult(
+            MailRouteDisposition.NoMatch,
+            null,
+            [],
+            "Queue ingress test route.",
+            "queue-ingress-test-route",
+            1,
+            [new("desk@collisionengineers.co.uk", "outer message")],
+            [],
+            new("fee.earner@forward-firm.example", "forwarded message"));
+        const string header =
+            "From: fee.earner@forward-firm.example\nSent: 1 December 2026 10:00\nTo: desk@collisionengineers.co.uk\nSubject: ";
+        var headerOnly = await StoreUnprofiledReceiptAsync(
+            mcpFactory.Services, forward, [], header + "Private Report\n\nPlease inspect the vehicle.");
+        var asksForIt = await StoreUnprofiledReceiptAsync(
+            mcpFactory.Services, forward, [], header + "New job\n\nPlease do a private report on the vehicle.");
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, "automation.intake");
+
+        async Task<long> VersionAsync(Guid receiptId, int id)
+        {
+            using var response = await PostMcpAsync(client, token, ToolCallPayload(id, "pegasus_intake_get", new { receiptId }));
+            return (await ReadStructuredContentAsync(response)).GetProperty("version").GetInt64();
+        }
+
+        var headerOnlyVersion = await VersionAsync(headerOnly.Id, 1);
+        using (var refused = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_intake_action", new
+        {
+            receiptId = headerOnly.Id,
+            action = "accept",
+            expectedReceiptVersion = headerOnlyVersion,
+            principalCode = "ACSP",
+            claimantName = "Forward Claimant",
+            claimNumber = "FWD-1",
+            vehicleRegistration = "FW12ARD",
+            operationKey = "mcp:intake-accept-forward-header"
+        })))
+        {
+            Assert.Contains("private report", await ReadErrorTextAsync(refused), StringComparison.Ordinal);
+        }
+
+        var asksVersion = await VersionAsync(asksForIt.Id, 3);
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(4, "pegasus_intake_action", new
+        {
+            receiptId = asksForIt.Id,
+            action = "accept",
+            expectedReceiptVersion = asksVersion,
+            principalCode = "ACSP",
+            claimantName = "Forward Claimant",
+            claimNumber = "FWD-2",
+            vehicleRegistration = "FW12ARD",
+            operationKey = "mcp:intake-accept-forward-message"
+        })))
+        {
+            var accepted = await ReadStructuredContentAsync(response);
+            Assert.Equal("Succeeded", accepted.GetProperty("allocationStatus").GetString());
         }
     }
 

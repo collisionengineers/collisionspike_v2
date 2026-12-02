@@ -739,7 +739,9 @@ internal sealed class IntakeMcpTools(
         var outcome = SenderPrincipalChoice.Check(
             choices,
             principal,
-            body is null ? null : StaffForwardBodyCleaner.FreshBody(body, isStaffForward: false));
+            body is null
+                ? null
+                : StaffForwardBodyCleaner.FreshBody(body, IntakeSearchProjection.IsStaffForward(receipt.MailRouteDecision)));
         switch (outcome)
         {
             case SenderPrincipalChoiceOutcome.NotOneOfTheSendersPrincipals:
@@ -747,10 +749,10 @@ internal sealed class IntakeMcpTools(
                     $"{principal} is not one of the Principals the Contacts directory ties this e-mail's sender to ({string.Join(", ", choices)}). The e-mail waits for staff.");
             case SenderPrincipalChoiceOutcome.NeverByEmail:
                 throw new McpException(
-                    $"A {principal} Case is never made from e-mail. The e-mail waits for staff.");
+                    $"A Case for {principal} is never made from e-mail. The e-mail waits for staff.");
             case SenderPrincipalChoiceOutcome.MarkerMissing:
                 throw new McpException(
-                    $"A {principal} Case is made from this sender's e-mail only when it asks for a \"private report\", and this one does not. The e-mail waits for staff.");
+                    $"A Case for {principal} is made from this sender's e-mail only when it asks for a \"private report\", and this one does not. The e-mail waits for staff.");
         }
     }
 

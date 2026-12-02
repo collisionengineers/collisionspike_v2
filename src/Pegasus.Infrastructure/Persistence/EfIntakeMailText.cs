@@ -15,6 +15,7 @@ public sealed class EfIntakeMailText(IDbContextFactory<PegasusDbContext> context
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await context.IntakeSearchDocuments.AsNoTracking()
             .Where(document => document.IntakeReceiptId == receiptId && document.AttachmentFileName == null)
+            .OrderBy(document => document.Ordinal)
             .Select(document => document.Text)
             .FirstOrDefaultAsync(cancellationToken);
     }
