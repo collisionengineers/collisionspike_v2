@@ -8,13 +8,13 @@
 @{
     var chats = Model.WhatsAppChats!;
     var active = Model.Contact!.Active;
-    async Task Decision(string handler, WhatsAppContactChat chat, string css, string label, string busy)
+    async Task Decision(string handler, WhatsAppContactChat chat, string css, string label)
     {
         <form method="post" asp-page="Edit" asp-page-handler="@handler" asp-route-id="@Model.ContactId">
             <input type="hidden" name="chatId" value="@chat.ChatId" />
             <input type="hidden" name="linkVersion" value="@chat.LinkVersion" />
             <input type="hidden" name="whatsAppOperationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
-            <button type="submit" class="@css" data-busy-label="@busy">@label</button>
+            <button type="submit" class="@css" data-busy-label="@(handler == "UnlinkWhatsAppChat" ? OperatorLabels.Busy.Unlinking : handler == "ConfirmWhatsAppChat" ? OperatorLabels.Busy.Confirming : OperatorLabels.Busy.Dismissing)">@label</button>
         </form>
     }
 }
@@ -72,15 +72,15 @@
                                     <div class="button-row">
                                         @if (confirmed)
                                         {
-                                            await Decision("UnlinkWhatsAppChat", chat, "btn btn--small", Wa.Unlink, OperatorLabels.Busy.Unlinking);
+                                            await Decision("UnlinkWhatsAppChat", chat, "btn btn--small", Wa.Unlink);
                                         }
                                         else
                                         {
                                             if (active)
                                             {
-                                                await Decision("ConfirmWhatsAppChat", chat, "btn btn--small btn--primary", Wa.Confirm, OperatorLabels.Busy.Confirming);
+                                                await Decision("ConfirmWhatsAppChat", chat, "btn btn--small btn--primary", Wa.Confirm);
                                             }
-                                            await Decision("DismissWhatsAppChat", chat, "btn btn--small", Wa.Dismiss, OperatorLabels.Busy.Dismissing);
+                                            await Decision("DismissWhatsAppChat", chat, "btn btn--small", Wa.Dismiss);
                                         }
                                     </div>
                                 </td>
