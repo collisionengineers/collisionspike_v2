@@ -251,7 +251,7 @@ public sealed class WhatsAppReadsTests
             throw new NotSupportedException();
 
         public Task<ReadOnlyMemory<byte>?> ReadAsync(string storageKey, CancellationToken cancellationToken) =>
-            Task.FromResult<ReadOnlyMemory<byte>?>(Content is null ? null : new ReadOnlyMemory<byte>(Content));
+            Task.FromResult<ReadOnlyMemory<byte>?>(Content is null ? default(ReadOnlyMemory<byte>?) : new ReadOnlyMemory<byte>(Content));
 
         public Task DeleteAsync(string storageKey, CancellationToken cancellationToken) => Task.CompletedTask;
     }
