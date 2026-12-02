@@ -9,8 +9,8 @@ Use this reference only after the normal route fails or rollback is requested.
 | Old code is serving | `/diagnostics/version` reports the previous SHA: the package deployment did not complete or the site did not restart onto it. Re-run `az webapp deploy ... --restart true` with the approved `web.zip` and wait for the exact release read-back. Never trust `azd provision` success alone; provision changes settings, not the served bytes. |
 | `az webapp deploy` is refused (401/403) | Basic publishing credentials are disabled by design. The caller's Entra identity needs write access to the Web App (Contributor or Website Contributor on the site); do not enable basic auth to get past it. |
 | Web App is `Stopped` after a destructive release | The route starts it only after the new package is deployed and provision succeeded. Run the same `-Execute` line again: the script reads the migration head and resumes from the stopped site, deploying the approved `web.zip` before any start. |
-| "Web package deployment failed." straight after provision on the normal route | Provision restarted the live package onto settings it cannot start under, and `az webapp deploy` counted the crashed instance (Release 5.2.0, #2165). The script now detects a setting the live package requires that the template drops and stops the site for the deploy and provision (R1248), so this means a required key the detection cannot see: one that `src/Pegasus.Web/Program.cs` requires outside its Production loop, or a setting set outside the `webApp` resource. Run the same `-Execute` line again; the new package starts under the provisioned settings. |
-| Web App is `Stopped` after a normal release that dropped a required setting | The run failed between the stop and the start (R1248). Run the same `-Execute` line again: it does not stop the site again, deploys the approved `web.zip` to the stopped site, provisions and starts it. |
+| "Web package deployment failed." straight after provision on the normal route | Provision restarted the live package onto settings it cannot start under, and `az webapp deploy` counted the crashed instance. The script detects a setting the live package requires that the template drops and stops the site for the deploy and provision, so this means a required key the detection cannot see: one that `src/Pegasus.Web/Program.cs` requires outside its Production loop, or a setting set outside the `webApp` resource. Run the same `-Execute` line again; the new package starts under the provisioned settings. |
+| Web App is `Stopped` after a normal release that dropped a required setting | The run failed between the stop and the start. Run the same `-Execute` line again: it does not stop the site again, deploys the approved `web.zip` to the stopped site, provisions and starts it. |
 | A Web App setting disappears | `infra/modules/platform.bicep` owns the complete `appSettings` array. Declare the setting there; do not repair drift with `az webapp config appsettings set`. |
 | Health check recycles the site | `/health/ready` failed repeatedly. Read `AppServiceConsoleLogs` and `AppServiceAppLogs` in Log Analytics for the startup failure; a missing Production required key stops the host naming the key. |
 | Worker crash-loops | Redeploy the approved `worker.zip` with Function App `config-zip`. Never use `azd deploy worker`. |
@@ -22,10 +22,9 @@ Use this reference only after the normal route fails or rollback is requested.
 
 ## Rollback
 
-Use the [canonical recovery procedure](../../../../docs/runbook.md#production-recovery)
+Use the [runbook](../../../../docs/runbook.md)'s production recovery procedure
 for the selected retained artifact and schema. A migration's recorded restore
-point (R605) is the input to the runbook's
-[point-in-time restore commands](../../../../docs/runbook.md#point-in-time-restore-commands).
+point is the input to the runbook's point-in-time restore commands.
 This troubleshooting reference does not define a second rollback sequence.
 Stop on an unexpected read-back and report it; do not improvise unreviewed
 inputs or data resets.

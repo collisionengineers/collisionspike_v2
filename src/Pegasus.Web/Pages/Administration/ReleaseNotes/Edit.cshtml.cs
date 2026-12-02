@@ -7,7 +7,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.Administration.ReleaseNotes;
 
 /// <summary>
-/// Writing a release note (FRD-17): a draft is saved and rewritten as often as
+/// Writing a release note: a draft is saved and rewritten as often as
 /// wanted, then published. Publish stamps the running build and freezes the
 /// note; a published note opens read-only here. Only an Administrator's press
 /// publishes; Core refuses every other actor.

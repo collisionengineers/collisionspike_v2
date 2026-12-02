@@ -9,7 +9,7 @@ namespace Pegasus.Web.Pages;
 /// <summary>
 /// What the two upload status surfaces add to the shared confirmation
 /// decision: Register images for images the upload left in an Unidentified
-/// item (operator, 28 October 2026, R463), the same act the Unidentified
+/// item, the same act the Unidentified
 /// record runs, offered by the same rule.
 /// </summary>
 public abstract partial class UploadReviewPageModel(

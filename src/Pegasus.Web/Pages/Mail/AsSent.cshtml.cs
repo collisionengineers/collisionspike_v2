@@ -6,7 +6,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.Mail;
 
 /// <summary>
-/// One kept message as it was sent (v54 D5 to D8; R1277, R1280): the
+/// One kept message as it was sent (v54 D5 to D8): the
 /// sanitised document Core renders from its kept original, for the frame the
 /// e-mail dialogue draws it in. A message with no formatting, or whose
 /// original cannot be read, answers the empty <see cref="NoneDocument"/>, and

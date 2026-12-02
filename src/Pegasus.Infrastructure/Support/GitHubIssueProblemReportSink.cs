@@ -8,7 +8,7 @@ using Pegasus.Core.Support;
 namespace Pegasus.Infrastructure.Support;
 
 /// <summary>
-/// Where complete problem reports go (ADR-0055): one repository's issues. The token is
+/// Where complete problem reports go: one repository's issues. The token is
 /// a fine-grained personal access token with Issues read and write on that
 /// repository only, read from configuration and never logged.
 /// </summary>
@@ -63,7 +63,7 @@ public sealed class GitHubIssueProblemReportSink(GitHubProblemReportOptions opti
     private readonly GitHubProblemReportOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly HttpClient _client = client ?? throw new ArgumentNullException(nameof(client));
 
-    // The sink is a singleton, so a matched identity is checked once per process (ADR-0055);
+    // The sink is a singleton, so a matched identity is checked once per process;
     // a failed or mismatched check is never remembered, and the next report verifies again.
     private volatile bool _repositoryVerified;
 

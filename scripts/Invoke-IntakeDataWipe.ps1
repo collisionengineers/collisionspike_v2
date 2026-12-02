@@ -44,6 +44,7 @@ $wipeTables = @(
     'CaseRepairSpecificationSnapshots', 'CaseRepairSpecifications',
     'CaseReportApprovals', 'CaseReportGenerations', 'CaseReportSentEvidence', 'CaseReportWordings',
     'CaseTasks', 'CaseValuations', 'CaseWorkflowEvents', 'CaseWorkflows', 'CaseWorks', 'Cases',
+    'ClassifierRunItems', 'ClassifierRuns',
     'DocumentContentCacheEntries', 'DocumentOccurrenceTags', 'DocumentOccurrences', 'DocumentVersions',
     'EditScopes', 'EmailResponseEvidence', 'ExternalWorkItems', 'GeneratedCaseArtifacts',
     'GlassRepairEstimateSessions', 'GuideValuationFetches',
@@ -55,6 +56,7 @@ $wipeTables = @(
     'IntakeReceiptEvents', 'IntakeReceipts', 'IntakeSearchDocuments', 'IntakeSourceCandidates',
     'IntakeStagedReceipts', 'IntakeSubmissionGroupHistory', 'IntakeSubmissionGroupMembers',
     'IntakeSubmissionGroups', 'IntakeWorkItems',
+    'MarketResearchSubmissionFiles', 'MarketResearchSubmissions',
     'PhotoCaptureBatches', 'PhotoCaptureItems', 'PhotoCaptures', 'PhotoCaptureTokens',
     'PrincipalSubmissions', 'ProblemReports',
     'RetainedInstructionAnalyses', 'RetainedMailboxAttachments', 'RetainedMailboxMessages',
@@ -69,7 +71,7 @@ $wipeTables = @(
 # PrincipalDomain reference tables went on 13 October; ApprovedOutlookCategories
 # went on 14 October; InspectionLocations and InspectionLocationPrincipalLinks
 # arrived on 17 October; IntegrationLogins, the integrations' logins an
-# Administrator replaces (R1288), arrived on 26 November.
+# Administrator replaces, arrived on 26 November.
 $optionalPreserve = @(
     'TriageSequences', 'EmailTemplates', 'ContactRoles', 'OrganizationRoles',
     'PrincipalDomainEvidence', 'PrincipalDomainPackages', 'PrincipalReferences',

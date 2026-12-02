@@ -42,6 +42,9 @@ internal sealed class EfEstimateRecognitionCandidates(
                 where version.CustodyStatus == DocumentCustodyStatus.Confirmed
                     && version.IsCurrent
                     && !version.IsLogicallyRemoved
+                    // An estimate is one of the Case's own documents, never a
+                    // file kept in a subfolder.
+                    && document.CustodySubfolder == null
                     && (version.IsRecognisedEstimate == null
                         || (version.IsRecognisedEstimate == true
                             && version.RecognisedEstimateProvider == null))
@@ -94,4 +97,13 @@ internal sealed class EfEstimateRecognitionCandidates(
     }
 
     public void Defer(Guid versionId) => deferred.Defer(versionId);
+
+    public Task RecordReadingAsync(
+        EstimateRecognitionCandidate candidate,
+        FiledEstimateReading reading,
+        CancellationToken cancellationToken) =>
+        StoreConcurrencyRetry.ExecuteAsync(
+            token => EfDocumentCustodyStore.RecordEstimateReadingOnceAsync(
+                dbContextFactory, timeProvider, candidate, reading, token),
+            cancellationToken);
 }

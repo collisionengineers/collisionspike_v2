@@ -450,7 +450,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
         Assert.NotNull(replaced.LastEditedAtUtc);
 
         await using var context = await harness.Factory.CreateDbContextAsync();
-        // The save's own account; the Notes line is its session's (R466).
+        // The save's own account; the Notes line is its session's.
         var line = await context.ActionHistory.AsNoTracking()
             .Where(item => item.AggregateType == "case" && item.AggregateId == harness.CaseId.ToString("D")
                 && item.CorrelationId == "guide-save-2" && item.EventKind == "case_workspace_saved")
@@ -710,8 +710,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
 
     /// <summary>
     /// The default signatory the editor showed comes back with the save. It is
-    /// no pick, so the Case records none and the default stays a default
-    /// (operator, 12 November 2026, R1019).
+    /// no pick, so the Case records none and the default stays a default.
     /// </summary>
     [Fact]
     public async Task TheEffectiveDefaultSignatoryComingBackThroughWorkspaceIsNoPickAndDoesNotStaleTheReport()
@@ -831,7 +830,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
             Request(harness, initial.Version, lease.Token, "workspace-confirmed-make") with
             {
                 // The section posts its other boxes as shown, the extracted
-                // mileage included (R1077).
+                // mileage included.
                 Vehicle = new(
                     "AB12 CDE",
                     "Ford",
@@ -932,7 +931,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
         Assert.Equal("120.00", saved.Assessment.Field(AssessmentVocabulary.AgreedFee)?.Value);
         Assert.Equal("2031-05-20", saved.Assessment.Field(AssessmentVocabulary.ReportDate)?.Value);
         // Every value this save wrote is staff's; the Good pre-incident
-        // condition the Case started with (R598) was not posted.
+        // condition the Case started with was not posted.
         Assert.All(saved.Assessment.Fields.Where(field => field.RecordedBy != VehicleConditionDefault.RecorderId),
             field => Assert.Equal(ActorKind.Staff, field.RecordedByKind));
         await using (var context = await harness.Factory.CreateDbContextAsync())
@@ -1099,9 +1098,9 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     /// <summary>
-    /// One note per save session (R466, operator, 28 October 2026). The
+    /// One note per save session. The
     /// session is the lease's lifetime: each session save keeps the lease and
-    /// hands back its next token (R770), and saves made one after another with
+    /// hands back its next token, and saves made one after another with
     /// those tokens show in Notes as one line listing every field the session
     /// changed, once each, while every save keeps its own workflow event and
     /// action history. Done, or a lapse and a claim, starts a new session, and
@@ -1497,7 +1496,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
         Assert.Equal(first.Version + 1, second.Version);
         Assert.Equal(spec.Lines[0].Id, Assert.Single(second.Estimate!.Lines).Id);
         await using var context = await harness.Factory.CreateDbContextAsync();
-        // The save's own account; the Notes line is its session's (R466).
+        // The save's own account; the Notes line is its session's.
         var line = await context.ActionHistory.AsNoTracking()
             .Where(item => item.AggregateType == "case" && item.AggregateId == harness.CaseId.ToString("D")
                 && item.CorrelationId == "spec-save-2" && item.EventKind == "case_workspace_saved")
@@ -1634,7 +1633,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     /// <summary>
-    /// A session save keeps the lease it was made under (R770): the same
+    /// A session save keeps the lease it was made under: the same
     /// holder, kind, operation key and generation, renewed for the lease's
     /// duration from the save, with its next token issued inside the save and
     /// handed back. The save records no lease operation.
@@ -1719,7 +1718,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     /// <summary>
-    /// FRD-14's two windows: the same member of staff holds the lease in two
+    /// docs/product/case-workspace.md's two windows: the same member of staff holds the lease in two
     /// windows; window one saves and carries on with the next token, and window
     /// two, still holding the token and version it read, is refused rather
     /// than overwriting window one's save.
@@ -1829,8 +1828,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
 
     /// <summary>
     /// A save that does not ask to continue the session (a one-command or MCP
-    /// write) ends the lease it was made under, as every staff write did
-    /// before R770: no lease comes back and the token it presented is refused.
+    /// write) ends the lease it was made under, as every staff write used to: no lease comes back and the token it presented is refused.
     /// </summary>
     [Fact]
     public async Task ASaveThatDoesNotContinueTheSessionEndsTheLease()
@@ -1956,7 +1954,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
             Request(harness, first.Version, again.Token, "basis-save-2", engineer) with
             {
                 // The Case's own mileage, in kilometres, recorded by the same
-                // save beside its extracted registration as shown (R1077).
+                // save beside its extracted registration as shown.
                 Vehicle = new(
                     "AB12 CDE",
                     null,
@@ -2300,7 +2298,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     /// <summary>
-    /// R311: an AI market research card has no Trade, so choosing it writes its
+    /// An AI market research card has no Trade, so choosing it writes its
     /// Retail, no Trade and the basis marker, and the report no longer names
     /// Trade; a guide card chosen after it clears the marker.
     /// </summary>
@@ -2650,7 +2648,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     /// <summary>
-    /// Blank means blank (R1077): emptying a box whose value was extracted
+    /// Blank means blank: emptying a box whose value was extracted
     /// records staff's clear, an empty value under their name and time. The
     /// Case shows no value, the extracted one stays as history, and the
     /// history line names the field once. Posting the empty box again names
@@ -2666,7 +2664,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
         Assert.Null(initial.Claim.Number.Confirmed);
         var clearedAtUtc = harness.TimeProvider.GetUtcNow();
         // The overview as the page shows it: Due by shows the accepted
-        // inspection deadline (R1120), so only the claim number changes.
+        // inspection deadline, so only the claim number changes.
         var shown = Overview("Jane Example") with { DueBy = new DateOnly(2031, 5, 20) };
 
         var lease = await harness.AcquireLeaseAsync(initial.Version, harness.StaffActor, "clear-claim-number-lease");
@@ -2743,7 +2741,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
 
     /// <summary>
     /// A value only staff had entered has nothing behind it: emptying its box
-    /// removes it, as before (R1077).
+    /// removes it, as before.
     /// </summary>
     [Fact]
     public async Task EmptyingAValueOnlyStaffEnteredRemovesIt()
@@ -2778,7 +2776,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
 
     /// <summary>
     /// Emptying an extracted inspection date leaves the report with no date
-    /// and stales the report that printed one (R1077).
+    /// and stales the report that printed one.
     /// </summary>
     [Fact]
     public async Task EmptyingAnExtractedInspectionDateEmptiesTheReportDateAndStalesTheReport()
@@ -2817,10 +2815,10 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     /// <summary>
-    /// Emptying an extracted mileage clears its unit with it (R1080). The
+    /// Emptying an extracted mileage clears its unit with it. The
     /// Not ready queue's gate reads no mileage recorded, the vehicle evidence
     /// still loads with nothing confirmed, and a Case already in Review is
-    /// never sent back (R631, R759, R1081).
+    /// never sent back.
     /// </summary>
     [Fact]
     public async Task EmptyingAnExtractedMileageClearsItsUnitAndTheGateButKeepsAReviewCaseInReview()
@@ -2875,7 +2873,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     /// <summary>
-    /// The shared readers of a field (R1077): a cleared box has no accepted
+    /// The shared readers of a field: a cleared box has no accepted
     /// and no current value, whatever fact or suggestion stands behind it.
     /// </summary>
     [Fact]
@@ -3214,7 +3212,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     // The rows a save wrote: the agreed fee the Case took from its Principal
-    // and the Good pre-incident condition it started with (R598) are not.
+    // and the Good pre-incident condition it started with are not.
     private static async Task<long> AssessmentFieldCountAsync(Harness harness)
     {
         await using var context = await harness.Factory.CreateDbContextAsync();
@@ -3265,7 +3263,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
 
     // The inspection section posts every box as the page shows it: the
     // harness's extracted inspection date included, since an emptied box
-    // records a clear (R1077).
+    // records a clear.
     private static CaseWorkspaceInspection Inspection(
         CaseReportAddressTreatment treatment,
         string? address) => new(

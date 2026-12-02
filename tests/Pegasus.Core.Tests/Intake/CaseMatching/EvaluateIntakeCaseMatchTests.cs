@@ -83,7 +83,7 @@ public sealed class EvaluateIntakeCaseMatchTests
     }
 
     /// <summary>
-    /// R1055: a Principal with no instruction profile is still matched on
+    /// A Principal with no instruction profile is still matched on
     /// its declared facts, by the default policy's full-reference grammar.
     /// </summary>
     [Fact]

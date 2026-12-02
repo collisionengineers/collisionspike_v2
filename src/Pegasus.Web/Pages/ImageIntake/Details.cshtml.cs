@@ -30,7 +30,7 @@ public sealed class DetailsModel(
     public ImageIntakeDetail Detail { get; private set; } = null!;
 
     /// <summary>
-    /// The photo links whose photos made this record (FRD-28): read only when
+    /// The photo links whose photos made this record: read only when
     /// the record came from the Photo link channel, for its source card.
     /// </summary>
     public IReadOnlyList<Pegasus.Core.PhotoCapture.CasePhotoCaptureStory> PhotoCaptures { get; private set; } = [];
@@ -70,8 +70,7 @@ public sealed class DetailsModel(
     /// Originals for every represented receipt, plus non-image e-mail
     /// attachments such as a PDF submitted with selected photographs, less
     /// every image the Images gallery already shows: the list holds only what
-    /// the gallery does not, and is empty when it shows everything (operator,
-    /// 11 November 2026; v51 O; R948).
+    /// the gallery does not, and is empty when it shows everything.
     /// </summary>
     public IReadOnlyList<RetainedIntakeFile> RetainedFiles => RetainedReceipts
         .SelectMany(receipt => IntakeFileIdentity.Ordered(receipt)

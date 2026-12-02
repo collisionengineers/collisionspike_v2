@@ -16,7 +16,7 @@ public sealed class IndexModel(
     /// <summary>The types whose list has a page after the one shown.</summary>
     public IReadOnlySet<ContactRole> TypesWithNextPage { get; private set; } = new HashSet<ContactRole>();
     public IReadOnlyList<ContactChoice> PossibleMatches { get; private set; } = [];
-    /// <summary>Check existing contacts ran for a name, so no match is an answer (R537).</summary>
+    /// <summary>Check existing contacts ran for a name, so no match is an answer.</summary>
     public bool MatchesChecked { get; private set; }
     public IReadOnlyList<PrincipalAdministrationDetails> PrincipalChoices { get; private set; } = [];
 

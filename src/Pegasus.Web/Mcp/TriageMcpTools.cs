@@ -31,12 +31,12 @@ internal enum TriageAssignAction
 }
 
 /// <summary>
-/// Triage automation (FRD-10 § Triage automation contract): every tool calls
+/// Triage automation: every tool calls
 /// the same Core query or command staff use on a Triage Case, under
 /// <c>automation.intake</c>, identifying the Triage by its Case id. A mutation
 /// presents a Triage lease from <c>pegasus_edit_begin</c>, or holds the lease
 /// for its one command when none is presented, which is how staff change a
-/// Triage too (FRD-14). Each mutation returns the updated Triage detail.
+/// Triage too. Each mutation returns the updated Triage detail.
 /// </summary>
 [McpServerToolType]
 internal sealed class TriageMcpTools(

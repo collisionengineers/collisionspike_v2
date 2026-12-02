@@ -5,6 +5,8 @@ description: Review server-rendered ASP.NET Core Razor Pages and MVC view design
 
 # Razor Pages UI review
 
+For Pegasus Web work, [pegasus-ui-guardrails](../pegasus-ui-guardrails/SKILL.md) is mandatory: review against it as well as the lenses below.
+
 Review the interface against its stated users, tasks, requirements, repository conventions, and actual implementation. Do not substitute a personal aesthetic or redesign unrelated areas.
 
 ## Establish the review boundary

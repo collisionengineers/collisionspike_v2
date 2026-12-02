@@ -70,7 +70,7 @@ public sealed record ProblemReport(
 /// <summary>
 /// A report as the Administrator's list draws it: its own columns, never the
 /// captured snapshot, whose route and Case reference it carries from their
-/// columns (R242).
+/// columns.
 /// </summary>
 public sealed record ProblemReportListItem(
     Guid Id,
@@ -163,7 +163,7 @@ public static class ProblemReportPolicy
 
     /// <summary>
     /// The reason a report confirmed as no issue keeps beside its Not sent
-    /// status (FRD-17 "Not sent with the reason"; R538).
+    /// status (see docs/product/administration.md).
     /// </summary>
     public const string NoIssueConfirmed = "No issue was created; confirmed by an administrator.";
 
@@ -434,7 +434,7 @@ public sealed class ListProblemReports(IProblemReportStore store)
 {
     private readonly IProblemReportStore _store = store ?? throw new ArgumentNullException(nameof(store));
 
-    /// <summary>The list's page: 50 reports (R242, R418).</summary>
+    /// <summary>The list's page: 50 reports.</summary>
     public const int PageSize = 50;
 
     /// <summary>

@@ -136,7 +136,7 @@ internal static class WorkerAzureClientFactory
 
     // With Features:LiveOcr on, the hosted test instance reads production's
     // Document Intelligence account, so its endpoint is the one Production-only
-    // key DevelopmentOffline then permits (ADR-0088 as amended, R931).
+    // key DevelopmentOffline then permits.
     internal static WorkerAzureClientRegistration CreateDevelopmentOffline(
         IConfiguration configuration,
         bool liveOcr)

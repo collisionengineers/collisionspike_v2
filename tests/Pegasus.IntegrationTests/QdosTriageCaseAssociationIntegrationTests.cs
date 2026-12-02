@@ -86,7 +86,7 @@ public sealed partial class QdosTriageIntegrationTests
 
         var linked = await GetTriageAsync(factory.Services, triage.CaseId);
         Assert.Equal(triage.Reference, linked.Record.Reference);
-        // The link closed the Triage, which had no finding (FRD-03).
+        // The link closed the Triage, which had no finding.
         Assert.Equal(TriageState.Cancelled, linked.Record.State);
         Assert.Equal(caseId, linked.Record.LinkedInstructionCaseId);
         var unlinkLease = await ClaimCaseLeaseAsync(factory.Services, caseId, 2, staff, "automatic-link-manual-unlink");

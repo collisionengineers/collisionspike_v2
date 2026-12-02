@@ -6,7 +6,7 @@ using Pegasus.Core.Cases;
 namespace Pegasus.Infrastructure.Glass;
 
 /// <summary>
-/// Glass's as a connected guide source (ADR-0060): Get valuation signs in with
+/// Glass's as a connected guide source: Get valuation signs in with
 /// the Glass's valuation account, values the Case's registration and mileage
 /// in the chosen month, and answers Retail Transacted as the card's retail and
 /// Glass's Trade as its trade.
@@ -32,7 +32,7 @@ namespace Pegasus.Infrastructure.Glass;
 /// no data for the registration (operator, 10 October 2026), which nothing
 /// can fix: the card says that instead. Configuration and the login are read
 /// on each valuation, never when the provider is built: every Case page builds
-/// it, including on a host whose login is not yet set (R1288).
+/// it, including on a host whose login is not yet set.
 /// </para>
 /// </summary>
 public sealed partial class GlassGuideValuationProvider(

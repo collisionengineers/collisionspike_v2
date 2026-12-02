@@ -5,9 +5,9 @@ using Pegasus.Core.Reports;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// MI-02's periods: per Principal and London month, the reports first sent,
+/// The periods: per Principal and London month, the reports first sent,
 /// the re-sends, and the fees frozen in the reports those first sends
-/// carried, each with its Audit share (R673). Reads the same sends as the
+/// carried, each with its Audit share. Reads the same sends as the
 /// per-Principal report so the two agree.
 /// </summary>
 internal sealed class EfMonthlyReportActivityQueries(

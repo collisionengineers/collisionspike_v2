@@ -4,8 +4,8 @@ namespace Pegasus.Core.Intake;
 
 /// <summary>
 /// Reads United Legal Assistance's instruction: the Word 97 letter attached to
-/// an e-mail from united-legal.co.uk, every one of which is a standalone Audit
-/// (operator, 17 November 2026; R1138, R1145, R1155). The policy proposes
+/// an e-mail from united-legal.co.uk, every one of which is a standalone Audit.
+/// The policy proposes
 /// candidates and allocates nothing; which work the letter asks for is the
 /// classification policy's answer, not this one's.
 ///
@@ -24,7 +24,7 @@ public sealed partial class UlaInstructionExtractionPolicy
     public const int DocumentProfileVersionValue = 1;
 
     /// <summary>
-    /// The ULA letter signature (R1155): the sender domain the letter prints in
+    /// The ULA letter signature: the sender domain the letter prints in
     /// its own contact block and the four labels of its claim block. The
     /// negative signals are the assessor firms whose letters share such labels,
     /// as PCH and OAK carry them.
@@ -64,7 +64,7 @@ public sealed partial class UlaInstructionExtractionPolicy
         new("Accident circumstances", [CircumstancesLabel], IsRequired: false, PartyRole: "claimant"),
         new("VAT status", [VatLabel], IsRequired: false, PartyRole: "claimant"),
         // The repairer ULA has instructed, which EstablishedIntakeRepairer
-        // links to an active Repairer by name (R1027).
+        // links to an active Repairer by name.
         new(RepairerNameField, [RepairerNameField], IsRequired: false, PartyRole: "repairer"),
         new(RepairerAddressField, [RepairerAddressField], IsRequired: false, PartyRole: "repairer")
     ];

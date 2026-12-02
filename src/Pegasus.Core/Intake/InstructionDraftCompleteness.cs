@@ -28,23 +28,21 @@ public static class InstructionDraftCompleteness
         Missing(draft, field => field.Required);
 
     /// <summary>
-    /// The identity-critical fields this draft has not answered — the ones that
-    /// say which claim the case is about, and the only ones that may stop a
-    /// reference being allocated.
+    /// The identity-critical fields this draft has not answered: the only ones
+    /// that may stop a reference being allocated. That is the vehicle
+    /// registration, and for a one-off Case for a private customer the
+    /// customer's name as well, which its report and fee note are made out to.
+    /// The claimant name and claim number of any other Case no
+    /// longer withhold it: see
+    /// <see cref="MissingClaimFieldNames"/>.
     /// </summary>
     /// <remarks>
     /// A complete draft and an allocatable one are different questions, and
     /// answering the second with the first refuses real work.
-    /// FRD-22 (pre-Case gates) is explicit: fail closed before
-    /// allocation when identity-critical route facts are incomplete or
-    /// ambiguous, but "once safe processing establishes Principal and Case type,
-    /// allocate the Case/PO and retain incomplete ordinary detail, images, or
-    /// checks as `Not ready`".
-    /// Vehicle make, model and mileage, the accident circumstances and the
-    /// incident date are that ordinary detail: an instruction that arrives
-    /// without them is a case waiting for detail, not a case that cannot exist.
-    /// The inspection address is settled separately by the EXT-18 resolution
-    /// flow rather than here.
+    /// Pre-Case gates: once safe processing establishes Principal and
+    /// Case type, allocate the Case/PO and retain incomplete detail, images or
+    /// checks as `Not ready`. The inspection address is settled separately by
+    /// the inspection address resolution flow rather than here.
     ///
     /// <see cref="MissingFieldNames"/> keeps the fuller list because it answers
     /// the other question — whether a corrected draft is complete enough to be
@@ -52,12 +50,24 @@ public static class InstructionDraftCompleteness
     /// </remarks>
     /// <param name="privateCustomer">
     /// A one-off Case for a private customer has no claim number: it plays no
-    /// part in its identity or completeness (operator, 1 November 2026; R578).
+    /// part in its identity or completeness.
     /// </param>
     public static IReadOnlyList<string> MissingIdentityCriticalFieldNames(
         InstructionDraft draft,
         bool privateCustomer = false) =>
-        Missing(draft, field => field.IdentityCritical && Asked(field, privateCustomer));
+        Missing(draft, field => field.IdentityCritical
+            || (privateCustomer && field.CaseDataFieldName == CaseDataFieldNames.ClaimantName));
+
+    /// <summary>
+    /// The claim facts (claimant name, claim number) this draft has not
+    /// answered. A Case is created without them, and its instruction starts
+    /// incomplete with them named as missing, on every path.
+    /// </summary>
+    /// <param name="privateCustomer">See <see cref="MissingIdentityCriticalFieldNames"/>.</param>
+    public static IReadOnlyList<string> MissingClaimFieldNames(
+        InstructionDraft draft,
+        bool privateCustomer = false) =>
+        Missing(draft, field => field.ClaimFact && Asked(field, privateCustomer));
 
     /// <summary>
     /// Whether every required instruction field carries a value. Nothing about
@@ -70,27 +80,36 @@ public static class InstructionDraftCompleteness
 
     /// <summary>
     /// The required instruction fields a Case's own data has not answered, in
-    /// operator words and asking order: the items the instruction gate names
-    /// (FRD-13). An empty list means the Case's instruction is complete.
+    /// operator words and asking order: the items the instruction gate names.
+    /// An empty list means the Case's instruction is complete.
     /// </summary>
     /// <param name="privateCustomer">See <see cref="MissingIdentityCriticalFieldNames"/>.</param>
-    public static IReadOnlyList<string> MissingCaseFieldNames(CaseEditableData data, bool privateCustomer)
+    public static IReadOnlyList<string> MissingCaseFieldNames(CaseEditableData data, bool privateCustomer) =>
+        Missing(DraftOf(data), field => field.Required && Asked(field, privateCustomer));
+
+    /// <summary>
+    /// The claim facts a Case's own data has not answered (<see cref="MissingClaimFieldNames"/>):
+    /// while any is missing the Case's instruction is incomplete.
+    /// </summary>
+    /// <param name="privateCustomer">See <see cref="MissingIdentityCriticalFieldNames"/>.</param>
+    public static IReadOnlyList<string> MissingCaseClaimFieldNames(CaseEditableData data, bool privateCustomer) =>
+        MissingClaimFieldNames(DraftOf(data), privateCustomer);
+
+    private static InstructionDraft DraftOf(CaseEditableData data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        return Missing(
-            new(
-                null,
-                data.ClaimantName,
-                data.ClaimNumber,
-                data.VehicleRegistration,
-                data.VehicleMake,
-                data.VehicleModel,
-                data.VehicleMileage,
-                data.AccidentCircumstances,
-                data.IncidentDate,
-                data.InspectionAddress,
-                data.InspectionDate),
-            field => field.Required && Asked(field, privateCustomer));
+        return new(
+            null,
+            data.ClaimantName,
+            data.ClaimNumber,
+            data.VehicleRegistration,
+            data.VehicleMake,
+            data.VehicleModel,
+            data.VehicleMileage,
+            data.AccidentCircumstances,
+            data.IncidentDate,
+            data.InspectionAddress,
+            data.InspectionDate);
     }
 
     private static bool Asked(InstructionDraftField field, bool privateCustomer) =>

@@ -39,7 +39,7 @@ param classifierDryRun string = 'false'
 @description('Primary Azure region.')
 param location string = 'uksouth'
 
-@description('Region of the Web App Service plan and Web App; defaults to the primary region (ADR-0049).')
+@description('Region of the Web App Service plan and Web App; defaults to the primary region.')
 param webLocation string = ''
 
 @description('Object ID for the Microsoft Entra administrator of the Azure SQL logical server.')
@@ -86,9 +86,9 @@ param glassMarketValueAssessorBaseUri string
 param glassEstimatorBaseUri string
 @description('Numeric MVA repair-estimate profile id a new Glass estimate is started against. Account configuration; no default.')
 param glassRepairProfileId string
-@description('Experian Automotive API root, for example https://sandbox-uk-api.experian.com/ukci/automotive (ADR-0089).')
+@description('Experian Automotive API root, for example https://sandbox-uk-api.experian.com/ukci/automotive.')
 param experianBaseUri string
-@description('Experian OAuth2 token endpoint, for example https://sandbox-uk-api.experian.com/oauth2/v1/token (ADR-0089).')
+@description('Experian OAuth2 token endpoint, for example https://sandbox-uk-api.experian.com/oauth2/v1/token.')
 param experianTokenUri string
 @description('SMS-enabled UK mobile number in E.164 bought on the Communication Services resource by hand; empty leaves photo-link texting unavailable.')
 param photoLinkTextFrom string = ''

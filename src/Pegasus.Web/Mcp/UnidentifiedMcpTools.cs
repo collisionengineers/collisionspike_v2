@@ -74,7 +74,7 @@ internal record RegistrationReadingToolItem(
 
 /// <summary>
 /// A registration reading as the Unidentified record shows it, with whether
-/// the record offers Dismiss on it (R1092).
+/// the record offers Dismiss on it.
 /// </summary>
 internal sealed record UnidentifiedReadingToolItem(
     Guid Id,

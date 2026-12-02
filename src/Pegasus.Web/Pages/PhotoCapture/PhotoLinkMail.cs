@@ -10,12 +10,12 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.PhotoCapture;
 
 /// <summary>
-/// The photo link e-mail (FRD-28 The photo link e-mail; R773), composed the
-/// way the Case's Send chaser composes a staff send: the Graph staff send from
-/// an Outgoing approved mailbox (<see cref="ResolveCaseMailSender"/>), the
-/// Case as its context at the Case's current version, and the operation key
-/// the form carried. It is always a new message to the customer, never a
-/// reply in the instruction e-mail's thread, which is the Principal's.
+/// The photo link e-mail, composed the way the Case's Send chaser composes a
+/// staff send: the Graph staff send from an Outgoing approved mailbox (<see
+/// cref="ResolveCaseMailSender"/>), the Case as its context at the Case's
+/// current version, and the operation key the form carried. It is always a new
+/// message to the customer, never a reply in the instruction e-mail's thread,
+/// which is the Principal's.
 /// </summary>
 public sealed class PhotoLinkMail(
     IStaffMailSend staffMailSend,
@@ -27,7 +27,7 @@ public sealed class PhotoLinkMail(
     /// <summary>Whether a staff send is composed in this deployment at all.</summary>
     public bool Available => staffMailSend is not UnavailableStaffMailSend;
 
-    /// <summary>The link a raw token opens, on Pegasus's own hostname (R779).</summary>
+    /// <summary>The link a raw token opens, on Pegasus's own hostname.</summary>
     public string CaptureUrl(CaptureLinkSecret token) =>
         PhotoLinkUrls.CaptureUrl(options.Value.PublicOrigin, token);
 
@@ -47,7 +47,7 @@ public sealed class PhotoLinkMail(
 
     /// <summary>
     /// The Photo link template's values. <c>{claimant}</c> is the name the
-    /// greeting uses (<see cref="PhotoCaptureText.GreetingName"/>; R855) when
+    /// greeting uses (<see cref="PhotoCaptureText.GreetingName"/>) when
     /// one is known (EmailTemplates.PhotoLink); a value not yet known is
     /// passed as its own placeholder so the composer keeps it in place.
     /// </summary>
@@ -74,7 +74,7 @@ public sealed class PhotoLinkMail(
         CancellationToken cancellationToken) =>
         renderTemplate.ExecuteAsync(actor, EmailTemplatePurpose.PhotoLink, values, cancellationToken);
 
-    /// <summary>The Photo link (text) template rendered for these values (R919).</summary>
+    /// <summary>The Photo link (text) template rendered for these values.</summary>
     public Task<string> RenderTextAsync(
         ActionActor actor,
         IReadOnlyDictionary<string, string?> values,
@@ -96,7 +96,7 @@ public sealed class PhotoLinkMail(
     /// <summary>
     /// The e-mail a link that now exists goes in: the message as written
     /// (<see cref="Complete"/>), or with none written the standard wording
-    /// for the link as issued (R806).
+    /// for the link as issued.
     /// </summary>
     public async Task<string> ComposeAsync(
         ActionActor actor,
@@ -106,7 +106,7 @@ public sealed class PhotoLinkMail(
         CancellationToken cancellationToken) =>
         Complete(written ?? await RenderAsync(actor, values, cancellationToken), values, link);
 
-    /// <summary>The text a link that now exists goes in, as <see cref="ComposeAsync"/> composes the e-mail (R919).</summary>
+    /// <summary>The text a link that now exists goes in, as <see cref="ComposeAsync"/> composes the e-mail.</summary>
     public async Task<string> ComposeTextAsync(
         ActionActor actor,
         string? written,
@@ -155,7 +155,7 @@ public sealed class PhotoLinkMail(
             cancellationToken);
     }
 
-    /// <summary>The subject (R788): "Photos of AB12 CDE for Collision Engineers", or "Photos for Collision Engineers" with no registration.</summary>
+    /// <summary>The subject: "Photos of AB12 CDE for Collision Engineers", or "Photos for Collision Engineers" with no registration.</summary>
     public static string Subject(string? normalizedRegistration) =>
         OperatorLabels.PhotoCapture.EmailSubject(
             normalizedRegistration is { Length: > 0 } registration

@@ -44,8 +44,8 @@ namespace Pegasus.Web.Pages.Cases;
 /// </remarks>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
-// The direct form's Files panel posts the same batch the Upload sheet does
-// (R596), so it takes the same request limits.
+// The direct form's Files panel posts the same batch the Upload sheet does,
+// so it takes the same request limits.
 [RequestSizeLimit(IntakeEnvelopeLimits.MaximumBatchContentLength)]
 [RequestFormLimits(
     BufferBody = true,
@@ -81,7 +81,7 @@ public sealed partial class CreateModel(
     /// How the inspection address on this screen is being settled.
     /// </summary>
     /// <remarks>
-    /// The choice is always explicit. EXT-18 prohibits inferring an address,
+    /// The choice is always explicit. the product rules prohibit inferring an address,
     /// and a screen that silently preferred one source over another would be
     /// inferring on the operator's behalf.
     /// </remarks>
@@ -101,14 +101,14 @@ public sealed partial class CreateModel(
 
     /// <summary>
     /// The active Principals' codes, the principal code box's completions; the
-    /// Private customer record is reached by its tick instead (R602).
+    /// Private customer record is reached by its tick instead.
     /// </summary>
     public IReadOnlyList<string> PrincipalCodes { get; private set; } = [];
 
     [BindProperty]
     public bool IsManual { get; set; }
 
-    /// <summary>The files chosen in the direct form's Files panel (R596).</summary>
+    /// <summary>The files chosen in the direct form's Files panel.</summary>
     [BindProperty]
     public IFormFile[] Upload { get; set; } = [];
 
@@ -158,12 +158,12 @@ public sealed partial class CreateModel(
     /// <summary>
     /// A one-off Case for a private customer: it names no Principal, belongs
     /// to the standing Private customer record and is referenced by its
-    /// registration (operator, 31 October 2026; R574).
+    /// registration.
     /// </summary>
     [BindProperty]
     public bool IsPrivateCustomer { get; set; }
 
-    /// <summary>The private customer's address, the report's addressee (R576).</summary>
+    /// <summary>The private customer's address, the report's addressee.</summary>
     [BindProperty]
     public string? ClaimantAddress { get; set; }
 
@@ -303,7 +303,7 @@ public sealed partial class CreateModel(
         var draft = Receipt.InstructionDraft;
         SuggestedPrincipalCode = draft?.SuggestedPrincipalCode;
         // With no draft the item's accepted mail route still names its
-        // Principal (R966), so the field opens filled as a draft fills it.
+        // Principal, so the field opens filled as a draft fills it.
         PrincipalCode = draft?.SuggestedPrincipalCode
             ?? EstablishedIntakePrincipal.CodeFor(Receipt)
             ?? string.Empty;
@@ -481,6 +481,10 @@ public sealed partial class CreateModel(
         {
             return Forbid();
         }
+        catch (PrincipalSubmissionNotSortableException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+        }
         catch (InspectionAddressResolutionConcurrencyException)
         {
             ModelState.AddModelError(
@@ -548,7 +552,7 @@ public sealed partial class CreateModel(
         if (IsPrivateCustomer)
         {
             // A one-off names no Principal: it belongs to the standing Private
-            // customer record (R574).
+            // customer record.
             PrincipalCode = null;
         }
         else
@@ -569,7 +573,7 @@ public sealed partial class CreateModel(
         }
         else if (IsPrivateCustomer && CaseType == CaseType.Triage)
         {
-            // A one-off is never a Triage (R577).
+            // A one-off is never a Triage.
             ModelState.AddModelError(nameof(CaseType), "Choose a valid case type.");
         }
 
@@ -593,7 +597,7 @@ public sealed partial class CreateModel(
             InspectionDeadline: InspectionDate,
             InspectionAddress: InspectionAddress,
             InspectionMode: CaseDataPolicy.InferInspectionMode(InspectionAddress),
-            // The form asks a private customer's address only (R579).
+            // The form asks a private customer's address only.
             ClaimantAddress: IsPrivateCustomer ? ClaimantAddress : null,
             ClaimSourceId: claimSource?.OrganizationId,
             ClaimSourceVersion: claimSource?.Version,
@@ -631,7 +635,7 @@ public sealed partial class CreateModel(
         }
 
         // The chosen files pass the Upload sheet's own checks before the Case
-        // exists, so a refused file never leaves a Case behind it (R596).
+        // exists, so a refused file never leaves a Case behind it.
         var uploader = IntakeActorIdentity.Staff(actor.SubjectId);
         IReadOnlyList<StreamedGroupedIntakeFile> files = [];
         if (Upload.Length > 0)
@@ -701,7 +705,7 @@ public sealed partial class CreateModel(
 
         // The Case exists, so whatever happens to its files the operator lands
         // on it: the files go through the declared-Case upload, exactly as Add
-        // evidence sends them (FRD-18).
+        // evidence sends them.
         try
         {
             var result = await groupedSubmission.ExecuteStreamedAsync(
@@ -820,7 +824,7 @@ public sealed partial class CreateModel(
         if (AddressSuggestion is null)
         {
             // Nothing was extracted, so the only route is a person stating the
-            // location. That is not inference and EXT-18 permits it.
+            // location. That is not inference and is permitted.
             if (string.IsNullOrWhiteSpace(InspectionAddress))
             {
                 ModelState.AddModelError(
@@ -873,7 +877,7 @@ public sealed partial class CreateModel(
         {
             // The principal's own recorded mode, not something derived from the
             // document. The address panel says as much, and Inspect at can
-            // still be changed on the Case afterwards (R1079).
+            // still be changed on the Case afterwards.
             return IntakeCaseCreation.ImageBasedInspectionAddress(AddressResolution);
         }
 

@@ -282,7 +282,7 @@ public sealed class CaseEstimateScalingWebTests
     }
 
     /// <summary>
-    /// R193: the page prices the stored hours, so its slider top, rollup and
+    /// The page prices the stored hours, so its slider top, rollup and
     /// Versions draft are the figures the Target % preview comes back with
     /// for the same unchanged post: a stored 0.333333 h at 55 an hour is
     /// £18.33 in all of them, not the £18.15 its two-decimal box would give.

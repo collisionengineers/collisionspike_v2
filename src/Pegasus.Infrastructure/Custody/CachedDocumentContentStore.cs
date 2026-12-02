@@ -546,9 +546,12 @@ internal sealed partial class CachedDocumentContentStore(
                     .FirstOrDefault(entry => entry.Variant == OriginalVariant
                         && entry.DocumentVersionId == documentVersion.Id),
                 // The document's own folder: the a. folder for an Audit report.
-                CaseRootRemoteId = document.CustodyFolder == CaseCustodyFolders.Audit
-                    ? caseEntity.AuditCustodyRemoteId
-                    : caseEntity.CustodyRootRemoteId
+                CaseRootRemoteId = CaseCustodyFolders.RootOf(
+                    document.CustodyFolder,
+                    document.CustodySubfolder,
+                    caseEntity.CustodyRootRemoteId,
+                    caseEntity.AuditCustodyRemoteId,
+                    caseEntity.MarketResearchCustodyRemoteId)
             }).SingleOrDefaultAsync(cancellationToken)
             ?? throw new FileNotFoundException("The authorized document version is unavailable.");
         return (
@@ -598,11 +601,10 @@ internal sealed partial class CachedDocumentContentStore(
     /// <summary>
     /// The cached object read only in the ranges asked of it, for a video
     /// preview's seeks: the object was hashed and length-checked when it was
-    /// published, and every range is read pinned to the ETag recorded then,
-    /// so a changed object answers 412 instead of other bytes (operator, 12
-    /// November 2026; FRD-05). <c>null</c> when the entry cannot be pinned or
-    /// its object is gone or changed, so the caller reads it whole and
-    /// verifies it as any other read.
+    /// published, and every range is read pinned to the ETag recorded then, so
+    /// a changed object answers 412 instead of other bytes. <c>null</c> when
+    /// the entry cannot be pinned or its object is gone or changed, so the
+    /// caller reads it whole and verifies it as any other read.
     /// </summary>
     private async Task<Stream?> TryOpenRangesAsync(
         DocumentContentCacheEntryEntity entry,
@@ -830,9 +832,12 @@ internal sealed partial class CachedDocumentContentStore(
             {
                 Version = documentVersion,
                 // The document's own folder: the a. folder for an Audit report.
-                CaseRootRemoteId = document.CustodyFolder == CaseCustodyFolders.Audit
-                    ? caseEntity.AuditCustodyRemoteId
-                    : caseEntity.CustodyRootRemoteId
+                CaseRootRemoteId = CaseCustodyFolders.RootOf(
+                    document.CustodyFolder,
+                    document.CustodySubfolder,
+                    caseEntity.CustodyRootRemoteId,
+                    caseEntity.AuditCustodyRemoteId,
+                    caseEntity.MarketResearchCustodyRemoteId)
             }).ToListAsync(cancellationToken);
         return rows.ToDictionary(
             row => row.Version.Id,

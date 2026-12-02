@@ -22,10 +22,10 @@
     else
     {
         <link rel="stylesheet" href="~/css/case-workspace.css" asp-append-version="true" />
-        @* The photo-link composer opens over the Case (v51 M; R948). *@
+        @* The photo-link composer opens over the Case (v51 M). *@
         <link rel="stylesheet" href="~/css/photo-capture.css" asp-append-version="true" />
     }
-    @* The Inbox's own e-mail dialog opens over the Case (R1278). *@
+    @* The Inbox's own e-mail dialog opens over the Case. *@
     <link rel="stylesheet" href="~/css/inbox.css" asp-append-version="true" />
 }
 
@@ -55,7 +55,7 @@
 @if (Model.TriageCase is { } triageCase)
 {
     <partial name="Cases/Shared/_TriageCase" model="Model" />
-    @* The Inbox's own e-mail dialog opens here, over the Triage Case, from its Correspondence (R1278). *@
+    @* The Inbox's own e-mail dialog opens here, over the Triage Case, from its Correspondence. *@
     <div data-mail-dialog-root data-mail-return-case="@triageCase.Record.CaseId"></div>
     return;
 }
@@ -189,6 +189,30 @@
 <div data-case-viewer-host><partial name="Cases/Shared/_CaseViewer" model="@(new Pegasus.Web.Pages.Cases.CaseViewerView(Model.CurrentWorkflow!.CaseId, false, Model.CanSnapshotVideos))" /></div>
 <div data-case-dialogs><partial name="Cases/Shared/_CaseDialogs" model="Model" /></div>
 @* The Inbox's own e-mail dialog opens here, over the Case, from its
-   Correspondence and its Queries (R1278). It sits outside the record and its
-   dialogs, so the Case's own form handling leaves its forms alone. *@
-<div data-mail-dialog-root data-mail-return-case="@summary.CaseId"></div>
+   Correspondence and its Queries. It sits outside the record and its
+   dialogs, so the Case's own form handling leaves its forms alone. A Case
+   closed as Collision Engineers rejected also names where its new message is
+   drawn, which Close case's landing opens when there is no instruction
+   e-mail to answer. *@
+@{
+    // The composers that answer no message reopen here after a send:
+    // a rejected Case's new message and Send chaser.
+    var newMessageAddress = workflow.State == Pegasus.Core.Workflow.CaseLifecycleState.CollisionEngineersRejected
+        ? Url.Page("/Cases/NewMessage", new { id = summary.CaseId })
+        : null;
+    var chaserAddress = Model.StaffMailAvailable ? Url.Page("/Cases/Chaser", new { id = summary.CaseId }) : null;
+}
+@{
+    // A data- attribute is drawn even when its value is null, so only the
+    // addresses this Case has are written.
+    var composerAddresses = new Dictionary<string, string?>();
+    if (newMessageAddress is not null)
+    {
+        composerAddresses["data-mail-new-message"] = newMessageAddress;
+    }
+    if (chaserAddress is not null)
+    {
+        composerAddresses["data-mail-chaser"] = chaserAddress;
+    }
+}
+<div data-mail-dialog-root data-mail-return-case="@summary.CaseId"@(Pegasus.Web.Presentation.MailComposerView.Write(composerAddresses))></div>

@@ -123,7 +123,7 @@ public sealed class ServiceHealthPersistenceTests
                 services.GetRequiredService<IDbContextFactory<PegasusDbContext>>()),
             TimeProvider.System);
         var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
-        // The Send to AI switch is kept once read (#1950, R766): this snapshot
+        // The Send to AI switch is kept once read (#1950): this snapshot
         // fills it, so the two measured below both read it kept.
         _ = await health.ExecuteAsync(actor, CancellationToken.None);
 
@@ -221,7 +221,7 @@ public sealed class ServiceHealthPersistenceTests
     /// <summary>
     /// One snapshot source faulting, as a failed SQL read does, answers 200
     /// with the page's unavailable notice inside the Administration layout,
-    /// draws no table, and logs one Warning (FRD-17 § Service health; R414).
+    /// draws no table, and logs one Warning.
     /// </summary>
     [Fact]
     public async Task TheHealthPageAnswersUnavailableNotAServerErrorWhenASnapshotSourceFails()

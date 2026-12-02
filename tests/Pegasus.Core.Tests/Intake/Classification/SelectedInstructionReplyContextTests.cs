@@ -5,7 +5,7 @@ using Pegasus.Core.Tests.Support;
 namespace Pegasus.Core.Tests.Intake.Classification;
 
 /// <summary>
-/// R713: a RE: subject is reply context for a selected instruction only when the
+/// A RE: subject is reply context for a selected instruction only when the
 /// message carries In-Reply-To or References, or proves no work. Robert James
 /// Solicitors write "Re:&lt;file number&gt;/&lt;client&gt;" on fresh instructions.
 /// </summary>

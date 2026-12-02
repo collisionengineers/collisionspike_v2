@@ -77,7 +77,7 @@ public static class CaseDuePolicy
         manualDueBy ?? acceptedDeadline;
 
     /// <summary>
-    /// The one due instant of a Case's due work (FRD-15): the next chase time,
+    /// The one due instant of a Case's due work: the next chase time,
     /// else the end of its Due by date in Europe/London. Null when it has
     /// neither. Every surface that shows a Case's Due reads this.
     /// </summary>

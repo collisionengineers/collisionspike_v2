@@ -182,7 +182,7 @@ public sealed class AutomaticMailCaseAssociationTests
 
     /// <summary>
     /// The plate the photographs inside the message's PDF read is its
-    /// registration when it names none (operator, 28 October 2026, R474): the
+    /// registration when it names none: the
     /// evidence is read with it, and the write re-reads the evidence with it.
     /// </summary>
     [Fact]

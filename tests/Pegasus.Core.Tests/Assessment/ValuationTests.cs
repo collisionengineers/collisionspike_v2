@@ -25,7 +25,7 @@ public sealed class ValuationTests
     }
 
     /// <summary>
-    /// CAP alone is valued only as it stands today (R1203): its card is
+    /// CAP alone is valued only as it stands today: its card is
     /// recorded for the current month whatever month was entered, and every
     /// other source's card for the month entered.
     /// </summary>
@@ -174,9 +174,9 @@ public sealed class ValuationTests
     public void AutomationCompletionAdmitsOnlyAiMarketResearch()
     {
         var details = Details(source: ValuationSource.AiMarketResearch);
-        Assert.Equal(details, ValuationPolicy.ValidateAutomationMarketResearch(details));
+        Assert.Equal(details, ValuationPolicy.ValidateMarketResearch(details));
         Assert.Throws<InvalidOperationException>(() =>
-            ValuationPolicy.ValidateAutomationMarketResearch(Details(ValuationSource.Glasses)));
+            ValuationPolicy.ValidateMarketResearch(Details(ValuationSource.Glasses)));
     }
 
     /// <summary>
@@ -221,7 +221,7 @@ public sealed class ValuationTests
 
     /// <summary>
     /// An Engineer's Value carries its retail and trade values; an AI market
-    /// research valuation carries its retail value only (R185, R312).
+    /// research valuation carries its retail value only.
     /// </summary>
     [Fact]
     public void AnEngineersValueCarriesBothFiguresAndAiMarketResearchItsRetailAlone()
@@ -235,7 +235,7 @@ public sealed class ValuationTests
 
         var research = Details(ValuationSource.AiMarketResearch) with { TradeValue = null };
         Assert.Equal(research, ValuationPolicy.ValidateDetails(research));
-        Assert.Equal(research, ValuationPolicy.ValidateAutomationMarketResearch(research));
+        Assert.Equal(research, ValuationPolicy.ValidateMarketResearch(research));
         var noRetail = Assert.Throws<ArgumentException>(() =>
             ValuationPolicy.ValidateDetails(research with { RetailValue = null }));
         Assert.Contains("A market research valuation carries its retail value.", noRetail.Message, StringComparison.Ordinal);

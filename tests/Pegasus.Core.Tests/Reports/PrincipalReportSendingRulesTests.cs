@@ -6,7 +6,7 @@ namespace Pegasus.Core.Tests.Reports;
 
 /// <summary>
 /// The per-Principal report sending rules, built as an every-Case list and
-/// "If … Then …" rules (operator, 25 November 2026; R1267): what Normalize
+/// "If … Then …" rules: what Normalize
 /// accepts and refuses, how two values compare and how they are stored.
 /// </summary>
 public sealed class PrincipalReportSendingRulesTests
@@ -469,7 +469,7 @@ public sealed class PrincipalReportSendingRulesTests
         Assert.Equal(rules, JsonSerializer.Deserialize<PrincipalReportSendingRules>(json, EfOrganizationAdministration.SerializerOptions));
     }
 
-    /// <summary>No reader for the earlier shape remains (R1267): its text fails as JSON.</summary>
+    /// <summary>No reader for the earlier shape remains: its text fails as JSON.</summary>
     [Fact]
     public void TheEarlierShapeIsNotRead()
     {

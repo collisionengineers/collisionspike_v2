@@ -8,8 +8,8 @@ namespace Pegasus.Web.Presentation;
 /// <summary>
 /// The checks a staff upload's files pass before anything is stored, and the
 /// files as the grouped submission takes them. Upload and Create case's Files
-/// panel are two surfaces of the one declared upload (FRD-18; operator,
-/// 30 October 2026, R596), so they share these checks and their sentences.
+/// panel are two surfaces of the one declared upload, so they share these
+/// checks and their sentences.
 /// </summary>
 public static class UploadFormValidation
 {
@@ -85,7 +85,7 @@ public static class UploadFormValidation
                 continue;
             }
             // The type chosen for this file on a declared upload, by the
-            // file's place in the post (FRD-18): none posted files as Other;
+            // file's place in the post: none posted files as Other;
             // a value the page never offered is a malformed post.
             DocumentSemanticRole? declaredType = null;
             if (declared

@@ -44,7 +44,7 @@
 @section Styles {
     <link rel="stylesheet" href="~/css/image-record.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/pre-case-images.css" asp-append-version="true" />
-    @* The Summary card is the photo link page's (v51 O; R948). *@
+    @* The Summary card is the photo link page's (v51 O). *@
     <link rel="stylesheet" href="~/css/photo-capture.css" asp-append-version="true" />
 }
 
@@ -166,7 +166,7 @@
         }
         @* The images first, beside one 320px Summary of the record, the photo
            link and what they told us; the Principal is the ribbon's, edited in
-           the Summary (operator, 11 November 2026; v51 O; R948). *@
+           the Summary (v51 O). *@
         <div class="photo-link-layout">
             <div class="stack">
                 @if (Model.Images.Count > 0)
@@ -287,7 +287,7 @@
                     <dl class="photo-link-summary-list">
                         @if (Model.PhotoCaptures.Count > 0)
                         {
-                            @* The photos came by photo link (FRD-28): whose standing link, and the customer. *@
+                            @* The photos came by photo link: whose standing link, and the customer. *@
                             @foreach (var story in Model.PhotoCaptures)
                             {
                                 var capture = story.Capture;

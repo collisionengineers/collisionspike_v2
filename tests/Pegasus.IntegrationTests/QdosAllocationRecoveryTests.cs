@@ -587,7 +587,7 @@ public sealed class QdosAllocationRecoveryTests
         Assert.Equal(1, await AllocationTestData.CountAsync(factory.Services, "CaseWorkflows"));
         // Acceptance publishes the custody work item and, because the Case has a
         // registration, the automatic DVLA/DVSA lookup work item, and records the
-        // Case's one automatic Glass's valuation request (R545).
+        // Case's one automatic Glass's valuation request.
         Assert.Equal(3, await AllocationTestData.CountAsync(factory.Services, "ExternalWorkItems"));
         Assert.Equal(0, await AllocationTestData.CountAsync(factory.Services, "Triage"));
         Assert.Equal(1, await AllocationTestData.AllocationEventCountAsync(factory.Services));
@@ -683,13 +683,13 @@ public sealed class QdosAllocationRecoveryTests
         Assert.Equal(1, await AllocationTestData.CountAsync(factory.Services, "CaseWorkflows"));
         // Acceptance publishes the custody work item and, because the Case has a
         // registration, the automatic DVLA/DVSA lookup work item, and records the
-        // Case's one automatic Glass's valuation request (R545).
+        // Case's one automatic Glass's valuation request.
         Assert.Equal(3, await AllocationTestData.CountAsync(factory.Services, "ExternalWorkItems"));
     }
 
     /// <summary>
     /// A received item is never allocated to the standing Private customer
-    /// record (operator, 1 November 2026; R581): the attempt fails recoverably
+    /// record: the attempt fails recoverably
     /// with the one-off message, so the Principal is corrected and the item
     /// retried, or the one-off is created from New case; no reference or
     /// Case is left behind.
@@ -1219,10 +1219,13 @@ public sealed class QdosAllocationRecoveryTests
             initializeDevelopmentOffline: false,
             mailClassificationPolicy: new ConsumerTypedClassificationPolicy());
         await AllocationTestData.SeedPrincipalAsync(factory.Services, "QDOS");
+        // The existing Case is the same claim the follow-up e-mail names.
         var original = await AllocationTestData.StoreDefinitiveReceiptAsync(
             factory.Services,
             CaseType.Inspection,
-            "QDOS");
+            "QDOS",
+            claimantName: "Mail Association",
+            claimNumber: "MAIL-09");
         Guid existingCaseId;
         await using (var allocationScope = factory.Services.CreateAsyncScope())
         {
@@ -2082,7 +2085,9 @@ internal static class AllocationTestData
         string principalCode,
         MailRouteEvaluationResult? routeDecision = null,
         MailClassificationResult? classificationDecision = null,
-        CaseMatchEvaluationResult? caseMatchDecision = null)
+        CaseMatchEvaluationResult? caseMatchDecision = null,
+        string claimantName = "Allocation Claimant",
+        string claimNumber = "ALLOC-1")
     {
         var token = Guid.NewGuid().ToString("N");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
@@ -2100,13 +2105,30 @@ internal static class AllocationTestData
                 IntakeDecision.CaseCreated,
                 "Eligible for case allocation.",
                 [],
-                [new(
-                    "Vehicle registration",
-                    "AB12CDE",
-                    [new("AB12CDE", IntakeEvidenceSource.DocumentContent, "retained instruction")],
-                    false,
-                    false)],
-                new(principalCode, null, null, "AB12CDE", null, null, null, null, null, null),
+                // A definitive instruction names its claim: without its
+                // claimant and claim number the Case would start with its
+                // instruction incomplete.
+                [
+                    new(
+                        "Claimant name",
+                        claimantName,
+                        [new(claimantName, IntakeEvidenceSource.DocumentContent, "retained instruction")],
+                        false,
+                        false),
+                    new(
+                        "Claim number",
+                        claimNumber,
+                        [new(claimNumber, IntakeEvidenceSource.DocumentContent, "retained instruction")],
+                        false,
+                        false),
+                    new(
+                        "Vehicle registration",
+                        "AB12CDE",
+                        [new("AB12CDE", IntakeEvidenceSource.DocumentContent, "retained instruction")],
+                        false,
+                        false)
+                ],
+                new(principalCode, claimantName, claimNumber, "AB12CDE", null, null, null, null, null, null),
                 [],
                 null,
                 null,

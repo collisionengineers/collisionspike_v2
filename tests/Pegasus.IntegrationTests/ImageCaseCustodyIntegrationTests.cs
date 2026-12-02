@@ -533,7 +533,7 @@ public sealed class ImageCaseCustodyIntegrationTests
     }
 
     /// <summary>
-    /// The fold is system work, which keeps the session (FRD-14): under a
+    /// The fold is system work, which keeps the session: under a
     /// member of staff's edit lease it files the photographs on its first
     /// attempt and completes the Case's images, the editor keeps the lease,
     /// their heartbeat answers the version the fold moved the Case to, and
@@ -910,7 +910,7 @@ public sealed class ImageCaseCustodyIntegrationTests
 
     /// <summary>
     /// Photographs that arrive by merge complete the Case's images when the
-    /// fold files them (FRD-13). A Not ready Case with nothing else missing
+    /// fold files them. A Not ready Case with nothing else missing
     /// moves to Review, as it does when a linked message's photographs are
     /// filed; one still missing instructions stays Not ready and chased.
     /// </summary>
@@ -1201,7 +1201,7 @@ public sealed class ImageCaseCustodyIntegrationTests
 
     /// <summary>
     /// A photo link's record folded into its Case files each photograph in
-    /// its basket (FRD-28; R775): the scene and the other vehicle arrive out
+    /// its basket: the scene and the other vehicle arrive out
     /// of the report, the other vehicle tagged Third party as the routing's
     /// work, and a tag staff gave on the record stays. The Case page reads
     /// each photograph's asset back from the fold's identity, so the story
@@ -2171,7 +2171,7 @@ public sealed class ImageCaseCustodyIntegrationTests
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO CaseDataSnapshots (WorkId, OriginIntakeReceiptId, OriginSourceChannel, OriginExternalReceiptToken, OriginSourceHash, OriginReceivedAtUtc, SourceReaderKey, SourceReaderVersion, ExtractionPolicyKey, ExtractionPolicyVersion, CompletenessPolicyKey, CompletenessPolicyVersion, CompletenessPolicySatisfied, AcceptedAtUtc) VALUES ({caseId}, {originReceiptId}, {"manual_upload"}, {reference}, {1.ToString("X64", CultureInfo.InvariantCulture)}, {now}, {"image-case-custody-test-reader"}, {"1"}, {"image-case-custody-fixture"}, {1}, {reference}, {1}, {instructionComplete && imagesComplete}, {now})");
         // The Case has its mileage and its registration: without either it
-        // would stay Not ready (R759, R1081).
+        // would stay Not ready.
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO CaseDataFields (WorkId, FieldName, ValueKind, ValueType, Value, SourceKind, SourceIdentity, SourceLabel, PolicyKey, PolicyVersion, ConfirmedByActor, ConfirmedAtUtc) VALUES ({caseId}, {"vehicle_mileage"}, {"confirmed"}, {"integer"}, {"41200"}, {"intake_evidence"}, {"mileage"}, {"image case custody fixture"}, {"image-case-custody-fixture"}, {1}, {"staff"}, {now})");
         await context.Database.ExecuteSqlInterpolatedAsync(

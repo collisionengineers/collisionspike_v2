@@ -17,7 +17,7 @@ using static Pegasus.IntegrationTests.CaseWebTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// FRD-27 § AI Job List: the Repair Spec section's Send to AI
+/// docs/product/automation.md § AI Job List: the Repair Spec section's Send to AI
 /// queues an Estimate-kind AI job through <see cref="ICreateAiJob"/>. The
 /// switch-off gate stays visible as the control's condition, and the
 /// handler surfaces Core's refusal sentences unchanged. The ledger's own

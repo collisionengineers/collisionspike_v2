@@ -44,7 +44,7 @@
     </div>
 }
 
-@* The two kinds of link (v51 N; R948): Direct links, sent for a Case, counted
+@* The two kinds of link (v51 N): Direct links, sent for a Case, counted
    by those Awaiting; Standing links, counted by the links themselves. Each tab
    is its own server-rendered address, so the tabs are a nav of links. *@
 <nav class="tabs photo-capture-tabs" aria-label="@Labels.Title">
@@ -67,7 +67,7 @@
 @if (!Model.IsUnavailable && Model.Direct)
 {
     <section class="panel pc-direct" data-photo-capture-tab="direct">
-        @* Workflow scopes and the search on one toolbar (v51 N; R948): the scopes
+        @* Workflow scopes and the search on one toolbar (v51 N): the scopes
            are one GET form whose buttons carry scope=, keeping the search. *@
         <div class="pc-toolbar">
             <form method="get" action="/PhotoCapture" class="pc-pills" role="group" aria-label="@Labels.FilterDirectLinks">
@@ -123,7 +123,7 @@
                         {
                             var capture = row.Capture;
                             // Resend while the link is live and a reminder is due or it is
-                            // still waiting for photos; Log call when it needs a call (R912).
+                            // still waiting for photos; Log call when it needs a call.
                             var resend = row.IsLive && (row.Due is not null
                                 || row.State is PhotoCaptureState.SentNotOpened or PhotoCaptureState.Opened or PhotoCaptureState.SomethingMissing);
                             var logCall = !resend && row.State == PhotoCaptureState.NeedsCall;
@@ -159,7 +159,7 @@
                                     }
                                     @if (row.Source.SentOnToCustomer)
                                     {
-                                        @* A quick link its firm sent on to their customer (R798). *@
+                                        @* A quick link its firm sent on to their customer. *@
                                         <small class="muted photo-capture-sub">@Labels.ForwardedToCustomer</small>
                                     }
                                     else if (capture.Mobile is { Length: > 0 } mobile)
@@ -217,7 +217,7 @@ else if (!Model.IsUnavailable)
 {
     var selected = Model.SelectedLink;
     <section class="pc-standing-layout" data-photo-capture-tab="@Labels.StandingLinksKey">
-        @* The directory of standing and website links (v51 P; R948): every member
+        @* The directory of standing and website links (v51 P): every member
            of staff may copy one or show its QR code; Defaults and Manage lead
            Administrators to where links are changed. *@
         <aside class="panel pc-directory">
@@ -346,7 +346,7 @@ else if (!Model.IsUnavailable)
                     </span>
                 </div>
             }
-            @* No Ask for it and no Match to a case (v51 Q, R; R948): a submission
+            @* No Ask for it and no Match to a case (v51 Q, R): a submission
                shows Uploading until it settles, and its Destination is the Case
                or the Vehicle images record Pegasus already made for it. *@
             <div class="photo-capture-table" data-row-list>
@@ -478,5 +478,5 @@ else if (!Model.IsUnavailable)
     }
 }
 
-@* The composer every Resend opens (v51 M; R948): one backdrop, filled per link. *@
+@* The composer every Resend opens (v51 M): one backdrop, filled per link. *@
 <div class="dialog-backdrop" data-dialog="photo-link-compose" hidden></div>

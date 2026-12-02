@@ -16,7 +16,7 @@ namespace Pegasus.Web.Presentation;
 
 public static partial class OperatorLabels
 {
-    /// <summary>Management Reports' Case list (MI-04) and its presets — one list.</summary>
+    /// <summary>Management Reports' Case list and its presets — one list.</summary>
     public static class CaseList
     {
         public const string Title = "Case list";
@@ -150,7 +150,7 @@ public static partial class OperatorLabels
 
         /// <summary>
         /// What the Vehicle history area says on a host that does not compose
-        /// Experian (operator decisions D7/D22; ADR-0089), where Run Experian
+        /// Experian (operator decisions D7/D22), where Run Experian
         /// check would otherwise stand.
         /// </summary>
         public const string ExperianSeamCondition = "Experian is not connected";
@@ -177,7 +177,7 @@ public static partial class OperatorLabels
         public const string Repairer = "Repairer";
         public const string RepairerDirectory = "Repairer contact";
         public const string NotLinked = "Not linked";
-        // The heading over the Repairers not linked to the Case's Principal (R1016).
+        // The heading over the Repairers not linked to the Case's Principal.
         public const string OtherRepairers = "Other repairers";
         // End of the Inspect-at and repairer labels.
         public const string FilesPanel = "Files";
@@ -188,8 +188,7 @@ public static partial class OperatorLabels
         public sealed record CaseSection(string Key, string Label, string Icon);
 
         /// <summary>
-        /// The Case record sections in their fixed order (D30,
-        /// FRD-12 §Case workspace). One list: the page model's accepted
+        /// The Case record sections in their fixed order (D30). One list: the page model's accepted
         /// <c>?section=</c> vocabulary, the jump-nav, the section hosts and
         /// their headings all read it, so no second section list exists in
         /// Razor, CSS or script.
@@ -239,6 +238,11 @@ public static partial class OperatorLabels
         // progression actions it must never sit among.
         public const string CloseCase = "Close case";
         public const string ClosureOutcome = "Outcome";
+        /// <summary>
+        /// Close case's tick for a rejection: the e-mail dialogue opens once the
+        /// Case is closed.
+        /// </summary>
+        public const string EmailThePrincipal = "E-mail the Principal";
         // end review point 12
 
         // C08 labels batch: Stream B's documents/chase port.

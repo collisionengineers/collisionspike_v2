@@ -70,7 +70,7 @@ public sealed class RoutePhotoCaptureTests
 
     /// <summary>
     /// The routing, the settle's match and the record's later pairing read
-    /// one date rule (FRD-22; operator, 9 November 2026, R791).
+    /// one date rule.
     /// </summary>
     [Theory]
     [InlineData(28, true)]

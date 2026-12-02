@@ -6,7 +6,7 @@ using Pegasus.Core.Reports;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// The report sends <see cref="ReportSendPolicy"/> counts (R673): one row for
+/// The report sends <see cref="ReportSendPolicy"/> counts: one row for
 /// each report an observed Pegasus report e-mail carried, its generation
 /// named by <c>ContextId</c> and, when the e-mail carried both works'
 /// reports, by <c>SecondContextId</c> too. The Work Centre and every
@@ -136,7 +136,7 @@ internal sealed class ReportSendFact
     /// <summary>Whether this is the report's first send; every other send of it is a re-send.</summary>
     public bool IsFirst { get; set; }
 
-    /// <summary>MI-02's split: an Audit report (<see cref="CaseWorkKinds.IsAuditReport"/>) or an Inspection report.</summary>
+    /// <summary>The split: an Audit report (<see cref="CaseWorkKinds.IsAuditReport"/>) or an Inspection report.</summary>
     public bool IsAudit => CaseWorkKinds.IsAuditReport(CaseType, WorkKind);
 
     /// <summary>When the turnaround to this send starts (<see cref="ReportSendPolicy.TurnaroundStart"/>).</summary>

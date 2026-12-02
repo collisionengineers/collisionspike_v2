@@ -9,11 +9,11 @@ using static Pegasus.Core.Reports.AssessmentReportWording;
 namespace Pegasus.Infrastructure.Reports;
 
 /// <summary>
-/// The Repair Spec printout, set as the EVA breakdown (operator, 6 November
-/// 2026; R750 to R754). Every measurement is the EVA example's, in
-/// millimetres from the page's top left. The logo band, the identity lines
-/// and the EVA band print on the first page only; the line table's heading
-/// repeats on each page it runs to; the summary boxes follow the table whole.
+/// The Repair Spec printout, set as the EVA breakdown. Every measurement is the
+/// EVA example's, in millimetres from the page's top left. The logo band, the
+/// identity lines and the EVA band print on the first page only; the line
+/// table's heading repeats on each page it runs to; the summary boxes follow
+/// the table whole.
 /// </summary>
 internal static class EstimateDocumentLayout
 {

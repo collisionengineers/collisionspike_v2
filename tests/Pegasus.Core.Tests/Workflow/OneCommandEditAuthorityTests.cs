@@ -4,7 +4,7 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Core.Tests.Workflow;
 
 /// <summary>
-/// One command's edit authority (FRD-14): a Triage Case's is its Triage edit scope, any other
+/// One command's edit authority: a Triage Case's is its Triage edit scope, any other
 /// Case's is its edit lease, and the release goes back through the port that issued it.
 /// </summary>
 public sealed class OneCommandEditAuthorityTests

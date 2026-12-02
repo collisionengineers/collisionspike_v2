@@ -13,7 +13,7 @@ public sealed class StaffMailSendTests
     private static readonly ConfirmAiJob NoConfirm = new(NoJobs);
 
     /// <summary>
-    /// The Automation Actor sends as staff do (ADR-0064 phase 4): the same
+    /// The Automation Actor sends as staff do: the same
     /// engine, the same attachment bytes, the same Submitted outcome. Its
     /// current-sender check is its client registration's kill switch, read
     /// at every step a staff send re-reads the staff account.
@@ -372,8 +372,8 @@ public sealed class StaffMailSendTests
     /// <summary>
     /// An ambiguous provider answer (a Graph server error or a timeout) is
     /// recorded Unknown and thrown named, carrying that operation and the
-    /// provider's fault, so the page the send came from shows the state
-    /// (R1069). A replay under the same key returns the Unknown operation
+    /// provider's fault, so the page the send came from shows the state.
+    /// A replay under the same key returns the Unknown operation
     /// and asks the provider nothing.
     /// </summary>
     [Theory]
@@ -492,7 +492,7 @@ public sealed class StaffMailSendTests
             readiness, send).SendAsync(new(mail with { Attachments = [changedContent] }, report),
             CancellationToken.None));
 
-        // A delivery name keeps custody's bound, .pdf included (R895).
+        // A delivery name keeps custody's bound,.pdf included.
         var overLong = deliveryAttachment with
         {
             FileName = new string('n', CaseReportDeliveryNaming.MaximumFileNameLength - 3) + ".pdf"
@@ -533,8 +533,8 @@ public sealed class StaffMailSendTests
                     report with { Artifacts = [custodyAttachment, companion] }),
                 CancellationToken.None));
 
-        // A Case file staff renamed travels under its own extension
-        // (R1175); one that drops it is refused.
+        // A Case file staff renamed travels under its own extension;
+        // one that drops it is refused.
         var photo = filedCompanion with { FileName = "invoice.jpg", MediaType = "image/jpeg" };
         var photoReport = report with { Artifacts = [custodyAttachment, photo] };
         var photoTransport = new Transport();
@@ -620,7 +620,7 @@ public sealed class StaffMailSendTests
     }
 
     /// <summary>
-    /// The Delete case correspondence tick (R904) rides only on a report send,
+    /// The Delete case correspondence tick rides only on a report send,
     /// a reply or reply-all to Case correspondence and the Triage outcome
     /// reply. Every pair sends without the tick, so a refusal is the tick's.
     /// </summary>
@@ -744,7 +744,7 @@ public sealed class StaffMailSendTests
 
     /// <summary>
     /// A reply composed on an AI draft makes the one confirm once the provider
-    /// has the send (FRD-27). A confirm refused because the job moved on is
+    /// has the send. A confirm refused because the job moved on is
     /// carried on the sent operation with its reason (operator, 16 October
     /// 2026); the send's own confirmation read back on a replay is not a
     /// refusal, and a refusal that leaves the job as it was propagates.

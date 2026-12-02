@@ -79,7 +79,7 @@ public sealed class AcceptIntake(
         var workflowConfiguration = await configuration.GetCurrentAsync(cancellationToken);
         // The command states the instruction and image facts only; the
         // vehicle gate is the accepted data's, which the acceptance store
-        // reads inside its own transaction (R759, R1081).
+        // reads inside its own transaction.
         var completenessEvaluation = CaseCompletenessPolicy.EvaluateAcceptanceCommand(
             request.Completeness,
             workflowConfiguration,
@@ -120,7 +120,7 @@ public sealed class AcceptIntake(
                 outcome.CustodyWorkId,
                 cancellationToken);
             // The acceptance transaction also enqueued the automatic vehicle
-            // lookup for an unambiguous registration (FRD-06 D34). Publishing
+            // lookup for an unambiguous registration. Publishing
             // it here is what makes DVLA/MOT evidence arrive with the Case
             // instead of on the next reconciliation sweep; the
             // sweep stays as the recovery path for a lost publication.

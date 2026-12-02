@@ -365,8 +365,7 @@ internal sealed class CaseMutationGuard
     /// <summary>
     /// Ends the request to edit, whatever its state. Done and a claim that changes the holder
     /// clear it; the holder's own work in the session leaves it standing: a Case save keeps the
-    /// lease (R770), and an action that ends and re-claims it keeps the same holder (R550, 30
-    /// October 2026).
+    /// lease, and an action that ends and re-claims it keeps the same holder.
     /// </summary>
     public static void ClearRequest(CaseWorkflowEntity workflow)
     {
@@ -447,7 +446,7 @@ internal sealed class CaseMutationGuard
     /// Completes a Case save as <see cref="CaseEditAuthority.WriteContinuesSession"/> says: the
     /// version advances, and either the lease ends (<see cref="EndWriteLease"/>) or it is kept,
     /// renewed as a heartbeat renews it, and its next token issued here, inside the save's own
-    /// transaction, so the holder's page carries on without a claim (R770). Returns the kept lease,
+    /// transaction, so the holder's page carries on without a claim. Returns the kept lease,
     /// or null when the lease ended.
     /// </summary>
     public static CaseSessionLease? CompleteSessionWrite(
@@ -653,7 +652,7 @@ internal static class CaseMutationHistory
     /// <summary>
     /// <paramref name="noteReason"/> is the line the Case's timeline rows carry
     /// when it is not the action's own: a save session's one note lists every
-    /// field the session changed (R466), while the action-history row keeps
+    /// field the session changed, while the action-history row keeps
     /// the account of this save alone.
     /// </summary>
     public static void Add(

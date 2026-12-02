@@ -4,7 +4,7 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.Tests.Intake;
 
 /// <summary>
-/// One kept e-mail as it was sent (R1277, R1279, R1280): the original is read
+/// One kept e-mail as it was sent: the original is read
 /// from the receipt's source or, for a Sent item, from the kept original by
 /// its hash, and rendered; a message known to have no HTML part reads nothing.
 /// </summary>

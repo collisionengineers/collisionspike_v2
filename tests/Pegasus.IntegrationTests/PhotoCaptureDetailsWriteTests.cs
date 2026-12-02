@@ -7,7 +7,7 @@ using Pegasus.Web.Authentication;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The typed details are written on the capture as it is now (FRD-28): an
+/// The typed details are written on the capture as it is now: an
 /// upload that lands after a details request read the capture neither turns
 /// the details away nor loses its own count, as when "Skip this step" on the
 /// dashboard is sent while a photo is still uploading.

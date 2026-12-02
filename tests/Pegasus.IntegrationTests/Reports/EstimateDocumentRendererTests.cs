@@ -12,8 +12,7 @@ using static Pegasus.IntegrationTests.Reports.PrintedPages;
 namespace Pegasus.IntegrationTests.Reports;
 
 /// <summary>
-/// The Repair Spec printout is the EVA breakdown (operator, 6 November 2026;
-/// R750 to R754). Its measurements are the EVA example's, in millimetres from
+/// The Repair Spec printout is the EVA breakdown. Its measurements are the EVA example's, in millimetres from
 /// the page's top left.
 /// </summary>
 public sealed partial class EstimateDocumentRendererTests
@@ -67,7 +66,7 @@ public sealed partial class EstimateDocumentRendererTests
         {
             Assert.Contains(expected, text, StringComparison.Ordinal);
         }
-        // What the EVA breakdown has no place for is not printed (R753).
+        // What the EVA breakdown has no place for is not printed.
         foreach (var absent in new[] { "PN-42", "CLAIM-1", "Your Ref", "Estimate 1", "DRAFT", "Manual", "Page 1" })
         {
             Assert.DoesNotContain(absent, text, StringComparison.Ordinal);
@@ -130,7 +129,7 @@ public sealed partial class EstimateDocumentRendererTests
     /// <summary>
     /// The logo band, the identity lines and the EVA band print on the first
     /// page only; the line table's heading repeats on every page it runs to,
-    /// and the summary prints once, after the table (R754).
+    /// and the summary prints once, after the table.
     /// </summary>
     [Fact]
     public async Task ALongEstimateContinuesWithTheTableAloneAndOneSummary()
@@ -181,7 +180,7 @@ public sealed partial class EstimateDocumentRendererTests
     /// <summary>
     /// The category boxes print before discount, each discount box what its
     /// discounts took off it, and the Nett is the categories less the Total
-    /// Disc (R751).
+    /// Disc.
     /// </summary>
     [Fact]
     public async Task DiscountsPrintAsTheCategoriesBeforeDiscountLessWhatTheyTookOff()

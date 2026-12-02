@@ -6,7 +6,7 @@ namespace Pegasus.Core.Workflow;
 
 /// <summary>
 /// A confirmed send that carried the Delete case correspondence tick and whose
-/// Case's received e-mails have not yet been tidied (ADR-0071, R902).
+/// Case's received e-mails have not yet been tidied.
 /// <paramref name="PreparedAtUtc"/> is the cut-off: only mail Pegasus held
 /// when the send was prepared is moved.
 /// </summary>
@@ -19,7 +19,7 @@ public sealed record SentCaseCorrespondenceCandidate(
 
 /// <summary>
 /// One received e-mail of the Case, or the original a staff forward among them
-/// was made from (R917), in the approved mailbox it sits in.
+/// was made from, in the approved mailbox it sits in.
 /// </summary>
 public sealed record CaseCorrespondenceMessage(
     Guid RetainedMessageId,
@@ -32,9 +32,9 @@ public sealed record CaseCorrespondenceMessage(
 /// for Incoming mail or the original arrived before it was. It is named by
 /// the forwarding mailbox and the Message-ID the forward answers, and is
 /// found in that mailbox itself, so the original goes with its forward
-/// whether or not the mailbox's Inbox is read (operator, 11 November 2026;
-/// R975). <paramref name="SentFolderIdentity"/> is the mailbox's Sent Items
-/// folder, whose copy is never touched (R903).
+/// whether or not the mailbox's Inbox is read.
+/// <paramref name="SentFolderIdentity"/> is the mailbox's Sent Items folder,
+/// whose copy is never touched.
 /// </summary>
 public sealed record UnretainedForwardOriginal(
     string MailboxIdentity,
@@ -74,12 +74,12 @@ public interface ISentCaseCorrespondenceTidyStore
 
     /// <summary>
     /// The Case's received e-mails as they stand linked now: Inbox-scope
-    /// retained mail in an Approved, activated mailbox (R916), retained at or
+    /// retained mail in an Approved, activated mailbox, retained at or
     /// before <paramref name="retainedAtOrBeforeUtc"/>. Pegasus's own Sent
-    /// items and uploaded files are never among them (R903). With a
+    /// items and uploaded files are never among them. With a
     /// Collision Engineers staff forward held in instructions@ comes the
     /// original its reply headers name in the mailbox that forwarded it,
-    /// linked to the Case or not, unless it holds another Case (R917).
+    /// linked to the Case or not, unless it holds another Case.
     /// </summary>
     Task<IReadOnlyList<CaseCorrespondenceMessage>> ListMessagesAsync(
         Guid caseId,
@@ -88,11 +88,11 @@ public interface ISentCaseCorrespondenceTidyStore
 
     /// <summary>
     /// The originals of the staff forwards among those e-mails that Pegasus
-    /// holds no Inbox copy of in the mailbox that forwarded them (R975): one
-    /// for each forward, the first message its reply headers name (R957), in
-    /// an Approved, activated mailbox (R916). An original Pegasus retained is
+    /// holds no Inbox copy of in the mailbox that forwarded them: one
+    /// for each forward, the first message its reply headers name, in
+    /// an Approved, activated mailbox. An original Pegasus retained is
     /// never among them: it is <see cref="ListMessagesAsync"/>'s, which
-    /// leaves one that holds another Case (R958).
+    /// leaves one that holds another Case.
     /// </summary>
     Task<IReadOnlyList<UnretainedForwardOriginal>> ListUnretainedForwardOriginalsAsync(
         Guid caseId,
@@ -117,7 +117,7 @@ public interface ISentCaseCorrespondenceTidyStore
 /// <summary>
 /// After a send that carried the Delete case correspondence tick is confirmed
 /// by its Sent item, moves the Case's received e-mails to Deleted Items,
-/// recoverably (ADR-0071, R902). It never deletes permanently, never touches a
+/// recoverably. It never deletes permanently, never touches a
 /// message of another Case, and does nothing in a host that cannot reach the
 /// mailbox.
 /// </summary>
@@ -266,7 +266,7 @@ public sealed class TidySentCaseCorrespondence(
         }
 
         // Then each forward's original Pegasus never retained, found in the
-        // mailbox that forwarded it (R975).
+        // mailbox that forwarded it.
         foreach (var original in originals)
         {
             foreach (var outcome in await MoveOriginalAsync(original, deletedItemsByMailbox, cancellationToken))
@@ -284,7 +284,7 @@ public sealed class TidySentCaseCorrespondence(
     /// <summary>
     /// Moves a forward's unretained original: every message of the forwarding
     /// mailbox that carries the Message-ID the forward answers, wherever it
-    /// is filed, except the mailbox's own Sent Items copy (R903). None found
+    /// is filed, except the mailbox's own Sent Items copy. None found
     /// counts as one message no longer in the mailbox.
     /// </summary>
     private async Task<IReadOnlyList<MoveOutcome>> MoveOriginalAsync(

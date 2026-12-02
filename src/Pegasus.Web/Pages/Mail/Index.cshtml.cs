@@ -82,7 +82,7 @@ public sealed class IndexModel(
 
     /// <summary>
     /// The rows drawn ticked: after a bulk post that could not change some
-    /// messages, those messages, so they can be retried (R180); after a refused
+    /// messages, those messages, so they can be retried; after a refused
     /// correction, every message that was ticked.
     /// </summary>
     public IReadOnlySet<Guid> TickedIds { get; private set; } = new HashSet<Guid>();
@@ -213,8 +213,8 @@ public sealed class IndexModel(
 
     /// <summary>
     /// Whether a received message offers Reply from the list: a mailbox can
-    /// send, which any reply may leave from (<see cref="StaffMailAnswer"/>,
-    /// R655), and it has a sender to answer. Reply opens the message record's
+    /// send, which any reply may leave from (<see cref="StaffMailAnswer"/>),
+    /// and it has a sender to answer. Reply opens the message record's
     /// own reply.
     /// </summary>
     public bool OffersReply(RetainedMailSummary item) =>

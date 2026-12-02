@@ -7,7 +7,7 @@ namespace Pegasus.Core.Tests.Lifecycle;
 
 /// <summary>
 /// The garage authorisation milestone of a Garage authorisation and invoice
-/// Audit (operator, 17 November 2026; R1141 to R1144, R1159, R1161).
+/// Audit.
 /// </summary>
 public sealed class GarageAuthorisationTests
 {
@@ -33,7 +33,7 @@ public sealed class GarageAuthorisationTests
         CaseType caseType, AuditWorkflowKind workflow, bool applies) =>
         Assert.Equal(applies, GarageAuthorisationPolicy.Applies(caseType, workflow));
 
-    /// <summary>A total loss or a cash in lieu has no repair to authorise or to invoice (R1143).</summary>
+    /// <summary>A total loss or a cash in lieu has no repair to authorise or to invoice.</summary>
     [Theory]
     [InlineData("total_loss", true)]
     [InlineData("cash_in_lieu", true)]
@@ -45,8 +45,8 @@ public sealed class GarageAuthorisationTests
 
     /// <summary>
     /// A new Garage authorisation and invoice Audit is Not ready until a
-    /// confirmed External estimate is filed, beside its other requirements
-    /// (R1141). Another Case never names it.
+    /// confirmed External estimate is filed, beside its other requirements.
+    /// Another Case never names it.
     /// </summary>
     [Fact]
     public void TheWayIntoReviewNeedsAnExternalEstimate()
@@ -81,7 +81,7 @@ public sealed class GarageAuthorisationTests
 
     /// <summary>
     /// Once the garage is authorised the Case is Not ready for its repair
-    /// invoice alone (R1144): it passed the other gates on its way into
+    /// invoice alone: it passed the other gates on its way into
     /// Review. A confirmed Repair invoice or a waiving Outcome ends the wait.
     /// </summary>
     [Fact]
@@ -101,7 +101,7 @@ public sealed class GarageAuthorisationTests
 
     /// <summary>
     /// Authorise garage is offered while the Audit is With Engineer with an
-    /// Engineer, not yet authorised and not waived (R1142, R1143).
+    /// Engineer, not yet authorised and not waived.
     /// </summary>
     [Fact]
     public void AuthoriseGarageIsOfferedWithEngineerUntilItIsDoneOrWaived()
@@ -130,7 +130,7 @@ public sealed class GarageAuthorisationTests
         Assert.Equal(GarageAuthorisationPolicy.AuthoriseNotOffered, refusal.Message);
     }
 
-    /// <summary>Undo is offered once the garage is authorised, on an open Case that is not held (R1142).</summary>
+    /// <summary>Undo is offered once the garage is authorised, on an open Case that is not held.</summary>
     [Theory]
     [InlineData(CaseLifecycleState.NotReady, true)]
     [InlineData(CaseLifecycleState.Review, true)]
@@ -157,7 +157,7 @@ public sealed class GarageAuthorisationTests
     /// <summary>
     /// Marking the garage authorised leaves the Case waiting unless its
     /// Repair invoice is already filed, and the wait ends on a confirmed
-    /// Repair invoice or a waiving Outcome (R1143, R1144).
+    /// Repair invoice or a waiving Outcome.
     /// </summary>
     [Fact]
     public void TheWaitFollowsTheRepairInvoiceAndTheOutcome()
@@ -178,7 +178,7 @@ public sealed class GarageAuthorisationTests
         Assert.False(GarageAuthorisationPolicy.WaitIsOver(CaseLifecycleState.NotReady, CaseGarageFacts.None));
     }
 
-    /// <summary>Mark done takes no reason from staff: Core writes the one the history shows (R1161).</summary>
+    /// <summary>Mark done takes no reason from staff: Core writes the one the history shows.</summary>
     [Fact]
     public async Task MarkDoneRecordsCoresReasonWhateverTheCallerSent()
     {
@@ -193,7 +193,7 @@ public sealed class GarageAuthorisationTests
         Assert.All(store.Authorisations, request => Assert.Equal("Garage authorised.", request.Reason));
     }
 
-    /// <summary>Undo garage authorisation takes its reason from staff and refuses without one (R1142).</summary>
+    /// <summary>Undo garage authorisation takes its reason from staff and refuses without one.</summary>
     [Fact]
     public async Task UndoNeedsAReason()
     {

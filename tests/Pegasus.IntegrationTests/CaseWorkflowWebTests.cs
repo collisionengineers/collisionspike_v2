@@ -147,7 +147,7 @@ public sealed class CaseWorkflowWebTests
     }
 
     /// <summary>
-    /// FRD-07: Export case is an Actions menu item on every standard Case in
+    /// Export case is an Actions menu item on every standard Case in
     /// every state. It posts the export form straight to the download route;
     /// there is no dialog and no separate send page.
     /// </summary>

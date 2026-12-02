@@ -635,7 +635,7 @@ public sealed class ShellAndStatusPageWebTests
     /// <summary>
     /// A full-page GET starts the shell's reads before its handler and a POST,
     /// a named handler or a page whose GET never renders the shell does not:
-    /// the order the handler and the bell are touched in is the evidence (R347).
+    /// the order the handler and the bell are touched in is the evidence.
     /// </summary>
     [Theory]
     [InlineData("get-page", "GET", null, false, "page", "bell,handler")]

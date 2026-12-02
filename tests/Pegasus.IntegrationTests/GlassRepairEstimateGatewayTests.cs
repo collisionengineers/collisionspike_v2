@@ -1332,7 +1332,7 @@ public sealed class GlassRepairEstimateGatewayTests
     /// vehicle (three returns of three, issue 1928), so a placeholder's grid
     /// is asked once and, with nothing in it, the estimate is reopened as the
     /// portal reopens one and its calculation sheet is read from the
-    /// estimator, retained as the session's PDF and imported (R1233). The
+    /// estimator, retained as the session's PDF and imported. The
     /// estimator is sent its own cookie and never the portal's.
     /// </summary>
     [Fact]
@@ -1881,7 +1881,7 @@ public sealed class GlassRepairEstimateGatewayTests
     /// <summary>
     /// Issue 1031: the relay answered by the login page's redirect may have
     /// been acted on, so the session is Unknown, never Failed, and the relay is
-    /// never repeated (ADR-0058). A Resume signs in again, looks the export up
+    /// never repeated. A Resume signs in again, looks the export up
     /// and lands the estimate. A 200 login page at the relay is another
     /// matter: it is the answer, and it is refused as RelayShape above.
     /// </summary>

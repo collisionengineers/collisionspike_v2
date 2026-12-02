@@ -8,7 +8,7 @@ using Pegasus.Web.Presentation;
 namespace Pegasus.Web.Pages.Administration.Automation;
 
 /// <summary>
-/// The Automation &amp; AI administration page (R467): the Automation panel —
+/// The Automation &amp; AI administration page: the Automation panel —
 /// its state, the registered client and the kill switch — the AI settings
 /// panel, and the AI jobs list with its active and failed counts and Stop.
 /// </summary>
@@ -17,8 +17,7 @@ namespace Pegasus.Web.Pages.Administration.Automation;
 /// deployment does not carry it the page states that Automation and AI
 /// configuration are unavailable above the AI jobs list. The AI settings
 /// panel has one Save and drives the Send to AI switch, which writes its own
-/// attributed history. The automatic request switches are on Integrations
-/// (R1289).
+/// attributed history. The automatic request switches are on Integrations.
 /// </remarks>
 [Authorize(Policy = StaffRoleNames.Administrator)]
 public sealed partial class IndexModel(
@@ -28,14 +27,14 @@ public sealed partial class IndexModel(
     ILogger<IndexModel> logger) : AdministrationPageModel
 {
     /// <summary>
-    /// The one registered Automation client (ADR-0011), and the page's test
+    /// The one registered Automation client, and the page's test
     /// for whether the automation ingress is composed at all: null means the
     /// registry is absent from this deployment.
     /// </summary>
     public AutomationClientStatus? Status { get; private set; }
 
     /// <summary>
-    /// One page of the AI job ledger (ADR-0035), with its live counters and
+    /// One page of the AI job ledger, with its live counters and
     /// the Send to AI switch state.
     /// </summary>
     public AdministrationAiJobPage Jobs { get; private set; } = new([], new(0, 0), false, false);

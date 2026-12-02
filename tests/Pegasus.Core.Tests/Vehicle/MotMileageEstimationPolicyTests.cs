@@ -4,7 +4,7 @@ using Pegasus.Core.Vehicle;
 namespace Pegasus.Core.Tests.Vehicle;
 
 /// <summary>
-/// FRD-06's conservative MOT mileage estimation over invented chronological
+/// docs/product/vehicle-checks-and-valuations.md's conservative MOT mileage estimation over invented chronological
 /// histories built here, counted in days from one invented date.
 /// </summary>
 public sealed class MotMileageEstimationPolicyTests
@@ -420,7 +420,7 @@ public sealed class MotMileageEstimationPolicyTests
         Assert.Equal(MotMileageEstimationPolicy.MethodKey, estimate.MethodKey);
     }
 
-    // Operator, 11 November 2026 (R941): a first odometer with a reading and
+    // Operator, 11 November 2026: a first odometer with a reading and
     // no rate of its own is carried forward at the vehicle's lifetime rate.
     [Fact]
     public void NoRateProjectsAtTheLifetimeRateFromFirstRegistration()
@@ -493,7 +493,7 @@ public sealed class MotMileageEstimationPolicyTests
         Assert.Equal(6_000L, replaced.Miles);
         Assert.Null(replaced.Evidence.Lifetime);
 
-        // A latest drop nothing confirms still gives bounds, not a figure (R700).
+        // A latest drop nothing confirms still gives bounds, not a figure.
         var dropped = MotMileageEstimationPolicy.Estimate(
             [Passed(0, 50_000), Passed(60, 6_000)],
             On(200),

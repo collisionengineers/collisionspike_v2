@@ -7,7 +7,7 @@ using Pegasus.Web;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Web host publishes committed external work after the response (R315):
+/// The Web host publishes committed external work after the response:
 /// nothing is claimed, queued or marked while the handler runs, the same work is
 /// then claimed, queued and marked once and in order, and a failed publication
 /// is logged for the recovery sweep rather than reaching the page.

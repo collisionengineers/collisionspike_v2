@@ -4,10 +4,10 @@ public sealed partial class CaptureAssetContractTests
 {
     /// <summary>
     /// The app's wordings settled on 10 November 2026 are served as ruled,
-    /// and the ones they replace are gone: "photos" and "Number plate" (R866),
-    /// no "one-time" (R872), "Sent to the customer" (R873), the Bodyshop's
-    /// VIN text (R874), the review line under a strip (R862) and the server's
-    /// size sentence (R878).
+    /// and the ones they replace are gone: "photos" and "Number plate",
+    /// no "one-time", "Sent to the customer", the Bodyshop's
+    /// VIN text, the review line under a strip and the server's
+    /// size sentence.
     /// </summary>
     [Fact]
     public void TheAppHoldsTheTenNovemberWordings()
@@ -32,7 +32,7 @@ public sealed partial class CaptureAssetContractTests
 
     /// <summary>
     /// The damage step's "Could you add a few more?" opens only when a
-    /// damaged area has fewer than 3 photos, not on a total (R875).
+    /// damaged area has fewer than 3 photos, not on a total.
     /// </summary>
     [Fact]
     public void TheDamageNudgeOpensOnlyForAShortArea()

@@ -79,6 +79,8 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
     internal DbSet<CaseReportWordingEntity> CaseReportWordings => Set<CaseReportWordingEntity>();
     internal DbSet<SendToAiControlEntity> SendToAiControl => Set<SendToAiControlEntity>();
     internal DbSet<AiJobEntity> AiJobs => Set<AiJobEntity>();
+    internal DbSet<MarketResearchSubmissionEntity> MarketResearchSubmissions => Set<MarketResearchSubmissionEntity>();
+    internal DbSet<MarketResearchSubmissionFileEntity> MarketResearchSubmissionFiles => Set<MarketResearchSubmissionFileEntity>();
     internal DbSet<PrincipalApiCredentialEntity> PrincipalApiCredentials => Set<PrincipalApiCredentialEntity>();
     internal DbSet<PrincipalSubmissionEntity> PrincipalSubmissions => Set<PrincipalSubmissionEntity>();
     internal DbSet<LabourRateCardEntity> LabourRateCards => Set<LabourRateCardEntity>();
@@ -459,7 +461,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
             entity.HasIndex(item => item.StagedReceiptId).IsUnique();
             entity.HasIndex(item => new { item.State, item.DueAtUtc });
             // The Case-filing replay joins each association to its receipt's
-            // work item (R367).
+            // work item.
             entity.HasIndex(item => item.ProcessedReceiptId)
                 .IncludeProperties(item => new { item.State, item.StagedReceiptId });
             entity.HasOne(item => item.StagedReceipt)
@@ -746,7 +748,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
             entity.HasIndex(item => item.CaseId);
             entity.HasIndex(item => item.LastOperationKey).IsUnique();
             // The Case-filing replay reads active associations by kind, the
-            // pipeline's from the start of its window, in link order (R367).
+            // pipeline's from the start of its window, in link order.
             entity.HasIndex(item => new { item.ActorKind, item.LinkedAtUtc, item.IntakeReceiptId })
                 .HasFilter("[IsActive] = 1")
                 .IncludeProperties(item => new { item.CaseId, item.Version });
@@ -1168,6 +1170,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         StaffNotificationModelConfiguration.Configure(builder);
         ReleaseNoteModelConfiguration.Configure(builder);
         ProblemReportModelConfiguration.Configure(builder);
+        ClassifierRunModelConfiguration.Configure(builder);
         EmailTemplateModelConfiguration.Configure(builder);
         WorkCentreDismissalModelConfiguration.Configure(builder);
         GuideValuationFetchModelConfiguration.Configure(builder);
@@ -1251,7 +1254,7 @@ internal sealed class PrincipalEntity
     public string InspectionMode { get; set; } = "physical_address";
     // How this Principal's Cases are referenced: the code, year and annual
     // sequence, or, for the standing Private customer record, the vehicle
-    // registration (R574). See PrincipalReferenceSchemes.
+    // registration. See PrincipalReferenceSchemes.
     public string ReferenceScheme { get; set; } = PrincipalReferenceSchemes.PrincipalSequence;
     public string? DefaultInspectionLocationLabel { get; set; }
     public string? DefaultInspectionAddress { get; set; }
@@ -1261,21 +1264,21 @@ internal sealed class PrincipalEntity
     public long? DefaultInspectionSourceVersion { get; set; }
     public decimal DefaultFee { get; set; } = Pegasus.Core.Cases.PrincipalDefaultFeePolicy.Standard;
     public string ReportSendingRulesJson { get; set; } = EfOrganizationAdministration.DefaultReportSendingJson;
-    // The Outgoing mailbox a report send starts on (R655), and whether its
-    // reports carry vehicle images; their own settings since R1267.
+    // The Outgoing mailbox a report send starts on, and whether its
+    // reports carry vehicle images; their own settings.
     public string? SendFromMailbox { get; set; }
     public bool ReportImages { get; set; } = true;
-    // What its reports are called (R740); null is the standard name.
+    // What its reports are called; null is the standard name.
     public string? InspectionReportNameFirst { get; set; }
     public string? InspectionReportNameResend { get; set; }
     public string? AuditReportNameFirst { get; set; }
     public string? AuditReportNameResend { get; set; }
-    // The VAT number its fee notes print (R1006); null is the standard number.
+    // The VAT number its fee notes print; null is the standard number.
     public string? FeeNoteVatNumber { get; set; }
-    // What its standalone Audits work from (R1138); a new Audit copies it. See PrincipalAuditWorkflowPolicy.
+    // What its standalone Audits work from; a new Audit copies it. See PrincipalAuditWorkflowPolicy.
     public string AuditWorkflow { get; set; } = Pegasus.Core.Cases.PrincipalAuditWorkflowPolicy.OriginalEngineerReportCode;
-    // The invoice Generate report also makes in its own name (R1147), and the
-    // VAT number and payment terms it prints (R1148). See PrincipalInvoicePolicy.
+    // The invoice Generate report also makes in its own name, and the
+    // VAT number and payment terms it prints. See PrincipalInvoicePolicy.
     public string PrincipalInvoice { get; set; } = Pegasus.Core.Cases.PrincipalInvoicePolicy.NoneCode;
     public string? InvoiceVatNumber { get; set; }
     public string? InvoicePaymentTerms { get; set; }
@@ -1314,7 +1317,7 @@ internal sealed class CaseEntity : IApplicationManagedConcurrencyToken
     public string? StandaloneAuditAssessment { get; set; }
     public Guid? StandaloneAuditEvidenceId { get; set; }
     // What a standalone Audit works from, copied from its Principal when the
-    // Case was created and never changed after (R1138); every other Case type
+    // Case was created and never changed after; every other Case type
     // holds the original engineer's report. See PrincipalAuditWorkflowPolicy.
     public string AuditWorkflow { get; set; } = Pegasus.Core.Cases.PrincipalAuditWorkflowPolicy.OriginalEngineerReportCode;
     public DateOnly? AcceptedInspectionDeadline { get; set; }
@@ -1330,6 +1333,10 @@ internal sealed class CaseEntity : IApplicationManagedConcurrencyToken
     public DateTimeOffset? CustodyConfirmedAtUtc { get; set; }
     public string? AuditCustodyRemoteId { get; set; }
     public DateTimeOffset? AuditCustodyConfirmedAtUtc { get; set; }
+
+    // The market-research subfolder of the Case's folder, once a submission
+    // from Pegasus Desktop has made it.
+    public string? MarketResearchCustodyRemoteId { get; set; }
     public List<CaseWorkEntity> Works { get; set; } = [];
     public List<CaseIntakeLinkEntity> IntakeLinks { get; set; } = [];
     public List<CaseHistoryEntity> History { get; set; } = [];
@@ -1623,7 +1630,7 @@ internal sealed class IntakeReceiptEntity
     /// <summary>The Case the uploading member of staff declared before the upload (Add evidence on a Case page), copied from the staged receipt.</summary>
     public Guid? DeclaredCaseId { get; set; }
 
-    /// <summary>The type the member of staff chose for the file on that upload (a <c>DocumentSemanticRole</c> name; R564), copied from the staged receipt; null when none was chosen.</summary>
+    /// <summary>The type the member of staff chose for the file on that upload (a <c>DocumentSemanticRole</c> name), copied from the staged receipt; null when none was chosen.</summary>
     public string? DeclaredDocumentType { get; set; }
     public InstructionDraftEntity? InstructionDraft { get; set; }
     public IntakeMailRouteDecisionEntity? MailRouteDecision { get; set; }
@@ -1662,7 +1669,7 @@ internal sealed class InstructionDraftEntity
     public DateOnly? InspectionDate { get; set; }
     public string? InspectionAddress { get; set; }
 
-    // Declared-instruction fields (API-01). No extraction policy reads these
+    // Declared-instruction fields. No extraction policy reads these
     // today; a Principal that states its instruction over the API supplies them
     // directly.
     public string? VehicleMileageUnit { get; set; }
@@ -1741,7 +1748,7 @@ internal sealed class IntakeStagedReceiptEntity
     /// <summary>The Case the uploading member of staff declared before the upload (Add evidence on a Case page); null when the destination is still to be chosen.</summary>
     public Guid? DeclaredCaseId { get; set; }
 
-    /// <summary>The type the member of staff chose for the file on that upload (a <c>DocumentSemanticRole</c> name; R564); null when none was chosen.</summary>
+    /// <summary>The type the member of staff chose for the file on that upload (a <c>DocumentSemanticRole</c> name); null when none was chosen.</summary>
     public string? DeclaredDocumentType { get; set; }
     public IntakeWorkItemEntity? WorkItem { get; set; }
 }
@@ -1767,7 +1774,7 @@ internal sealed class IntakeSubmissionGroupEntity
     /// <summary>The registration a photo link's capture typed for its batch; null for a submission whose images are read for their plates.</summary>
     public string? DeclaredRegistration { get; set; }
 
-    /// <summary>The accident date a photo link's capture typed for its batch, which excludes a Case it contradicts (R791); null otherwise.</summary>
+    /// <summary>The accident date a photo link's capture typed for its batch, which excludes a Case it contradicts; null otherwise.</summary>
     public DateOnly? DeclaredIncidentDate { get; set; }
     public List<IntakeSubmissionGroupMemberEntity> Members { get; set; } = [];
     public List<IntakeSubmissionGroupHistoryEntity> History { get; set; } = [];

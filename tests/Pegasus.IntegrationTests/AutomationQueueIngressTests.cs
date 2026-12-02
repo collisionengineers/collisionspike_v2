@@ -12,7 +12,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// Queue and intake caller evidence for the Automation Actor's casework
-/// parity (ADR-0064): reading and accepting a received item, creating a Case
+/// parity: reading and accepting a received item, creating a Case
 /// directly and dismissing a Work Centre record, through the gated /mcp host
 /// and the same Core commands as staff. Unidentified reopen and close are in
 /// <see cref="AutomationIntakeSubmitIngressTests"/>, Triage assignment and
@@ -42,9 +42,10 @@ public sealed class AutomationQueueIngressTests
             var detail = await ReadStructuredContentAsync(response);
             Assert.Equal("case_created", detail.GetProperty("decision").GetString());
             Assert.Equal("Inspection", detail.GetProperty("classifiedCaseType").GetString());
-            Assert.Contains(
-                detail.GetProperty("missingIdentityFields").EnumerateArray(),
-                field => field.GetString() == "Claimant name");
+            // The registration is the one identity-critical fact, and the
+            // item has it; a missing claimant name or claim number refuses
+            // nothing.
+            Assert.Empty(detail.GetProperty("missingIdentityFields").EnumerateArray());
             version = detail.GetProperty("version").GetInt64();
         }
 
@@ -67,18 +68,6 @@ public sealed class AutomationQueueIngressTests
         // instruction is not held back for one.
         await (await factory.DatabaseAsync).ExecuteAsync(
             $"UPDATE Principals SET InspectionMode = N'{PrincipalInspectionModePolicy.ImageBasedAssessmentCode}' WHERE Code = N'{QdosPrincipal.Code}'");
-
-        // The identity-critical facts are refused by name while missing.
-        using (var refused = await PostMcpAsync(client, token, ToolCallPayload(4, "pegasus_intake_action", new
-        {
-            receiptId = receipt.Id,
-            action = "accept",
-            expectedReceiptVersion = version,
-            operationKey = "mcp:intake-accept-missing"
-        })))
-        {
-            Assert.Contains("Claimant name", await ReadErrorTextAsync(refused), StringComparison.Ordinal);
-        }
 
         Guid caseId;
         using (var response = await PostMcpAsync(client, token, ToolCallPayload(5, "pegasus_intake_action", new
@@ -116,7 +105,7 @@ public sealed class AutomationQueueIngressTests
     }
 
     /// <summary>
-    /// R965: an unsettled inspection address does not refuse the Case. A
+    /// An unsettled inspection address does not refuse the Case. A
     /// physical-address Principal's Case is created with the address blank and
     /// starts Not ready, its instruction naming Inspection address as missing,
     /// as a Case made from New case with a blank address does.
@@ -175,7 +164,7 @@ public sealed class AutomationQueueIngressTests
     }
 
     /// <summary>
-    /// R966: an accepted mail route establishes the item's Principal with no
+    /// An accepted mail route establishes the item's Principal with no
     /// draft, so accept needs no principalCode; an instruction profile that
     /// conflicts with the route leaves the item with none.
     /// </summary>
@@ -271,7 +260,7 @@ public sealed class AutomationQueueIngressTests
     }
 
     /// <summary>
-    /// R969 and R972: for an item whose sender matched no route, the read
+    /// For an item whose sender matched no route, the read
     /// names the one active Principal Contact the sender belongs to, a code
     /// accept then takes; two Principals on one domain name neither, and the
     /// website form's sender is a website enquiry with no Principal.
@@ -400,7 +389,7 @@ public sealed class AutomationQueueIngressTests
     }
 
     /// <summary>
-    /// ADR-0064: the Actor settles an inspection address as the Create case
+    /// The Actor settles an inspection address as the Create case
     /// page does. Its settlement is its own, in the intake history and in the
     /// Case's provenance, and never reads as a member of staff's.
     /// </summary>
@@ -556,7 +545,7 @@ public sealed class AutomationQueueIngressTests
             Assert.Contains("Inspection, Audit, InspectionAndAudit or Triage", await ReadErrorTextAsync(refused), StringComparison.Ordinal);
         }
 
-        // An Audit may be created directly, as staff may (R595): it takes the
+        // An Audit may be created directly, as staff may: it takes the
         // Audit's own a. reference.
         using (var response = await PostMcpAsync(client, token, ToolCallPayload(5, "pegasus_case_create", new
         {
@@ -623,7 +612,7 @@ public sealed class AutomationQueueIngressTests
     }
 
     /// <summary>
-    /// R574, R577 (operator, 31 October 2026): the Actor creates a one-off
+    /// The Actor creates a one-off
     /// Case for a private customer as New case does, naming no Principal; it
     /// is referenced by its registration, a second for the same vehicle by
     /// <c>.2</c>, and it is never a Triage nor given with a Principal code.
@@ -717,7 +706,7 @@ public sealed class AutomationQueueIngressTests
     }
 
     /// <summary>
-    /// R223 (operator, 22 October 2026): the Actor opens the Triage from an
+    /// The Actor opens the Triage from an
     /// item classified as Triage request through the same command as Open the
     /// Triage on its message; the action is named in the tool's description,
     /// a stale version fails closed and a replay returns the same Triage Case.
@@ -848,7 +837,7 @@ public sealed class AutomationQueueIngressTests
             """));
 
         // The key only labels the call's history, so a dismissal without one
-        // is made and recorded all the same (R1042).
+        // is made and recorded all the same.
         var keyless = Guid.NewGuid();
         using (var response = await PostMcpAsync(client, token, ToolCallPayload(3, "pegasus_work_centre_dismiss", new
         {

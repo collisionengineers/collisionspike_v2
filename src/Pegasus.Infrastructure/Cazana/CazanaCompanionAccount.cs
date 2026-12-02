@@ -4,8 +4,7 @@ namespace Pegasus.Infrastructure.Cazana;
 
 /// <summary>
 /// The Cazana Companion account Get valuation signs in with: one account
-/// Collision Engineers holds for valuations, held in the database
-/// (ADR-0079, ADR-0091).
+/// Collision Engineers holds for valuations, held in the database.
 ///
 /// <para>
 /// A class rather than a record on purpose: a record's generated
@@ -27,7 +26,7 @@ public sealed class CazanaCompanionAccount
     public string Password { get; }
 
     /// <summary>
-    /// The login as the database holds it (R1288, ADR-0091), read on each
+    /// The login as the database holds it, read on each
     /// valuation. A login not set, or one the key ring can no longer read, is
     /// named as that, never as a bad password.
     /// </summary>

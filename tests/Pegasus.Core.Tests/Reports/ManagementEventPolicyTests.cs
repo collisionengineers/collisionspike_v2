@@ -4,8 +4,7 @@ using Pegasus.Core.Reports;
 namespace Pegasus.Core.Tests.Reports;
 
 /// <summary>
-/// The management event after each report or fee-note send (FRD-21; operator
-/// ruling R205, 22 October 2026): only a Case report send records one, and it
+/// The management event after each report or fee-note send (docs/product/reports-and-sending.md): only a Case report send records one, and it
 /// carries the documents by kind, the reports among them and the distinct
 /// recipients.
 /// </summary>

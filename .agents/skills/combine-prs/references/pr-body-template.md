@@ -31,10 +31,9 @@ Write "No review feedback" where none existed.
 
 ## Merge resolution
 
-Per conflicted file: what each side did and what was kept. Name any renumbering:
-paste the `| PR | Was | Now | Files | Lines |` table `renumber_register.py` printed,
-one row per moved id, and the fix commit that carries it.
-Name any change one PR made that another deliberately replaced. Write "Everything
+Per conflicted file: what each side did and what was kept. Name any
+renumbering (a migration or another sequence number) and the fix commit that
+carries it. Name any change one PR made that another deliberately replaced. Write "Everything
 merged automatically" if there were no conflicts, and say whether the PRs shared
 any files.
 
@@ -74,15 +73,13 @@ PRs the user asked to hold or that were excluded, and why. Write "None" if there
 
 Closing keywords do not fire on `<target>` (not the default branch); the
 Landing step closes each "yes" row with a comment citing the PR, this PR and
-the merge SHA. Write "None" if no PR links an issue. The combined body keeps every member's `Closes #N` line: the release's version proposal reads them (R687), and a range closing only `type:bug` issues proposes a PATCH.
+the merge SHA. Write "None" if no PR links an issue. The combined body keeps every member's `Closes #N` line: the release's version proposal reads them, and a range closing only `type:bug` issues proposes a PATCH.
 
 ## Landing
 
 Merge with a merge commit (or fast-forward `<target>` to the tested tip). Do not
 squash or rebase, or the constituent PRs will not show as merged. Do not close the
 constituent PRs before this lands.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
 Use the attribution line your environment specifies. The one above is the

@@ -3,7 +3,7 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Core.AiWork;
 
 /// <summary>
-/// Draft reply with AI (FRD-27): the message must be a retained Query linked
+/// Draft reply with AI: the message must be a retained Query linked
 /// to its Case, and to <paramref name="CaseId"/> when the caller names one.
 /// </summary>
 public sealed record StartQueryResponseCommand(

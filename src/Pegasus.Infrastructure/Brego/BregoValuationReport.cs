@@ -4,7 +4,7 @@ using Pegasus.Core.Assessment;
 namespace Pegasus.Infrastructure.Brego;
 
 /// <summary>
-/// Brego's Valuation Report PDF for one valuation lookup (ADR-0084): loads the
+/// Brego's Valuation Report PDF for one valuation lookup: loads the
 /// derivative's factory option configuration, requests the report from Brego's
 /// <c>POST /platform/api/pdf/{organizationId}</c> endpoint with
 /// <c>featuredMonthNav: "high"</c> and <c>showPdfReportImages: true</c>, and

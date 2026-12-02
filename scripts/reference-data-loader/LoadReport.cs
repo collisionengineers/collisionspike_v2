@@ -41,10 +41,10 @@ internal sealed record SkippedRows(string File, string Action, string Review, in
 
 internal sealed record RowReject(string File, string RowId, string Reason);
 
-/// <summary>A value <c>ContactDirectoryPolicy.Normalize</c> refuses: the field is left blank (R23).</summary>
+/// <summary>A value <c>ContactDirectoryPolicy.Normalize</c> refuses: the field is left blank.</summary>
 internal sealed record HygieneDrop(string File, string RowId, string Column, string Value, string Reason);
 
-/// <summary>One of the values the review did not keep, as <c>rest_listed</c> gives it (R23 "report the rest").</summary>
+/// <summary>One of the values the review did not keep, as <c>rest_listed</c> gives it ("report the rest").</summary>
 internal sealed record RestEntry(string File, string RowId, string Entry);
 
 /// <summary>A stored value the load replaces, before and after.</summary>
@@ -54,7 +54,7 @@ internal sealed record LinkCounts(int Linked, int Skipped, int Rejected);
 
 internal sealed record LocationCounts(int Send, int Links, int Matched, int Skipped, int Rejected, int LinksRejected);
 
-/// <summary>A location the review matched to a contact, so it writes nothing (R22).</summary>
+/// <summary>A location the review matched to a contact, so it writes nothing.</summary>
 internal sealed record MatchedLocation(string RowId, string ContactRowId, string ContactKind, bool ContactLoaded);
 
 internal sealed record ContactFields(

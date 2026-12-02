@@ -48,7 +48,7 @@
 [data-problem-reports] td > .cluster input[type=number] { width: 140px; max-width: 140px; min-height: 32px; padding: 5px 8px; }
 [data-problem-reports] td > .cluster > p { flex: 1 1 100%; margin: 0; }
 
-/* Workflow configuration (v50; R910): one panel per concern, two columns from
+/* Workflow configuration (v50): one panel per concern, two columns from
    1441px; the chase interval and due targets as one list of narrow boxes with
    "days" after each; the labour-rate boxes as Valuation presets' money box. */
 .workflow-panels { display: grid; gap: 14px; align-items: start; }
@@ -67,3 +67,9 @@
 .workflow-day .field-error:empty { display: none; }
 .workflow-day.is-invalid input { border-color: var(--danger); }
 .workflow-rates .input-money input { width: 150px; margin-left: auto; }
+
+/* Integrations: a switch in the table keeps a checkbox's size; the
+   table's own input rule (.table input: 30px high, 60px wide) is for text
+   boxes. Brego's link and code boxes grow beside their buttons. */
+.integrations-table .choice input { width: 15px; height: 15px; min-width: 0; min-height: 0; padding: 0; accent-color: var(--red); }
+.integrations-sign-in-row input { flex: 1 1 240px; width: auto; }

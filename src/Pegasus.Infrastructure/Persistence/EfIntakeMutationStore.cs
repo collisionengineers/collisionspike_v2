@@ -121,7 +121,7 @@ internal sealed class EfIntakeMutationStore(
             BeforeCaseVersion = target.Version,
             AfterCaseVersion = target.Version,
             // The plan carries the photo link hold-back to the confirmation
-            // that would otherwise complete the Case's images (R781).
+            // that would otherwise complete the Case's images.
             AfterJson = JsonSerializer.Serialize(
                 new AutomaticCaseEvidencePromotionPlan(
                     assetIds,
@@ -194,8 +194,8 @@ internal sealed class EfIntakeMutationStore(
             return DeclaredDestinationLinkOutcome.Superseded;
         }
 
-        // Any Case or Triage Case in any state may be declared (FRD-22 staff
-        // linking); only one that is gone, or archived, cannot take it.
+        // Any Case or Triage Case in any state may be declared; only one that
+        // is gone, or archived, cannot take it.
         var authority = await CaseMutationGuard.LoadAsync(context, request.CaseId, cancellationToken);
         if (authority is null || authority.Workflow?.ArchivedAtUtc is not null)
         {
@@ -287,7 +287,7 @@ internal sealed class EfIntakeMutationStore(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         // Serializable: the matching evidence names the one Case among every
         // Case with the registration, and the thread's Cases; no one row
-        // covers them, and the write abstains when they change (FRD-08).
+        // covers them, and the write abstains when they change.
         await using var transaction = await context.Database.BeginSerializableAsync(cancellationToken);
         await AcquireCaseQueryLockAsync(
             context, transaction, request.CaseId, request.IntakeReceiptId, cancellationToken);
@@ -342,7 +342,7 @@ internal sealed class EfIntakeMutationStore(
 
         // A Triage Case has no workflow row: it answers through its Triage, as
         // on every Case-level path, so a reply the thread links to its Triage
-        // is written rather than failing to find a workflow (R468, R469).
+        // is written rather than failing to find a workflow.
         var authority = await CaseMutationGuard.LoadAsync(context, request.CaseId, cancellationToken)
             ?? throw new KeyNotFoundException("The matched case does not exist.");
         var caseWorkflow = authority.Workflow;
@@ -354,8 +354,8 @@ internal sealed class EfIntakeMutationStore(
         // follows normally touches only the receipt: the association and
         // history rows below, and receipt.Version. A classified received
         // post-report query is the exception: its association changes a
-        // Completed case to Query in this same transaction. FRD-01 places the
-        // ordinary append-only receipt records outside editable Case state, so
+        // Completed case to Query in this same transaction. The ordinary
+        // append-only receipt records sit outside editable Case state, so
         // waiting on an editor's lease would silently cost ordinary automatic
         // associations for the length of an editing session.
         authority.RequireMutable(anyLifecycleState: true);
@@ -458,9 +458,9 @@ internal sealed class EfIntakeMutationStore(
                         nameof(request));
                 ApplyResolvedDraft(receipt, correctedDraft);
                 ApplyDraftToReviewFields(receipt, correctedDraft);
-                // Missing identity-critical facts leave the material in
-                // Unidentified for a person to resolve; ordinary thin detail
-                // can travel with an allocated Case as Not ready.
+                // A missing registration leaves the material for a person to
+                // resolve; a missing claimant name or claim number and ordinary
+                // thin detail travel with an allocated Case as Not ready.
                 var missing = InstructionDraftCompleteness
                     .MissingIdentityCriticalFieldNames(correctedDraft);
                 var canBecomeCase = missing.Count == 0;
@@ -468,7 +468,7 @@ internal sealed class EfIntakeMutationStore(
                     canBecomeCase ? IntakeDecision.CaseCreated : IntakeDecision.NeedsSorting);
                 receipt.DecisionReason = canBecomeCase
                     ? "The intake correction produced a reviewable instruction draft."
-                    : "The intake correction was retained but the instruction does not say which claim it is about.";
+                    : "The intake correction was retained but the instruction does not name the vehicle.";
                 receipt.FailureCode = null;
                 receipt.FailureReason = canBecomeCase
                     ? null
@@ -1504,7 +1504,7 @@ internal sealed class EfIntakeMutationStore(
         }
 
         // A message that names no registration has the one its photographs
-        // read, inside its PDF or attached beside it (R474, R733).
+        // read, inside its PDF or attached beside it.
         var normalizedRegistration = Pegasus.Core.Cases.CaseRegistration.Normalize(
             receipt.VehicleRegistration ?? photographRegistration);
         var registrationCandidates = await RegistrationCandidatesAsync(
@@ -1538,8 +1538,8 @@ internal sealed class EfIntakeMutationStore(
         // Every signal's candidate set is cut to the Cases that can take an
         // association, once, because the Core policy cannot see the difference:
         // an archived Case must never reach it (D16). A Triage Case can take
-        // one: a reply links to the Triage as a reply links to a Case
-        // (operator, 28 October 2026; R469). The cut is the store's loader,
+        // one: a reply links to the Triage as a reply links to a Case.
+        // The cut is the store's loader,
         // CaseMutationGuard: a Case with its workflow, or a Triage Case
         // with its Triage. The registration read already filters its own rows.
         var candidates = threadCaseIds
@@ -1601,7 +1601,7 @@ internal sealed class EfIntakeMutationStore(
             .Select(item => new { CaseId = item.WorkId, item.ValueKind, item.Value })
             .ToListAsync(cancellationToken);
         // A registration staff emptied links nothing: neither the instruction's
-        // nor any other behind it is used (R1077, R1121).
+        // nor any other behind it is used.
         var clearedCaseIds = registrations
             .Where(item => CaseDataFieldValues.IsCleared(item.ValueKind, item.Value))
             .Select(item => item.CaseId)

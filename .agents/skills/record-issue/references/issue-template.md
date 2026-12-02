@@ -20,8 +20,9 @@ the problem. For a task or decision, state the current behaviour instead.
 
 ## Expected
 
-What should happen, or the question to settle. Cite the owner if known
-(FRD/ADR/capability ID), or say "not covered by an FRD" if that is the case.
+What should happen, or the question to settle. Cite the owning doc if known
+(the area doc under `docs/product/`, or `docs/architecture.md`), or say "not
+covered by the docs" if that is the case.
 
 ## Where in the code
 

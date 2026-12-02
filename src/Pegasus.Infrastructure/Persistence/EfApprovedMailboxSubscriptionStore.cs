@@ -173,7 +173,7 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
         }
         // A row from an older generation is the one this generation's attempt
         // was replacing, so its failure is recorded there and stays visible for
-        // the mailbox (FRD-26); the row keeps its generation and stays due.
+        // the mailbox; the row keeps its generation and stays due.
         entity.LastMaintainedAtUtc = attemptedAtUtc;
         entity.LastMaintenanceFailureCode = failureCode;
         await context.SaveChangesAsync(cancellationToken);

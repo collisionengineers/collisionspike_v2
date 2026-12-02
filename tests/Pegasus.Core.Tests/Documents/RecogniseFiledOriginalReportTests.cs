@@ -152,7 +152,7 @@ public sealed class RecogniseFiledOriginalReportTests
     [Fact]
     public async Task ACaseEditorLeavesTheRecordingWaitingInsteadOfFailingTheFiling()
     {
-        // #1981, R728: the filing that found the report neither fails nor waits.
+        // #1981: the filing that found the report neither fails nor waits.
         var report = Pdf("report.pdf");
         var harness = new Harness(Receipt(report), deferred: true);
         harness.Reader.Recognise(report);

@@ -126,7 +126,7 @@ public sealed partial class AssessmentReportDraftWebTests
             InputValue(reportForm, "operationKey"),
             InputValue(reportForm, "feeNoteOperationKey"));
         Assert.DoesNotContain("handler=GenerateFeeNote", html, StringComparison.Ordinal);
-        // The Principal's own invoice follows the fee note under a key of its own (R1147).
+        // The Principal's own invoice follows the fee note under a key of its own.
         var invoiceKey = InputValue(reportForm, "principalInvoiceOperationKey");
         Assert.False(string.IsNullOrWhiteSpace(invoiceKey));
         Assert.NotEqual(InputValue(reportForm, "operationKey"), invoiceKey);
@@ -137,7 +137,7 @@ public sealed partial class AssessmentReportDraftWebTests
     /// A confirmed report and fee note whose Principal's own invoice is due
     /// and not confirmed offers Generate report again with the report's own
     /// key, as for a fee note: the report replays and the invoice is made,
-    /// under its retained key when it was tried before (R1147).
+    /// under its retained key when it was tried before.
     /// </summary>
     [Theory]
     [InlineData(null)]
@@ -390,7 +390,7 @@ public sealed partial class AssessmentReportDraftWebTests
 
     /// <summary>
     /// The ULA Invoice is listed after the fee note and starts ticked, as the
-    /// fee note does (R1151).
+    /// fee note does.
     /// </summary>
     [Fact]
     public async Task AttachStartsWithTheUlaInvoiceTicked()
@@ -956,7 +956,7 @@ public sealed partial class AssessmentReportDraftWebTests
     }
 
     /// <summary>
-    /// Delete case correspondence (operator, 9 November 2026; R902 to R905):
+    /// Delete case correspondence:
     /// the dialog's tick reaches the send as posted, and a send posted
     /// without it deletes nothing.
     /// </summary>
@@ -1005,8 +1005,7 @@ public sealed partial class AssessmentReportDraftWebTests
     /// <summary>
     /// When Core refuses the send, the refusal it states is shown on the
     /// Case, so staff read why the report was not sent: a changed dispatch,
-    /// a subject staff made too long and a name past custody's bound (#1912,
-    /// R895, R897), never "Retry the operation".
+    /// a subject staff made too long and a name past custody's bound (#1912), never "Retry the operation".
     /// </summary>
     [Theory]
     [MemberData(nameof(Refusals))]
@@ -1051,7 +1050,7 @@ public sealed partial class AssessmentReportDraftWebTests
     /// A send whose provider answer is ambiguous (a Graph server error or a
     /// timeout, which the engine records Unknown and throws) lands back on
     /// the Report section with "The send result is not yet known.", as a
-    /// returned Unknown does, never on the error page (R1069).
+    /// returned Unknown does, never on the error page.
     /// </summary>
     [Theory]
     [InlineData(false)]
@@ -1110,9 +1109,8 @@ public sealed partial class AssessmentReportDraftWebTests
     /// when the work's report was already sent and from which mailbox this
     /// one leaves, seeds To and Cc from the plan and says what set the Cc and
     /// what the rules removed, states its warnings, and gives each hold its
-    /// Done tick. It shows nothing for a Case task a rule adds after sending
-    /// (operator, 25 November 2026; D14). It asks nothing (operator, 12
-    /// November 2026; R1023, R1024): a rule whose fact the Case has not set,
+    /// Done tick. It shows nothing for a Case task a rule adds after sending.
+    /// (operator, 25 November 2026; D14). It asks nothing: a rule whose fact the Case has not set,
     /// here the Repairer and the Claim Source, does not apply, so neither its
     /// copy, its hold nor its Stop is on the form. The form carries the
     /// fingerprint it was drawn from. There is no Prepare step and no Still to
@@ -1158,7 +1156,7 @@ public sealed partial class AssessmentReportDraftWebTests
             LastCc: ["b@principal.example"]);
         // The report replies to the instruction email, From starting on the
         // mailbox it arrived in (operator, 12 October 2026), which staff may
-        // change to any other that can send (R655).
+        // change to any other that can send.
         var engineers = OutgoingMailbox("engineers@collisionengineers.example");
         var desk = OutgoingMailbox("desk@collisionengineers.example");
         using var factory = WithDispatchFacts(
@@ -1338,8 +1336,8 @@ public sealed partial class AssessmentReportDraftWebTests
             Assert.Contains($"<input type=\"hidden\" name=\"{name}\"", dialog, StringComparison.Ordinal);
         }
         Assert.Contains("name=\"fromMailboxId\"", dialog, StringComparison.Ordinal);
-        Assert.Matches("<span class=\"recip-box\">\\s*<input name=\"toRecipients\"[^>]*>\\s*<button type=\"button\" class=\"btn btn--small btn--icon\" data-remove-report-recipient", dialog);
-        Assert.Matches("<span class=\"recip-box\">\\s*<input name=\"ccRecipients\"[^>]*>\\s*<button type=\"button\" class=\"btn btn--small btn--icon\" data-remove-report-recipient", dialog);
+        Assert.Matches("<span class=\"recip-box\">\\s*<input name=\"toRecipients\"[^>]*>\\s*<button type=\"button\" class=\"btn btn--small btn--icon\" data-remove-mail-recipient", dialog);
+        Assert.Matches("<span class=\"recip-box\">\\s*<input name=\"ccRecipients\"[^>]*>\\s*<button type=\"button\" class=\"btn btn--small btn--icon\" data-remove-mail-recipient", dialog);
         var subject = InputTag(dialog, "data-report-subject");
         Assert.Contains("name=\"subject\"", subject, StringComparison.Ordinal);
         Assert.Contains($"maxlength=\"{CaseReportDeliveryPolicy.MaximumSubjectLength}\"", subject, StringComparison.Ordinal);
@@ -1356,7 +1354,7 @@ public sealed partial class AssessmentReportDraftWebTests
         Assert.Contains("<input type=\"hidden\" name=\"attach\" value=\"AssessmentReport\" />", reportRow, StringComparison.Ordinal);
         Assert.Contains("data-document-preview", reportRow, StringComparison.Ordinal);
         Assert.Contains("data-rename-file", reportRow, StringComparison.Ordinal);
-        // The v48 copy (FRD-16, issue 1914): the eyebrow, the × name, the row's
+        // The v48 copy (issue 1914): the eyebrow, the × name, the row's
         // kind and size and Rename named for the file.
         Assert.Matches("<p class=\"eyebrow\">Report · [^<]+</p>", dialog);
         Assert.Contains("aria-label=\"Remove recipient\"", dialog, StringComparison.Ordinal);
@@ -1364,7 +1362,7 @@ public sealed partial class AssessmentReportDraftWebTests
         var reportName = Regex.Match(reportRow, "data-default-name=\"([^\"]+)\"").Groups[1].Value;
         Assert.Contains($"aria-label=\"Rename {reportName}\"", reportRow, StringComparison.Ordinal);
         Assert.Contains("<input type=\"hidden\" name=\"fileName-AssessmentReport\" value=\"\" data-send-file-name />", reportRow, StringComparison.Ordinal);
-        // A name is at most custody's 120 characters, .pdf included (R895),
+        // A name is at most custody's 120 characters, .pdf included,
         // and its box owns its Escape so the dialog stays open (#1911).
         Assert.Contains(
             $"maxlength=\"{CaseReportDeliveryNaming.MaximumFileNameLength - CaseReportDeliveryNaming.Extension.Length}\" aria-label=\"{Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.FileName}\" data-send-file-stem data-own-escape />",
@@ -1378,7 +1376,7 @@ public sealed partial class AssessmentReportDraftWebTests
     }
 
     /// <summary>
-    /// Delete case correspondence (operator, 9 November 2026; R902 to R905):
+    /// Delete case correspondence:
     /// the dialog's last row, after the holds and before the footer, is the
     /// tick under its label, unticked on every open.
     /// </summary>
@@ -1518,7 +1516,7 @@ public sealed partial class AssessmentReportDraftWebTests
         };
         var reports = OutgoingMailbox("reports@collisionengineers.example");
         var desk = OutgoingMailbox("principal-desk@collisionengineers.example");
-        // The Principal's own Send from (R1267) is where the send starts.
+        // The Principal's own Send from is where the send starts.
         using var factory = WithDispatchFacts(
             baseFactory, caseId, new FakeCurrentGeneration(caseId, feeNoteStatus: CaseReportArtifactStatus.Confirmed),
             facts, CaseReportSendHistory.None, null, reports, desk)
@@ -1546,7 +1544,7 @@ public sealed partial class AssessmentReportDraftWebTests
         Assert.DoesNotContain("data-report-question", form, StringComparison.Ordinal);
         // The filed estimate is a Files row, on, whose name opens it in the
         // Case viewer and which Rename names for the send by its occurrence,
-        // its .pdf kept (R1175, R1176).
+        // its .pdf kept.
         var estimateRow = RowFrom(form, "data-send-file=\"estimate\"");
         Assert.Contains("<span class=\"choice is-static\" data-on=\"true\">", estimateRow, StringComparison.Ordinal);
         Assert.Contains("<b data-send-file-label>PK12TMZ estimate.pdf</b>", estimateRow, StringComparison.Ordinal);
@@ -1570,13 +1568,12 @@ public sealed partial class AssessmentReportDraftWebTests
     }
 
     /// <summary>
-    /// R1151: each External estimate and Repair invoice the Principal's Offer
+    /// Each External estimate and Repair invoice the Principal's Offer
     /// ticks list is a Files row after the ULA Invoice, unticked, named with
     /// its document type and size, posting its occurrence; a file the
-    /// Estimate or Audatex tick already attaches is not offered again
-    /// (R1158). Its name opens it in the Case viewer, as a document or as an
-    /// image, and Rename names it for the send, its own extension kept
-    /// (R1175, R1176).
+    /// Estimate or Audatex tick already attaches is not offered again.
+    /// Its name opens it in the Case viewer, as a document or as an
+    /// image, and Rename names it for the send, its own extension kept.
     /// </summary>
     [Fact]
     public async Task TheDialogOffersEachOfferedFileUntickedAfterTheUlaInvoice()
@@ -1673,9 +1670,9 @@ public sealed partial class AssessmentReportDraftWebTests
     }
 
     /// <summary>
-    /// The offered files staff ticked reach the send (R1151), with the names
+    /// The offered files staff ticked reach the send, with the names
     /// staff gave the Case's files, by occurrence; a row left on its filed
-    /// name posts nothing (R1175, R1176).
+    /// name posts nothing.
     /// </summary>
     [Fact]
     public async Task SendReportCarriesTheTickedOfferedFiles()
@@ -1767,7 +1764,7 @@ public sealed partial class AssessmentReportDraftWebTests
     }
 
     /// <summary>
-    /// Generate report makes each companion the Principal requires (R1262),
+    /// Generate report makes each companion the Principal requires,
     /// so it is offered again for a confirmed report while one is not
     /// generated: the report's own key replays the report, and the companion
     /// keeps the key it was tried under before.
@@ -1814,7 +1811,7 @@ public sealed partial class AssessmentReportDraftWebTests
     /// <summary>
     /// One press of Generate report makes the report and then, in the same
     /// custody batch, the companion the Principal requires and the generation
-    /// does not hold yet, under the form's key for it (R1262).
+    /// does not hold yet, under the form's key for it.
     /// </summary>
     [Fact]
     public async Task GenerateReportGoesOnToMakeTheCompanionThePrincipalRequires()
@@ -2102,7 +2099,7 @@ public sealed partial class AssessmentReportDraftWebTests
         Assert.Contains("data-send-report", form, StringComparison.Ordinal);
         Assert.Contains("name=\"toRecipients\"", form, StringComparison.Ordinal);
         Assert.Contains("name=\"coveringMessage\"", form, StringComparison.Ordinal);
-        // Staff choose From on every report send (R655).
+        // Staff choose From on every report send.
         Assert.Contains("name=\"fromMailboxId\"", form, StringComparison.Ordinal);
         Assert.Contains("data-report-from", form, StringComparison.Ordinal);
         Assert.Contains(
@@ -2570,7 +2567,7 @@ public sealed partial class AssessmentReportDraftWebTests
     {
         reportOperationKey ??= "operation-1";
         var input = ReadyInput(caseId);
-        // The Principal's own invoice's facts, frozen only for a Principal that has one (R1147).
+        // The Principal's own invoice's facts, frozen only for a Principal that has one.
         var report = AssessmentReportProjection.Project(input).Snapshot! with { PrincipalInvoice = principalInvoice };
         var generationId = Guid.NewGuid();
         var snapshot = new CaseReportGenerationSnapshot(

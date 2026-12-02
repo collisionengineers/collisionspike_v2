@@ -72,6 +72,12 @@ public sealed class GetIntakeOfferedActions(
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(receipt);
         StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
+        // A Principal API submission is accepted or rejected when it arrives,
+        // so nothing here is offered for it.
+        if (!IntakeChannelPolicy.IsStaffSortable(receipt.SourceIdentity))
+        {
+            return IntakeOfferedActions.None;
+        }
 
         // Create case: material awaiting sorting that no Case has taken.
         var canCreateCase = receipt.AcceptedCaseId is null
@@ -130,16 +136,17 @@ public sealed class GetIntakeOfferedActions(
         {
             IReadOnlyList<ImageVrmSuggestion> readings = found.TryGetValue(receipt.Id, out var read) ? read : [];
             readingsByReceipt[receipt.Id] = readings;
+            var sortable = IntakeChannelPolicy.IsStaffSortable(receipt.SourceIdentity);
             members.Add(new(
-                IsRegistrationOfferable(receipt) && !origins.ReceiptIds.Contains(receipt.Id),
-                ImageIntakeLifecycleRules.IsImageRegistrationEligible(receipt) ? readings : []));
+                sortable && IsRegistrationOfferable(receipt) && !origins.ReceiptIds.Contains(receipt.Id),
+                sortable && ImageIntakeLifecycleRules.IsImageRegistrationEligible(receipt) ? readings : []));
         }
 
         return new(members, readingsByReceipt, origins.First);
     }
 
     // Register images: the staff route for unlinked image-only material with
-    // no mail category (FRD-19), still awaiting sorting.
+    // no mail category, still awaiting sorting.
     private static bool IsRegistrationOfferable(IntakeReceipt receipt) =>
         ImageIntakeLifecycleRules.IsImageRegistrationEligible(receipt)
         && receipt.Decision == IntakeDecision.NeedsSorting;

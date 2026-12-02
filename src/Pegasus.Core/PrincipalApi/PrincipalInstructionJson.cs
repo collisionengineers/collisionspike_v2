@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Pegasus.Core.Cases;
@@ -6,24 +7,47 @@ using Pegasus.Core.Intake;
 namespace Pegasus.Core.PrincipalApi;
 
 /// <summary>
-/// The Principal API's wire schema and its one parser (API-01).
+/// The Principal API's wire schema and its one parser.
 ///
 /// It lives in Core, and there is exactly one of it, because two owners read
 /// the same bytes: the endpoint parses the incoming request, and intake parses
 /// the retained body again to recover the files as attachments. A second copy
 /// of this shape would let those two disagree about what a submission said.
+///
+/// The request is read with <see cref="StrictOptions"/>: a number
+/// sent as a string and a member sent twice are refused as a bad body.
+/// <see cref="Options"/> serves everything else: the stored declaration, the
+/// retained body intake reads again (<see cref="ParseFiles"/>) and the
+/// responses. A retained body keeps the reading it was accepted under, so a
+/// submission kept under an earlier contract stays readable.
 /// </summary>
 public static class PrincipalInstructionJson
 {
     /// <summary>
-    /// The request, the stored declaration and the responses. Enums are
-    /// written by name, so a retained declaration still says what it said
-    /// after an enum gains or reorders a member.
+    /// The stored declaration, the retained body (<see cref="ParseFiles"/>) and
+    /// the responses; the request itself is read with
+    /// <see cref="StrictOptions"/>. Enums are written by name, so a retained
+    /// declaration still says what it said after an enum gains or reorders a
+    /// member.
     /// </summary>
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() }
     };
+
+    /// <summary>
+    /// <see cref="Options"/> for reading the request only: numbers must
+    /// be JSON numbers and a member may appear once.
+    /// </summary>
+    private static readonly JsonSerializerOptions StrictOptions = new(Options)
+    {
+        NumberHandling = JsonNumberHandling.Strict,
+        AllowDuplicateProperties = false
+    };
+
+    /// <summary>The characters a file name may not hold: a directory part on any host, or a drive.</summary>
+    private static readonly SearchValues<char> FileNameSeparators =
+        SearchValues.Create("/\\:");
 
     public static string Serialize(PrincipalInstruction instruction) =>
         JsonSerializer.Serialize(instruction, Options);
@@ -41,23 +65,25 @@ public static class PrincipalInstructionJson
     public static (PrincipalInstruction Instruction, IReadOnlyList<PrincipalSubmissionFile> Files) Parse(
         ReadOnlyMemory<byte> body)
     {
-        var parsed = Read(body);
+        var parsed = Read(body, StrictOptions);
         return (Instruction(parsed), Files(parsed));
     }
 
     /// <summary>
     /// Only the files, for intake recovering them from a retained body. The
     /// instruction was checked when the body was received and is read from
-    /// the stored declaration, not from here.
+    /// the stored declaration, not from here. The body keeps the JSON reading
+    /// it was accepted under (<see cref="Options"/>); the file-name
+    /// rules still apply to it.
     /// </summary>
     public static IReadOnlyList<PrincipalSubmissionFile> ParseFiles(ReadOnlyMemory<byte> body) =>
-        Files(Read(body));
+        Files(Read(body, Options));
 
-    private static PrincipalSubmissionBody Read(ReadOnlyMemory<byte> body)
+    private static PrincipalSubmissionBody Read(ReadOnlyMemory<byte> body, JsonSerializerOptions options)
     {
         try
         {
-            return JsonSerializer.Deserialize<PrincipalSubmissionBody>(body.Span, Options)
+            return JsonSerializer.Deserialize<PrincipalSubmissionBody>(body.Span, options)
                 ?? throw new PrincipalInstructionValidationException("body", "The submission body is empty.");
         }
         catch (JsonException exception)
@@ -102,7 +128,7 @@ public static class PrincipalInstructionJson
         }
 
         // Only a standalone Audit audits another firm's report, so only it
-        // carries one (FRD-09 § Accepted API-01 submission contract).
+        // carries one.
         if (caseType != CaseType.Audit && body.OriginalReport is not null)
         {
             throw new PrincipalInstructionValidationException(
@@ -137,6 +163,7 @@ public static class PrincipalInstructionJson
 
         // The case store's own normalisation and bounds, reporting the field by
         // its path in the request body.
+        PrincipalInstruction instruction;
         try
         {
             var draft = new InstructionDraft(
@@ -157,7 +184,7 @@ public static class PrincipalInstructionJson
                 ClaimantAddress: CaseDataPolicy.Paragraphs(claimant.Address, CaseDataLimits.Address, "claimant.address"),
                 ClaimantContactNumber: CaseDataPolicy.Text(claimant.ContactNumber, CaseDataLimits.Telephone, "claimant.contactNumber"),
                 Notes: CaseDataPolicy.Paragraphs(body.Notes, AddCaseNote.MaximumLength, "notes"));
-            return new(
+            instruction = new(
                 caseType,
                 verdict,
                 draft,
@@ -169,6 +196,18 @@ public static class PrincipalInstructionJson
         {
             throw new PrincipalInstructionValidationException(field, exception.Message);
         }
+
+        // A submission is accepted or rejected at the door, never left for
+        // staff to sort: one that names no vehicle is refused here, for
+        // every case type, once every other field has given its own answer.
+        if (instruction.Draft.VehicleRegistration is null)
+        {
+            throw new PrincipalInstructionValidationException(
+                "vehicle.registration",
+                "The vehicle registration is required.");
+        }
+
+        return instruction;
     }
 
     /// <summary>
@@ -186,17 +225,22 @@ public static class PrincipalInstructionJson
 
     /// <summary>
     /// One file, typed by its extension as every other intake route types a
-    /// file it is given by name.
+    /// file it is given by name. The name is judged by explicit rules that do
+    /// not depend on the host: not blank, within the length bound, no
+    /// <c>/</c>, <c>\</c> or <c>:</c>, no control character, and not
+    /// <c>.</c> or <c>..</c>.
     /// </summary>
     private static PrincipalSubmissionFile File(PrincipalSubmissionFileBody file, string field, string sourceLabel)
     {
         if (string.IsNullOrWhiteSpace(file.FileName)
             || file.FileName.Length > PrincipalSubmissionPolicy.MaximumFileNameLength
-            || !string.Equals(Path.GetFileName(file.FileName), file.FileName, StringComparison.Ordinal))
+            || file.FileName.AsSpan().ContainsAny(FileNameSeparators)
+            || file.FileName.Any(char.IsControl)
+            || file.FileName is "." or "..")
         {
             throw new PrincipalInstructionValidationException(
                 $"{field}.fileName",
-                $"A file name of at most {PrincipalSubmissionPolicy.MaximumFileNameLength} characters, with no directory part, is required.");
+                $"A file name of at most {PrincipalSubmissionPolicy.MaximumFileNameLength} characters, with no directory part, colon or control character, is required.");
         }
 
         var mediaType = IntakeUploadFilePolicy.MediaTypeFor(file.FileName)
@@ -250,7 +294,7 @@ public sealed record PrincipalInstructionInspectionBody(
     string? Location = null);
 
 /// <summary>
-/// API-01's request body. It has no instruction date: the time Pegasus received
+/// The Principal API's request body. It has no instruction date: the time Pegasus received
 /// the submission is the Case's Received date, which is its instruction date
 /// (operator, 24 September 2026). A member this contract does not name is
 /// ignored rather than refused (System.Text.Json's default unmapped-member

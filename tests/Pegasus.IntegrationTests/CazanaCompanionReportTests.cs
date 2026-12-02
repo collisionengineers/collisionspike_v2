@@ -13,7 +13,7 @@ using UglyToad.PdfPig.Writer;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// Cazana's Companion Report (ADR-0079): the lookup's timeline, comparable
+/// Cazana's Companion Report: the lookup's timeline, comparable
 /// listings and stock image are read over the signed-in session, rendered
 /// through Companion's own Mustache templates with Companion's own mapping —
 /// no private value, and Companion's quirks kept — and turned into a PDF by

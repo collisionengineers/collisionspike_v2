@@ -5,8 +5,8 @@ using Pegasus.Infrastructure.Reports;
 namespace Pegasus.IntegrationTests.Reports;
 
 /// <summary>
-/// A signatory's prepared signature is kept by the hash of the stored bytes
-/// (efficiency register A3-17, R330): prepared once, bounded, and never kept
+/// A signatory's prepared signature is kept by the hash of the stored bytes:
+/// (efficiency register A3-17): prepared once, bounded, and never kept
 /// when its preparation fails.
 /// </summary>
 public sealed class PreparedSignatureCacheTests

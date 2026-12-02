@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// Every action shows it is working from the press until the result arrives
-/// (FRD-12, site.js <c>pegasusBusy</c>). The pressed button says what it is
+/// Every action shows it is working from the press until the result arrives.
+/// (site.js <c>pegasusBusy</c>). The pressed button says what it is
 /// doing in its <c>data-busy-label</c>, a word from
 /// <c>OperatorLabels.Busy</c>, beside the one turning loader glyph site.js
 /// draws; after five seconds the words say "Still …", and an action answered

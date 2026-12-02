@@ -19,9 +19,10 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class AutomationMcpIngressTests
 {
-    // The approved inventory, 83 tools on the one server (ADR-0087): the
+    // The approved inventory, 86 tools on the one server: the
     // edit-lease tools once, the shared reads once, sorted as a list is read.
-    private static readonly string[] ExpectedTools =
+    // A member of staff signed in from Pegasus Desktop is listed the same.
+    internal static readonly string[] ExpectedTools =
     [
         "pegasus_ai_job_complete_market_research",
         "pegasus_ai_job_create",
@@ -36,6 +37,7 @@ public sealed class AutomationMcpIngressTests
         "pegasus_case_query",
         "pegasus_case_search",
         "pegasus_case_update_details",
+        "pegasus_classifier_run_record",
         "pegasus_directory_search",
         "pegasus_document_action",
         "pegasus_document_add",
@@ -69,6 +71,7 @@ public sealed class AutomationMcpIngressTests
         "pegasus_mail_open_query",
         "pegasus_mail_photo_registrations",
         "pegasus_mail_send",
+        "pegasus_market_research_submit",
         "pegasus_old_system_folder_search",
         "pegasus_photo_link_action",
         "pegasus_photo_link_get",
@@ -79,6 +82,7 @@ public sealed class AutomationMcpIngressTests
         "pegasus_report_send",
         "pegasus_report_wording_get",
         "pegasus_report_wording_save",
+        "pegasus_session_get",
         "pegasus_triage_assign",
         "pegasus_triage_await_information",
         "pegasus_triage_cancel",
@@ -180,8 +184,7 @@ public sealed class AutomationMcpIngressTests
                 ResourceMetadataUri(content));
         }
 
-        // The one document names the server's resource and lists every scope
-        // (ADR-0087 decision 2).
+        // The one document names the server's resource and lists every scope.
         using (var metadata = JsonDocument.Parse(
             await client.GetStringAsync("/.well-known/oauth-protected-resource/mcp")))
         {
@@ -209,7 +212,7 @@ public sealed class AutomationMcpIngressTests
         Assert.True(properties.TryGetProperty("inspectionDate", out _));
         Assert.False(properties.TryGetProperty("instructionDate", out _));
 
-        // R577: a one-off Case for a private customer names no Principal, so
+        // A one-off Case for a private customer names no Principal, so
         // the Principal code is no longer required and the one-off takes its
         // own two arguments.
         var caseCreate = toolsDocument.RootElement
@@ -227,10 +230,10 @@ public sealed class AutomationMcpIngressTests
         Assert.Contains("caseType", required);
         Assert.DoesNotContain("principalCode", required);
 
-        // R185: market research carries its retail value only, so the tool
-        // takes no trade value; its arguments are exactly these. It is listed
-        // (ADR-0087), and the findings document comes as
-        // contentBase64 or a staged uploadId (R203).
+        // Market research carries its retail value only, so the tool
+        // takes no trade value; its arguments are exactly these. It is listed,
+        // and the findings document comes as
+        // contentBase64 or a staged uploadId.
         using var jobsResponse = await PostMcpAsync(client, accessToken, ToolsListPayload(rpcId + 1));
         using var jobsDocument = await ReadJsonRpcAsync(jobsResponse);
         var marketResearch = jobsDocument.RootElement
@@ -260,6 +263,7 @@ public sealed class AutomationMcpIngressTests
         var mailToken = await RequestTokenAsync(client, AutomationMcp.MailScope);
         string[] mailTools =
         [
+            "pegasus_classifier_run_record",
             "pegasus_mail_action",
             "pegasus_mail_attachment_text",
             "pegasus_mail_correct_classification",
@@ -298,7 +302,7 @@ public sealed class AutomationMcpIngressTests
         using var client = mcpFactory.CreateClient();
         var accessToken = await RequestTokenAsync(client, string.Join(' ', AutomationMcp.Scopes));
 
-        // One server at /mcp (ADR-0087 decision 1): initialize names it and
+        // One server at /mcp: initialize names it and
         // carries the one instructions text. A client attaching it spends
         // four requests of the 120 a minute: initialize, the initialized
         // notification, tools/list and the stream GET (a 405).
@@ -463,7 +467,7 @@ public sealed class AutomationMcpIngressTests
 
         // Out-of-scope: a token holding only automation.cases reaches the
         // intake tool, which refuses it before anything runs, names the scope
-        // and writes an attributable security event (ADR-0087 decision 3).
+        // and writes an attributable security event.
         var casesOnlyToken = await RequestTokenAsync(client, "automation.cases");
         using (var response = await PostMcpAsync(
             client,
@@ -680,7 +684,7 @@ public sealed class AutomationMcpIngressTests
         using var client = mcpFactory.CreateClient();
         var accessToken = await RequestTokenAsync(client, "automation.cases");
 
-        // A Case renewal is the heartbeat an open staff editor sends (R524), and the tool
+        // A Case renewal is the heartbeat an open staff editor sends, and the tool
         // returns the begin-shaped result.
         using (var response = await PostMcpAsync(
             client,
@@ -733,7 +737,7 @@ public sealed class AutomationMcpIngressTests
             var body = document.RootElement.ToString();
             Assert.Contains("edit authority is already held", body, StringComparison.Ordinal);
             Assert.Contains("version 9", body, StringComparison.Ordinal);
-            // The refusal names the request a member of staff holding the Case can answer (R901).
+            // The refusal names the request a member of staff holding the Case can answer.
             Assert.Contains("pegasus_edit_begin and takeOver true", body, StringComparison.Ordinal);
             Assert.DoesNotContain(RecordingAutomationLeases.HeldToken, body, StringComparison.Ordinal);
         }
@@ -773,7 +777,7 @@ public sealed class AutomationMcpIngressTests
         using var client = mcpFactory.CreateClient();
         var accessToken = await RequestTokenAsync(client, "automation.documents");
 
-        // MCP-04 inherits the shared guard: the refusal names which guard
+        // The upload tool inherits the shared guard: the refusal names which guard
         // refused and the version the case now stands at, with no token.
         using (var response = await PostMcpAsync(
             client,

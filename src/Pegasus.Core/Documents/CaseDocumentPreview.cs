@@ -204,10 +204,9 @@ public enum CaseDocumentPreviewKind
 /// SVG is an image that executes script when it is navigated to, so it stays
 /// a download. A Word document is never served inline itself; the viewer is
 /// given a PDF rendering of the stored version, and the file a reader saves
-/// is still the Word document (operator, 11 November 2026, R949). A PDF
-/// that arrived as <c>application/octet-stream</c>, as AX's instructions do,
-/// is known by its <c>.pdf</c> name and shown as the PDF it is (operator,
-/// 25 November 2026, R1246).
+/// is still the Word document. A PDF that arrived as
+/// <c>application/octet-stream</c>, as AX's instructions do, is known by its
+/// <c>.pdf</c> name and shown as the PDF it is.
 /// </remarks>
 public static class CaseDocumentPreviews
 {
@@ -288,6 +287,18 @@ public static class CaseDocumentPreviews
             : mediaType;
 
     /// <summary>
+    /// Whether a retained intake file is an image served inline as itself:
+    /// JPEG, PNG or WebP only, the raster boundary report rendering keeps. An
+    /// intake file's media type is the one its sender declared, so any other
+    /// <c>image/*</c> type (an XML one included) stays a download.
+    /// </summary>
+    public static bool IsInlineIntakeImage(string? mediaType) =>
+        BareMediaType(mediaType) is { } type
+        && (type.Equals("image/jpeg", StringComparison.OrdinalIgnoreCase)
+            || type.Equals("image/png", StringComparison.OrdinalIgnoreCase)
+            || type.Equals("image/webp", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// Whether the stored bytes themselves may be dispositioned for display
     /// from this origin: an image, a PDF or an admitted video, and nothing else.
     /// </summary>
@@ -342,7 +353,7 @@ public interface IRenderDocumentAsPdf
     /// <summary>
     /// The PDF rendering of one retained intake file the browser cannot draw
     /// itself (a Word document attached to an e-mail, viewed before a Case as
-    /// after; R1275), made from its confirmed Box copy. Answers as
+    /// after), made from its confirmed Box copy. Answers as
     /// <see cref="RenderAsync"/> does. It is not kept: the derived renderings
     /// are keyed by a Case document version, which an intake file is not.
     /// </summary>

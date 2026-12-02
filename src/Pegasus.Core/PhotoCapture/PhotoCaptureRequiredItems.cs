@@ -27,12 +27,12 @@ public sealed record PhotoCaptureItemPresence(PhotoCaptureItemKind Kind, string?
 
 /// <summary>
 /// What a capture must hold before it is complete: the app's non-optional
-/// steps (FRD-28). Eight overviews; for each damaged area an overview, a
+/// steps. Eight overviews; for each damaged area an overview, a
 /// closer shot and at least one close-up; the number plate; the dashboard
-/// unless the sender said they have no keys (R799);
+/// unless the sender said they have no keys;
 /// the VIN only where a bodyshop's own staff took the photos, on their own
-/// standing link or a quick link sent from a Case for a Bodyshop (R808) not
-/// handed on to their customer (R874),
+/// standing link or a quick link sent from a Case for a Bodyshop not
+/// handed on to their customer,
 /// because the app asks them for it and marks it optional for everyone else. Extras, the
 /// scene, the other vehicle, paperwork, video and the note are never required.
 /// </summary>
@@ -90,7 +90,7 @@ public static class PhotoCaptureRequiredItems
             missing.Add(new("plate", "No number plate photo"));
         }
 
-        // A sender with no keys skips the dashboard (R799).
+        // A sender with no keys skips the dashboard.
         if (!capture.Details.NoKeys && !items.Any(item => item.Kind == PhotoCaptureItemKind.Dashboard))
         {
             missing.Add(new("dashboard", "No dashboard photo"));
@@ -107,10 +107,10 @@ public static class PhotoCaptureRequiredItems
     /// <summary>
     /// The VIN is asked of a bodyshop's own staff: on their standing link
     /// (whether it is a repairer's is read with the capture), or on a quick
-    /// link sent from a Case for a Bodyshop (R808) that they have not handed
+    /// link sent from a Case for a Bodyshop that they have not handed
     /// on to their customer: once a Handoff token exists for it
     /// (<paramref name="handedOn"/>), a customer takes the photos and is not
-    /// asked for a VIN (operator, 10 November 2026; R874).
+    /// asked for a VIN.
     /// </summary>
     public static bool VinRequired(PhotoCapture capture, bool standingLinkIsRepairer, bool handedOn)
     {

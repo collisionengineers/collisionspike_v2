@@ -18,15 +18,14 @@ public static class MailClassificationSelection
 
     /// <summary>
     /// What a message with no category reads: Correspondence once it is linked
-    /// to a Case, No Case Found while it is not (FRD-08; operator, 30 October
-    /// 2026, R571).
+    /// to a Case, No Case Found while it is not.
     /// </summary>
     public static string NoCategoryLabel(bool linked) =>
         linked ? OperatorLabels.Inbox.Correspondence : OperatorLabels.Inbox.NoCaseFound;
 
     /// <summary>
     /// The reason a Type select on the message record records: it applies at
-    /// once, so no reason is typed (operator, 22 October 2026, R179).
+    /// once, so no reason is typed.
     /// </summary>
     public const string CorrectedFromInboxReason = "Corrected from the Inbox";
 

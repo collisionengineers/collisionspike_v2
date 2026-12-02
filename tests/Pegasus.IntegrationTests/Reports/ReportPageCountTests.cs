@@ -10,7 +10,7 @@ namespace Pegasus.IntegrationTests.Reports;
 
 /// <summary>
 /// The page count a rendered artifact reports is the count of the pages its PDF
-/// holds (efficiency register A1-01, R243), and what the render costs beside
+/// holds (efficiency register A1-01), and what the render costs beside
 /// the PdfPig open that used to read it.
 /// </summary>
 public sealed class ReportPageCountTests(ITestOutputHelper output)

@@ -84,9 +84,9 @@ public sealed class ActionActor
         CreateNonStaff(ActorKind.Automation, actorId, nameof(actorId));
 
     /// <summary>
-    /// A Principal API caller (API-01): the authenticated Principal is the
+    /// A Principal API caller: the authenticated Principal is the
     /// subject, so every submission is attributable to that Principal and
-    /// never to a credential, an e-mail domain or a tenant (FRD-09).
+    /// never to a credential, an e-mail domain or a tenant.
     /// </summary>
     public static ActionActor Principal(Guid principalId)
     {

@@ -5,12 +5,12 @@ using Pegasus.Core.Documents;
 namespace Pegasus.Core.AiWork;
 
 /// <summary>
-/// The AI job ledger (AI-10, ADR-0035): a durable, pull-based catalogue of
+/// The AI job ledger: a durable, pull-based catalogue of
 /// named AI jobs that external clients claim through the Automation Actor
 /// under a bounded lease. Pegasus never runs a job and never applies a
 /// job's result; a completed job points at a draft or carries a proposal
-/// that a staff act confirms through the record's own action (FRD-27
-/// § AI Job List).
+/// that a staff act confirms through the record's own action (see
+/// docs/product/automation.md).
 /// </summary>
 public enum AiJobKind
 {

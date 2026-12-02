@@ -79,18 +79,18 @@ internal sealed record ReportActionToolResult(
     string? FeeNoteOutcome,
     [property: Description("The Principal's own invoice (the ULA Invoice), made after the report for a Principal whose setting asks for it, on a Repairable or Contract repair outcome.")]
     string? PrincipalInvoiceOutcome,
-    [property: Description("The images document, made after the report when the Principal's rules require it at send (R1262).")]
+    [property: Description("The images document, made after the report when the Principal's rules require it at send.")]
     string? ImagePackOutcome,
-    [property: Description("The Repair Spec (the figure breakdown), made after the report when the Principal's rules require it at send (R1262).")]
+    [property: Description("The Repair Spec (the figure breakdown), made after the report when the Principal's rules require it at send.")]
     string? RepairSpecOutcome,
     string OperationKey);
 
 /// <summary>
-/// Automation Actor report tools (FRD-10, ADR-0064): the Case's report
+/// Automation Actor report tools: the Case's report
 /// generations, and the acts staff take on them — Generate report (which goes
 /// on to make the separate fee note, then the Principal's own invoice for a
-/// Principal whose setting asks for it, R1147, then the companions the
-/// Principal's rules require, R1262), the Repair Spec and images companion
+/// Principal whose setting asks for it, then the companions the
+/// Principal's rules require), the Repair Spec and images companion
 /// documents, recording report approval, and linking or unlinking retained
 /// report-Sent evidence — through the same Core commands, lease and version
 /// guards as the Case page. The operator approved report generation and
@@ -255,9 +255,9 @@ internal sealed class ReportMcpTools(
 
     /// <summary>
     /// One Generate, as the Case page's: the Case must be open in a state its
-    /// assessment can be read in (R1095). The report goes on to
+    /// assessment can be read in. The report goes on to
     /// make its separate fee note from the generation it confirmed, under the
-    /// same lease, and then the Principal's own invoice (R1147); a report not
+    /// same lease, and then the Principal's own invoice; a report not
     /// yet confirmed leaves both to the next generate_report, which replays
     /// the report's operation key.
     /// </summary>
@@ -292,7 +292,7 @@ internal sealed class ReportMcpTools(
             async token =>
             {
                 // One custody batch around the report and its companions: the
-                // Case folder is proved once for them all (FRD-05, #1952).
+                // Case folder is proved once for them all (#1952).
                 await using var batch = generateReport.BeginBatch();
                 var request = CaseReportActs.RequestFor(
                     actor, caseId, expectedVersion, token, key, kind, targetGenerationId, selector);
@@ -301,7 +301,7 @@ internal sealed class ReportMcpTools(
                 if (CaseReportActs.FeeNoteRequestAfter(
                     request, result, OneCommandEditAuthority.DeriveOperationKey(key, ":fee-note")) is { } feeNoteRequest)
                 {
-                    // The report stands whatever the fee note's outcome (R771: a
+                    // The report stands whatever the fee note's outcome (a
                     // fee note's failure still fails this call, as it did).
                     var feeNoteResult = await GenerateOneAsync(feeNoteRequest, cancellationToken);
                     feeNote = feeNoteResult.Outcome.ToString();
@@ -311,7 +311,7 @@ internal sealed class ReportMcpTools(
                     }
                 }
                 // The Principal's own invoice follows the fee note from the
-                // generation as the fee note left it (R1147).
+                // generation as the fee note left it.
                 string? principalInvoice = null;
                 if (CaseReportActs.PrincipalInvoiceRequestAfter(
                     request, result, OneCommandEditAuthority.DeriveOperationKey(key, ":principal-invoice")) is { } invoiceRequest)
@@ -324,7 +324,7 @@ internal sealed class ReportMcpTools(
                     }
                 }
                 // Then each companion the Principal's rules require at send,
-                // from the generation as the invoice left it (R1262).
+                // from the generation as the invoice left it.
                 string? imagePack = null;
                 string? repairSpec = null;
                 var companions = await reportActs.RequiredCompanionRequestsAfterAsync(

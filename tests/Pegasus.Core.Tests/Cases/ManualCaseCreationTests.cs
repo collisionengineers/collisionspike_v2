@@ -32,7 +32,7 @@ public sealed class ManualCaseCreationTests
     }
 
     /// <summary>
-    /// Creating a Case directly is casework (ADR-0064): the Automation Actor
+    /// Creating a Case directly is casework: the Automation Actor
     /// creates one in its own name; a system worker or Principal cannot.
     /// </summary>
     [Fact]
@@ -58,7 +58,7 @@ public sealed class ManualCaseCreationTests
     }
 
     /// <summary>
-    /// An Audit may be created directly (operator, 30 October 2026, R595): it
+    /// An Audit may be created directly: it
     /// takes the same identity-critical facts as an Inspection, and its
     /// original report is a Case requirement rather than a creation refusal.
     /// </summary>
@@ -126,7 +126,7 @@ public sealed class ManualCaseCreationTests
     /// <summary>
     /// The vehicle lookup the creation transaction enqueued is published as
     /// soon as it commits, so DVLA/MOT evidence arrives with the new Case
-    /// instead of on the Worker's next reconciliation sweep (FRD-06 D34).
+    /// instead of on the Worker's next reconciliation sweep (docs/product/vehicle-checks-and-valuations.md).
     /// </summary>
     [Fact]
     public async Task PublishesTheVehicleLookupTheCreationTransactionEnqueued()
@@ -158,8 +158,7 @@ public sealed class ManualCaseCreationTests
 
     /// <summary>
     /// A one-off Case for a private customer names no Principal and needs the
-    /// claimant's name and the registration; the claim number plays no part
-    /// (operator, 31 October and 1 November 2026; R574, R577, R578).
+    /// claimant's name and the registration; the claim number plays no part.
     /// </summary>
     [Fact]
     public async Task AOneOffNeedsOnlyTheClaimantAndTheRegistration()
@@ -202,7 +201,30 @@ public sealed class ManualCaseCreationTests
         Assert.Null(store.Request);
     }
 
-    /// <summary>A one-off is never a Triage (R577).</summary>
+    /// <summary>
+    /// A Case for a Principal is created without its claimant name or claim
+    /// number: its instruction starts incomplete instead.
+    /// </summary>
+    [Fact]
+    public async Task APrincipalCaseWithoutItsClaimFactsIsStillCreated()
+    {
+        var store = new RecordingStore();
+        var useCase = new CreateManualCase(store, new CommittedWorkPublisherDouble());
+
+        await useCase.ExecuteAsync(new(
+            Staff,
+            "manual-no-claim-facts",
+            "CE",
+            CaseType.Inspection,
+            new(VehicleRegistration: "AB12CDE")),
+            CancellationToken.None);
+
+        Assert.NotNull(store.Request);
+        Assert.Null(store.Request!.Data.ClaimantName);
+        Assert.Null(store.Request.Data.ClaimNumber);
+    }
+
+    /// <summary>A one-off is never a Triage.</summary>
     [Fact]
     public async Task AOneOffTriageIsRefused()
     {
@@ -221,7 +243,7 @@ public sealed class ManualCaseCreationTests
         Assert.Null(store.Request);
     }
 
-    /// <summary>A one-off may be a standalone Audit (operator, 2 November 2026, R600).</summary>
+    /// <summary>A one-off may be a standalone Audit.</summary>
     [Fact]
     public async Task AOneOffMayBeAStandaloneAudit()
     {
@@ -241,7 +263,7 @@ public sealed class ManualCaseCreationTests
     }
 
     [Theory]
-    [InlineData(CaseType.Inspection, false, new[] { "Claimant name", "Claim number", "Vehicle registration" })]
+    [InlineData(CaseType.Inspection, false, new[] { "Vehicle registration" })]
     [InlineData(CaseType.Inspection, true, new[] { "Claimant name", "Vehicle registration" })]
     [InlineData(CaseType.Triage, false, new[] { "Vehicle registration" })]
     public void WhatACaseCreatedDirectlyNeedsDependsOnItsKind(CaseType caseType, bool privateCustomer, string[] expected)

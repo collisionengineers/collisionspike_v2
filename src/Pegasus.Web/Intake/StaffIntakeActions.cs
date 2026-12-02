@@ -93,7 +93,7 @@ public sealed partial class StaffIntakeActions(
 
     /// <summary>
     /// Register images for an Unidentified item, on its record or on the upload
-    /// review that left it (R463): a group item registers its whole group, any
+    /// review that left it: a group item registers its whole group, any
     /// other item its receipt.
     /// </summary>
     public Task<ImageIntakeRecord> RegisterItemImagesAsync(

@@ -97,7 +97,7 @@ public sealed record MotMileageSegment(
 /// rate and holdouts, and the method that assembled them.
 /// <paramref name="Lifetime"/> is the interval from zero miles at first
 /// registration to the latest reading, present only where the forecast had no
-/// rate of its own and weighed it (operator, 11 November 2026; R941). It
+/// rate of its own and weighed it. It
 /// belongs to no segment, so it carries no weight.
 /// </summary>
 public sealed record MotMileageEvidence(
@@ -146,7 +146,8 @@ public sealed record MotMileageEstimate(
 }
 
 /// <summary>
-/// The conservative MOT mileage estimation FRD-06 describes. It keeps every
+/// The conservative MOT mileage estimation (see
+/// docs/product/vehicle-checks-and-valuations.md). It keeps every
 /// raw test, reads fail-and-retest episodes as one, sets implausible or
 /// low-information intervals aside without deleting them, starts a new
 /// segment only at a corroborated odometer drop, and derives a rate from a
@@ -156,7 +157,7 @@ public sealed record MotMileageEstimate(
 /// history with no usable reading gives a qualified range or an abstention.
 /// A first odometer with no clean interval is carried forward at the
 /// vehicle's lifetime rate, the latest reading over the days since first
-/// registration (operator, 11 November 2026; R941).
+/// registration.
 /// </summary>
 public static class MotMileageEstimationPolicy
 {
@@ -164,7 +165,7 @@ public static class MotMileageEstimationPolicy
 
     /// <summary>
     /// Changing any tuning constant below bumps this version. Version 3
-    /// carries a history with no rate forward at the lifetime rate (R941).
+    /// carries a history with no rate forward at the lifetime rate.
     /// </summary>
     public const int MethodVersion = 3;
 
@@ -318,11 +319,11 @@ public static class MotMileageEstimationPolicy
         // After the latest reading there is always a figure (operator, 5
         // November 2026): the latest reading carried forward at the segment's
         // rate. Where no clean interval gives one, a first odometer is carried
-        // forward at the vehicle's lifetime rate (operator, 11 November 2026;
-        // R941); a later odometer no longer counts from first registration, so
-        // its reading stands, as does one whose lifetime gives no rate.
-        // Holdouts narrow the interval where there are any; otherwise it runs
-        // from the latest reading to the plausibility ceiling.
+        // forward at the vehicle's lifetime rate; a later odometer no longer
+        // counts from first registration, so its reading stands, as does one
+        // whose lifetime gives no rate. Holdouts narrow the interval where
+        // there are any; otherwise it runs from the latest reading to the
+        // plausibility ceiling.
         var rate = current.MilesPerDay;
         if (rate is null && index == 0 && firstRegisteredOn is { } registered && registered < last.ObservedOn)
         {

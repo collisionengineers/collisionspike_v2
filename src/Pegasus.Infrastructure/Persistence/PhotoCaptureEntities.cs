@@ -1,7 +1,7 @@
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// One vehicle's photo link and what it received (FRD-28). Its status is
+/// One vehicle's photo link and what it received. Its status is
 /// derived on read and never stored; the counters bound what it may take
 /// (<c>CaptureLimits</c>) and are written with each item in the same
 /// transaction, under the row's lock.
@@ -41,10 +41,10 @@ internal sealed class PhotoCaptureEntity
     public DateTimeOffset? SentAtUtc { get; set; }
     public DateTimeOffset? SettledAtUtc { get; set; }
 
-    /// <summary>When the capture completed its Case's images: once per capture, whatever its batches (R792).</summary>
+    /// <summary>When the capture completed its Case's images: once per capture, whatever its batches.</summary>
     public DateTimeOffset? ImagesCompletedAtUtc { get; set; }
 
-    /// <summary>For a quick link sent from a Case, which kind of firm it was sent for (R808); null otherwise.</summary>
+    /// <summary>For a quick link sent from a Case, which kind of firm it was sent for; null otherwise.</summary>
     public string? QuickLinkFor { get; set; }
     public int SettledBatches { get; set; }
     public int AcceptedItemCount { get; set; }
@@ -111,7 +111,7 @@ internal sealed class PhotoCaptureItemEntity
 
 /// <summary>
 /// One settled batch of a capture, written by the close that settled it, so
-/// each batch keeps what happened to it after the capture moved on (FRD-28):
+/// each batch keeps what happened to it after the capture moved on:
 /// the group a Vehicle images batch became, the Case it settled on or its
 /// record reached, when that reach was finished, and whether the Engineer's
 /// bell is still owed for it. The bell is set in the transaction that owes it
@@ -153,9 +153,9 @@ internal sealed class StandingPhotoLinkEntity
 
 /// <summary>
 /// An inspection address a standing link offers on its form, added on the
-/// contact's Photo links tab (R806). These are the only addresses that can be
+/// contact's Photo links tab. These are the only addresses that can be
 /// edited or removed there; the automatic ones (the contact's own address, a
-/// Principal's inspection locations) stay beside them (R815). A removed
+/// Principal's inspection locations) stay beside them. A removed
 /// address is a deleted row.
 /// </summary>
 internal sealed class StandingPhotoLinkAddressEntity

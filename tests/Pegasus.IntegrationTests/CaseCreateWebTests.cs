@@ -77,7 +77,7 @@ public sealed partial class CaseCreateWebTests
         Assert.Contains("list=\"principal-codes\"", form.Html, StringComparison.Ordinal);
         Assert.Contains("<datalist id=\"principal-codes\">", form.Html, StringComparison.Ordinal);
         Assert.Contains($"<option value=\"{PrincipalCode}\"></option>", form.Html, StringComparison.Ordinal);
-        // The Private customer record is reached by its tick, not offered as a code (R602).
+        // The Private customer record is reached by its tick, not offered as a code.
         Assert.DoesNotContain("<option value=\"PRIVATE\"></option>", form.Html, StringComparison.Ordinal);
     }
 
@@ -156,8 +156,7 @@ public sealed partial class CaseCreateWebTests
     }
 
     /// <summary>
-    /// A one-off Case for a private customer (operator, 31 October and 1
-    /// November 2026; R574, R575, R577, R578, R579): the form offers the
+    /// A one-off Case for a private customer: the form offers the
     /// Private customer tick and a Claimant address; ticked, no Principal code
     /// or claim number is needed, the Case belongs to the standing PRIVATE
     /// record, is complete without a claim number and is referenced by its
@@ -207,7 +206,7 @@ public sealed partial class CaseCreateWebTests
         Assert.Equal(HttpStatusCode.OK, record.StatusCode);
         Assert.Contains("PV12ATE", await record.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
-        // A later one-off for the same vehicle (R575).
+        // A later one-off for the same vehicle.
         var secondForm = await OpenManualCaseScreenAsync(client);
         using var secondResponse = await PostCreateAsync(client, secondForm, fields);
         var secondCaseId = AssertCaseRedirect(secondResponse);
@@ -222,7 +221,7 @@ public sealed partial class CaseCreateWebTests
 
     /// <summary>
     /// A Case created without every required instruction item names the ones
-    /// missing, and saving the last one clears the blocker at once (FRD-13;
+    /// missing, and saving the last one clears the blocker at once (docs/product/cases.md;
     /// operator, 2 November 2026). Clearing an item afterwards does not block
     /// the Case again. Before this, the instruction stayed incomplete for good.
     /// </summary>
@@ -319,8 +318,7 @@ public sealed partial class CaseCreateWebTests
 
     /// <summary>
     /// A one-off may be a standalone Audit, referenced <c>a.</c> and its
-    /// registration on the repeat it shares with the vehicle's other one-offs
-    /// (operator, 2 November 2026; R600, R601).
+    /// registration on the repeat it shares with the vehicle's other one-offs.
     /// </summary>
     [Fact]
     public async Task ManualOneOffAuditSharesTheRegistrationsRepeat()
@@ -356,7 +354,7 @@ public sealed partial class CaseCreateWebTests
                 .SingleAsync());
     }
 
-    /// <summary>A one-off is never a Triage (R577).</summary>
+    /// <summary>A one-off is never a Triage.</summary>
     [Fact]
     public async Task ManualOneOffTriageIsRefusedWithoutCreatingACase()
     {
@@ -377,7 +375,7 @@ public sealed partial class CaseCreateWebTests
         Assert.Equal(0, await CountAsync(factory.Services, "Cases"));
     }
 
-    /// <summary>A one-off needs the claimant's name (R577); nothing is created without it.</summary>
+    /// <summary>A one-off needs the claimant's name; nothing is created without it.</summary>
     [Fact]
     public async Task ManualOneOffWithoutAClaimantIsRefusedWithoutCreatingACase()
     {
@@ -556,8 +554,8 @@ public sealed partial class CaseCreateWebTests
 
     /// <summary>
     /// A standalone Audit takes its Principal's Audit workflow when it is
-    /// created and keeps it when the Principal's setting changes later
-    /// (operator, 17 November 2026; R1138). On the Garage authorisation and
+    /// created and keeps it when the Principal's setting changes later.
+    /// On the Garage authorisation and
     /// invoice workflow it has no original report, so none is missing.
     /// </summary>
     [Fact]
@@ -612,7 +610,7 @@ public sealed partial class CaseCreateWebTests
     }
 
     /// <summary>
-    /// The direct form offers Audit (operator, 30 October 2026, R595): the
+    /// The direct form offers Audit: the
     /// Case takes its own a. reference and shows Original report missing
     /// until a filed document is recorded as the original report.
     /// </summary>
@@ -648,7 +646,7 @@ public sealed partial class CaseCreateWebTests
 
     /// <summary>
     /// A Case created directly records its Principal as the creator's
-    /// confirmation (FRD-02), as a staff acceptance does, so it is a match
+    /// confirmation, as a staff acceptance does, so it is a match
     /// target for later mail and images and its export names the Principal.
     /// Before, it recorded none and the match index projected no row.
     /// </summary>
@@ -682,7 +680,7 @@ public sealed partial class CaseCreateWebTests
     /// <summary>
     /// A Case created directly for a Principal that inspects by images takes
     /// Image Based Assessment from the Principal setting, as an accepted
-    /// intake does (ADR-0018), with the same history line.
+    /// intake does, with the same history line.
     /// </summary>
     [Fact]
     public async Task ManualCreateForAnImageBasedPrincipalTakesImageBasedAssessment()
@@ -720,8 +718,8 @@ public sealed partial class CaseCreateWebTests
     }
 
     /// <summary>
-    /// Files chosen on the direct form go through the declared-Case upload
-    /// (FRD-18; operator, 30 October 2026, R596): one press creates the Case,
+    /// Files chosen on the direct form go through the declared-Case upload:
+    /// one press creates the Case,
     /// then submits its files for it with the type chosen for each, and the
     /// operator lands on the Case's Files.
     /// </summary>
@@ -766,7 +764,7 @@ public sealed partial class CaseCreateWebTests
         Assert.Contains(staged, item => item.SourceFileName == "instruction.pdf"
             && item.DeclaredDocumentType == nameof(Pegasus.Core.Documents.DocumentSemanticRole.Instruction));
         Assert.Contains(staged, item => item.SourceFileName == "front.jpg" && item.DeclaredDocumentType is null);
-        // The Case itself still has no receipt of its own (FRD-02).
+        // The Case itself still has no receipt of its own.
         Assert.Null((await context.Cases.AsNoTracking().SingleAsync(item => item.Id == caseId)).OriginIntakeReceiptId);
     }
 
@@ -883,7 +881,7 @@ public sealed partial class CaseCreateWebTests
 
     /// <summary>
     /// Thin ordinary detail must not stop a reference being allocated.
-    /// FRD-22 (pre-Case gates): once safe processing establishes
+    /// docs/product/intake.md (pre-Case gates): once safe processing establishes
     /// Principal and Case type, allocate the Case/PO and retain incomplete
     /// ordinary detail as `Not ready`. Refusing here instead left a real
     /// instruction with no case.
@@ -911,6 +909,38 @@ public sealed partial class CaseCreateWebTests
             "is needed before this item can become a case",
             await response.Content.ReadAsStringAsync(),
             StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A missing claimant name or claim number does not refuse the Case: it is
+    /// created with its instruction incomplete and the fields named as missing.
+    /// </summary>
+    [Fact]
+    public async Task CreateAllocatesWithoutClaimFactsAndLeavesTheInstructionIncomplete()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var receipt = await CreateBareReceiptAsync(factory.Services);
+        await SeedPrincipalAsync(factory.Services, PrincipalCode);
+
+        var form = await OpenCreateScreenAsync(client, receipt.Id);
+        var fields = KeyedFields();
+        fields["ClaimantName"] = string.Empty;
+        fields["ClaimNumber"] = string.Empty;
+
+        using var response = await PostCreateAsync(client, form, fields);
+        var caseId = AssertCaseRedirect(response);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<PegasusDbContext>();
+        Assert.False(await context.Cases.AsNoTracking()
+            .Where(item => item.Id == caseId)
+            .Select(item => item.InstructionComplete)
+            .SingleAsync());
+        using var record = await client.GetAsync($"/Cases/{caseId:D}");
+        var html = await record.Content.ReadAsStringAsync();
+        Assert.Contains("Instructions incomplete", html, StringComparison.Ordinal);
+        Assert.Contains("Claimant name", html, StringComparison.Ordinal);
     }
 
     [Fact]

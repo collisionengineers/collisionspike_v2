@@ -21,8 +21,8 @@ namespace Pegasus.Core.Assessment;
 /// member can). There is no per-field
 /// review (operator, 25 September 2026): Review is a Case stage, and Hand to
 /// Engineer is the review. Estimate derivation (totals, worklists) is
-/// deliberately absent until its formulas hold accepted authority (EXT-09,
-/// open decision D2).
+/// deliberately absent until its formulas hold accepted authority (open
+/// decision D2).
 /// </summary>
 public static class AssessmentPolicy
 {
@@ -33,7 +33,7 @@ public static class AssessmentPolicy
     /// The most lines a Repair Spec carries on every path that records one:
     /// a Case save, an MCP or AI-draft save, and every import. It is not a
     /// business rule but the ceiling the Case page form and the printout
-    /// carry (R767, 9 November 2026).
+    /// carry.
     /// </summary>
     public const int MaximumEstimateLines = 500;
 
@@ -144,7 +144,7 @@ public static class AssessmentPolicy
         {
             throw new InvalidOperationException("Original report fields can be saved only on an Audit Case.");
         }
-        // A Garage authorisation and invoice Audit has no original report (R1138).
+        // A Garage authorisation and invoice Audit has no original report.
         if (auditWorkflow != AuditWorkflowKind.OriginalEngineerReport)
         {
             throw new InvalidOperationException(PrincipalAuditWorkflowPolicy.NoOriginalReport);
@@ -182,8 +182,7 @@ public static class AssessmentPolicy
     }
 
     /// <summary>
-    /// Skip impacts stands only while no impact row exists (v47 items B and D,
-    /// operator, 3 November 2026; R649): a save that would leave the skip
+    /// Skip impacts stands only while no impact row exists (v47 items B and D): a save that would leave the skip
     /// ticked beside any row, complete or not, is refused, for staff and the
     /// Automation actor alike. <paramref name="merged"/> is the work's values
     /// after the save.
@@ -358,7 +357,7 @@ public static class AssessmentPolicy
             !string.IsNullOrWhiteSpace(owned.ClaimantName), "Claimant name", CaseDataFieldNames.ClaimantName,
             "The report prints the claimant's name and none is recorded.",
             "Record it on the Claim section.");
-        // A one-off for a private customer has no claim number to print (R578).
+        // A one-off for a private customer has no claim number to print.
         if (!owned.PrivateCustomer)
         {
             RequireCaseFact(
@@ -374,8 +373,8 @@ public static class AssessmentPolicy
             !string.IsNullOrWhiteSpace(owned.Registration), "Vehicle registration", CaseDataFieldNames.VehicleRegistration,
             "The report prints the registration and none is recorded.",
             "Record it on the Vehicle section.");
-        // Every Case is an Image Based Assessment (R1078); what varies is
-        // Inspect at, and the report prints it, so an empty one blocks (R1114, R1115).
+        // Every Case is an Image Based Assessment; what varies is
+        // Inspect at, and the report prints it, so an empty one blocks.
         RequireCaseFact(
             !string.IsNullOrWhiteSpace(owned.InspectionAddress), "Inspection address", CaseDataFieldNames.InspectionAddress,
             "No inspection address is recorded for the report to print.",
@@ -387,8 +386,8 @@ public static class AssessmentPolicy
 
         RequireField(AssessmentVocabulary.VehicleType, "Vehicle type", "Vehicle");
         RequireField(AssessmentVocabulary.VehicleCondition, "Pre-incident condition", "Vehicle");
-        // The damage markers are always required, Skip impacts or not (operator,
-        // 3 November 2026; R650): the report's picture marks the damage.
+        // The damage markers are always required, Skip impacts or not: the
+        // report's picture marks the damage.
         if (ParseMarkers(fields.GetValueOrDefault(AssessmentVocabulary.DamageMarkers)).Count == 0)
         {
             items.Add(new(
@@ -398,8 +397,7 @@ public static class AssessmentPolicy
                 "Draw a marker on the plan on the Damage section.",
                 Field: AssessmentVocabulary.DamageMarkers));
         }
-        // An impact, or the deliberate Skip impacts (v47, operator, 3 November
-        // 2026; R647–R649): the Incident narrative is not required, but leaving
+        // An impact, or the deliberate Skip impacts (v47): the Incident narrative is not required, but leaving
         // it out is a choice, never an oversight. A row missing its severity or
         // location is not an impact.
         if (!ParseImpacts(fields.GetValueOrDefault(AssessmentVocabulary.Impacts)).Any(impact => impact.IsComplete)
@@ -416,7 +414,7 @@ public static class AssessmentPolicy
         // The report prints the retail, trade and Engineer's values side by
         // side, so each is named until entered. Retail and trade are the
         // chosen guide card's (operator, 8 October 2026), and an AI market
-        // research card has no trade (R311); the Engineer's Value is its own
+        // research card has no trade; the Engineer's Value is its own
         // box on Valuation.
         RequireField(
             AssessmentVocabulary.ValueRetail, "Retail value", "Valuation",
@@ -452,8 +450,8 @@ public static class AssessmentPolicy
         // reads "tbc" by construction and the report says it is to be
         // confirmed. The former item could only fire when staff recorded a
         // source for a mileage they had not entered, which is no longer
-        // possible. A Case with no mileage is held before Review instead
-        // (R759, CaseCompletenessPolicy.VehicleGate).
+        // possible. A Case with no mileage is held before Review instead.
+        // (CaseCompletenessPolicy.VehicleGate).
 
         if (fields.TryGetValue(AssessmentVocabulary.LegalStatus, out var legalStatus)
             && string.Equals(legalStatus, "unroadworthy", StringComparison.Ordinal)
@@ -784,7 +782,7 @@ public static class AssessmentPolicy
 
     /// <summary>
     /// A drawn disc in unit-plan terms, rounded as it is stored: the centre
-    /// on the plan or within its margin around it (R758) and the radius
+    /// on the plan or within its margin around it and the radius
     /// between the smallest and the largest disc the plan allows.
     /// </summary>
     private static DamageDisc ReadDisc(JsonElement element)

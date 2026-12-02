@@ -133,8 +133,8 @@ public sealed class WorkflowModel(
             Pegasus.Web.Presentation.OperatorLabels.WorkCentre.Assigned);
 
     /// <summary>
-    /// Authorise garage's Mark done (operator, 17 November 2026; R1142): one
-    /// post with no reason, since Core writes the history reason (R1161). It
+    /// Authorise garage's Mark done: one
+    /// post with no reason, since Core writes the history reason. It
     /// shows no notice: the Case's own stage and Next action say what happened.
     /// </summary>
     public Task<IActionResult> OnPostAuthoriseGarageAsync(
@@ -157,7 +157,7 @@ public sealed class WorkflowModel(
             },
             _ => CaseCommandRefused);
 
-    /// <summary>Undo garage authorisation, with its reason (R1142).</summary>
+    /// <summary>Undo garage authorisation, with its reason.</summary>
     public Task<IActionResult> OnPostUndoGarageAuthorisationAsync(
         Guid id,
         long expectedVersion,

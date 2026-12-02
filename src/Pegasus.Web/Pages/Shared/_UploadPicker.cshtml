@@ -3,7 +3,7 @@
 @using Labels = Pegasus.Web.Presentation.OperatorLabels.Upload
 @* The Upload sheet's picker: the drop target with the native file input, and
    the selected files under it. Upload draws it in its sheet and Create case in
-   its Files panel (FRD-18; operator, 30 October 2026, R596); upload.js keeps
+   its Files panel; upload.js keeps
    the accumulated selection, validates it against the limits the enclosing
    [data-upload-select] declares and lists it. The model is true when the
    files go to a declared Case, so each file's row offers its Type. *@
@@ -12,8 +12,7 @@
     @* The type each file takes on the Case: upload.js draws this select on
        every row that takes one (not a photograph, which is an Image, and not
        a message), named for the file's place in the post. A file with no
-       choice, and the whole no-script post, files as Other (FRD-18; operator,
-       30 October 2026). *@
+       choice, and the whole no-script post, files as Other. *@
     <template data-upload-type-template>
         <label class="up-file-type">
             <span class="sr-only">@Labels.Type</span>

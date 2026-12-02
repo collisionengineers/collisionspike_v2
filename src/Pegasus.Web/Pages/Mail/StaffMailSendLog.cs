@@ -14,7 +14,7 @@ internal static partial class StaffMailSendLog
 
     /// <summary>
     /// A send the engine recorded Unknown, which the page now shows in place
-    /// rather than letting it reach the error page (R1069): the provider's
+    /// rather than letting it reach the error page: the provider's
     /// fault is logged in full, as the host logged it before.
     /// </summary>
     [LoggerMessage(

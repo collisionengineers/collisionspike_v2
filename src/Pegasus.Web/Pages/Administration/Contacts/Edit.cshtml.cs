@@ -54,7 +54,7 @@ public sealed class EditModel(
     public string CurrentTab => Tab == PhotoLinksTab ? PhotoLinksTab : PrincipalTabs.Any(tab => tab.Key == Tab) ? Tab! : ContactTab;
 
     // A Principal, Claim Source or Repairer contact's standing photo link and
-    // its defaults are its Photo links tab (FRD-28; R774), present only while
+    // its defaults are its Photo links tab, present only while
     // photo capture is composed.
     public const string PhotoLinksTab = "photo-links";
     public bool OffersPhotoLinks => standingLinks is not null
@@ -80,7 +80,7 @@ public sealed class EditModel(
     }
 
     public StandingPhotoLink? StandingLink { get; private set; }
-    /// <summary>The link's saved addresses: those taken from the contact, read-only, then the tab's own (R806, R815).</summary>
+    /// <summary>The link's saved addresses: those taken from the contact, read-only, then the tab's own.</summary>
     public StandingPhotoLinkAddressBook AddressBook { get; private set; } = new([], []);
 
     /// <summary>Which saved address the tab draws as a form: <see cref="NewSavedAddress"/> for Add address, or a saved one's id.</summary>
@@ -97,9 +97,9 @@ public sealed class EditModel(
     public string? StandingLinkQrSvg => StandingLinkUrl is { } url ? PhotoLinkQr.Svg(url) : null;
     [BindProperty] public long StandingLinkVersion { get; set; }
     // Each standing link form's operation key: its history event's
-    // correlation, so a form sent twice acts once (R846).
+    // correlation, so a form sent twice acts once.
     [BindProperty] public string? PhotoLinkOperationKey { get; set; } = NewOperationKey();
-    // A saved address with no name or no address shows its sentence beside its form, not in the panel (R868).
+    // A saved address with no name or no address shows its sentence beside its form, not in the panel.
     public bool SavedAddressRefused { get; private set; }
     [BindProperty] public PhotoCaptureMode LinkForwardedMode { get; set; } = PhotoCaptureMode.Guided;
     [BindProperty] public bool LinkLiveCameraOnly { get; set; } = true;
@@ -133,7 +133,7 @@ public sealed class EditModel(
     [BindProperty] public string OperationKey { get; set; } = NewOperationKey();
 
     // A Principal's Case defaults, edited in Cases and E-mail on the Contact
-    // tab and saved by Save contact (operator, 25 November 2026; R1266, R1267).
+    // tab and saved by Save contact.
     [BindProperty] public decimal? DefaultFee { get; set; }
     [BindProperty, Display(Name = OperatorLabels.PrincipalAdministration.LocationLabelField), StringLength(ContactDirectoryPolicy.MaximumDefaultInspectionLocationLabelLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? LocationLabel { get; set; }
     [BindProperty, Display(Name = OperatorLabels.Contacts.AddressField), StringLength(ContactDirectoryPolicy.MaximumDefaultInspectionAddressLength, ErrorMessage = OperatorLabels.TooLongFormat)] public string? LocationAddress { get; set; }
@@ -148,16 +148,16 @@ public sealed class EditModel(
     [BindProperty] public bool ReportImages { get; set; }
     // The VAT number the Principal's fee notes print; empty is the standard number.
     [BindProperty] public string? FeeNoteVatNumber { get; set; }
-    // What the Principal's standalone Audits work from (R1138), the invoice
-    // Generate report also makes in its own name (R1147), and the VAT number
-    // and payment terms that invoice prints (R1148); empty leaves the row out.
+    // What the Principal's standalone Audits work from, the invoice
+    // Generate report also makes in its own name, and the VAT number
+    // and payment terms that invoice prints; empty leaves the row out.
     [BindProperty] public AuditWorkflowKind AuditWorkflow { get; set; }
     [BindProperty] public PrincipalInvoiceKind PrincipalInvoice { get; set; }
     [BindProperty] public string? InvoiceVatNumber { get; set; }
     [BindProperty] public string? InvoicePaymentTerms { get; set; }
     public static IReadOnlyList<AuditWorkflowKind> AuditWorkflowChoices { get; } = Enum.GetValues<AuditWorkflowKind>();
     public static IReadOnlyList<PrincipalInvoiceKind> PrincipalInvoiceChoices { get; } = Enum.GetValues<PrincipalInvoiceKind>();
-    // What the Principal's reports are called (R740); empty is the standard name.
+    // What the Principal's reports are called; empty is the standard name.
     [BindProperty] public string? InspectionReportNameFirst { get; set; }
     [BindProperty] public string? InspectionReportNameResend { get; set; }
     [BindProperty] public string? AuditReportNameFirst { get; set; }
@@ -235,10 +235,10 @@ public sealed class EditModel(
 
     // One handler per tab, as the other tabs: each change to the contact's
     // standing link is Core's (StandingPhotoLinkAdministration), writes its
-    // history event under the form's operation key (R846) and comes back to
+    // history event under the form's operation key and comes back to
     // the Photo links tab. A change made over a stale read is shown as the
     // tab's refusal, as the other tabs show theirs; a saved address with no
-    // name or no address, beside its form (R868).
+    // name or no address, beside its form.
     private async Task<IActionResult> ChangePhotoLinkAsync(Guid id, string action, CancellationToken cancellationToken)
     {
         if (!TryGetActor(out var actor)) return Forbid();
@@ -291,8 +291,8 @@ public sealed class EditModel(
                         cancellationToken);
                     TempData["AdministrationStatus"] = OperatorLabels.PhotoCapture.Saved;
                     break;
-                // The tab's own saved addresses (R806); those taken from the
-                // contact are not the tab's to change (R815).
+                // The tab's own saved addresses; those taken from the
+                // contact are not the tab's to change.
                 case "add-address":
                     await administration.AddAddressAsync(
                         actor, operationKey, link!.Id, StandingLinkVersion, SavedAddressName, SavedAddressText, cancellationToken);
@@ -462,7 +462,7 @@ public sealed class EditModel(
         return Page();
     }
 
-    // The Sending rules tab (operator, 25 November 2026; R1266 to R1272):
+    // The Sending rules tab:
     // each dialog and each Move saves the Principal's whole rules value, its
     // own change made to the rules as stored; Normalize is the one check.
     public Task<IActionResult> OnPostSaveRuleAsync(Guid id, CancellationToken cancellationToken) => SaveSendingAsync(id, SendingSave.Rule, cancellationToken);
@@ -625,7 +625,7 @@ public sealed class EditModel(
                 return RedirectToPage("Index");
             }
             catch (OrganizationAdministrationException exception) { ModelState.AddModelError(string.Empty, PrincipalAdministrationErrorMessage(exception)); }
-            // The rule a typed code fails is named; anything else keeps the general notice (R539).
+            // The rule a typed code fails is named; anything else keeps the general notice.
             catch (ArgumentException exception) when (exception.ParamName == nameof(SuccessorCode)) { ModelState.AddModelError(nameof(SuccessorCode), OperatorLabels.PrincipalAdministration.CodeLettersAndDigitsOnly(OperatorLabels.PrincipalAdministration.NewCodeField)); }
             catch (ArgumentException) { ModelState.AddModelError(string.Empty, OperatorLabels.PrincipalAdministration.ReplacementNotAccepted); }
             catch (StaffAuthorizationException) { return Forbid(); }

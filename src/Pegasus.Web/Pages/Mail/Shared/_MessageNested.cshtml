@@ -88,7 +88,7 @@
     var intakeVersion = receipt.Version.ToString(System.Globalization.CultureInfo.InvariantCulture);
     var leaseKey = Model.RetainedLeaseOperationKey ?? Guid.NewGuid().ToString("N");
     var operationKey = Model.RetainedOperationKey ?? Guid.NewGuid().ToString("D");
-    // Link to Case and Change linked Case hold the Case / PO picker (v44, R632).
+    // Link to Case and Change linked Case hold the Case / PO picker (v44).
     var casePickerUrl = Url.Page("/Mail/Message", "LinkCaseOptions", new { id = summary.Id });
     var route = new
     {
@@ -108,7 +108,7 @@
         var consequence = receipt.UnlinkCancelsCase
             ? $"Unlinking this email cancels case {current.Reference}."
             : null;
-        // Drawn with its button: not for the Case page being edited (R1278 C6).
+        // Drawn with its button: not for the Case page being edited.
         if (Model.OffersUnlink)
         {
             var unlinkDialogData = new ViewDataDictionary(ViewData)

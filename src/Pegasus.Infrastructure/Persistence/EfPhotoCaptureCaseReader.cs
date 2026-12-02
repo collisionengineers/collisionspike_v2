@@ -92,7 +92,7 @@ public sealed class EfPhotoCaptureCaseReader(
             row.PrincipalOrganizationId,
             row.ArchivedAtUtc is not null,
             isTriage,
-            // Closed as the Case ribbon reads it (R847).
+            // Closed as the Case ribbon reads it.
             row.State is not null
                 && Enum.TryParse<CaseLifecycleState>(row.State, ignoreCase: false, out var state)
                 && CaseLifecycleRules.IsTerminal(state));

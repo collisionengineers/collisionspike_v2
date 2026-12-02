@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -122,6 +123,37 @@ public sealed class StartupBindingTests
         store.Complete(new OAuthCertificateSet([], []));
         await store.Gate(Context("/Cases"), next);
         Assert.Equal("/Cases", reached[^1]);
+    }
+
+    /// <summary>
+    /// While the certificates load, the Principal API is refused with a 503
+    /// problem document and its retry hint, never an empty answer: every
+    /// answer under its surface is JSON.
+    /// </summary>
+    [Fact]
+    public async Task TheGateAnswersThePrincipalApiWithAProblemWhileTheCertificatesLoad()
+    {
+        var store = new OAuthCertificateStore();
+        using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        var refused = Context("/api/principal/v1/submissions");
+        using var body = new MemoryStream();
+        refused.RequestServices = services;
+        refused.Response.Body = body;
+        var reached = false;
+
+        await store.Gate(refused, _ =>
+        {
+            reached = true;
+            return Task.CompletedTask;
+        });
+
+        Assert.False(reached);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, refused.Response.StatusCode);
+        Assert.Equal("5", refused.Response.Headers.RetryAfter.ToString());
+        Assert.Equal("application/problem+json", refused.Response.ContentType);
+        body.Position = 0;
+        using var problem = await JsonDocument.ParseAsync(body);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, problem.RootElement.GetProperty("status").GetInt32());
     }
 
     [Fact]

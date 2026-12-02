@@ -69,8 +69,10 @@ user what blocks (closed, or an open PR already covers it) and stop.
 
 ### 3. Find the owner and the requirement
 
-Follow the repo's docs index to the requirement that governs the behaviour
-(FRD, ADR, capability, glossary term). Quote the clause. Then check that it
+Follow the repo's docs index to the requirement that governs the behaviour.
+In Pegasus that is the area doc under `docs/product/` that owns it (or
+`docs/architecture.md` for structure), with the glossary term in
+`CONTEXT.md`. Quote the clause. Then check that it
 traces to supplied evidence rather than to earlier generated prose; a rule
 that does not trace is a candidate for deletion, and removing it usually
 makes the fix smaller. "No requirement found" is a finding, not a gap to fill

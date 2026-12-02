@@ -5,7 +5,7 @@ namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The upload review draws an uploaded image at once, from the bytes intake
-/// holds (operator, 28 October 2026, R463). A photograph pulled out of a
+/// holds. A photograph pulled out of a
 /// document is listed only once custody can serve it, and the page looks again
 /// while one is still waiting: the asset address answers 409 until custody has
 /// confirmed the bytes.

@@ -16,8 +16,7 @@ internal static class PrincipalReferenceSchemes
 
     /// <summary>
     /// The vehicle registration, <c>.2</c> and on for a repeat: the standing
-    /// Private customer record's one-off Cases (operator, 31 October 2026;
-    /// R574, R575).
+    /// Private customer record's one-off Cases.
     /// </summary>
     public const string Registration = "registration";
 }
@@ -30,7 +29,7 @@ internal static class PrincipalReferenceSchemes
 /// the sequence row. The allocation stays in memory until <c>SaveChanges</c>,
 /// so a creator that returns early releases the number. The finished Case/PO
 /// ends in <see cref="CaseReferenceFormat.ReferenceSuffix"/> while the
-/// Administrator's switch is on (R656), read in the creator's transaction.
+/// Administrator's switch is on, read in the creator's transaction.
 /// </summary>
 /// <remarks>
 /// A Principal referenced by registration takes its lineage number the same
@@ -44,8 +43,7 @@ internal static class CaseIdentityAllocator
     /// <param name="registration">
     /// The Case's normalised vehicle registration, which only New case and
     /// <c>pegasus_case_create</c> carry to allocation. A registration-scheme
-    /// Principal without one is refused: a one-off is created from New case
-    /// (R581).
+    /// Principal without one is refused: a one-off is created from New case.
     /// </param>
     public static async Task<AllocatedCaseIdentity> AllocateAsync(
         PegasusDbContext context,
@@ -97,7 +95,7 @@ internal static class CaseIdentityAllocator
     /// earlier Case already holds it. Read after the sequence lock, so the
     /// previous creator's reference is committed and visible. Every reference
     /// that starts with the registration is read, so one carrying the
-    /// temporary suffix (R656) counts; the repeat rule keeps the exact forms.
+    /// temporary suffix counts; the repeat rule keeps the exact forms.
     /// </summary>
     private static async Task<string> RegistrationReferenceAsync(
         PegasusDbContext context,
@@ -105,8 +103,8 @@ internal static class CaseIdentityAllocator
         string? registration,
         CancellationToken cancellationToken)
     {
-        // A one-off is never a Triage (R577); a standalone Audit takes the
-        // a. prefix on the shared repeat (R600, R601).
+        // A one-off is never a Triage; a standalone Audit takes the
+        // a. prefix on the shared repeat.
         if (caseType is not (CaseType.Inspection or CaseType.InspectionAndAudit or CaseType.Audit)
             || string.IsNullOrWhiteSpace(registration))
         {

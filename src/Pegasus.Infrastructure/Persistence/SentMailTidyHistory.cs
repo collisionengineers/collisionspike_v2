@@ -6,8 +6,8 @@ using Pegasus.Core.Identity;
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
-/// Where the two sent-mail tidies record what they did so that staff see it
-/// (operator, 11 November 2026; R959): on the Case's Notes tab, which reads
+/// Where the two sent-mail tidies record what they did so that staff see it:
+/// on the Case's Notes tab, which reads
 /// <c>CaseWorkflowEvents</c>, or on a Triage Case's, which reads
 /// <c>TriageHistory</c>. Neither is a Case mutation, so neither carries a
 /// fresh version, as a correspondence send the Sent poll observed does not.

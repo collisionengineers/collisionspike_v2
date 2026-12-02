@@ -8,7 +8,7 @@ namespace Pegasus.Core.Intake;
 /// The one owner of which Cases a pre-instruction record may combine with
 /// automatically: an Image-initiated Case merging into a Case or Triage Case,
 /// and a Triage Case linking to a formal Case
-/// ([FRD-22](../../../docs/frd/frd-22-pre-case-gates-matching-and-association.md)).
+/// (see [intake](../../../docs/product/intake.md)).
 /// Both use the same pre-report rule (operator, 26 October 2026). A member of
 /// staff's link reaches every Case in any state and every Triage Case.
 /// </summary>
@@ -50,7 +50,7 @@ public static class CaseAssociationEligibility
     /// <summary>
     /// Images matched before they register are filed on a formal Case
     /// directly; a Triage Case takes them through the merge once they have
-    /// registered (FRD-19).
+    /// registered.
     /// </summary>
     public static IReadOnlyList<ImageIntakeCaseCandidate> FormalCases(
         IReadOnlyList<ImageIntakeCaseCandidate> candidates)

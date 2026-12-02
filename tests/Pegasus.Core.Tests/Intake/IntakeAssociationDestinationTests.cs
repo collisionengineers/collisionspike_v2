@@ -60,7 +60,6 @@ public sealed class IntakeAssociationDestinationTests
     [Theory]
     [InlineData(IntakeSourceChannel.Mailbox)]
     [InlineData(IntakeSourceChannel.Automation)]
-    [InlineData(IntakeSourceChannel.PrincipalApi)]
     public void SafeNonManualReceiptsCanOfferAReasonedStaffDestination(IntakeSourceChannel channel)
     {
         foreach (var decision in new[] { IntakeDecision.NeedsSorting, IntakeDecision.OcrRequired, IntakeDecision.CaseCreated })
@@ -76,11 +75,27 @@ public sealed class IntakeAssociationDestinationTests
     [Theory]
     [InlineData(IntakeSourceChannel.Mailbox)]
     [InlineData(IntakeSourceChannel.Automation)]
-    [InlineData(IntakeSourceChannel.PrincipalApi)]
     public void RegisteredImagesCanOfferAStaffDestinationAcrossSources(IntakeSourceChannel channel)
     {
         Assert.True(IntakeAssociationDestinationPolicy.CanOffer(
             Receipt(IntakeDecision.ImageIntakeRegistered, channel: channel, assets: [ImageAsset()])));
+    }
+
+    /// <summary>
+    /// A Principal API submission is never linked or relinked by hand,
+    /// so neither Link to Case nor Change linked Case is offered for it.
+    /// </summary>
+    [Theory]
+    [InlineData(IntakeDecision.OcrRequired)]
+    [InlineData(IntakeDecision.NeedsSorting)]
+    [InlineData(IntakeDecision.CaseCreated)]
+    [InlineData(IntakeDecision.ImageIntakeRegistered)]
+    public void APrincipalApiSubmissionOffersNoStaffDestination(IntakeDecision decision)
+    {
+        Assert.False(IntakeAssociationDestinationPolicy.CanOffer(
+            Receipt(decision, channel: IntakeSourceChannel.PrincipalApi)));
+        Assert.False(IntakeAssociationDestinationPolicy.CanOfferToChange(
+            Receipt(decision, currentCaseId: Guid.NewGuid(), channel: IntakeSourceChannel.PrincipalApi)));
     }
 
     /// <summary>

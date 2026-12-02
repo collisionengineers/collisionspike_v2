@@ -138,7 +138,7 @@ public sealed class GetIntakeSourceMetadata(IIntakeReceiptQueries queries)
     {
         ArgumentNullException.ThrowIfNull(query);
         // The same right the download boundary requires: staff casework, or the
-        // Automation Actor, which ADR-0011 grants exactly the ordinary
+        // Automation Actor, which is granted exactly the ordinary
         // operational casework surface and nothing else.
         StaffAuthorization.Require(query.Actor, StaffAccessRight.PerformCasework);
         if (query.ReceiptId == Guid.Empty)

@@ -122,6 +122,9 @@ public sealed class AudatexEstimatePdfParserTests
         Assert.Equal(110.00m, totals.Specialist);
         Assert.Null(totals.Net);
 
+        // The LABOUR heading's "Price = £80.00/HR" picks the new spec's card.
+        Assert.Equal(80.00m, result.LabourRate);
+
         // A row's identity is its section and its ordinal within that section,
         // so it survives the four sections being concatenated into one set.
         Assert.Equal(
@@ -139,6 +142,22 @@ public sealed class AudatexEstimatePdfParserTests
         Assert.Equal(1.62m, result.Lines[2].PaintWorkUnits);
         Assert.Equal(1.75m, result.SourceTotals!.PanelWorkUnits);
         Assert.Equal(1.62m, result.SourceTotals.PaintWorkUnits);
+    }
+
+    /// <summary>
+    /// The LABOUR heading's price per hour is the labour rate; PAINT WORK's
+    /// stands in only when LABOUR prints none, and a report that prints
+    /// neither still imports, with no rate.
+    /// </summary>
+    [Fact]
+    public void TheLabourHeadingsPricePerHourIsTheLabourRate()
+    {
+        Assert.Equal(1103.06m, Parse(AudatexEstimateFixture.Build(labourPrice: "£1,103.06", paintPrice: "£90.00")).LabourRate);
+        Assert.Equal(90.00m, Parse(AudatexEstimateFixture.Build(labourPrice: null, paintPrice: "£90.00")).LabourRate);
+
+        var neither = Parse(AudatexEstimateFixture.Build(labourPrice: null, paintPrice: null));
+        Assert.Null(neither.LabourRate);
+        Assert.Equal(6, neither.Lines.Count);
     }
 
     [Theory]
@@ -179,7 +198,7 @@ public sealed class AudatexEstimatePdfParserTests
     [Fact]
     public void ASundryAmountLandsAsOneNewPartAndTotalPartsIsTheSourceTotal()
     {
-        // R614: the Sub Total less a nil deduction, plus the sundry amount,
+        // The Sub Total less a nil deduction, plus the sundry amount,
         // is the printed Total Parts; the sundry amount is one more parts line.
         var result = Parse(AudatexEstimateFixture.Build(
             partsDeduction: ("0.0", "£0.00"), partsSundry: "£21.71", partsTotal: "£641.91"));
@@ -202,7 +221,7 @@ public sealed class AudatexEstimatePdfParserTests
     [Fact]
     public void ADeductionFromRrpBecomesThePartsDiscount()
     {
-        // R615: Sub Total £442.03 less 5 % is £419.93, and the sundry £6.30
+        // Sub Total £442.03 less 5 % is £419.93, and the sundry £6.30
         // makes the printed Total Parts £426.23. The 5 % lands as the
         // estimate's parts discount, a fraction of one.
         var result = Parse(AudatexEstimateFixture.Build(
@@ -245,7 +264,7 @@ public sealed class AudatexEstimatePdfParserTests
     [Fact]
     public void ASpecialistLabourLineIsSpecialistByHours()
     {
-        // R608: "1000 Specialist QC AND ROAD TEST 12.0*" at 12 WU to the hour
+        // "1000 Specialist QC AND ROAD TEST 12.0*" at 12 WU to the hour
         // is one hour of Specialist by hours, never a remove and refit.
         var result = Parse(AudatexEstimateFixture.Build(
             specialistLabour: true, labourUnitsPerHour: 12, labourTotalWorkUnits: "33.0"));
@@ -274,7 +293,7 @@ public sealed class AudatexEstimatePdfParserTests
     [Fact]
     public void AValuesAsteriskJoinedToItReadsAsTheSameValue()
     {
-        // "12.0*" printed as one word imports as "12.0" with a separate "*" (R659).
+        // "12.0*" printed as one word imports as "12.0" with a separate "*".
         // The fixture joins the mark on both paths a value takes to
         // ParseLineValue: the labour value on its own baseline one point below
         // its description (TryAttachValueRow) and the Extras price on its
@@ -359,6 +378,67 @@ public sealed class AudatexEstimatePdfParserTests
         Assert.Equal("TEST02 V1/1", result.SourceVersion);
         Assert.Equal<decimal?>([0.9m, 1.2m], result.Lines.Select(line => line.WorkUnits));
         Assert.Equal(2.1m, result.SourceTotals!.PanelWorkUnits);
+    }
+
+    /// <summary>
+    /// Page one's header, above the assessment number, names the company that
+    /// produced the report; the vehicle details give its VIN and odometer.
+    /// The layout is the real reports'.
+    /// </summary>
+    [Fact]
+    public void ReadsTheHeaderVinAndOdometerTheReportPrints()
+    {
+        var result = Parse(AudatexEstimateFixture.Build(
+            header: "TEL: COLLISION ENGINEERS", vin: "WVWZZZ1KZAW000001", odometer: "24,534 miles"));
+
+        Assert.Equal("TEL: COLLISION ENGINEERS 1 TEST ROAD", result.Header);
+        Assert.Equal("WVWZZZ1KZAW000001", result.Vin);
+        Assert.Equal(24534L, result.Mileage);
+        Assert.Equal("miles", result.MileageUnit);
+        // The lines are read exactly as before.
+        Assert.Equal(6, result.Lines.Count);
+    }
+
+    /// <summary>A report with no header, VIN or odometer states none of them.</summary>
+    [Fact]
+    public void AReportThatPrintsNoneStatesNone()
+    {
+        var result = Parse(AudatexEstimateFixture.Build());
+
+        Assert.Null(result.Header);
+        Assert.Null(result.Vin);
+        Assert.Null(result.Mileage);
+        Assert.Null(result.MileageUnit);
+    }
+
+    /// <summary>
+    /// "Not Known" is no reading; a reading with no unit is in miles
+    /// and one in kilometres keeps its unit; a word in the Model Specs column
+    /// beside an empty value is never read as the value.
+    /// </summary>
+    [Theory]
+    [InlineData("not-known", "Not Known", null, null)]
+    [InlineData("no-unit", "34277", 34277L, "miles")]
+    [InlineData("km", "51200 km", 51200L, "kilometres")]
+    public void ReadsTheOdometerAsPrinted(string name, string odometer, long? mileage, string? unit)
+    {
+        Assert.NotEmpty(name);
+        var result = Parse(AudatexEstimateFixture.Build(odometer: odometer, vin: string.Empty));
+
+        Assert.Equal(mileage, result.Mileage);
+        Assert.Equal(unit, result.MileageUnit);
+        Assert.Null(result.Vin);
+    }
+
+    /// <summary>A VIN the report prints twice differently is not returned; the same one twice is.</summary>
+    [Theory]
+    [InlineData("WVWZZZ1KZAW000001", "WVWZZZ1KZAW000001")]
+    [InlineData("WVWZZZ1KZAW000002", null)]
+    public void AVinPrintedTwiceIsReturnedOnlyWhenTheyAgree(string secondVin, string? expected)
+    {
+        var result = Parse(AudatexEstimateFixture.Build(vin: "WVWZZZ1KZAW000001", secondVin: secondVin));
+
+        Assert.Equal(expected, result.Vin);
     }
 
     [Fact]

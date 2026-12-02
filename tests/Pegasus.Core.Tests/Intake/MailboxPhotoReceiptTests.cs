@@ -65,7 +65,7 @@ public sealed class MailboxPhotoReceiptTests
     }
 
     /// <summary>
-    /// R186 and R298 (operator, 22 October 2026): a mailbox receipt carrying a
+    /// A mailbox receipt carrying a
     /// recognised report or a PDF is a document carrier. Its photographs stay
     /// selected, but it is neither Image Intake nor Unidentified material, and
     /// a category does not make it eligible to register as images.

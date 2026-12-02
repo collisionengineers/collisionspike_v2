@@ -8,7 +8,7 @@ namespace Pegasus.Core.Tests.Reports;
 /// The Principal's own invoice (the ULA Invoice) is figured from the report's
 /// own printed repair costs, computed here through the real
 /// <see cref="EstimateTotals"/>, so its Sub Total, VAT and Total are the
-/// report's to the penny (R1150, R1157, R1160).
+/// report's to the penny.
 /// </summary>
 public sealed class UlaInvoiceProjectionTests
 {
@@ -136,7 +136,7 @@ public sealed class UlaInvoiceProjectionTests
     /// <summary>
     /// For a repairer who is not VAT registered the one row carries VAT in
     /// the share the report's repair total does, the VAT % is the rate that
-    /// results and the Amount is still the agreed sum (R1160).
+    /// results and the Amount is still the agreed sum.
     /// </summary>
     [Fact]
     public void AContractRepairForANotRegisteredRepairerCarriesTheReportsShareOfVat()
@@ -168,7 +168,7 @@ public sealed class UlaInvoiceProjectionTests
         Assert.Null(UlaInvoiceCalculation.For(AssessmentReportOutcome.ContractRepair, costs, contractSum));
     }
 
-    /// <summary>A Total loss and a Cash in lieu have no invoice (R1143).</summary>
+    /// <summary>A Total loss and a Cash in lieu have no invoice.</summary>
     [Theory]
     [InlineData(AssessmentReportOutcome.TotalLoss)]
     [InlineData(AssessmentReportOutcome.CashInLieu)]
@@ -179,7 +179,7 @@ public sealed class UlaInvoiceProjectionTests
         Assert.Null(UlaInvoiceCalculation.For(outcome, costs, contractSum: 1000m));
     }
 
-    /// <summary>The Subject bar prints make and model in capitals, the make once (R1149).</summary>
+    /// <summary>The Subject bar prints make and model in capitals, the make once.</summary>
     [Theory]
     [InlineData("Ford", "Focus", "FORD FOCUS")]
     [InlineData("Ford", "Ford Focus ST-Line", "FORD FOCUS ST-LINE")]
@@ -198,7 +198,7 @@ public sealed class UlaInvoiceProjectionTests
     /// <summary>
     /// The issuer block is the Principal's name, then its address lines with
     /// the postcode after the last, as the draft prints "Southport PR9 0AE";
-    /// blank address lines are dropped and each line trimmed (R1147).
+    /// blank address lines are dropped and each line trimmed.
     /// </summary>
     [Fact]
     public void TheIssuerIsTheNameThenTheAddressWithThePostcodeOnItsLastLine()
@@ -240,7 +240,7 @@ public sealed class UlaInvoiceProjectionTests
     /// <summary>
     /// A frozen report has an invoice to make only with the Principal's
     /// invoice facts, a claim reference to number it by and an outcome with
-    /// something to bill (R1143, R1147, R1148). The answer reads stored facts
+    /// something to bill. The answer reads stored facts
     /// alone.
     /// </summary>
     [Theory]

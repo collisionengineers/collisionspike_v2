@@ -11,7 +11,7 @@ public sealed partial class PhotoCaptureWebTests
     /// The firm's form on a Quick link starts with the customer's name and
     /// accident date staff typed on the Send page, so the link's context
     /// carries both; a standing link's context, and that of a capture started
-    /// on one, carries neither (operator, 10 November 2026; R853).
+    /// on one, carries neither.
     /// </summary>
     [Fact]
     public async Task AQuickLinksContextCarriesTheCustomerAndAccidentDateAndAStandingLinksCarriesNeither()

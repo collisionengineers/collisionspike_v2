@@ -23,9 +23,9 @@ namespace Pegasus.Web.Pages.Mail;
 /// Reads one retained message and invokes the existing Core commands for its
 /// classification, Case association and post-report AI job. The Inbox opens it
 /// in a dialog over the list, fetched from the <c>Dialog</c> handler; this page
-/// is the same record for a new tab and for no script (R159 c).
+/// is the same record for a new tab and for no script.
 /// </remarks>
-/// <summary>The next action a message's classification offers (FRD-20).</summary>
+/// <summary>The next action a message's classification offers.</summary>
 public enum MessageOffer
 {
     CreateCase,
@@ -61,6 +61,7 @@ public sealed class MessageModel(
     IRenderMailAsSent asSentRenderer,
     GetIntakeOfferedActions offeredActions,
     Pegasus.Web.Intake.StaffIntakeActions intakeActions,
+    RenderCaseRejectionEmail renderCaseRejection,
     ILogger<MessageModel> logger) : StaffPageModel
 {
     /// <summary>
@@ -82,7 +83,7 @@ public sealed class MessageModel(
 
     /// <summary>
     /// One file of a conversation message: its Type word, its glyph, and what
-    /// its row offers (v54 D10, R1275, R1280). A file with a retained asset
+    /// its row offers (v54 D10). A file with a retained asset
     /// has its download; an image or a PDF is also viewed inline, and a Word
     /// file Box holds as its PDF rendering. A file with no asset is a plain row.
     /// </summary>
@@ -212,11 +213,10 @@ public sealed class MessageModel(
 
     /// <summary>
     /// The reply composer's Delete case correspondence tick, offered exactly
-    /// where Mark query done is (operator, 9 November 2026; R904): once the
+    /// where Mark query done is: once the
     /// Sent item is observed, the Worker moves the Case's received e-mails to
     /// Deleted Items. Never set by a link and never drawn from what was
-    /// posted, so it is unticked on every open and after a refused send
-    /// (11 November 2026; R960).
+    /// posted, so it is unticked on every open and after a refused send.
     /// </summary>
     [BindProperty]
     public bool DeleteCaseCorrespondence { get; set; }
@@ -225,12 +225,20 @@ public sealed class MessageModel(
     public bool MessageHoldsOpenQuery { get; private set; }
 
     /// <summary>
-    /// The Draft ready Query response job the composer was opened on (FRD-27):
+    /// The Draft ready Query response job the composer was opened on:
     /// its text prefills Message, and the send carries the job so an accepted
     /// send completes it. Cleared when the job is no longer that draft.
     /// </summary>
     [BindProperty(SupportsGet = true, Name = "aiJob")]
     public Guid? AiJobId { get; set; }
+
+    /// <summary>
+    /// The template a reply's composer first opens on. Only the Case rejection
+    /// is one, named by Close case's landing; any other value pre-fills
+    /// nothing.
+    /// </summary>
+    [BindProperty(SupportsGet = true, Name = "template")]
+    public string? Template { get; set; }
 
     /// <summary>The draft the composer holds, for its one AI line; null when none applied.</summary>
     public AiJobRecord? AiDraft { get; private set; }
@@ -243,7 +251,7 @@ public sealed class MessageModel(
     public QueryDraft? QueryResponseJob { get; private set; }
 
     /// <summary>
-    /// The Case page the dialog was opened from (R1278): the Case whose
+    /// The Case page the dialog was opened from: the Case whose
     /// Correspondence or Queries list holds the message. A write made in the
     /// dialog returns there with the message open, and the dialog states no
     /// list scope. Honoured only as <see cref="ReturnCase"/>, once it is the
@@ -309,15 +317,20 @@ public sealed class MessageModel(
     [BindProperty]
     public long ExpectedCorrespondenceCaseVersion { get; set; }
 
+    /// <summary>
+    /// One box per address, which staff change before sending on every mode:
+    /// a Reply starts on the original's
+    /// reply targets, Reply all on all its recipients, a Forward empty.
+    /// </summary>
     [BindProperty]
-    public string? CorrespondenceTo { get; set; }
+    public List<string> CorrespondenceTo { get; set; } = [];
 
     /// <summary>The mailbox staff chose for Reply or Reply all; none leaves from the default.</summary>
     [BindProperty]
     public Guid? CorrespondenceFromMailboxId { get; set; }
 
     [BindProperty]
-    public string? CorrespondenceCc { get; set; }
+    public List<string> CorrespondenceCc { get; set; } = [];
 
     [BindProperty]
     public string? CorrespondenceSubject { get; set; }
@@ -423,7 +436,7 @@ public sealed class MessageModel(
     /// <summary>
     /// The Case page the dialog was opened from is in this member of staff's
     /// edit session: its edit lease is theirs, and the lease refuses a link
-    /// write, so Change and Unlink are not drawn for it (R1278 C6).
+    /// write, so Change and Unlink are not drawn for it.
     /// </summary>
     private bool ReturnCaseIsBeingEdited =>
         ReturnCase is { } returnCaseId
@@ -573,7 +586,7 @@ public sealed class MessageModel(
 
     /// <summary>
     /// Takes the return Case once the Case page names one that lists the
-    /// message (R1278): its own Case, or the Case whose Correspondence holds
+    /// message: its own Case, or the Case whose Correspondence holds
     /// it, as a Sent item of a send made for the Case is held without being
     /// linked. Any other id is ignored, so a write never returns to a Case the
     /// query string names alone. Only a named Case that is not the message's
@@ -735,7 +748,7 @@ public sealed class MessageModel(
                 message.Id is { } id ? id.ToString("D") : $"quoted-{++quoted}",
                 message.Direction,
                 // A staff forward's row names its original sender where the forwarded
-                // header gave a name (R1275): the record itself knows only the address.
+                // header gave a name: the record itself knows only the address.
                 isOpened ? openedName ?? message.SenderDisplayName : message.SenderDisplayName,
                 isOpened ? openedAddress : message.SenderAddress,
                 // The opened message's line is the record's own, as it always read.
@@ -822,10 +835,12 @@ public sealed class MessageModel(
         {
             return new(attachment, typeLabel, glyph);
         }
-        // The viewer draws an image or a PDF itself, before a Case as after
-        // (R1275); a Word file only as the rendering Box makes of its copy.
-        var drawn = kind is Pegasus.Core.Documents.CaseDocumentPreviewKind.Image
-            or Pegasus.Core.Documents.CaseDocumentPreviewKind.Pdf;
+        // The viewer draws a PDF or an admitted image itself, before a Case
+        // as after; a Word file only as the rendering Box makes of
+        // its copy. Another image type is the download the route answers.
+        var drawn = kind == Pegasus.Core.Documents.CaseDocumentPreviewKind.Pdf
+            || (kind == Pegasus.Core.Documents.CaseDocumentPreviewKind.Image
+                && Pegasus.Core.Documents.CaseDocumentPreviews.IsInlineIntakeImage(attachment.MediaType));
         return new(
             attachment,
             typeLabel,
@@ -917,7 +932,7 @@ public sealed class MessageModel(
         TempData["Confirmation"] = notice;
         // From the dialog the message has left its list: the Inbox, or the Case
         // page it was opened from, opens the one that followed it, else the one
-        // before it, else shows the list (v41 I10; R1278).
+        // before it, else shows the list (v41 I10).
         if (ReturnCase is { } returnCaseId)
         {
             return LandOnCase(returnCaseId, InDialog ? next : id, null, null);
@@ -1075,7 +1090,7 @@ public sealed class MessageModel(
 
         try
         {
-            // One owner with the Case's Queries row and pegasus_ai_job_create (FRD-27).
+            // One owner with the Case's Queries row and pegasus_ai_job_create.
             await startQueryResponse.ExecuteAsync(new(actor, id, operationKey), cancellationToken);
             QueryResponseNotice = OperatorLabels.QueryResponseJobs.Created;
             return LandOn(id);
@@ -1207,7 +1222,7 @@ public sealed class MessageModel(
     /// <summary>
     /// Change linked Case (v41 I9, I13): the existing Unlink and the existing
     /// Link to Case in one post, with the one reason for both, each under its
-    /// own edit authority and each keeping its own history entry (FRD-21: Unlinked,
+    /// own edit authority and each keeping its own history entry (Unlinked,
     /// Relinked with a reason). The new Case is found and its authority claimed
     /// before anything is unlinked, so a refused target leaves the message linked.
     /// </summary>
@@ -1820,15 +1835,10 @@ public sealed class MessageModel(
                 "The send operation has expired. Reload the message and try again.");
         }
 
-        var (to, cc) = mode switch
-        {
-            StaffMailComposeMode.Reply => StaffMailReplyRecipients.Reply(detail),
-            StaffMailComposeMode.ReplyAll => StaffMailReplyRecipients.ReplyAll(detail, SenderFor(mode)?.Address),
-            StaffMailComposeMode.Forward => (
-                StaffMailReplyRecipients.Parse(CorrespondenceTo),
-                StaffMailReplyRecipients.Parse(CorrespondenceCc)),
-            _ => ([], [])
-        };
+        // What staff left in the boxes is sent, on every mode; each
+        // box is read as typed, so an address that is not one is refused.
+        var to = StaffMailReplyRecipients.Parse(string.Join("; ", CorrespondenceTo));
+        var cc = StaffMailReplyRecipients.Parse(string.Join("; ", CorrespondenceCc));
         var sender = SenderFor(mode);
         if (sender is null)
             ModelState.AddModelError(nameof(CorrespondenceFromMailboxId), new CaseMailSenderRequiredException().Message);
@@ -1908,7 +1918,7 @@ public sealed class MessageModel(
         {
             // The provider's answer was ambiguous and the send is recorded
             // Unknown: staff stay on this page with the sentence and the
-            // send's status (R1069). The composer keeps this operation key,
+            // send's status. The composer keeps this operation key,
             // so sending it again replays the Unknown send.
             StaffMailSendLog.OutcomeUnknown(logger, exception.Operation.Id, sender!.Id, exception);
             CorrespondenceOperation = exception.Operation;
@@ -2010,10 +2020,12 @@ public sealed class MessageModel(
                 StaffMailComposeMode.ReplyAll => StaffMailReplyRecipients.ReplyAll(Detail, SenderFor(mode)?.Address),
                 _ => ([], [])
             };
-            if (mode is StaffMailComposeMode.Reply or StaffMailComposeMode.ReplyAll)
+            // The boxes start on the reply's recipients when the composer is
+            // first drawn; a refused send redraws what staff left in them.
+            if (initializeForm && mode is StaffMailComposeMode.Reply or StaffMailComposeMode.ReplyAll)
             {
-                CorrespondenceTo = string.Join("; ", recipients.Item1.Select(item => item.Address));
-                CorrespondenceCc = string.Join("; ", recipients.Item2.Select(item => item.Address));
+                CorrespondenceTo = [.. recipients.Item1.Select(item => item.Address)];
+                CorrespondenceCc = [.. recipients.Item2.Select(item => item.Address)];
             }
             if (initializeForm)
             {
@@ -2021,12 +2033,41 @@ public sealed class MessageModel(
                 CorrespondenceSubject = SubjectFor(mode, Detail.Summary);
             }
             await ApplyAiDraftAsync(mode, prefill: initializeForm, cancellationToken);
+            if (initializeForm)
+            {
+                await ApplyRejectionTemplateAsync(actor, mode, cancellationToken);
+            }
         }
         return true;
     }
 
     /// <summary>
-    /// A composer opened on an AI draft (FRD-27, FRD-21): the named job must
+    /// A reply opened from Close case on the Case rejection template: when the
+    /// form is first drawn, Message is the template rendered for the composer's
+    /// Case, which must stand closed as Collision Engineers rejected. To, From,
+    /// the subject and the send are the reply's own. Anything else (another
+    /// mode, another Case, an AI draft, another template name) pre-fills
+    /// nothing.
+    /// </summary>
+    private async Task ApplyRejectionTemplateAsync(
+        ActionActor actor, StaffMailComposeMode mode, CancellationToken cancellationToken)
+    {
+        if (mode != StaffMailComposeMode.Reply
+            || AiDraft is not null
+            || CorrespondenceCase is not { } rejected
+            || !string.Equals(Template, nameof(EmailTemplatePurpose.CaseRejection), StringComparison.Ordinal)
+            || !StaffAuthorization.IsAuthorized(actor, StaffAccessRight.PerformCasework))
+        {
+            return;
+        }
+        if (await renderCaseRejection.ExecuteAsync(actor, rejected, cancellationToken) is { } rejection)
+        {
+            CorrespondenceBody = rejection.Body;
+        }
+    }
+
+    /// <summary>
+    /// A composer opened on an AI draft: the named job must
     /// still be the Draft ready reply to this message on the composer's Case.
     /// When the form is first drawn its text becomes Message and the tick
     /// starts ticked, as from the Case's Resolve query Next action; a reload
@@ -2163,7 +2204,7 @@ public sealed class MessageModel(
         var value = summary.Subject?.Trim() ?? string.Empty;
         return mode switch
         {
-            // Only a staff forward held in instructions@ drops its "FW:" here (R652).
+            // Only a staff forward held in instructions@ drops its "FW:" here.
             StaffMailComposeMode.Reply or StaffMailComposeMode.ReplyAll
                 when StaffMailAnswer.OriginalSender(summary.MailboxAddress, summary.SenderAddress, summary.EffectiveSenderAddress) is not null =>
                 StaffMailReplySubject.For(summary.Subject, summary.SenderAddress, summary.EffectiveSenderAddress),
@@ -2339,7 +2380,7 @@ public sealed class MessageModel(
     /// Where a write lands. The dialog's writes return to the Inbox with this
     /// message open, so the list behind it shows the change; the page's return to
     /// the page. Opened from a Case page, every write returns to that Case
-    /// with this message open (R1278).
+    /// with this message open.
     /// </summary>
     private RedirectToPageResult LandOn(Guid id, string? compose = null, Guid? mailOperationId = null) =>
         ReturnCase is { } returnCaseId
@@ -2579,7 +2620,7 @@ public sealed class MessageModel(
     }
 
     // Opened from the Case page that lists it, the message was in no Inbox
-    // list, so nothing is stated (R1278). Run after the return Case is taken.
+    // list, so nothing is stated. Run after the return Case is taken.
     private bool IsOutsideListScope(RetainedMailDetail detail, MailFolderScope listFolder) =>
         ReturnCase is null
         && (ListDismissed != (detail.Summary.DismissedAtUtc is not null)
@@ -2657,7 +2698,7 @@ public sealed class MessageModel(
 
     public int? PageRouteValue => PageNumber is > 1 ? PageNumber : null;
 
-    /// <summary>The message's Type: its category, or with none, what no category reads for its link state (R571).</summary>
+    /// <summary>The message's Type: its category, or with none, what no category reads for its link state.</summary>
     public static string DecisionLabel(MailClassificationResult? result, bool linked) =>
         result is { IsClassified: true, Category: { } category }
             ? category == MailCategory.NewInstruction && result.CaseType is { } caseType
@@ -2693,8 +2734,7 @@ public sealed class MessageModel(
         // own (OperatorLabels.Inbox.Triage), not a new one.
         { Classification.IsTriageRequest: true } => OperatorLabels.Inbox.Triage,
         // A Pre-Pegasus case has left No Case Found by decision, so the chip
-        // names the category rather than the scope it is no longer in
-        // (operator, 30 October 2026, R561).
+        // names the category rather than the scope it is no longer in.
         { Classification: { } decision } when decision.Is(MailCategory.PrePegasusCase)
             => OperatorLabels.MailClassification(MailCategory.PrePegasusCase),
         _ => OutcomeLabel(summary.ProcessingOutcome)

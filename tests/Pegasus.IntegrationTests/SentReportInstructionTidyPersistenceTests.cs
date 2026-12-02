@@ -7,7 +7,7 @@ using Pegasus.Infrastructure.Persistence;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// ADR-0071. The send journal lists a confirmed report send whose answered
+/// The send journal lists a confirmed report send whose answered
 /// instruction has not been tidied, records each attempt under the operation's
 /// version guard, and stops listing after three failures.
 /// </summary>
@@ -84,7 +84,7 @@ public sealed class SentReportInstructionTidyPersistenceTests
 
     /// <summary>
     /// Nor is a mailbox that is not enabled, as a production copy leaves every
-    /// mailbox on the test instance (R916, R961): the instance's own report
+    /// mailbox on the test instance: the instance's own report
     /// send that answers a copied instruction moves nothing there.
     /// </summary>
     [Fact]
@@ -129,7 +129,7 @@ public sealed class SentReportInstructionTidyPersistenceTests
         Assert.Equal(NowUtc, row.InstructionMovedAtUtc);
         Assert.Null(row.InstructionMoveFailureCode);
         Assert.Equal(operation.Version + 1, row.Version);
-        // On the timeline the Notes tab reads (R959), at the Case's version as it stands.
+        // On the timeline the Notes tab reads, at the Case's version as it stands.
         var history = await context.CaseWorkflowEvents.AsNoTracking().Where(item => item.CaseId == estate.CaseId).ToArrayAsync();
         var entry = Assert.Single(history);
         Assert.Equal("instruction_moved_to_deleted_items", entry.EventType);

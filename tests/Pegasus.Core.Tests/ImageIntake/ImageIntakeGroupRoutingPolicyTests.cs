@@ -101,7 +101,7 @@ public sealed class ImageIntakeGroupRoutingPolicyTests
 
     /// <summary>
     /// One usable registration hands the group to Image intake; no group
-    /// associates a Case while it routes (R880).
+    /// associates a Case while it routes.
     /// </summary>
     [Fact]
     public void OneUsableVrmHandsOffToImageIntake()

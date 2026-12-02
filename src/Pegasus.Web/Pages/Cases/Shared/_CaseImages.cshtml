@@ -44,8 +44,8 @@
     IHtmlContent? PreparationMetadata(CaseAssetPreparation? item, PreparedReportImage? placed, bool placeFixed, string previewHref) =>
         item is null || !mayPrepareImages ? null : new HtmlString($"""data-preparation-card="" data-preparation-occurrence="{item.OccurrenceId:D}" data-preparation-version="{item.PreparationVersion}" data-preparation-in-report="{(item.InReport ? "true" : "false")}" data-preparation-order="{placed?.Order?.ToString(CultureInfo.InvariantCulture) ?? string.Empty}" data-preparation-fixed="{(placeFixed ? "true" : "false")}" data-preparation-rotation="{(int)item.Rotation}" data-preparation-crop-left="{item.Crop.Left.ToString(CultureInfo.InvariantCulture)}" data-preparation-crop-top="{item.Crop.Top.ToString(CultureInfo.InvariantCulture)}" data-preparation-crop-width="{item.Crop.Width.ToString(CultureInfo.InvariantCulture)}" data-preparation-crop-height="{item.Crop.Height.ToString(CultureInfo.InvariantCulture)}" data-preparation-full-page="{(item.FullPage ? "true" : "false")}" data-preparation-preview="{previewHref}""" + "\"");
 
-    // Photo links (FRD-28; R774): every Case image stands in one grid
-    // (operator, 11 November 2026; v51 H; R948). A link's images come first,
+    // Photo links: every Case image stands in one grid.
+    // (v51 H). A link's images come first,
     // in its story's order, matched to their occurrence by the intake asset
     // the occurrence was filed from, directly or through a Vehicle images
     // record's fold; the links stand in Core's Case order (the primary link,
@@ -102,7 +102,7 @@
 
     // A link's photo that has arrived and is not on the Case yet (no intake
     // asset): its staged image, live, under its short story name. It is not
-    // a Case image yet, so it has no tile tools (v51 H; R948). One with no
+    // a Case image yet, so it has no tile tools (v51 H). One with no
     // staged receipt yet draws as the placeholder.
     async Task FilingTile(Pegasus.Core.PhotoCapture.PhotoCaptureItem item)
     {
@@ -152,9 +152,9 @@
     }
 
     // A photo link's chip and count, the bar's and a folded row's alike. A
-    // Case link's status is derived the lists' way (R806); a standing or
+    // Case link's status is derived the lists' way; a standing or
     // website link's photos read Uploading until they settle, then Received,
-    // and are not graded against the guided checklist (v51 Q; R948).
+    // and are not graded against the guided checklist (v51 Q).
     (string Chip, string Tone, string Count) LinkSummary(Pegasus.Core.PhotoCapture.CasePhotoCaptureStory story, bool folded)
     {
         var photographs = story.Items.Count(item => Pegasus.Core.PhotoCapture.PhotoCaptureStory.IsPhotographKind(item.Kind));
@@ -391,11 +391,11 @@
 
 @if (stories.Count > 0)
 {
-    @* The Images bar (operator, 11 November 2026; v51 I, J; R948): the
+    @* The Images bar (v51 I, J): the
        primary photo link in one line above the grid, its status, count, the
        sender's key answers in short labels and the customer's note, Resend
-       (the composer, since no button sends an e-mail on its own, R915) and
-       More with Link details and Cancel link last (R795, R912, R913); every
+       (the composer, since no button sends an e-mail on its own) and
+       More with Link details and Cancel link last; every
        other link on the Case folds under it. Resend and Cancel return to this
        Case's Files in the view they were asked from. *@
     var primary = stories[0];
@@ -424,7 +424,7 @@
             }
             else
             {
-                @* A standing or website link names its source (v51 E; R948). *@
+                @* A standing or website link names its source (v51 E). *@
                 <span>@OperatorLabels.PhotoCapture.StandingLink</span>
                 @if (standingSource is not null)
                 {
@@ -468,7 +468,7 @@
             }
             else
             {
-                @* A dead link has Link details alone, its own button (R912). *@
+                @* A dead link has Link details alone, its own button. *@
                 <a class="btn btn--small" asp-page="/PhotoCapture/Details" asp-route-id="@capture.Id" data-photo-link-details>@OperatorLabels.PhotoCapture.LinkDetails</a>
             }
         </span>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Pegasus.Core.Assessment;
+using Pegasus.Core.Cases;
 using static Pegasus.Infrastructure.Assessment.PdfEstimateDocumentParser;
 
 namespace Pegasus.Infrastructure.Assessment;
@@ -15,7 +16,7 @@ namespace Pegasus.Infrastructure.Assessment;
 /// numeric value row is paired with the single description row within a
 /// tolerance far smaller than the row pitch, and any ambiguity rejects the
 /// whole import. A line value's "*" mark is dropped whether it prints as
-/// its own word or joined to the value ("3.0*", R659).
+/// its own word or joined to the value ("3.0*").
 ///
 /// Fail-closed verification: the document prints its own section totals
 /// (labour and paint "Total Work Units", the parts "Sub Total", the extras
@@ -24,14 +25,14 @@ namespace Pegasus.Infrastructure.Assessment;
 /// because a dropped costed line breaks its section's sum.
 ///
 /// Under its "Sub Total" a current report prints the parts footer:
-/// "Deduction from RRP (N %)", "Sundry Parts" and "Total Parts" (R614).
+/// "Deduction from RRP (N %)", "Sundry Parts" and "Total Parts".
 /// The Sub Total less the deduction, to the penny, plus the sundry amount
 /// must be the printed Total Parts; the sundry amount lands as one more
-/// parts line and the deduction as the estimate's parts discount (R615).
+/// parts line and the deduction as the estimate's parts discount.
 /// An older report prints no footer and imports on its Sub Total alone.
 ///
 /// A LABOUR line whose description starts "Specialist" is Specialist by
-/// hours (R608).
+/// hours.
 ///
 /// Each LABOUR and PAINT WORK heading prints its own time basis
 /// ("Time Basis 10 WU = 1 HR"; 12 for some makes' labour). Printed work
@@ -40,12 +41,26 @@ namespace Pegasus.Infrastructure.Assessment;
 /// basis rejects the import. Paint time is paint hours, and the printed
 /// "Total Paint And Material Cost" lands on the first paint line.
 ///
+/// The same heading rows print the rate per hour ("Price = £103.06/HR").
+/// The LABOUR heading's rate, or PAINT WORK's when LABOUR prints none, is
+/// returned as <see cref="ParsedEstimate.LabourRate"/>; it only picks the
+/// labour-rate card a new spec starts on, and a rate that is absent
+/// or unreadable is none, never a refusal.
+///
 /// Those same printed totals are returned as
 /// <see cref="ParsedEstimate.SourceTotals"/>, the parts total being Total
 /// Parts when the footer prints it. They are the document's own
 /// arithmetic and never overrule <see cref="EstimateTotals"/>, which costs
 /// the estimate from the rows at Pegasus's own rate, discounts and VAT
 /// categories; the import does not store them.
+///
+/// Page one names the company that produced the report above its
+/// "Assessment Number:" row ("TEL: COLLISION ENGINEERS" or a garage's name
+/// and address), and its vehicle details print "VIN Number:" and
+/// "Odometer:" ("24534 miles", or "Not Known"). They are returned as
+/// <see cref="ParsedEstimate.Header"/>, <see cref="ParsedEstimate.Vin"/> and
+/// <see cref="ParsedEstimate.Mileage"/>, and a VIN or reading the report
+/// prints twice differently is not returned.
 /// </summary>
 internal static class AudatexEstimatePdfParser
 {
@@ -65,6 +80,14 @@ internal static class AudatexEstimatePdfParser
     private const double PageBodyTop = 720;
     private const double PageBodyBottom = 30;
 
+    /// <summary>
+    /// The vehicle details print their values from about x 159 and the Model
+    /// Specs column from about x 298, on the same rows, so a word right of
+    /// this is the specs column's, never a value: an empty VIN is not read
+    /// from the specs printed beside it.
+    /// </summary>
+    private const double VehicleValueColumnEnd = 250;
+
     internal static ParsedEstimate Parse(IReadOnlyList<VisualRow> rows)
     {
         var headerEnds = rows
@@ -77,7 +100,98 @@ internal static class AudatexEstimatePdfParser
             reader.Read(row);
         }
 
-        return reader.Complete();
+        var parsed = reader.Complete();
+        var vins = rows.SelectMany(VinsOn).Distinct(StringComparer.Ordinal).Take(2).ToArray();
+        var readings = rows.SelectMany(ReadingsOn).Distinct().Take(2).ToArray();
+        return parsed with
+        {
+            Header = HeaderText(rows),
+            Vin = vins.Length == 1 ? vins[0] : null,
+            Mileage = readings.Length == 1 ? readings[0].Reading : null,
+            MileageUnit = readings.Length == 1 ? readings[0].Unit : null,
+        };
+    }
+
+    /// <summary>
+    /// The text page one prints above its "Assessment Number:" row, in
+    /// reading order: the company that produced the report. Null when
+    /// nothing prints there.
+    /// </summary>
+    private static string? HeaderText(IReadOnlyList<VisualRow> rows)
+    {
+        var identity = rows
+            .Where(IsAssessmentNumberRow)
+            .OrderBy(row => row.Page)
+            .ThenByDescending(row => row.Y)
+            .FirstOrDefault();
+        if (identity is null)
+        {
+            return null;
+        }
+
+        var header = string.Join(
+            ' ',
+            rows.Where(row => row.Page == identity.Page && row.Y > identity.Y)
+                .OrderByDescending(row => row.Y)
+                .Select(row => row.JoinedText.Trim())
+                .Where(text => text.Length > 0));
+        return header.Length == 0 ? null : header;
+    }
+
+    private static bool IsAssessmentNumberRow(VisualRow row)
+    {
+        for (var index = 1; index < row.Words.Count; index++)
+        {
+            if (row.Words[index].Text == "Number:" && row.Words[index - 1].Text == "Assessment")
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The value after each "VIN Number:" on the row.</summary>
+    private static IEnumerable<string> VinsOn(VisualRow row)
+    {
+        for (var index = 0; index < row.Words.Count - 2; index++)
+        {
+            if (row.Words[index].Text == "VIN"
+                && row.Words[index + 1].Text == "Number:"
+                && row.Words[index + 2].X < VehicleValueColumnEnd)
+            {
+                yield return row.Words[index + 2].Text.ToUpperInvariant();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The reading after each "Odometer:" on the row, with the unit printed
+    /// after it, or miles when the next word is not a unit. "Not
+    /// Known" is no reading.
+    /// </summary>
+    private static IEnumerable<(long Reading, string Unit)> ReadingsOn(VisualRow row)
+    {
+        for (var index = 0; index < row.Words.Count - 1; index++)
+        {
+            if (row.Words[index].Text != "Odometer:"
+                || row.Words[index + 1].X >= VehicleValueColumnEnd
+                || !long.TryParse(
+                    row.Words[index + 1].Text,
+                    NumberStyles.AllowThousands,
+                    CultureInfo.InvariantCulture,
+                    out var reading))
+            {
+                continue;
+            }
+
+            var stated = index + 2 < row.Words.Count
+                && row.Words[index + 2].X < VehicleValueColumnEnd
+                && CaseOdometer.TryParseUnit(row.Words[index + 2].Text, out var unit)
+                    ? CaseOdometer.Format(unit)
+                    : null;
+            yield return (reading, CaseOdometer.UnitOf(reading, stated)!);
+        }
     }
 
     /// <summary>The "Version:" row that closes each page's repeating header block.</summary>
@@ -129,6 +243,9 @@ internal static class AudatexEstimatePdfParser
 
         /// <summary>The work units to the hour its heading prints; labour and paint only.</summary>
         public int? UnitsPerHour { get; set; }
+
+        /// <summary>The rate per hour its heading prints, when readable; labour and paint only.</summary>
+        public decimal? RatePerHour { get; set; }
 
         public List<EstimateLineInput> Lines { get; } = [];
 
@@ -267,12 +384,13 @@ internal static class AudatexEstimatePdfParser
                     PaintWorkUnits: InHours(Section.Paint, sections[Section.Paint].PrintedTotal),
                     Materials: paintMaterials,
                     Specialist: sections[Section.Extras].PrintedTotal),
-                Discounts: discounts);
+                Discounts: discounts,
+                LabourRate: sections[Section.Labour].RatePerHour ?? sections[Section.Paint].RatePerHour);
         }
 
         /// <summary>
-        /// The rows the closed PARTS section prints under its "Sub Total"
-        /// (R614). On every corpus report each label shares its baseline with
+        /// The rows the closed PARTS section prints under its "Sub Total".
+        /// On every corpus report each label shares its baseline with
         /// its amount, so the amount is the row's last word, and the footer
         /// may run onto the next page. Any other row there is not a line.
         /// </summary>
@@ -342,9 +460,9 @@ internal static class AudatexEstimatePdfParser
         /// <summary>
         /// A report that prints Total Parts must reconcile with it: the Sub
         /// Total less its deduction from RRP, to the penny, plus the sundry
-        /// amount (R614). The sundry amount then lands as one more parts line,
+        /// amount. The sundry amount then lands as one more parts line,
         /// after the Sub Total check over the printed lines, and the deduction
-        /// is returned as the estimate's parts discount (R615). A footer row
+        /// is returned as the estimate's parts discount. A footer row
         /// without Total Parts cannot be reconciled and rejects the import.
         /// </summary>
         private EstimateDiscounts? VerifyPartsFooter()
@@ -469,6 +587,43 @@ internal static class AudatexEstimatePdfParser
         }
 
         /// <summary>
+        /// "Price = £103.06/HR" on a LABOUR or PAINT WORK heading row: the
+        /// words from "Price" on are read with their spaces removed, so the
+        /// figure reads whether it prints as one word or several, with or
+        /// without a thousands comma. Anything else is no rate.
+        /// </summary>
+        private static decimal? ReadRatePerHour(VisualRow row)
+        {
+            const string label = "Price=";
+            const string perHour = "/HR";
+            var start = -1;
+            for (var index = 0; index < row.Words.Count; index++)
+            {
+                if (row.Words[index].Text.StartsWith("Price", StringComparison.Ordinal))
+                {
+                    start = index;
+                    break;
+                }
+            }
+            if (start < 0)
+            {
+                return null;
+            }
+
+            var joined = string.Concat(row.Words.Skip(start).Select(word => word.Text));
+            var end = joined.IndexOf(perHour, StringComparison.Ordinal);
+            if (!joined.StartsWith(label, StringComparison.Ordinal) || end < label.Length)
+            {
+                return null;
+            }
+            var figure = joined[label.Length..end].TrimStart('£').Replace(",", "", StringComparison.Ordinal);
+            return decimal.TryParse(figure, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate)
+                && rate > 0m
+                ? rate
+                : null;
+        }
+
+        /// <summary>
         /// A section that produced lines must carry the document's own total
         /// for those lines, and the parsed values must reproduce it exactly.
         /// </summary>
@@ -552,6 +707,10 @@ internal static class AudatexEstimatePdfParser
             if (target is Section.Labour or Section.Paint && ReadTimeBasis(row) is { } unitsPerHour)
             {
                 sections[target].UnitsPerHour = unitsPerHour;
+            }
+            if (target is Section.Labour or Section.Paint && ReadRatePerHour(row) is { } ratePerHour)
+            {
+                sections[target].RatePerHour = ratePerHour;
             }
             return true;
         }
@@ -849,7 +1008,7 @@ internal static class AudatexEstimatePdfParser
         /// <summary>
         /// A line's printed value, which may carry its "*" mark joined to it
         /// ("3.0*") rather than as a separate word; the mark is dropped
-        /// either way (R659).
+        /// either way.
         /// </summary>
         private static decimal? ParseLineValue(string text) =>
             ParseAmount(text.Length > 1 && text.EndsWith('*') ? text[..^1] : text);

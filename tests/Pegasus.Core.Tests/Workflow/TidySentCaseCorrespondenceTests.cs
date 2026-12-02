@@ -443,7 +443,7 @@ public sealed class TidySentCaseCorrespondenceTests
 
     /// <summary>
     /// A staff forward's original Pegasus holds no copy of goes with the
-    /// forward all the same (R975): it is found in the mailbox that forwarded
+    /// forward all the same: it is found in the mailbox that forwarded
     /// it by the Message-ID the forward answers, and moved from the folder it
     /// sits in.
     /// </summary>
@@ -480,7 +480,7 @@ public sealed class TidySentCaseCorrespondenceTests
     }
 
     /// <summary>
-    /// The forwarding mailbox's own Sent Items copy is never touched (R903):
+    /// The forwarding mailbox's own Sent Items copy is never touched:
     /// with a received copy beside it only that one moves, and alone it
     /// counts as the original no longer being in the mailbox.
     /// </summary>

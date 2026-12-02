@@ -66,7 +66,7 @@ public interface IIntakeAssociationDestinationQueries
 
     /// <summary>
     /// A Case or Triage Case as a destination before anything has been
-    /// uploaded to it: what Add evidence on a Case page declares (FRD-18).
+    /// uploaded to it: what Add evidence on a Case page declares.
     /// Null when the Case is unknown or archived.
     /// </summary>
     Task<IntakeAssociationDestination?> GetAsync(
@@ -103,10 +103,12 @@ public static class IntakeAssociationDestinationPolicy
     public static bool CanOfferToChange(IntakeReceipt receipt) =>
         receipt.CurrentCaseId is not null && CanBeLinked(receipt);
 
+    // A Principal API submission is never linked or relinked by hand.
     private static bool CanBeLinked(IntakeReceipt receipt) =>
-        receipt.Decision == IntakeDecision.OcrRequired
-        || IntakeDecisionPolicy.CanBecomeCase(receipt.Decision)
-        || receipt.Decision == IntakeDecision.ImageIntakeRegistered;
+        IntakeChannelPolicy.IsStaffSortable(receipt.SourceIdentity)
+        && (receipt.Decision == IntakeDecision.OcrRequired
+            || IntakeDecisionPolicy.CanBecomeCase(receipt.Decision)
+            || receipt.Decision == IntakeDecision.ImageIntakeRegistered);
 
     /// <summary>
     /// Staff "Link to case" offers every Case and every Triage Case in any

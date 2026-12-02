@@ -9,7 +9,7 @@ namespace Pegasus.Infrastructure.Persistence;
 /// The Case's instruction completeness, read from its own accepted data. A
 /// Case created directly is complete only when every required instruction item
 /// is answered, so the stored fact is re-checked wherever those items are
-/// written: when the last one lands the blocker clears on its own (FRD-13).
+/// written: when the last one lands the blocker clears on its own.
 /// The check only ever clears it; clearing a field afterwards does not block
 /// the Case again (operator, 2 November 2026).
 /// </summary>
@@ -21,17 +21,28 @@ internal static class CaseInstructionCompleteness
             CaseDataFieldWriter.ReadEditable(snapshot),
             snapshot.Work.Case.Principal.ReferenceScheme == PrincipalReferenceSchemes.Registration);
 
+    /// <summary>
+    /// The claim facts (claimant name, claim number) the snapshot's accepted
+    /// data does not answer. A Case created without them starts with its
+    /// instruction incomplete, on every route.
+    /// </summary>
+    /// <param name="principal">The Case's Principal: a registration-referenced one-off is asked no claim number.</param>
+    internal static IReadOnlyList<string> MissingClaimFacts(CaseDataSnapshotEntity snapshot, PrincipalEntity principal) =>
+        InstructionDraftCompleteness.MissingCaseClaimFieldNames(
+            CaseDataFieldWriter.ReadEditable(snapshot),
+            principal.ReferenceScheme == PrincipalReferenceSchemes.Registration);
+
     /// <summary>The Case's own mileage, as its accepted data answers it.</summary>
     internal static long? Mileage(CaseDataSnapshotEntity snapshot) =>
         CaseDataFieldWriter.ReadEditable(snapshot).VehicleMileage;
 
     /// <summary>
-    /// The vehicle gate (R759, R1081) of a Case in <paramref name="state"/>,
+    /// The vehicle gate of a Case in <paramref name="state"/>,
     /// or of one being created when it is null, from its accepted data: a
     /// Case with no registration or no mileage stays Not ready; one past Not
     /// ready has passed the gate.
     /// </summary>
-    /// <param name="garage">The Case's garage facts (<see cref="CaseGarage"/>; R1141, R1144).</param>
+    /// <param name="garage">The Case's garage facts (<see cref="CaseGarage"/>).</param>
     internal static CaseVehicleGate VehicleGate(
         CaseDataSnapshotEntity snapshot, CaseLifecycleState? state, CaseGarageFacts garage)
     {
@@ -75,7 +86,7 @@ internal static class CaseInstructionCompleteness
     /// Re-evaluates readiness from the Case's stored facts after a system
     /// write changed one, and records the policy it used: a Not ready or
     /// Review Case with no Engineer moves to Review when nothing required is
-    /// missing, the registration and mileage included (R759, R1081), and otherwise stays Not ready
+    /// missing, the registration and mileage included, and otherwise stays Not ready
     /// with its chase scheduled.
     /// </summary>
     internal static async Task<CaseCompletenessEvaluation> ApplyReadinessAsync(

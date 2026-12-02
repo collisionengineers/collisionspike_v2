@@ -121,7 +121,7 @@ public sealed class FwInstructionExtractionPolicyTests
     public void AnInstructionSentWithoutItsFooterSelectsTheProfileAndKeepsItsInspectionLocation()
     {
         // The 31470 shape of 10 November 2026: the whole block, and nothing
-        // after the inspection location that names the firm (R973).
+        // after the inspection location that names the firm.
         var withFooter = Instruction(
             "31470-01", "Mr Eshaan Malik Davies", "OO03PFT", "Triumph TRIDENT",
             "05 November 2026", "10 November 2026",

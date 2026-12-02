@@ -37,7 +37,7 @@ public static class ValuationSources
     /// <summary>
     /// The guides valued only as they stand today: the provider takes no
     /// valuation date, so the card's guide month is never staff's to choose
-    /// and is always the current month (R1203). CAP, valued through Experian,
+    /// and is always the current month. CAP, valued through Experian,
     /// is the one.
     /// </summary>
     public static bool IsValuedTodayOnly(ValuationSource source) => source == ValuationSource.Cap;
@@ -102,7 +102,7 @@ public static class ValuationPolicy
     /// 8 October 2026). Nobody types them; a figure a guide card leaves blank
     /// is blank on the report, which keeps it a report blocker. An AI market
     /// research card has no Trade, so it writes none and marks the basis, and
-    /// the report does not need one (R311).
+    /// the report does not need one.
     /// </summary>
     public static IReadOnlyDictionary<string, string?> ReportValues(
         ValuationSource source, decimal? retail, decimal? trade)
@@ -122,7 +122,7 @@ public static class ValuationPolicy
     /// <summary>
     /// The guide month a card is recorded for: the month entered, except on
     /// a source valued only as it stands today, whose card is recorded for
-    /// the current month whatever was entered (R1203).
+    /// the current month whatever was entered.
     /// </summary>
     public static DateOnly? GuideMonthToRecord(ValuationSource source, DateOnly? entered, DateOnly today) =>
         ValuationSources.IsValuedTodayOnly(source) ? new DateOnly(today.Year, today.Month, 1) : entered;
@@ -174,10 +174,11 @@ public static class ValuationPolicy
     /// <summary>
     /// The sources staff may type in. Collision Engineers may record the
     /// Glass's, Brego, Super CAP, CAP and Cazana guides by hand (v28 P8 and
-    /// P13, 18 September 2026), including the two Get valuation can fetch
-    /// (Glass's, ADR-0060; Cazana, ADR-0079): a fetched figure and a typed
+    /// P13, 18 September 2026), including the two Get valuation can fetch:
+    /// (Glass's; Cazana): a fetched figure and a typed
     /// one are the same record. AI market research
-    /// is written only by the automation completion, so staff never record it.
+    /// is written only by a research result from the AI job list or a
+    /// submission from Pegasus Desktop, so staff never type it.
     /// </summary>
     public static bool IsManuallyRecordable(ValuationSource source) =>
         source is ValuationSource.Glasses
@@ -256,7 +257,12 @@ public static class ValuationPolicy
             && incoming.TradeValue == replaced.TradeValue;
     }
 
-    public static ValuationDetails ValidateAutomationMarketResearch(ValuationDetails details)
+    /// <summary>
+    /// A research card, from the AI job list or from a submission by Pegasus
+    /// Desktop: AI market research carrying its retail value, and so retail
+    /// only.
+    /// </summary>
+    public static ValuationDetails ValidateMarketResearch(ValuationDetails details)
     {
         details = ValidateDetails(details);
         if (details.Source != ValuationSource.AiMarketResearch)
@@ -282,7 +288,7 @@ public static class ValuationPolicy
     /// <summary>
     /// The <c>assessment.values.engineer</c> value an Engineer's
     /// Value row carries: its retail figure, which is the pre-accident value
-    /// a settlement is measured from (FRD-11 total-loss report). Null for
+    /// a settlement is measured from (the total-loss report). Null for
     /// every other source.
     /// </summary>
     public static string? EngineersValueField(ValuationDetails details)

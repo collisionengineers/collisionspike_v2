@@ -11,7 +11,7 @@ namespace Pegasus.Core.Lifecycle;
 /// under the same Case, whether or not its Inspection report has been sent
 /// (operator, 1 October 2026). The Inspection's data is copied into the Audit
 /// work, with the decisions <see cref="AuditPolicy.ResetsFor"/> names left
-/// open for the Audit to make again (R729); the Case moves straight to Report
+/// open for the Audit to make again; the Case moves straight to Report
 /// preparation with the same Engineers, and the Audit report is referenced
 /// <c>a.{Case/PO}</c>. No reason is asked: the action is its own record.
 /// </summary>
@@ -40,7 +40,7 @@ public sealed record CreateAuditOutcome(CreateAuditResult Result, Guid CustodyWo
 
 /// <summary>
 /// The Inspection decisions the Audit's copy starts without, so that the
-/// Audit's report waits for them to be made again (R729).
+/// Audit's report waits for them to be made again.
 /// </summary>
 /// <param name="OpenValuation">
 /// No valuation is Selected: the guide cards keep their values, the applied
@@ -156,7 +156,7 @@ public static class AuditPolicy
 
     /// <summary>
     /// What the Audit's copy leaves open, from the Inspection's outcome when
-    /// Create audit runs (operator, 6 November 2026; R729). A Total loss opens
+    /// Create audit runs. A Total loss opens
     /// the valuation and the Salvage value; Repairable, Cash in lieu and
     /// Contract repair open the repair spec; no outcome copies everything.
     /// </summary>

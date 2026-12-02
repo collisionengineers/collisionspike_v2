@@ -756,8 +756,7 @@ public sealed class CaseDetailsWebTests
     }
 
     /// <summary>
-    /// The Notes section is two tabs drawn with one row (v53; operator,
-    /// 25 November 2026, R1253 to R1260): the Case note box above them, a note
+    /// The Notes section is two tabs drawn with one row (v53): the Case note box above them, a note
     /// only on Notes and every other entry only on History, the date once as
     /// a day heading, the AI tag beside the Automation, and a reason that
     /// only repeats its label printed once.
@@ -810,7 +809,7 @@ public sealed class CaseDetailsWebTests
         Assert.Equal(1, Regex.Count(notes, "src-tag--ai"));
         Assert.DoesNotContain("src-tag--ai", history, StringComparison.Ordinal);
 
-        // A view or download is History's (R1255), said once (R1258).
+        // A view or download is History's, said once.
         Assert.Equal(1, Regex.Count(history, "Report downloaded"));
 
         Assert.DoesNotContain("data-notes-pager", html, StringComparison.Ordinal);
@@ -818,7 +817,7 @@ public sealed class CaseDetailsWebTests
     }
 
     /// <summary>
-    /// Each tab shows 50 entries at a time with no ceiling (R1256): Newer and
+    /// Each tab shows 50 entries at a time with no ceiling: Newer and
     /// Older are addresses that keep the section and name the tab, the
     /// fragment route reads the same page, and an address that is not a page
     /// reads the first.
@@ -1015,7 +1014,7 @@ public sealed class CaseDetailsWebTests
     }
 
     /// <summary>
-    /// Roadmap Lane H (FRD-16): a save-as-you-go commit the page script posts is
+    /// Roadmap Lane H: a save-as-you-go commit the page script posts is
     /// answered with the parts it swaps and not with the page. The answer holds the
     /// record wrapper that confirms the commit, the five swap roots, the Save form
     /// with the authority the next commit sends, and no section.
@@ -1219,7 +1218,7 @@ public sealed class CaseDetailsWebTests
 
     /// <summary>
     /// A commit whose save handed no lease back, a replay for instance, and whose lease could
-    /// not be claimed again, could not keep the session (R770 keeps it in the save itself; the
+    /// not be claimed again, could not keep the session (the save itself keeps it; the
     /// reclaim is only the fallback). It leaves nothing to update in place: it takes the
     /// redirect, and the page it lands on confirms the commit and says it ended editing, as
     /// the script expects.

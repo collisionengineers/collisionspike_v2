@@ -26,7 +26,7 @@ public sealed class UnroadworthyReasonBankPersistenceTests
 
     /// <summary>
     /// The seven standard wordings are the bank's first rows, in the order the
-    /// code held them (operator, 11 November 2026; R953).
+    /// code held them.
     /// </summary>
     [Fact]
     public async Task AFreshDatabaseOffersTheStandardWordingsInTheirOrder()
@@ -39,7 +39,7 @@ public sealed class UnroadworthyReasonBankPersistenceTests
     }
 
     /// <summary>
-    /// The migration to one list (R952): a wording two Principals saved keeps
+    /// The migration to one list: a wording two Principals saved keeps
     /// its oldest row, every other saved wording stays, and the standard
     /// wordings list ahead of them.
     /// </summary>
@@ -71,7 +71,7 @@ public sealed class UnroadworthyReasonBankPersistenceTests
     }
 
     /// <summary>
-    /// Reword and Remove act only on the wording the page rendered (R953): a
+    /// Reword and Remove act only on the wording the page rendered: a
     /// row changed since is stale, a wording the bank already offers is
     /// refused, and a repeated Save finds its own wording in place. Each write
     /// drops the kept list.

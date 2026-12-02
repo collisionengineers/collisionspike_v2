@@ -1,5 +1,6 @@
 using Pegasus.Core.Identity;
 using Pegasus.Core.Custody;
+using Pegasus.Core.Intake;
 
 namespace Pegasus.Core.Cases;
 
@@ -40,6 +41,12 @@ public sealed class CreateLinkedReplacement(
         RequireText(request.EditLeaseToken, 128, "An active edit lease token is required.", nameof(request));
         var principalCode = CasePrincipalCode.Normalize(request.ReplacementPrincipalCode);
 
+        var origin = await _store.GetOriginChannelAsync(request.CaseId, cancellationToken);
+        if (!CorrectPrincipalPolicy.IsOffered(origin))
+        {
+            throw new InvalidOperationException(CorrectPrincipalPolicy.RefusalMessage);
+        }
+
         var outcome = await _store.CreateAsync(
             request with
             {
@@ -77,4 +84,18 @@ public sealed class CreateLinkedReplacement(
                 $"The value cannot exceed {maximumLength} characters.");
         }
     }
+}
+
+/// <summary>
+/// Correct principal is not offered on a Case that came in through the Principal API:
+/// the key's Principal is known, so a mistaken instruction is closed or rejected, never
+/// re-principalled. One rule for the use case and the
+/// Case page.
+/// </summary>
+public static class CorrectPrincipalPolicy
+{
+    public const string RefusalMessage = "A Case that came in through the Principal API keeps its Principal.";
+
+    public static bool IsOffered(IntakeSourceChannel? originChannel) =>
+        originChannel != IntakeSourceChannel.PrincipalApi;
 }

@@ -4,29 +4,27 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Identity;
-using Pegasus.Core.Vehicle;
 using Pegasus.Web.Presentation;
 
 namespace Pegasus.Web.Pages.Administration;
 
 /// <summary>
-/// The Integrations administration page (operator, 26 November 2026; R1289):
-/// the automatic requests panel, whose one Save drives the five switches a new
-/// Case reads (R546, R1286, R1287), and one panel per integration login
-/// (R1288), showing the account and when it was replaced, with fields that are
-/// only ever typed, never shown back.
+/// The Integrations administration page: one table of the five integrations,
+/// each row its account, when its login was replaced and its automatic switch,
+/// with one Save for the switches, and a Settings dialog per login whose fields
+/// are only ever typed, never shown back. Brego's dialog carries its sign-in
+/// steps.
 /// </summary>
 /// <remarks>
-/// The page is every deployment's. A login's panel is drawn only where this
-/// host composes its integration: a capability the host does not carry is
-/// absent, never an inert panel.
+/// The logins are stored whatever this host composes, so all five rows show
+/// in every deployment. A dialog opens by itself only for a refused save,
+/// which it then shows, or for a Brego sign-in that waits for its code
+/// (<c>?open=Brego</c>).
 /// </remarks>
 [Authorize(Policy = StaffRoleNames.Administrator)]
 public sealed partial class IntegrationsModel(
     IAutomaticRequestControl automaticRequests,
     IIntegrationLoginAdministration logins,
-    IFetchGuideValuation guideValuations,
-    RunVehicleHistoryCheck vehicleHistoryCheck,
     ILogger<IntegrationsModel> logger) : AdministrationPageModel
 {
     /// <summary>The automatic request switches, in the panel's order.</summary>
@@ -39,7 +37,7 @@ public sealed partial class IntegrationsModel(
         AutomaticRequestKind.VehicleHistoryCheck,
     ];
 
-    /// <summary>The login panels, in the page's order.</summary>
+    /// <summary>The table's rows, in the page's order.</summary>
     private static readonly IntegrationLogin[] LoginOrder =
     [
         IntegrationLogin.GlassValuation,
@@ -67,12 +65,12 @@ public sealed partial class IntegrationsModel(
     [BindProperty]
     public bool VehicleHistoryCheckEnabled { get; set; }
 
-    /// <summary>The logins whose integration this host composes, in the page's order.</summary>
+    /// <summary>Every login, in the page's order.</summary>
     public IReadOnlyList<IntegrationLoginStatus> Logins { get; private set; } = [];
 
     /// <summary>
-    /// Whether the Brego panel offers its sign-in steps: the host composes the
-    /// link and the account's e-mail is saved (R1290). An action that cannot
+    /// Whether Brego's dialog offers its sign-in steps: the host composes the
+    /// link and the account's e-mail is saved. An action that cannot
     /// work is absent.
     /// </summary>
     public bool BregoLinkOffered { get; private set; }
@@ -80,8 +78,20 @@ public sealed partial class IntegrationsModel(
     /// <summary>The Brego sign-in that waits for its six-digit code, while one does.</summary>
     public BregoPendingCode? BregoPending { get; private set; }
 
+    /// <summary>
+    /// Whether Brego's dialog offers Refresh login: the steps are offered
+    /// and this host reads Brego's sign-in e-mail from the account's mailbox.
+    /// </summary>
+    public bool BregoRefreshOffered { get; private set; }
+
     [TempData] public string? StatusMessage { get; set; }
     [TempData] public string? ErrorMessage { get; set; }
+
+    /// <summary>
+    /// The login whose dialog was refused and is drawn again, open, with its
+    /// errors inside it; null otherwise.
+    /// </summary>
+    public IntegrationLogin? RefusedLogin => _refusedLogin;
 
     // A refused login form is drawn again with the version it was posted with
     // and the account name typed into it; nothing else typed is written back.
@@ -89,7 +99,12 @@ public sealed partial class IntegrationsModel(
     private long _refusedExpectedVersion;
     private string? _refusedAccountName;
 
-    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
+    // The login whose dialog the page was asked to open (?open=), and whether
+    // a Brego step left a sign-in waiting for its code.
+    private IntegrationLogin? _openLogin;
+    private bool _bregoCodeWaiting;
+
+    public async Task<IActionResult> OnGetAsync(string? open, CancellationToken cancellationToken)
     {
         if (!TryGetActor(out var actor))
         {
@@ -97,7 +112,15 @@ public sealed partial class IntegrationsModel(
         }
 
         StaffAuthorization.Require(actor, StaffAccessRight.ManageAutomationClients);
-        await LoadAsync(actor, cancellationToken);
+        // Only a login's own name opens its dialog; anything else opens none.
+        if (open is not null
+            && Enum.GetNames<IntegrationLogin>().Contains(open, StringComparer.Ordinal)
+            && Enum.TryParse<IntegrationLogin>(open, ignoreCase: false, out var requested))
+        {
+            _openLogin = requested;
+        }
+
+        await LoadAsync(actor, keepPostedSwitches: false, cancellationToken);
         return Page();
     }
 
@@ -118,7 +141,7 @@ public sealed partial class IntegrationsModel(
         {
             ModelState.AddModelError(string.Empty, OperatorLabels.Integrations.Expired);
             OperationKey = NewOperationKey();
-            await LoadAsync(actor, cancellationToken);
+            await LoadAsync(actor, keepPostedSwitches: true, cancellationToken);
             return Page();
         }
 
@@ -143,8 +166,8 @@ public sealed partial class IntegrationsModel(
     }
 
     /// <summary>
-    /// Replaces one login with the values typed into its panel, at the version
-    /// the panel was drawn with.
+    /// Replaces one login with the values typed into its dialog, at the
+    /// version the dialog was drawn with.
     /// </summary>
     public async Task<IActionResult> OnPostSaveLoginAsync(
         string? login,
@@ -195,7 +218,7 @@ public sealed partial class IntegrationsModel(
             if (string.IsNullOrWhiteSpace(value))
             {
                 // An optional value left blank is not stored (Brego's
-                // password, R1290).
+                // password).
                 if (IntegrationLoginFields.IsRequired(target, field))
                 {
                     ModelState.AddModelError(string.Empty, OperatorLabels.Integrations.Required(field));
@@ -214,7 +237,7 @@ public sealed partial class IntegrationsModel(
             _refusedAccountName = IntegrationLoginFields.AccountNameField(target) == IntegrationLoginField.Email
                 ? email?.Trim()
                 : username?.Trim();
-            await LoadAsync(actor, cancellationToken);
+            await LoadAsync(actor, keepPostedSwitches: false, cancellationToken);
             return Page();
         }
 
@@ -241,21 +264,66 @@ public sealed partial class IntegrationsModel(
             return RedirectToPage();
         }
 
-        // A Brego account saved with its password signs in with it at once,
-        // at the version the save left (R1290). The credential stays saved
-        // whatever Brego answers.
-        if (target == IntegrationLogin.Brego
-            && values.ContainsKey(IntegrationLoginField.Password)
-            && BregoLink() is { } link)
+        // A Brego account saved with its password signs in with it at once;
+        // one saved without signs in from Brego's e-mail where this
+        // host reads the account's mailbox. Either runs at the version
+        // the save left, and the credential stays saved whatever Brego answers.
+        if (target == IntegrationLogin.Brego && BregoLink() is { } link)
         {
-            StatusMessage = null;
-            await RunBregoStepAsync(
-                replaced.AccountName ?? string.Empty,
-                passwordSignIn: true,
-                async () => await link.SignInWithPasswordAsync(actor, replaced.Version, OperationKey, cancellationToken));
+            if (values.ContainsKey(IntegrationLoginField.Password))
+            {
+                StatusMessage = null;
+                await RunBregoStepAsync(
+                    replaced.AccountName ?? string.Empty,
+                    passwordSignIn: true,
+                    async () => await link.SignInWithPasswordAsync(actor, replaced.Version, OperationKey, cancellationToken));
+            }
+            else if (link.ReadsSignInMail)
+            {
+                StatusMessage = null;
+                await RunBregoStepAsync(
+                    replaced.AccountName ?? string.Empty,
+                    passwordSignIn: false,
+                    async () => await link.RefreshAsync(actor, replaced.Version, OperationKey, cancellationToken));
+            }
         }
 
-        return RedirectToPage();
+        return RedirectAfterBrego();
+    }
+
+    /// <summary>
+    /// Refresh login: signs the saved account in from the sign-in e-mail Brego
+    /// sends to its mailbox, in one press.
+    /// </summary>
+    public async Task<IActionResult> OnPostRefreshBregoLoginAsync(
+        string? expectedVersion,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetActor(out var actor))
+        {
+            return Forbid();
+        }
+
+        StaffAuthorization.Require(actor, StaffAccessRight.ManageAutomationClients);
+        if (BregoLinkStepRefused(expectedVersion, out var version) is { } refused)
+        {
+            ErrorMessage = refused;
+            return RedirectToPage();
+        }
+
+        var accountLink = BregoLink()!;
+        if (!accountLink.ReadsSignInMail)
+        {
+            ErrorMessage = OperatorLabels.Integrations.NotAccepted;
+            return RedirectToPage();
+        }
+
+        var email = await BregoAccountNameAsync(actor, cancellationToken);
+        await RunBregoStepAsync(
+            email,
+            passwordSignIn: false,
+            async () => await accountLink.RefreshAsync(actor, version, OperationKey, cancellationToken));
+        return RedirectAfterBrego();
     }
 
     /// <summary>Send sign-in link: Brego e-mails a sign-in link to the saved account.</summary>
@@ -321,7 +389,7 @@ public sealed partial class IntegrationsModel(
             email,
             passwordSignIn: false,
             async () => await accountLink.LinkAsync(actor, pasted, version, OperationKey, cancellationToken));
-        return RedirectToPage();
+        return RedirectAfterBrego();
     }
 
     /// <summary>Confirm code: enters the six-digit code a waiting sign-in asked for.</summary>
@@ -357,8 +425,40 @@ public sealed partial class IntegrationsModel(
             email,
             passwordSignIn: false,
             async () => await accountLink.ConfirmCodeAsync(actor, entered, version, OperationKey, cancellationToken));
-        return RedirectToPage();
+        return RedirectAfterBrego();
     }
+
+    /// <summary>
+    /// Whether a login's dialog opens on load: its save was refused and is
+    /// drawn again, or the page was asked to open it for a waiting code.
+    /// </summary>
+    public bool IsDialogOpen(IntegrationLogin login) =>
+        _refusedLogin is { } refused ? refused == login : _openLogin == login;
+
+    /// <summary>The automatic request switch a login's row carries.</summary>
+    public static AutomaticRequestKind AutomaticKind(IntegrationLogin login) => login switch
+    {
+        IntegrationLogin.GlassValuation => AutomaticRequestKind.GlassesValuation,
+        IntegrationLogin.Brego => AutomaticRequestKind.BregoValuation,
+        IntegrationLogin.Cazana => AutomaticRequestKind.CazanaValuation,
+        IntegrationLogin.ExperianHistory => AutomaticRequestKind.VehicleHistoryCheck,
+        IntegrationLogin.ExperianCap => AutomaticRequestKind.CapValuation,
+        _ => throw new ArgumentOutOfRangeException(nameof(login), login, "The integration login is unknown."),
+    };
+
+    /// <summary>The bound property a switch's checkbox posts as.</summary>
+    public static string AutomaticFieldName(AutomaticRequestKind kind) => kind switch
+    {
+        AutomaticRequestKind.GlassesValuation => nameof(GlassesValuationEnabled),
+        AutomaticRequestKind.BregoValuation => nameof(BregoValuationEnabled),
+        AutomaticRequestKind.CazanaValuation => nameof(CazanaValuationEnabled),
+        AutomaticRequestKind.CapValuation => nameof(CapValuationEnabled),
+        AutomaticRequestKind.VehicleHistoryCheck => nameof(VehicleHistoryCheckEnabled),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The automatic request kind is unknown."),
+    };
+
+    /// <summary>Whether a switch's checkbox opens checked.</summary>
+    public bool IsAutomaticChecked(AutomaticRequestKind kind) => Posted(kind);
 
     /// <summary>The form field a login value is posted as.</summary>
     public static string FieldName(IntegrationLoginField field) => field switch
@@ -401,33 +501,44 @@ public sealed partial class IntegrationsModel(
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The automatic request kind is unknown."),
     };
 
-    private async Task LoadAsync(ActionActor actor, CancellationToken cancellationToken)
+    private async Task LoadAsync(
+        ActionActor actor,
+        bool keepPostedSwitches,
+        CancellationToken cancellationToken)
     {
-        // The login forms do not post the checkboxes. Seed them from the
-        // stored state; ModelState still wins for a redisplayed automatic
-        // requests form.
+        // The login forms do not post the checkboxes, so they open on the
+        // stored state; a refused switch save keeps what was posted.
         var automatic = await automaticRequests.ReadAsync(cancellationToken);
-        GlassesValuationEnabled = automatic[AutomaticRequestKind.GlassesValuation];
-        BregoValuationEnabled = automatic[AutomaticRequestKind.BregoValuation];
-        CazanaValuationEnabled = automatic[AutomaticRequestKind.CazanaValuation];
-        CapValuationEnabled = automatic[AutomaticRequestKind.CapValuation];
-        VehicleHistoryCheckEnabled = automatic[AutomaticRequestKind.VehicleHistoryCheck];
+        if (!keepPostedSwitches)
+        {
+            GlassesValuationEnabled = automatic[AutomaticRequestKind.GlassesValuation];
+            BregoValuationEnabled = automatic[AutomaticRequestKind.BregoValuation];
+            CazanaValuationEnabled = automatic[AutomaticRequestKind.CazanaValuation];
+            CapValuationEnabled = automatic[AutomaticRequestKind.CapValuation];
+            VehicleHistoryCheckEnabled = automatic[AutomaticRequestKind.VehicleHistoryCheck];
+        }
 
         var statuses = await logins.ListAsync(actor, cancellationToken);
-        Logins =
-        [
-            .. LoginOrder
-                .Where(IsComposed)
-                .Select(login => statuses.First(status => status.Login == login))
-        ];
+        Logins = [.. LoginOrder.Select(login => statuses.First(status => status.Login == login))];
 
         var link = BregoLink();
         var brego = Logins.FirstOrDefault(status => status.Login == IntegrationLogin.Brego);
         BregoLinkOffered = link is not null && !string.IsNullOrWhiteSpace(brego?.AccountName);
+        BregoRefreshOffered = BregoLinkOffered && link!.ReadsSignInMail;
         BregoPending = BregoLinkOffered
             ? await link!.ReadPendingAsync(actor, cancellationToken)
             : null;
     }
+
+    /// <summary>
+    /// The page after a Brego step: with Brego's dialog open when a sign-in
+    /// now waits for its code, so the code prompt is in front of the
+    /// Administrator; otherwise with the page's notice and no dialog open.
+    /// </summary>
+    private RedirectToPageResult RedirectAfterBrego() =>
+        _bregoCodeWaiting
+            ? RedirectToPage(new { open = nameof(IntegrationLogin.Brego) })
+            : RedirectToPage();
 
     /// <summary>The Brego sign-in steps, where this host composes Brego; null elsewhere.</summary>
     private IBregoAccountLink? BregoLink() =>
@@ -468,11 +579,13 @@ public sealed partial class IntegrationsModel(
     {
         try
         {
-            if (await step() == BregoLinkStep.Linked)
+            var answer = await step();
+            if (answer == BregoLinkStep.Linked)
             {
                 StatusMessage = OperatorLabels.Integrations.BregoLinked;
             }
 
+            _bregoCodeWaiting = answer == BregoLinkStep.CodeSent;
             return true;
         }
         catch (BregoLinkRefusedException refusal)
@@ -493,17 +606,6 @@ public sealed partial class IntegrationsModel(
 
         return false;
     }
-
-    /// <summary>Whether this host composes the integration the login signs in to.</summary>
-    private bool IsComposed(IntegrationLogin login) => login switch
-    {
-        IntegrationLogin.GlassValuation => guideValuations.IsConnected(ValuationSource.Glasses),
-        IntegrationLogin.Brego => guideValuations.IsConnected(ValuationSource.Brego),
-        IntegrationLogin.Cazana => guideValuations.IsConnected(ValuationSource.Cazana),
-        IntegrationLogin.ExperianHistory => vehicleHistoryCheck.IsConnected,
-        IntegrationLogin.ExperianCap => guideValuations.IsConnected(ValuationSource.Cap),
-        _ => false,
-    };
 
     [LoggerMessage(
         EventId = 1289,

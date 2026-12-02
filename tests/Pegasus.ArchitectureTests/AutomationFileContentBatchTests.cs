@@ -6,7 +6,7 @@ using Pegasus.Web.Mcp;
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// The batch download's one walk (R192, R211) in
+/// The batch download's one walk in
 /// <see cref="AutomationFileContent.DeliverBatchAsync"/>: every item charged at
 /// the encoded size of what is sent, in request order, a whole file fitting or
 /// withheld with its reason, and the walk stopping at the first item that does
@@ -48,7 +48,7 @@ public sealed class AutomationFileContentBatchTests
 
     /// <summary>
     /// A Word document comes back as the page text of the PDF rendering staff
-    /// view, under the Word document's own summary (R1043); a rendering that
+    /// view, under the Word document's own summary; a rendering that
     /// cannot be read is withheld with its reason.
     /// </summary>
     [Fact]

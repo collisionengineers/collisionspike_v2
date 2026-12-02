@@ -2,10 +2,10 @@
     .SYNOPSIS
     Writes the ignored local live-integration settings file for a hosted local
     Pegasus run: real DVLA/DVSA, real Box custody under the test root, real
-    Glass's, and the Glass's, Cazana and Brego guide valuations (R709), with the
+    Glass's, and the Glass's, Cazana and Brego guide valuations, with the
     secrets read from the production Key Vault. The guide valuations sign in
     with the logins the run's own database holds, entered on its
-    Administration > Integrations page (R1288); this file carries none.
+    Administration > Integrations page; this file carries none.
 
     .DESCRIPTION
     Nothing is read until -Approve is given; without it the script prints the
@@ -58,7 +58,7 @@ $Path = [System.IO.Path]::GetFullPath($Path)
 # The operator-approved local-test custody root (not the production root).
 $boxRootFolderId = '425169015650'
 # The old-system case folders, read by folder name only for the classifier's
-# Pre-Pegasus lookup (R561); the operator allowed that read here (R970).
+# Pre-Pegasus lookup; the operator allowed that read here.
 $boxOldSystemRootFolderId = '3220448509'
 if ($BoxHoldingFolderId -eq $boxRootFolderId) {
     throw 'The Box holding folder must be a folder below the local-test root, not the root itself.'

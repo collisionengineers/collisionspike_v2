@@ -127,7 +127,7 @@ public sealed class OrganizationAdministrationTests
         Assert.Equal(210.00m, replacement.Successor.DefaultFee);
     }
 
-    /// <summary>R1267: a successor code starts on the predecessor's Send from and Report images.</summary>
+    /// <summary>A successor code starts on the predecessor's Send from and Report images.</summary>
     [Fact]
     public void ASuccessorInheritsItsPredecessorsSendFromAndReportImages()
     {
@@ -149,7 +149,7 @@ public sealed class OrganizationAdministrationTests
         Assert.False(replacement.Predecessor.ReportImages);
     }
 
-    /// <summary>R1006: a successor code prints the fee note VAT number its predecessor did.</summary>
+    /// <summary>A successor code prints the fee note VAT number its predecessor did.</summary>
     [Fact]
     public void ASuccessorInheritsItsPredecessorsFeeNoteVatNumber()
     {
@@ -169,7 +169,7 @@ public sealed class OrganizationAdministrationTests
     /// <summary>
     /// The fee note VAT number is saved with the report settings, kept as
     /// typed, and moves the version only when it changes. An empty box and
-    /// the standard number are both the standard number (R1006, R1007).
+    /// the standard number are both the standard number.
     /// </summary>
     [Fact]
     public void TheFeeNoteVatNumberChangesWithTheReportSettings()
@@ -213,7 +213,7 @@ public sealed class OrganizationAdministrationTests
         Assert.Equal(3, standard.Version);
     }
 
-    /// <summary>R1007: at most 20 characters, so the fee note's footer stays one line.</summary>
+    /// <summary>At most 20 characters, so the fee note's footer stays one line.</summary>
     [Fact]
     public void AFeeNoteVatNumberOverTwentyCharactersIsRefused()
     {
@@ -231,7 +231,7 @@ public sealed class OrganizationAdministrationTests
     }
 
     /// <summary>
-    /// R1138, R1147: a successor code keeps the Audit workflow its
+    /// A successor code keeps the Audit workflow its
     /// predecessor's Audits took, and its own invoice with what it prints.
     /// </summary>
     [Fact]
@@ -261,7 +261,7 @@ public sealed class OrganizationAdministrationTests
     /// <summary>
     /// The Audit workflow and the Principal's own invoice, with its VAT number
     /// and payment terms, are saved with the report settings and move the
-    /// version only when one of them changes (R1138, R1147, R1148).
+    /// version only when one of them changes.
     /// </summary>
     [Fact]
     public void TheAuditWorkflowAndTheInvoiceChangeWithTheReportSettings()
@@ -311,7 +311,7 @@ public sealed class OrganizationAdministrationTests
         Assert.Equal(5, cleared.Version);
     }
 
-    /// <summary>R1148: the Invoice VAT number has at most 20 characters and the payment terms 100.</summary>
+    /// <summary>The Invoice VAT number has at most 20 characters and the payment terms 100.</summary>
     [Fact]
     public void AnInvoiceVatNumberOrPaymentTermsOverTheirLengthIsRefused()
     {
@@ -340,7 +340,7 @@ public sealed class OrganizationAdministrationTests
 
     /// <summary>
     /// Report images is saved with the report settings and moves the version
-    /// only when it changes; the default fee is the contact's Save's (R1266).
+    /// only when it changes; the default fee is the contact's Save's.
     /// </summary>
     [Fact]
     public void ReportImagesChangesWithTheReportSettings()
@@ -366,7 +366,7 @@ public sealed class OrganizationAdministrationTests
 
     /// <summary>
     /// The report names are saved with the report settings, normalized, and
-    /// move the version only when they change (R740).
+    /// move the version only when they change.
     /// </summary>
     [Fact]
     public void TheReportNamesChangeWithTheReportSettings()
@@ -555,7 +555,7 @@ public sealed class OrganizationAdministrationTests
     }
 
     /// <summary>
-    /// R539: a code outside the principal code rule is refused against the
+    /// A code outside the principal code rule is refused against the
     /// field the caller names, so the page can say which rule it failed.
     /// </summary>
     [Fact]

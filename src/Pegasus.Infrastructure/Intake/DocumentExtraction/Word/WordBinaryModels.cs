@@ -93,7 +93,7 @@ internal static class WordBinaryIssueClassification
         // a piece table. A clean single save writes a CLX with the flag unset.
         "doc-complex-flag-unset",
         // Pictures and embedded or active-content storages are never opened, by
-        // design (ADR-0025, passive extraction). They are not document text.
+        // design (passive extraction). They are not document text.
         "doc-pictures-unprocessed",
         "doc-active-or-embedded-storage-passive",
         ControlCode(WordTextSegmentKind.Picture),

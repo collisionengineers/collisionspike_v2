@@ -4,14 +4,14 @@ namespace Pegasus.Core.Cases;
 /// The one rule for whether a text names a name: capitals and spaces are
 /// ignored, so "Car Claims" names the contact "CarClaims". The fill of a new
 /// Case's Claim Source and Repairer from the one linked contact its
-/// instruction's text names reads it (operator, 25 November 2026; R1264);
-/// report sending rules no longer read the instruction's text (R1268).
+/// instruction's text names reads it;
+/// report sending rules no longer read the instruction's text.
 /// </summary>
 public static class NamedInText
 {
     /// <summary>
     /// The policy identity a contact filled from the instruction's text
-    /// records on the Case (R1264).
+    /// records on the Case.
     /// </summary>
     public const string PolicyKey = "intake-contact-named-in-text";
 
@@ -44,7 +44,7 @@ public static class NamedInText
     /// The one contact of <paramref name="activeContacts"/> linked to the
     /// Principal with <paramref name="principalCode"/> that
     /// <paramref name="text"/> names, or null when it names none of them or
-    /// two or more (R1264).
+    /// two or more.
     /// </summary>
     public static ContactChoice? LinkedContact(
         string? text,

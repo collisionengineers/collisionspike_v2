@@ -261,7 +261,7 @@ public sealed class ProductionCompositionTests
     /// <summary>
     /// Glass's is a connected guide source only where a host composes it, and
     /// composing or resolving it reads no login: the login is read from the
-    /// database on each valuation (R1288), so a login not set never stops a
+    /// database on each valuation, so a login not set never stops a
     /// Case page. The composition-only database does not exist, so a read at
     /// resolution would fail this test.
     /// </summary>
@@ -441,8 +441,8 @@ public sealed class ProductionCompositionTests
     public void ProductionProfileDrivesTriageFromTheAcceptedRouteClassification()
     {
         // Automatic Triage matching was pinned inactive while its predicates
-        // were unaccepted. They are now accepted, and they live where FRD-03
-        // and ADR-0008 put them: the route's own classification policy. This
+        // were unaccepted. They are now accepted, and they live where docs/product/intake.md
+        // and docs/architecture.md put them: the route's own classification policy. This
         // test keeps the same protection pointed at the real mechanism — one
         // named, versioned owner, activated deliberately and not as a side
         // effect of composition.
@@ -517,13 +517,13 @@ public sealed class ProductionCompositionTests
         Assert.Contains(
             factory.Services.GetServices<ITelemetryInitializer>(),
             initializer => initializer is SecretPathTelemetryInitializer);
-        // The same host connects Glass's (ADR-0060), Cazana (ADR-0079), Brego
-        // (ADR-0084) and CAP through Experian (ADR-0089, R1201) as guide
+        // The same host connects Glass's, Cazana, Brego
+        // and CAP through Experian as guide
         // valuation sources, one provider each.
         Assert.Equal(
             [ValuationSource.Glasses, ValuationSource.Cazana, ValuationSource.Brego, ValuationSource.Cap],
             factory.Services.GetServices<IGuideValuationProvider>().Select(provider => provider.Source));
-        // It connects Experian as the vehicle history check (ADR-0089).
+        // It connects Experian as the vehicle history check.
         Assert.IsType<Pegasus.Infrastructure.Experian.ExperianVehicleHistoryProvider>(
             Assert.Single(factory.Services.GetServices<Pegasus.Core.Vehicle.IVehicleHistoryCheckProvider>()));
     }

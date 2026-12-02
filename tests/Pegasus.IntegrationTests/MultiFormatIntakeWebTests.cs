@@ -697,7 +697,7 @@ public sealed partial class MultiFormatIntakeWebTests
     }
 
     /// <summary>
-    /// #1493 (operator, 22 October 2026, R224, R226, R296-R298): an e-mail
+    /// #1493: an e-mail
     /// carrying a three-page PDF whose logo is on every page, with a
     /// photograph in the PDF and a loose photograph attached, is a document
     /// carrier whether the PDF has a text layer or none. With no Case it waits
@@ -792,7 +792,7 @@ public sealed partial class MultiFormatIntakeWebTests
     public async Task DistinctImagesOverThePixelBudgetAreIncompleteAndNeverEnterImageAutomation()
     {
         // The photographs read before the budget is spent are kept, but an
-        // incomplete read never enters image automation (ADR-0005 item 11):
+        // incomplete read never enters image automation:
         // no plate is read and nothing is registered, even with a readable plate.
         using var factory = new IntakeWebApplicationFactory(
             "Development", true, recognitionEngine: new FakeVrmRecognitionEngine("AB12CDE"));

@@ -13,7 +13,7 @@ public static class AssessmentReportContract
     /// (<c>reference/rendererref1</c>) prints. v7 (28 September 2026): the
     /// damage carries the vehicle drawing its bursts are printed on. v8
     /// (2 November 2026): the content switches carry the court line and the
-    /// statement of truth, and R&amp;I lines leave the work lists (R608–R610).
+    /// statement of truth, and R&amp;I lines leave the work lists.
     /// v9 (3 November 2026): the impacts are the ones staff enter and the
     /// damage markers are positions only (v46), so the snapshot carries no
     /// derived impact severity or location.
@@ -82,8 +82,7 @@ public static class AssessmentReportContract
     /// prints it and the Case's Report section shows it read-only; no Case
     /// edits its words. With Include statement of truth off, the two court
     /// declarations and the heading are left out and the parts-price caveat
-    /// and the fee-note paragraph still print (operator, 2 November 2026;
-    /// R609).
+    /// and the fee-note paragraph still print.
     /// </summary>
     public static IReadOnlyList<string> StatementOfTruth(CaseReportContentSwitches content, ReportGuideSources guides)
     {
@@ -339,8 +338,8 @@ public static class AssessmentReportRenderPolicy
 
 /// <summary>
 /// The report's repair-cost block: the Current estimate's canonical
-/// <see cref="EstimateTotals"/> (the one owner of estimate money — EXT-09,
-/// FRD-11 § Estimate VAT on the rendered report) plus the hours and rate the
+/// <see cref="EstimateTotals"/> (the one owner of estimate money; see
+/// docs/product/estimates.md) plus the hours and rate the
 /// report prints as descriptive quantities. Nothing here re-derives a figure.
 /// The VAT row's label states what the estimate's own percentage is charged
 /// on, in the template's words.
@@ -507,14 +506,14 @@ public sealed record AssessmentReportPresentation(
 /// left out of the stored snapshot when null, so a snapshot of the standard
 /// number is the same bytes it was before a Principal could have its own.
 /// <see cref="PrincipalInvoice"/> is what the Principal's own invoice prints
-/// beyond the report's facts, frozen with them (R1147 to R1149); null for a
+/// beyond the report's facts, frozen with them; null for a
 /// Principal that has no such invoice, and then left out of the stored
 /// snapshot the same way, so every other snapshot keeps its bytes and hash.
 /// </summary>
 public sealed record AssessmentReportSnapshot(
     string OurReference,
     // Null only for a one-off Case for a private customer with no claim
-    // number: the Your Ref row is then left out (R578).
+    // number: the Your Ref row is then left out.
     string? YourReference,
     DateOnly ReportDate,
     string ClaimantName,
@@ -733,7 +732,7 @@ public sealed record AssessmentReportSnapshot(
     /// <summary>
     /// One of the assessment vocabulary's own salvage category codes, exactly
     /// as recorded. Anything else is unknown outcome data and stops rendering
-    /// (FRD-11) rather than printing a badge with no matching wording.
+    /// rather than printing a badge with no matching wording.
     /// </summary>
     private static bool IsRecordedSalvageCategory(string? category) =>
         category is not null

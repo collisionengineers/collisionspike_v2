@@ -212,7 +212,7 @@ public sealed class CaseSectionQueryValidationTests
     /// <summary>
     /// Where no Assign form can render (a Held or closed Case, a colleague
     /// editing) an open, unassigned task needs no roster; a task that names an
-    /// assignee still reads it for the name (R364).
+    /// assignee still reads it for the name.
     /// </summary>
     [Theory]
     [InlineData("held", CaseLifecycleState.Held, false, false, 0)]

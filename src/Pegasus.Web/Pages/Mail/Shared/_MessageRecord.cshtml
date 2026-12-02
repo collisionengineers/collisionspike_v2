@@ -73,7 +73,7 @@
         </section>
         if (Model.AiJobNotCompletedNotice is { } aiJobNotice)
         {
-            @* The send has gone but left its AI draft job as it was (FRD-27). *@
+            @* The send has gone but left its AI draft job as it was. *@
             <div class="notice notice--warning section-gap" role="status" data-ai-job-not-completed>
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
                 <span>@aiJobNotice</span>
@@ -125,7 +125,7 @@
                         @if (row.AsSentId is not null)
                         {
                             @* The recipients line shares its line with the small switch between
-                               as sent and plain text (v54 D5; R1277, R1280). It stays hidden until
+                               as sent and plain text (v54 D5). It stays hidden until
                                the script has shown the message as sent; its title names the view it
                                switches to. *@
                             <div class="mail-msg-meta">
@@ -181,7 +181,7 @@
                         }
                         @if (row.Files.Count > 0)
                         {
-                            @* One message's files are one set (v54 D10, D11; R1275, R1280):
+                            @* One message's files are one set (v54 D10, D11):
                                View opens the page's viewer, whose Previous and Next move
                                among them and pass over one it cannot show; a Word file Box
                                holds is viewed as its PDF rendering; Download is the file.
@@ -249,20 +249,8 @@
    Reply all and Forward as plain buttons; the classification's next action is
    the one dark button, at the far right, in place of the record bar. *@
 <div class="dialog-foot">
-    @if (dialogComposing)
-    {
-        <a class="btn" asp-page="/Mail/Message" asp-route-id="@summary.Id"
-           asp-route-mailbox="@Model.MailboxFilter" asp-route-folder="@Model.FolderRouteValue"
-           asp-route-pageNumber="@Model.PageRouteValue" asp-route-search="@Model.SearchTerm"
-           asp-route-queue="@Model.QueueFilter"
-           asp-route-sort="@(Model.OldestFirst ? "oldest" : null)"
-           asp-route-returnCase="@Model.ReturnCase" asp-route-returnSection="@Model.ReturnSectionRouteValue" data-mail-dialog-link>Cancel</a>
-        <button type="submit" form="mailComposerForm" class="btn btn--dark" data-busy-label="@OperatorLabels.Busy.Sending">
-            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
-            <span>Send</span>
-        </button>
-    }
-    else
+    @* Composing, the dialogue is the one send-e-mail dialogue instead (_MessageDialog). *@
+    @if (!dialogComposing)
     {
         <span class="left">
             <form method="post" asp-page-handler="@(Model.IsDismissed ? "Restore" : "Dismiss")" asp-route-id="@summary.Id"
@@ -317,7 +305,7 @@
 
         @if (Model.IsQueryResponseSource)
         {
-            @* The live Query response job stands in for the start button (FRD-27):
+            @* The live Query response job stands in for the start button:
                pending while Queued or Taken, Reply with AI draft once Draft ready. *@
             @if (Model.QueryResponseJob is { IsReady: true, Job: var readyJob } && Model.StaffMailAvailable && Model.CurrentCase is { } draftCase)
             {
@@ -370,7 +358,7 @@
         }
         else if (Model.Offer is { } offer)
         {
-            @* The one next action the classification calls for (FRD-20): staff
+            @* The one next action the classification calls for: staff
                press it; nothing runs on its own. *@
             if (offer == Pegasus.Web.Pages.Mail.MessageOffer.CreateCase)
             {

@@ -13,7 +13,7 @@ namespace Pegasus.IntegrationTests;
 /// the EF custody store (#1504): the set in request order from one read, the
 /// bytes read with no SQL, a <c>document_downloaded</c> row for each item the
 /// caller says it handed back and none for the others, all in one save, and
-/// SQL that does not grow with the number of items (R25).
+/// SQL that does not grow with the number of items.
 /// </summary>
 [Trait("Category", "SqlServer")]
 public sealed class CaseDocumentBatchCustodyTests

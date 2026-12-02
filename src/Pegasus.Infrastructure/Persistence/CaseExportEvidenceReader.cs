@@ -35,7 +35,7 @@ public static class CaseExportEvidenceReader
             FromVehicleField(acceptedVehicle?.MileageUnit, MileageUnit),
             caseData.Vehicle.MileageUnit,
             MileageUnit);
-        // A mileage with no stated unit is in miles (R1080): the unit travels
+        // A mileage with no stated unit is in miles: the unit travels
         // on the mileage's own evidence.
         if (string.IsNullOrWhiteSpace(mileageUnit.Value) && !string.IsNullOrWhiteSpace(mileage.Value))
         {
