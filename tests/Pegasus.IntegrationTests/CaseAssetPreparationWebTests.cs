@@ -282,7 +282,7 @@ public sealed class CaseAssetPreparationWebTests
         var capture = new Pegasus.Core.PhotoCapture.PhotoCapture(
             Guid.NewGuid(), PhotoCaptureOrigin.CaseLink, null, null, store.CaseId, "Q26-0001", null,
             PhotoCaptureDestination.Case, null, "AB12CDE", null, "Sam Taylor", "07700 900123", null,
-            new PhotoCaptureDetails(DamageAreas: FrontDriverCorner), null, PhotoCaptureMode.Guided, null, true, true, null,
+            new PhotoCaptureDetails(InspectionLocation: "Home", Roadworthy: "Yes", Outcome: "Repair", InHire: "No", Airbags: "None", DamageAreas: FrontDriverCorner, NoKeys: true), null, PhotoCaptureMode.Guided, null, true, true, null,
             now.AddHours(-1), now.AddDays(7), null, now.AddMinutes(-50), now.AddMinutes(-40), now.AddMinutes(-30),
             now.AddMinutes(-20), null, 0, 2, 2048, 0, null, null, 1);
         PhotoCaptureItem Item(Guid assetId, PhotoCaptureItemKind kind, string? area, PhotoCaptureStage? stage, int position, int ordinal)
@@ -323,6 +323,11 @@ public sealed class CaseAssetPreparationWebTests
         // One gallery with no story headings (v51 H), led by the link's bar.
         Assert.DoesNotContain("Overview all the way round", storyBlock, StringComparison.Ordinal);
         Assert.Contains("data-photo-link-bar", html, StringComparison.Ordinal);
+        // Five answers and a skipped dashboard: the bar keeps four, the skip among them.
+        var decoded = System.Net.WebUtility.HtmlDecode(html);
+        Assert.Contains("Dashboard: <strong>Skipped – no keys available</strong>", decoded, StringComparison.Ordinal);
+        Assert.Contains("Outcome: <strong>Repair</strong>", decoded, StringComparison.Ordinal);
+        Assert.DoesNotContain("In hire: <strong>", decoded, StringComparison.Ordinal);
         var movable = Card(storyBlock, fixture.FirstSupportingOccurrenceId);
         Assert.Contains("class=\"grip\"", movable, StringComparison.Ordinal);
         Assert.Contains("data-preparation-order=\"3\"", movable, StringComparison.Ordinal);

@@ -3011,7 +3011,7 @@ window.pegasusPreferences = (function () {
         if (inField) {
             return;
         }
-        if (control && key === 'u' && document.querySelector('[data-route="/Upload"]')) {
+        if (control && key === 'u' && document.querySelector('.app-rail a[href="/Upload"]')) {
             event.preventDefault();
             window.location.assign('/Upload');
         } else if (control && key === 'n') {

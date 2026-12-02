@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.RazorPages.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ using Pegasus.Core.Identity;
 using Pegasus.Core.Notifications;
 using Pegasus.Core.ReleaseNotes;
 using Pegasus.Web.Pages;
+using Pegasus.Web.PhotoCapture;
 using Pegasus.Web.Presentation;
 
 namespace Pegasus.IntegrationTests;
@@ -732,6 +734,61 @@ public sealed class ShellAndStatusPageWebTests
 
         Assert.Matches("href=\"/Cases\"[^>]*>\\s*<svg[^>]*><use href=\"[^\"]*#icon-list-checks\"", html);
         Assert.Matches("data-route=\"/Cases\">\\s*<svg[^>]*><use href=\"[^\"]*#icon-list-checks\"", palette);
+    }
+
+    /// <summary>
+    /// The command palette lists Photo capture where the rail does, with the
+    /// rail's own camera icon.
+    /// </summary>
+    [Fact]
+    public async Task TheCommandPaletteListsPhotoCaptureWhereTheRailDoes()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+
+        var html = await client.GetStringAsync("/Search");
+        var palette = await client.GetStringAsync("/Notifications?handler=ShellDialog&name=command");
+
+        Assert.Matches("href=\"/PhotoCapture\"[^>]*>\\s*<svg[^>]*><use href=\"[^\"]*#icon-camera\"", html);
+        Assert.Matches("data-route=\"/PhotoCapture\">\\s*<svg[^>]*><use href=\"[^\"]*#icon-camera\"", palette);
+    }
+
+    /// <summary>
+    /// Photo capture off: the palette and the rail both lose the route, since a
+    /// capability the deployment does not compose is absent, never disabled.
+    /// </summary>
+    [Fact]
+    public async Task TheCommandPaletteDropsPhotoCaptureWhereTheRailDoes()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var off = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting(PhotoCaptureSurface.FeatureFlag, "false");
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { [PhotoCaptureSurface.FeatureFlag] = "false" }));
+        });
+        using var client = IntakeWebDriver.CreateClient(off);
+
+        var html = await client.GetStringAsync("/Search");
+        var palette = await client.GetStringAsync("/Notifications?handler=ShellDialog&name=command");
+
+        Assert.DoesNotContain("href=\"/PhotoCapture\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-route=\"/PhotoCapture\"", palette, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Ctrl U looks for the rail's Upload link, which the server paints, so it
+    /// works without the palette having been opened.
+    /// </summary>
+    [Fact]
+    public async Task TheRailCarriesTheUploadLinkCtrlUsesWithoutThePalette()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+
+        var html = await client.GetStringAsync("/Search");
+
+        Assert.Matches("<header class=\"app-rail\">[\\s\\S]*<a class=\"nav-link\"[^>]*href=\"/Upload\"", html);
     }
 
     /// <summary>

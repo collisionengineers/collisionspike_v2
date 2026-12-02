@@ -77,4 +77,47 @@ public sealed class PhotoCaptureDetailsWriteTests
         Assert.Equal(1, row.PhotoCount);
         Assert.Contains("\"noKeys\":true", row.DetailsJson, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// The sender's no-keys skip shows on the link's own page in the words
+    /// their review uses, and only once the details are recorded.
+    /// </summary>
+    [Fact]
+    public async Task ASkippedDashboardIsNotShownUntilRecordedAndThenShowsTheSendersWords()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        var caseId = await AssociatedMailEvidenceIntegrationTests.SeedCaseAsync(factory);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var issued = await scope.ServiceProvider.GetRequiredService<IssuePhotoLink>().ExecuteAsync(
+            new IssuePhotoLinkRequest(
+                caseId,
+                Issuer,
+                CustomerName: null,
+                Mobile: null,
+                Email: null,
+                IncidentDate: null,
+                PhotoCaptureMode.Guided,
+                QuickLinkFor: null,
+                LiveCameraOnly: false,
+                OriginalsInBackground: false,
+                CaptureLimits.DefaultLifetimeDays,
+                PhotoLinkTokenPurpose.Copy,
+                OperationKey: Guid.NewGuid().ToString("N")),
+            CancellationToken.None);
+        var read = issued.Capture;
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var page = $"/PhotoCapture/{read.Id:D}";
+
+        var before = System.Net.WebUtility.HtmlDecode(await IntakeWebDriver.GetHtmlAsync(client, page));
+        Assert.DoesNotContain("Skipped – no keys available", before, StringComparison.Ordinal);
+
+        await scope.ServiceProvider.GetRequiredService<RecordPhotoCaptureDetails>().ExecuteAsync(
+            read,
+            standingLink: null,
+            new StandingCaptureForm(null, null, null, null, null, new PhotoCaptureDetails(NoKeys: true)),
+            CancellationToken.None);
+
+        var after = System.Net.WebUtility.HtmlDecode(await IntakeWebDriver.GetHtmlAsync(client, page));
+        Assert.Contains("Skipped – no keys available", after, StringComparison.Ordinal);
+    }
 }

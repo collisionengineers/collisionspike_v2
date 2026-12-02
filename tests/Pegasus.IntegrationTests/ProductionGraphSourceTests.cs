@@ -60,23 +60,42 @@ public sealed class ProductionGraphSourceTests
     }
 
     /// <summary>
-    /// The approved-mailbox search issues Graph's message search with
-    /// the quoted term, the header fields and the cap, and no ordering; a
+    /// The approved-mailbox search walks each mailbox's folders, hidden and
+    /// child folders and every page included, and issues Graph's message
+    /// search in each folder that holds mail, with the quoted term, the header
+    /// fields and the cap and no ordering. The hits come back newest first; a
     /// mailbox the tenant refuses is reported unavailable beside the one that
     /// answered, and the result is still available.
     /// </summary>
     [Fact]
-    public async Task ApprovedMailboxSearchIssuesGraphSearchAndReportsARefusedMailboxUnavailable()
+    public async Task ApprovedMailboxSearchSearchesEveryFolderHoldingMailAndReportsARefusedMailboxUnavailable()
     {
-        var requests = new List<HttpRequestMessage>();
+        var requests = new System.Collections.Concurrent.ConcurrentQueue<HttpRequestMessage>();
+        static string Hit(string id, string received) =>
+            $$$"""{"value":[{"id":"{{{id}}}","subject":"RE: QDOS26070","from":{"emailAddress":{"address":"claims@example.invalid"}},"receivedDateTime":"{{{received}}}","bodyPreview":"Chasing the report"}]}""";
         var handler = new DelegateHandler(request =>
         {
-            requests.Add(request);
-            return request.RequestUri!.AbsolutePath.Contains("/users/refused/", StringComparison.Ordinal)
-                ? Response(HttpStatusCode.Forbidden, "{}")
-                : Response(
+            requests.Enqueue(request);
+            var path = request.RequestUri!.AbsolutePath;
+            var query = request.RequestUri.Query;
+            return path switch
+            {
+                _ when path.StartsWith("/v1.0/users/refused/", StringComparison.Ordinal) => Response(HttpStatusCode.Forbidden, "{}"),
+                "/v1.0/users/admitted/mailFolders" when query.Contains("skip", StringComparison.Ordinal) => Response(
                     HttpStatusCode.OK,
-                    """{"value":[{"id":"m1","subject":"RE: QDOS26070","from":{"emailAddress":{"address":"claims@example.invalid"}},"receivedDateTime":"2031-05-06T10:30:00Z","bodyPreview":"Chasing the report"}]}""");
+                    """{"value":[{"id":"f-sent","totalItemCount":3,"childFolderCount":0}]}"""),
+                "/v1.0/users/admitted/mailFolders" => Response(
+                    HttpStatusCode.OK,
+                    """{"value":[{"id":"f-inbox","totalItemCount":2,"childFolderCount":1},{"id":"f-deleted","totalItemCount":5,"childFolderCount":0},{"id":"f-empty","totalItemCount":0,"childFolderCount":0}],"@odata.nextLink":"https://graph.microsoft.com/v1.0/users/admitted/mailFolders?includeHiddenFolders=true&$skip=3"}"""),
+                "/v1.0/users/admitted/mailFolders/f-inbox/childFolders" => Response(
+                    HttpStatusCode.OK,
+                    """{"value":[{"id":"f-child","totalItemCount":1,"childFolderCount":0}]}"""),
+                "/v1.0/users/admitted/mailFolders/f-inbox/messages" => Response(HttpStatusCode.OK, Hit("m1", "2031-05-06T10:30:00Z")),
+                "/v1.0/users/admitted/mailFolders/f-deleted/messages" => Response(HttpStatusCode.OK, Hit("m2", "2031-05-07T09:00:00Z")),
+                "/v1.0/users/admitted/mailFolders/f-sent/messages" => Response(HttpStatusCode.OK, Hit("m3", "2031-05-05T08:00:00Z")),
+                "/v1.0/users/admitted/mailFolders/f-child/messages" => Response(HttpStatusCode.OK, """{"value":[]}"""),
+                _ => Response(HttpStatusCode.NotFound, "{}"),
+            };
         });
         var admitted = Guid.NewGuid();
         var refused = Guid.NewGuid();
@@ -90,26 +109,61 @@ public sealed class ProductionGraphSourceTests
 
         var result = await source.SearchAsync(null, "QDOS26070", 10, CancellationToken.None);
 
-        var search = Assert.Single(requests, request => request.RequestUri!.AbsolutePath == "/v1.0/users/admitted/messages");
-        Assert.Equal(HttpMethod.Get, search.Method);
-        Assert.Contains("$search=%22QDOS26070%22", search.RequestUri!.Query, StringComparison.Ordinal);
-        Assert.Contains("$select=id,subject,from,receivedDateTime,bodyPreview", search.RequestUri.Query, StringComparison.Ordinal);
-        Assert.EndsWith("&$top=10", search.RequestUri.Query, StringComparison.Ordinal);
-        Assert.DoesNotContain("$orderby", search.RequestUri.Query, StringComparison.Ordinal);
-        Assert.DoesNotContain("$filter", search.RequestUri.Query, StringComparison.Ordinal);
-        Assert.Equal("IdType=\"ImmutableId\"", search.Headers.GetValues("Prefer").Single());
-        var item = Assert.Single(result.Items);
+        var listing = requests.First(request => request.RequestUri!.AbsolutePath == "/v1.0/users/admitted/mailFolders");
+        Assert.Contains("includeHiddenFolders=true", listing.RequestUri!.Query, StringComparison.Ordinal);
+        Assert.Contains(requests, request => request.RequestUri!.AbsolutePath == "/v1.0/users/admitted/mailFolders/f-inbox/childFolders");
+        var searches = requests.Where(request => request.RequestUri!.AbsolutePath.EndsWith("/messages", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(
+            ["f-child", "f-deleted", "f-inbox", "f-sent"],
+            searches.Select(request => request.RequestUri!.AbsolutePath.Split('/')[^2]).Order(StringComparer.Ordinal));
+        foreach (var search in searches)
+        {
+            Assert.Equal(HttpMethod.Get, search.Method);
+            Assert.Contains("$search=%22QDOS26070%22", search.RequestUri!.Query, StringComparison.Ordinal);
+            Assert.Contains("$select=id,subject,from,receivedDateTime,bodyPreview", search.RequestUri.Query, StringComparison.Ordinal);
+            Assert.EndsWith("&$top=10", search.RequestUri.Query, StringComparison.Ordinal);
+            Assert.DoesNotContain("$orderby", search.RequestUri.Query, StringComparison.Ordinal);
+            Assert.DoesNotContain("$filter", search.RequestUri.Query, StringComparison.Ordinal);
+            Assert.Equal("IdType=\"ImmutableId\"", search.Headers.GetValues("Prefer").Single());
+        }
+        Assert.DoesNotContain(requests, request => request.RequestUri!.AbsolutePath == "/v1.0/users/admitted/messages");
+        Assert.Equal(["m2", "m1", "m3"], result.Items.Select(item => item.MessageId));
+        var item = result.Items[1];
         Assert.Equal(admitted, item.MailboxId);
-        Assert.Equal("m1", item.MessageId);
         Assert.Equal("RE: QDOS26070", item.Subject);
         Assert.Equal("claims@example.invalid", item.SenderAddress);
         Assert.Equal(new DateTimeOffset(2031, 5, 6, 10, 30, 0, TimeSpan.Zero), item.ReceivedAtUtc);
         Assert.Equal("Chasing the report", item.Preview);
+        Assert.Equal(["desk@example.invalid", "info@example.invalid"], result.Mailboxes.Select(mailbox => mailbox.MailboxAddress));
         Assert.Equal(OldSystemLookupState.Available, result.Mailboxes.Single(mailbox => mailbox.MailboxId == admitted).State);
         Assert.Equal(OldSystemLookupState.Unavailable, result.Mailboxes.Single(mailbox => mailbox.MailboxId == refused).State);
         Assert.Equal(OldSystemLookupState.Available, result.State);
         Assert.False(result.IsTruncated);
         Assert.Equal("\"a \\\"quoted\\\" term\"", GraphMailClient.QuoteSearchTerm("a \"quoted\" term"));
+    }
+
+    /// <summary>A folder whose search fails fails its mailbox rather than hiding the folder.</summary>
+    [Fact]
+    public async Task AFolderSearchThatFailsMakesItsMailboxUnavailable()
+    {
+        var handler = new DelegateHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/v1.0/users/admitted/mailFolders" => Response(
+                HttpStatusCode.OK,
+                """{"value":[{"id":"f-inbox","totalItemCount":2},{"id":"f-deleted","totalItemCount":5}]}"""),
+            "/v1.0/users/admitted/mailFolders/f-deleted/messages" => Response(HttpStatusCode.ServiceUnavailable, "{}"),
+            _ => Response(HttpStatusCode.OK, """{"value":[]}"""),
+        });
+        var admitted = Guid.NewGuid();
+        var source = new GraphApprovedMailboxSearchSource(
+            new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
+            new FixedApprovedMailboxes([new(admitted, "admitted", "desk@example.invalid", "inbox", DateTimeOffset.UnixEpoch)]));
+
+        var result = await source.SearchAsync(admitted, "QDOS26070", 10, CancellationToken.None);
+
+        Assert.Empty(result.Items);
+        Assert.Equal(OldSystemLookupState.Unavailable, Assert.Single(result.Mailboxes).State);
+        Assert.Equal(OldSystemLookupState.Unavailable, result.State);
     }
 
     private sealed class FixedApprovedMailboxes(IReadOnlyList<ApprovedIntakeMailbox> items) : IApprovedIntakeMailboxes

@@ -122,7 +122,12 @@ public sealed class FileSystemWhatsAppMediaStaging(string rootPath) : IWhatsAppM
     {
         AzureBlobWhatsAppMediaStaging.EnsureKey(storageKey);
         var path = PathOf(storageKey);
-        return File.Exists(path) ? await File.ReadAllBytesAsync(path, cancellationToken) : null;
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        return await File.ReadAllBytesAsync(path, cancellationToken);
     }
 
     public Task DeleteAsync(string storageKey, CancellationToken cancellationToken)

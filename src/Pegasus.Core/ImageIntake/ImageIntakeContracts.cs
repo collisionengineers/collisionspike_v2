@@ -236,6 +236,21 @@ public sealed record SetImageIntakePrincipalRequest(
 }
 
 /// <summary>
+/// Corrects the registration an Image intake carries when the plate reader
+/// misread it. The Image reference is kept, so the record's Box folder and
+/// history keep their name. Guarded by <see cref="ExpectedVersion"/> and the
+/// record's edit scope, as <see cref="SetImageIntakePrincipalRequest"/> is.
+/// </summary>
+public sealed record CorrectImageIntakeRegistrationRequest(
+    Guid ImageIntakeId,
+    string NormalizedVehicleRegistration,
+    ActionActor Actor,
+    long ExpectedVersion)
+{
+    public string EditLeaseToken { get; init; } = string.Empty;
+}
+
+/// <summary>
 /// One retained image of an Image-initiated Case, in stored group order. The
 /// receipt id addresses the bytes through the authorised intake image
 /// endpoint; the file name is the operator-facing identity (and alt text).
@@ -429,7 +444,9 @@ public sealed record ImageIntakeOperationReplay(ImageIntakeRecord Result);
 /// <see cref="MergeAsync"/>/<see cref="CloseAsync"/>; case association lives
 /// exclusively on the origin receipt. The optional known principal is the one
 /// exception: it is not registration identity and is recorded, replaced or
-/// cleared through <see cref="SetPrincipalAsync"/> alone.
+/// cleared through <see cref="SetPrincipalAsync"/> alone. A misread
+/// registration is the other: staff replace it through
+/// <see cref="CorrectRegistrationAsync"/>, which keeps the Image reference.
 /// </summary>
 public interface IImageIntakeStore : IImageIntakeQueries
 {
@@ -478,6 +495,18 @@ public interface IImageIntakeStore : IImageIntakeQueries
         CancellationToken cancellationToken) =>
         Task.FromException<ImageIntakeRecord>(
             new NotSupportedException("Image Intake principal assignment is not available."));
+
+    /// <summary>
+    /// Replaces the registration of an Image intake still awaiting its Case
+    /// and records the correction in its history. The Image reference and
+    /// every stored decision keep their values; a same-value correction is a
+    /// no-op that leaves the version alone.
+    /// </summary>
+    Task<ImageIntakeRecord> CorrectRegistrationAsync(
+        CorrectImageIntakeRegistrationRequest request,
+        CancellationToken cancellationToken) =>
+        Task.FromException<ImageIntakeRecord>(
+            new NotSupportedException("Image intake registration correction is not available."));
 
     Task<IReadOnlyList<ImageIntakeLifecycleEvent>> ListHistoryAsync(
         Guid imageIntakeId,

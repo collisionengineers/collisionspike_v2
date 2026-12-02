@@ -131,6 +131,7 @@ export interface IntakeDetail {
 /** A received item's latest allocation attempt, as pegasus_intake_get names it. */
 export interface IntakeAllocation {
   attemptId: string;
+  /** Pending, Succeeded, FailedRecoverable or FailedBlocked. */
   status: string;
   safeReason: string | null;
   canRetry: boolean;

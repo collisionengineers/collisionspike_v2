@@ -9,6 +9,7 @@
 @{
     var inboxEnabled = Pegasus.Web.Presentation.ShellRail.InboxEnabled(Environment, Configuration);
     var isAdministrator = User.IsInRole(Pegasus.Core.Identity.StaffRoleNames.Administrator);
+    var photoCaptureEnabled = Pegasus.Web.Presentation.ShellRail.PhotoCaptureEnabled(Environment, Configuration);
 }
 <section class="dialog command-dialog" role="dialog" aria-modal="true" aria-labelledby="command-dialog-title">
     <div class="dialog-head">
@@ -41,6 +42,13 @@
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-list-checks")" /></svg>
             <span><strong>@OperatorLabels.Nav.Cases</strong></span>
         </button>
+        @if (photoCaptureEnabled)
+        {
+            <button type="button" class="command-result" role="option" aria-selected="false" data-route="/PhotoCapture">
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-camera")" /></svg>
+                <span><strong>@OperatorLabels.Nav.PhotoCapture</strong></span>
+            </button>
+        }
         <button type="button" class="command-result" role="option" aria-selected="false" data-route="/Search">
             <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-folder-open")" /></svg>
             <span><strong>@OperatorLabels.Nav.Search</strong></span>
