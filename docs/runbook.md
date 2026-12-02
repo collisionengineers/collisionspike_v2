@@ -1171,18 +1171,27 @@ Last error) and Administration > Service health.
 
 During the outage: do nothing to the mailboxes. Inbound mail catches up by
 itself from the stored delta cursor when Exchange answers. Disabling and
-re-enabling a mailbox is not a fix: it sets a new start boundary
-([Disabling a mailbox](#disabling-a-mailbox)), so the mail that arrived
-meanwhile is never taken in. A staff send recorded `Unknown` may have gone out;
-sending it again from a fresh composer can duplicate it. A change subscription
-that lapses loses nothing: the five-minute sweep continues, and subscriptions
-are renewed from 48 hours before expiry.
+re-enabling a mailbox, or re-ticking its Used for, is not a fix: it sets a new
+start boundary ([Disabling a mailbox](#disabling-a-mailbox)), so the mail that
+arrived meanwhile is never taken in. A staff send recorded `Unknown` may have
+gone out; sending it again from a fresh composer can duplicate it. A change
+subscription that lapses loses nothing: the five-minute sweep continues, and
+subscriptions are renewed from 48 hours before expiry.
 
-After Exchange answers: check every mailbox's last good Inbox and Sent poll,
-the poison queues, any send left `Unknown`, moves left in `Failed`, and
-subscription expiry. The read-only SQL in `scripts/Invoke-ProductionSmoke.ps1`
-checks the newest completed Inbox poll and the subscriptions; Administration >
-Mailboxes shows each mailbox.
+After Exchange answers, check:
+
+- every mailbox's last good Inbox and Sent poll: Administration > Service
+  health has a row for each;
+- work that failed for good: Service health's Receiving dispatch and External
+  work rows (the Worker drains `intake-work-poison` into them), and the
+  `intake-work-poison` queue for anything it could not read;
+- in `StaffMailSendOperations`, sends left `Unknown`, and moves left `Failed`
+  (`InstructionMoveState`, `CorrespondenceMoveState`);
+- each subscription's expiry and last failure: Administration > Mailboxes.
+
+The read-only SQL in `scripts/Invoke-ProductionSmoke.ps1` checks only the
+newest completed Inbox poll over all mailboxes and that an unexpired Active
+subscription exists.
 
 ## Web start
 
