@@ -37,6 +37,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Azure.Core;
 
 namespace Pegasus.Infrastructure;
@@ -956,6 +957,8 @@ public static class DependencyInjection
         services.AddSingleton<LocalApprovedInboxOptions>(optionsFactory);
         services.AddSingleton<IApprovedInboxSource, LocalDurableApprovedInboxSource>();
         services.AddScoped<IApprovedInboxPollStore, EfApprovedInboxPollStore>();
+        services.AddSingleton<IOwnReplyDropLog>(provider => new OwnReplyDropLog(
+            provider.GetService<ILogger<OwnReplyDropLog>>() ?? NullLogger<OwnReplyDropLog>.Instance));
         services.AddScoped<PollApprovedInbox>();
         return services;
     }
@@ -1377,6 +1380,8 @@ public static class DependencyInjection
         services.AddSingleton<IApprovedSentSource, GraphApprovedSentSource>();
         services.AddScoped<IApprovedInboxPollStore, EfApprovedInboxPollStore>();
         services.AddScoped<ISentEvidencePollStore, EfSentEvidencePollStore>();
+        services.AddSingleton<IOwnReplyDropLog>(provider => new OwnReplyDropLog(
+            provider.GetService<ILogger<OwnReplyDropLog>>() ?? NullLogger<OwnReplyDropLog>.Instance));
         services.AddScoped<PollApprovedInbox>();
         services.AddScoped<PollSentEvidence>();
         return services;
