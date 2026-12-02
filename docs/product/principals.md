@@ -143,18 +143,21 @@ API."
 
 | Code | Accepted sender | Code | Accepted sender |
 | --- | --- | --- | --- |
-| ABRAHAMS | abrahamssolicitors.co.uk | MP | montrealprestige.co.uk |
+| ABRAHAMS | abrahamssolicitors.co.uk | NORTHONE | northonesolicitors.co.uk |
 | ALISON | alison-law.co.uk | OAK | oakwoodscotland.co.uk, oakwoodsolicitors.co.uk |
 | ALS | autologistic.co.uk | PCH | pch-ltd.com |
 | AMS | amssolicitors.co.uk | PHOUSE | parkhouseassist.com, parkhousebodyshop.com |
-| AX | ax-uk.com | QCL | qc-law.co.uk |
-| BC | bakercoleman.co.uk | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
-| BLACK | blackstone-legal.co.uk | RJS | robertjameslaw.co.uk |
-| DFD | dfd-solicitors.co.uk | SBL | smartbusinesslink.com |
-| FW | fairwaylegal.co.uk | SWAN | swansolicitors.co.uk |
-| KBS | knightsbridgesolicitors.co.uk | TEN | tenlegal.co.uk |
-| KERR | kerrbrown.co.uk | ULA | united-legal.co.uk |
-| KMR | kmrlaw.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
+| AX | ax-uk.com | PW | porterwoodlaw.co.uk |
+| BC | bakercoleman.co.uk | QCL | qc-law.co.uk |
+| BLACK | blackstone-legal.co.uk | QDOS | qdosassist.co.uk, qdoslaw.co.uk, qdosassists.co.uk |
+| CW | countrywidevehicles.com | RJS | robertjameslaw.co.uk |
+| DFD | dfd-solicitors.co.uk | RL | regentlaw.co.uk |
+| FW | fairwaylegal.co.uk | SBL | smartbusinesslink.com |
+| KBS | knightsbridgesolicitors.co.uk | SWAN | swansolicitors.co.uk |
+| KERR | kerrbrown.co.uk | TEN | tenlegal.co.uk |
+| KMR | kmrlaw.co.uk | ULA | united-legal.co.uk |
+| MATT | mattrowlandsolicitors.co.uk | WIL | williamsinjurylaw.co.uk |
+| MP | montrealprestige.co.uk | YML | networkhduk@gmail.com (that mailbox only) |
 
 - A domain matches only by exact, whole-domain equality, ignoring capitals.
   An identity containing `@` is one mailbox, never its domain. No suffix or
@@ -249,6 +252,7 @@ the first evaluation and reused on every replay.
 | DFD | Attached form titled "Engineer instruction request" (subject plays no part) | Inspection |
 | FW | "New INSTRUCTIONS:" heading in the document | Inspection |
 | BC | Letter saying "prepare a desktop report" (any case) | Inspection |
+| CW | E-mail saying "arrange a physical inspection", "arrange a desktop inspection" or "prepare a desktop report" (any case) | Inspection |
 | PHOUSE | Letter saying the engineers "will be doing a DESKTOP INSPECTION"; without it the letter waits for staff | Inspection |
 | PCH | "NEW INSTRUCTION (Connexus Audit Report)" beats the generic inspection footer | standalone Audit |
 | PCH | "CREDIT REPAIR" with "Inspection Request"; with an Audit request as well, the two compete and nothing is chosen | Inspection |
@@ -276,6 +280,11 @@ in each policy.
 - **Blackstone Legal (BLACK).** Either subject shape; "Our ref" is read after
   the signature as well as above the salutation; an undashed terminal
   registration of a dated shape is accepted.
+- **Countrywide (CW).** The instruction is the e-mail's own body, known by
+  its "Clients Name:", "Vehicle Reg:", "Make/Model:", "Area of impact /
+  related damage:" and "Our reference number:" rows; no document is attached.
+  "Vehicle location:" is the inspection address, and "N/A" or a blank row
+  names none. "Clients Number:" is read only as a telephone number.
 - **Davison Flynn Duke (DFD).** The form is read by its field names: the
   incident date is Text16 (Text7 on the earlier template); Additional
   information is Text15 alone; Text17 is the date instructed and only ends
@@ -285,11 +294,18 @@ in each policy.
 - **Fairway (FW).** The profile needs "New INSTRUCTIONS:" with the
   registration and make and model labels, not the firm's name in a footer.
   Its match keys keep the full reference, `-01` suffix included.
+- **Matt Rowland Solicitors (MATT).** The attached Word letter. "The vehicle is
+  located at" names the inspection address; where it says the client's home
+  address, that is the letter's client address.
 - **Montreal Prestige (MP).** The claim reference is the document's "Our Ref"
   even where the subject or file name disagree; staff correct a wrong one by
   hand. From "Vehicle Reg:" the registration is taken out and the vehicle
   description is MP's words either side of it joined with a comma ("Toyota
   Prius Plus, Private Hire").
+- **Northone Solicitors (NORTHONE).** The instruction is the e-mail's own body,
+  known by the firm's name with its "Our Client:", "Accident Date:" and "Client
+  Reg:" rows. The reference stands only in the subject. The address it asks for
+  the inspection at is the inspection address, without a telephone number line.
 - **Oakwood (OAK).** Signature: "Oakwood" with "Client reg:" and "Client
   model:". Its "Introducer" names the Claim Source, and the Repairer when it
   is a garage held as one. The Introducer runs to the full stop that ends the
@@ -303,6 +319,14 @@ in each policy.
   repairer's name fills the Case's Repairer when it is an active Repairer's;
   the Repairer "Parkhouse Bodyshop", linked to PHOUSE with the letter's
   address and postcode, exists for that.
+- **Porter Wood Law (PW).** The attached letter, Word or PDF, is known by the
+  firm's name with its "Our Client:", "Vehicle Details" and "Reg. No" rows. Its
+  rows are read with or without their colon. It gives no inspection address.
+- **Regent Law (RL).** The attached letter headed "URGENT VEHICLE INSPECTION
+  REQUIRED" that prints the firm's name. The address the client is available
+  at is the claimant's address; the profile reads no inspection address. A
+  letter about a bicycle prints no registration, so its Case stays Not ready
+  naming Vehicle registration.
 - **Robert James Solicitors (RJS).** The address the client "is available
   at" is the inspection address, unless the letter names an inspection or
   vehicle location itself. A "Re:" subject on a fresh instruction means
@@ -315,6 +339,10 @@ in each policy.
   vehicle, accident date, VAT status, circumstances and the repairer ULA
   instructed. Its reference is the standard `a.ULA26001` shape. Pegasus has
   no functionality around ULA's Funding Matrix.
+- **Williams and Co (WIL).** The attached letter headed "URGENT VEHICLE
+  INSPECTION REQUIRED" that prints "Williams & Co". Its "Vehicle:" row is the
+  make and registration, or the registration alone. It gives no inspection
+  address.
 
 ### Matching to an existing Case
 
