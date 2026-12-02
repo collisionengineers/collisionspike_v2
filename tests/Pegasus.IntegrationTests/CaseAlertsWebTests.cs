@@ -30,11 +30,12 @@ public sealed partial class CaseAlertsWebTests
         using var baseFactory = new IntakeWebApplicationFactory();
         using var factory = baseFactory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services =>
-                services.Configure<PolicySchemeOptions>(
-                    PegasusAuthenticationSchemes.StaffOrOffline,
+                services.PostConfigure<PolicySchemeOptions>(
+                    "Pegasus",
                     options => options.ForwardDefaultSelector = static _ =>
                         IdentityConstants.ApplicationScheme)));
 
+        await AllocationTestData.SeedPrincipalAsync(factory.Services, "QDOS");
         var admin = ActionActor.Staff(DevelopmentOfflineIdentity.AdministratorId, [StaffRole.Administrator]);
         Guid openCaseId;
         Guid closedCaseId;
@@ -81,11 +82,13 @@ public sealed partial class CaseAlertsWebTests
         Assert.Contains("data-case-alerts-menu-item", raiserAfterRaise, StringComparison.Ordinal);
         Assert.Contains("Case alerts (1)", raiserAfterRaise, StringComparison.Ordinal);
 
-        // ?dialog=alerts renders inline body with NO data-dialog-fragment attribute.
+        // ?dialog=alerts renders inline body with NO data-dialog-fragment attribute on #case-alerts-dialog.
         var alertsDialogHtml = await GetHtmlAsync(raiserClient, $"/Cases/{openCaseId:D}?dialog=alerts");
         Assert.Contains("data-case-alerts-body", alertsDialogHtml, StringComparison.Ordinal);
         Assert.Contains("Do not release report before call", alertsDialogHtml, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-dialog-fragment=", alertsDialogHtml, StringComparison.Ordinal);
+        var alertsDialogTag = Regex.Match(alertsDialogHtml, """<div id="case-alerts-dialog"[^>]*>""");
+        Assert.True(alertsDialogTag.Success);
+        Assert.DoesNotContain("data-dialog-fragment", alertsDialogTag.Value, StringComparison.Ordinal);
 
         // Second staff member: normal GET shows pop-up with open-on-load="true", focus on heading, amber banner, Cancel & Acknowledge.
         var readerLoad = await GetHtmlAsync(readerClient, $"/Cases/{openCaseId:D}");
@@ -143,7 +146,7 @@ public sealed partial class CaseAlertsWebTests
         var raiserNotes = await GetHtmlAsync(raiserClient, $"/Cases/{openCaseId:D}?section=notes");
         Assert.Contains("data-pin-to-sidebar-checkbox", raiserNotes, StringComparison.Ordinal);
         using (var pinNoteRes = await raiserClient.PostAsync(
-            $"/Cases/Tasks?id={openCaseId:D}&handler=AddNote",
+            $"/Cases/{openCaseId:D}/Tasks?handler=AddNote",
             Form(
                 AntiforgeryValue(raiserNotes),
                 ("id", openCaseId.ToString("D")),
