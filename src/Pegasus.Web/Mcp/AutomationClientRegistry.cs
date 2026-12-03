@@ -331,7 +331,7 @@ public sealed class AutomationClientRegistry(
     }
 
     /// <summary>
-    /// The Administrator's consent decision for an external connector is
+    /// A member of staff's consent decision for an external connector is
     /// permanent history: who authorised which redirect target for which
     /// scopes, or refused it.
     /// </summary>
