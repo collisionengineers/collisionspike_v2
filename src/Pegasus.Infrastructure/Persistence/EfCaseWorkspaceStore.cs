@@ -159,9 +159,10 @@ public sealed class EfCaseWorkspaceStore(
                 await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
                     context, request.CaseId, request.ExpectedVersion, snapshot.Fields, cancellationToken));
         }
-        // The Received date is the Case's, not a work's: like its due date it
-        // does not move from the Inspection view once the Audit exists.
-        if (!movesCase)
+        // The Received date is the Case's, not a work's: either work's own save
+        // sets it, except the Inspection's once the Audit exists, whose view
+        // only reads it.
+        if (workId != currentWorkId)
         {
             data = data with { ReceivedDate = beforeData.ReceivedDate };
         }
