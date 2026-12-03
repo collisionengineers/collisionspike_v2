@@ -319,11 +319,11 @@ if ($joined.StartsWith('rest ')) {
             [Console]::Error.WriteLine('WARNING: az rest preview API notice')
         }
         $targetApp = $Matches[1]
-        $refs = if ($null -eq $state.keyVault) { @() }
-            elseif ($targetApp -eq $web) { @($state.keyVault.webRefs) }
-            elseif ($targetApp -eq $worker) { @($state.keyVault.workerRefs) }
-            elseif ($targetApp -eq $classifier) { @($state.keyVault.classifierRefs) }
-            else { @() }
+        $refs = @(if ($null -eq $state.keyVault) { @() }
+            elseif ($targetApp -eq $web) { $state.keyVault.webRefs }
+            elseif ($targetApp -eq $worker) { $state.keyVault.workerRefs }
+            elseif ($targetApp -eq $classifier) { $state.keyVault.classifierRefs }
+            else { @() })
         @{ value = @($refs) } | ConvertTo-Json -Depth 6 -Compress; exit 0
     }
     if ($url -match '/providers/Microsoft\.KeyVault/vaults/[^/]+/secrets/([^/?]+)') {

@@ -828,16 +828,15 @@ function Assert-CandidateKeyVaultSecretGrants {
     $summaries = [System.Collections.Generic.List[string]]::new()
 
     foreach ($plan in $plans) {
-        $refs = if ($plan.Expected) {
-            @(Get-PegasusTemplateSecretReferences `
+        $refs = @(if ($plan.Expected) {
+            Get-PegasusTemplateSecretReferences `
                 -MainTemplateText $plan.MainText `
                 -MainParametersText $plan.ParametersText `
                 -ModuleTemplateText $plan.ModuleText `
                 -ModuleName $plan.ModuleName `
                 -ResourceName $plan.ResourceName `
-                -AzdValues $Values)
-        }
-        else { @() }
+                -AzdValues $Values
+        })
         if ($plan.Expected -and $refs.Count -eq 0) {
             throw "Unable to parse Key Vault secret references for '$($plan.ResourceName)' in '$($plan.ModuleName)' template at $CandidateSha."
         }
