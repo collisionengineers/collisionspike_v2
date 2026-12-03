@@ -7,7 +7,7 @@ namespace Pegasus.Core.Identity;
 /// What Pegasus may do with one approved mailbox. Incoming reads its Inbox into
 /// intake; Outgoing sends staff mail as it and reads its Sent Items as the evidence
 /// of what left. A mailbox with neither stays registered and subscribed, and
-/// Pegasus does nothing with it. Which business route a message takes is decided
+/// only the mailbox search reads it. Which business route a message takes is decided
 /// per message by classification, never by the mailbox it arrived in.
 /// </summary>
 public enum ApprovedMailboxRouteScope

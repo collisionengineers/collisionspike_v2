@@ -7,15 +7,16 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Infrastructure.Email;
 
 /// <summary>
-/// The approved-mailbox search port over Graph. It asks each pollable
-/// approved mailbox, or the one named, in every folder that holds mail,
+/// The approved-mailbox search port over Graph. It asks each activated
+/// approved mailbox, whatever it is used for, or the one named, in every
+/// folder that holds mail,
 /// and reports a mailbox the tenant has not admitted, or one that
 /// throttled or failed, as Unavailable rather than empty. The mailboxes are
 /// asked at once. Read-only: nothing is marked read, moved or changed.
 /// </summary>
 internal sealed class GraphApprovedMailboxSearchSource(
     GraphMailClient client,
-    IApprovedIntakeMailboxes approvedMailboxes) : IApprovedMailboxSearchSource
+    IApprovedMailboxStore approvedMailboxes) : IApprovedMailboxSearchSource
 {
     public async Task<MailboxSearchResult> SearchAsync(
         Guid? mailboxId,
@@ -23,10 +24,10 @@ internal sealed class GraphApprovedMailboxSearchSource(
         int maximumItemsPerMailbox,
         CancellationToken cancellationToken)
     {
-        var approved = await approvedMailboxes.ListPollableAsync(cancellationToken);
-        var selected = (mailboxId is null
-                ? approved
-                : approved.Where(item => item.ApprovedMailboxId == mailboxId))
+        var approved = await approvedMailboxes.ListAsync(cancellationToken);
+        var selected = approved
+            .Where(item => item is { MailboxIdentity: not null, ActivatedAtUtc: not null }
+                && (mailboxId is null || item.Id == mailboxId))
             .OrderBy(item => item.Address, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -35,7 +36,7 @@ internal sealed class GraphApprovedMailboxSearchSource(
             try
             {
                 var hits = await client.SearchMessagesAsync(
-                    mailbox.GraphMailboxId,
+                    mailbox.MailboxIdentity!,
                     term,
                     maximumItemsPerMailbox,
                     cancellationToken);
@@ -49,7 +50,7 @@ internal sealed class GraphApprovedMailboxSearchSource(
 
         var items = answers
             .SelectMany(answer => answer.Hits.Select(hit => new MailboxSearchItem(
-                answer.Mailbox.ApprovedMailboxId,
+                answer.Mailbox.Id,
                 answer.Mailbox.Address,
                 hit.Id,
                 hit.Subject,
@@ -63,7 +64,7 @@ internal sealed class GraphApprovedMailboxSearchSource(
             items,
             answers
                 .Select(answer => new MailboxSearchMailbox(
-                    answer.Mailbox.ApprovedMailboxId,
+                    answer.Mailbox.Id,
                     answer.Mailbox.Address,
                     answer.State))
                 .ToArray(),

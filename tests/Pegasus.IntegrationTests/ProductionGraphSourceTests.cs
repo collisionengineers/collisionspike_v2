@@ -102,10 +102,13 @@ public sealed class ProductionGraphSourceTests
         var refused = Guid.NewGuid();
         var source = new GraphApprovedMailboxSearchSource(
             new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
-            new FixedApprovedMailboxes(
+            new SearchableMailboxes(
             [
-                new(admitted, "admitted", "desk@example.invalid", "inbox", DateTimeOffset.UnixEpoch),
-                new(refused, "refused", "info@example.invalid", "inbox", DateTimeOffset.UnixEpoch)
+                // Whatever a mailbox is used for, it is searched once activated.
+                Searchable(admitted, "admitted", "desk@example.invalid", ApprovedMailboxRouteScope.Outgoing),
+                Searchable(refused, "refused", "info@example.invalid"),
+                Searchable(Guid.NewGuid(), "never-activated", "later@example.invalid", ApprovedMailboxRouteScope.Incoming)
+                    with { ActivatedAtUtc = null }
             ]));
 
         var result = await source.SearchAsync(null, "QDOS26070", 10, CancellationToken.None);
@@ -158,7 +161,7 @@ public sealed class ProductionGraphSourceTests
         var admitted = Guid.NewGuid();
         var source = new GraphApprovedMailboxSearchSource(
             new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
-            new FixedApprovedMailboxes([new(admitted, "admitted", "desk@example.invalid", "inbox", DateTimeOffset.UnixEpoch)]));
+            new SearchableMailboxes([Searchable(admitted, "admitted", "desk@example.invalid")]));
 
         var result = await source.SearchAsync(admitted, "QDOS26070", 10, CancellationToken.None);
 
@@ -167,10 +170,27 @@ public sealed class ProductionGraphSourceTests
         Assert.Equal(OldSystemLookupState.Unavailable, result.State);
     }
 
-    private sealed class FixedApprovedMailboxes(IReadOnlyList<ApprovedIntakeMailbox> items) : IApprovedIntakeMailboxes
+    private static ApprovedMailbox Searchable(
+        Guid id,
+        string graphId,
+        string address,
+        params ApprovedMailboxRouteScope[] routeScopes) =>
+        new(id, address, routeScopes, graphId, "inbox", "sent", true, DateTimeOffset.UnixEpoch, 1, 1);
+
+    private sealed class SearchableMailboxes(IReadOnlyList<ApprovedMailbox> items) : IApprovedMailboxStore
     {
-        public Task<IReadOnlyList<ApprovedIntakeMailbox>> ListPollableAsync(CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<ApprovedMailbox>> ListAsync(CancellationToken cancellationToken) =>
             Task.FromResult(items);
+
+        public Task<ApprovedMailbox> UpdateAsync(
+            UpdateApprovedMailboxRequest request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The mailbox search changes no mailbox.");
+
+        public Task<bool> IsApprovedAsync(
+            string mailboxAddress,
+            ApprovedMailboxRouteScope routeScope,
+            CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The mailbox search asks for no route.");
     }
 
     [Fact]
