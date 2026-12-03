@@ -992,6 +992,24 @@ public static class CaseWorkspacePolicy
     }
 
     /// <summary>
+    /// <see cref="KeepSystemFills"/>' rule for the Inspection date an original
+    /// report filled since the page's version, which may have replaced a date:
+    /// a Save still showing <paramref name="replaced"/> keeps the fill, one
+    /// posting the filled date changes nothing, and any other is refused so
+    /// the page catches up first.
+    /// </summary>
+    public static DateOnly? KeepFilledInspectionDate(
+        Guid caseId,
+        long expectedVersion,
+        long caseVersion,
+        DateOnly? posted,
+        DateOnly? current,
+        DateOnly? replaced) =>
+        posted == current || posted == replaced
+            ? current
+            : throw new CaseVersionConflictException(caseId, expectedVersion, caseVersion);
+
+    /// <summary>
     /// The same reconciliation for the Case's own values. An emptied
     /// box records that staff cleared it, but a box the page showed empty
     /// before system work filled it posts empty too, and that is not staff
@@ -1003,8 +1021,7 @@ public static class CaseWorkspacePolicy
     public static CaseEditableData KeepSystemCaseDataFills(
         CaseEditableData requested,
         CaseEditableData persisted,
-        IReadOnlySet<string> filledFieldNames,
-        DateOnly? replacedInspectionDate = null)
+        IReadOnlySet<string> filledFieldNames)
     {
         ArgumentNullException.ThrowIfNull(requested);
         ArgumentNullException.ThrowIfNull(persisted);
@@ -1049,15 +1066,6 @@ public static class CaseWorkspacePolicy
         if (Kept(CaseDataFieldNames.IncidentDate, kept.IncidentDate))
         {
             kept = kept with { IncidentDate = persisted.IncidentDate };
-        }
-        // An original report's date filled a standalone Audit's. It may have
-        // replaced a date, so the page still showing that one posts it: that
-        // is not staff's answer either.
-        if (Kept(CaseDataFieldNames.InspectionDate, kept.InspectionDate)
-            || (filledFieldNames.Contains(CaseDataFieldNames.InspectionDate)
-                && kept.InspectionDate == replacedInspectionDate))
-        {
-            kept = kept with { InspectionDate = persisted.InspectionDate };
         }
         // A WhatsApp chat's contact filled the party with its version, name
         // and contact details.

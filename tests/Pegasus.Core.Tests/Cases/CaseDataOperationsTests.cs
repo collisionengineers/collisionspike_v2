@@ -344,18 +344,20 @@ public sealed class CaseDataOperationsTests
 
     /// <summary>A report's date replaced the one the page showed: posting that one back is not staff's answer.</summary>
     [Theory]
-    [InlineData(1, 9)]
-    [InlineData(2, 2)]
-    public void ASaveBehindAReplacedInspectionDateKeepsTheFill(int postedDay, int keptDay)
-    {
-        var kept = CaseWorkspacePolicy.KeepSystemCaseDataFills(
-            new CaseEditableData(InspectionDate: new DateOnly(2026, 3, postedDay)),
-            new CaseEditableData(InspectionDate: new DateOnly(2026, 3, 9)),
-            new HashSet<string>(StringComparer.Ordinal) { CaseDataFieldNames.InspectionDate },
-            new DateOnly(2026, 3, 1));
+    [InlineData(1)]
+    [InlineData(9)]
+    public void ASaveBehindAReplacedInspectionDateKeepsTheFill(int postedDay) =>
+        Assert.Equal(
+            new DateOnly(2026, 3, 9),
+            CaseWorkspacePolicy.KeepFilledInspectionDate(
+                Guid.NewGuid(), 1, 2,
+                new DateOnly(2026, 3, postedDay), new DateOnly(2026, 3, 9), new DateOnly(2026, 3, 1)));
 
-        Assert.Equal(new DateOnly(2026, 3, keptDay), kept.InspectionDate);
-    }
+    [Fact]
+    public void ADifferentDateTypedOverAnUnseenFillIsRefused() =>
+        Assert.Throws<CaseVersionConflictException>(() => CaseWorkspacePolicy.KeepFilledInspectionDate(
+            Guid.NewGuid(), 1, 2,
+            new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 9), new DateOnly(2026, 3, 1)));
 
     [Fact]
     public void ADifferentInspectionDateAPersonTypedStands()
