@@ -116,8 +116,11 @@ $tenantId = '858cf5b3-aa0a-47a6-9b40-4851fd0afa94'
 $resourceGroup = 'rg-pegasus-prod'
 $webApp = 'pegasus-prod-web-252ow37gij'
 $webOrigin = 'https://pegasus-prod-web-252ow37gij.azurewebsites.net/'
+$webIdentity = 'pegasus-prod-web-id-252ow37gij'
 $workerApp = 'pegasus-prod-worker-252ow37gij'
+$workerIdentity = 'pegasus-prod-worker-id-252ow37gij'
 $classifierApp = 'pegasus-prod-classifier-252ow37gij'
+$classifierIdentity = 'pegasus-prod-classifier-id-252ow37gij'
 $keyVault = 'pegasusprodkv252ow37g'
 $webStack = 'DOTNETCORE|10.0'
 $gitHubRepository = 'collisionengineers/pegasus'
@@ -610,8 +613,9 @@ function Invoke-WorkerSmoke {
         [Parameter(Mandatory)][ValidateSet('disabled', 'approved-live-worker')][string] $Activation,
         [string] $ClassifierState
     )
+    $kvPollSeconds = if ($PollSeconds -eq 0) { 0 } else { 10 }
     $arguments = @('-WorkerOnly', '-ResourceGroupName', $resourceGroup, '-SubscriptionId', $subscriptionId,
-        '-ExpectedWorkerActivation', $Activation)
+        '-ExpectedWorkerActivation', $Activation, '-KeyVaultPollSeconds', $kvPollSeconds)
     if ($ClassifierState) { $arguments += @('-ExpectedClassifierState', $ClassifierState) }
     Invoke-ReleaseScript -Root $Root -Name 'Invoke-ProductionSmoke.ps1' -Arguments $arguments `
         -Failure "Worker-only smoke failed (expected $Activation)."
@@ -624,9 +628,11 @@ function Invoke-FullSmoke {
         [Parameter(Mandatory)][string] $WebPackageSha256,
         [Parameter(Mandatory)][bool] $ClassifierPresent
     )
+    $kvPollSeconds = if ($PollSeconds -eq 0) { 0 } else { 10 }
     $arguments = @('-BaseUri', $webOrigin, '-ExpectedSourceRevision', $Sha, '-ExpectedVersion', $Version,
         '-ExpectedWebPackageSha256', $WebPackageSha256, '-ResourceGroupName', $resourceGroup,
-        '-SubscriptionId', $subscriptionId, '-ExpectedWorkerActivation', 'approved-live-worker')
+        '-SubscriptionId', $subscriptionId, '-ExpectedWorkerActivation', 'approved-live-worker',
+        '-KeyVaultPollSeconds', $kvPollSeconds)
     if ($ClassifierPresent) { $arguments += @('-ExpectedClassifierState', 'Running') }
     Invoke-ReleaseScript -Root $Root -Name 'Invoke-ProductionSmoke.ps1' -Arguments $arguments -Failure 'Exact release smoke failed.'
     Set-RecordValue 'Smoke' ("passed at $([DateTimeOffset]::UtcNow.ToString('HH:mm:ss'))Z")
@@ -697,6 +703,227 @@ function Assert-AzdEnvironment {
                 throw "$key names a secret outside $keyVault."
             }
         }
+    }
+}
+
+function Read-CommitFileRequired {
+    param([Parameter(Mandatory)][string] $Sha, [Parameter(Mandatory)][string] $RelativePath)
+    return (Invoke-Git -Failure "Unable to read $RelativePath at $Sha." -Arguments @('show', "${Sha}:${RelativePath}")) -join "`n"
+}
+
+function Get-CandidateSitePlans {
+    param([Parameter(Mandatory)][string] $Sha, [Parameter(Mandatory)][bool] $IncludeClassifier)
+    $platformText = Read-CommitFileRequired -Sha $Sha -RelativePath 'infra/modules/platform.bicep'
+    $mainText = Read-CommitFileRequired -Sha $Sha -RelativePath 'infra/main.bicep'
+    $parametersText = Read-CommitFileRequired -Sha $Sha -RelativePath 'infra/main.parameters.json'
+    $plans = [System.Collections.Generic.List[object]]::new()
+    $plans.Add([pscustomobject]@{
+        AppName = $webApp; IdentityName = $webIdentity; ModuleName = 'platform'; ResourceName = 'webApp'
+        ModuleText = $platformText; MainText = $mainText; ParametersText = $parametersText; Expected = $true
+    })
+    $plans.Add([pscustomobject]@{
+        AppName = $workerApp; IdentityName = $workerIdentity; ModuleName = 'platform'; ResourceName = 'workerApp'
+        ModuleText = $platformText; MainText = $mainText; ParametersText = $parametersText; Expected = $true
+    })
+    if ($IncludeClassifier) {
+        $classifierDeclared = $mainText -cmatch '(?m)^module classifier\b'
+        $classifierText = if ($classifierDeclared) {
+            Read-CommitFileRequired -Sha $Sha -RelativePath 'infra/modules/classifier.bicep'
+        }
+        else { '' }
+        $plans.Add([pscustomobject]@{
+            AppName = $classifierApp; IdentityName = $classifierIdentity; ModuleName = 'classifier'; ResourceName = 'classifierApp'
+            ModuleText = $classifierText; MainText = $mainText; ParametersText = $parametersText; Expected = $classifierDeclared
+        })
+    }
+    return $plans.ToArray()
+}
+
+function Assert-LiveKeyVaultReferences {
+    param(
+        [Parameter(Mandatory)][string] $CandidateSha,
+        [Parameter(Mandatory)][hashtable] $Values,
+        [Parameter(Mandatory)][bool] $IncludeClassifier,
+        [Parameter(Mandatory)][bool] $WillProvision
+    )
+    $failures = [System.Collections.Generic.List[string]]::new()
+    $summaries = [System.Collections.Generic.List[string]]::new()
+    foreach ($plan in @(Get-CandidateSitePlans -Sha $CandidateSha -IncludeClassifier $IncludeClassifier)) {
+        $kept = Get-PegasusSiteAppSettings -TemplateText $plan.ModuleText -ResourceName $plan.ResourceName
+        if ($plan.Expected -and $kept.Count -eq 0) {
+            throw "Unable to parse appSettings for '$($plan.ResourceName)' in '$($plan.ModuleName)' template at $CandidateSha."
+        }
+        $keptNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($name in $kept.Keys) { [void]$keptNames.Add([string]$name) }
+
+        $candidateUris = @{}
+        if ($WillProvision -and $plan.Expected) {
+            $templateRefs = @(Get-PegasusTemplateSecretReferences `
+                -MainTemplateText $plan.MainText `
+                -MainParametersText $plan.ParametersText `
+                -ModuleTemplateText $plan.ModuleText `
+                -ModuleName $plan.ModuleName `
+                -ResourceName $plan.ResourceName `
+                -AzdValues $Values)
+            if ($templateRefs.Count -eq 0) {
+                throw "Unable to parse Key Vault secret references for '$($plan.ResourceName)' in '$($plan.ModuleName)' template at $CandidateSha."
+            }
+            foreach ($templateRef in $templateRefs) {
+                if ($templateRef.SecretUri) {
+                    $candidateUris[$templateRef.SettingName] = $templateRef.SecretUri.TrimEnd('/')
+                }
+            }
+        }
+
+        $refs = @(Get-PegasusLiveKeyVaultReferences -SubscriptionId $subscriptionId -ResourceGroupName $resourceGroup -AppName $plan.AppName)
+        $resolvedCount = 0
+        $droppedCount = 0
+        $replacedCount = 0
+        foreach ($ref in $refs) {
+            if ($WillProvision -and -not $keptNames.Contains($ref.SettingName)) {
+                $droppedCount++
+                continue
+            }
+            if ($ref.Status -ceq 'Resolved') {
+                $resolvedCount++
+                continue
+            }
+            if ($WillProvision -and $ref.LiveSecretUri -and
+                $candidateUris.ContainsKey($ref.SettingName) -and
+                $ref.LiveSecretUri -ine $candidateUris[$ref.SettingName]) {
+                $replacedCount++
+                continue
+            }
+            $failures.Add((Format-PegasusKeyVaultReferenceIssue -ReferenceItem $ref))
+        }
+        $notes = [System.Collections.Generic.List[string]]::new()
+        if ($droppedCount -gt 0) { $notes.Add("$droppedCount dropped by candidate ignored") }
+        if ($replacedCount -gt 0) { $notes.Add("$replacedCount replaced by the candidate") }
+        $suffix = if ($notes.Count -gt 0) { '; ' + ($notes -join '; ') } else { '' }
+        $summaries.Add("Key Vault references (live $($plan.AppName)): $resolvedCount resolved$suffix.")
+    }
+    foreach ($line in $summaries) { Write-Host $line }
+    if ($failures.Count -gt 0) {
+        throw "Unresolved Key Vault reference(s) in live App Settings:`n  " + ($failures -join "`n  ")
+    }
+}
+
+function Assert-CandidateKeyVaultSecretGrants {
+    param(
+        [Parameter(Mandatory)][string] $CandidateSha,
+        [Parameter(Mandatory)][hashtable] $Values,
+        [Parameter(Mandatory)][bool] $IncludeClassifier
+    )
+    $plans = @(Get-CandidateSitePlans -Sha $CandidateSha -IncludeClassifier $IncludeClassifier)
+    $vaultId = (Invoke-Az -Failure "Unable to read Azure Key Vault '$keyVault'." -Arguments @(
+        'keyvault', 'show', '--subscription', $subscriptionId, '--resource-group', $resourceGroup, '--name', $keyVault, '--query', 'id', '--output', 'tsv')).Trim().TrimEnd('/')
+    if ([string]::IsNullOrWhiteSpace($vaultId)) {
+        throw "Azure Key Vault '$keyVault' returned an empty resource id."
+    }
+
+    $secretErrors = @{}
+    $grantErrors = @{}
+    $principalIds = @{}
+    $failures = [System.Collections.Generic.List[string]]::new()
+    $summaries = [System.Collections.Generic.List[string]]::new()
+
+    foreach ($plan in $plans) {
+        $refs = @(if ($plan.Expected) {
+            Get-PegasusTemplateSecretReferences `
+                -MainTemplateText $plan.MainText `
+                -MainParametersText $plan.ParametersText `
+                -ModuleTemplateText $plan.ModuleText `
+                -ModuleName $plan.ModuleName `
+                -ResourceName $plan.ResourceName `
+                -AzdValues $Values
+        })
+        if ($plan.Expected -and $refs.Count -eq 0) {
+            throw "Unable to parse Key Vault secret references for '$($plan.ResourceName)' in '$($plan.ModuleName)' template at $CandidateSha."
+        }
+        if (-not $principalIds.ContainsKey($plan.IdentityName)) {
+            $principalIds[$plan.IdentityName] = (Invoke-Az -Failure "Unable to read managed identity '$($plan.IdentityName)'." -Arguments @(
+                'identity', 'show', '--subscription', $subscriptionId, '--resource-group', $resourceGroup, '--name', $plan.IdentityName, '--query', 'principalId', '--output', 'tsv')).Trim()
+            if ([string]::IsNullOrWhiteSpace($principalIds[$plan.IdentityName])) {
+                throw "Managed identity '$($plan.IdentityName)' returned an empty principalId."
+            }
+        }
+        $principalId = $principalIds[$plan.IdentityName]
+        $appFailures = 0
+
+        foreach ($ref in $refs) {
+            if ([string]::IsNullOrWhiteSpace($ref.SecretName)) {
+                $failures.Add("$($plan.AppName) setting '$($ref.SettingName)' (env $($ref.EnvVar)) has no valid Key Vault secret URI.")
+                $appFailures++
+                continue
+            }
+            if ($ref.VaultName -ine $keyVault) {
+                $failures.Add("$($plan.AppName) setting '$($ref.SettingName)' references vault '$($ref.VaultName)', not '$keyVault'.")
+                $appFailures++
+                continue
+            }
+
+            $secretName = $ref.SecretName
+            if (-not $secretErrors.ContainsKey($secretName)) {
+                $secretUrl = "https://management.azure.com$vaultId/secrets/${secretName}?api-version=2023-07-01"
+                $secretJson = (& az rest --method get --url $secretUrl --output json) -join "`n"
+                if ($LASTEXITCODE -ne 0) {
+                    $secretErrors[$secretName] = "secret '$secretName' is missing or unreadable in Key Vault '$keyVault'"
+                }
+                else {
+                    try {
+                        $secretDoc = $secretJson | ConvertFrom-Json
+                        $props = $secretDoc.PSObject.Properties['properties']
+                        $attrs = if ($null -ne $props -and $null -ne $props.Value) { $props.Value.PSObject.Properties['attributes'] } else { $null }
+                        $enabled = if ($null -ne $attrs -and $null -ne $attrs.Value -and $null -ne $attrs.Value.PSObject.Properties['enabled']) { $attrs.Value.enabled } else { $null }
+                        if ($enabled -ne $true) {
+                            $secretErrors[$secretName] = "secret '$secretName' in Key Vault '$keyVault' is disabled (properties.attributes.enabled != true)"
+                        }
+                        else {
+                            $secretErrors[$secretName] = ''
+                        }
+                    }
+                    catch {
+                        $secretErrors[$secretName] = "secret '$secretName' in Key Vault '$keyVault' returned invalid JSON"
+                    }
+                }
+            }
+            if ($secretErrors[$secretName]) {
+                $failures.Add("$($plan.AppName) setting '$($ref.SettingName)': $($secretErrors[$secretName]).")
+                $appFailures++
+                continue
+            }
+
+            $grantKey = "$($plan.IdentityName)/$secretName"
+            $scope = "$vaultId/secrets/$secretName"
+            if (-not $grantErrors.ContainsKey($grantKey)) {
+                $roleJson = Invoke-Az -Failure "Unable to list RBAC assignments at '$scope' for '$($plan.IdentityName)'." -Arguments @(
+                    'role', 'assignment', 'list', '--scope', $scope, '--assignee', $principalId,
+                    '--query', "[?roleDefinitionName=='Key Vault Secrets User']", '--output', 'json')
+                try {
+                    $parsed = if ([string]::IsNullOrWhiteSpace($roleJson)) { $null } else { $roleJson | ConvertFrom-Json -NoEnumerate }
+                    $matchingAssignments = @(if ($null -ne $parsed) { $parsed | Where-Object { $null -ne $_ } })
+                }
+                catch {
+                    throw "RBAC role assignment read-back at '$scope' was not valid JSON."
+                }
+                $grantErrors[$grantKey] = if ($matchingAssignments.Count -eq 0) {
+                    "missing 'Key Vault Secrets User' role assignment on secret '$secretName' at exact scope '$scope'"
+                }
+                else { '' }
+            }
+            if ($grantErrors[$grantKey]) {
+                $failures.Add("$($plan.AppName) ($($plan.IdentityName)) setting '$($ref.SettingName)': $($grantErrors[$grantKey]).")
+                $appFailures++
+            }
+        }
+        if ($appFailures -eq 0) {
+            $summaries.Add("Key Vault secret grants ($($plan.AppName) / $($plan.IdentityName)): $($refs.Count) referenced secret(s) enabled with exact-scope Key Vault Secrets User.")
+        }
+    }
+
+    foreach ($line in $summaries) { Write-Host $line }
+    if ($failures.Count -gt 0) {
+        throw "Key Vault secret or RBAC check failed:`n  " + ($failures -join "`n  ")
     }
 }
 
@@ -1139,6 +1366,15 @@ function Invoke-Preflight {
     # A deployable candidate may be approved with provision, so the approval
     # is given on an environment read whole here, not first in -Execute (#1931).
     if ($deployable.Count -gt 0) { Assert-AzdEnvironmentComplete -Values $values -Sha $devSha -ClassifierPresent $classifierPresent }
+    $envHash = Get-AzdEnvironmentHash -Root $RepositoryRoot
+    $retained = Get-RetainedAzdEnvironmentHash
+    $provisionNeeded = $provisionFiles.Count -gt 0 -or $null -eq $retained -or $retained.Hash -cne $envHash
+    $willProvision = ($deployable.Count -gt 0) -and $provisionNeeded
+    Assert-LiveKeyVaultReferences -CandidateSha $devSha -Values $values -IncludeClassifier $classifierPresent -WillProvision $willProvision
+    if ($deployable.Count -gt 0) {
+        $includeClassifierGrants = $classifierPresent -or ([string]$values['PEGASUS_CLASSIFIER_ACTIVATION'] -ceq 'approved')
+        Assert-CandidateKeyVaultSecretGrants -CandidateSha $devSha -Values $values -IncludeClassifier $includeClassifierGrants
+    }
 
     Write-Host ''
     Write-Host '--- Route ---'
@@ -1183,9 +1419,6 @@ function Invoke-Preflight {
     }
     else { Write-Host 'Version: none; a promotion-only range deploys nothing and carries no tag.' }
 
-    $envHash = Get-AzdEnvironmentHash -Root $RepositoryRoot
-    $retained = Get-RetainedAzdEnvironmentHash
-    $provisionNeeded = $provisionFiles.Count -gt 0 -or $null -eq $retained -or $retained.Hash -cne $envHash
     $reason = if ($provisionFiles.Count -gt 0) { "the range touches $($provisionFiles -join ', ')" }
         elseif ($null -eq $retained) { 'no retained release holds an azd-env.sha256 to compare with' }
         elseif ($retained.Hash -cne $envHash) { "the azd environment changed since $($retained.Release)" }
@@ -1559,7 +1792,11 @@ switch ($PSCmdlet.ParameterSetName) {
         if ($checks.NotGreen -gt 0) { throw "$($checks.NotGreen) run(s) on the candidate are not green: the candidate waits; nothing is waived." }
         # The same completeness the preflight required, on the refreshed copy,
         # before any write (#1931).
-        Assert-AzdEnvironmentComplete -Values (Get-AzdValues -Root $root) -Sha $ApprovedReleaseSha -ClassifierPresent (Test-ClassifierPresent)
+        $executeValues = Get-AzdValues -Root $root
+        $executeClassifierPresent = Test-ClassifierPresent
+        Assert-AzdEnvironmentComplete -Values $executeValues -Sha $ApprovedReleaseSha -ClassifierPresent $executeClassifierPresent
+        $includeExecuteClassifierGrants = $executeClassifierPresent -or ([string]$executeValues['PEGASUS_CLASSIFIER_ACTIVATION'] -ceq 'approved')
+        Assert-CandidateKeyVaultSecretGrants -CandidateSha $ApprovedReleaseSha -Values $executeValues -IncludeClassifier $includeExecuteClassifierGrants
         if ($Route -eq 'Destructive') {
             # The route's preconditions are read before any write, so a
             # refusal writes nothing anywhere.

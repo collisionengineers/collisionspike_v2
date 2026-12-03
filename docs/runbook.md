@@ -983,7 +983,20 @@ The release operator supplies these `azd` environment values in
 `pegasus-prod`; `infra/main.parameters.json` maps them onto `infra/main.bicep`,
 whose parameter descriptions are the detail. The release preflight refuses a
 candidate whose environment lacks any input without a default, or any key the
-pre-provision gate requires, before it prints the approval request.
+pre-provision gate requires, before it prints the approval request. On every
+preflight, promotion-only candidates included, it reads live Key Vault
+references (`config/configreferences/appsettings`) on Web, Worker and (when
+present) the classifier; only on a provisioning release does it allow a live
+reference that the candidate's Bicep templates drop or replace with a
+different `SecretUri` (leaving that reference to the candidate check). On a
+deployable candidate it checks that every secret referenced by those templates
+(including Web, Worker, and the classifier when present or when
+`PEGASUS_CLASSIFIER_ACTIVATION` is `'approved'`) is enabled on ARM and holds
+a `Key Vault Secrets User` assignment for the app identity at the secret's
+exact scope. After deploy and provision,
+`Invoke-ProductionSmoke.ps1` retries live references up to six reads ten
+seconds apart and requires every reference on Web, approved Worker and
+running classifier to be `Resolved`.
 
 | Input | Value |
 | --- | --- |
