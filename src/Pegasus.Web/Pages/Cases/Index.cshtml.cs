@@ -747,8 +747,8 @@ public sealed class IndexModel(
             reportSent,
             hasOpenTasks,
             frame.AuditLimit,
-            nextReportIsInitial,
-            takeoverTask);
+            nextReportIsInitial: nextReportIsInitial,
+            takeoverTask: takeoverTask);
 
         // With no step remaining the row is omitted. A Held Case's reads
         // the reason its hold was placed with, else the state's own words.

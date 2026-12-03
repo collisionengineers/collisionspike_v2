@@ -117,10 +117,13 @@ Important ownership decisions:
 - Files owns Case images, documents, crop/tag/viewer tools, upload requests and correspondence/file surfaces. A document row may offer **Import as repair spec**, which runs Repair Spec's own import on that file.
 - Notes owns the Case timeline as two tabs, Notes and History, the Case note box above them and chase recording.
 - Tasks is not a section: the Case's tasks are the
-  Actions menu's Tasks dialog, a dense table (task, assignee, state chip) with Complete,
+  Actions menu's Tasks dialog, a dense table (task, When, assignee, state chip; an Open or
+  Scheduled task set to take over carries a **Next action** chip) with Complete,
   Cancel task, Assign (a select of the enabled named staff; a task held by an account no
   longer enabled reads Unassigned) and Add task in the edit session under the lease, each with one fixed recorded reason and so no
-  reason box. Its body loads when the dialog opens, like Files and Notes, and it acts through
+  reason box. A Scheduled task offers Cancel task and Assign only. Add task asks When (an
+  ordinary task, the current stage, or a stage the Case moves through), and a stage choice
+  reveals the unticked take-over box. Its body loads when the dialog opens, like Files and Notes, and it acts through
   its own posts, which return with `?dialog=tasks`. Once Report sent is recorded the aside's Next action lists the
   open tasks, each opening the dialog; do not add task actions to Report.
 
@@ -367,7 +370,9 @@ while a Triage Case is linked), then Figures, the Original report card
 not ready. The Original report card never reuses the standalone Audit section's
 `section-original-report` id.
 
-Next action is one step: the first outstanding Case requirement, else
+Next action is one step: an open task that takes over Next action (never on a Held Case;
+its description with Complete, when tasks may change, and a Tasks link), else
+the first outstanding Case requirement, else
 the state's step, else the report's first blocker, drawn in full with one full-width control. Do not
 list anything else in it, except that while the Case is Unassigned Take sits beside Assign Engineer,
 and that once Report sent is recorded the Case's open

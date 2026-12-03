@@ -99,16 +99,16 @@ AI drafts ready on the Case come first, each with its action. Then one step,
 the first that applies:
 
 1. Closed or archived: none, and no card unless something else shows.
-   Otherwise, except on a Held Case (whose step stays the one below), an open
-   task that takes over Next action is the step in place of every step that
-   follows: its description, with Complete (when tasks may change; returns to
+2. An open task that takes over Next action, except on a Held Case, whose
+   step stays the hold: the task is the step in place of every step that
+   follows, its description with Complete (when tasks may change; returns to
    the Case without opening the Tasks dialog) and a link to the Tasks dialog.
    With several, the oldest is the step; on Report sent the open-tasks list
    below omits the task already drawn as the step.
-2. Review, or With Engineer with no Engineer: Assign Engineer, opening the
+3. Review, or With Engineer with no Engineer: Assign Engineer, opening the
    Actions menu's dialog, with Take beside it while Unassigned; named with
    no control where the menu does not offer it.
-3. Not ready: the first outstanding Case requirement, else the state's
+4. Not ready: the first outstanding Case requirement, else the state's
    own step. Held: the hold, whatever requirement is outstanding: the state
    chip's text with its review date ("Held · review on 24 Sep"), the reason
    the hold was placed with beneath it, and Release Hold, opening the
@@ -116,18 +116,18 @@ the first that applies:
    [repair invoice hold](cases.md#garage-authorisation--invoice-audits)
    also offers Upload after it, opening Upload for this Case as Add evidence
    does, where the Repair invoice that releases it is filed.
-4. An open query: Answer query, whose control is Reply (composer opened with
+5. An open query: Answer query, whose control is Reply (composer opened with
    Mark query done ticked) when the oldest open query came by e-mail and
    staff mail is available, else Mark done.
-5. Report not ready: its first blocker. On a Garage authorisation & invoice
+6. Report not ready: its first blocker. On a Garage authorisation & invoice
    Audit With Engineer with an Engineer, Authorise garage comes first, with
    one Mark done that posts at once with no dialog or reason (named without
    it while a colleague edits).
-6. Generate report until the report is stored; "Waiting for the report to
+7. Generate report until the report is stored; "Waiting for the report to
    be stored" while it files to Box. It reads Generate initial report while
    the report the Case would make next is an
    [initial report](reports-and-sending.md#the-initial-report).
-7. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
+8. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
    audit with Send report beside it; otherwise Send report, which reads Send
    initial report while the stored report is one. While editing
    Send report opens its dialog; reading, it jumps to Report. Where the
@@ -135,7 +135,7 @@ the first that applies:
    Create audit is not the step: Send report is, with one line beneath it,
    "Audit not produced — {Claim Source} rule (no audit on Total loss)." or
    "(no audit on any Case).".
-8. Once a send is accepted (Pegasus's own send record, not the Sent poll):
+9. Once a send is accepted (Pegasus's own send record, not the Sent poll):
    none.
 
 - A requirement or blocker step shows what is missing, its source and why,

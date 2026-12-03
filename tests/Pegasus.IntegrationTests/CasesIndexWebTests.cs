@@ -913,6 +913,9 @@ public sealed class CasesIndexWebTests
             Pegasus.Web.Presentation.OperatorLabels.WorkCentre.OpenTasks,
             Regex.Match(html, @"<dt>Current work</dt>\s*<dd>(.*?)</dd>", RegexOptions.Singleline).Groups[1].Value);
         // The one other task read is the take-over lookup, a single-row read of its own.
+        Assert.Single(
+            counter.Statements,
+            text => text.Contains("TakesOverNextAction", StringComparison.Ordinal));
         var taskReads = counter.Statements
             .Where(text => text.Contains("[CaseTasks]", StringComparison.Ordinal)
                 && !text.Contains("TakesOverNextAction", StringComparison.Ordinal))
