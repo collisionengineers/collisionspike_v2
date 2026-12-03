@@ -930,6 +930,9 @@ public static partial class OperatorLabels
         "audit_custody_confirmed" => "Audit evidence stored",
         "audit_custody_failed" => "Audit evidence storage failed",
         "case_document_removed" => "File removed",
+        // The line a live Garage authorisation and invoice Audit carries from
+        // its move onto the initial report flow; its reason is the same words.
+        "case_moved_to_initial_report_flow" => "Moved to the initial report flow.",
         "case_document_type_set" => "Document type changed",
         "custody_confirmed" => "Document stored",
         "custody_failed" => DocumentStorageFailed,
