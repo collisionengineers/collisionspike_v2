@@ -34,6 +34,13 @@ public static class GarageAuthorisationPolicy
     public const string UndoneEventType = "garage_authorisation_undone";
 
     /// <summary>
+    /// The History line an initial report's accepted send records, once per
+    /// send, and its reason.
+    /// </summary>
+    public const string InitialReportSentEventType = "initial_report_sent";
+    public const string InitialReportSentReason = "Initial report sent.";
+
+    /// <summary>
     /// The event the reconciliation records when a confirmed Repair invoice
     /// releases the automatic hold and returns the Case to With Engineer.
     /// </summary>
@@ -158,7 +165,8 @@ public static class GarageAuthorisationPolicy
 
 /// <summary>
 /// The waits of the Garage authorisation and invoice Audits. The initial
-/// report's accepted send puts the Case on its automatic hold; a confirmed
+/// report's accepted send is recorded in History and then puts the Case on
+/// its automatic hold; a confirmed
 /// Repair invoice releases it and returns the Case to With Engineer, and a
 /// confirmed External estimate lets a complete Case into Review. The staff
 /// acts that file the fact move the Case in their own save; the sweep moves
@@ -170,10 +178,12 @@ public interface IGarageWaitStore
     Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Puts the Case of one report send on its automatic hold
-    /// (<see cref="GarageAuthorisationPolicy.HoldsForRepairInvoice"/>), in
-    /// the sender's name and keyed by the send, so a replay or a second caller
-    /// does nothing. Returns whether the Case was held by this call.
+    /// Records one accepted initial report send in the Case's History and
+    /// then puts the Case on its automatic hold
+    /// (<see cref="GarageAuthorisationPolicy.HoldsForRepairInvoice"/>), both
+    /// in the sender's name and keyed by the send, so a replay or a second
+    /// caller adds neither again. Returns whether the Case was held by this
+    /// call.
     /// </summary>
     Task<bool> HoldForRepairInvoiceAsync(Guid sendOperationId, CancellationToken cancellationToken);
 }
@@ -190,11 +200,12 @@ public sealed class ReconcileGarageWaits(IGarageWaitStore store)
 }
 
 /// <summary>
-/// Puts a Garage authorisation and invoice Audit on hold for the repairer's
-/// invoice once its initial report's send is accepted. The send's callers
+/// Records a Garage authorisation and invoice Audit's accepted initial report
+/// send in History, then puts the Case on hold for the repairer's invoice.
+/// The send's callers
 /// ask it after the provider's answer (the report send) and after the Sent
 /// item is observed (the Sent Items poll); the store decides from the stored
-/// send and Case and records the hold once.
+/// send and Case and records each once.
 /// </summary>
 public sealed class PlaceRepairInvoiceHold(IGarageWaitStore store)
 {

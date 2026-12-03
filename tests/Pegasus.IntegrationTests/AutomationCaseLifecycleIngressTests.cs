@@ -836,13 +836,21 @@ public sealed class AutomationCaseLifecycleIngressTests
         var failed = await SeedInitialReportSendAsync(mcpFactory, generationId, Pegasus.Core.Operations.StaffMailState.Failed);
         Assert.False(await PlaceRepairInvoiceHoldAsync(mcpFactory, failed));
         Assert.Equal(CaseLifecycleState.ReportPreparation, await StateAsync(mcpFactory, caseId));
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await using var db = await scope.ServiceProvider
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+            Assert.False(await db.CaseWorkflowEvents.AsNoTracking().AnyAsync(row =>
+                row.CaseId == caseId && row.EventType == GarageAuthorisationPolicy.InitialReportSentEventType));
+        }
 
         // The accepted send holds the Case, in the sender's name, once.
         var beforeHold = await GetWorkflowVersionAsync(mcpFactory, caseId);
         var sent = await SeedInitialReportSendAsync(mcpFactory, generationId, Pegasus.Core.Operations.StaffMailState.Sent);
         Assert.True(await PlaceRepairInvoiceHoldAsync(mcpFactory, sent));
         Assert.False(await PlaceRepairInvoiceHoldAsync(mcpFactory, sent));
-        Assert.Equal(beforeHold + 1, await GetWorkflowVersionAsync(mcpFactory, caseId));
+        // The send's line and the hold take a version each.
+        Assert.Equal(beforeHold + 2, await GetWorkflowVersionAsync(mcpFactory, caseId));
         await using (var scope = mcpFactory.Services.CreateAsyncScope())
         {
             await using var db = await scope.ServiceProvider
@@ -859,6 +867,17 @@ public sealed class AutomationCaseLifecycleIngressTests
             Assert.Equal(sender.ActorSubjectId, held.ActorSubjectId);
             Assert.Equal($"repair-invoice-hold:{sent:N}", held.OperationKey);
             Assert.Equal(workflow.Version, held.AfterVersion);
+            var line = await db.CaseWorkflowEvents.AsNoTracking()
+                .SingleAsync(row => row.CaseId == caseId
+                    && row.EventType == GarageAuthorisationPolicy.InitialReportSentEventType);
+            Assert.Equal(GarageAuthorisationPolicy.InitialReportSentReason, line.Reason);
+            Assert.Equal(
+                line.Reason, Pegasus.Web.Presentation.OperatorLabels.HistoryEvent(line.EventType));
+            Assert.Equal(nameof(ActorKind.Staff), line.ActorKind);
+            Assert.Equal(sender.ActorSubjectId, line.ActorSubjectId);
+            Assert.Equal($"initial-report-sent:{sent:N}", line.OperationKey);
+            Assert.Equal(beforeHold + 1, line.AfterVersion);
+            Assert.Equal(line.AfterVersion, held.BeforeVersion);
         }
         Assert.Equal(0, await ReconcileGarageWaitsAsync(mcpFactory));
 

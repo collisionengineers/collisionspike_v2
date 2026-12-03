@@ -224,6 +224,8 @@ been sent, is the real report, which makes them.
 - **Staleness.** Changing a file's type to or from Repair invoice stales the
   work's current generation; Undo garage authorisation stales it when it is
   initial.
+- **History.** Each accepted send of it adds the line "Initial report
+  sent.", in the sender's name.
 - **The hold.** An accepted send of it holds the Case awaiting the repair
   invoice, in the sender's name, until a confirmed Repair invoice releases
   it ([cases](cases.md#garage-authorisation--invoice-audits)).
