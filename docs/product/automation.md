@@ -810,7 +810,7 @@ plate read of its photographs.
    included (never the e-mail itself or text quoted in it; no cutover date
    is tested), or an old-system folder holds the job. Two read-only
    lookups support it: the mailbox search, reading message headers in
-   every folder of one or every approved mailbox that holds mail, Deleted
+   every folder of one or every Receiving mailbox that holds mail, Deleted
    Items and Sent Items included, never the mailboxes' In-Place Archives,
    which Graph's mail API cannot read; and the old-system folder search
    ([documents](documents.md)). The folders are named by the firm's own

@@ -33,8 +33,9 @@ settings ([administration](administration.md)).
 - A mailbox is used for **Receiving**, **Sending**, both or neither, and
   nothing else. With neither it stays registered and subscribed, and Pegasus
   does nothing with it: no message wakes work, neither timer reads it, it
-  sends nothing, the mailbox search leaves it out and no mail in it is moved.
+  sends nothing, it is not searched and no mail in it is moved.
 - **Receiving** (an Incoming mailbox): Pegasus reads its Inbox into intake.
+  The mailbox search covers these mailboxes and no others.
 - **Sending** (an Outgoing mailbox): staff mail is sent as the mailbox and its
   Sent Items are read as the evidence of what left
   ([reports-and-sending](reports-and-sending.md)). A mailbox can send only
@@ -282,7 +283,7 @@ pipeline left Unclassified or linked to no Case, under these rules:
   old-system folder for the job, is a Pre-Pegasus case. Other mail counts
   wherever it sits, the e-mail's own conversation included; the e-mail
   itself and text quoted in it do not. No cutover date is tested. The
-  agent's mailbox search reads every folder of an approved mailbox that
+  agent's mailbox search reads every folder of a Receiving mailbox that
   holds mail; the mailboxes' In-Place Archives are out of its reach, as
   Graph's mail API cannot read them.
 - A website enquiry asking for work is New instruction. With a name and a

@@ -260,7 +260,11 @@ public sealed class EfApprovedMailboxStore(
             if (inboxState is not null)
             {
                 inboxState.Generation = entity.MailboxGeneration;
-                inboxState.StartBoundaryUtc = boundary;
+                // A wipe cutoff is never lowered.
+                if (inboxState.StartBoundaryUtc < boundary)
+                {
+                    inboxState.StartBoundaryUtc = boundary;
+                }
                 inboxState.ActivatedAtUtc = boundary;
                 inboxState.Cursor = null;
                 inboxState.DueAtUtc = boundary;
@@ -268,6 +272,7 @@ public sealed class EfApprovedMailboxStore(
                 inboxState.LeaseExpiresAtUtc = null;
                 inboxState.LastCompletedAtUtc = null;
                 inboxState.LastFailureCode = null;
+                inboxState.PendingWakeAtUtc = null;
             }
             if (entity.MailboxIdentity is { } graphMailboxId)
             {
@@ -277,7 +282,10 @@ public sealed class EfApprovedMailboxStore(
                 if (sentState is not null)
                 {
                     sentState.Generation = entity.MailboxGeneration;
-                    sentState.StartBoundaryUtc = boundary;
+                    if (sentState.StartBoundaryUtc < boundary)
+                    {
+                        sentState.StartBoundaryUtc = boundary;
+                    }
                     sentState.Cursor = null;
                     sentState.DueAtUtc = boundary;
                     sentState.LeaseToken = null;

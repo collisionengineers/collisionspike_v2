@@ -544,13 +544,13 @@ public static partial class OperatorLabels
             ApprovedMailbox mailbox,
             ApprovedMailboxPollStatus? status)
         {
+            if (!mailbox.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming))
+            {
+                return NotPolled;
+            }
+
             if (status is null)
             {
-                if (!mailbox.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming))
-                {
-                    return NotPolled;
-                }
-
                 // Polling starts from the recorded identity and activation the
                 // address check produced. Without them the estate never offers this
                 // mailbox, so "not yet polled" would promise a poll that cannot

@@ -216,9 +216,12 @@ public sealed class MailboxesModel(
     public string NewAddress =>
         MailboxForm is { ExpectedVersion: 0 } input ? input.Address : string.Empty;
 
+    /// <summary>The Inbox poll of a Receiving mailbox; any other has none to report.</summary>
     public ApprovedMailboxPollStatus? PollStatusForMailbox(ApprovedMailbox mailbox) =>
-        PollStatuses.SingleOrDefault(item =>
-            string.Equals(item.MailboxAddress, mailbox.Address, StringComparison.OrdinalIgnoreCase));
+        mailbox.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming)
+            ? PollStatuses.SingleOrDefault(item =>
+                string.Equals(item.MailboxAddress, mailbox.Address, StringComparison.OrdinalIgnoreCase))
+            : null;
 
     public string PollFreshnessFor(ApprovedMailboxPollStatus status) =>
         status.IsFresh(timeProvider.GetUtcNow())

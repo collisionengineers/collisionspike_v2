@@ -999,8 +999,11 @@ internal sealed class EfRetainedMailboxMessageStore(
         CancellationToken cancellationToken)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        // Only a Receiving mailbox says how current the Inbox is.
         return await context.ApprovedInboxPollStates
             .AsNoTracking()
+            .Where(item => context.ApprovedMailboxes.Any(
+                mailbox => mailbox.Id == item.ApprovedMailboxId && mailbox.AllowIncoming))
             .Select(item => new MailPollHealth(
                 item.ApprovedMailboxId,
                 item.LastCompletedAtUtc,

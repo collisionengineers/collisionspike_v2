@@ -296,6 +296,23 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         });
         Assert.Equal(HttpStatusCode.Found, created.StatusCode);
         var originalActivation = (await StoredMailboxAsync(factory, NewAddress))!.ActivatedAtUtc;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var contextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
+            await using var context = await contextFactory.CreateDbContextAsync();
+            context.ApprovedInboxPollStates.Add(new()
+            {
+                ApprovedMailboxId = Guid.Parse(mailboxId),
+                MailboxAddress = NewAddress,
+                ScopeFingerprint = new string('0', 64),
+                Generation = 1,
+                ActivatedAtUtc = originalActivation!.Value,
+                StartBoundaryUtc = originalActivation.Value,
+                DueAtUtc = originalActivation.Value,
+                LastCompletedAtUtc = originalActivation.Value
+            });
+            await context.SaveChangesAsync();
+        }
 
         var ticked = await GetPageAsync(client);
         var tickedEditing = await OpenMailboxEditAsync(client, mailboxId, 1, ticked);
@@ -312,6 +329,15 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         timeProvider.UtcNow = timeProvider.UtcNow.AddHours(1);
         var untickedPage = await GetPageAsync(client);
         var editing = await OpenMailboxEditAsync(client, mailboxId, 2, untickedPage);
+        // Unticked, it is not polled: no stale or missing poll is reported.
+        Assert.Contains(
+            $"<td class=\"nowrap\">{OperatorLabels.MailSettings.NotPolled}</td>",
+            untickedPage,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            $"<dt>{OperatorLabels.MailSettings.Freshness}</dt>",
+            editing,
+            StringComparison.Ordinal);
         var tickedAgain = await PostAsync(client, new()
         {
             ["MailboxForm.MailboxId"] = mailboxId,
