@@ -231,8 +231,8 @@ Funnelled (section 3); without them the run polls and never subscribes. The
 Principal API issues its keys on the instance (Administration > Contacts);
 the MCP serves the local classifier and tailnet agents with a
 client-credentials token, and a claude.ai custom connector through the
-authorization-code flow that `AutomationMcp__RedirectUris` turns on, an
-Administrator approving at `/authorize`. Never put `AutomationMcp__PublicOrigin` or
+authorization-code flow that `AutomationMcp__RedirectUris` turns on, a
+member of staff approving at `/authorize`. Never put `AutomationMcp__PublicOrigin` or
 `Glass__CallbackBaseUri` in the file: the lifecycle owns both and refuses
 them.
 

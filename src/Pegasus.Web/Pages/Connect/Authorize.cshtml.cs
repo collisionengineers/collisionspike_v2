@@ -17,9 +17,9 @@ namespace Pegasus.Web.Pages.Connect;
 /// validated the request (client, redirect URI, PKCE challenge, scopes) before
 /// this page runs, and the page branches on the client it names.
 /// <para>
-/// For the Automation client it is the Administrator consent for an external
-/// MCP connector, open only to the manage-automation-clients right: the
-/// Administrator sees who is asking and for which scopes, each with a tick
+/// For the Automation client it is the consent for an external MCP
+/// connector, which any enabled member of staff of any role may answer: they
+/// see who is asking and for which scopes, each with a tick
 /// box ticked by default; approving issues a code for the Automation Actor
 /// principal — never for the staff member — holding the ticked scopes,
 /// and the decision is permanent history. Denying, or approving
@@ -63,7 +63,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
     /// </summary>
     public IReadOnlyList<KeyValuePair<string, string>> RequestedAccess { get; private set; } = [];
 
-    /// <summary>The scopes the Administrator left ticked; the grant holds these.</summary>
+    /// <summary>The scopes left ticked; the grant holds these.</summary>
     [BindProperty]
     public string[] ApprovedScopes { get; set; } = [];
 
@@ -92,7 +92,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             RequestParameters = EchoedParameters(OpenIddictRequest());
             return Page();
         }
-        if (!StaffAuthorization.IsAuthorized(actor, StaffAccessRight.ManageAutomationClients))
+        if (!StaffAuthorization.IsAuthorized(actor, StaffAccessRight.AccessStaffApplication))
         {
             return Forbid();
         }
@@ -107,10 +107,9 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             return Refuse(Errors.UnauthorizedClient, "The Automation client registration is disabled.");
         }
 
-        var status = await registry.GetStatusAsync(actor, cancellationToken);
-        ClientDisplayName = status.DisplayName ?? status.ClientId;
+        ClientDisplayName = AutomationMcp.ClientDisplayName;
         ConnectorOrigin = RedirectUri(request).GetLeftPart(UriPartial.Authority);
-        RequestedAccess = GrantedScopes(request, status)
+        RequestedAccess = GrantedScopes(request)
             .Select(scope => new KeyValuePair<string, string>(scope, ScopeDescriptions.GetValueOrDefault(scope, scope)))
             .ToArray();
         RequestParameters = EchoedParameters(request);
@@ -129,7 +128,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
         {
             return await AcceptDesktopSignInAsync(registry, actor, cancellationToken);
         }
-        if (!StaffAuthorization.IsAuthorized(actor, StaffAccessRight.ManageAutomationClients))
+        if (!StaffAuthorization.IsAuthorized(actor, StaffAccessRight.AccessStaffApplication))
         {
             return Forbid();
         }
@@ -149,8 +148,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             return Refuse(Errors.UnauthorizedClient, "The Automation client registration is disabled.");
         }
 
-        var status = await registry.GetStatusAsync(actor, cancellationToken);
-        var requested = GrantedScopes(request, status);
+        var requested = GrantedScopes(request);
         if (requested.Length == 0)
         {
             // A code without any granted scope could never call a tool; refuse
@@ -208,7 +206,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
                 cancellationToken);
             return Refuse(Errors.AccessDenied, "The sign-in was refused.");
         }
-        if (!StaffAuthorization.IsAuthorized(actor, StaffAccessRight.ManageAutomationClients))
+        if (!StaffAuthorization.IsAuthorized(actor, StaffAccessRight.AccessStaffApplication))
         {
             return Forbid();
         }
@@ -218,8 +216,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
         }
 
         var request = OpenIddictRequest();
-        var status = await registry.GetStatusAsync(actor, cancellationToken);
-        return await DenyAsync(registry, actor, request, GrantedScopes(request, status), cancellationToken);
+        return await DenyAsync(registry, actor, request, GrantedScopes(request), cancellationToken);
     }
 
     private async Task<IActionResult> DenyAsync(
@@ -237,7 +234,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             approved: false,
             IsOperationKeyValid(OperationKey) ? OperationKey : NewOperationKey(),
             cancellationToken);
-        return Refuse(Errors.AccessDenied, "The Administrator refused the connection.");
+        return Refuse(Errors.AccessDenied, "The connection was refused.");
     }
 
     /// <summary>
@@ -325,9 +322,9 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
     private static Uri RedirectUri(OpenIddictRequest request) =>
         new(request.RedirectUri ?? string.Empty, UriKind.Absolute);
 
-    private static string[] GrantedScopes(OpenIddictRequest request, AutomationClientStatus status) =>
+    private static string[] GrantedScopes(OpenIddictRequest request) =>
         request.GetScopes()
-            .Where(scope => status.GrantedScopes.Contains(scope, StringComparer.Ordinal))
+            .Where(scope => AutomationMcp.Scopes.Contains(scope, StringComparer.Ordinal))
             .Order(StringComparer.Ordinal)
             .ToArray();
 

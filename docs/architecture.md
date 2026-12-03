@@ -330,8 +330,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   attacker can lock staff out.
 - **Decision.** The Automation MCP is one server at `/mcp` (the MCP C# SDK)
   with an OpenIddict server and nine scopes; `tools/list` shows only what
-  the token allows, every call re-checks its scope, and an Administrator
-  consents per scope. Tokens come by client credentials or code with PKCE
+  the token allows, every call re-checks its scope, and any enabled member of
+  staff consents per scope. Tokens come by client credentials or code with PKCE
   to exact redirect URIs; access tokens last 10 minutes, refresh tokens 14
   days without sliding; certificates are versioned Key Vault secrets, and
   development keys are refused in Production. **Why.** One connector and
