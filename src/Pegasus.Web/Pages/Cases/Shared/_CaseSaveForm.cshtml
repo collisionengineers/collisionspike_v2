@@ -30,5 +30,6 @@
         <input type="hidden" name="section" value="@Model.Section" data-case-section-field />
         <input type="hidden" name="view" value="@Model.ViewRoute" />
         <input type="hidden" name="inspectionDeadline" value="@(Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data!.Inspection.Deadline)?.Value.ToString("yyyy-MM-dd"))" />
+        <input type="hidden" name="pavCommentarySaved" value="@Model.PavCommentarySaved" form="case-edit-form" disabled data-carry-forward data-pav-commentary-state />
     </form>
 }

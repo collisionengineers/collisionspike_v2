@@ -157,6 +157,17 @@ public static class AiJobPolicy
         ValidateOperationKey(job.OperationKey);
     }
 
+    /// <summary>
+    /// Whether the actor works AI jobs as a client: the Automation Actor, or a
+    /// member of staff through their connector. A member of staff in Pegasus
+    /// or Pegasus Desktop does not.
+    /// </summary>
+    public static bool IsClient(ActionActor actor)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return actor.Kind == ActorKind.Automation || actor.ViaConnector;
+    }
+
     public static void ValidateTransition(AiJobTransition transition)
     {
         ArgumentNullException.ThrowIfNull(transition);
@@ -181,11 +192,11 @@ public static class AiJobPolicy
             case AiJobState.Taken when transition.LeaseExpiresAtUtc is null:
                 throw new ArgumentException("A claim carries a lease expiry.", nameof(transition));
             case AiJobState.Taken or AiJobState.Queued or AiJobState.DraftReady or AiJobState.Failed
-                when transition.Actor.Kind != ActorKind.Automation:
+                when !IsClient(transition.Actor):
                 throw new InvalidOperationException(
-                    "Only the Automation Actor takes, releases, progresses, completes or fails an AI job.");
+                    "Only an Automation client takes, releases, progresses, completes or fails an AI job.");
             case AiJobState.Failed or AiJobState.Cancelled
-                when transition.Actor.Kind == ActorKind.Automation
+                when IsClient(transition.Actor)
                     && string.IsNullOrWhiteSpace(transition.Reason):
                 throw new ArgumentException(
                     $"Marking an AI job {transition.TargetState} requires a reason.",
@@ -741,10 +752,10 @@ public sealed class CompleteMarketResearchAiJob(
         }
 
         StaffAuthorization.Require(command.Actor, StaffAccessRight.PerformCasework);
-        if (command.Actor.Kind != ActorKind.Automation)
+        if (!AiJobPolicy.IsClient(command.Actor))
         {
             throw new InvalidOperationException(
-                "Only the Automation Actor completes market research jobs.");
+                "Only an Automation client completes market research jobs.");
         }
         ValuationPolicy.ValidateMarketResearch(new(
             ValuationSource.AiMarketResearch,

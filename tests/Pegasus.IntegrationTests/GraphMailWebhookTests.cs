@@ -92,6 +92,33 @@ public sealed class GraphMailWebhookTests
             Assert.Single(enqueuer.Messages));
     }
 
+    /// <summary>
+    /// A mailbox used for nothing keeps its subscription: a new message queues
+    /// no work, and a lifecycle event still reaches the subscription.
+    /// </summary>
+    [Fact]
+    public async Task AnIdleMailboxQueuesItsLifecycleEventsAndNoNewMessage()
+    {
+        var mailboxId = Guid.NewGuid();
+        var subscriptionId = Guid.NewGuid();
+        var enqueuer = new RecordingEnqueuer();
+        var store = new SubscriptionStore(new ApprovedMailboxSubscription(
+            mailboxId, subscriptionId.ToString("D"), "users/mailbox-id/messages",
+            DateTimeOffset.UtcNow.AddDays(1),
+            ApprovedMailboxSubscriptionLifecycleState.Active, null, null, 3)
+        {
+            MailboxIsIdle = true
+        });
+
+        await HandleDirectlyAsync(Notification(subscriptionId), store, enqueuer, NullLoggerFactory.Instance);
+        Assert.Empty(enqueuer.Messages);
+
+        await HandleDirectlyAsync(
+            Notification(subscriptionId, changeType: null, lifecycleEvent: "missed"),
+            store, enqueuer, NullLoggerFactory.Instance);
+        Assert.Equal(MailboxWakeKind.Missed, Assert.Single(enqueuer.Messages).Kind);
+    }
+
     [Fact]
     public async Task ASkippedNotificationWritesOneLineNamingItsSubscriptionAndReason()
     {

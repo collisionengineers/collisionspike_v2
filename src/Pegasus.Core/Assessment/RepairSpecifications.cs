@@ -60,17 +60,15 @@ public static class RepairSpecificationPolicy
     public const int PolicyVersion = 4;
 
     /// <summary>
-    /// The repair-specification act that stays staff's alone (operator,
-    /// 7 October 2026): putting an estimate in use (Use repair spec). Every
-    /// other estimate change is casework the Automation actor performs as
-    /// staff do. A Glass's session is
-    /// <see cref="GlassRepairEstimateSessionPolicy.RequireSessionActor"/>'s:
-    /// the Automation runs sessions of its own (operator, 18 November 2026).
+    /// The repair-specification act that stays staff's alone, in Pegasus
+    /// itself (operator, 7 October 2026): putting an estimate in use (Use
+    /// repair spec). Every other estimate change is casework the Automation
+    /// actor, and a connector acting as its person, performs as staff do.
     /// </summary>
     public static void RequireStaffAuthor(ActionActor actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        if (actor.Kind != ActorKind.Staff)
+        if (actor.Kind != ActorKind.Staff || actor.ViaConnector)
         {
             throw new InvalidOperationException(
                 "Only authenticated staff can put a repair specification in use.");

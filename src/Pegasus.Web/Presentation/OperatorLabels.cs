@@ -1023,7 +1023,12 @@ public static partial class OperatorLabels
     }
 
     /// <summary>What one approved mailbox is used for, as read on /Administration/Mailboxes.</summary>
-    public static string RouteScope(ApprovedMailboxRouteScope routeScope) => Humanise(routeScope.ToString());
+    public static string RouteScope(ApprovedMailboxRouteScope routeScope) => routeScope switch
+    {
+        ApprovedMailboxRouteScope.Incoming => "Receiving",
+        ApprovedMailboxRouteScope.Outgoing => "Sending",
+        _ => Humanise(routeScope.ToString())
+    };
 
     /// <summary>
     /// A stored chase reason for display. Maps the pre-release-15 wording
@@ -1232,6 +1237,7 @@ public static partial class OperatorLabels
         // for what a member of staff then does from it.
         Pegasus.Web.Mcp.AutomationClientRegistry.DesktopAggregateType =>
             Pegasus.Web.Mcp.AutomationMcp.DesktopClientDisplayName,
+        Pegasus.Web.Mcp.AutomationClientRegistry.ConnectorAggregateType => Connector.ActionLogArea,
         "email_template" => EmailTemplates.ActionLogArea,
         "staff_account" => "Staff account",
         "Security" => "Security",
@@ -1370,6 +1376,7 @@ public static partial class OperatorLabels
         ActorKind.Automation when field.RecordedBy == Pegasus.Core.Intake.ThirdPartyReports.VehicleCaptureFill.RecorderId => SourceTagWord.Extracted,
         ActorKind.Automation when field.RecordedBy == PrincipalDefaultFeePolicy.RecorderId => SourceTagWord.Principal,
         ActorKind.Automation when field.RecordedBy == Pegasus.Core.Triage.TriageFindingFill.RecorderId => SourceTagWord.Triage,
+        ActorKind.Automation when field.RecordedBy == ValuationCommentaryFillPolicy.RecorderId => SourceTagWord.Automatic,
         ActorKind.Automation when field.RecordedBy == AutomaticRequestPolicy.VehicleHistoryCheckActorId => SourceTagWord.Automatic,
         ActorKind.Automation => SourceTagWord.Ai,
         ActorKind.SystemWorker => SourceTagWord.Automatic,
@@ -1388,6 +1395,7 @@ public static partial class OperatorLabels
         public static readonly SourceTagWord PhotoLink = new("Photo link", string.Empty);
         public static readonly SourceTagWord Triage = new("Triage", string.Empty);
         public static readonly SourceTagWord Ai = new("AI", "ai");
+        public static readonly SourceTagWord Connector = new(OperatorLabels.Connector.Tag, string.Empty);
 
         public string CssClass => Tone.Length == 0 ? "src-tag" : "src-tag src-tag--" + Tone;
 

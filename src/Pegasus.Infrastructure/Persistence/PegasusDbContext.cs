@@ -1066,6 +1066,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
             entity.Property(item => item.OperationKey).HasMaxLength(100).IsRequired();
             entity.Property(item => item.RequestHash).HasMaxLength(64).IsFixedLength().IsRequired();
             entity.Property(item => item.AfterState).HasMaxLength(40).IsRequired();
+            entity.Property(item => item.ViaConnector).HasDefaultValue(false);
             entity.HasIndex(item => item.OperationKey).IsUnique();
             entity.HasIndex(item => new { item.TriageCaseId, item.OccurredAtUtc });
             entity.HasOne(item => item.Triage)
@@ -1335,6 +1336,10 @@ internal sealed class CaseEntity : IApplicationManagedConcurrencyToken
     public bool InstructionComplete { get; set; }
     public bool ImagesComplete { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
+    // The Received date staff set, as the London start of that day; null
+    // while it is the origin receipt's, or the creation's
+    // (CaseDataPolicy.CorrectedReceivedAt).
+    public DateTimeOffset? CorrectedReceivedAtUtc { get; set; }
     public long Version { get; set; }
     public Guid ConcurrencyToken { get; set; }
     public string? CustodyRootRemoteId { get; set; }
@@ -1564,6 +1569,10 @@ internal sealed class TriageHistoryEntity
     public required string EventType { get; set; }
     public required string Actor { get; set; }
     public required string ActorKind { get; set; }
+
+    /// <summary>The member of staff acted through their connector.</summary>
+    public bool ViaConnector { get; set; }
+
     public required string Reason { get; set; }
     public required string OperationKey { get; set; }
     public required string RequestHash { get; set; }

@@ -83,6 +83,41 @@ public sealed class MaintainMailboxChangeSubscriptionsTests
         Assert.Equal(SubscriptionId, Assert.Single(store.Saved).ExpectedPriorSubscriptionId);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task ASubscriptionOverTheInboxAloneIsReplacedByOneOverTheWholeMailbox(HttpStatusCode deleteStatus)
+    {
+        var inboxOnly = Active(expiresAtUtc: Now.AddDays(5)) with
+        {
+            SubscriptionId = "old-subscription",
+            Resource = "users/mailbox-id/mailFolders/inbox-folder/messages"
+        };
+        var store = new FakeStore(Candidate(inboxOnly));
+        var fake = new FakeGraph(HttpStatusCode.Created, deleteStatus);
+        var pass = Pass(store, fake);
+
+        await pass.ExecuteAsync(default);
+
+        Assert.Collection(
+            fake.Requests,
+            created =>
+            {
+                Assert.Equal(HttpMethod.Post, created.Method);
+                Assert.Contains("\"resource\":\"users/mailbox-id/messages\"", created.Body, StringComparison.Ordinal);
+            },
+            deleted =>
+            {
+                Assert.Equal(HttpMethod.Delete, deleted.Method);
+                Assert.Equal("/v1.0/subscriptions/old-subscription", deleted.Path);
+            });
+        var saved = Assert.Single(store.Saved);
+        Assert.Equal("users/mailbox-id/messages", saved.Subscription.Resource);
+        Assert.Equal("old-subscription", saved.ExpectedPriorSubscriptionId);
+        // A subscription that cannot be ended does not fail its replacement.
+        Assert.Empty(store.Failures);
+    }
+
     [Fact]
     public async Task AnEstateWithNothingDueReadsOnceAndWritesNothing()
     {
@@ -198,13 +233,13 @@ public sealed class MaintainMailboxChangeSubscriptionsTests
         ApprovedMailboxSubscription? subscription)
     {
         var mailboxId = subscription?.ApprovedMailboxId ?? Guid.NewGuid();
-        return new(mailboxId, "mailbox-id", "inbox-folder", subscription, 1);
+        return new(mailboxId, "mailbox-id", subscription, 1);
     }
 
     private static ApprovedMailboxSubscription Active(DateTimeOffset expiresAtUtc) => new(
         Guid.NewGuid(),
         SubscriptionId,
-        GraphMailboxChangeSubscriptions.Resource("mailbox-id", "inbox-folder"),
+        GraphMailboxChangeSubscriptions.Resource("mailbox-id"),
         expiresAtUtc,
         ApprovedMailboxSubscriptionLifecycleState.Active,
         Now.AddHours(-1),

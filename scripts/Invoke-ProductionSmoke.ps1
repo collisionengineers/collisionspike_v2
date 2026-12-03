@@ -39,7 +39,10 @@ param(
     [switch] $WorkerOnly,
 
     [Parameter(ParameterSetName = 'WorkerOnly')]
-    [switch] $ActivationOnly
+    [switch] $ActivationOnly,
+
+    [ValidateRange(0, 60)]
+    [int] $KeyVaultPollSeconds = 10
 )
 
 Set-StrictMode -Version Latest
@@ -50,6 +53,24 @@ $expectedWorkerSettings = @(Get-PegasusWorkerDisabledSettingNames)
 $workerAppName = 'pegasus-prod-worker-252ow37gij'
 $webAppName = 'pegasus-prod-web-252ow37gij'
 $classifierAppName = 'pegasus-prod-classifier-252ow37gij'
+
+function Assert-SiteKeyVaultReferencesResolved {
+    param([Parameter(Mandatory)][string] $AppName)
+    $maxAttempts = 6
+    for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+        $refs = @(Get-PegasusLiveKeyVaultReferences -SubscriptionId $SubscriptionId -ResourceGroupName $ResourceGroupName -AppName $AppName)
+        $unresolved = @($refs | Where-Object { $_.Status -cne 'Resolved' })
+        if ($unresolved.Count -eq 0) {
+            Write-Output "Key Vault reference smoke passed ($AppName`: $($refs.Count) resolved)."
+            return
+        }
+        if ($attempt -eq $maxAttempts) {
+            $details = @($unresolved | ForEach-Object { Format-PegasusKeyVaultReferenceIssue $_ })
+            throw "Key Vault reference smoke failed for ${AppName}: $($details -join '; ')."
+        }
+        if ($KeyVaultPollSeconds -gt 0) { Start-Sleep -Seconds $KeyVaultPollSeconds }
+    }
+}
 
 $settingsJson = (& az functionapp config appsettings list `
     --subscription $SubscriptionId `
@@ -130,6 +151,9 @@ if (-not $ActivationOnly) {
         -not [StringComparer]::Ordinal.Equals($recoverySchedule.Trim(), '0 * * * * *')) {
         throw 'The live PendingWorkRecoverySchedule is not configured to run once per minute.'
     }
+    if ($ExpectedWorkerActivation -ceq 'approved-live-worker') {
+        Assert-SiteKeyVaultReferencesResolved -AppName $workerAppName
+    }
 }
 
 if (-not [string]::IsNullOrEmpty($ExpectedClassifierState)) {
@@ -161,6 +185,9 @@ if (-not [string]::IsNullOrEmpty($ExpectedClassifierState)) {
             throw "The classifier Function App state is '$classifierState', not $ExpectedClassifierState."
         }
         Write-Output "Classifier Function App state smoke passed ($ExpectedClassifierState)."
+        if (-not $ActivationOnly -and $classifierState -ceq 'Running') {
+            Assert-SiteKeyVaultReferencesResolved -AppName $classifierAppName
+        }
     }
 }
 
@@ -195,6 +222,7 @@ if (@($acceptedHosts | Where-Object { [string]$_ -ieq $BaseUri.Host }).Count -eq
     throw "The smoke target host '$($BaseUri.Host)' is not a hostname of the Web App ($($acceptedHosts -join ', '))."
 }
 Write-Output "Web App read-back passed: $webAppName is Running on $($webSite.stack) at $($webSite.defaultHostName)."
+Assert-SiteKeyVaultReferencesResolved -AppName $webAppName
 
 $runFromPackage = (& az webapp config appsettings list `
     --subscription $SubscriptionId `
@@ -323,7 +351,7 @@ $intake = Invoke-Sqlcmd `
 SET NOCOUNT ON;
 SELECT
     (SELECT COUNT(*) FROM ApprovedMailboxes
-     WHERE State = N'Approved' AND AllowIncoming = 1 AND ActivatedAtUtc IS NULL) AS UnactivatedIntakeMailboxes,
+     WHERE AllowIncoming = 1 AND ActivatedAtUtc IS NULL) AS UnactivatedIntakeMailboxes,
     (SELECT COUNT(*) FROM ApprovedMailboxSubscriptions
      WHERE LifecycleState = N'Active' AND ExpiresAtUtc > SYSDATETIMEOFFSET()) AS ActiveSubscriptions,
     (SELECT MIN(ExpiresAtUtc) FROM ApprovedMailboxSubscriptions
@@ -332,7 +360,7 @@ SELECT
     SYSDATETIMEOFFSET() AS DatabaseNowUtc;
 '@
 if ([int]$intake.UnactivatedIntakeMailboxes -ne 0) {
-    throw "$($intake.UnactivatedIntakeMailboxes) approved intake mailbox(es) have no ActivatedAtUtc: inbound intake never started."
+    throw "$($intake.UnactivatedIntakeMailboxes) Incoming mailbox(es) have no ActivatedAtUtc: inbound intake never started."
 }
 if ([int]$intake.ActiveSubscriptions -eq 0) {
     throw 'No unexpired Active row exists in ApprovedMailboxSubscriptions: the Graph webhook has no subscription.'

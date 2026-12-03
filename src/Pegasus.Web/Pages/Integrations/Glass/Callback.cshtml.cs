@@ -101,9 +101,9 @@ public sealed class CallbackModel(
             return NotFound();
         }
         var session = read.Session;
-        if (!Guid.TryParse(actor.SubjectId, out var staffId) || staffId != session.PegasusUserId)
+        if (!GlassRepairEstimateSessionPolicy.IsOwner(actor, session))
         {
-            // Another staff member's session, refused before its one-use token is
+            // Another staff member's session, or one a connector runs, refused before its one-use token is
             // spent: the owner can still return on the same address.
             return Forbid();
         }
@@ -132,7 +132,7 @@ public sealed class CallbackModel(
                 // A full queue never drops an accepted return: the import runs
                 // here, as the request always ran it before.
                 await reservation.RunHereAsync(work, HttpContext.RequestServices, cancellationToken);
-                return Report(await glassSessions.GetOwnAsync(session.Id, staffId, cancellationToken) ?? step.Session);
+                return Report(await glassSessions.GetOwnAsync(session.Id, session.PegasusUserId, cancellationToken) ?? step.Session);
             }
 
             // Only other work counts from here: this delivery owes none.

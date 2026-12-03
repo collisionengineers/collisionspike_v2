@@ -35,6 +35,9 @@ public sealed class AutomationClientRegistry(
     /// <summary>The action-history area of a Pegasus Desktop sign-in decision.</summary>
     public const string DesktopAggregateType = "pegasus_desktop";
 
+    /// <summary>The action-history area of a call a member of staff's connector made.</summary>
+    public const string ConnectorAggregateType = AutomationActivityConventions.ConnectorAggregateType;
+
     /// <summary>The history codes of the two decisions on the Pegasus Desktop sign-in page.</summary>
     public const string DesktopSignInEvent = "desktop_sign_in";
     public const string DesktopSignInRefusedEvent = "desktop_sign_in_refused";

@@ -1127,7 +1127,6 @@ public sealed class AutomationSendIngressTests
         Guid.NewGuid(),
         "claims@collisionengineers.example",
         [ApprovedMailboxRouteScope.Outgoing],
-        ApprovedMailboxState.Approved,
         "graph-mailbox",
         "inbox",
         "sent-items",

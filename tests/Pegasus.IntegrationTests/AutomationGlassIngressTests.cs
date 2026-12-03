@@ -7,13 +7,14 @@ using Microsoft.Extensions.Http;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Identity;
 using Pegasus.Infrastructure.Glass;
+using Pegasus.Web.Authentication;
 using Pegasus.Web.Mcp;
 using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Automation's own Glass's session tools over real HTTP against the one
+/// A connector's Glass's session tools over real HTTP against the one
 /// server and LocalDB: each tool's
 /// success, its scope refusal, its validation refusals and its history line.
 /// The provider work of start and finish is proved against the scripted
@@ -22,8 +23,8 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class AutomationGlassIngressTests
 {
-    /// <summary>The Automation's own login on this host: a made-up username.</summary>
-    private const string AutomationLogin = "automation-ingress-login";
+    /// <summary>The Glass's login of the person the connector acts as: a made-up username.</summary>
+    private const string PersonLogin = "connector-ingress-login";
 
     /// <summary>The lining's three options (glasses7 #356, row 0), all ticked.</summary>
     private static readonly string[] LiningOptions = ["12000", "24119", "90109"];
@@ -69,18 +70,73 @@ public sealed class AutomationGlassIngressTests
     }
 
     /// <summary>
-    /// session_get on a Case with no Automation session answers none and a
-    /// free account; with one, its state and version, and the account held
-    /// by the Automation on that Case. Nothing names a member of staff.
+    /// The Automation client's own token names no person, so no Glass's login
+    /// is its to use: every Glass's tool refuses it, whatever its scopes.
     /// </summary>
     [Fact]
-    public async Task SessionGetReadsTheAutomationsSessionAndWhoHoldsTheAccount()
+    public async Task TheAutomationClientsOwnTokenIsRefusedEveryGlassTool()
     {
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithGlass(WithAutomationMcp(factory));
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
         using var client = mcpFactory.CreateClient();
         var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
+        var calls = new (string Tool, object Arguments)[]
+        {
+            ("pegasus_glass_session_get", new { caseId }),
+            (
+                "pegasus_glass_session_act",
+                new { caseId, action = "close", operationKey = "mcp:client-close", expectedSessionVersion = 0, reason = "Stopped." }),
+            ("pegasus_glass_catalogue_search", new { caseId, term = "door" }),
+            (
+                "pegasus_glass_position_act",
+                new { caseId, action = "remove", operationKey = "mcp:client-remove", expectedSessionVersion = 0, positionId = "C1.2.C3.4" }),
+        };
+
+        for (var index = 0; index < calls.Length; index++)
+        {
+            using var refused = await PostMcpAsync(
+                client, token, ToolCallPayload(index + 1, calls[index].Tool, calls[index].Arguments));
+            Assert.Contains(
+                Pegasus.Web.Presentation.OperatorLabels.DesktopSignIn.ActionNotAllowed,
+                await RefusalAsync(refused),
+                StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// A person with no enabled Glass's login reads no account: it is their
+    /// own login the tools act under, and they have none.
+    /// </summary>
+    [Fact]
+    public async Task APersonWithNoGlassLoginReadsNoAccount()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithGlass(WithAutomationMcp(factory));
+        var caseId = await SeedAcceptedCaseAsync(mcpFactory);
+        using var client = CreateConnector(mcpFactory);
+        var token = await ConnectorTokenAsync(mcpFactory, client, AutomationMcp.GlassScope);
+
+        using var read = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_session_get", new { caseId }));
+
+        var structured = await ReadStructuredContentAsync(read);
+        Assert.True(IsAbsent(structured, "session"));
+        Assert.True(IsAbsent(structured, "account"));
+    }
+
+    /// <summary>
+    /// session_get on a Case with no connector session answers none and a
+    /// free account; with one, its state and version, and the account held
+    /// by the connector on that Case. Nothing names a member of staff.
+    /// </summary>
+    [Fact]
+    public async Task SessionGetReadsTheConnectorsSessionAndWhoHoldsTheAccount()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithGlass(WithAutomationMcp(factory));
+        var caseId = await SeedAcceptedCaseAsync(mcpFactory);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
 
         using (var none = await PostMcpAsync(client, token, ToolCallPayload(
             1, "pegasus_glass_session_get", new { caseId })))
@@ -90,7 +146,7 @@ public sealed class AutomationGlassIngressTests
             Assert.True(structured.GetProperty("account").GetProperty("free").GetBoolean());
         }
 
-        var sessionId = await SeedAutomationSessionAsync(mcpFactory, caseId);
+        var sessionId = await SeedConnectorSessionAsync(mcpFactory, caseId);
         using (var read = await PostMcpAsync(client, token, ToolCallPayload(
             2, "pegasus_glass_session_get", new { caseId })))
         {
@@ -102,16 +158,16 @@ public sealed class AutomationGlassIngressTests
             Assert.False(session.GetProperty("working").GetBoolean());
             var account = structured.GetProperty("account");
             Assert.False(account.GetProperty("free").GetBoolean());
-            Assert.Equal("automation", account.GetProperty("heldBy").GetString());
+            Assert.Equal("connector", account.GetProperty("heldBy").GetString());
             Assert.Equal(caseId, account.GetProperty("caseId").GetGuid());
-            Assert.DoesNotContain(AutomationLogin, structured.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(PersonLogin, structured.ToString(), StringComparison.Ordinal);
         }
 
         Assert.Equal(2, await CountHistoryAsync(factory, "pegasus_glass_session_get"));
     }
 
     /// <summary>
-    /// close ends the Automation's session with a reason: nothing is sent to
+    /// close ends the connector's session with a reason: nothing is sent to
     /// Glass's, no Case lease is taken, and the account is free. A stale
     /// session version, a missing reason and a session already closed are
     /// refused with their sentences.
@@ -122,9 +178,9 @@ public sealed class AutomationGlassIngressTests
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithGlass(WithAutomationMcp(factory));
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId);
 
         using (var stale = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_session_act", new
         {
@@ -162,9 +218,9 @@ public sealed class AutomationGlassIngressTests
         Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
             """
             SELECT COUNT(*) FROM ActionHistory
-            WHERE AggregateType = N'automation_mcp'
+            WHERE AggregateType = N'connector_mcp'
               AND EventKind = N'pegasus_glass_session_act'
-              AND ActorKind = N'Automation'
+              AND ActorKind = N'Staff'
               AND Outcome = N'Succeeded'
               AND CorrelationId = N'mcp:close-1'
             """));
@@ -173,7 +229,7 @@ public sealed class AutomationGlassIngressTests
             SELECT COUNT(*) FROM ActionHistory
             WHERE AggregateType = N'glass-repair-estimate-session'
               AND EventKind = N'glass_session_closed'
-              AND ActorKind = N'Automation'
+              AND ActorKind = N'Staff'
               AND Reason = N'The work is done elsewhere.'
             """));
     }
@@ -189,8 +245,8 @@ public sealed class AutomationGlassIngressTests
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithGlass(WithAutomationMcp(factory));
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
 
         using (var unknown = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_session_act", new
         {
@@ -229,8 +285,8 @@ public sealed class AutomationGlassIngressTests
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithAutomationMcp(factory);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
 
         using var refused = await PostMcpAsync(client, token, ToolCallPayload(
             1, "pegasus_glass_session_get", new { caseId }));
@@ -254,9 +310,9 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
 
         string? next;
         using (var first = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_catalogue_search", new
@@ -341,9 +397,9 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
 
         using (var remove = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_position_act", new
         {
@@ -430,9 +486,9 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
 
         long version;
         using (var preview = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_position_act", new
@@ -571,9 +627,9 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
 
         long version;
         using (var preview = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_position_act", new
@@ -712,9 +768,9 @@ public sealed class AutomationGlassIngressTests
             null));
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
 
         long version;
         using (var preview = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_position_act", new
@@ -805,9 +861,9 @@ public sealed class AutomationGlassIngressTests
             null));
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
 
         long version;
         using (var preview = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_position_act", new
@@ -875,9 +931,9 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
 
         using (var positions = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_session_get", new
         {
@@ -960,9 +1016,9 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
 
         using (var unknown = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_session_get", new { caseId, read = "everything" })))
         {
@@ -1013,8 +1069,8 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
 
         using (var blank = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_glass_catalogue_search", new { caseId, term = " " })))
         {
@@ -1051,7 +1107,7 @@ public sealed class AutomationGlassIngressTests
             Assert.Contains(AutomationToolText.GlassNoSession, await RefusalAsync(sessionless), StringComparison.Ordinal);
         }
 
-        await SeedAutomationSessionAsync(mcpFactory, caseId, withEditor: true);
+        await SeedConnectorSessionAsync(mcpFactory, caseId, withEditor: true);
         using (var foreign = await PostMcpAsync(client, token, ToolCallPayload(7, "pegasus_glass_catalogue_search", new
         {
             caseId, term = "door", cursor = "not-a-cursor",
@@ -1086,8 +1142,8 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
 
         var first = await SeedEngineerSessionAsync(mcpFactory, caseId, "engineer-one");
         using (var unconnected = await PostMcpAsync(client, token, ToolCallPayload(3, "pegasus_glass_position_act", new
@@ -1167,8 +1223,8 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
         var sessionId = await SeedEngineerSessionAsync(mcpFactory, caseId, "engineer-one");
         var keys = mcpFactory.Services.GetRequiredService<GlassHelpKeys>();
         var options = mcpFactory.Services.GetRequiredService<GlassRepairEstimateOptions>();
@@ -1216,7 +1272,7 @@ public sealed class AutomationGlassIngressTests
             SELECT COUNT(*) FROM ActionHistory
             WHERE AggregateType = N'glass-repair-estimate-session'
               AND EventKind = N'glass_session_help_act'
-              AND ActorKind = N'Automation'
+              AND ActorKind = N'Staff'
               AND CorrelationId = N'mcp:help-add-1'
             """));
         // No Case lease was taken: the Engineer keeps the edit.
@@ -1238,8 +1294,8 @@ public sealed class AutomationGlassIngressTests
         GlassProviderFixture.ScriptEditor(glass);
         using var mcpFactory = WithEditor(WithGlass(WithAutomationMcp(factory)), glass);
         var caseId = await SeedAcceptedCaseAsync(mcpFactory);
-        using var client = mcpFactory.CreateClient();
-        var token = await RequestTokenAsync(client, AutomationMcp.GlassScope);
+        using var client = CreateConnector(mcpFactory);
+        var token = await GlassConnectorTokenAsync(mcpFactory, client);
         var sessionId = await SeedEngineerSessionAsync(mcpFactory, caseId, "engineer-one");
         var keys = mcpFactory.Services.GetRequiredService<GlassHelpKeys>();
         var options = mcpFactory.Services.GetRequiredService<GlassRepairEstimateOptions>();
@@ -1281,7 +1337,7 @@ public sealed class AutomationGlassIngressTests
 
     /// <summary>
     /// The host composes Glass's (DevelopmentOffline with Features:LiveGlass)
-    /// with reserved test origins and the Automation's made-up login. Host
+    /// with reserved test origins. Host
     /// settings are the one channel Program reads this early.
     /// </summary>
     private static WebApplicationFactory<Program> WithGlass(WebApplicationFactory<Program> factory) =>
@@ -1292,8 +1348,6 @@ public sealed class AutomationGlassIngressTests
             builder.UseSetting("Glass:EstimatorBaseUri", GlassProviderFixture.EstimatorBase.AbsoluteUri);
             builder.UseSetting("Glass:CallbackBaseUri", GlassProviderFixture.CallbackBase.AbsoluteUri);
             builder.UseSetting("Glass:RepairProfileId", GlassProviderFixture.ProfileId);
-            builder.UseSetting("Glass:AutomationAccount:Username", AutomationLogin);
-            builder.UseSetting("Glass:AutomationAccount:Password", "automation-ingress-synthetic-password");
         });
 
     /// <summary>
@@ -1312,7 +1366,37 @@ public sealed class AutomationGlassIngressTests
         });
 
     /// <summary>
-    /// The protected state of an Automation session whose editor is open on
+    /// A connector's token holding the Glass's scope, approved by the host's
+    /// Administrator, whose account holds an enabled Glass's login.
+    /// </summary>
+    private static async Task<string> GlassConnectorTokenAsync(
+        WebApplicationFactory<Program> factory, HttpClient connector)
+    {
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var administrator = ActionActor.Staff(
+                DevelopmentOfflineIdentity.AdministratorId, [StaffRole.Administrator]);
+            var account = await scope.ServiceProvider.GetRequiredService<IGetStaffAccount>().ExecuteAsync(
+                new(administrator, DevelopmentOfflineIdentity.AdministratorId), CancellationToken.None);
+            var staffAccount = account?.Account
+                ?? throw new InvalidOperationException("The seeded staff account was not found.");
+            await scope.ServiceProvider.GetRequiredService<IPerUserExternalCredentialAdministration>().ReplaceAsync(
+                administrator,
+                DevelopmentOfflineIdentity.AdministratorId,
+                ExternalCredentialProvider.GlassRepairEstimate,
+                expectedCredentialVersion: 0,
+                expectedStaffAccountVersion: staffAccount.Version,
+                PersonLogin,
+                "connector-ingress-synthetic-password",
+                enabled: true,
+                CancellationToken.None);
+        }
+
+        return await ConnectorTokenAsync(factory, connector, AutomationMcp.GlassScope);
+    }
+
+    /// <summary>
+    /// The protected state of a connector's session whose editor is open on
     /// the scripted estimator, in the shape the gateway keeps it, protected
     /// by the host's own key ring. Every value is made up.
     /// </summary>
@@ -1333,11 +1417,11 @@ public sealed class AutomationGlassIngressTests
             }));
 
     /// <summary>
-    /// The Automation's open session on the Case, as its start records it,
-    /// on its own login: written through the real store. With its editor,
+    /// The connector's open session on the Case, as its start records it,
+    /// on its person's login: written through the real store. With its editor,
     /// its protected state holds an open editor on the scripted estimator.
     /// </summary>
-    private static async Task<Guid> SeedAutomationSessionAsync(
+    private static async Task<Guid> SeedConnectorSessionAsync(
         WebApplicationFactory<Program> factory, Guid caseId, bool withEditor = false)
     {
         var sessionId = Guid.NewGuid();
@@ -1347,9 +1431,9 @@ public sealed class AutomationGlassIngressTests
                 new GlassRepairEstimateSession(
                     sessionId,
                     caseId,
-                    Guid.Empty,
-                    CredentialGeneration: 0,
-                    GlassAccountKey.Of(AutomationLogin),
+                    DevelopmentOfflineIdentity.AdministratorId,
+                    CredentialGeneration: 1,
+                    GlassAccountKey.Of(PersonLogin),
                     GlassRepairEstimateSessionState.Active,
                     Version: 0,
                     OperationKey: "mcp:seeded-start",
@@ -1421,9 +1505,9 @@ public sealed class AutomationGlassIngressTests
         await (await factory.DatabaseAsync).ScalarAsync<int>(
             $"""
             SELECT COUNT(*) FROM ActionHistory
-            WHERE AggregateType = N'automation_mcp'
+            WHERE AggregateType = N'connector_mcp'
               AND EventKind = N'{tool}'
-              AND ActorKind = N'Automation'
+              AND ActorKind = N'Staff'
               AND Outcome = N'Succeeded'
             """);
 

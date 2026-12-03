@@ -91,6 +91,7 @@ internal static class TriageCaseRows
             EventType = CreatedEventType,
             Actor = actor.SubjectId,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             Reason = reason,
             OperationKey = operationKey,
             RequestHash = requestHash,

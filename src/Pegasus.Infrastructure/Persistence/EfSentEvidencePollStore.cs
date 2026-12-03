@@ -16,7 +16,21 @@ internal sealed class EfSentEvidencePollStore(
     // early and skipped it, and each mailbox was read every other minute.
     private static readonly TimeSpan CompletedPollDelay = TimeSpan.FromSeconds(30);
 
-    public async Task<ApprovedSentPollLease?> ClaimAsync(
+    public Task<ApprovedSentPollLease?> ClaimAsync(
+        DateTimeOffset nowUtc,
+        TimeSpan leaseDuration,
+        CancellationToken cancellationToken) =>
+        ClaimCoreAsync(null, nowUtc, leaseDuration, cancellationToken);
+
+    public Task<ApprovedSentPollLease?> ClaimMailboxAsync(
+        Guid approvedMailboxId,
+        DateTimeOffset nowUtc,
+        TimeSpan leaseDuration,
+        CancellationToken cancellationToken) =>
+        ClaimCoreAsync(approvedMailboxId, nowUtc, leaseDuration, cancellationToken);
+
+    private async Task<ApprovedSentPollLease?> ClaimCoreAsync(
+        Guid? approvedMailboxId,
         DateTimeOffset nowUtc,
         TimeSpan leaseDuration,
         CancellationToken cancellationToken)
@@ -27,10 +41,11 @@ internal sealed class EfSentEvidencePollStore(
         // Serializable: the claim chooses among every approved mailbox's poll
         // state and adds the missing ones; no one row covers them.
         await using var transaction = await context.Database.BeginSerializableAsync(cancellationToken);
-        var approvedState = Pegasus.Core.Identity.ApprovedMailboxState.Approved.ToString();
-        var mailboxes = await context.ApprovedMailboxes
-            .Where(item => item.State == approvedState
-                && item.AllowOutgoing
+        var outgoing = approvedMailboxId is { } onlyId
+            ? context.ApprovedMailboxes.Where(item => item.Id == onlyId)
+            : context.ApprovedMailboxes;
+        var mailboxes = await outgoing
+            .Where(item => item.AllowOutgoing
                 && item.MailboxIdentity != null
                 && item.SentFolderIdentity != null
                 && item.ActivatedAtUtc != null
@@ -43,6 +58,19 @@ internal sealed class EfSentEvidencePollStore(
             return null;
         }
         var mailboxIds = mailboxes.Select(value => value.MailboxIdentity!).ToArray();
+        // Every claim takes the update lock before it reads a state, the timer
+        // over the table and a wake on its one row, so that two claims queue
+        // instead of deadlocking.
+        if (approvedMailboxId is null)
+        {
+            await context.Database.ExecuteSqlAsync(
+                $"SELECT 1 FROM [ApprovedSentPollStates] WITH (UPDLOCK, HOLDLOCK)",
+                cancellationToken);
+        }
+        else
+        {
+            await LockStateAsync(context, mailboxIds[0], cancellationToken);
+        }
         var states = await context.ApprovedSentPollStates
             .Where(item => mailboxIds.Contains(item.MailboxId))
             .ToDictionaryAsync(item => item.MailboxId, StringComparer.Ordinal, cancellationToken);
@@ -197,18 +225,36 @@ internal sealed class EfSentEvidencePollStore(
             throw new ArgumentException("The approved-Sent failure code cannot exceed 100 characters.", nameof(failureCode));
         }
 
-        return UpdateOwnedStateAsync(
+        return ReleaseOwnedStateAsync(
             mailboxId,
             leaseToken,
-            "releasing the poll",
-            state =>
-            {
-                state.DueAtUtc = dueAtUtc;
-                state.LeaseToken = null;
-                state.LeaseExpiresAtUtc = null;
-                state.LastFailureCode = failureCode.Trim();
-            },
+            dueAtUtc,
+            failureCode.Trim(),
             cancellationToken);
+    }
+
+    private async Task ReleaseOwnedStateAsync(
+        string mailboxId,
+        string leaseToken,
+        DateTimeOffset dueAtUtc,
+        string failureCode,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
+        // A lease no longer held (the box was unticked, or the poll was bound
+        // again) has nothing to give up and records no failure.
+        if (await FindOwnedStateAsync(context, mailboxId, leaseToken, cancellationToken) is not { } state)
+        {
+            return;
+        }
+
+        state.DueAtUtc = dueAtUtc;
+        state.LeaseToken = null;
+        state.LeaseExpiresAtUtc = null;
+        state.LastFailureCode = failureCode;
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task UpdateOwnedStateAsync(
@@ -236,14 +282,21 @@ internal sealed class EfSentEvidencePollStore(
         string mailboxId,
         string leaseToken,
         string operation,
+        CancellationToken cancellationToken) =>
+        await FindOwnedStateAsync(context, mailboxId, leaseToken, cancellationToken)
+            ?? throw new InvalidOperationException(
+                $"The approved-Sent lease was lost before {operation}.");
+
+    private static async Task<ApprovedSentPollStateEntity?> FindOwnedStateAsync(
+        PegasusDbContext context,
+        string mailboxId,
+        string leaseToken,
         CancellationToken cancellationToken)
     {
         await LockStateAsync(context, mailboxId, cancellationToken);
         return await context.ApprovedSentPollStates.SingleOrDefaultAsync(
-                item => item.MailboxId == mailboxId && item.LeaseToken == leaseToken,
-                cancellationToken)
-            ?? throw new InvalidOperationException(
-                $"The approved-Sent lease was lost before {operation}.");
+            item => item.MailboxId == mailboxId && item.LeaseToken == leaseToken,
+            cancellationToken);
     }
 
     /// <summary>

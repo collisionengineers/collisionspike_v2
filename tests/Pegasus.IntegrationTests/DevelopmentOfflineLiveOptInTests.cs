@@ -177,9 +177,7 @@ public sealed partial class DevelopmentOfflineLiveOptInTests
                 ["Glass:MarketValueAssessorBaseUri"] = "https://mva.test/",
                 ["Glass:EstimatorBaseUri"] = "https://ere.test/",
                 ["Glass:CallbackBaseUri"] = "https://pegasus.test/",
-                ["Glass:RepairProfileId"] = "4063",
-                ["Glass:AutomationAccount:Username"] = "automation-test",
-                ["Glass:AutomationAccount:Password"] = "synthetic-automation-password"
+                ["Glass:RepairProfileId"] = "4063"
             });
 
         await using var scope = factory.Services.CreateAsyncScope();
@@ -238,34 +236,6 @@ public sealed partial class DevelopmentOfflineLiveOptInTests
         var configurationException = Assert.IsType<InvalidOperationException>(exception.GetBaseException());
 
         Assert.Equal("Graph:ClientSecret is required for Features:LiveGraphMail.", configurationException.Message);
-    }
-
-    /// <summary>
-    /// The Automation's own Glass's login is required wherever
-    /// Glass's is composed: a host without it stops at start naming the key,
-    /// not at the Automation's first start.
-    /// </summary>
-    [Theory]
-    [InlineData("Glass:AutomationAccount:Username")]
-    [InlineData("Glass:AutomationAccount:Password")]
-    public void LiveGlassWithoutTheAutomationLoginFailsAtStartNamingTheKey(string missingKey)
-    {
-        var settings = new Dictionary<string, string?>
-        {
-            ["Runtime:Profile"] = "DevelopmentOffline",
-            ["Intake:LocalArtifactPath"] = Path.Combine(Path.GetTempPath(), "pegasus-live-glass-no-automation-login"),
-            ["Features:LocalIntake"] = "false",
-            ["Features:LiveGlass"] = "true",
-            ["Glass:AutomationAccount:Username"] = "automation-test",
-            ["Glass:AutomationAccount:Password"] = "synthetic-automation-password",
-        };
-        settings[missingKey] = null;
-        using var factory = new ConfiguredWebApplicationFactory("Development", settings);
-
-        var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
-        var configurationException = Assert.IsType<InvalidOperationException>(exception.GetBaseException());
-
-        Assert.Equal($"{missingKey} is required for Features:LiveGlass.", configurationException.Message);
     }
 
     /// <summary>

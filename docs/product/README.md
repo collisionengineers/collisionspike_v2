@@ -24,10 +24,14 @@ Terms are defined in the [glossary](../../CONTEXT.md).
   then works through the Automation MCP as that person, with their role, and
   everything it does is recorded under their name. See
   [automation](automation.md).
-- **The Automation Actor.** AI clients, such as the classifier agent and
-  connectors a member of staff approves, work through the Automation MCP as
-  one named Automation Actor with its own history, within the scopes its
-  grant holds. See [automation](automation.md).
+- **Staff through a connector.** A connector a member of staff approves, such
+  as claude.ai, works through the Automation MCP as that person, with their
+  role and within the scopes they ticked. Everything it does is recorded under
+  their name and marked Connector. See [automation](automation.md).
+- **The Automation Actor.** AI clients with no person behind them, such as the
+  classifier agent, work through the Automation MCP as one named Automation
+  Actor with its own history, within the scopes their token holds. See
+  [automation](automation.md).
 - **Principals.** A Principal's own system may submit instructions and read
   their progress through the Principal API, with a credential an
   Administrator issues. See [Principal API](principal-api.md).
@@ -58,10 +62,10 @@ Terms are defined in the [glossary](../../CONTEXT.md).
 ## What Pegasus connects to
 
 - Exchange Online mailboxes through Microsoft Graph. Pegasus reads
-  instructions only from the Inbox of a mailbox an Administrator approves as
-  Incoming, and sends staff mail as, and reads the Sent Items of, a mailbox
-  approved as Outgoing; see [mailbox](mailbox.md). Which mailboxes are
-  approved in production is recorded in [operations](../operations.md).
+  instructions only from the Inbox of a mailbox an Administrator has ticked
+  for Receiving, and sends staff mail as, and reads the Sent Items of, a
+  mailbox ticked for Sending; see [mailbox](mailbox.md). Which mailboxes are
+  registered in production is recorded in [operations](../operations.md).
 - Box, which holds every Case's files.
 - DVLA and DVSA for vehicle and MOT data.
 - Experian for the vehicle history check and CAP valuations.

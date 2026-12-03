@@ -36,6 +36,9 @@
     var claimNumber = claimNumberValue?.Value ?? (data is null ? summary.ClaimNumber : null);
     var incidentDateValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Accident.IncidentDate);
     var incidentDate = incidentDateValue?.Value;
+    var received = data?.Instruction.ReceivedDate ?? Pegasus.Core.LondonCalendar.DateAt(summary.ReceivedAtUtc);
+    // The Received date is the Case's own, so the Inspection view only reads it once the Audit exists.
+    var mayEditReceived = mayEdit && !Model.IsInspectionView;
     var dueBy = workflow.DueWork?.DueBy
         ?? Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Inspection.Deadline)?.Value;
     // Overdue beside Due by is the Work Centre's one rule on the persisted due instant, once per render.
@@ -121,7 +124,7 @@
                 <div class="fg g2">
                     <div class="fc @Ro()" data-field="@Pegasus.Core.Cases.CaseDataFieldNames.ClaimNumber">@{ Lbl("f-claim-reference", Frame.ClaimReference, claimNumberValue?.Source); }<div class="@ValueClass(claimNumber) mono">@Value(claimNumber)</div>@if (mayEdit){<input id="f-claim-reference" class="fi mono" name="claimNumber" form="case-edit-form" maxlength="@CaseDataLimits.ClaimNumber" value="@claimNumber" />}</div>
                     <div class="fc @Ro()" data-field="@Pegasus.Core.Cases.CaseDataFieldNames.IncidentDate">@{ Lbl("f-incident-date", Frame.IncidentDate, incidentDateValue?.Source); }<div class="@ValueClass(incidentDate?.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))">@Value(incidentDate?.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</div>@if (mayEdit){<input id="f-incident-date" class="fi" name="incidentDate" form="case-edit-form" type="date" value="@incidentDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />}</div>
-                    <div class="fc ro"><span class="lbl">@Frame.Received</span><div class="fv">@OperatorLabels.OfficeTime(summary.ReceivedAtUtc)</div></div>
+                    <div class="fc @(mayEditReceived ? null : "ro")">@{ if (mayEditReceived) { Lbl("f-received", Frame.Received); } else { <span class="lbl">@Frame.Received</span> } }<div class="fv">@received.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</div>@if (mayEditReceived){<input id="f-received" class="fi" name="receivedDate" form="case-edit-form" type="date" value="@received.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />}</div>
                     <div class="fc @Ro()@(dueIsOverdue ? " fc--flag" : null)">@{ Lbl("f-due-by", Frame.Due); }<div class="@ValueClass(dueBy?.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))">@Value(dueBy?.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</div>@if (mayEdit){<input id="f-due-by" class="fi" name="dueBy" form="case-edit-form" type="date" value="@dueBy?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />}@if (dueIsOverdue){<partial name="Shared/_StatusChip" model="@OperatorLabels.NeedsAttentionPriority(Pegasus.Core.Operations.NeedsAttentionPriority.Overdue)" />}</div>
                     @* The Sign-off Engineer (v28 P38): decided with the Case, not the report. *@
                     @{ var signOffEditable = Model.SectionIsEditable("report") && data is not null; }

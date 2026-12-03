@@ -32,7 +32,7 @@ public sealed record GlassSessionHelpOutcome(
 /// Every call needs the session <c>Active</c>, no other help act holding
 /// it, and a key held; each is refused with its
 /// <c>glass.help.*</c> code before anything is sent. An add gives the
-/// dialog what the Automation's own session gives it, its inputs included;
+/// dialog what the connector's own session gives it, its inputs included;
 /// a remove takes any position of the estimate; nothing is
 /// typed; a preview posts nothing. An add or a remove reads the estimate first. Afterwards the
 /// window is asked to show its selected list again, and each act is a
@@ -70,7 +70,7 @@ public sealed partial class GlassSessionHelp(
         return done.For(session);
     }
 
-    /// <summary>The catalogue search of the estimate's lists, as the Automation's own session has it; nothing changes at Glass's.</summary>
+    /// <summary>The catalogue search of the estimate's lists, as the connector's own session has it; nothing changes at Glass's.</summary>
     public async Task<GlassAutomationCatalogue> SearchAsync(
         GlassAutomationCatalogueQuery query, GlassRepairEstimateSession session, CancellationToken cancellationToken)
     {
@@ -99,7 +99,7 @@ public sealed partial class GlassSessionHelp(
         GlassAutomationPositionRequest request, GlassRepairEstimateSession session, CancellationToken cancellationToken) =>
         ActAsync(request, session, GlassAutomationActAction.Remove, cancellationToken);
 
-    /// <summary>Changes any position of the estimate through its own dialog, as in the Automation's own session.</summary>
+    /// <summary>Changes any position of the estimate through its own dialog, as in the connector's own session.</summary>
     public Task<GlassSessionHelpOutcome> ChangeAsync(
         GlassAutomationPositionRequest request, GlassRepairEstimateSession session, CancellationToken cancellationToken) =>
         ActAsync(request, session, GlassAutomationActAction.Change, cancellationToken);
@@ -214,13 +214,13 @@ public sealed partial class GlassSessionHelp(
 
     /// <summary>
     /// The act as asked (<see cref="GlassAutomationPositionPolicy.Draft"/>):
-    /// Pending, as in the Automation's own session.
+    /// Pending, as in the connector's own session.
     /// </summary>
     private GlassAutomationAct Claimed(GlassAutomationPositionRequest request) =>
         GlassAutomationPositionPolicy.Draft(request, timeProvider.GetUtcNow());
 
     /// <summary>
-    /// A preview in the Engineer's session, as the Automation's own
+    /// A preview in the Engineer's session, as the connector's own
     /// session has it: the dialog an add would post, or a position on the
     /// estimate is shown by, read as a form. Nothing is posted, no act or
     /// history row is recorded, and the window is not asked to redraw.
@@ -284,20 +284,20 @@ public sealed partial class GlassSessionHelp(
     }
 
     /// <summary>
-    /// The Automation, in a member of staff's session that is <c>Active</c>;
+    /// A connector, in a session in a Glass's window that is <c>Active</c>;
     /// a session found ended forgets its key.
     /// </summary>
     private void Require(ActionActor actor, GlassRepairEstimateSession session)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(session);
-        if (actor.Kind != ActorKind.Automation)
+        if (!actor.ViaConnector)
         {
-            throw new InvalidOperationException("Only the Automation helps in a member of staff's Glass's session.");
+            throw new InvalidOperationException("Only a connector helps in a member of staff's Glass's session.");
         }
         if (session.OwnerKind != ActorKind.Staff)
         {
-            throw new InvalidOperationException("The Automation's own Glass's session is not helped in; it is its own.");
+            throw new InvalidOperationException("A connector's Glass's session is not helped in; it is its own.");
         }
         if (GlassSessionHelpPolicy.RefusalOf(session) is { } refused)
         {

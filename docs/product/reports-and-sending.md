@@ -87,6 +87,21 @@ Settlement (Contract Repair on a contract repair) and Salvage.
 - PAV commentary prints the PAV commentary text (up to 4,000
   characters), else the applied valuation's reason, never "Engineer's Value
   applied."; readiness accepts either.
+- When a valuation calculation is adopted against Brego or with a prior total
+  loss deduction, Pegasus automatically ticks PAV commentary and fills
+  `"Value based on Brego"` and/or `"10% deducted for previous total loss."` /
+  `"20% deducted for previous total loss."` (Brego first, then the deduction
+  on a second line when both apply), carrying the source tag Automatic, while
+  staff (or Automation) have neither typed their own commentary, unticked the
+  switch nor emptied previously filled commentary (ticking the switch with no
+  text typed does not block the fill). While it still holds that fill, a later
+  adoption or change to the Engineer's Value
+  (via the Case form save or `pegasus_assessment_update`, including typing a
+  manual override, clearing it, or restoring the applied figure) updates the
+  wording or unticks and clears it when no matching calculation applies. Once
+  staff or Automation write, empty or untick it, Pegasus leaves
+  both alone; Create audit on a Total loss Inspection omits the auto-filled
+  rows when opening valuation for the Audit work.
 - Nature of Incident is one sentence per impact naming a severity and a
   location, in small letters ("The vehicle has suffered moderate
   collision/impact damage to the right rear."), one to a line in entry
@@ -294,7 +309,8 @@ An Audit report uses the Inspection report's template, wording and layout;
 only reference and provenance differ ([cases](cases.md) owns references).
 
 - Each report belongs to one work and is generated, staled and sent on its
-  own, with its own fee note and fee; image choices are shared.
+  own, with its own fee note and fee; image choices are shared. Both print the
+  Case's [Received date](cases.md#received-date), so changing it stales both.
 - Once the Audit exists, the Inspection report is generated and sent from
   the Inspection view on its own work, without changing the Case's state,
   while the Case is Not ready, Review, Report preparation or Report sent.
@@ -554,12 +570,12 @@ after a refused send; any other send naming it is refused (Automation:
   Case's received e-mails to Deleted Items, recoverably, changing nothing in
   Pegasus. They are the Inbox-scope messages linked when the send was
   prepared (and a Triage's request e-mail), dismissed ones included, in a
-  mailbox still Approved and activated; our Sent items, uploaded `.eml` files
-  and later mail stay.
+  mailbox still activated with at least one use ticked; our Sent items,
+  uploaded `.eml` files and later mail stay.
 - A staff forward in instructions@ (or the test instance's mailbox) takes its
   original (named by its In-Reply-To, else its last References entry), found
-  in the forwarding mailbox by Message-ID wherever filed, if that mailbox is
-  Approved and activated; its Sent copy stays. Earlier thread messages go
+  in the forwarding mailbox by Message-ID wherever filed, if a move may run in
+  that mailbox; its Sent copy stays. Earlier thread messages go
   only if linked; an original linked to another Case stays; a forward sent
   as an attachment goes alone.
 - If the query was resolved before Send, the Inbox reply still goes without

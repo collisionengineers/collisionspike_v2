@@ -45,7 +45,7 @@ public sealed class EfValuationStore(
     /// this card's calculation. When the card was chosen the same mismatch
     /// is refused instead.
     /// </summary>
-    internal static async Task<AppliedValuation?> AdoptAsync(
+    internal static async Task<(AppliedValuation Valuation, ValuationSource BasisSource)?> AdoptAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         Guid workId,
@@ -183,7 +183,7 @@ public sealed class EfValuationStore(
             JsonSerializer.Serialize(new { AppliedValuation = result }, SerializerOptions),
             ValuationCalculationPolicy.PolicyStamp,
             now);
-        return result;
+        return (result, Map(guideEntity).Details.Source);
     }
 
     /// <summary>The report's valuation dependencies once <paramref name="applied"/> stands.</summary>
@@ -635,6 +635,39 @@ public sealed class EfValuationStore(
         return entities.OrderByDescending(OrderKey).Select(Map).ToArray();
     }
 
+    public async Task<decimal?> ReadSuggestedPriorTotalLossAsync(
+        Guid caseId,
+        CaseWorkSelector work,
+        CancellationToken cancellationToken)
+    {
+        if (caseId == Guid.Empty)
+        {
+            throw new ArgumentException("A case identifier is required.", nameof(caseId));
+        }
+
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var selectedWorkIds = CaseWorkScope.SelectedIds(context, caseId, work);
+        var state = await context.CaseWorks.AsNoTracking()
+            .Where(item => selectedWorkIds.Contains(item.Id))
+            .Select(item => new
+            {
+                item.HistoryCheckPreviousTotalLoss,
+                HasApplied = context.Set<AppliedValuationSnapshotEntity>().Any(applied => applied.WorkId == item.Id),
+                HasEngineer = context.CaseAssessmentFields.Any(field =>
+                    field.WorkId == item.Id
+                    && field.FieldPath == AssessmentVocabulary.ValueEngineer
+                    && field.Value != null
+                    && field.Value != string.Empty)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        return state is null
+            ? null
+            : ValuationCalculationPolicy.PreselectedPriorTotalLossPercentage(
+                state.HistoryCheckPreviousTotalLoss,
+                state.HasApplied,
+                state.HasEngineer);
+    }
+
     /// <summary>
     /// The one order valuations are read in: the entered local date and time,
     /// newest first, with the audit time and the stable identity breaking
@@ -952,6 +985,7 @@ public sealed class EfValuationStore(
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             ActorSubjectId = actor.SubjectId,
             ActorRolesJson = roles,
             Reason = reason.Trim(),

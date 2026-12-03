@@ -136,6 +136,27 @@ A Case is never deleted; its identity and history survive every outcome.
 Pegasus imports no predecessor Cases or application data (reference register
 data may be loaded) and invents no historical Cases from old mail.
 
+### Received date
+
+The day the Case was received, Europe/London: its instruction's receipt, or its
+creation when staff create it directly.
+
+- Staff may change it on the Case
+  ([case-workspace](case-workspace.md#case-details)), and History records the
+  change as for other Case data.
+- Everything that gives a Case's Received date takes the changed one: the Case
+  record, the lists with their received filters and order, Work Centre, a
+  Contact's latest Case, the Case list report, the Case export's
+  `Instruction Date`, the date the report says instructions were received, and
+  the Automation tools' Case search and reads.
+- The Case's WhatsApp tab still starts a contact's messages from when the Case
+  was in fact received: a changed date is for display and the report only.
+- A change marks stale every generated report of the Case that prints it, the
+  Inspection's as well as the Audit's.
+- Report turnaround still runs from the instruction's receipt
+  ([administration](administration.md)).
+- Changing it moves neither the Inspection date nor Due by.
+
 ### Inspection date
 
 The date the report says the damage was assessed, held per work.

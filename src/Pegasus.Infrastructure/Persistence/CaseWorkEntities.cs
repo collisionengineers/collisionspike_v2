@@ -18,6 +18,12 @@ internal sealed class CaseWorkEntity
     public required string Kind { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 
+    /// <summary>
+    /// Whether the latest Experian vehicle history check on this work recorded
+    /// at least one current previous total loss (write-off) record.
+    /// </summary>
+    public bool HistoryCheckPreviousTotalLoss { get; set; }
+
     // Set only on the primary row, by Create audit: the Inspection report's
     // approval and sent evidence, moved off the workflow when the Audit
     // becomes the current work.

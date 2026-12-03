@@ -1,4 +1,5 @@
 using System.Globalization;
+using Pegasus.Core.Cases;
 using Pegasus.Core.Intake;
 using Pegasus.Core.Tests.Support;
 
@@ -107,15 +108,107 @@ public sealed class ParkersInstructionExtractionPolicyTests
     }
 
     [Fact]
-    public void TheLetterNamesNoInspectionAndWaitsForStaff()
+    public void TheDesktopReportLetterClassifiesANewInspectionInstruction()
     {
         var read = Read(SampleLetter());
         var (selection, _) = SelectAndExtract(read);
 
         var classification = new PrincipalMailClassificationPolicy("PARKERS").Classify(read, selection.InstructionContent);
 
-        Assert.Equal(MailClassificationOutcome.Unclassified, classification.Outcome);
+        Assert.Equal(MailClassificationOutcome.Classified, classification.Outcome);
+        Assert.Equal(MailCategory.NewInstruction, classification.Category);
+        Assert.Equal(CaseType.Inspection, classification.CaseType);
+        Assert.True(Predicate(classification, "instruction.explicit-inspection"));
+        Assert.False(Predicate(classification, "instruction.explicit-audit"));
     }
+
+    [Fact]
+    public void AStaffForwardedDesktopReportLetterRoutesAndClassifiesAsInspection()
+    {
+        const string forwardedBody =
+            "Please process this instruction.\n\nFrom: handler@parkers-solicitors.co.uk\nSent: Tuesday, 9 September 2031 09:00\nTo: engineers@collisionengineers.co.uk\nSubject: AB1-1_CD - Mr Ainsley Example - LOI\n\nHi,\nPlease find attached the letter of instructions.";
+        var read = Read(SampleLetter()) with
+        {
+            Content =
+            [
+                new(IntakeEvidenceSource.EmailBody, "parkers-forward.msg, message body", forwardedBody),
+                new(IntakeEvidenceSource.PdfContent, LetterLabel, SampleLetter())
+            ],
+            TransportEvidence =
+            [
+                new(IntakeEvidenceSource.Sender, "staff@collisionengineers.co.uk"),
+                new(IntakeEvidenceSource.Subject, "FW: AB1-1_CD - Mr Ainsley Example - LOI"),
+                // The source reader adds this from the staff forward's header.
+                new(IntakeEvidenceSource.Sender, "handler@parkers-solicitors.co.uk",
+                    IntakeSenderIdentityKind.InlineForwardedOriginal,
+                    "parkers-forward.msg, inline forwarded-message header")
+            ]
+        };
+
+        var route = new PrincipalMailRoutePolicy().Evaluate(read);
+        Assert.Equal(MailRouteDisposition.Accepted, route.Disposition);
+        Assert.Equal("PARKERS", route.SelectedRoute?.PrincipalCode);
+
+        var (selection, _) = SelectAndExtract(read);
+        var classification = new PrincipalMailClassificationPolicy("PARKERS").Classify(read, selection.InstructionContent);
+
+        Assert.Equal(MailClassificationOutcome.Classified, classification.Outcome);
+        Assert.Equal(MailCategory.NewInstruction, classification.Category);
+        Assert.Equal(CaseType.Inspection, classification.CaseType);
+    }
+
+    [Fact]
+    public void ALetterWithoutTheInstructingSentenceProvesNoWork()
+    {
+        var letter = string.Join('\n', SampleLetter()
+            .Split('\n')
+            .Where(line => !line.Contains("instruct you to prepare", StringComparison.Ordinal)
+                && !line.Contains("a Desktop Report as to", StringComparison.Ordinal)));
+        var read = Read(letter);
+        var (selection, _) = SelectAndExtract(read);
+
+        var classification = new PrincipalMailClassificationPolicy("PARKERS").Classify(read, selection.InstructionContent);
+
+        Assert.Equal(MailClassificationOutcome.Unclassified, classification.Outcome);
+        Assert.False(Predicate(classification, "instruction.explicit-inspection"));
+    }
+
+    [Fact]
+    public void TheSentenceIsParkersTellAlone()
+    {
+        var read = Read(SampleLetter());
+        var (selection, _) = SelectAndExtract(read);
+
+        var classification = new PrincipalMailClassificationPolicy("PHOUSE").Classify(read, selection.InstructionContent);
+
+        Assert.False(Predicate(classification, "instruction.explicit-inspection"));
+    }
+
+    [Fact]
+    public void AReplyCarryingTheLetterStaysReplyContext()
+    {
+        const string subject = "RE: AB1-1_CD - Mr Ainsley Example - LOI";
+        var read = Read(SampleLetter()) with
+        {
+            TransportEvidence =
+            [
+                new(IntakeEvidenceSource.Sender, "handler@parkers-solicitors.co.uk"),
+                new(IntakeEvidenceSource.Subject, subject)
+            ],
+            RootEmail = new IntakeEmailSummary(
+                "handler@parkers-solicitors.co.uk", null, [], [], [], subject,
+                "Following up on our earlier email", [], null, null, ["<earlier@parkers-solicitors.co.uk>"])
+        };
+        var (selection, _) = SelectAndExtract(read);
+
+        var classification = new PrincipalMailClassificationPolicy("PARKERS").Classify(read, selection.InstructionContent);
+
+        Assert.Equal(MailClassificationOutcome.Unclassified, classification.Outcome);
+        Assert.True(Predicate(classification, "subject.reply-context"));
+    }
+
+    private static bool Predicate(MailClassificationResult result, string key) =>
+        result.Predicates.Single(predicate => predicate.Key == key).Matched;
 
     [Fact]
     public void AnAcceptedParkersSenderTakesTheRoute()

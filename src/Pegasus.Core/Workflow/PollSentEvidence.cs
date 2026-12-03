@@ -147,6 +147,16 @@ public interface ISentEvidencePollStore
         TimeSpan leaseDuration,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Claims the one mailbox's Sent poll. Nothing when the mailbox is not
+    /// Outgoing, or its poll is leased or not yet due.
+    /// </summary>
+    Task<ApprovedSentPollLease?> ClaimMailboxAsync(
+        Guid approvedMailboxId,
+        DateTimeOffset nowUtc,
+        TimeSpan leaseDuration,
+        CancellationToken cancellationToken);
+
     Task RecordOutcomeAsync(
         string mailboxId,
         string leaseToken,
@@ -280,6 +290,49 @@ public sealed class PollSentEvidence(
         ActionActor actor,
         CancellationToken cancellationToken = default)
     {
+        ValidateRequest(maximumPages, maximumItemsPerPage, actor);
+        ApprovedSentPollLease? lease;
+        await claimGate.WaitAsync(cancellationToken);
+        try
+        {
+            lease = await pollStore.ClaimAsync(
+                timeProvider.GetUtcNow(), LeaseDuration, cancellationToken);
+        }
+        finally
+        {
+            claimGate.Release();
+        }
+        return lease is null
+            ? PollSentEvidenceResult.Empty
+            : await PollAsync(lease, maximumPages, maximumItemsPerPage, actor, cancellationToken);
+    }
+
+    /// <summary>
+    /// The poll a wake asks for: the one mailbox's Sent Items, when it is
+    /// Outgoing and due. The timer's batch reads whatever this does not.
+    /// </summary>
+    public async Task<PollSentEvidenceResult> ExecuteMailboxAsync(
+        Guid approvedMailboxId,
+        int maximumPages,
+        int maximumItemsPerPage,
+        ActionActor actor,
+        CancellationToken cancellationToken = default)
+    {
+        if (approvedMailboxId == Guid.Empty)
+        {
+            throw new ArgumentException("The approved mailbox identity is required.", nameof(approvedMailboxId));
+        }
+
+        ValidateRequest(maximumPages, maximumItemsPerPage, actor);
+        var lease = await pollStore.ClaimMailboxAsync(
+            approvedMailboxId, timeProvider.GetUtcNow(), LeaseDuration, cancellationToken);
+        return lease is null
+            ? PollSentEvidenceResult.Empty
+            : await PollAsync(lease, maximumPages, maximumItemsPerPage, actor, cancellationToken);
+    }
+
+    private static void ValidateRequest(int maximumPages, int maximumItemsPerPage, ActionActor actor)
+    {
         if (maximumPages is < 1 or > 10)
         {
             throw new ArgumentOutOfRangeException(
@@ -300,23 +353,15 @@ public sealed class PollSentEvidence(
         {
             throw new UnauthorizedAccessException("Sent-evidence polling requires a system-worker actor.");
         }
+    }
 
-        ApprovedSentPollLease? lease;
-        await claimGate.WaitAsync(cancellationToken);
-        try
-        {
-            lease = await pollStore.ClaimAsync(
-                timeProvider.GetUtcNow(), LeaseDuration, cancellationToken);
-        }
-        finally
-        {
-            claimGate.Release();
-        }
-        if (lease is null)
-        {
-            return PollSentEvidenceResult.Empty;
-        }
-
+    private async Task<PollSentEvidenceResult> PollAsync(
+        ApprovedSentPollLease lease,
+        int maximumPages,
+        int maximumItemsPerPage,
+        ActionActor actor,
+        CancellationToken cancellationToken)
+    {
         ValidateLease(lease);
         try
         {
@@ -325,8 +370,8 @@ public sealed class PollSentEvidence(
                     ApprovedMailboxRouteScope.Outgoing,
                     cancellationToken))
             {
-                // An administrator can disable Sent-evidence for this mailbox at any time
-                // (or not yet have approved it) — that is an expected state, not a fault.
+                // An administrator can untick Outgoing for this mailbox at any time
+                // — that is an expected state, not a fault.
                 // Release the lease for the normal failure-retry backoff and report an
                 // empty tick, the same idiom already used above for "not due yet", instead
                 // of throwing an unhandled exception every poll.

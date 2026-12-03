@@ -203,7 +203,7 @@ internal sealed class EfMarketResearchAiJobCompletionStore(
             throw new InvalidOperationException(
                 $"An AI job cannot move from {current} to {AiJobState.Completed}.");
         }
-        if (!string.Equals(job.TakenBy, command.Actor.SubjectId, StringComparison.Ordinal))
+        if (!string.Equals(job.TakenBy, command.Actor.ClaimHolder, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("The AI job is taken by another client.");
         }

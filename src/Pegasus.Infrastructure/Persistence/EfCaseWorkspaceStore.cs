@@ -89,7 +89,7 @@ public sealed class EfCaseWorkspaceStore(
 
         var now = UtcNow();
         CaseMutationGuard.RequireLease(workflow, request.Actor, request.EditLeaseToken, now);
-        CaseMutationGuard.RequireVersionUnderLease(workflow, request.ExpectedVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, request.Actor, request.ExpectedVersion);
         AssessmentPolicy.RequireOriginalReportScope(
             CaseWorkspacePolicy.AssessmentFields(request).Keys,
             CaseTypeCodes.Parse(workflow.Case.Type),
@@ -129,9 +129,15 @@ public sealed class EfCaseWorkspaceStore(
         {
             DueBy = CaseDuePolicy.Resolve(
                 workflow.DueWork?.DueBy,
-                snapshot.Work.Case.AcceptedInspectionDeadline)
+                snapshot.Work.Case.AcceptedInspectionDeadline),
+            ReceivedDate = CaseDataPolicy.ReceivedDate(
+                snapshot.Work.Case.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc,
+                snapshot.Work.Case.CreatedAtUtc)
         };
-        var beforeReportData = EffectiveReportData(snapshot.Fields);
+        var beforeReportData = EffectiveReportData(snapshot.Fields) with
+        {
+            ReceivedDate = beforeData.ReceivedDate
+        };
         var registrationBefore = CaseDataFieldWriter.Registration(snapshot);
         var beforeMileageField = CaseDataFieldValues.CurrentField(
             snapshot.Fields,
@@ -164,6 +170,18 @@ public sealed class EfCaseWorkspaceStore(
                 };
             }
         }
+        // The Received date is the Case's, not a work's: either work's own save
+        // sets it, except the Inspection's once the Audit exists, whose view
+        // only reads it.
+        if (workId != currentWorkId)
+        {
+            data = data with { ReceivedDate = beforeData.ReceivedDate };
+        }
+        else if (data.ReceivedDate is { } received && received != beforeData.ReceivedDate)
+        {
+            snapshot.Work.Case.CorrectedReceivedAtUtc = CaseDataPolicy.CorrectedReceivedAt(
+                received, snapshot.OriginReceivedAtUtc, snapshot.Work.Case.CreatedAtUtc);
+        }
         if (data.ClaimSourceId != beforeData.ClaimSourceId)
         {
             await ClaimSourceChoice.RequireActiveAsync(context, data.ClaimSourceId, cancellationToken);
@@ -185,7 +203,10 @@ public sealed class EfCaseWorkspaceStore(
                         now));
             }
         }
-        var afterReportData = EffectiveReportData(snapshot.Fields);
+        var afterReportData = EffectiveReportData(snapshot.Fields) with
+        {
+            ReceivedDate = data.ReceivedDate
+        };
 
         if (movesCase && request.Inspection is not null)
         {
@@ -318,7 +339,7 @@ public sealed class EfCaseWorkspaceStore(
                 now,
                 cancellationToken)
             : null;
-        var adopted = request.Valuation?.Adoption is { } adoption
+        var adoptionOutcome = request.Valuation?.Adoption is { } adoption
             ? await EfValuationStore.AdoptAsync(
                 context,
                 workflow,
@@ -338,6 +359,32 @@ public sealed class EfCaseWorkspaceStore(
                 now,
                 cancellationToken)
             : null;
+        ValuationCommentaryFillWriter.RecordClearedTextIfNeeded(
+            assessmentFields,
+            beforeAssessment,
+            afterAssessment,
+            now);
+        var adopted = adoptionOutcome?.Valuation;
+        if (adoptionOutcome is not null
+            || !string.Equals(
+                beforeAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
+                afterAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
+                StringComparison.Ordinal))
+        {
+            await ValuationCommentaryFillWriter.ReconcileAsync(
+                context,
+                workId,
+                assessmentFields,
+                adoptionOutcome is { } outcome
+                    ? (outcome.BasisSource, outcome.Valuation.Calculation.PriorTotalLossPercentage)
+                    : null,
+                beforeAssessment,
+                beforeFields,
+                afterFields,
+                afterAssessment,
+                now,
+                cancellationToken);
+        }
 
         var signOffEngineerProfiles = signOffProfiles
             ?? await EfStaffAccountQueries.ListSignOffEngineersAsync(context, cancellationToken);
@@ -532,7 +579,8 @@ public sealed class EfCaseWorkspaceStore(
         // finds it stale: the workspace's own, then the specification's (an
         // edit of the current one changes the breakdown a report pinned),
         // then the valuation's. Only the edited work's report moves, never
-        // the other work's (operator, 2 October 2026).
+        // the other work's (operator, 2 October 2026); the Received date
+        // below is the one value that is the Case's.
         if (freshness.IsStale)
         {
             await EfCaseReportGenerationStore.MarkWorkStaleAsync(
@@ -562,6 +610,19 @@ public sealed class EfCaseWorkspaceStore(
                 workId,
                 guideEntries.Before,
                 adopted is null ? guideEntries.After : EfValuationStore.WithApplied(guideEntries.After, adopted),
+                now,
+                cancellationToken);
+        }
+
+        // Every work's report prints the Case's Received date, so once the
+        // Audit exists a change moves the Inspection's report too.
+        if (data.ReceivedDate != beforeData.ReceivedDate && workId != request.CaseId)
+        {
+            await EfCaseReportGenerationStore.MarkWorkStaleAsync(
+                context,
+                request.CaseId,
+                request.CaseId,
+                CaseReportStaleReasons.AssessmentFactsChanged,
                 now,
                 cancellationToken);
         }
@@ -668,7 +729,8 @@ public sealed class EfCaseWorkspaceStore(
                 orderedFields,
                 lines,
                 snapshot.Fields.ToArray(),
-                snapshot.OriginReceivedAtUtc),
+                snapshot.Work.Case.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc,
+                snapshot.Work.HistoryCheckPreviousTotalLoss),
             estimate is null ? null : EfRepairSpecificationStore.Map(estimate),
             wasReplay);
     }

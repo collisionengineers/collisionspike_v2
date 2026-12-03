@@ -296,7 +296,7 @@ The operator runs the tenant steps; the agent prepares the exact commands and
 the update to the instance's facts in operations. Then add the Graph lines to the settings file, restart
 the run (`Stop`, then `Start -RunId <id>`), and add
 `pegasustest@collisionengineers.co.uk` in Administration > Mailboxes on the
-instance, Incoming and Outgoing; a production mailbox the operator
+instance, Receiving and Sending; a production mailbox the operator
 enables is added the same way, as production has it. The Worker log
 (`artifacts/local-development/<run>/logs/worker-*.stdout.log`) shows the
 instance's own subscription being created within five minutes, the poll, and

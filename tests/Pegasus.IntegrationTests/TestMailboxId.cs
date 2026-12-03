@@ -33,7 +33,6 @@ internal static class TestMailboxId
                 Id = id,
                 Address = address,
                 AllowIncoming = true,
-                State = "Approved",
                 MailboxIdentity = graphId,
                 InboxFolderIdentity = "inbox",
                 ActivatedAtUtc = activatedAtUtc,

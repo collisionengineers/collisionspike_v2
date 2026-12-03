@@ -92,7 +92,8 @@ public static class CaseDataPolicy
     /// <summary>
     /// The Case's Received date, as its Received cell shows it: the London
     /// calendar date of its origin receipt's received time, or of its creation
-    /// for a manual Case, which has no receipt. It is the Case's one instruction
+    /// for a manual Case, which has no receipt; a date staff set stands in
+    /// place of either (<see cref="CorrectedReceivedAt"/>). It is the Case's one instruction
     /// date (operator, 24 September 2026): the report prints it as the date
     /// instructions were received and the case export writes it as Instruction Date.
     /// </summary>
@@ -154,6 +155,19 @@ public static class CaseDataPolicy
             .ToArray();
         return givenBy.Length > 0 && Array.TrueForAll(givenBy, source => source == only);
     }
+
+    /// <summary>
+    /// What is stored when staff set the Received date: the London start of
+    /// that day, or nothing when it is the day the Case was in fact received,
+    /// so that day keeps its real time.
+    /// </summary>
+    public static DateTimeOffset? CorrectedReceivedAt(
+        DateOnly received,
+        DateTimeOffset? originReceivedAtUtc,
+        DateTimeOffset caseCreatedAtUtc) =>
+        received == ReceivedDate(originReceivedAtUtc, caseCreatedAtUtc)
+            ? null
+            : LondonCalendar.StartOfDay(received);
 
     /// <summary>
     /// The one place the report-address treatment becomes the stored address
@@ -253,6 +267,7 @@ public static class CaseDataPolicy
         ValidateDate(data.InspectionDate, nameof(data.InspectionDate));
         ValidateDate(data.InspectionDeadline, nameof(data.InspectionDeadline));
         ValidateDate(data.DueBy, nameof(data.DueBy));
+        ValidateDate(data.ReceivedDate, nameof(data.ReceivedDate));
 
         var normalized = data with
         {

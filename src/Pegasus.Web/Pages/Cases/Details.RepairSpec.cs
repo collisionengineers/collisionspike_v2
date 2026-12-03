@@ -372,21 +372,24 @@ public sealed partial class DetailsModel
     public GlassSessionElsewhere? GlassSessionElsewhere { get; private set; }
 
     /// <summary>
-    /// The Case's newest Glass's session the Automation owns, when it has
+    /// The Case's newest Glass's session a connector runs, when it has
     /// one. Staff see its line and may close it; its window and
     /// progress are nobody's to watch.
     /// </summary>
     public GlassRepairEstimateSession? GlassAutomationSession { get; private set; }
 
+    /// <summary>Who the connector running <see cref="GlassAutomationSession"/> acts as.</summary>
+    public string GlassConnectorUserName { get; private set; } = ActorDisplayNames.UnknownStaff;
+
     /// <summary>
-    /// Whether the Automation's session on this Case holds this staff
+    /// Whether a connector's session on this Case holds this staff
     /// member's own Glass's login, so a launch here would be refused.
     /// </summary>
     public bool GlassAccountHeldByAutomation { get; private set; }
 
     /// <summary>
     /// The session the Estimate section's session line shows: this staff
-    /// member's own while it holds the login, else the Automation's on this
+    /// member's own while it holds the login, else a connector's on this
     /// Case while it holds a login or has failed, else their own failed one.
     /// </summary>
     public GlassRepairEstimateSession? GlassLineSession =>
@@ -586,7 +589,8 @@ public sealed partial class DetailsModel
         GlassSessionElsewhere? Elsewhere,
         GlassEstimateBuild? ListedBuild = null,
         GlassRepairEstimateSession? Automation = null,
-        bool HeldByAutomation = false);
+        bool HeldByAutomation = false,
+        string ConnectorUserName = ActorDisplayNames.UnknownStaff);
 
     /// <summary>
     /// The Estimate section's Glass's surface: whether this staff member holds
@@ -622,6 +626,7 @@ public sealed partial class DetailsModel
         GlassSessionElsewhere = reads.Elsewhere;
         GlassAutomationSession = reads.Automation;
         GlassAccountHeldByAutomation = reads.HeldByAutomation;
+        GlassConnectorUserName = reads.ConnectorUserName;
         GlassWorkRunning = GlassLineSession is { } line
             && HttpContext.RequestServices.GetRequiredService<Pegasus.Web.Background.ProviderWorkQueue>()
                 .IsInFlight(line.Id);
@@ -629,10 +634,11 @@ public sealed partial class DetailsModel
 
     /// <summary>
     /// Only the enabled account's reference is asked here; the credential's
-    /// secret is read by the launch alone. Three statements, as before the
-    /// Automation ran sessions: the reference, the Case's sessions (this staff
-    /// member's two newest and the Automation's newest, in one), and, when
-    /// neither holds the login here, who holds it.
+    /// secret is read by the launch alone. Three statements: the reference,
+    /// the Case's sessions (this staff member's two newest and the one a
+    /// connector runs that shows, in one), and, when neither holds the login here, who
+    /// holds it. A connector's session with a line costs one more, the name
+    /// of the person it acts as.
     /// </summary>
     private async Task<GlassSessionReads> ReadGlassSessionAsync(
         Guid id,
@@ -658,7 +664,7 @@ public sealed partial class DetailsModel
         }
 
         // One query reads the session, for the build list the one before it,
-        // and the Case's newest Automation session.
+        // and the connector session the Case shows.
         var reads = await glassSessions.GetForCaseWithBuildAsync(id, staffId, cancellationToken);
         var session = reads?.Session;
         var automation = reads?.Automation;
@@ -670,13 +676,12 @@ public sealed partial class DetailsModel
         if ((session is null || !GlassRepairEstimateSessionPolicy.OccupiesAccount(session.State)) && !heldByAutomation)
         {
             // The login's one live slot may be held from another Case, by
-            // this staff member or by the Automation; this Case then says
+            // this staff member or by their connector; this Case then says
             // where, and offers no launch. A colleague holding a shared login
             // is not named here.
             var live = await glassSessions.FindLiveForAccountAsync(
                 account.NormalizedExternalAccountKey, cancellationToken);
-            if (live is not null && live.CaseId != id
-                && (live.OwnerKind == ActorKind.Automation || live.PegasusUserId == staffId))
+            if (live is not null && live.CaseId != id && live.PegasusUserId == staffId)
             {
                 var references = await listCaseReferences.ExecuteAsync(
                     new(actor, [live.CaseId]), cancellationToken);
@@ -686,7 +691,14 @@ public sealed partial class DetailsModel
             }
         }
 
-        return new(true, session, elsewhere, reads?.Build, automation, heldByAutomation);
+        var connectorUserName = automation is not null && ShowsGlassLine(automation)
+            ? ActorDisplayNames.Resolve(
+                ActorKind.Staff,
+                automation.PegasusUserId.ToString("D"),
+                await ActorDisplayNames.ResolveStaffNamesAsync(
+                    staffAccountQueries, [automation.PegasusUserId], cancellationToken))
+            : ActorDisplayNames.UnknownStaff;
+        return new(true, session, elsewhere, reads?.Build, automation, heldByAutomation, connectorUserName);
     }
 
     private void ApplyEstimateSelection(string? estimate)
@@ -1604,12 +1616,10 @@ public sealed partial class DetailsModel
         {
             return NotFound();
         }
-        // The session posted is this staff member's own newest on the Case, or
-        // the Case's newest the Automation owns, which any member of staff who
-        // can open the assessment may close.
-        var ownSession = await glassSessions.GetForCaseAsync(id, staffId, cancellationToken);
-        if (ownSession?.Id != sessionId
-            && (await glassSessions.GetAutomationForCaseAsync(id, cancellationToken))?.Id != sessionId)
+        // The session posted is this staff member's own on the Case, or one a
+        // connector runs there, which any member of staff who can open the
+        // assessment may close.
+        if (!await glassSessions.IsOnCaseToCloseAsync(sessionId, id, staffId, cancellationToken))
         {
             return NotFound();
         }

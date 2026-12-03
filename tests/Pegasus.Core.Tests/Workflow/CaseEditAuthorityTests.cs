@@ -110,7 +110,7 @@ public sealed class CaseEditAuthorityTests
     /// </summary>
     [Fact]
     public void AStaffWriteEndsItsLease() =>
-        Assert.True(CaseEditAuthority.WriteEndsLease(ActorKind.Staff, keepsLease: false));
+        Assert.True(CaseEditAuthority.WriteEndsLease(ActorKind.Staff, keepsLease: false, viaConnector: false));
 
     /// <summary>
     /// Only a member of staff's own session save carries the session on, and only while the Case
@@ -140,8 +140,19 @@ public sealed class CaseEditAuthorityTests
     [Fact]
     public void AnAutomationWriteKeepsItsLease()
     {
-        Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Automation, keepsLease: false));
-        Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Automation, keepsLease: true));
+        Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Automation, keepsLease: false, viaConnector: false));
+        Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Automation, keepsLease: true, viaConnector: false));
+    }
+
+    /// <summary>
+    /// A connector's write keeps the lease of the person it acts as: one lease stands across its
+    /// writes until pegasus_edit_end releases it or it expires.
+    /// </summary>
+    [Fact]
+    public void AConnectorsWriteKeepsItsPersonsLease()
+    {
+        Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Staff, keepsLease: false, viaConnector: true));
+        Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Staff, keepsLease: true, viaConnector: true));
     }
 
     /// <summary>
@@ -150,7 +161,7 @@ public sealed class CaseEditAuthorityTests
     /// </summary>
     [Fact]
     public void AWriteThatKeepsTheLeaseLeavesAStaffLeaseStanding() =>
-        Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Staff, keepsLease: true));
+        Assert.False(CaseEditAuthority.WriteEndsLease(ActorKind.Staff, keepsLease: true, viaConnector: false));
 
     /// <summary>
     /// A lease lasts five minutes, and a record edit scope lasts as long as a Case lease.

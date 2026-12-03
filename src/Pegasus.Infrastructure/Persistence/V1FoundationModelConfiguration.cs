@@ -45,6 +45,7 @@ internal static class V1FoundationModelConfiguration
             e.Property(x => x.CorrespondenceMoveState).HasMaxLength(20);
             e.Property(x => x.CorrespondenceMoveFailureCode).HasMaxLength(100);
             e.Property(x => x.CorrespondenceMoveAttempts).HasDefaultValue(0);
+            e.Property(x => x.ViaConnector).HasDefaultValue(false);
             e.Property(x => x.ActorSubjectId).HasMaxLength(200); e.Property(x => x.OperationKey).HasMaxLength(100);
             e.Property(x => x.PayloadHash).HasMaxLength(64).IsFixedLength(); e.Property(x => x.CorrelationMarker).HasMaxLength(100);
             e.Property(x => x.ObservedSentImmutableMessageId).HasMaxLength(500);
@@ -109,7 +110,7 @@ internal static class V1FoundationModelConfiguration
             e.ToTable("GlassRepairEstimateSessions"); e.HasKey(x => x.Id); e.HasIndex(x => x.OperationKey).IsUnique();
             e.HasIndex(x => x.ActiveAccountKey).IsUnique().HasFilter("[ActiveAccountKey] IS NOT NULL");
             e.HasIndex(x => x.CallbackDigest);
-            // An Automation session names no member of staff (UserId empty), so
+            // A stored session may name no member of staff (UserId empty), so
             // UserId carries no key to the staff accounts; its index stays.
             e.HasIndex(x => x.UserId);
             e.Property(x => x.State).HasConversion<string>().HasMaxLength(40);

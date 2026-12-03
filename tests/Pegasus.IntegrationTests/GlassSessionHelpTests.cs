@@ -8,7 +8,7 @@ using static Pegasus.IntegrationTests.GlassProviderFixture;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Automation's help in an Engineer's open Glass's session (design 08
+/// A connector's help in an Engineer's open Glass's session (design 08
 /// sections 5 and 6, slice D2: paint, Both, preview) against the scripted
 /// editor of <see cref="GlassProviderFixture"/>, on a key held as the helper
 /// hands it over: an add reads the estimate before and after and tells its
@@ -20,7 +20,7 @@ namespace Pegasus.IntegrationTests;
 /// </summary>
 public sealed class GlassSessionHelpTests
 {
-    /// <summary>A position of the captured estimate the Automation did not add.</summary>
+    /// <summary>A position of the captured estimate the connector did not add.</summary>
     private const string EngineersPosition = "C350926.27.C2027021.4646";
 
     /// <summary>The position the special operation AC0000073 puts on the captured estimate.</summary>
@@ -28,7 +28,7 @@ public sealed class GlassSessionHelpTests
 
     private const string NoPositions = "<script>\nvar Partids = [ '' ];\nvar CheckIds = [  ];\n</script>\n";
 
-    private static readonly ActionActor Automation = ActionActor.Automation("automation-grant-help");
+    private static readonly ActionActor Connector = ActionActor.StaffViaConnector(Guid.NewGuid(), [StaffRole.Engineer], "grant:help");
 
     /// <summary>The door's optional trim support kit, as its "Mandatory parts:" page lists it.</summary>
     private static readonly string[] TrimSupportKit = ["8099801.ER."];
@@ -94,7 +94,7 @@ public sealed class GlassSessionHelpTests
     ];
 
     /// <summary>
-    /// In an Engineer's session, the Automation answers a
+    /// In an Engineer's session, the connector answers a
     /// part's equipment question as in its own: the BMW mirror's
     /// answer leads through its map's part group to the variant row 822,
     /// is stored as the editor stored it on 18 November 2026, and the
@@ -108,7 +108,7 @@ public sealed class GlassSessionHelpTests
         using var window = help.Window();
 
         var outcome = await help.Sessions.AddAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-mirror-1",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-mirror-1",
                 GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -145,7 +145,7 @@ public sealed class GlassSessionHelpTests
         var help = Help.Create();
 
         var outcome = await help.Sessions.AddAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-mirror-2",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-mirror-2",
                 GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -221,7 +221,7 @@ public sealed class GlassSessionHelpTests
         using var window = help.Window();
 
         var outcome = await help.Sessions.RemoveAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-remove-1",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-remove-1",
                 GlassAutomationActAction.Remove)
             {
                 PositionId = EngineersPosition,
@@ -257,7 +257,7 @@ public sealed class GlassSessionHelpTests
         using var window = help.Window();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => help.Sessions.RemoveAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-remove-cut",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-remove-cut",
                 GlassAutomationActAction.Remove)
             {
                 PositionId = EngineersPosition,
@@ -292,7 +292,7 @@ public sealed class GlassSessionHelpTests
         var saved = help.Session with { State = GlassRepairEstimateSessionState.Importing };
 
         var refused = await Assert.ThrowsAsync<GlassSessionHelpRefusalException>(() =>
-            help.Sessions.ReadAsync(Automation, saved, GlassAutomationRead.Positions, CancellationToken.None));
+            help.Sessions.ReadAsync(Connector, saved, GlassAutomationRead.Positions, CancellationToken.None));
 
         Assert.Equal(GlassSessionHelpPolicy.NotActiveCode, refused.Code);
         Assert.False(help.Keys.IsHeld(help.Session.Id));
@@ -306,7 +306,7 @@ public sealed class GlassSessionHelpTests
 
         help.Keys.Drop(help.Session.Id);
         var unconnected = await Assert.ThrowsAsync<GlassSessionHelpRefusalException>(() =>
-            help.Sessions.ReadAsync(Automation, help.Session, GlassAutomationRead.Positions, CancellationToken.None));
+            help.Sessions.ReadAsync(Connector, help.Session, GlassAutomationRead.Positions, CancellationToken.None));
 
         Assert.Equal(GlassSessionHelpPolicy.NoWindowCode, unconnected.Code);
         Assert.Empty(help.Glass.Requests);
@@ -314,7 +314,7 @@ public sealed class GlassSessionHelpTests
 
     /// <summary>
     /// Part and Paint is added in the Engineer's session as in the
-    /// Automation's own: the button pressed, the inputs kept on the
+    /// connector's own: the button pressed, the inputs kept on the
     /// act's history row beside Glass's own figures.
     /// </summary>
     [Fact]
@@ -323,7 +323,7 @@ public sealed class GlassSessionHelpTests
         var help = Help.Create();
 
         var outcome = await help.Sessions.AddAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-paint",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-paint",
                 GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -345,9 +345,9 @@ public sealed class GlassSessionHelpTests
     }
 
     /// <summary>
-    /// Typed hours in the Engineer's session as in the Automation's own:
+    /// Typed hours in the Engineer's session as in the connector's own:
     /// above Glass's own with no reason they are refused with their
-    /// code and nothing is posted; with the Automation's reason they are
+    /// code and nothing is posted; with the connector's reason they are
     /// posted with it, and the history row keeps the inputs beside the
     /// figures Glass's served and those sent.
     /// </summary>
@@ -357,7 +357,7 @@ public sealed class GlassSessionHelpTests
         var help = Help.Create();
         using var window = help.Window();
         GlassAutomationPositionRequest Typed(string key, string? reason) =>
-            new(Automation, help.Session.Id, help.Session.Version, key, GlassAutomationActAction.Add)
+            new(Connector, help.Session.Id, help.Session.Version, key, GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.SpecialOperation,
                 Row = "AC0000075",
@@ -381,9 +381,9 @@ public sealed class GlassSessionHelpTests
     }
 
     /// <summary>
-    /// A change in the Engineer's session as in the Automation's own:
+    /// A change in the Engineer's session as in the connector's own:
     /// the walk's windscreen, a position the Engineer added, changed through
-    /// its own dialog with the Automation's reason and posted as the browser
+    /// its own dialog with the connector's reason and posted as the browser
     /// posted it; the window is asked to show its list again, and the history
     /// row keeps the inputs and the figures served and sent.
     /// </summary>
@@ -402,7 +402,7 @@ public sealed class GlassSessionHelpTests
         using var window = help.Window();
 
         var outcome = await help.Sessions.ChangeAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-change",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-change",
                 GlassAutomationActAction.Change)
             {
                 PositionId = Windscreen,
@@ -429,7 +429,7 @@ public sealed class GlassSessionHelpTests
 
     /// <summary>
     /// The paint of a position in the Engineer's session as in the
-    /// Automation's own: the walk's bonnet, its own comp.php dialog
+    /// connector's own: the walk's bonnet, its own comp.php dialog
     /// posted with 2 Coat and level II as the browser posted it, and the
     /// history row keeps the paint chosen, served and sent.
     /// </summary>
@@ -447,7 +447,7 @@ public sealed class GlassSessionHelpTests
         using var window = help.Window();
 
         var outcome = await help.Sessions.ChangeAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-paint-change",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-paint-change",
                 GlassAutomationActAction.Change)
             {
                 PositionId = "C421280.12.C1060000.2102",
@@ -483,7 +483,7 @@ public sealed class GlassSessionHelpTests
         using var window = help.Window();
 
         var outcome = await help.Sessions.AddAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-renew",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-renew",
                 GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -517,7 +517,7 @@ public sealed class GlassSessionHelpTests
         using var window = help.Window();
 
         var outcome = await help.Sessions.AddAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-both",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-both",
                 GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -550,7 +550,7 @@ public sealed class GlassSessionHelpTests
         help.Glass.Enqueue("GET /ere/aco/comp.php", EditorPage("door_left_part.dialog.html", null));
 
         var roof = await help.Sessions.AddAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-roof-1",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-roof-1",
                 GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -560,7 +560,7 @@ public sealed class GlassSessionHelpTests
             help.Session,
             CancellationToken.None);
         var lining = await help.Sessions.PreviewAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, 0, "mcp:help-preview-lining",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, 0, "mcp:help-preview-lining",
                 GlassAutomationActAction.Preview)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -584,7 +584,7 @@ public sealed class GlassSessionHelpTests
 
     /// <summary>
     /// In the Engineer's session a part the car's equipment hides is refused
-    /// as in the Automation's own, naming what hides it: the
+    /// as in the connector's own, naming what hides it: the
     /// scripted list's roof panel with the panoramic roof stored.
     /// </summary>
     [Fact]
@@ -595,7 +595,7 @@ public sealed class GlassSessionHelpTests
             SeatNoPanoramicRoof, SeatPanoramicRoof, StringComparison.Ordinal)));
 
         var roof = await help.Sessions.AddAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-roof-hidden",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-roof-hidden",
                 GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -624,7 +624,7 @@ public sealed class GlassSessionHelpTests
         help.Glass.Enqueue("GET /ere/aco/part.php", EditorPage("mirror_left.dialog.html", null));
 
         var guide = await help.Sessions.AddAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, help.Session.Version, "mcp:help-guide",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, help.Session.Version, "mcp:help-guide",
                 GlassAutomationActAction.Add)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -653,7 +653,7 @@ public sealed class GlassSessionHelpTests
         var help = Help.Create();
 
         var preview = await help.Sessions.PreviewAsync(
-            new GlassAutomationPositionRequest(Automation, help.Session.Id, 0, "mcp:help-preview",
+            new GlassAutomationPositionRequest(Connector, help.Session.Id, 0, "mcp:help-preview",
                 GlassAutomationActAction.Preview)
             {
                 Kind = GlassAutomationPositionKind.Part,
@@ -689,7 +689,7 @@ public sealed class GlassSessionHelpTests
             Bytes: GlassEditorText.Encode(GlassEditorFixture.Text("special_list.html"))));
 
         var found = await help.Sessions.SearchAsync(
-            new GlassAutomationCatalogueQuery(Automation, help.Session.Id, "appraisal", GlassAutomationPositionKind.SpecialOperation, null),
+            new GlassAutomationCatalogueQuery(Connector, help.Session.Id, "appraisal", GlassAutomationPositionKind.SpecialOperation, null),
             help.Session,
             CancellationToken.None);
 
@@ -711,7 +711,7 @@ public sealed class GlassSessionHelpTests
     {
         var help = Help.Create(WindowsCookies);
 
-        var read = await help.Sessions.ReadAsync(Automation, help.Session, GlassAutomationRead.Positions, CancellationToken.None);
+        var read = await help.Sessions.ReadAsync(Connector, help.Session, GlassAutomationRead.Positions, CancellationToken.None);
 
         Assert.NotNull(read.PositionIds);
         Assert.Equal("AWSALB=madeUpWindowOne; AWSALBCORS=madeUpWindowTwo", Assert.Single(help.Glass.Requests).Cookie);
@@ -731,10 +731,10 @@ public sealed class GlassSessionHelpTests
             HttpStatusCode.OK, "<html><body>no such session</body></html>", SetCookie: "AWSALB=madeUpOtherServer; path=/"));
 
         var found = await help.Sessions.SearchAsync(
-            new GlassAutomationCatalogueQuery(Automation, help.Session.Id, "appraisal", GlassAutomationPositionKind.SpecialOperation, null),
+            new GlassAutomationCatalogueQuery(Connector, help.Session.Id, "appraisal", GlassAutomationPositionKind.SpecialOperation, null),
             help.Session,
             CancellationToken.None);
-        var read = await help.Sessions.ReadAsync(Automation, help.Session, GlassAutomationRead.Positions, CancellationToken.None);
+        var read = await help.Sessions.ReadAsync(Connector, help.Session, GlassAutomationRead.Positions, CancellationToken.None);
 
         Assert.Empty(found.Rows);
         Assert.Equal(GlassFailure.EditorAnswer, found.Code);
@@ -745,7 +745,7 @@ public sealed class GlassSessionHelpTests
     }
 
     /// <summary>
-    /// In an Engineer's session the read is the Automation's own:
+    /// In an Engineer's session the read is the connector's own:
     /// the positions with Glass's running totals, one position's figures and
     /// the calculation, each with one request on the held key and nothing
     /// posted. A position Glass's does not answer for answers its code and
@@ -756,12 +756,12 @@ public sealed class GlassSessionHelpTests
     {
         var help = Help.Create();
 
-        var positions = await help.Sessions.ReadAsync(Automation, help.Session, GlassAutomationRead.Positions, CancellationToken.None);
+        var positions = await help.Sessions.ReadAsync(Connector, help.Session, GlassAutomationRead.Positions, CancellationToken.None);
         var position = await help.Sessions.ReadAsync(
-            Automation, help.Session, GlassAutomationRead.Position("C350898.20.C1060000.2464"), CancellationToken.None);
-        var calculation = await help.Sessions.ReadAsync(Automation, help.Session, GlassAutomationRead.Calculation, CancellationToken.None);
+            Connector, help.Session, GlassAutomationRead.Position("C350898.20.C1060000.2464"), CancellationToken.None);
+        var calculation = await help.Sessions.ReadAsync(Connector, help.Session, GlassAutomationRead.Calculation, CancellationToken.None);
         var unknown = await help.Sessions.ReadAsync(
-            Automation, help.Session, GlassAutomationRead.Position("C1.2.C3.4"), CancellationToken.None);
+            Connector, help.Session, GlassAutomationRead.Position("C1.2.C3.4"), CancellationToken.None);
 
         Assert.NotNull(positions.PositionIds);
         Assert.Equal("Amount due (£)", Assert.Single(positions.Totals!).Label);
@@ -778,7 +778,7 @@ public sealed class GlassSessionHelpTests
     }
 
     private static GlassAutomationPositionRequest Add(Help help, string key) =>
-        new(Automation, help.Session.Id, help.Session.Version, key, GlassAutomationActAction.Add)
+        new(Connector, help.Session.Id, help.Session.Version, key, GlassAutomationActAction.Add)
         {
             Kind = GlassAutomationPositionKind.SpecialOperation,
             Row = "AC0000073",

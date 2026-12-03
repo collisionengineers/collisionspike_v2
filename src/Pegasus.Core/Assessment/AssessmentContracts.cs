@@ -581,6 +581,9 @@ public sealed record CaseAssessmentProjection(
 {
     public IReadOnlyList<AssessmentReadinessItem> Readiness { get; init; } = [];
 
+    /// <summary>Whether the latest Experian vehicle history check recorded a previous total loss.</summary>
+    public bool HistoryCheckPreviousTotalLoss { get; init; }
+
     public AssessmentFieldValue? Field(string path) =>
         Fields.FirstOrDefault(field => string.Equals(field.Path, path, StringComparison.Ordinal));
 }
@@ -598,7 +601,14 @@ public sealed record SaveAssessmentRequest(
     string Reason,
     string EditLeaseToken,
     IReadOnlyDictionary<string, string?> Fields)
-    : CaseMutationRequest(CaseId, ExpectedVersion, Actor, OperationKey, Reason, EditLeaseToken);
+    : CaseMutationRequest(CaseId, ExpectedVersion, Actor, OperationKey, Reason, EditLeaseToken)
+{
+    /// <summary>
+    /// Set by <see cref="Pegasus.Core.Vehicle.RunVehicleHistoryCheck"/> to record
+    /// whether the latest Experian check found any write-off on this work.
+    /// </summary>
+    public bool? HistoryCheckPreviousTotalLoss { get; init; }
+}
 
 public interface ICaseAssessmentStore
 {

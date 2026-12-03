@@ -318,7 +318,6 @@ public sealed class AutomationPhotoLinkIngressTests
         Guid.NewGuid(),
         "claims@collisionengineers.example",
         Outgoing,
-        ApprovedMailboxState.Approved,
         "graph-mailbox",
         "inbox",
         "sent-items",

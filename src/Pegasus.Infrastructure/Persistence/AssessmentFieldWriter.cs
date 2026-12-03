@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Identity;
 
@@ -162,5 +163,203 @@ internal static class AssessmentWriteSet
         }
 
         return (before, after);
+    }
+}
+
+/// <summary>
+/// Reconciles automatic PAV commentary against the valuation the work holds
+/// after a save: either a newly adopted valuation or the latest applied one
+/// while <c>assessment.values.engineer</c> still matches its accepted figure;
+/// when the Engineer overrides that box (or clears it), automatic commentary
+/// clears too while still untouched.
+/// </summary>
+internal static class ValuationCommentaryFillWriter
+{
+    /// <summary>
+    /// Remembers when a save clears existing PAV commentary text while leaving
+    /// the switch ticked, borrowing <see cref="ValuationCommentaryFillPolicy.RecorderId"/>
+    /// as the cleared-box marker without adding a column (distinguishing a
+    /// cleared box from a switch ticked with no text ever typed; the Report
+    /// switch displays no source tag, and Create audit omits rows marked with
+    /// the fill recorder when opening valuation).
+    /// </summary>
+    public static void RecordClearedTextIfNeeded(
+        List<CaseAssessmentFieldEntity> assessmentFields,
+        IReadOnlyDictionary<string, string?> beforeAssessment,
+        IReadOnlyDictionary<string, string?> afterAssessment,
+        DateTimeOffset now)
+    {
+        if (!beforeAssessment.ContainsKey(AssessmentVocabulary.ReportValuationCommentaryText)
+            || afterAssessment.ContainsKey(AssessmentVocabulary.ReportValuationCommentaryText))
+        {
+            return;
+        }
+
+        var flagRow = assessmentFields.SingleOrDefault(
+            item => item.FieldPath == AssessmentVocabulary.ReportValuationCommentary);
+        if (flagRow is { Value: "true" }
+            && !string.Equals(flagRow.RecordedBy, ValuationCommentaryFillPolicy.RecorderId, StringComparison.Ordinal))
+        {
+            flagRow.RecordedByKind = nameof(ActorKind.Automation);
+            flagRow.RecordedBy = ValuationCommentaryFillPolicy.RecorderId;
+            flagRow.RecordedAtUtc = now;
+        }
+    }
+
+    public static async Task ReconcileAsync(
+        PegasusDbContext context,
+        Guid workId,
+        List<CaseAssessmentFieldEntity> assessmentFields,
+        (ValuationSource BasisSource, decimal? PriorTotalLossPercentage)? adopted,
+        Dictionary<string, string?> beforeAssessment,
+        Dictionary<string, object?> beforeFields,
+        Dictionary<string, object?> afterFields,
+        Dictionary<string, string?> afterAssessment,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var flagRow = assessmentFields.SingleOrDefault(
+            item => item.FieldPath == AssessmentVocabulary.ReportValuationCommentary);
+        var textRow = assessmentFields.SingleOrDefault(
+            item => item.FieldPath == AssessmentVocabulary.ReportValuationCommentaryText);
+        var textClearedByCaller = beforeAssessment.ContainsKey(AssessmentVocabulary.ReportValuationCommentaryText)
+            && !afterAssessment.ContainsKey(AssessmentVocabulary.ReportValuationCommentaryText);
+        if (!ValuationCommentaryFillPolicy.CanFill(
+                AssessmentFieldWriter.RecordedByKind(flagRow),
+                flagRow?.RecordedBy,
+                flagRow?.Value,
+                AssessmentFieldWriter.RecordedByKind(textRow),
+                textRow?.RecordedBy,
+                textRow?.Value,
+                textClearedByCaller))
+        {
+            return;
+        }
+
+        string? desiredText = null;
+        if (adopted is { } justAdopted)
+        {
+            desiredText = ValuationCommentaryFillPolicy.Compose(
+                justAdopted.BasisSource, justAdopted.PriorTotalLossPercentage);
+        }
+        else
+        {
+            var engineerValueBox = afterAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer);
+            if (!string.IsNullOrWhiteSpace(engineerValueBox))
+            {
+                var latest = await (
+                    from snapshot in context.Set<AppliedValuationSnapshotEntity>().AsNoTracking()
+                    join calculation in context.Set<AppliedValuationCalculationEntity>().AsNoTracking()
+                        on snapshot.Id equals calculation.SnapshotId
+                    join guide in context.CaseValuations.AsNoTracking()
+                        on calculation.GuideValuationId equals guide.Id
+                    where snapshot.WorkId == workId
+                    orderby snapshot.AcceptedAtUtc descending, snapshot.Id descending
+                    select new
+                    {
+                        snapshot.AcceptedEngineerValue,
+                        guide.Source,
+                        calculation.PriorTotalLossPercentage
+                    })
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (latest is not null
+                    && ValuationCalculationPolicy.IsEngineerValueBox(latest.AcceptedEngineerValue, engineerValueBox))
+                {
+                    desiredText = ValuationCommentaryFillPolicy.Compose(
+                        Enum.Parse<ValuationSource>(latest.Source),
+                        latest.PriorTotalLossPercentage);
+                }
+            }
+        }
+
+        if (desiredText is null)
+        {
+            RemoveFillRow(context, assessmentFields, flagRow, beforeFields, afterFields, afterAssessment);
+            RemoveFillRow(context, assessmentFields, textRow, beforeFields, afterFields, afterAssessment);
+            return;
+        }
+
+        WriteRow(
+            context,
+            workId,
+            assessmentFields,
+            flagRow,
+            AssessmentVocabulary.ReportValuationCommentary,
+            "true",
+            beforeFields,
+            afterFields,
+            afterAssessment,
+            now);
+        WriteRow(
+            context,
+            workId,
+            assessmentFields,
+            textRow,
+            AssessmentVocabulary.ReportValuationCommentaryText,
+            desiredText,
+            beforeFields,
+            afterFields,
+            afterAssessment,
+            now);
+    }
+
+    private static void WriteRow(
+        PegasusDbContext context,
+        Guid workId,
+        List<CaseAssessmentFieldEntity> assessmentFields,
+        CaseAssessmentFieldEntity? existing,
+        string path,
+        string value,
+        Dictionary<string, object?> beforeFields,
+        Dictionary<string, object?> afterFields,
+        Dictionary<string, string?> afterAssessment,
+        DateTimeOffset now)
+    {
+        if (existing is not null
+            && existing.RecordedByKind == nameof(ActorKind.Automation)
+            && existing.RecordedBy == ValuationCommentaryFillPolicy.RecorderId
+            && string.Equals(existing.Value, value, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        beforeFields.TryAdd(path, existing?.Value);
+        var written = AssessmentFieldWriter.Write(
+            context,
+            workId,
+            existing,
+            path,
+            value,
+            ActorKind.Automation,
+            ValuationCommentaryFillPolicy.RecorderId,
+            now);
+        if (existing is null)
+        {
+            assessmentFields.Add(written);
+        }
+
+        afterFields[path] = value;
+        afterAssessment[path] = value;
+    }
+
+    private static void RemoveFillRow(
+        PegasusDbContext context,
+        List<CaseAssessmentFieldEntity> assessmentFields,
+        CaseAssessmentFieldEntity? existing,
+        Dictionary<string, object?> beforeFields,
+        Dictionary<string, object?> afterFields,
+        Dictionary<string, string?> afterAssessment)
+    {
+        if (existing is null
+            || !string.Equals(existing.RecordedBy, ValuationCommentaryFillPolicy.RecorderId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        beforeFields.TryAdd(existing.FieldPath, existing.Value);
+        context.CaseAssessmentFields.Remove(existing);
+        assessmentFields.Remove(existing);
+        afterFields[existing.FieldPath] = null;
+        afterAssessment.Remove(existing.FieldPath);
     }
 }

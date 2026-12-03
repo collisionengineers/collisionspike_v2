@@ -223,16 +223,17 @@ What the links do is in [photo-capture](photo-capture.md).
 Mail settings manages the approved mailbox allowlist; what it means is in
 [mailbox](mailbox.md).
 
-- Each approved mailbox shows what it is **Used for** (Incoming, Outgoing
-  or both), its last check and its state (Approved or Disabled).
-  **Add mailbox** and **Settings** take the address, Used for and State;
-  Settings also shows activation, last success, freshness, last error and
-  subscription.
-- Saving a new or Disabled mailbox as Approved first checks the address
-  exists in the mail system and Pegasus can read its Inbox, refusing with
-  "The address could not be found in the mail system." or "Pegasus could
-  not verify read access to this mailbox. The change was not saved." A
-  Disabled save makes neither check.
+- Each approved mailbox shows what it is **Used for** (Receiving, Sending,
+  both, or None) and its last check. **Add mailbox** and **Settings** take
+  the address and the two boxes, **Receiving** and **Sending**; either, both
+  or neither may be ticked. Settings also shows activation, last success,
+  freshness, last error and subscription. A saved address cannot be changed,
+  and there is no remove.
+- Adding a mailbox, and saving one that has not been activated, first checks
+  the address exists in the mail system and Pegasus can read its Inbox,
+  refusing with "The address could not be found in the mail system." or
+  "Pegasus could not verify read access to this mailbox. The change was not
+  saved."
 - Last error shows the failure in words where words exist for it, otherwise
   the failure code made readable.
 
@@ -439,8 +440,9 @@ The one view over permanent history and the security log.
   Result, From and To. The period defaults to the last 31 days and runs to
   366; an invalid one shows "Choose a valid date range." Newest first, with
   a toggle. From, To and Time use London office time in whole minutes.
-- Actors are named: staff by username, a deleted account as **Former
-  staff**, the Automation client as AI with its registered name,
+- Actors are named: staff by username, with a connector's calls in the area
+  **Connector** and Pegasus Desktop's in **Pegasus Desktop**, a deleted account
+  as **Former staff**, the Automation client as AI with its registered name,
   Worker work as **Pegasus**. A security row recorded without an actor
   shows its event type, never a guessed user. An AI job row links to the
   Case or Unidentified item it acted on.
@@ -618,8 +620,9 @@ One page in every deployment; the behaviour is in
   Documents, Assessment, Mail, AI jobs, "Sending", "Glass's"), each key as a hover
   title. Elsewhere the page says "This deployment does not have Automation
   or AI configuration available."
-- **Stop automation** and **Start automation** act on the click; Stop also
-  releases every lease Automation holds. Switch, release and history commit
+- **Stop automation** and **Start automation** act on the click; Stop refuses
+  the Automation Actor and every connector, and releases every lease Automation
+  holds. Switch, release and history commit
   together, so a failure changes nothing ("The change was not accepted.").
 - Where the Automation client is composed, **AI settings** holds the Send
   to AI switch, saved by "Save AI settings" and written only when it

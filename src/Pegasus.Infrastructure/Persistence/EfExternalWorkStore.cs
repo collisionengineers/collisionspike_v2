@@ -148,6 +148,7 @@ internal sealed class EfExternalWorkStore(
                 OperationKey = request.OperationKey,
                 RequestHash = requestHash,
                 ActorKind = request.Actor.Kind.ToString(),
+                ViaConnector = request.Actor.ViaConnector,
                 ActorSubjectId = request.Actor.SubjectId,
                 ActorRolesJson = RolesJson(request.Actor),
                 Reason = normalizedReason,

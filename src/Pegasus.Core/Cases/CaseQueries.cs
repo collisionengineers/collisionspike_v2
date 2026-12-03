@@ -101,6 +101,12 @@ public sealed record CaseSearchItem(
     public bool? ImagesComplete { get; init; }
 
     /// <summary>
+    /// When the Case was in fact received, set only where staff changed its
+    /// Received date.
+    /// </summary>
+    public DateTimeOffset? ReceivedBeforeChangeAtUtc { get; init; }
+
+    /// <summary>
     /// What a standalone Audit works from, taken from its Principal when the
     /// Case was created; the original engineer's report on every other
     /// Case type.
@@ -193,6 +199,10 @@ public sealed record CaseHistoryEntry(
     /// <see cref="Guid.Empty"/>.
     /// </summary>
     public Guid EntryId { get; init; }
+
+    /// <summary>The member of staff did it through their connector.</summary>
+    public bool ViaConnector { get; init; }
+
     public IReadOnlyList<CaseGuidanceEntry> Guidance { get; init; } = [];
 }
 

@@ -239,8 +239,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   mailboxes, asking for immutable ids. **Why.** No personal mailbox access,
   and a moved message keeps its identity.
 - **Decision.** An approved mailbox is a SQL row whose stable id keys poll,
-  receipt and activation state; Graph ids are replaceable coordinates, and
-  the Worker only reads the row. **Why.** A Graph id or cursor is not a
+  receipt and activation state; Graph ids are coordinates, fixed once saved,
+  and the Worker only reads the row. **Why.** A Graph id or cursor is not a
   durable identity, and Administrators own which mailboxes are read.
 - **Decision.** The Worker owns delta cursors, polling and subscriptions; the
   Web webhook only records a wake, and a five-minute fallback poll recovers
@@ -331,9 +331,10 @@ off and seven-day blob soft delete; none has a lifecycle rule.
 - **Decision.** The Automation MCP is one server at `/mcp` (the MCP C# SDK)
   with an OpenIddict server and nine scopes; `tools/list` shows only what
   the token allows, every call re-checks its scope, and any enabled member of
-  staff consents per scope. Tokens come by client credentials or code with PKCE
+  staff consents per scope to a connector that acts as them. Tokens come by client credentials or code with PKCE
   to exact redirect URIs; access tokens last 10 minutes, refresh tokens 14
-  days without sliding; certificates are versioned Key Vault secrets, and
+  days without sliding, and a connector's token names its person, whose account
+  every refresh and call re-reads; certificates are versioned Key Vault secrets, and
   development keys are refused in Production. **Why.** One connector and
   consent per client, scope as the authority, tokens that survive restarts.
 - **Decision.** Tools call the same Core commands, with the same lease,
@@ -396,13 +397,13 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   with no person at the editor; the editor's own pages do it with ordinary
   requests carrying a session key, and Pegasus already holds the launch
   address. Its users are the rebuild of a spec made outside Pegasus, the
-  Automation's own Glass's sessions, and the Automation's help in an
-  Engineer's open session.
+  connectors' own Glass's sessions, and a connector's help in an Engineer's
+  open session.
 - **Decision.** The client posts what the page serves: a position is added by
   asking for its dialog page and posting that page's own form, changed only in
   the ways the dialog's script changes it. Pegasus makes up no price, time,
-  part number or code; a price, time or reason the Automation types is the
-  Automation's input. Where a page is not one the client knows, it refuses with
+  part number or code; a price, time or reason the connector types is the
+  connector's input. Where a page is not one the client knows, it refuses with
   a `glass.editor.*` code and posts nothing. Every address and post is compared
   in tests with what a browser sent for the same page. **Why.** The client
   copies the provider's page behaviour and must not guess when the provider
@@ -426,21 +427,19 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   error; a session's state is carried by its caller in protected state, and
   the key a helper hands over is held only in the Web host's memory. **Why.**
   The key is a secret.
-- **Decision.** The Automation's own Glass's sessions are owned by the
-  Automation (`OwnerKind`), not by a member of staff: the session row has no
-  staff account, any Automation grant acts in it, and it has no lifetime. Each
+- **Decision.** A connector's own Glass's session is its person's: the row
+  names their staff account, signs in with their stored Glass's login, and
+  marks by `OwnerKind` that a connector runs it. Any connector grant of theirs
+  acts in it, their Glass's window does not, and it has no lifetime. Each
   of its acts is its own piece of background work keyed on the session, so the
   session's acts run one at a time; the editor stays open between calls, with
   its session and the time of its last request kept in the session's protected
   state. **Why.** A grant is renewed every fortnight and the session outlives
   it.
-- **Decision.** Automation help in an Engineer's open session runs in the call
+- **Decision.** Connector help in an Engineer's open session runs in the call
   itself, never as background work, on the key the helper handed over, with no
   Case lease, no session version move, and no save, exit or close; it takes no
   Glass's login. **Why.** The Engineer holds the Case and watches the window.
-- **Decision.** The Automation's Glass's login is a deployment setting, not an
-  integration login. **Why.** It is signed in by the server for sessions no
-  member of staff owns, and the Worker needs none.
 - **Decision.** Experian uses one client per account, each holding its
   password-grant token until shortly before expiry and renewing once on a
   401, every call bounded at 30 seconds; its endpoints are required

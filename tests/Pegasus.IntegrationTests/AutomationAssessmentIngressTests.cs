@@ -1,4 +1,5 @@
 using Pegasus.Core.Cases;
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -2361,6 +2362,76 @@ public sealed class AutomationAssessmentIngressTests
         Assert.Equal(0, await GetWorkflowVersionAsync(mcpFactory, caseId));
         Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
             $"SELECT COUNT(*) FROM CaseWorkflows WHERE CaseId = '{caseId:D}' AND EditLeaseHolderKind IS NULL"));
+    }
+
+    [Fact]
+    public async Task ValuationListSurfacesExperianSuggestionAndBregoSaveFillsPavCommentary()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        var caseId = await SeedAcceptedCaseAsync(mcpFactory);
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+            await db.CaseWorks
+                .Where(item => item.CaseId == caseId)
+                .ExecuteUpdateAsync(update => update.SetProperty(item => item.HistoryCheckPreviousTotalLoss, true));
+        }
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, AllScopes);
+
+        using (var listedBefore = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_valuation_list", new { caseId })))
+        {
+            var content = await ReadStructuredContentAsync(listedBefore);
+            Assert.Equal(0.20m, content.GetProperty("suggestedPriorTotalLossPercentage").GetDecimal());
+        }
+
+        var (version, leaseToken) = await BeginEditAsync(client, token, caseId, 0, 2);
+        var month = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+        using (var saved = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_valuation_save", new
+        {
+            caseId,
+            expectedVersion = version,
+            editLeaseToken = leaseToken,
+            operationKey = "mcp:brego-ptl-save",
+            reason = "Save Brego valuation with Experian 20% deduction.",
+            guideCards = new[]
+            {
+                new { source = "Brego", retailValue = 10_000m, tradeValue = 8_000m, guideMonth = month }
+            },
+            adoption = new
+            {
+                guideSource = "Brego",
+                commercialVat = false,
+                priorTotalLossPercentage = 0.20m,
+                additions = Array.Empty<object>(),
+                conditionDeduction = 0m
+            }
+        })))
+        {
+            Assert.Equal(version + 1, (await ReadStructuredContentAsync(saved)).GetProperty("caseVersion").GetInt64());
+        }
+
+        using (var listedAfter = await PostMcpAsync(client, token, ToolCallPayload(3, "pegasus_valuation_list", new { caseId })))
+        {
+            var content = await ReadStructuredContentAsync(listedAfter);
+            Assert.True(
+                !content.TryGetProperty("suggestedPriorTotalLossPercentage", out var suggestedAfter)
+                || suggestedAfter.ValueKind == System.Text.Json.JsonValueKind.Null);
+        }
+
+        using (var assessmentResponse = await PostMcpAsync(client, token, ToolCallPayload(4, "pegasus_assessment_get", new { caseId })))
+        {
+            var byPath = (await ReadStructuredContentAsync(assessmentResponse))
+                .GetProperty("fields")
+                .EnumerateArray()
+                .ToDictionary(item => item.GetProperty("path").GetString()!, item => item.GetProperty("value").GetString()!);
+            Assert.Equal("true", byPath[AssessmentVocabulary.ReportValuationCommentary]);
+            Assert.Equal(
+                "Value based on Brego\n20% deducted for previous total loss.",
+                byPath[AssessmentVocabulary.ReportValuationCommentaryText]);
+        }
     }
 
     /// <summary>A connected guide source that answers fixed figures and records what it was asked.</summary>

@@ -221,7 +221,7 @@ public static class MarketResearchSubmissionPolicy
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(command.Actor);
         StaffAuthorization.Require(command.Actor, StaffAccessRight.PerformCasework);
-        if (command.Actor.Kind != ActorKind.Staff)
+        if (command.Actor.Kind != ActorKind.Staff || command.Actor.ViaConnector)
         {
             throw new StaffAuthorizationException(StaffAccessRight.PerformCasework);
         }

@@ -6,17 +6,16 @@ using static Pegasus.IntegrationTests.GlassProviderFixture;
 
 namespace Pegasus.IntegrationTests;
 
-// The Automation's own Glass's sessions (design 07 sections 1 to 3; operator,
-// 18 November 2026), through the gateway against the scripted
-// portal and the scripted editor of GlassProviderFixture: start under the
-// login the deployment holds for it, the editor kept open between calls,
+// A connector's own Glass's sessions, through the gateway against the scripted
+// portal and the scripted editor of GlassProviderFixture: start under its
+// person's own Glass's login, the editor kept open between calls,
 // finish as a Draft, and the one live slot a login holds.
 public sealed partial class GlassRepairEstimateGatewayTests
 {
     /// <summary>
     /// start makes a new stock vehicle and a new estimate, as any first press
     /// does, opens the editor and keeps it in the protected state; the
-    /// session names no member of staff and holds the Automation's own login.
+    /// session names the person the connector acts as and holds their login.
     /// </summary>
     [Fact]
     public async Task AnAutomationStartMakesANewEstimateAndKeepsItsEditorOpen()
@@ -28,9 +27,9 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Equal(GlassRepairEstimateSessionState.Active, session.State);
         Assert.Null(session.FailureCode);
         Assert.Equal(ActorKind.Automation, session.OwnerKind);
-        Assert.Equal(Guid.Empty, session.PegasusUserId);
-        Assert.Equal(0, session.CredentialGeneration);
-        Assert.Equal(GlassAccountKey.Of(Harness.AutomationAccount), session.NormalizedExternalAccountKey);
+        Assert.Equal(Harness.ConnectorUserId, session.PegasusUserId);
+        Assert.Equal(1, session.CredentialGeneration);
+        Assert.Equal(GlassAccountKey.Of(Harness.ConnectorAccount), session.NormalizedExternalAccountKey);
         Assert.Equal(VehicleId, session.ProviderVehicleId);
         Assert.Equal(1, harness.Mva.Count("GET /index/create-new-vehicle"));
         Assert.Equal(1, harness.Mva.Count("POST /ere/start-ere"));
@@ -58,7 +57,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         var session = await AutomationStartAsync(harness);
 
         var read = await harness.Gateway.ReadAutomationEstimateAsync(
-            harness.Automation, session.Id, GlassAutomationRead.Positions, CancellationToken.None);
+            harness.Connector, session.Id, GlassAutomationRead.Positions, CancellationToken.None);
 
         Assert.NotNull(read);
         Assert.NotNull(read.PositionIds);
@@ -67,23 +66,36 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Equal(GlassRepairEstimateSessionState.Active, read.Session.State);
         Assert.Equal(1, harness.Mva.Count("GET /ere/aco/aco2.php"));
         Assert.Equal(2, harness.Mva.Count("GET /ere/aco/selected.php"));
-        // A member of staff reads nothing of it: the session is the Automation's.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Gateway.ReadAutomationEstimateAsync(
-            harness.Engineer, session.Id, GlassAutomationRead.Positions, CancellationToken.None));
+        // Nobody reads it outside the connector, nor through another person's.
+        foreach (var other in new[]
+        {
+            harness.Engineer,
+            ActionActor.Staff(Harness.ConnectorUserId, [StaffRole.User]),
+            ActionActor.Automation("pegasus-automation"),
+            ActionActor.StaffViaConnector(harness.EngineerId, [StaffRole.User], "grant:another-person"),
+        })
+        {
+            await Assert.ThrowsAnyAsync<InvalidOperationException>(() => harness.Gateway.ReadAutomationEstimateAsync(
+                other, session.Id, GlassAutomationRead.Positions, CancellationToken.None));
+        }
+
+        // The person's connector reads it under a grant renewed since.
+        Assert.NotNull(await harness.Gateway.ReadAutomationEstimateAsync(
+            ActionActor.StaffViaConnector(Harness.ConnectorUserId, [StaffRole.User], "grant:connector-2"),
+            session.Id, GlassAutomationRead.Positions, CancellationToken.None));
     }
 
     /// <summary>
-    /// One live session per login, whoever holds it: while a member of staff
-    /// holds the login the Automation is configured with, its start is
-    /// refused before Glass's is asked, naming that session, and the other
-    /// way round.
+    /// One live session per login, whoever holds it: while a Glass's window
+    /// holds the person's login, their connector's start is refused before
+    /// Glass's is asked, naming that session, and the other way round.
     /// </summary>
     [Fact]
     public async Task AStaffSessionAndAnAutomationSessionOnOneLoginBlockEachOther()
     {
         var harness = Harness.Create();
-        harness.Credentials.Give(harness.Engineer, harness.EngineerId, account: Harness.AutomationAccount);
-        var staff = await harness.LaunchAsync();
+        var person = ActionActor.Staff(Harness.ConnectorUserId, [StaffRole.User]);
+        var staff = await harness.LaunchAsync(person);
         var requests = harness.Mva.Requests.Count;
 
         var refused = await Assert.ThrowsAsync<GlassRepairEstimateSessionConflictException>(
@@ -94,24 +106,24 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Equal(requests, harness.Mva.Requests.Count);
 
         await harness.Gateway.CloseAsync(
-            new(harness.Engineer, staff.Id, (await harness.Sessions.GetAsync(staff.Id, CancellationToken.None))!.Session.Version,
+            new(person, staff.Id, (await harness.Sessions.GetAsync(staff.Id, CancellationToken.None))!.Session.Version,
                 true, "Closed in Glass's."),
             CancellationToken.None);
         var automation = await AutomationStartAsync(harness, "mcp:start-2");
         Assert.Equal(GlassRepairEstimateSessionState.Active, automation.State);
 
         var blocked = await Assert.ThrowsAsync<GlassRepairEstimateSessionConflictException>(
-            () => harness.LaunchAsync(operationKey: "glass-launch-2"));
+            () => harness.LaunchAsync(person, operationKey: "glass-launch-2"));
         Assert.Equal(GlassRepairEstimateSessionConflict.ActiveAccount, blocked.Conflict);
         Assert.Equal(automation.Id, blocked.SessionId);
     }
 
     /// <summary>
-    /// A login of its own is its own slot: a member of staff on
-    /// another login works beside the Automation.
+    /// Each login is its own slot: a member of staff on another login works
+    /// beside the connector.
     /// </summary>
     [Fact]
-    public async Task AnAutomationOnItsOwnLoginWorksBesideStaff()
+    public async Task AConnectorOnItsPersonsLoginWorksBesideOtherStaff()
     {
         var harness = Harness.Create();
         var staff = await harness.LaunchAsync();
@@ -124,7 +136,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     }
 
     /// <summary>
-    /// A second start on the Case where the Automation's own session is live
+    /// A second start on the Case where the connector's own session is live
     /// continues it: the estimate it already started is reopened on its
     /// vehicle and a new editor opened, and nothing new is made. The same
     /// operation key again is a replay that sends nothing.
@@ -152,9 +164,9 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     /// <summary>
     /// finish saves the estimate in Glass's and brings it back through the
-    /// session's own return as an import whose actor is the Automation: an
-    /// import the Automation makes is a Draft, never put in use. The session
-    /// names it, and the account is free.
+    /// session's own return as an import under the person's name that awaits
+    /// Use repair spec: a Draft, never put in use. The session names it, and
+    /// the account is free.
     /// </summary>
     [Fact]
     public async Task AFinishLandsTheEstimateAsADraftAndNamesIt()
@@ -170,14 +182,17 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Equal(harness.Import.EstimateId, finished.Automation?.DraftSpecificationId);
         Assert.Equal("mcp:finish-1", finished.Automation?.FinishOperationKey);
         var import = Assert.Single(harness.Import.Requests);
-        Assert.Equal(ActorKind.Automation, import.Actor.Kind);
-        Assert.False(RepairSpecificationPolicy.BecomesCurrentWhenCreated(import.Actor));
+        Assert.Equal(harness.Connector.SubjectId, import.Actor.SubjectId);
+        Assert.True(import.Actor.ViaConnector);
+        Assert.True(import.AwaitsUse);
+        Assert.False(RepairSpecificationPolicy.BecomesCurrentWhenCreated(
+            import.Actor, RepairSpecificationSourceRoute.Json, import.AwaitsUse));
         Assert.True(import.KeepsLease);
         Assert.Equal(VehicleId, import.GlassEstimate?.VehicleId);
         Assert.Equal(1, harness.Mva.Count("GET /ere/aco/close.php"));
         Assert.Equal(1, harness.Mva.Count("GET /ere/ere-callback/"));
         Assert.Null(await harness.Sessions.FindLiveForAccountAsync(
-            GlassAccountKey.Of(Harness.AutomationAccount), CancellationToken.None));
+            GlassAccountKey.Of(Harness.ConnectorAccount), CancellationToken.None));
         // The editor is closed: none is kept once the save is made.
         Assert.False((await harness.ProviderStateAsync(session.Id)).TryGetProperty("editor", out _));
 
@@ -207,7 +222,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.True((await harness.ProviderStateAsync(session.Id)).TryGetProperty("editor", out _));
 
         var closed = await harness.Gateway.CloseAsync(
-            new(harness.Automation, refused.Id, refused.Version, true, "Nothing to save."),
+            new(harness.Connector, refused.Id, refused.Version, true, "Nothing to save."),
             CancellationToken.None);
         Assert.Equal(GlassRepairEstimateSessionState.Cancelled, closed.State);
     }
@@ -254,7 +269,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Equal(GlassRepairEstimateContinuation.AutomationStart, step.Continuation);
 
         var prepared = await harness.Gateway.SettleInterruptedAsync(
-            harness.Automation, step.Session.Id, CancellationToken.None);
+            harness.Connector, step.Session.Id, CancellationToken.None);
         Assert.Equal(GlassRepairEstimateSessionState.Prepared, prepared.State);
         Assert.Equal(GlassFailure.Interrupted, prepared.FailureCode);
 
@@ -269,24 +284,24 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Equal(GlassRepairEstimateSessionState.Launching, finishing.Session.State);
 
         var unknown = await harness.Gateway.SettleInterruptedAsync(
-            harness.Automation, finishing.Session.Id, CancellationToken.None);
+            harness.Connector, finishing.Session.Id, CancellationToken.None);
         Assert.Equal(GlassRepairEstimateSessionState.Unknown, unknown.State);
         Assert.Equal(GlassFailure.Interrupted, unknown.FailureCode);
         Assert.NotNull(await harness.Sessions.FindLiveForAccountAsync(
-            GlassAccountKey.Of(Harness.AutomationAccount), CancellationToken.None));
+            GlassAccountKey.Of(Harness.ConnectorAccount), CancellationToken.None));
     }
 
     /// <summary>
     /// The login the session was launched with is the one it continues on: a
-    /// deployment login changed under a live session is refused, as a staff
-    /// session's replaced credential is.
+    /// credential replaced under a live session is refused, as for a session
+    /// in the Glass's window.
     /// </summary>
     [Fact]
-    public async Task AChangedAutomationLoginDoesNotContinueTheSession()
+    public async Task AReplacedCredentialDoesNotContinueTheConnectorsSession()
     {
         var harness = Harness.Create();
         var session = await AutomationStartAsync(harness);
-        harness.AutomationLogin.Username = "another.automation.login";
+        harness.Credentials.Give(harness.Connector, Harness.ConnectorUserId, Harness.ConnectorAccount, generation: 2);
         harness.Mva.Respond("GET /ere/aco/selected.php", _ => EditorPage("selected.html", null));
 
         var refused = await Assert.ThrowsAsync<GlassRepairEstimateRefusalException>(
@@ -296,26 +311,46 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Equal(0, harness.Mva.Count("GET /ere/aco/service.php"));
     }
 
-    /// <summary>A member of staff never runs the Automation's acts, and the Automation never runs a staff launch.</summary>
+    /// <summary>A person with no enabled Glass's login starts nothing through their connector.</summary>
     [Fact]
-    public async Task TheAutomationsActsAreTheAutomationsAndTheStaffLaunchIsStaffs()
+    public async Task APersonWithNoGlassLoginStartsNothing()
+    {
+        var harness = Harness.Create();
+        harness.Credentials.Revoke(harness.Connector);
+
+        var refused = await Assert.ThrowsAsync<GlassRepairEstimateRefusalException>(() => AutomationStartAsync(harness));
+
+        Assert.Equal(
+            "The signed-in staff member has no enabled Glass's account, so no estimate can be started.", refused.Message);
+        Assert.Empty(harness.Mva.Requests);
+    }
+
+    /// <summary>
+    /// The connector's acts are a connector's alone, and it never runs the
+    /// launch of the Glass's window.
+    /// </summary>
+    [Fact]
+    public async Task TheConnectorsActsAreAConnectorsAndTheWindowsLaunchIsTheWindows()
     {
         var harness = Harness.Create();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Gateway.PrepareAutomationLaunchAsync(
-            StartRequest(harness, "mcp:start-1") with { Actor = harness.Engineer }, CancellationToken.None));
+        foreach (var other in new[] { harness.Engineer, ActionActor.Automation("pegasus-automation") })
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Gateway.PrepareAutomationLaunchAsync(
+                StartRequest(harness, "mcp:start-1") with { Actor = other }, CancellationToken.None));
+        }
         await Assert.ThrowsAsync<InvalidOperationException>(() => harness.Gateway.PrepareLaunchAsync(
             StartRequest(harness, "glass-launch-1"), CancellationToken.None));
         Assert.Empty(harness.Mva.Requests);
     }
 
     private static GlassRepairEstimateLaunchRequest StartRequest(Harness harness, string operationKey) =>
-        new(harness.Automation, harness.CaseId, Harness.CaseVersion, Harness.LeaseToken, operationKey,
+        new(harness.Connector, harness.CaseId, Harness.CaseVersion, Harness.LeaseToken, operationKey,
             AutomationSessionId(operationKey));
 
     private static GlassAutomationFinishRequest FinishRequest(
         Harness harness, GlassRepairEstimateSession session, string operationKey) =>
-        new(harness.Automation, session.Id, session.Version, Harness.CaseVersion, Harness.LeaseToken, operationKey);
+        new(harness.Connector, session.Id, session.Version, Harness.CaseVersion, Harness.LeaseToken, operationKey);
 
     /// <summary>The id a start's new session takes, from its key, as the tool derives it.</summary>
     private static Guid AutomationSessionId(string operationKey) =>
@@ -328,7 +363,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     {
         var step = await harness.Gateway.PrepareAutomationLaunchAsync(
             StartRequest(harness, operationKey), CancellationToken.None);
-        return await harness.ContinueAsync(harness.Automation, step, CancellationToken.None);
+        return await harness.ContinueAsync(harness.Connector, step, CancellationToken.None);
     }
 
     /// <summary>The Automation's finish of the session as last read: the prepare half, then its work inline.</summary>
@@ -337,6 +372,6 @@ public sealed partial class GlassRepairEstimateGatewayTests
     {
         var step = await harness.Gateway.PrepareAutomationFinishAsync(
             FinishRequest(harness, session, operationKey), CancellationToken.None);
-        return await harness.ContinueAsync(harness.Automation, step, CancellationToken.None);
+        return await harness.ContinueAsync(harness.Connector, step, CancellationToken.None);
     }
 }

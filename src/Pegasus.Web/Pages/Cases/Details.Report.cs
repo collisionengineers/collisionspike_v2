@@ -68,6 +68,18 @@ public sealed partial class DetailsModel
         OperatorLabels.SourceTag(ShownAssessment(path));
 
     /// <summary>
+    /// The Case's saved PAV commentary switch ("1" or "0" on the first line)
+    /// and text (everything after the first newline), carried forward without
+    /// JSON braces inside the Overview save form.
+    /// </summary>
+    public string PavCommentarySaved =>
+        (CaseReportContentSwitches.IsOn(
+            AssessmentVocabulary.ReportValuationCommentary,
+            Assessment?.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value) ? "1" : "0")
+        + "\n"
+        + (Assessment?.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value ?? string.Empty);
+
+    /// <summary>
     /// The section of this Case a report blocker links to: the one that clears
     /// it when this Case shows it (Original report is a standalone Audit's
     /// only); null otherwise.

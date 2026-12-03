@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
 using Pegasus.Core.PhotoCapture;
 
@@ -74,7 +73,6 @@ internal static class AdministrationPolicyModelConfiguration
             });
             entity.HasKey(item => item.Id);
             entity.Property(item => item.Address).HasMaxLength(320).IsRequired();
-            entity.Property(item => item.State).HasMaxLength(40).IsRequired();
             entity.Property(item => item.MailboxIdentity).HasMaxLength(100);
             entity.Property(item => item.InboxFolderIdentity).HasMaxLength(200);
             entity.Property(item => item.SentFolderIdentity).HasMaxLength(200);
@@ -89,7 +87,6 @@ internal static class AdministrationPolicyModelConfiguration
                 Id = InitialInstructionsMailboxId,
                 Address = PrincipalMailRoutePolicy.StaffForwardMailboxAddress,
                 AllowIncoming = true,
-                State = ApprovedMailboxState.Approved.ToString(),
                 MailboxGeneration = 1,
                 Version = 1
             });

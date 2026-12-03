@@ -184,9 +184,21 @@ public sealed partial class DetailsModel
             StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The Prior total loss percentage the calculator opens on while editing: the
+    /// recorded calculation's percentage, else 20 % when the latest Experian check
+    /// recorded a write-off and the work has no saved valuation yet.
+    /// </summary>
+    public decimal? OpeningPriorTotalLossPercentage =>
+        RecordedValuation?.Calculation.PriorTotalLossPercentage
+        ?? ValuationCalculationPolicy.PreselectedPriorTotalLossPercentage(
+            Assessment?.HistoryCheckPreviousTotalLoss ?? false,
+            AppliedValuations.Count > 0,
+            !string.IsNullOrWhiteSpace(Assessment?.Field(AssessmentVocabulary.ValueEngineer)?.Value));
+
+    /// <summary>
     /// The calculation the calculator opens on: the default basis card's
-    /// retail with nothing applied, from Core's own arithmetic. Null when
-    /// there is no basis to calculate from.
+    /// retail with any Experian-suggested prior total loss, from Core's own
+    /// arithmetic. Null when there is no basis to calculate from.
     /// </summary>
     public ValuationCalculation? DefaultCalculation
     {
@@ -207,7 +219,7 @@ public sealed partial class DetailsModel
                     basisRetail,
                     false,
                     ClaimantVatRegistered,
-                    null,
+                    OpeningPriorTotalLossPercentage,
                     [],
                     0m));
             }
@@ -272,7 +284,7 @@ public sealed partial class DetailsModel
     private ValuationCalculationSelection OpeningValuationSelection => new(
         DefaultBasis?.ValuationId ?? Guid.Empty,
         !ClaimantVatRegistered && RecordedValuation is { Calculation.CommercialVatApplied: true },
-        RecordedValuation?.Calculation.PriorTotalLossPercentage,
+        OpeningPriorTotalLossPercentage,
         [.. ValuationIncreaseRows
             // The same test the posted rows pass, so an Other line
             // recorded with no amount is no difference from what is posted.

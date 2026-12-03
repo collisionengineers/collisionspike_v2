@@ -136,7 +136,7 @@ Graph__ChangeNotificationClientState=<at most 128 characters the operator choose
 The two `ChangeNotification` lines go together: one without the other fails
 the start naming the missing key; neither leaves the five-minute recovery
 poll to carry mail with no subscription. Restart the run, then enable the
-mailbox in Administration > Mailboxes on the instance, Incoming and Outgoing
+mailbox in Administration > Mailboxes on the instance, Receiving and Sending
 as production has it. The Web's access check is a read; the Worker's next
 five-minute pass creates the instance's own subscription and polls. Mail
 received before the activation time is never re-ingested, by design.

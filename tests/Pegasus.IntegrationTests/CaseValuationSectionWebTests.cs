@@ -951,6 +951,55 @@ public sealed partial class CaseValuationSectionWebTests
     }
 
     /// <summary>
+    /// Experian write-off pre-selection (#2378): while no valuation has been
+    /// saved yet, editing Valuation opens with Previous total loss ticked at
+    /// −20 % (read mode still says None); once any valuation or Engineer's Value
+    /// is saved, Experian never pre-selects or recalculates behind staff's back.
+    /// </summary>
+    [Fact]
+    public async Task ExperianWriteOffPreselectsTwentyPercentOnlyBeforeAnyValuationIsSaved()
+    {
+        var store = new RecordingCaseDetailsStore { HistoryCheckPreviousTotalLoss = true };
+        var valuation = new RecordingValuationSection(store.CaseId);
+        valuation.AddGuide(ValuationSource.Brego, 10_000m, 8_000m);
+
+        var readHtml = WebUtility.HtmlDecode(await ReadValuationAsync(store, valuation));
+        Assert.Contains("data-valuation-ptl-read>None</div>", readHtml, StringComparison.Ordinal);
+
+        using (var workspace = await EnterEngineerEditModeAsync(store, valuation.Register))
+        {
+            var editHtml = WebUtility.HtmlDecode(
+                await GetHtmlAsync(workspace.Client, $"/Cases/{store.CaseId:D}?section=valuation"));
+            Assert.Contains("data-valuation-ptl-preselected=\"true\"", editHtml, StringComparison.Ordinal);
+            Assert.Contains("data-pav-commentary-state", editHtml, StringComparison.Ordinal);
+            Assert.Matches("<input type=\"checkbox\" id=\"f-valuation-ptl\" checked=\"checked\" data-valuation-ptl-toggle />", editHtml);
+            Assert.Matches("name=\"selection.PriorTotalLossPercentage\" value=\"20\" form=\"case-edit-form\" checked=\"checked\"", editHtml);
+            Assert.Matches("data-valuation-amount=\"ptl\">− £2,000.00<", editHtml);
+        }
+
+        // Once a manual Engineer's Value (or a recorded calculation) exists,
+        // opening edit mode never pre-selects −20 %.
+        var withTypedStore = new RecordingCaseDetailsStore
+        {
+            HistoryCheckPreviousTotalLoss = true,
+            EngineerValue = "9500.00",
+        };
+        withTypedStore.AssessmentFields[AssessmentVocabulary.ReportValuationCommentary] = "true";
+        withTypedStore.AssessmentFields[AssessmentVocabulary.ReportValuationCommentaryText] = "Value based on Brego";
+        var withTypedValuation = new RecordingValuationSection(withTypedStore.CaseId);
+        withTypedValuation.AddGuide(ValuationSource.Brego, 10_000m, 8_000m);
+
+        using (var workspace = await EnterEngineerEditModeAsync(withTypedStore, withTypedValuation.Register))
+        {
+            var editHtml = WebUtility.HtmlDecode(
+                await GetHtmlAsync(workspace.Client, $"/Cases/{withTypedStore.CaseId:D}?section=valuation"));
+            Assert.Matches("<input type=\"checkbox\" id=\"f-valuation-ptl\" data-valuation-ptl-toggle />", editHtml);
+            Assert.DoesNotMatch("PriorTotalLossPercentage\" value=\"(10|20)\" form=\"case-edit-form\" checked", editHtml);
+            Assert.Contains("Value based on Brego", editHtml, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
     /// A commit answered in place carries the Case as saved for the section
     /// to redraw without a reload (operator, 6 October 2026): the head's
     /// figure, and the recorded calculation's figure and source word while
@@ -1920,6 +1969,9 @@ public sealed partial class CaseValuationSectionWebTests
 
         Task<IReadOnlyList<AppliedValuation>> IListAppliedValuations.ExecuteAsync(Guid forCase, CaseWorkSelector work, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<AppliedValuation>>(forCase == caseId && adopted is not null ? [adopted] : []);
+
+        Task<decimal?> IListAppliedValuations.SuggestedPriorTotalLossAsync(Guid forCase, CaseWorkSelector work, CancellationToken cancellationToken) =>
+            Task.FromResult<decimal?>(null);
 
         public Task<IReadOnlyList<ValuationPreset>> ExecuteAsync(ActionActor actor, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ValuationPreset>>([.. presets]);

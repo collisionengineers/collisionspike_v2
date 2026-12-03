@@ -36,13 +36,11 @@ internal sealed class ApprovedMailboxEntity
     public bool AllowIncoming { get; set; }
     public bool AllowOutgoing { get; set; }
     public long MailboxGeneration { get; set; }
-    public required string State { get; set; }
 
     /// <summary>
-    /// The exact tenant identities the poll needs. Null means an administrator has not
-    /// supplied them yet, which is only allowed while the row is Disabled. Once
-    /// written they are immutable, because the mailbox identity is the primary key of
-    /// the per-mailbox cursor row.
+    /// The exact tenant identities the poll needs. Null means the row has never been
+    /// saved with its address checked. Once written they are immutable, because the
+    /// mailbox identity is the primary key of the per-mailbox cursor row.
     /// </summary>
     public string? MailboxIdentity { get; set; }
     public string? InboxFolderIdentity { get; set; }

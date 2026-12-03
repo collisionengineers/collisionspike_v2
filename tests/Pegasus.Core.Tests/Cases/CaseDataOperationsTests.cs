@@ -38,6 +38,20 @@ public sealed class CaseDataOperationsTests
         Assert.Equal("Prose with gaps\n\nDamage Area: rear", normalized.AccidentCircumstances);
     }
 
+    /// <summary>Nothing is stored for the day the Case was in fact received, so it keeps its time.</summary>
+    [Fact]
+    public void ADateStaffSetIsStoredAsTheStartOfThatLondonDayUnlessItIsTheDayReceived()
+    {
+        var received = new DateTimeOffset(2026, 6, 10, 14, 30, 0, TimeSpan.Zero);
+
+        Assert.Null(CaseDataPolicy.CorrectedReceivedAt(new DateOnly(2026, 6, 10), received, received));
+        Assert.Equal(
+            new DateTimeOffset(2026, 6, 7, 23, 0, 0, TimeSpan.Zero),
+            CaseDataPolicy.CorrectedReceivedAt(new DateOnly(2026, 6, 8), received, received));
+        // A Case with no receipt was received the day it was created.
+        Assert.Null(CaseDataPolicy.CorrectedReceivedAt(new DateOnly(2026, 6, 10), null, received));
+    }
+
     [Fact]
     public void CompletenessPolicyDependsOnlyOnCompleteInstructionsAndImages()
     {

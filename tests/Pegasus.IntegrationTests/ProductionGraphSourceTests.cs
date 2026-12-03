@@ -102,10 +102,13 @@ public sealed class ProductionGraphSourceTests
         var refused = Guid.NewGuid();
         var source = new GraphApprovedMailboxSearchSource(
             new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
-            new FixedApprovedMailboxes(
+            new SearchableMailboxes(
             [
-                new(admitted, "admitted", "desk@example.invalid", "inbox", DateTimeOffset.UnixEpoch),
-                new(refused, "refused", "info@example.invalid", "inbox", DateTimeOffset.UnixEpoch)
+                // Whatever a mailbox is used for, it is searched once activated.
+                Searchable(admitted, "admitted", "desk@example.invalid", ApprovedMailboxRouteScope.Outgoing),
+                Searchable(refused, "refused", "info@example.invalid"),
+                Searchable(Guid.NewGuid(), "never-activated", "later@example.invalid", ApprovedMailboxRouteScope.Incoming)
+                    with { ActivatedAtUtc = null }
             ]));
 
         var result = await source.SearchAsync(null, "QDOS26070", 10, CancellationToken.None);
@@ -158,7 +161,7 @@ public sealed class ProductionGraphSourceTests
         var admitted = Guid.NewGuid();
         var source = new GraphApprovedMailboxSearchSource(
             new GraphMailClient(new FixedCredential(), Options().BaseUri, new HttpClient(handler)),
-            new FixedApprovedMailboxes([new(admitted, "admitted", "desk@example.invalid", "inbox", DateTimeOffset.UnixEpoch)]));
+            new SearchableMailboxes([Searchable(admitted, "admitted", "desk@example.invalid")]));
 
         var result = await source.SearchAsync(admitted, "QDOS26070", 10, CancellationToken.None);
 
@@ -167,10 +170,27 @@ public sealed class ProductionGraphSourceTests
         Assert.Equal(OldSystemLookupState.Unavailable, result.State);
     }
 
-    private sealed class FixedApprovedMailboxes(IReadOnlyList<ApprovedIntakeMailbox> items) : IApprovedIntakeMailboxes
+    private static ApprovedMailbox Searchable(
+        Guid id,
+        string graphId,
+        string address,
+        params ApprovedMailboxRouteScope[] routeScopes) =>
+        new(id, address, routeScopes, graphId, "inbox", "sent", true, DateTimeOffset.UnixEpoch, 1, 1);
+
+    private sealed class SearchableMailboxes(IReadOnlyList<ApprovedMailbox> items) : IApprovedMailboxStore
     {
-        public Task<IReadOnlyList<ApprovedIntakeMailbox>> ListPollableAsync(CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<ApprovedMailbox>> ListAsync(CancellationToken cancellationToken) =>
             Task.FromResult(items);
+
+        public Task<ApprovedMailbox> UpdateAsync(
+            UpdateApprovedMailboxRequest request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The mailbox search changes no mailbox.");
+
+        public Task<bool> IsApprovedAsync(
+            string mailboxAddress,
+            ApprovedMailboxRouteScope routeScope,
+            CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("The mailbox search asks for no route.");
     }
 
     [Fact]
@@ -850,7 +870,7 @@ public sealed class ProductionGraphSourceTests
         Guid.Parse("22222222-2222-2222-2222-222222222222"), 1, null,
         continuation);
     [Fact]
-    public async Task ChangeSubscriptionCreatesExactInboxBasicNotification()
+    public async Task ChangeSubscriptionCreatesExactWholeMailboxBasicNotification()
     {
         HttpRequestMessage? observed = null;
         string? body = null;
@@ -865,7 +885,7 @@ public sealed class ProductionGraphSourceTests
             new FixedCredential(), Options(), new HttpClient(handler));
 
         var result = await adapter.MaintainAsync(
-            new(Guid.NewGuid(), "mailbox-id", "inbox-folder", null),
+            new(Guid.NewGuid(), "mailbox-id", null),
             new Uri("https://pegasus.example.test/hooks/microsoft-graph/mail"),
             "secret-state",
             new DateTimeOffset(2031, 5, 6, 10, 30, 0, TimeSpan.Zero),
@@ -876,7 +896,7 @@ public sealed class ProductionGraphSourceTests
         // A new subscription notifies with immutable ids, as every read here asks for.
         Assert.Equal("IdType=\"ImmutableId\"", string.Join(",", observed.Headers.GetValues("Prefer")));
         Assert.Contains("\"changeType\":\"created\"", body, StringComparison.Ordinal);
-        Assert.Contains("users/mailbox-id/mailFolders/inbox-folder/messages", body, StringComparison.Ordinal);
+        Assert.Contains("\"resource\":\"users/mailbox-id/messages\"", body, StringComparison.Ordinal);
         Assert.Contains("\"includeResourceData\":false", body, StringComparison.Ordinal);
         Assert.Equal("11111111-2222-3333-4444-555555555555", result.SubscriptionId);
     }
@@ -895,7 +915,7 @@ public sealed class ProductionGraphSourceTests
         var subscription = new ApprovedMailboxSubscription(
             mailboxId,
             "11111111-2222-3333-4444-555555555555",
-            "users/mailbox-id/mailFolders/inbox-folder/messages",
+            "users/mailbox-id/messages",
             new DateTimeOffset(2031, 5, 7, 10, 30, 0, TimeSpan.Zero),
             ApprovedMailboxSubscriptionLifecycleState.Active,
             null,
@@ -905,7 +925,7 @@ public sealed class ProductionGraphSourceTests
             new FixedCredential(), Options(), new HttpClient(handler));
 
         await adapter.MaintainAsync(
-            new(mailboxId, "mailbox-id", "inbox-folder", subscription, 1),
+            new(mailboxId, "mailbox-id", subscription, 1),
             new Uri("https://pegasus.example.test/hooks/microsoft-graph/mail"),
             "secret-state",
             new DateTimeOffset(2031, 5, 6, 10, 30, 0, TimeSpan.Zero),

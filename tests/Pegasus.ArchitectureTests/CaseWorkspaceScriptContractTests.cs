@@ -699,6 +699,37 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
+    /// Carrying forward saved PAV commentary binds on every mounted Report panel
+    /// even when no wording list is drawn yet, and unticking Experian's
+    /// pre-selected 20 % before a card exists is retained across redraws.
+    /// </summary>
+    [Fact]
+    public void PavCommentaryCarryForwardBindsWithoutWordingListAndUntickingPreselectedPtlPersists()
+    {
+        var script = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", "case-workspace.js"));
+
+        var wordingBindAt = script.IndexOf("root.querySelectorAll('[data-report-wording]').forEach", StringComparison.Ordinal);
+        var listenerAt = script.IndexOf("document.addEventListener('pegasus:carried-forward'", wordingBindAt, StringComparison.Ordinal);
+        var missingListReturnAt = script.IndexOf("if (!list) {\n                return;\n            }", wordingBindAt, StringComparison.Ordinal);
+        if (missingListReturnAt < 0)
+        {
+            missingListReturnAt = script.IndexOf("if (!list) {\r\n                return;\r\n            }", wordingBindAt, StringComparison.Ordinal);
+        }
+
+        Assert.True(wordingBindAt >= 0 && listenerAt > wordingBindAt && listenerAt < missingListReturnAt,
+            "The PAV commentary carry-forward listener must bind before returning when [data-wording-list] is absent.");
+        Assert.Contains(
+            "if (box && box.checked === box.defaultChecked && (!area || area.value === area.defaultValue))",
+            script,
+            StringComparison.Ordinal);
+
+        var remember = FunctionBody(script, "function remember() {", "            ");
+        Assert.Contains("var ptlCleared = !!section.querySelector('[data-valuation-ptl-preselected=\"true\"]')", remember, StringComparison.Ordinal);
+        Assert.Contains("var set = !!ptl || ptlCleared", remember, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Taking a snapshot of a Case video updates Files, notices, ribbon and Case
     /// version in place while keeping the video viewer open at its playback
     /// timestamp so several frames can be captured in one pass.

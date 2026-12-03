@@ -314,6 +314,9 @@ internal static partial class CaseWebTestSupport
         /// <summary>The Engineer's Value the Case holds, for a test that needs one saved.</summary>
         public string? EngineerValue { get; set; }
 
+        /// <summary>Whether Experian recorded a previous total loss on this work.</summary>
+        public bool HistoryCheckPreviousTotalLoss { get; set; }
+
         /// <summary>Further assessment values the Case holds, recorded by staff, for a test that needs them.</summary>
         public Dictionary<string, string> AssessmentFields { get; } = new(StringComparer.Ordinal);
 
@@ -328,7 +331,10 @@ internal static partial class CaseWebTestSupport
              .. AssessmentFields.Select(field => new AssessmentFieldValue(
                  field.Key, field.Value, ActorKind.Staff, "recorded-engineer", _now))],
             [], new("AB12CDE", null, null, null, null, null, "tbc", null, DateOnly.FromDateTime(_now.UtcDateTime), null,
-                null, "Case claimant", "CLM-42"));
+                null, "Case claimant", "CLM-42"))
+        {
+            HistoryCheckPreviousTotalLoss = HistoryCheckPreviousTotalLoss
+        };
 
         Task<AssessmentAccessState?> IGetAssessmentAccess.ExecuteAsync(
             GetAssessmentAccessQuery query, CancellationToken cancellationToken) =>

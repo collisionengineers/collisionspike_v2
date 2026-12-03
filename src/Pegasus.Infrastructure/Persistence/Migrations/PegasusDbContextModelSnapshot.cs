@@ -902,11 +902,6 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("State")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
                     b.Property<int>("Version")
                         .HasColumnType("int");
 
@@ -932,7 +927,6 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                             AllowIncoming = true,
                             AllowOutgoing = false,
                             MailboxGeneration = 1L,
-                            State = "Approved",
                             Version = 1
                         });
                 });
@@ -1680,6 +1674,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ConcurrencyToken")
                         .IsConcurrencyToken()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CorrectedReceivedAtUtc")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -2992,6 +2989,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("HistoryCheckPreviousTotalLoss")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3058,6 +3058,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ConcurrencyToken")
                         .IsConcurrencyToken()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<long?>("EditLeaseConnectorVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset?>("EditLeaseExpiresAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -3274,6 +3277,11 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ResultJson")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("ViaConnector")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.HasKey("Id");
 
@@ -7855,6 +7863,11 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("ViaConnector")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.HasKey("Id");
 
                     b.HasIndex("Purpose", "State")
@@ -8305,6 +8318,11 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TriageCaseId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ViaConnector")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.HasKey("Id");
 

@@ -19,7 +19,7 @@ public sealed class GraphMailboxChangeSubscriptions(
         CancellationToken cancellationToken)
     {
         var expiry = nowUtc.AddDays(6);
-        var resource = Resource(candidate.GraphMailboxId, candidate.InboxFolderIdentity);
+        var resource = Resource(candidate.GraphMailboxId);
         var current = candidate.Subscription;
         var canRenew = current is not null
             && current.LifecycleState != ApprovedMailboxSubscriptionLifecycleState.Removed
@@ -53,6 +53,12 @@ public sealed class GraphMailboxChangeSubscriptions(
             : (object)new { expirationDateTime = expiry });
         var token = await credential.GetTokenAsync(GraphToken.Context, cancellationToken);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
+        var replaced = !canRenew
+            && current is not null
+            && current.ExpiresAtUtc > nowUtc
+            && !string.Equals(current.Resource, resource, StringComparison.Ordinal)
+                ? current
+                : null;
         using var response = await httpClient.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -70,6 +76,11 @@ public sealed class GraphMailboxChangeSubscriptions(
             throw new InvalidDataException("Microsoft Graph returned no subscription identifier.");
         }
 
+        if (replaced is not null)
+        {
+            await DeleteReplacedAsync(replaced.SubscriptionId, token.Token, cancellationToken);
+        }
+
         return new(
             candidate.ApprovedMailboxId,
             subscriptionId,
@@ -81,6 +92,33 @@ public sealed class GraphMailboxChangeSubscriptions(
             candidate.Generation);
     }
 
-    public static string Resource(string mailboxId, string inboxFolderId) =>
-        $"users/{Uri.EscapeDataString(mailboxId)}/mailFolders/{Uri.EscapeDataString(inboxFolderId)}/messages";
+    /// <summary>Every message of the mailbox, in whichever folder: received and sent.</summary>
+    public static string Resource(string mailboxId) =>
+        $"users/{Uri.EscapeDataString(mailboxId)}/messages";
+
+    /// <summary>
+    /// Ends a subscription over other messages than the one that replaced it. One
+    /// that cannot be ended lapses at its own expiry, and its notifications are
+    /// refused meanwhile, so nothing here fails the replacement.
+    /// </summary>
+    private async Task DeleteReplacedAsync(
+        string subscriptionId,
+        string accessToken,
+        CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Delete,
+            new Uri(options.BaseUri, $"subscriptions/{Uri.EscapeDataString(subscriptionId)}"));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        try
+        {
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+        }
+        catch (HttpRequestException)
+        {
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
 }

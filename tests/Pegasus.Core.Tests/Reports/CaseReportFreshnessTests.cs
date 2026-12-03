@@ -291,6 +291,17 @@ public sealed class CaseReportFreshnessTests
         Assert.Null(decision.ReasonCode);
     }
 
+    /// <summary>The report prints the Received date as the date instructions were received.</summary>
+    [Fact]
+    public void AChangedReceivedDateStales()
+    {
+        var before = new CaseEditableData(ReceivedDate: new DateOnly(2026, 3, 9));
+
+        var decision = ClassifyCaseData(before, before with { ReceivedDate = new DateOnly(2026, 3, 7) });
+
+        Assert.Equal(CaseReportStaleReasons.AssessmentFactsChanged, decision.ReasonCode);
+    }
+
     [Fact]
     public void SignOffEngineerChangesStaleWithTheSignatoryReason()
     {

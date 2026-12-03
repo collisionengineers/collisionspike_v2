@@ -978,19 +978,17 @@ public sealed class GlassRepairEstimatePersistenceTests
     }
 
     /// <summary>
-    /// A session the Automation owns names no member of staff: its row holds
-    /// the empty user id, which the session table's dropped key to the staff
-    /// accounts now admits (migration GlassSessionOwner), and its owner and
-    /// its work are written and read back whole. A staff session reads as
-    /// Staff with no work.
+    /// A session a connector runs names the person it acts as, and its owner
+    /// kind and its work are written and read back whole. A session in the
+    /// Glass's window reads as Staff with no work, and neither is read for the
+    /// other.
     /// </summary>
     [Fact]
-    public async Task AnAutomationSessionNamesNoMemberOfStaffAndItsWorkRoundTrips()
+    public async Task AConnectorsSessionNamesItsPersonAndItsWorkRoundTrips()
     {
         await using var harness = await Harness.CreateAsync();
         var automation = harness.Material(
-            AutomationAccountKey, GlassRepairEstimateSessionState.Prepared, "mcp:start-1",
-            userId: Guid.Empty, credentialGeneration: 0);
+            ConnectorAccountKey, GlassRepairEstimateSessionState.Prepared, "mcp:start-1");
         var (created, isNew) = await harness.Store.CreateAsync(
             new(
                 automation.Session with
@@ -1006,7 +1004,7 @@ public sealed class GlassRepairEstimatePersistenceTests
         var read = await harness.NewStore().GetAsync(created.Session.Id, CancellationToken.None);
         Assert.NotNull(read);
         Assert.Equal(ActorKind.Automation, read.Session.OwnerKind);
-        Assert.Equal(Guid.Empty, read.Session.PegasusUserId);
+        Assert.Equal(harness.UserId, read.Session.PegasusUserId);
         Assert.Equal("mcp:finish-1", read.Session.Automation?.FinishOperationKey);
         Assert.Null(read.Session.Automation?.DraftSpecificationId);
 
@@ -1041,7 +1039,8 @@ public sealed class GlassRepairEstimatePersistenceTests
                 read.ResultArtifactsJson),
             read.Session.Version,
             CancellationToken.None);
-        var saved = await harness.Store.GetAutomationForCaseAsync(harness.CaseId, CancellationToken.None);
+        var saved = await harness.Store.GetAutomationForCaseAsync(
+            harness.CaseId, harness.UserId, CancellationToken.None);
         Assert.Equal(draft, saved?.Automation?.DraftSpecificationId);
         // Each position act is read back whole, its enums by name.
         var act = Assert.Single(saved!.Automation!.Acts);
@@ -1054,8 +1053,19 @@ public sealed class GlassRepairEstimatePersistenceTests
         Assert.Empty(act.Before);
         Assert.Equal(ActorKind.Automation, saved?.OwnerKind);
 
+        // A key it recorded is found again for its own person alone.
+        Assert.Equal(created.Session.Id, (await harness.Store.FindAutomationActSessionAsync(
+            harness.CaseId, harness.UserId, "mcp:add-1", CancellationToken.None))?.Id);
+        Assert.Null(await harness.Store.FindAutomationActSessionAsync(
+            harness.CaseId, harness.OtherUserId, "mcp:add-1", CancellationToken.None));
+        // Nothing of the Glass's window reads it, though its person is the same.
+        Assert.Null(await harness.Store.GetForCaseAsync(harness.CaseId, harness.UserId, CancellationToken.None));
+        Assert.Null(await harness.Store.GetOwnAsync(created.Session.Id, harness.UserId, CancellationToken.None));
+        Assert.Null(await harness.Store.GetOwnMaterialAsync(created.Session.Id, harness.UserId, CancellationToken.None));
+        Assert.Null(await harness.Store.GetOwnProgressAsync(created.Session.Id, harness.UserId, CancellationToken.None));
+
         // A staff session reads as Staff, with no work; its reads never see
-        // the Automation's session, and the Case page's one read sees both.
+        // the connector's session, and the Case page's one read sees both.
         var (staff, _) = await harness.Store.CreateAsync(
             harness.Material(EngineerAccountKey, GlassRepairEstimateSessionState.Active, "launch-1"),
             CancellationToken.None);
@@ -1070,18 +1080,22 @@ public sealed class GlassRepairEstimatePersistenceTests
             harness.CaseId, harness.OtherUserId, CancellationToken.None);
         Assert.Null(otherViewer?.Session);
         Assert.Equal(created.Session.Id, otherViewer?.Automation?.Id);
-        Assert.Null(await harness.Store.GetAutomationForCaseAsync(harness.OtherCaseId, CancellationToken.None));
+        // Another person's connector has no session here.
+        Assert.Null(await harness.Store.GetAutomationForCaseAsync(
+            harness.CaseId, harness.OtherUserId, CancellationToken.None));
+        Assert.Null(await harness.Store.GetAutomationForCaseAsync(
+            harness.OtherCaseId, harness.UserId, CancellationToken.None));
         Assert.Null(await harness.Store.GetForCaseWithBuildAsync(
             harness.OtherCaseId, harness.UserId, CancellationToken.None));
     }
 
     /// <summary>
     /// The login's one live slot is the login's, whoever holds it: a staff
-    /// session and an Automation session on the same login are one live
+    /// session and a connector's session on the same login are one live
     /// session, refused by the database either way round.
     /// </summary>
     [Fact]
-    public async Task AStaffSessionAndAnAutomationSessionOnOneLoginAreOneLiveSession()
+    public async Task AStaffSessionAndAConnectorsSessionOnOneLoginAreOneLiveSession()
     {
         await using var harness = await Harness.CreateAsync();
         await harness.Store.CreateAsync(
@@ -1089,11 +1103,11 @@ public sealed class GlassRepairEstimatePersistenceTests
             CancellationToken.None);
 
         var refused = await Assert.ThrowsAsync<GlassRepairEstimateSessionConflictException>(() =>
-            harness.Store.CreateAsync(AutomationMaterial(harness, EngineerAccountKey, "mcp:start-1"), CancellationToken.None));
+            harness.Store.CreateAsync(ConnectorMaterial(harness, EngineerAccountKey, "mcp:start-1"), CancellationToken.None));
         Assert.Equal(GlassRepairEstimateSessionConflict.ActiveAccount, refused.Conflict);
 
         var (automation, _) = await harness.Store.CreateAsync(
-            AutomationMaterial(harness, OtherAccountKey, "mcp:start-2"), CancellationToken.None);
+            ConnectorMaterial(harness, OtherAccountKey, "mcp:start-2"), CancellationToken.None);
         var blocked = await Assert.ThrowsAsync<GlassRepairEstimateSessionConflictException>(() =>
             harness.Store.CreateAsync(
                 harness.Material(OtherAccountKey, GlassRepairEstimateSessionState.Prepared, "launch-2",
@@ -1106,7 +1120,7 @@ public sealed class GlassRepairEstimatePersistenceTests
 
     /// <summary>
     /// A replayed operation key must name the same launch, owner included: a
-    /// staff launch under the Automation's key is a collision, not a replay,
+    /// window launch under the connector's key is a collision, not a replay,
     /// and a save cannot move a session to another owner.
     /// </summary>
     [Fact]
@@ -1114,17 +1128,16 @@ public sealed class GlassRepairEstimatePersistenceTests
     {
         await using var harness = await Harness.CreateAsync();
         var (automation, _) = await harness.Store.CreateAsync(
-            AutomationMaterial(harness, AutomationAccountKey, "mcp:start-1"), CancellationToken.None);
+            ConnectorMaterial(harness, ConnectorAccountKey, "mcp:start-1"), CancellationToken.None);
 
         var (replayed, created) = await harness.Store.CreateAsync(
-            AutomationMaterial(harness, AutomationAccountKey, "mcp:start-1"), CancellationToken.None);
+            ConnectorMaterial(harness, ConnectorAccountKey, "mcp:start-1"), CancellationToken.None);
         Assert.False(created);
         Assert.Equal(automation.Session.Id, replayed.Session.Id);
 
         var collision = await Assert.ThrowsAsync<GlassRepairEstimateSessionConflictException>(() =>
             harness.Store.CreateAsync(
-                harness.Material(AutomationAccountKey, GlassRepairEstimateSessionState.Prepared, "mcp:start-1",
-                    userId: Guid.Empty, credentialGeneration: 0),
+                harness.Material(ConnectorAccountKey, GlassRepairEstimateSessionState.Prepared, "mcp:start-1"),
                 CancellationToken.None));
         Assert.Equal(GlassRepairEstimateSessionConflict.OperationKey, collision.Conflict);
 
@@ -1136,9 +1149,9 @@ public sealed class GlassRepairEstimatePersistenceTests
     }
 
     /// <summary>
-    /// The Case's sessions the Automation's tools choose from are read in one
-    /// query: its Automation session, and the staff sessions that are Active,
-    /// not an ended one. A help act's history row is found again by its key
+    /// The Case's sessions a connector's tools choose from are read in one
+    /// query: its person's connector session, and the staff sessions that are
+    /// Active, not an ended one. A help act's history row is found again by its key
     /// on its own Case only.
     /// </summary>
     [Fact]
@@ -1151,14 +1164,20 @@ public sealed class GlassRepairEstimatePersistenceTests
             harness.Material(OtherAccountKey, GlassRepairEstimateSessionState.Completed, "help-ended", userId: harness.OtherUserId),
             default);
         var (automation, _) = await harness.Store.CreateAsync(
-            AutomationMaterial(harness, AutomationAccountKey, "mcp:help-start"), default);
+            ConnectorMaterial(harness, ConnectorAccountKey, "mcp:help-start"), default);
 
-        var candidates = await harness.NewStore().FindHelpableForCaseAsync(harness.CaseId, default);
+        var candidates = await harness.NewStore().FindHelpableForCaseAsync(
+            harness.CaseId, harness.UserId, default);
 
         Assert.Equal(automation.Session.Id, candidates.Automation?.Id);
         var staff = Assert.Single(candidates.Staff);
         Assert.Equal(helped.Session.Id, staff.Id);
-        Assert.Empty((await harness.Store.FindHelpableForCaseAsync(harness.OtherCaseId, default)).Staff);
+        Assert.Empty((await harness.Store.FindHelpableForCaseAsync(
+            harness.OtherCaseId, harness.UserId, default)).Staff);
+        // Another person's connector helps in the same session, beside none of its own.
+        var others = await harness.Store.FindHelpableForCaseAsync(harness.CaseId, harness.OtherUserId, default);
+        Assert.Null(others.Automation);
+        Assert.Equal(helped.Session.Id, Assert.Single(others.Staff).Id);
 
         var act = new GlassAutomationAct(
             "mcp:help-add-1", GlassAutomationActAction.Add, GlassAutomationActOutcome.Added, Harness.StartUtc)
@@ -1170,7 +1189,8 @@ public sealed class GlassRepairEstimatePersistenceTests
             Served = new GlassEstimateBuildFigures(176.96m, null),
         };
         await harness.Store.RecordHelpActAsync(
-            helped.Session.Id, harness.CaseId, ActionActor.Automation("automation-grant-1"), act, default);
+            helped.Session.Id, harness.CaseId,
+            ActionActor.StaffViaConnector(harness.UserId, [StaffRole.User], "grant:connector-1"), act, default);
 
         var found = await harness.NewStore().FindHelpActAsync(harness.CaseId, "mcp:help-add-1", default);
         Assert.NotNull(found);
@@ -1184,19 +1204,20 @@ public sealed class GlassRepairEstimatePersistenceTests
         await using var context = await harness.Factory.CreateDbContextAsync();
         var row = await context.ActionHistory.AsNoTracking()
             .SingleAsync(item => item.EventKind == "glass_session_help_act");
-        Assert.Equal("Automation", row.ActorKind);
+        Assert.Equal("Staff", row.ActorKind);
+        Assert.Equal(harness.UserId.ToString("D"), row.ActorSubjectId);
         Assert.Equal(helped.Session.Id.ToString("D"), row.AggregateId);
         Assert.DoesNotContain(ProtectedState, row.AfterJson ?? string.Empty, StringComparison.Ordinal);
     }
 
-    private const string AutomationAccountKey =
+    private const string ConnectorAccountKey =
         "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809";
 
-    private static GlassRepairEstimateSessionMaterial AutomationMaterial(
+    private static GlassRepairEstimateSessionMaterial ConnectorMaterial(
         Harness harness, string accountKey, string operationKey)
     {
         var material = harness.Material(
-            accountKey, GlassRepairEstimateSessionState.Prepared, operationKey, userId: Guid.Empty, credentialGeneration: 0);
+            accountKey, GlassRepairEstimateSessionState.Prepared, operationKey);
         return new(
             material.Session with { OwnerKind = ActorKind.Automation },
             material.ProtectedProviderState,

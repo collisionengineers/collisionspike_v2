@@ -77,9 +77,10 @@ suggestion).
 registration the Case's current work names. An answer for a registration
 staff have since changed is kept as an observation and fills nothing. A save
 that changes the registration removes Engine, Fuel, Colour, Tax expiry and
-MOT expiry in the same transaction and marks a generated report stale; they
-return from the new registration's automatic lookup or from Look up DVLA &
-MOT.
+MOT expiry and clears any Experian-recorded previous total loss pre-selection in
+the same transaction and marks a generated report stale; they return from the
+new registration's automatic lookup or from Look up DVLA & MOT, and
+pre-selection returns from a fresh Experian check.
 
 **Every answer is kept.** Each lookup records an observation with its
 providers and versions, retrieval time, effective time, response identity,
@@ -214,7 +215,12 @@ is refused.
 
 **What it writes.** The answer replaces whatever the text held, through the
 same save, lease, history and report staleness as a staff edit; staff may
-edit it afterwards. It never ticks Previous total loss: staff do.
+edit it afterwards. When Experian records at least one current write-off of
+any category, Pegasus also records that the latest check found a previous total
+loss so Valuation opens with Previous total loss pre-selected at −20 % while
+no valuation has been saved yet (applied only when staff or Automation save a
+valuation; a saved valuation is never changed behind staff's back, and changing
+the accepted registration clears that pre-selection).
 
 - Nothing to report: "We confirm having checked this vehicle on the Experian
   database and there is no record of any adverse history."

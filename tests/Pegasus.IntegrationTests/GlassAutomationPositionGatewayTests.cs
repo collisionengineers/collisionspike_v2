@@ -205,7 +205,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         harness.Mva.Respond("POST /ere/aco/compproc.php", _ => EditorPage("bulb_price.answer.html", null));
 
         var preview = await harness.Gateway.PreviewAutomationPositionAsync(
-            new GlassAutomationPositionRequest(harness.Automation, session.Id, 0, "mcp:table-preview", GlassAutomationActAction.Preview)
+            new GlassAutomationPositionRequest(harness.Connector, session.Id, 0, "mcp:table-preview", GlassAutomationActAction.Preview)
             {
                 PositionId = Table,
             },
@@ -629,7 +629,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
         var found = await SearchAsync(harness, session.Id, "5G0837205NGRU", GlassAutomationPositionKind.Part, null);
         var variant = await harness.Gateway.SearchAutomationCatalogueAsync(
-            new(harness.Automation, session.Id, string.Empty, null, null) { Row = "276" }, CancellationToken.None);
+            new(harness.Connector, session.Id, string.Empty, null, null) { Row = "276" }, CancellationToken.None);
 
         Assert.Equal(2, found.Rows.Count);
         Assert.All(found.Rows, row => Assert.Equal("274", row.Row));
@@ -662,9 +662,9 @@ public sealed partial class GlassRepairEstimateGatewayTests
         var doors = await SearchAsync(harness, session.Id, "door shell", GlassAutomationPositionKind.Part, null);
         Assert.Equal(0, harness.Mva.Count("GET /ere/aco/service.php"));
         var lining = await harness.Gateway.SearchAutomationCatalogueAsync(
-            new(harness.Automation, session.Id, string.Empty, null, null) { Row = "0" }, CancellationToken.None);
+            new(harness.Connector, session.Id, string.Empty, null, null) { Row = "0" }, CancellationToken.None);
         var unknown = await harness.Gateway.SearchAutomationCatalogueAsync(
-            new(harness.Automation, session.Id, string.Empty, null, null) { Row = "99999" }, CancellationToken.None);
+            new(harness.Connector, session.Id, string.Empty, null, null) { Row = "99999" }, CancellationToken.None);
 
         Assert.Equal(2, linings.Rows.Count);
         Assert.All(linings.Rows, row => Assert.Equal(LiningOptions, row.Equipment?.Options.Select(option => option.Code)));
@@ -1136,7 +1136,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         var requests = harness.Mva.Requests.Count;
 
         var special = await harness.Gateway.PreviewAutomationPositionAsync(
-            new GlassAutomationPositionRequest(harness.Automation, session.Id, 0, "mcp:preview-2", GlassAutomationActAction.Preview)
+            new GlassAutomationPositionRequest(harness.Connector, session.Id, 0, "mcp:preview-2", GlassAutomationActAction.Preview)
             {
                 Kind = GlassAutomationPositionKind.SpecialOperation,
                 Row = "AC0000073",
@@ -1149,7 +1149,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
         harness.Mva.Enqueue("GET /ere/aco/part.php", EditorPage("mirror_left.dialog.html", null));
         var position = await harness.Gateway.PreviewAutomationPositionAsync(
-            new GlassAutomationPositionRequest(harness.Automation, session.Id, 0, "mcp:preview-3", GlassAutomationActAction.Preview)
+            new GlassAutomationPositionRequest(harness.Connector, session.Id, 0, "mcp:preview-3", GlassAutomationActAction.Preview)
             {
                 PositionId = CapturedPosition,
             },
@@ -1338,7 +1338,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     private static GlassAutomationPositionRequest Change(
         Harness harness, GlassRepairEstimateSession session, string operationKey, string positionId,
         GlassAutomationInputs inputs) =>
-        new(harness.Automation, session.Id, session.Version, operationKey, GlassAutomationActAction.Change)
+        new(harness.Connector, session.Id, session.Version, operationKey, GlassAutomationActAction.Change)
         {
             PositionId = positionId,
             Inputs = inputs,
@@ -1408,7 +1408,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.Equal(GlassAutomationActOutcome.NotConfirmed, lost.Act.Outcome);
 
         var read = await harness.Gateway.ReadAutomationEstimateAsync(
-            harness.Automation, session.Id, GlassAutomationRead.Positions, CancellationToken.None);
+            harness.Connector, session.Id, GlassAutomationRead.Positions, CancellationToken.None);
 
         Assert.NotNull(read);
         var settled = GlassAutomationPositionPolicy.Find(read.Session.Automation, "mcp:add-1");
@@ -1465,7 +1465,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
             GlassAutomationPositionKind.SpecialOperation, "AC0000073"));
         Assert.Equal(GlassAutomationActOutcome.Added, added.Act.Outcome);
         await harness.Gateway.CloseAsync(
-            new(harness.Automation, first.Id, added.Session.Version, true, "Started again."), CancellationToken.None);
+            new(harness.Connector, first.Id, added.Session.Version, true, "Started again."), CancellationToken.None);
         var second = await AutomationStartAsync(harness, "mcp:start-2");
         Assert.NotEqual(first.Id, second.Id);
         Assert.Equal(GlassRepairEstimateSessionState.Active, second.State);
@@ -1560,7 +1560,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Harness harness, Guid sessionId, string term, GlassAutomationPositionKind? kind, string? side)
     {
         var found = await harness.Gateway.SearchAutomationCatalogueAsync(
-            new(harness.Automation, sessionId, term, kind, side), CancellationToken.None);
+            new(harness.Connector, sessionId, term, kind, side), CancellationToken.None);
         Assert.NotNull(found);
         return found;
     }
@@ -1569,7 +1569,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Harness harness, Guid sessionId, string term, GlassAutomationCatalogueList list)
     {
         var found = await harness.Gateway.SearchAutomationCatalogueAsync(
-            new(harness.Automation, sessionId, term, null, null) { List = list }, CancellationToken.None);
+            new(harness.Connector, sessionId, term, null, null) { List = list }, CancellationToken.None);
         Assert.NotNull(found);
         return found;
     }
@@ -1584,7 +1584,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         string? side = null,
         IReadOnlyList<string>? equipment = null,
         GlassAutomationInputs? inputs = null) =>
-        new(harness.Automation, session.Id, session.Version, operationKey, GlassAutomationActAction.Add)
+        new(harness.Connector, session.Id, session.Version, operationKey, GlassAutomationActAction.Add)
         {
             Kind = kind,
             Row = row,
@@ -1596,7 +1596,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
     private static GlassAutomationPositionRequest Preview(
         Harness harness, GlassRepairEstimateSession session, string row, GlassAutomationPartOperation operation,
         GlassAutomationInputs? inputs) =>
-        new(harness.Automation, session.Id, 0, "mcp:preview-1", GlassAutomationActAction.Preview)
+        new(harness.Connector, session.Id, 0, "mcp:preview-1", GlassAutomationActAction.Preview)
         {
             Kind = GlassAutomationPositionKind.Part,
             Row = row,
@@ -1632,7 +1632,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
     private static GlassAutomationPositionRequest Remove(
         Harness harness, GlassRepairEstimateSession session, string operationKey, string positionId) =>
-        new(harness.Automation, session.Id, session.Version, operationKey, GlassAutomationActAction.Remove)
+        new(harness.Connector, session.Id, session.Version, operationKey, GlassAutomationActAction.Remove)
         {
             PositionId = positionId,
         };
@@ -1670,7 +1670,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
         Assert.NotNull(step);
         return step.Owed
             ? await harness.Gateway.ContinueAutomationPositionAsync(
-                new(harness.Automation, request.SessionId, request.OperationKey), CancellationToken.None)
+                new(harness.Connector, request.SessionId, request.OperationKey), CancellationToken.None)
             : step;
     }
 }

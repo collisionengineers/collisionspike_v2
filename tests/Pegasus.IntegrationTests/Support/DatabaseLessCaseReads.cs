@@ -346,6 +346,10 @@ internal sealed class DatabaseLessCaseReads :
         Guid caseId, CaseWorkSelector work, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AppliedValuation>>([]);
 
+    Task<decimal?> IListAppliedValuations.SuggestedPriorTotalLossAsync(
+        Guid caseId, CaseWorkSelector work, CancellationToken cancellationToken) =>
+        Task.FromResult<decimal?>(null);
+
     Task<IReadOnlyList<StoredMarketResearchSubmission>> IMarketResearchSubmissionQueries.ListForCaseAsync(
         Guid caseId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<StoredMarketResearchSubmission>>([]);
