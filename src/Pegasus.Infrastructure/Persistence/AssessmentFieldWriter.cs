@@ -175,6 +175,34 @@ internal static class AssessmentWriteSet
 /// </summary>
 internal static class ValuationCommentaryFillWriter
 {
+    /// <summary>
+    /// Remembers when a save clears existing PAV commentary text while leaving
+    /// the switch ticked, distinguishing a cleared box from a switch ticked
+    /// with no text ever typed.
+    /// </summary>
+    public static void RecordClearedTextIfNeeded(
+        List<CaseAssessmentFieldEntity> assessmentFields,
+        IReadOnlyDictionary<string, string?> beforeAssessment,
+        IReadOnlyDictionary<string, string?> afterAssessment,
+        DateTimeOffset now)
+    {
+        if (!beforeAssessment.ContainsKey(AssessmentVocabulary.ReportValuationCommentaryText)
+            || afterAssessment.ContainsKey(AssessmentVocabulary.ReportValuationCommentaryText))
+        {
+            return;
+        }
+
+        var flagRow = assessmentFields.SingleOrDefault(
+            item => item.FieldPath == AssessmentVocabulary.ReportValuationCommentary);
+        if (flagRow is { Value: "true" }
+            && !string.Equals(flagRow.RecordedBy, ValuationCommentaryFillPolicy.RecorderId, StringComparison.Ordinal))
+        {
+            flagRow.RecordedByKind = nameof(ActorKind.Automation);
+            flagRow.RecordedBy = ValuationCommentaryFillPolicy.RecorderId;
+            flagRow.RecordedAtUtc = now;
+        }
+    }
+
     public static async Task ReconcileAsync(
         PegasusDbContext context,
         Guid workId,

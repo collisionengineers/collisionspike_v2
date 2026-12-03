@@ -5198,18 +5198,19 @@
                     || !event.target.matches('[data-pav-commentary-state]')) {
                     return;
                 }
-                var state = null;
-                try { state = JSON.parse(event.target.value || 'null'); } catch (_) { return; }
-                if (!state) { return; }
+                var raw = String(event.target.value || '').replace(/\r\n/g, '\n');
+                var cut = raw.indexOf('\n');
+                if (cut < 0) { return; }
+                var isOn = raw.slice(0, cut) === '1';
+                var nextText = raw.slice(cut + 1);
                 var box = panel.querySelector('[data-report-switch="report.valuation_commentary"]');
                 var area = panel.querySelector('textarea[name="assessmentFields[report.valuation_commentary_text]"]');
                 if (box && box.checked === box.defaultChecked && (!area || area.value === area.defaultValue)) {
-                    box.checked = !!state.on;
-                    box.defaultChecked = !!state.on;
+                    box.checked = isOn;
+                    box.defaultChecked = isOn;
                     var row = shownBy('commentary');
                     if (row) { row.hidden = !box.checked; }
                     if (area) {
-                        var nextText = state.text || '';
                         area.value = nextText;
                         area.defaultValue = nextText;
                     }

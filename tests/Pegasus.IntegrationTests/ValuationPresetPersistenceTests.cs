@@ -864,6 +864,38 @@ public sealed partial class AssessmentPersistenceIntegrationTests
                 .ExecuteAsync(case2, CancellationToken.None));
         Assert.Equal("Staff note stays.", case2AfterStaff.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
         Assert.Equal(engineer.SubjectId, case2AfterStaff.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
+
+        // 8. Switch ticked by staff with no text typed still receives automatic fill.
+        await using var tickedEmptyHarness = await Harness.CreateAsync();
+        var case3 = (await tickedEmptyHarness.AcceptAsync("pav-ticked-empty-accept")).Identity.CaseId;
+        var t1 = await tickedEmptyHarness.AcquireLeaseAsync(case3, 0, engineer, "pav-ticked-empty-cards-lease");
+        await new EfCaseWorkspaceStore(tickedEmptyHarness.Factory, tickedEmptyHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case3, t1.Version, engineer, "pav-ticked-empty-cards", null, t1.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "true",
+                    },
+                    null,
+                    null),
+                Valuation = new([new(ValuationSource.Brego, new DateOnly(2031, 5, 8), new TimeOnly(9, 0), 42000, 10000m, 8000m, new DateOnly(2031, 5, 1))])
+            },
+            CancellationToken.None);
+        var b3 = Assert.Single(await tickedEmptyHarness.Valuations.ListForCaseAsync(case3, CaseWorkSelector.Current, CancellationToken.None));
+        var t2 = await tickedEmptyHarness.AcquireLeaseAsync(case3, 1, engineer, "pav-ticked-empty-adopt-lease");
+        await new EfCaseWorkspaceStore(tickedEmptyHarness.Factory, tickedEmptyHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case3, t2.Version, engineer, "pav-ticked-empty-adopt", null, t2.Token)
+            {
+                Valuation = new([], new(b3.ValuationId, false, null, [], 0m), new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ValueEngineer] = "10000" })
+            },
+            CancellationToken.None);
+        var case3After = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(new EfCaseAssessmentStore(tickedEmptyHarness.Factory, tickedEmptyHarness.Clock))
+                .ExecuteAsync(case3, CancellationToken.None));
+        Assert.Equal("true", case3After.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Equal("Value based on Brego", case3After.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
+        Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, case3After.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
     }
 
     [Fact]

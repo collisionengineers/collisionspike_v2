@@ -225,7 +225,8 @@ deductions exceed the value has no figure and says so.
 - Adopting a Brego valuation or a prior total loss deduction automatically ticks
   and fills PAV commentary (and updates or clears it while untouched if later
   adoptions or changes to the Engineer's Value change or override the calculation)
-  unless staff or Automation have written, emptied or unticked it
+  unless staff or Automation have written, emptied or unticked it (ticking the
+  switch with no text typed still allows the fill)
   ([reports-and-sending](reports-and-sending.md)).
 - **Value increases** are the presets an Administrator maintains
   ([administration](administration.md)) and two Other rows. A preset copies

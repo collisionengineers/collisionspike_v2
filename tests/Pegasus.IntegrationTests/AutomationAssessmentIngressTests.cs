@@ -2416,7 +2416,9 @@ public sealed class AutomationAssessmentIngressTests
         using (var listedAfter = await PostMcpAsync(client, token, ToolCallPayload(3, "pegasus_valuation_list", new { caseId })))
         {
             var content = await ReadStructuredContentAsync(listedAfter);
-            Assert.False(content.TryGetProperty("suggestedPriorTotalLossPercentage", out _));
+            Assert.True(
+                !content.TryGetProperty("suggestedPriorTotalLossPercentage", out var suggestedAfter)
+                || suggestedAfter.ValueKind == System.Text.Json.JsonValueKind.Null);
         }
 
         using (var assessmentResponse = await PostMcpAsync(client, token, ToolCallPayload(4, "pegasus_assessment_get", new { caseId })))

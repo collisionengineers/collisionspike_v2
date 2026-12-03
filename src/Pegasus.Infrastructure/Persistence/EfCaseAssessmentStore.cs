@@ -126,6 +126,11 @@ public sealed class EfCaseAssessmentStore(
             item => item.Key,
             item => (string?)item.Value,
             StringComparer.Ordinal);
+        ValuationCommentaryFillWriter.RecordClearedTextIfNeeded(
+            fields,
+            beforeAssessment,
+            afterAssessment,
+            now);
         if (!string.Equals(
                 beforeAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
                 afterAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),

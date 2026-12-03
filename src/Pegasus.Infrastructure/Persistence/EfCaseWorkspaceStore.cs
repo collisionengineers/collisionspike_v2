@@ -327,6 +327,11 @@ public sealed class EfCaseWorkspaceStore(
                 now,
                 cancellationToken)
             : null;
+        ValuationCommentaryFillWriter.RecordClearedTextIfNeeded(
+            assessmentFields,
+            beforeAssessment,
+            afterAssessment,
+            now);
         var adopted = adoptionOutcome?.Valuation;
         if (adoptionOutcome is not null
             || !string.Equals(

@@ -626,6 +626,7 @@ public sealed class ValuationCalculationTests
 
     [Theory]
     [InlineData(null, null, null, null, null, null, false, true)]
+    [InlineData(ActorKind.Staff, "staff-1", "true", null, null, null, false, true)]
     [InlineData(ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "true", ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "Value based on Brego", false, true)]
     [InlineData(ActorKind.Staff, "staff-1", "false", ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "Value based on Brego", false, false)]
     [InlineData(ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "true", ActorKind.Staff, "staff-1", "Engineer note", false, false)]

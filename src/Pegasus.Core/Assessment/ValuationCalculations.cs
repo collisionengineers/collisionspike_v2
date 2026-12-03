@@ -956,8 +956,10 @@ public static class ValuationCommentaryFillPolicy
 
     /// <summary>
     /// Whether automatic PAV commentary may land (or be cleared) on the work's
-    /// commentary switch and text: blocked once staff or regular Automation set
-    /// either row, or cleared the commentary text while leaving the switch ticked.
+    /// commentary switch and text: fills when untouched, still auto-filled, or
+    /// ticked with no commentary text typed; blocked once staff or Automation
+    /// untick it, type commentary text, or clear commentary text while leaving
+    /// the switch ticked.
     /// </summary>
     public static bool CanFill(
         ActorKind? flagRecordedByKind,
@@ -968,7 +970,11 @@ public static class ValuationCommentaryFillPolicy
         string? textValue,
         bool textClearedByCaller)
     {
-        if (!AssessmentPolicy.FillLands(flagRecordedByKind, flagRecordedBy)
+        var tickedWithoutText = string.Equals(flagValue, "true", StringComparison.Ordinal)
+            && !string.Equals(flagRecordedBy, RecorderId, StringComparison.Ordinal)
+            && textValue is null
+            && !textClearedByCaller;
+        if ((!AssessmentPolicy.FillLands(flagRecordedByKind, flagRecordedBy) && !tickedWithoutText)
             || !AssessmentPolicy.FillLands(textRecordedByKind, textRecordedBy))
         {
             return false;
@@ -979,9 +985,11 @@ public static class ValuationCommentaryFillPolicy
             return false;
         }
 
-        // Clearing an assessment text box removes its row, so a ticked switch
-        // paired with a null text row marks that staff emptied or left the box
-        // blank rather than leaving it untouched.
-        return !(string.Equals(flagValue, "true", StringComparison.Ordinal) && textValue is null);
+        // Clearing an assessment text box removes its row; when a previously
+        // cleared switch remains ticked under RecorderId with no text, keep
+        // later fills off.
+        return !(string.Equals(flagValue, "true", StringComparison.Ordinal)
+            && string.Equals(flagRecordedBy, RecorderId, StringComparison.Ordinal)
+            && textValue is null);
     }
 }
