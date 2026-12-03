@@ -137,15 +137,6 @@ public sealed class EfCreateAuditStore(
             caseEntity.AuditReference
         });
 
-        // The Inspection's outcome decides which of its decisions the Audit
-        // makes again.
-        var inspectionOutcome = await context.CaseAssessmentFields.AsNoTracking()
-            .Where(item => item.WorkId == primary.Id && item.FieldPath == AssessmentVocabulary.Outcome)
-            .Select(item => item.Value)
-            .SingleOrDefaultAsync(cancellationToken);
-        var resets = AuditPolicy.ResetsFor(inspectionOutcome);
-        var opened = AuditPolicy.OpenedFieldPaths(resets);
-
         var auditWork = new CaseWorkEntity
         {
             Id = Guid.NewGuid(),
@@ -168,6 +159,15 @@ public sealed class EfCreateAuditStore(
         workflow.ClosureOutcome = null;
         CaseChaseState.Stop(workflow);
         caseEntity.AuditReference = auditReference;
+
+        // The Inspection's outcome decides which of its decisions the Audit
+        // makes again.
+        var inspectionOutcome = await context.CaseAssessmentFields.AsNoTracking()
+            .Where(item => item.WorkId == primary.Id && item.FieldPath == AssessmentVocabulary.Outcome)
+            .Select(item => item.Value)
+            .SingleOrDefaultAsync(cancellationToken);
+        var resets = AuditPolicy.ResetsFor(inspectionOutcome);
+        var opened = AuditPolicy.OpenedFieldPaths(resets);
 
         await CopyDataAsync(context, primary.Id, auditWork.Id, cancellationToken);
         await CopyAssessmentFieldsAsync(

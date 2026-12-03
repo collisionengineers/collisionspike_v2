@@ -374,9 +374,12 @@ and it is read-only wherever Case facts are. Sending rules read it
   calculation and writes Retail and Trade from it; there is no Use or Apply.
   A save is refused when the Engineer's Value does not match the chosen
   card's figure. Adopting Brego or a prior total loss deduction automatically
-  ticks and fills PAV commentary (source tag Automatic) while staff or
-  Automation have not edited, emptied or unticked it; an Experian write-off
-  pre-selects −20 % Previous total loss when no valuation has been saved yet
+  ticks and fills PAV commentary (source tag Automatic, updated or cleared when
+  later adoptions or Engineer's Value changes supersede it, and synced to
+  untouched Report inputs after commits) while staff or Automation have not
+  edited, emptied or unticked it; an Experian write-off pre-selects −20 %
+  Previous total loss when no valuation has been saved yet and clears on a
+  registration change
   ([findings-and-settlement](findings-and-settlement.md),
   [reports-and-sending](reports-and-sending.md)). AI market research returns
   without the lease and never ends the edit.

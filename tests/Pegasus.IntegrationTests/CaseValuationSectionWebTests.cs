@@ -984,14 +984,18 @@ public sealed partial class CaseValuationSectionWebTests
             HistoryCheckPreviousTotalLoss = true,
             EngineerValue = "9500.00",
         };
+        withTypedStore.AssessmentFields[AssessmentVocabulary.ReportValuationCommentary] = "true";
+        withTypedStore.AssessmentFields[AssessmentVocabulary.ReportValuationCommentaryText] = "Value based on Brego";
         var withTypedValuation = new RecordingValuationSection(withTypedStore.CaseId);
         withTypedValuation.AddGuide(ValuationSource.Brego, 10_000m, 8_000m);
 
         using (var workspace = await EnterEngineerEditModeAsync(withTypedStore, withTypedValuation.Register))
         {
-            var editHtml = await GetHtmlAsync(workspace.Client, $"/Cases/{withTypedStore.CaseId:D}?section=valuation");
+            var editHtml = WebUtility.HtmlDecode(
+                await GetHtmlAsync(workspace.Client, $"/Cases/{withTypedStore.CaseId:D}?section=valuation"));
             Assert.Matches("<input type=\"checkbox\" id=\"f-valuation-ptl\" data-valuation-ptl-toggle />", editHtml);
             Assert.DoesNotMatch("PriorTotalLossPercentage\" value=\"(10|20)\" form=\"case-edit-form\" checked", editHtml);
+            Assert.Contains("Value based on Brego", editHtml, StringComparison.Ordinal);
         }
     }
 
@@ -1965,6 +1969,9 @@ public sealed partial class CaseValuationSectionWebTests
 
         Task<IReadOnlyList<AppliedValuation>> IListAppliedValuations.ExecuteAsync(Guid forCase, CaseWorkSelector work, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<AppliedValuation>>(forCase == caseId && adopted is not null ? [adopted] : []);
+
+        Task<decimal?> IListAppliedValuations.SuggestedPriorTotalLossAsync(Guid forCase, CaseWorkSelector work, CancellationToken cancellationToken) =>
+            Task.FromResult<decimal?>(null);
 
         public Task<IReadOnlyList<ValuationPreset>> ExecuteAsync(ActionActor actor, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ValuationPreset>>([.. presets]);

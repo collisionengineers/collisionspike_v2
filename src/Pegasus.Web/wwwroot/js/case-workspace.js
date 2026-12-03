@@ -5185,6 +5185,33 @@
                 return;
             }
             panel.dataset.wordingBound = 'true';
+            function shownBy(key) {
+                return key === 'statement'
+                    ? panel.querySelector('[data-sot-court]')
+                    : panel.querySelector('[data-wording-block="' + key + '"]');
+            }
+            document.addEventListener('pegasus:carried-forward', function (event) {
+                if (!panel.isConnected || !event.target || !event.target.matches
+                    || !event.target.matches('[data-pav-commentary-state]')) {
+                    return;
+                }
+                var state = null;
+                try { state = JSON.parse(event.target.value || 'null'); } catch (_) { return; }
+                if (!state) { return; }
+                var box = panel.querySelector('[data-report-switch="report.valuation_commentary"]');
+                var area = panel.querySelector('textarea[name="assessmentFields[report.valuation_commentary_text]"]');
+                if (box && box.checked === box.defaultChecked && (!area || area.value === area.defaultValue)) {
+                    box.checked = !!state.on;
+                    box.defaultChecked = !!state.on;
+                    var row = shownBy('commentary');
+                    if (row) { row.hidden = !box.checked; }
+                    if (area) {
+                        var nextText = state.text || '';
+                        area.value = nextText;
+                        area.defaultValue = nextText;
+                    }
+                }
+            });
             var list = panel.querySelector('[data-wording-list]');
             var template = panel.querySelector('[data-wording-template]');
             var settings = panel.querySelector('[data-wording-settings]');
@@ -5280,40 +5307,10 @@
                 if (title) { title.focus(); title.select(); }
             });
 
-            // The settings (v45): each item's tick shows or hides its block,
-            // the statement's tick its two court declarations. FAO The Court
-            // has no block.
-            function shownBy(key) {
-                return key === 'statement'
-                    ? panel.querySelector('[data-sot-court]')
-                    : panel.querySelector('[data-wording-block="' + key + '"]');
-            }
             panel.addEventListener('change', function (event) {
                 var box = event.target.closest('input[type="checkbox"][data-wording-toggle]');
                 var shown = box ? shownBy(box.getAttribute('data-wording-toggle')) : null;
                 if (shown) { shown.hidden = !box.checked; }
-            });
-            document.addEventListener('pegasus:carried-forward', function (event) {
-                if (!panel.isConnected || !event.target || !event.target.matches
-                    || !event.target.matches('[data-pav-commentary-state]')) {
-                    return;
-                }
-                var state = null;
-                try { state = JSON.parse(event.target.value || 'null'); } catch (_) { return; }
-                if (!state) { return; }
-                var box = panel.querySelector('[data-report-switch="report.valuation_commentary"]');
-                var area = panel.querySelector('textarea[name="assessmentFields[report.valuation_commentary_text]"]');
-                if (box && box.checked === box.defaultChecked && (!area || area.value === area.defaultValue)) {
-                    box.checked = !!state.on;
-                    box.defaultChecked = !!state.on;
-                    var row = shownBy('commentary');
-                    if (row) { row.hidden = !box.checked; }
-                    if (area) {
-                        var nextText = state.text || '';
-                        area.value = nextText;
-                        area.defaultValue = nextText;
-                    }
-                }
             });
             // A paragraph the Engineer adds gets its tick before the three
             // report switches, posting its own on/off under its slot.

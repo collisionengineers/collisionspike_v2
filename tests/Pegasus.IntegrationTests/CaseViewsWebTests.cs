@@ -1537,6 +1537,10 @@ public sealed class CaseViewsWebTests
             ]);
         }
 
+        Task<decimal?> Pegasus.Core.Assessment.IListAppliedValuations.SuggestedPriorTotalLossAsync(
+            Guid forCase, CaseWorkSelector work, CancellationToken cancellationToken) =>
+            Task.FromResult<decimal?>(null);
+
         Task<IReadOnlyList<Pegasus.Core.Assessment.CaseValuation>> Pegasus.Core.Assessment.IListCaseValuations.ExecuteAsync(
             Guid forCase, CaseWorkSelector work, CancellationToken cancellationToken)
         {

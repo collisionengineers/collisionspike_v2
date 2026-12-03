@@ -55,12 +55,8 @@ public sealed class EfCaseAssessmentStore(
         var caseDataFields = await context.CaseDataFields.AsNoTracking()
             .Where(item => item.WorkId == workId)
             .ToArrayAsync(cancellationToken);
-        var originReceivedAtUtc = await OriginReceivedAtUtcAsync(context, workId, cancellationToken);
-        var historyCheckPreviousTotalLoss = await context.CaseWorks.AsNoTracking()
-            .Where(item => item.Id == workId)
-            .Select(item => item.HistoryCheckPreviousTotalLoss)
-            .SingleAsync(cancellationToken);
-        return Map(workflow, fields, lines, caseDataFields, originReceivedAtUtc, historyCheckPreviousTotalLoss);
+        var workContext = await WorkContextAsync(context, workId, cancellationToken);
+        return Map(workflow, fields, lines, caseDataFields, workContext.OriginReceivedAtUtc, workContext.HistoryCheckPreviousTotalLoss);
     }
 
     public Task<CaseAssessmentProjection> SaveAsync(

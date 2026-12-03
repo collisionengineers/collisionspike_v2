@@ -667,6 +667,29 @@ public sealed partial class AssessmentPersistenceIntegrationTests
         Assert.Equal("Value based on Brego", afterBrego.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
         Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, afterBrego.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
 
+        // 1a. A follow-up save posting the carried-forward fill keeps RecorderId provenance.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        var followUpLease = await LeaseAsync("pav-fill-followup-lease");
+        await workspace.SaveAsync(
+            new SaveCaseWorkspaceRequest(
+                caseId, followUpLease.Version, engineer, "pav-fill-followup", null, followUpLease.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "true",
+                        [AssessmentVocabulary.ReportValuationCommentaryText] = "Value based on Brego",
+                    },
+                    null,
+                    null)
+            },
+            CancellationToken.None);
+        version++;
+        var afterFollowUp = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, afterFollowUp.Field(AssessmentVocabulary.ReportValuationCommentary)?.RecordedBy);
+        Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, afterFollowUp.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
+
         // 1b. Typing a different Engineer's Value via CaseWorkspace clears untouched auto-fill.
         harness.Advance(TimeSpan.FromMinutes(1));
         var overrideLease = await LeaseAsync("pav-fill-override-lease");
