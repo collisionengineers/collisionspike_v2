@@ -290,6 +290,7 @@ public sealed class EfApprovedMailboxStore(
         else if (before is not null)
         {
             await StartSwitchedOnRoutesAsync(context, entity, before, cancellationToken);
+            await StopSwitchedOffRoutesAsync(context, entity, before, cancellationToken);
         }
         var after = Snapshot(entity);
         context.ActionHistory.Add(new ActionHistoryEntity
@@ -409,6 +410,44 @@ public sealed class EfApprovedMailboxStore(
             }
             sentState.Cursor = null;
             sentState.DueAtUtc = nowUtc;
+            sentState.LeaseToken = null;
+            sentState.LeaseExpiresAtUtc = null;
+            sentState.LastCompletedAtUtc = null;
+            sentState.LastFailureCode = null;
+        }
+    }
+
+    /// <summary>
+    /// An unticked use does nothing, so its poll state stops reporting: the last
+    /// poll, its failure, the lease and a waiting wake are cleared. The cursor
+    /// and boundary stay until the box is ticked again.
+    /// </summary>
+    private static async Task StopSwitchedOffRoutesAsync(
+        PegasusDbContext context,
+        ApprovedMailboxEntity entity,
+        MailboxSnapshot before,
+        CancellationToken cancellationToken)
+    {
+        if (!entity.AllowIncoming
+            && before.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming)
+            && await context.ApprovedInboxPollStates.SingleOrDefaultAsync(
+                item => item.ApprovedMailboxId == entity.Id,
+                cancellationToken) is { } inboxState)
+        {
+            inboxState.LeaseToken = null;
+            inboxState.LeaseExpiresAtUtc = null;
+            inboxState.LastCompletedAtUtc = null;
+            inboxState.LastFailureCode = null;
+            inboxState.PendingWakeAtUtc = null;
+        }
+
+        if (!entity.AllowOutgoing
+            && before.RouteScopes.Contains(ApprovedMailboxRouteScope.Outgoing)
+            && entity.MailboxIdentity is { } sentMailboxId
+            && await context.ApprovedSentPollStates.SingleOrDefaultAsync(
+                item => item.MailboxId == sentMailboxId,
+                cancellationToken) is { } sentState)
+        {
             sentState.LeaseToken = null;
             sentState.LeaseExpiresAtUtc = null;
             sentState.LastCompletedAtUtc = null;

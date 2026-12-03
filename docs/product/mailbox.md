@@ -79,7 +79,7 @@ passed to intake or allocated.
 | --- | --- |
 | Added | Activation time recorded; new generation; the boundary of each ticked use is the activation time |
 | A box newly ticked | That use alone starts fresh at the time of the edit, so mail from before it never becomes a backlog |
-| A box unticked | That use stops at the next tick and its notification work stops at claim time; nothing is deleted |
+| A box unticked | That use stops at the next tick and its notification work stops at claim time. Its last poll and any failure are cleared, so it does not read as stale or failed; nothing else is deleted |
 | A box left as it was | Keeps its cursor, boundary and activation; no mail is dropped |
 | Intake-data wipe | Boundary becomes the later of the current boundary and the wipe's cutoff |
 
@@ -159,10 +159,10 @@ intake call and the retry outcome.
 
 - On every fifth minute it maintains subscriptions, then runs the fallback
   poll of every Incoming mailbox. Maintenance renews a subscription within
-  48 hours of expiry, replaces one that covers less than the whole mailbox, records when each row was last maintained, writes
-  nothing when nothing is due, and retries a failed row on the next run with
-  no back-off. A maintenance failure shows per mailbox and leaves the
-  fallback poll running.
+  48 hours of expiry, replaces one that covers less than the whole mailbox,
+  records when each row was last maintained, writes nothing when nothing is
+  due, and retries a failed row on the next run with no back-off. A
+  maintenance failure shows per mailbox and leaves the fallback poll running.
 - The fallback poll moves the same cursor. It creates no second receipt and
   never bypasses the start boundary.
 - The tidies of [Moves to Deleted Items](#moves-to-deleted-items) run every

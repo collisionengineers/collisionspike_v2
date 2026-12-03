@@ -230,6 +230,49 @@ public sealed class SentEvidencePollPersistenceTests
                 "SELECT COUNT_BIG(*) FROM ApprovedSentPollStates WHERE LastCompletedAtUtc IS NOT NULL"));
     }
 
+    /// <summary>
+    /// A wake claims the one mailbox it names, and nothing while that mailbox is
+    /// leased, not yet due or no longer Sending.
+    /// </summary>
+    [Fact]
+    public async Task AWakeClaimsOnlyTheNamedMailboxAndOnlyWhileItIsDueAndSending()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync(
+            configureServices: services =>
+                services.AddScoped<ISentEvidencePollStore, EfSentEvidencePollStore>());
+        await AddTwoDueOutgoingMailboxesAsync(database);
+        var namedId = await database.ScalarAsync<Guid>(
+            "SELECT Id FROM ApprovedMailboxes WHERE MailboxIdentity = 'mailbox-two'");
+        await using var scope = database.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ISentEvidencePollStore>();
+        var nowUtc = DateTimeOffset.UtcNow;
+        var duration = TimeSpan.FromMinutes(1);
+
+        var named = Assert.IsType<ApprovedSentPollLease>(
+            await store.ClaimMailboxAsync(namedId, nowUtc, duration, default));
+
+        Assert.Equal("mailbox-two", named.MailboxId);
+        Assert.Equal(namedId, named.ApprovedMailboxId);
+        Assert.Equal(
+            1L,
+            await database.ScalarAsync<long>("SELECT COUNT_BIG(*) FROM ApprovedSentPollStates"));
+        // Leased.
+        Assert.Null(await store.ClaimMailboxAsync(namedId, nowUtc, duration, default));
+        // The timer still claims the other one.
+        var other = Assert.IsType<ApprovedSentPollLease>(
+            await store.ClaimAsync(nowUtc, duration, default));
+        Assert.Equal("instructions", other.MailboxId);
+
+        await store.CompleteAsync(
+            named.MailboxId, named.LeaseToken, "cursor", nowUtc, hasRemainingItems: false, default);
+        // Not yet due.
+        Assert.Null(await store.ClaimMailboxAsync(namedId, nowUtc, duration, default));
+
+        await database.ExecuteAsync(
+            $"UPDATE ApprovedMailboxes SET AllowOutgoing = 0 WHERE Id = '{namedId:D}'");
+        Assert.Null(await store.ClaimMailboxAsync(namedId, nowUtc.AddMinutes(5), duration, default));
+    }
+
     /// <summary>The seeded mailbox and a second one, both Outgoing, approved and due.</summary>
     private static async Task AddTwoDueOutgoingMailboxesAsync(LocalDbTestDatabase database)
     {
