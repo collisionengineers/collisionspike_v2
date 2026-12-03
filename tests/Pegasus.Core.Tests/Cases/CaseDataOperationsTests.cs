@@ -1,5 +1,6 @@
 using Pegasus.Core.Address;
 using Pegasus.Core.Cases;
+using Pegasus.Core.Intake;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Core.Tests.Cases;
@@ -301,6 +302,38 @@ public sealed class CaseDataOperationsTests
         Assert.Equal(new DateOnly(2026, 7, 2), CaseDataPolicy.ReceivedDate(new DateTimeOffset(2026, 7, 1, 23, 30, 0, TimeSpan.Zero), created));
         // A manual Case has no receipt: it was received when staff created it.
         Assert.Equal(new DateOnly(2026, 7, 3), CaseDataPolicy.ReceivedDate(null, created));
+    }
+
+    [Fact]
+    public void AnInstructionsOwnInspectionDateDoesNotStandOnANewCase()
+    {
+        var date = new DateOnly(2026, 8, 20);
+
+        // The instruction's date, printed as the letter writes it, and still
+        // the instruction's after Create case posts it back unchanged.
+        Assert.Null(CaseDataPolicy.InspectionDateTypedByAPerson(date,
+        [
+            new("20/08/2026", IntakeEvidenceSource.DocumentContent, "Completed inspection date"),
+            new("2026-08-20", IntakeEvidenceSource.StaffCorrection, "keyed by staff")
+        ]));
+        Assert.Null(CaseDataPolicy.InspectionDateTypedByAPerson(date,
+            [new("2026-08-20", IntakeEvidenceSource.SystemDefault, "Receipt date")]));
+        Assert.Null(CaseDataPolicy.InspectionDateTypedByAPerson(date,
+            [new("2026-08-20", IntakeEvidenceSource.PrincipalDeclaration, "Principal API")]));
+        Assert.Null(CaseDataPolicy.InspectionDateTypedByAPerson(date, []));
+        Assert.Null(CaseDataPolicy.InspectionDateTypedByAPerson(null, []));
+    }
+
+    [Fact]
+    public void ADifferentInspectionDateAPersonTypedStands()
+    {
+        var typed = new DateOnly(2026, 8, 21);
+
+        Assert.Equal(typed, CaseDataPolicy.InspectionDateTypedByAPerson(typed,
+        [
+            new("2026-08-20", IntakeEvidenceSource.DocumentContent, "Completed inspection date"),
+            new("2026-08-21", IntakeEvidenceSource.StaffCorrection, "keyed by staff")
+        ]));
     }
 
     [Fact]

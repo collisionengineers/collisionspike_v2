@@ -113,7 +113,36 @@ public sealed partial class CaseCreateWebTests
         var caseData = await scope.ServiceProvider.GetRequiredService<ICaseDataQueries>()
             .GetAsync(caseId, CaseWorkSelector.Current, CancellationToken.None);
         Assert.Equal(CaseDataPolicy.ReceivedDate(null, created.CreatedAtUtc), caseData!.Instruction.ReceivedDate);
+        Assert.Equal(new DateOnly(2031, 3, 20), caseData.Inspection.InspectionDate.Confirmed?.Value);
+        Assert.Null(caseData.Inspection.InspectionDate.Fact);
         Assert.Equal(0, await CountAsync(factory.Services, "CaseIntakeLinks"));
+    }
+
+    /// <summary>
+    /// With no date typed, a Case entered by hand takes the date it was
+    /// received, which is the day it was created.
+    /// </summary>
+    [Fact]
+    public async Task ManualCreateWithNoInspectionDateTakesTheDayItWasReceived()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+        await SeedPrincipalAsync(factory.Services, PrincipalCode);
+
+        var form = await OpenManualCaseScreenAsync(client);
+        var fields = KeyedFields();
+        fields["InspectionDate"] = string.Empty;
+        using var response = await PostCreateAsync(client, form, fields);
+        var caseId = AssertCaseRedirect(response);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var caseData = await scope.ServiceProvider.GetRequiredService<ICaseDataQueries>()
+            .GetAsync(caseId, CaseWorkSelector.Current, CancellationToken.None);
+        var inspectionDate = caseData!.Inspection.InspectionDate.Fact;
+        Assert.Equal(caseData.Instruction.ReceivedDate, inspectionDate?.Value);
+        Assert.Equal(CaseDataSourceKind.CaseAcceptance, inspectionDate!.Source.Kind);
+        Assert.Null(caseData.Inspection.InspectionDate.Confirmed);
+        Assert.Null(caseData.Inspection.Deadline.Current);
     }
 
     /// <summary>
@@ -814,6 +843,17 @@ public sealed partial class CaseCreateWebTests
         Assert.Equal(1, await CountAsync(factory.Services, "Cases"));
         Assert.Equal(1, await CountAsync(factory.Services, "CaseSequences"));
         Assert.Equal(1, await CountAsync(factory.Services, "CaseIntakeLinks"));
+
+        // The date the person typed stands as the Inspection date, in place
+        // of the date the item was received.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var caseData = await scope.ServiceProvider.GetRequiredService<ICaseDataQueries>()
+                .GetAsync(caseId, CaseWorkSelector.Current, CancellationToken.None);
+            var typed = caseData!.Inspection.InspectionDate.Fact;
+            Assert.Equal(new DateOnly(2031, 3, 20), typed?.Value);
+            Assert.Equal(CaseDataSourceKind.StaffCorrection, typed!.Source.Kind);
+        }
 
         // Three writes bump the receipt: the corrected draft, the supplied
         // address, and the acceptance itself.

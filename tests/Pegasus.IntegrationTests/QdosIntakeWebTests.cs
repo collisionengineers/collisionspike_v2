@@ -312,10 +312,13 @@ public sealed class QdosIntakeWebTests
             "9 Walsingham Gardens, Southampton, SO18 2QD", "PdfContent:");
         AssertCaseField(snapshot.Fields, CaseDataFieldNames.ClaimantContactNumber,
             "07932062507", "PdfContent:");
-        AssertCaseField(snapshot.Fields, CaseDataFieldNames.InspectionDate,
-            LondonCalendar.DateAt(receipt.ReceivedAtUtc).ToString(
-                "yyyy-MM-dd", CultureInfo.InvariantCulture),
-            "SystemDefault:Receipt date");
+        var inspectionDate = Assert.Single(
+            snapshot.Fields, item => item.FieldName == CaseDataFieldNames.InspectionDate);
+        Assert.Equal(
+            LondonCalendar.DateAt(receipt.ReceivedAtUtc).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            inspectionDate.Value);
+        Assert.Equal(CaseDataCodes.CaseAcceptance, inspectionDate.SourceKind);
+        Assert.Equal("SystemDefault:Receipt date", inspectionDate.SourceLabel);
         Assert.Equal(LondonCalendar.DateAt(receipt.ReceivedAtUtc),
             (await context.CaseDueWork.SingleAsync(item => item.CaseId == caseId)).DueBy);
     }

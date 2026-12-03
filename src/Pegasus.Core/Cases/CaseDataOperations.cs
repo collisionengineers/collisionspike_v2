@@ -1,4 +1,5 @@
 using Pegasus.Core.Address;
+using Pegasus.Core.Intake;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Core.Cases;
@@ -97,6 +98,37 @@ public static class CaseDataPolicy
     /// </summary>
     public static DateOnly ReceivedDate(DateTimeOffset? originReceivedAtUtc, DateTimeOffset caseCreatedAtUtc) =>
         LondonCalendar.DateAt(originReceivedAtUtc ?? caseCreatedAtUtc);
+
+    /// <summary>The policy identity of an Inspection date taken from the Received date.</summary>
+    public const string ReceivedInspectionDatePolicyKey = "case-received-inspection-date";
+    public const int ReceivedInspectionDatePolicyVersion = 1;
+
+    /// <summary>
+    /// A new Case's Inspection date is its <see cref="ReceivedDate"/>, for
+    /// every Principal and in place of any date its instruction gives, unless
+    /// a person typed a different one while creating it: that date, or null
+    /// when the Received date applies. <paramref name="candidates"/> are the
+    /// received item's recorded sources for the draft's inspection date. Due by
+    /// is a different date and stays the instruction's.
+    /// </summary>
+    public static DateOnly? InspectionDateTypedByAPerson(
+        DateOnly? draftDate,
+        IReadOnlyCollection<InstructionFieldCandidate> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(candidates);
+        if (draftDate is not { } date)
+        {
+            return null;
+        }
+
+        var givenBy = candidates
+            .Where(candidate => InstructionFieldEngine.ParseDate(candidate.Value) == date)
+            .Select(candidate => candidate.Source)
+            .ToArray();
+        return givenBy.Length > 0 && Array.TrueForAll(givenBy, source => source == IntakeEvidenceSource.StaffCorrection)
+            ? date
+            : null;
+    }
 
     /// <summary>
     /// The one place the report-address treatment becomes the stored address
