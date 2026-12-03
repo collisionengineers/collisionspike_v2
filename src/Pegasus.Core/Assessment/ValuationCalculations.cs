@@ -300,6 +300,15 @@ public interface IAppliedValuationStore
         Guid caseId,
         CaseWorkSelector work,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The prior total loss percentage Experian suggests on the selected work
+    /// (20 % while no valuation calculation or Engineer's Value is saved), or null.
+    /// </summary>
+    Task<decimal?> ReadSuggestedPriorTotalLossAsync(
+        Guid caseId,
+        CaseWorkSelector work,
+        CancellationToken cancellationToken);
 }
 
 public interface IPreviewValuationCalculation
@@ -312,6 +321,11 @@ public interface IPreviewValuationCalculation
 public interface IListAppliedValuations
 {
     Task<IReadOnlyList<AppliedValuation>> ExecuteAsync(
+        Guid caseId,
+        CaseWorkSelector work,
+        CancellationToken cancellationToken);
+
+    Task<decimal?> SuggestedPriorTotalLossAsync(
         Guid caseId,
         CaseWorkSelector work,
         CancellationToken cancellationToken);
@@ -886,6 +900,19 @@ public sealed class ListAppliedValuations(IAppliedValuationStore store) : IListA
         }
 
         return store.ListAppliedAsync(caseId, work, cancellationToken);
+    }
+
+    public Task<decimal?> SuggestedPriorTotalLossAsync(
+        Guid caseId,
+        CaseWorkSelector work,
+        CancellationToken cancellationToken)
+    {
+        if (caseId == Guid.Empty)
+        {
+            throw new ArgumentException("A case identifier is required.", nameof(caseId));
+        }
+
+        return store.ReadSuggestedPriorTotalLossAsync(caseId, work, cancellationToken);
     }
 }
 

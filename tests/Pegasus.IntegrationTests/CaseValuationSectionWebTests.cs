@@ -970,6 +970,8 @@ public sealed partial class CaseValuationSectionWebTests
         {
             var editHtml = WebUtility.HtmlDecode(
                 await GetHtmlAsync(workspace.Client, $"/Cases/{store.CaseId:D}?section=valuation"));
+            Assert.Contains("data-valuation-ptl-preselected=\"true\"", editHtml, StringComparison.Ordinal);
+            Assert.Contains("data-pav-commentary-state", editHtml, StringComparison.Ordinal);
             Assert.Matches("<input type=\"checkbox\" id=\"f-valuation-ptl\" checked=\"checked\" data-valuation-ptl-toggle />", editHtml);
             Assert.Matches("name=\"selection.PriorTotalLossPercentage\" value=\"20\" form=\"case-edit-form\" checked=\"checked\"", editHtml);
             Assert.Matches("data-valuation-amount=\"ptl\">− £2,000.00<", editHtml);

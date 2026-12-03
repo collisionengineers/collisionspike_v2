@@ -67,6 +67,7 @@
 }
 <div class="valuation-calc" data-valuation-calc
      data-valuation-form="@(editable ? "true" : null)"
+     data-valuation-ptl-preselected="@(editable && recorded is null && Model.OpeningPriorTotalLossPercentage is not null ? "true" : null)"
      data-preview-url="@(editable ? Url.Page("/Cases/Details", "PreviewValuation", new { id = caseId, view = Model.ViewRoute }) : null)"
      data-text-preview-failed="@(editable ? ValuationLabels.PreviewFailed : null)">
     @if (editable)

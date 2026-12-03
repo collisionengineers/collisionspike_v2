@@ -74,7 +74,6 @@ internal sealed class ValuationMcpTools(
     ISaveCaseWorkspace saveCaseWorkspace,
     IListCaseValuations listValuations,
     IListAppliedValuations listAppliedValuations,
-    IGetCaseAssessment getAssessment,
     IFetchGuideValuation fetchGuideValuation,
     TimeProvider timeProvider,
     AutomationMcpAuditor auditor,
@@ -100,7 +99,8 @@ internal sealed class ValuationMcpTools(
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
                 var valuations = await listValuations.ExecuteAsync(caseId, CaseWorkSelector.Current, cancellationToken);
-                var suggestedPtl = await SuggestedPriorTotalLossPercentageAsync(caseId, cancellationToken);
+                var suggestedPtl = await listAppliedValuations.SuggestedPriorTotalLossAsync(
+                    caseId, CaseWorkSelector.Current, cancellationToken);
                 return new ValuationListToolResult(
                     caseId, valuations.Select(Map).ToArray(), context.TraceIdentifier, suggestedPtl);
             },
@@ -277,7 +277,8 @@ internal sealed class ValuationMcpTools(
                     },
                     cancellationToken);
                 var valuations = await listValuations.ExecuteAsync(caseId, CaseWorkSelector.Current, cancellationToken);
-                var suggestedPtl = await SuggestedPriorTotalLossPercentageAsync(caseId, cancellationToken);
+                var suggestedPtl = await listAppliedValuations.SuggestedPriorTotalLossAsync(
+                    caseId, CaseWorkSelector.Current, cancellationToken);
                 return new ValuationGetToolResult(
                     caseId,
                     fetched.Outcome,
@@ -291,23 +292,6 @@ internal sealed class ValuationMcpTools(
                     suggestedPtl);
             },
             cancellationToken);
-    }
-
-    private async Task<decimal?> SuggestedPriorTotalLossPercentageAsync(
-        Guid caseId,
-        CancellationToken cancellationToken)
-    {
-        var assessment = await getAssessment.ExecuteAsync(caseId, cancellationToken);
-        if (assessment is null)
-        {
-            return null;
-        }
-
-        var applied = await listAppliedValuations.ExecuteAsync(caseId, CaseWorkSelector.Current, cancellationToken);
-        return ValuationCalculationPolicy.PreselectedPriorTotalLossPercentage(
-            assessment.HistoryCheckPreviousTotalLoss,
-            applied.Count > 0,
-            !string.IsNullOrWhiteSpace(assessment.Field(AssessmentVocabulary.ValueEngineer)?.Value));
     }
 
     private sealed record FetchedValuation(

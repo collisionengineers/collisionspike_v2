@@ -328,19 +328,25 @@ public sealed class EfCaseWorkspaceStore(
                 cancellationToken)
             : null;
         var adopted = adoptionOutcome?.Valuation;
-        if (adoptionOutcome is { } adoptedValuation)
+        if (adoptionOutcome is not null
+            || !string.Equals(
+                beforeAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
+                afterAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
+                StringComparison.Ordinal))
         {
-            ApplyValuationCommentaryFill(
+            await ValuationCommentaryFillWriter.ReconcileAsync(
                 context,
                 workId,
                 assessmentFields,
-                adoptedValuation.BasisSource,
-                adoptedValuation.Valuation.Calculation.PriorTotalLossPercentage,
+                adoptionOutcome is { } outcome
+                    ? (outcome.BasisSource, outcome.Valuation.Calculation.PriorTotalLossPercentage)
+                    : null,
                 beforeAssessment,
                 beforeFields,
                 afterFields,
                 afterAssessment,
-                now);
+                now,
+                cancellationToken);
         }
 
         var signOffEngineerProfiles = signOffProfiles
@@ -676,127 +682,6 @@ public sealed class EfCaseWorkspaceStore(
                 snapshot.Work.HistoryCheckPreviousTotalLoss),
             estimate is null ? null : EfRepairSpecificationStore.Map(estimate),
             wasReplay);
-    }
-
-    private static void ApplyValuationCommentaryFill(
-        PegasusDbContext context,
-        Guid workId,
-        List<CaseAssessmentFieldEntity> assessmentFields,
-        ValuationSource basisSource,
-        decimal? priorTotalLossPercentage,
-        IReadOnlyDictionary<string, string?> beforeAssessment,
-        Dictionary<string, object?> beforeFields,
-        Dictionary<string, object?> afterFields,
-        Dictionary<string, string?> afterAssessment,
-        DateTimeOffset now)
-    {
-        var flagRow = assessmentFields.SingleOrDefault(
-            item => item.FieldPath == AssessmentVocabulary.ReportValuationCommentary);
-        var textRow = assessmentFields.SingleOrDefault(
-            item => item.FieldPath == AssessmentVocabulary.ReportValuationCommentaryText);
-        var textClearedByCaller = beforeAssessment.ContainsKey(AssessmentVocabulary.ReportValuationCommentaryText)
-            && !afterAssessment.ContainsKey(AssessmentVocabulary.ReportValuationCommentaryText);
-        if (!ValuationCommentaryFillPolicy.CanFill(
-                AssessmentFieldWriter.RecordedByKind(flagRow),
-                flagRow?.RecordedBy,
-                flagRow?.Value,
-                AssessmentFieldWriter.RecordedByKind(textRow),
-                textRow?.RecordedBy,
-                textRow?.Value,
-                textClearedByCaller))
-        {
-            return;
-        }
-
-        var desiredText = ValuationCommentaryFillPolicy.Compose(basisSource, priorTotalLossPercentage);
-        if (desiredText is null)
-        {
-            RemoveFillRow(context, assessmentFields, flagRow, beforeFields, afterFields, afterAssessment);
-            RemoveFillRow(context, assessmentFields, textRow, beforeFields, afterFields, afterAssessment);
-            return;
-        }
-
-        WriteFillRow(
-            context,
-            workId,
-            assessmentFields,
-            flagRow,
-            AssessmentVocabulary.ReportValuationCommentary,
-            "true",
-            beforeFields,
-            afterFields,
-            afterAssessment,
-            now);
-        WriteFillRow(
-            context,
-            workId,
-            assessmentFields,
-            textRow,
-            AssessmentVocabulary.ReportValuationCommentaryText,
-            desiredText,
-            beforeFields,
-            afterFields,
-            afterAssessment,
-            now);
-    }
-
-    private static void WriteFillRow(
-        PegasusDbContext context,
-        Guid workId,
-        List<CaseAssessmentFieldEntity> assessmentFields,
-        CaseAssessmentFieldEntity? existing,
-        string path,
-        string value,
-        Dictionary<string, object?> beforeFields,
-        Dictionary<string, object?> afterFields,
-        Dictionary<string, string?> afterAssessment,
-        DateTimeOffset now)
-    {
-        if (existing is not null
-            && existing.RecordedByKind == nameof(ActorKind.Automation)
-            && existing.RecordedBy == ValuationCommentaryFillPolicy.RecorderId
-            && string.Equals(existing.Value, value, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        beforeFields.TryAdd(path, existing?.Value);
-        var written = AssessmentFieldWriter.Write(
-            context,
-            workId,
-            existing,
-            path,
-            value,
-            ActorKind.Automation,
-            ValuationCommentaryFillPolicy.RecorderId,
-            now);
-        if (existing is null)
-        {
-            assessmentFields.Add(written);
-        }
-
-        afterFields[path] = value;
-        afterAssessment[path] = value;
-    }
-
-    private static void RemoveFillRow(
-        PegasusDbContext context,
-        List<CaseAssessmentFieldEntity> assessmentFields,
-        CaseAssessmentFieldEntity? existing,
-        Dictionary<string, object?> beforeFields,
-        Dictionary<string, object?> afterFields,
-        Dictionary<string, string?> afterAssessment)
-    {
-        if (existing is null)
-        {
-            return;
-        }
-
-        beforeFields.TryAdd(existing.FieldPath, existing.Value);
-        context.CaseAssessmentFields.Remove(existing);
-        assessmentFields.Remove(existing);
-        afterFields[existing.FieldPath] = null;
-        afterAssessment.Remove(existing.FieldPath);
     }
 
     /// <summary>

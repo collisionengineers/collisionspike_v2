@@ -14,7 +14,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 /// rewritten.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
-[Migration("20261204020000_HistoryCheckPreviousTotalLoss")]
+[Migration("20261204040000_HistoryCheckPreviousTotalLoss")]
 public partial class HistoryCheckPreviousTotalLoss : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

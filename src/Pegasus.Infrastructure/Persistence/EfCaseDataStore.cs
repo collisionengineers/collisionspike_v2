@@ -477,6 +477,15 @@ internal static class CaseDataFieldWriter
             .Where(item => item.WorkId == snapshot.WorkId && paths.Contains(item.FieldPath))
             .ToListAsync(cancellationToken);
         context.CaseAssessmentFields.RemoveRange(facts);
+        if (snapshot.Work is { } work)
+        {
+            work.HistoryCheckPreviousTotalLoss = false;
+        }
+        else if (await context.CaseWorks.SingleOrDefaultAsync(item => item.Id == snapshot.WorkId, cancellationToken) is { } loadedWork)
+        {
+            loadedWork.HistoryCheckPreviousTotalLoss = false;
+        }
+
         return facts;
     }
 

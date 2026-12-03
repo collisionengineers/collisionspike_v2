@@ -761,6 +761,12 @@ public sealed class ValuationCalculationTests
             Guid caseId,
             CaseWorkSelector work, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<AppliedValuation>>([]);
+
+        public Task<decimal?> ReadSuggestedPriorTotalLossAsync(
+            Guid caseId,
+            CaseWorkSelector work,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<decimal?>(null);
     }
 
     private sealed class RecordingPresetStore : IValuationPresetStore

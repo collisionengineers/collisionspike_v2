@@ -3590,7 +3590,9 @@
                 var deduction = section.querySelector('#f-valuation-deduction');
                 var vat = section.querySelector('#f-valuation-vat');
                 var ptl = section.querySelector('[data-valuation-ptl]:checked');
-                var set = !!ptl || (!!vat && vat.checked) || (!!deduction && deduction.value !== '')
+                var ptlCleared = !!section.querySelector('[data-valuation-ptl-preselected="true"]')
+                    && !!ptlToggle && !ptlToggle.checked;
+                var set = !!ptl || ptlCleared || (!!vat && vat.checked) || (!!deduction && deduction.value !== '')
                     || !!section.querySelector('[data-preset-toggle]:checked');
                 var others = rows('[data-valuation-other]');
                 kept = {
@@ -5290,6 +5292,28 @@
                 var box = event.target.closest('input[type="checkbox"][data-wording-toggle]');
                 var shown = box ? shownBy(box.getAttribute('data-wording-toggle')) : null;
                 if (shown) { shown.hidden = !box.checked; }
+            });
+            document.addEventListener('pegasus:carried-forward', function (event) {
+                if (!panel.isConnected || !event.target || !event.target.matches
+                    || !event.target.matches('[data-pav-commentary-state]')) {
+                    return;
+                }
+                var state = null;
+                try { state = JSON.parse(event.target.value || 'null'); } catch (_) { return; }
+                if (!state) { return; }
+                var box = panel.querySelector('[data-report-switch="report.valuation_commentary"]');
+                var area = panel.querySelector('textarea[name="assessmentFields[report.valuation_commentary_text]"]');
+                if (box && box.checked === box.defaultChecked && (!area || area.value === area.defaultValue)) {
+                    box.checked = !!state.on;
+                    box.defaultChecked = !!state.on;
+                    var row = shownBy('commentary');
+                    if (row) { row.hidden = !box.checked; }
+                    if (area) {
+                        var nextText = state.text || '';
+                        area.value = nextText;
+                        area.defaultValue = nextText;
+                    }
+                }
             });
             // A paragraph the Engineer adds gets its tick before the three
             // report switches, posting its own on/off under its slot.

@@ -635,6 +635,39 @@ public sealed class EfValuationStore(
         return entities.OrderByDescending(OrderKey).Select(Map).ToArray();
     }
 
+    public async Task<decimal?> ReadSuggestedPriorTotalLossAsync(
+        Guid caseId,
+        CaseWorkSelector work,
+        CancellationToken cancellationToken)
+    {
+        if (caseId == Guid.Empty)
+        {
+            throw new ArgumentException("A case identifier is required.", nameof(caseId));
+        }
+
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var selectedWorkIds = CaseWorkScope.SelectedIds(context, caseId, work);
+        var state = await context.CaseWorks.AsNoTracking()
+            .Where(item => selectedWorkIds.Contains(item.Id))
+            .Select(item => new
+            {
+                item.HistoryCheckPreviousTotalLoss,
+                HasApplied = context.Set<AppliedValuationSnapshotEntity>().Any(applied => applied.WorkId == item.Id),
+                HasEngineer = context.CaseAssessmentFields.Any(field =>
+                    field.WorkId == item.Id
+                    && field.FieldPath == AssessmentVocabulary.ValueEngineer
+                    && field.Value != null
+                    && field.Value != string.Empty)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        return state is null
+            ? null
+            : ValuationCalculationPolicy.PreselectedPriorTotalLossPercentage(
+                state.HistoryCheckPreviousTotalLoss,
+                state.HasApplied,
+                state.HasEngineer);
+    }
+
     /// <summary>
     /// The one order valuations are read in: the entered local date and time,
     /// newest first, with the audit time and the stable identity breaking

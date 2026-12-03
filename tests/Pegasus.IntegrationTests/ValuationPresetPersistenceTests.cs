@@ -667,6 +667,28 @@ public sealed partial class AssessmentPersistenceIntegrationTests
         Assert.Equal("Value based on Brego", afterBrego.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
         Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, afterBrego.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
 
+        // 1b. Typing a different Engineer's Value via CaseWorkspace clears untouched auto-fill.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        var overrideLease = await LeaseAsync("pav-fill-override-lease");
+        await workspace.SaveAsync(
+            new SaveCaseWorkspaceRequest(
+                caseId, overrideLease.Version, engineer, "pav-fill-override", null, overrideLease.Token)
+            {
+                Valuation = new(
+                    [],
+                    null,
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ValueEngineer] = "9999"
+                    })
+            },
+            CancellationToken.None);
+        version++;
+        var afterOverride = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Null(afterOverride.Field(AssessmentVocabulary.ReportValuationCommentary));
+        Assert.Null(afterOverride.Field(AssessmentVocabulary.ReportValuationCommentaryText));
+
         // 2. Adding 20% prior total loss writes both lines in order.
         harness.Advance(TimeSpan.FromMinutes(1));
         await AdoptAsync(brego.ValuationId, 0.20m, "8000", "pav-fill-brego-ptl20");
@@ -676,6 +698,29 @@ public sealed partial class AssessmentPersistenceIntegrationTests
         Assert.Equal(
             "Value based on Brego\n20% deducted for previous total loss.",
             afterBrego20.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
+
+        // 2b. Overriding Engineer's Value via SaveAssessment (pegasus_assessment_update) also clears untouched auto-fill.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        var assessOverrideLease = await LeaseAsync("pav-fill-assess-override-lease");
+        var saveAssessment = new SaveAssessment(new EfCaseAssessmentStore(harness.Factory, harness.Clock));
+        await saveAssessment.ExecuteAsync(
+            new(
+                caseId,
+                assessOverrideLease.Version,
+                engineer,
+                "pav-fill-assess-override",
+                "Engineer typed custom figure.",
+                assessOverrideLease.Token,
+                new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    [AssessmentVocabulary.ValueEngineer] = "9500"
+                }),
+            CancellationToken.None);
+        version++;
+        var afterAssessOverride = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Null(afterAssessOverride.Field(AssessmentVocabulary.ReportValuationCommentary));
+        Assert.Null(afterAssessOverride.Field(AssessmentVocabulary.ReportValuationCommentaryText));
 
         // 3. Switching to Glass's with 10% PTL updates the fill to 10% only.
         harness.Advance(TimeSpan.FromMinutes(1));
@@ -820,13 +865,44 @@ public sealed partial class AssessmentPersistenceIntegrationTests
             await new GetCaseAssessment(assessments).ExecuteAsync(caseId, CancellationToken.None));
         Assert.True(afterWriteOff.HistoryCheckPreviousTotalLoss);
 
-        var lease2 = await harness.AcquireLeaseAsync(caseId, afterWriteOff.CaseVersion, harness.EngineerActor, "experian-ptl-lease-2");
+        // Real Case page source (EfAssessmentWorkspaceSource) also projects the flag.
+        var realWorkspace = Assert.IsType<AssessmentWorkspace>(
+            await new GetAssessmentWorkspace(new EfAssessmentWorkspaceSource(harness.Factory))
+                .ExecuteAsync(new(caseId, harness.EngineerActor), CancellationToken.None));
+        Assert.True(realWorkspace.Assessment.HistoryCheckPreviousTotalLoss);
+
+        // Changing the accepted registration clears the prior vehicle's write-off flag.
+        var regLease = await harness.AcquireLeaseAsync(caseId, afterWriteOff.CaseVersion, harness.EngineerActor, "experian-ptl-reg-lease");
+        await new EfCaseWorkspaceStore(harness.Factory, harness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(caseId, regLease.Version, harness.EngineerActor, "experian-ptl-reg", null, regLease.Token)
+            {
+                Vehicle = new(
+                    "CD34EFG",
+                    null,
+                    null,
+                    new(42_000, CaseOdometerUnit.Miles, null),
+                    new Dictionary<string, string?>(StringComparer.Ordinal))
+            },
+            CancellationToken.None);
+        var afterRegChange = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(assessments).ExecuteAsync(caseId, CancellationToken.None));
+        Assert.False(afterRegChange.HistoryCheckPreviousTotalLoss);
+
+        var lease2 = await harness.AcquireLeaseAsync(caseId, afterRegChange.CaseVersion, harness.EngineerActor, "experian-ptl-lease-2");
+        await writeOffCheck.ExecuteAsync(
+            new(caseId, lease2.Version, harness.EngineerActor, "experian-ptl-2", lease2.Token, "CD34EFG"),
+            CancellationToken.None);
+        var afterSecondWriteOff = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(assessments).ExecuteAsync(caseId, CancellationToken.None));
+        Assert.True(afterSecondWriteOff.HistoryCheckPreviousTotalLoss);
+
+        var lease3 = await harness.AcquireLeaseAsync(caseId, afterSecondWriteOff.CaseVersion, harness.EngineerActor, "experian-ptl-lease-3");
         var cleanCheck = new RunVehicleHistoryCheck(
             [new FixedHistoryCheckProvider(VehicleHistoryCheckResult.Found([]))],
             caseData,
             new SaveAssessment(assessments));
         await cleanCheck.ExecuteAsync(
-            new(caseId, lease2.Version, harness.EngineerActor, "experian-ptl-2", lease2.Token, "AB12CDE"),
+            new(caseId, lease3.Version, harness.EngineerActor, "experian-ptl-3", lease3.Token, "CD34EFG"),
             CancellationToken.None);
 
         var afterClean = Assert.IsType<CaseAssessmentProjection>(

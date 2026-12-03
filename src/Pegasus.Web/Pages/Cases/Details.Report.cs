@@ -68,6 +68,19 @@ public sealed partial class DetailsModel
         OperatorLabels.SourceTag(ShownAssessment(path));
 
     /// <summary>
+    /// The Case's saved PAV commentary switch and text as JSON, carried forward
+    /// after a commit so a mounted Report section posts the filled values on
+    /// the next save even before catch-up redraws it.
+    /// </summary>
+    public string PavCommentarySaved => JsonSerializer.Serialize(new
+    {
+        on = CaseReportContentSwitches.IsOn(
+            AssessmentVocabulary.ReportValuationCommentary,
+            Assessment?.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value),
+        text = Assessment?.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value ?? string.Empty,
+    });
+
+    /// <summary>
     /// The section of this Case a report blocker links to: the one that clears
     /// it when this Case shows it (Original report is a standalone Audit's
     /// only); null otherwise.
