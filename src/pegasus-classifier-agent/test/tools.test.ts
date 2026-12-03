@@ -692,6 +692,36 @@ describe("new-instruction workType guidance and desktop inspection fixture (#238
     assert.doesNotMatch(classify.description, /never .* as Audit/i);
   });
 
+  it("states fixed-rules-first fallback order and defines core domain terms in the prompt and tools", () => {
+    assert.match(SystemPrompt, /fixed rules decide first/i);
+    assert.match(SystemPrompt, /only the fallback/i);
+    assert.match(SystemPrompt, /Case: a permanent record of Collision Engineers work/);
+    assert.match(SystemPrompt, /NotReady .* Review .* ReportPreparation .* ReportSent .* Held .* Closed/);
+    assert.match(SystemPrompt, /InspectionAndAudit: one Case holding Collision Engineers' Inspection and, where one is needed, an Audit of it/);
+    assert.match(SystemPrompt, /Triage Case/i);
+    assert.match(SystemPrompt, /Query: a record on a Case opened once the report is sent.*dispute.*amendment request.*neither a mail category nor a Case state/s);
+    assert.match(SystemPrompt, /Reply context \(isReplyContext\)/);
+    assert.match(SystemPrompt, /Case correspondence; unlinked it waits in the Inbox's No Case Found scope/);
+
+    const tools = createClassifierTools({
+      pegasus: new FixturePegasus({ candidates: [] }),
+      batch: new Map(),
+      outcomes: newOutcomes(),
+      dryRun: false,
+      log: () => {},
+    });
+    const classify = tools.find((item) => item.name === "classify_email");
+    const openQuery = tools.find((item) => item.name === "open_query");
+    const openTriage = tools.find((item) => item.name === "open_triage");
+    const readCase = tools.find((item) => item.name === "read_case");
+    assert.match(classify?.description ?? "", /correspondence means no category/);
+    assert.match(classify?.description ?? "", /triage-request is an assessment request/);
+    assert.match(classify?.description ?? "", /pre-pegasus-case is mail about a case still run in the old system/);
+    assert.match(openQuery?.description ?? "", /Query record \(not a mail category and not a Case state\).*dispute.*amendment request/);
+    assert.match(openTriage?.description ?? "", /Triage Case \(t\. reference/);
+    assert.match(readCase?.description ?? "", /NotReady, Review, ReportPreparation/);
+  });
+
   it("classifies a Parkers Solicitors desktop report from images as new-instruction Inspection and creates the Case", async () => {
     const detail = mail({
       subject: "Parkers Case: P856335/001 - DL73 YHS",

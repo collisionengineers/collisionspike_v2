@@ -238,7 +238,6 @@ once its answer is written into the doc that owns it.
     Inspection.
   - Savas & Savage: whether an Inspection Request Sheet is always an
     Inspection, and whose name its "Client or Third Party" cell is.
-  - Parkers: what work a "Desktop Report" is.
   - Rees Clayton: whether the client's address is the inspection address.
   - Parkers and Rees Clayton, each created where a database holds neither
     its code nor its name: the record the migration creates (name, Physical

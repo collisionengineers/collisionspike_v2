@@ -257,6 +257,7 @@ the first evaluation and reused on every replay.
 | BC | Letter saying "prepare a desktop report" (any case) | Inspection |
 | CW | E-mail saying "arrange a physical inspection", "arrange a desktop inspection" or "prepare a desktop report" (any case) | Inspection |
 | PHOUSE | Letter saying the engineers "will be doing a DESKTOP INSPECTION"; without it the letter waits for staff | Inspection |
+| PARKERS | Letter instructing to prepare a Desktop Report ("we write to instruct you to prepare a Desktop Report…") | Inspection |
 | PCH | "NEW INSTRUCTION (Connexus Audit Report)" beats the generic inspection footer | standalone Audit |
 | PCH | "CREDIT REPAIR" with "Inspection Request"; with an Audit request as well, the two compete and nothing is chosen | Inspection |
 | ULA | Every selected letter, by its signature alone; it has no original report | standalone Audit |
@@ -324,9 +325,9 @@ in each policy.
   known by "Parkers Solicitors" with its "Our Car Reg" and "Accident Dated"
   labels, which print a space before the colon. The client follows "Re:",
   the model is "Our Model", and the claim reference is the "Our Ref" line
-  printed below the signature. The letter asks for a "Desktop Report" but no
-  tell proves the work, so the e-mail waits for staff. The location line is
-  not read.
+  printed below the signature. Its instructing sentence ("we write to
+  instruct you to prepare a Desktop Report…") proves an Inspection. The
+  location line is not read.
 - **Parkhouse (PHOUSE).** Its own Principal, not an alias of PCH. The Word
   letter `Instructing_Repairer.docx`, addressed to the repairer and copied to
   Collision Engineers, is known by its "Instructing repairer:" heading, its
