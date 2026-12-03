@@ -85,7 +85,8 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
                 item.ContextId,
                 item.SecondContextId,
                 item.ActorKind,
-                item.ActorSubjectId
+                item.ActorSubjectId,
+                item.ViaConnector
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (send is null || send.Purpose != StaffMailPurpose.CaseReport)
