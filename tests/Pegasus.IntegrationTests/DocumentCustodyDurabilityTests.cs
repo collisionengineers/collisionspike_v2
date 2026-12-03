@@ -610,7 +610,6 @@ public sealed class DocumentCustodyDurabilityTests
             Assert.Equal(versionId.ToString("D"), (await verification.CaseDataFields.SingleAsync(item =>
                 item.WorkId == caseId
                 && item.FieldName == CaseDataFieldNames.VehicleMileage
-                && item.FieldName == CaseDataFieldNames.VehicleMileage
                 && item.ValueKind == CaseDataCodes.Fact)).SourceIdentity);
             Assert.Equal(
                 nameof(CaseReportGenerationState.Stale),
