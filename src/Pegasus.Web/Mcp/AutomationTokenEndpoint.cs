@@ -201,6 +201,8 @@ internal static class AutomationPrincipal
 /// </summary>
 internal static class StaffGrantPrincipal
 {
+    private const string ConnectorGrantPrefix = "grant:";
+
     public static ClaimsPrincipal ForDesktop(
         Guid staffId,
         string securityStamp,
@@ -227,7 +229,11 @@ internal static class StaffGrantPrincipal
     public static string NewDesktopGrantId() => $"desktop:{Guid.NewGuid():N}";
 
     /// <summary>The identity of one connector approval, kept across its renewals.</summary>
-    public static string NewConnectorGrantId() => $"grant:{Guid.NewGuid():N}";
+    public static string NewConnectorGrantId() => $"{ConnectorGrantPrefix}{Guid.NewGuid():N}";
+
+    /// <summary>Whether what holds an AI job is a connector's grant, which is never shown to staff.</summary>
+    public static bool IsConnectorGrant(string? holder) =>
+        holder?.StartsWith(ConnectorGrantPrefix, StringComparison.Ordinal) == true;
 
     /// <summary>
     /// Whether a validated principal names a member of staff: only their

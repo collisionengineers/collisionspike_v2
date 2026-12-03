@@ -182,10 +182,18 @@ internal sealed class CaseMutationGuard
             return;
         }
 
+        // No system completion moves a Triage version, so one the caller has not seen is a staff
+        // or connector write made under the same scope.
+        if (Triage!.Version != expectedVersion)
+        {
+            throw new EditScopeVersionConflictException(
+                EditScopeKind.Triage, Triage.CaseId, expectedVersion, Triage.Version);
+        }
+
         await EfEditScopeStore.RequireAsync(
             context,
             EditScopeKind.Triage,
-            Triage!.CaseId,
+            Triage.CaseId,
             Triage.Version,
             expectedVersion,
             actor,
