@@ -672,9 +672,11 @@ describe("read_case and open_query's guard", () => {
 });
 
 describe("new-instruction workType guidance and desktop inspection fixture (#2388)", () => {
-  it("defines Inspection vs Audit in the prompt and classify_email description so desktop reports are never Audit", () => {
-    assert.match(SystemPrompt, /desktop report or assessment from images.*never treat a desktop or image-based report as Audit/i);
-    assert.match(SystemPrompt, /Audit: only when asked to audit\/review another engineering firm's original report/);
+  it("defines Inspection vs Audit in the prompt and classify_email description without forbidding desktop Audits", () => {
+    assert.match(SystemPrompt, /Asking for it at a desk or from images does not make it an Audit/);
+    assert.match(SystemPrompt, /audit or review another engineering firm's original report, attached or not/);
+    assert.match(SystemPrompt, /ULA letter is an Audit of a garage's repair/);
+    assert.doesNotMatch(SystemPrompt, /never .* as Audit/i);
 
     const tools = createClassifierTools({
       pegasus: new FixturePegasus({ candidates: [] }),
@@ -685,8 +687,9 @@ describe("new-instruction workType guidance and desktop inspection fixture (#238
     });
     const classify = tools.find((item) => item.name === "classify_email");
     assert.ok(classify?.description);
-    assert.match(classify.description, /Inspection for Collision Engineers' own damage\/desktop\/images report/);
-    assert.match(classify.description, /Audit only when reviewing another engineering firm's original report/);
+    assert.match(classify.description, /desktop or from images does not make it an Audit/);
+    assert.match(classify.description, /audit or review another firm's original report, attached or not/);
+    assert.doesNotMatch(classify.description, /never .* as Audit/i);
   });
 
   it("classifies a Parkers Solicitors desktop report from images as new-instruction Inspection and creates the Case", async () => {

@@ -837,10 +837,11 @@ plate read of its photographs.
    folder holds it, else correspondence.
 6. **New instruction with no Case**: it creates the Case as **Create case**
    does on the received item, with its work type (`Inspection` for Collision
-   Engineers' own report, including a desktop or image-based report; `Audit`
-   only when asked to audit another engineering firm's original report or for
-   a Principal's garage authorisation & invoice workflow; `InspectionAndAudit`
-   when asked for both).
+   Engineers' own report—asking for it at a desk or from images does not make
+   it an Audit; `Audit` when asked to audit or review another engineering
+   firm's original report, attached or not, or auditing a garage's repair for a
+   Principal on the garage authorisation & invoice workflow such as ULA;
+   `InspectionAndAudit` when asked for both).
    - The Principal is never the model's choice: the one the item
      established, else the one active Principal Contact the sender belongs
      to (exact domain, or whole address on a shared mail domain). For a
