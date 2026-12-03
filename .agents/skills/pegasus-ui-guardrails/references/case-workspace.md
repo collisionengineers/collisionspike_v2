@@ -9,8 +9,8 @@ The Case record has no generic page header.
 
 Its stable frame is:
 
-1. Views card in the aside once an Audit exists, then the Linked cases card while a Triage Case is
-   linked;
+1. Pinned notes card first in the aside while a note is pinned, then the Views card once an Audit
+   exists, then the Linked cases card while a Triage Case is linked;
 2. sticky 56px Case ribbon;
 3. sticky 40px section row;
 4. Case sections;
@@ -46,7 +46,7 @@ There is no working-set strip above the ribbon, and no strip of view tabs replac
 An Inspection + Audit Case whose Audit has been created has two views of one record
 ([case-workspace](../../../../docs/product/case-workspace.md)):
 
-- The **Views** card is the first card in the aside and renders only once the Case has its Audit.
+- The **Views** card renders only once the Case has its Audit; only Pinned notes sits above it.
   Its rows are "Inspection · {Case/PO}" with a "Report sent" chip, dot included, only when the Inspection report
   was sent (none when the Audit was created first) and "Audit · a.{Case/PO}" with the Case
   state chip; the current view is plain, the other a link (`?view=inspection|audit`,
@@ -116,11 +116,16 @@ Important ownership decisions:
 - Report owns generation/preview/finality controls, report wording, report date, commentary and the Fee pane. Its head keeps the one **Not ready** label; the blocker list is the aside's Report not ready card (below).
 - Files owns Case images, documents, crop/tag/viewer tools, upload requests and correspondence/file surfaces. A document row may offer **Import as repair spec**, which runs Repair Spec's own import on that file.
 - Notes owns the Case timeline as two tabs, Notes and History, the Case note box above them and chase recording.
+  The box has **Pin to sidebar**; a Case note row carries a `Pinned` badge while pinned and **Pin** or
+  **Unpin**, without a session, absent on a closed or archived Case.
 - Tasks is not a section: the Case's tasks are the
-  Actions menu's Tasks dialog, a dense table (task, assignee, state chip) with Complete,
+  Actions menu's Tasks dialog, a dense table (task, When, assignee, state chip; an Open or
+  Scheduled task set to take over carries a **Next action** chip) with Complete,
   Cancel task, Assign (a select of the enabled named staff; a task held by an account no
   longer enabled reads Unassigned) and Add task in the edit session under the lease, each with one fixed recorded reason and so no
-  reason box. Its body loads when the dialog opens, like Files and Notes, and it acts through
+  reason box. A Scheduled task offers Cancel task and Assign only. Add task asks When (an
+  ordinary task, the current stage, or a stage the Case moves through), and a stage choice
+  reveals the unticked take-over box. Its body loads when the dialog opens, like Files and Notes, and it acts through
   its own posts, which return with `?dialog=tasks`. Once Report sent is recorded the aside's Next action lists the
   open tasks, each opening the dialog; do not add task actions to Report.
 
@@ -188,6 +193,9 @@ offered while a colleague holds it. Typical entries include:
   link to the chaser composer (`/Cases/{id}/Chaser`), no dialog, no lease, no reason; the
   composer pre-fills From (read-only on a reply to the instruction email, else a choice of
   Outgoing mailbox), To, Subject and Message and staff edit them there;
+- Case alerts, with the active count, on a Case neither closed nor archived while no colleague is
+  editing: opens the Case alerts dialog (compose row, active alerts, past alerts), loaded when it
+  opens and acting through its own posts, which return with `?dialog=alerts`; no lease, no reason;
 - Place on Hold / Release Hold;
 - Correct principal;
 - Create audit, the one item always listed (on an Inspection + Audit Case, in every state): when
@@ -361,13 +369,16 @@ Viewer controls must not overlap the image stage. Keep the crop toolbar coherent
 
 ## Aside
 
-The context aside contains the Views card (only once an Audit exists), the Linked cases card (only
+The context aside contains the Pinned notes card (first, only while a note is pinned: each note's
+text, author, time and Unpin), the Views card (only once an Audit exists), the Linked cases card (only
 while a Triage Case is linked), then Figures, the Original report card
 (only on the Audit view of an Inspection + Audit Case), Next action and Report
 not ready. The Original report card never reuses the standalone Audit section's
 `section-original-report` id.
 
-Next action is one step: the first outstanding Case requirement, else
+Next action is one step: an open task that takes over Next action (never on a Held Case;
+its description with Complete, when tasks may change, and a Tasks link), else
+the first outstanding Case requirement, else
 the state's step, else the report's first blocker, drawn in full with one full-width control. Do not
 list anything else in it, except that while the Case is Unassigned Take sits beside Assign Engineer,
 and that once Report sent is recorded the Case's open

@@ -685,6 +685,133 @@ public sealed class CaseTaskArchivePersistenceTests
             archiveLease.Token);
     }
 
+    [Fact]
+    public async Task ATaskScheduledForALaterStageWaitsAndOpensWhenTheCaseReachesIt()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var taskId = Guid.NewGuid();
+        var createLease = await harness.Leases.ClaimAsync(
+            new(harness.TaskCaseId, 0, harness.UserActor, "claim-scheduled-create"),
+            default);
+
+        var created = await harness.CreateTask.ExecuteAsync(
+            CreateRequest(harness, taskId, 0, harness.UserActor, "scheduled-create", createLease.Token)
+                with
+                {
+                    ScheduledStage = CaseLifecycleState.ReportPreparation,
+                    TakesOverNextAction = true
+                },
+            default);
+
+        Assert.Equal(CaseTaskState.Scheduled, created.State);
+        Assert.Equal(CaseLifecycleState.ReportPreparation, created.ScheduledStage);
+        Assert.True(created.TakesOverNextAction);
+        Assert.Equal(0L, await harness.CountStateAsync(CaseTaskState.Open));
+        Assert.False(await harness.TaskQueries.HasOpenAsync(harness.TaskCaseId, default));
+        Assert.Null(await harness.TaskQueries.FindTakeoverAsync(harness.TaskCaseId, default));
+
+        var transitionLease = await harness.Leases.ClaimAsync(
+            new(harness.TaskCaseId, created.CaseVersion, harness.UserActor, "claim-scheduled-transition"),
+            default);
+        await harness.TransitionCase.ExecuteAsync(
+            new(
+                harness.TaskCaseId,
+                created.CaseVersion,
+                harness.UserActor,
+                "scheduled-transition",
+                "Hand the Case to the Engineer",
+                transitionLease.Token,
+                CaseTransitionDestination.ReportPreparation),
+            default);
+
+        var opened = Assert.Single(await harness.TaskQueries.ListAsync(harness.TaskCaseId, default));
+        Assert.Equal(CaseTaskState.Open, opened.State);
+        Assert.Equal(1L, opened.Version);
+        Assert.Equal(1L, await harness.CountHistoryAsync("case_task", "case_task_opened"));
+        var takeover = await harness.TaskQueries.FindTakeoverAsync(harness.TaskCaseId, default);
+        Assert.Equal(taskId, takeover?.Id);
+    }
+
+    [Theory]
+    [InlineData(CaseLifecycleState.Review)]
+    [InlineData(CaseLifecycleState.NotReady)]
+    public async Task ATaskScheduledForTheCurrentOrAPassedStageOpensAtOnce(CaseLifecycleState stage)
+    {
+        await using var harness = await Harness.CreateAsync();
+        var createLease = await harness.Leases.ClaimAsync(
+            new(harness.TaskCaseId, 0, harness.UserActor, "claim-reached-create"),
+            default);
+
+        var created = await harness.CreateTask.ExecuteAsync(
+            CreateRequest(harness, Guid.NewGuid(), 0, harness.UserActor, "reached-create", createLease.Token)
+                with { ScheduledStage = stage },
+            default);
+
+        Assert.Equal(CaseTaskState.Open, created.State);
+        Assert.Equal(stage, created.ScheduledStage);
+    }
+
+    [Fact]
+    public async Task ClosingACaseCancelsTheTasksStillWaitingForAStage()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var taskId = Guid.NewGuid();
+        var createLease = await harness.Leases.ClaimAsync(
+            new(harness.TaskCaseId, 0, harness.UserActor, "claim-waiting-create"),
+            default);
+        var created = await harness.CreateTask.ExecuteAsync(
+            CreateRequest(harness, taskId, 0, harness.UserActor, "waiting-create", createLease.Token)
+                with { ScheduledStage = CaseLifecycleState.ReportSent },
+            default);
+        Assert.Equal(CaseTaskState.Scheduled, created.State);
+
+        var closeLease = await harness.Leases.ClaimAsync(
+            new(harness.TaskCaseId, created.CaseVersion, harness.UserActor, "claim-waiting-close"),
+            default);
+        await harness.CloseCase.ExecuteAsync(
+            new CloseCaseRequest(
+                harness.TaskCaseId,
+                created.CaseVersion,
+                harness.UserActor,
+                "waiting-close",
+                "The provider cancelled this case",
+                closeLease.Token,
+                CaseClosureOutcome.PrincipalCancelled),
+            default);
+
+        var cancelled = Assert.Single(await harness.TaskQueries.ListAsync(harness.TaskCaseId, default));
+        Assert.Equal(CaseTaskState.Cancelled, cancelled.State);
+        Assert.Equal(1L, await harness.CountHistoryAsync("case_task", "case_task_cancelled"));
+    }
+
+    [Fact]
+    public async Task TheTakeoverIsTheOldestOpenTaskThatTakesOver()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var firstId = Guid.NewGuid();
+        var secondId = Guid.NewGuid();
+        var firstLease = await harness.Leases.ClaimAsync(
+            new(harness.TaskCaseId, 0, harness.UserActor, "claim-takeover-first"),
+            default);
+        var first = await harness.CreateTask.ExecuteAsync(
+            CreateRequest(harness, firstId, 0, harness.UserActor, "takeover-first", firstLease.Token)
+                with { TakesOverNextAction = true },
+            default);
+        harness.TimeProvider.Advance(TimeSpan.FromMinutes(1));
+        var secondLease = await harness.Leases.ClaimAsync(
+            new(harness.TaskCaseId, first.CaseVersion, harness.UserActor, "claim-takeover-second"),
+            default);
+        await harness.CreateTask.ExecuteAsync(
+            CreateRequest(harness, secondId, first.CaseVersion, harness.UserActor, "takeover-second", secondLease.Token)
+                with { TakesOverNextAction = true },
+            default);
+
+        var takeover = await harness.TaskQueries.FindTakeoverAsync(harness.TaskCaseId, default);
+
+        Assert.Equal(firstId, takeover?.Id);
+        Assert.True(takeover?.TakesOverNextAction);
+    }
+
     private static CreateCaseTaskRequest CreateRequest(
         Harness harness,
         Guid taskId,

@@ -21,6 +21,9 @@ public sealed partial class DetailsModel
         string operationKey,
         string? editLeaseToken,
         string description,
+        string? taskWhen,
+        string? taskStage,
+        bool takeOverNextAction,
         CancellationToken cancellationToken) =>
         ExecuteCaseCommandUnderLeaseAsync(
             id,
@@ -29,7 +32,8 @@ public sealed partial class DetailsModel
             "create_case_task",
             async (actor, lease) =>
             {
-                await createCaseTask.ExecuteAsync(
+                var (stage, takesOver) = CaseTaskWhen.Parse(taskWhen, taskStage, takeOverNextAction);
+                var created = await createCaseTask.ExecuteAsync(
                     new(
                         id,
                         taskId,
@@ -38,9 +42,11 @@ public sealed partial class DetailsModel
                         RequireOperationKey(operationKey),
                         TaskLabels.AddReason,
                         lease,
-                        description),
+                        description,
+                        ScheduledStage: stage,
+                        TakesOverNextAction: takesOver),
                     cancellationToken);
-                return TaskLabels.AddedNotice;
+                return created.State == CaseTaskState.Scheduled ? TaskLabels.ScheduledNotice : TaskLabels.AddedNotice;
             },
             _ => CaseCommandRefused,
             RedirectToTasks);
@@ -85,7 +91,8 @@ public sealed partial class DetailsModel
         long expectedTaskVersion,
         string operationKey,
         string? editLeaseToken,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        bool fromDialog = true) =>
         ExecuteCaseCommandUnderLeaseAsync(
             id,
             expectedVersion,
@@ -107,7 +114,9 @@ public sealed partial class DetailsModel
                 return TaskLabels.CompletedNotice;
             },
             _ => CaseCommandRefused,
-            RedirectToTasks);
+            // Complete on the Next action's take-over step returns to the Case; inside the
+            // Tasks dialog it returns to the dialog.
+            fromDialog ? RedirectToTasks : RedirectToDetails);
 
     public Task<IActionResult> OnPostCancelCaseTaskAsync(
         Guid id,

@@ -450,7 +450,8 @@ work**, the Engineer, the due and **Open full Case**.
   ready it is the first outstanding requirement in the aside's order: a
   failed document storage first, then a missing original report (the quick
   detail reads an Audit's documents so it matches the aside), then the
-  configured requirements.
+  configured requirements. An open task that takes over Next action is the
+  step instead, and Current work is its description; never in Held.
 - A garage Audit's "External estimate incomplete" is named from any queue;
   Vehicle registration and Vehicle mileage are named only from the Not ready
   queue. A garage Audit on its repair invoice hold reads as any Held Case,

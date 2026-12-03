@@ -598,6 +598,12 @@ public static class DependencyInjection
         services.AddScoped<IInspectionAddressChoicesQueries, InspectionAddressChoicesQueries>();
         services.AddScoped<ICaseNoteStore, EfCaseNoteStore>();
         services.AddScoped<IAddCaseNote, AddCaseNote>();
+        services.AddScoped<SetCaseNotePin>();
+        services.AddScoped<ICaseAlertStore, EfCaseAlertStore>();
+        services.AddScoped<RaiseCaseAlert>();
+        services.AddScoped<AcknowledgeCaseAlert>();
+        services.AddScoped<CancelCaseAlert>();
+        services.AddScoped<GetCaseAlertsSection>();
         services.AddScoped<ICaseWorkspaceStore, EfCaseWorkspaceStore>();
         services.AddScoped<ISaveCaseWorkspace, SaveCaseWorkspace>();
         services.AddScoped<IRepairSpecificationStore, EfRepairSpecificationStore>();

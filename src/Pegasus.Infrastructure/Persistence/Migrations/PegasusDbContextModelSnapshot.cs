@@ -1173,6 +1173,58 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAlertAcknowledgementEntity", b =>
+                {
+                    b.Property<Guid>("AlertId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AcknowledgedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("AlertId", "StaffId");
+
+                    b.ToTable("CaseAlertAcknowledgements", (string)null);
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAlertEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CancelledAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CancelledByStaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("RaisedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("RaisedByStaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseId", "RaisedAtUtc");
+
+                    b.ToTable("CaseAlerts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CaseAlerts_Cancellation", "([CancelledByStaffId] IS NULL AND [CancelledAtUtc] IS NULL) OR ([CancelledByStaffId] IS NOT NULL AND [CancelledAtUtc] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAssessmentFieldEntity", b =>
                 {
                     b.Property<Guid>("WorkId")
@@ -2146,6 +2198,27 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.ToTable("CaseMatchIndex", (string)null);
                 });
 
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseNotePinEntity", b =>
+                {
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("PinnedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("PinnedByStaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("NoteId");
+
+                    b.HasIndex("CaseId", "PinnedAtUtc");
+
+                    b.ToTable("CaseNotePins", (string)null);
+                });
+
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseQueryEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2806,10 +2879,19 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ScheduledStage")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("TakesOverNextAction")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -2827,7 +2909,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_CaseTasks_Description", "[Description] <> ''");
 
-                            t.HasCheckConstraint("CK_CaseTasks_State", "[State] IN ('Open', 'Completed', 'Cancelled')");
+                            t.HasCheckConstraint("CK_CaseTasks_ScheduledStage", "([ScheduledStage] IS NULL OR [ScheduledStage] IN ('NotReady', 'Review', 'ReportPreparation', 'ReportSent')) AND ([State] <> 'Scheduled' OR [ScheduledStage] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CaseTasks_State", "[State] IN ('Open', 'Scheduled', 'Completed', 'Cancelled')");
 
                             t.HasCheckConstraint("CK_CaseTasks_Version", "[Version] >= 0");
                         });
@@ -3195,7 +3279,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CaseId", "AfterVersion")
                         .IsUnique()
-                        .HasFilter("[EventType] <> 'operator_note' AND [EventType] <> 'case_guidance_applied' AND [EventType] <> 'case_report_draft_previewed' AND [EventType] <> 'case_report_artifact_downloaded' AND [EventType] <> 'case_estimate_document_previewed' AND [EventType] <> 'edit_lease_taken_over' AND [EventType] <> 'market_research_attached' AND [EventType] <> 'correspondence_sent' AND [EventType] <> 'instruction_moved_to_deleted_items' AND [EventType] <> 'instruction_move_failed' AND [EventType] <> 'correspondence_moved_to_deleted_items' AND [EventType] <> 'correspondence_move_failed' AND [EventType] <> 'market_research_submitted'");
+                        .HasFilter("[EventType] <> 'operator_note' AND [EventType] <> 'case_guidance_applied' AND [EventType] <> 'case_report_draft_previewed' AND [EventType] <> 'case_report_artifact_downloaded' AND [EventType] <> 'case_estimate_document_previewed' AND [EventType] <> 'edit_lease_taken_over' AND [EventType] <> 'market_research_attached' AND [EventType] <> 'correspondence_sent' AND [EventType] <> 'instruction_moved_to_deleted_items' AND [EventType] <> 'instruction_move_failed' AND [EventType] <> 'correspondence_moved_to_deleted_items' AND [EventType] <> 'correspondence_move_failed' AND [EventType] <> 'market_research_submitted' AND [EventType] <> 'case_alert_raised' AND [EventType] <> 'case_alert_acknowledged' AND [EventType] <> 'case_alert_cancelled' AND [EventType] <> 'note_pinned' AND [EventType] <> 'note_unpinned'");
 
                     b.HasIndex("CaseId", "OperationKey")
                         .IsUnique();
@@ -9737,6 +9821,24 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAlertAcknowledgementEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.CaseAlertEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AlertId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAlertEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.CaseWorkflowEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAssessmentFieldEntity", b =>
                 {
                     b.HasOne("Pegasus.Infrastructure.Persistence.CaseWorkEntity", "Work")
@@ -9912,6 +10014,15 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Case");
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseNotePinEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.CaseWorkflowEventEntity", null)
+                        .WithOne()
+                        .HasForeignKey("Pegasus.Infrastructure.Persistence.CaseNotePinEntity", "NoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseQueryEntity", b =>

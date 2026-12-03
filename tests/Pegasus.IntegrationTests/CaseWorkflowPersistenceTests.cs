@@ -4008,6 +4008,37 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             $"INSERT INTO CaseDataFields (WorkId, FieldName, ValueKind, ValueType, Value, SourceKind, SourceIdentity, SourceLabel, PolicyKey, PolicyVersion, ConfirmedByActor, ConfirmedAtUtc) VALUES ({caseId}, {"accident_circumstances"}, {"confirmed"}, {"text"}, {text}, {"intake_evidence"}, {"circumstances"}, {"workflow fixture evidence"}, {"workflow-fixture"}, {1}, {"workflow-staff"}, {DateTimeOffset.UtcNow})");
 
     [Fact]
+    public async Task WrongPrincipalReplacementCancelsAWaitingTaskOnceAndLeavesItsVersionAtOne()
+    {
+        await using var harness = await WorkflowHarness.CreateIsolatedAsync();
+        var waitingTaskId = Guid.NewGuid();
+        await harness.SeedCaseTaskAsync(harness.CaseId, waitingTaskId, CaseTaskState.Scheduled);
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        var lease = await harness.Store.ClaimAsync(
+            new(harness.CaseId, 0, actor, "claim-waiting-task-replacement"),
+            default);
+        var request = new CreateLinkedReplacementRequest(
+            harness.CaseId,
+            0,
+            actor,
+            "waiting-task-replacement",
+            "Correct the immutable principal with a waiting task",
+            lease.Token,
+            "QDOS");
+        var create = new CreateLinkedReplacement(harness.ReplacementStore, new DiscardingCommittedWorkPublisher());
+
+        await create.ExecuteAsync(request, default);
+
+        var tasks = await harness.TaskStore.ListAsync(harness.CaseId, default);
+        var cancelled = Assert.Single(tasks, item => item.Id == waitingTaskId);
+        Assert.Equal(CaseTaskState.Cancelled, cancelled.State);
+        Assert.Equal(1, cancelled.Version);
+        var cancellation = Assert.Single(await ReadTaskCancellationsAsync(harness));
+        Assert.Equal(waitingTaskId.ToString("D"), cancellation.AggregateId);
+        Assert.Equal(request.Reason, cancellation.Reason);
+    }
+
+    [Fact]
     public async Task WrongPrincipalReplacementCancelsTheOriginalsOpenTasksAndReplays()
     {
         await using var harness = await WorkflowHarness.CreateIsolatedAsync();
@@ -4758,8 +4789,9 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             Guid taskId,
             CaseTaskState state)
         {
+            var scheduledStage = state == CaseTaskState.Scheduled ? "'ReportSent'" : "NULL";
             await database.ExecuteAsync(
-                $"INSERT INTO CaseTasks (Id, CaseId, Description, State, Version, ConcurrencyToken, CreatedAtUtc) VALUES ('{taskId:D}', '{caseId:D}', 'Retained replacement work', '{state}', 0, '{Guid.NewGuid():D}', '{StartUtc:O}')");
+                $"INSERT INTO CaseTasks (Id, CaseId, Description, State, ScheduledStage, Version, ConcurrencyToken, CreatedAtUtc) VALUES ('{taskId:D}', '{caseId:D}', 'Retained replacement work', '{state}', {scheduledStage}, 0, '{Guid.NewGuid():D}', '{StartUtc:O}')");
         }
 
         public Task<long> CountCasesAsync() =>

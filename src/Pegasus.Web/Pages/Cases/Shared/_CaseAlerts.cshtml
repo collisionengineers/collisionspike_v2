@@ -1,0 +1,150 @@
+@*
+    Case alerts: the dialog shell and body the fragment route serves as the
+    dialog opens (and rendered inline when ?dialog=alerts is open on load).
+    Two compact tables: active alerts (Alert, Raised, Acknowledged, actions),
+    then past alerts (Alert, State: Cancelled · who · when). Raise, acknowledge
+    and cancel take no lease and post in place so an active edit session carries
+    on untouched.
+*@
+@model Pegasus.Web.Pages.Cases.DetailsModel
+@using Pegasus.Web.Presentation
+@using AlertLabels = Pegasus.Web.Presentation.CaseWorkspaceLabels.Alerts
+@{
+    var section = Model.AlertsSection!;
+    var caseId = section.Frame.Workflow.CaseId;
+}
+<section class="dialog dialog--wide" role="dialog" aria-modal="true" aria-labelledby="case-alerts-dialog-title">
+    <div class="dialog-head">
+        <h2 id="case-alerts-dialog-title" tabindex="-1">@AlertLabels.Title</h2>
+        <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+        </button>
+    </div>
+    <div class="dialog-body stack" data-case-alerts-body>
+        @if (Model.MayManageAlerts)
+        {
+            <form method="post" asp-page="/Cases/Details" asp-page-handler="RaiseCaseAlert" asp-route-id="@caseId" class="note-form" id="case-alert-raise-form">
+                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                <input type="hidden" name="view" value="@Model.ViewRoute" />
+                <input type="hidden" name="section" value="@Model.Section" />
+                <label class="lbl req" for="case-alert-text-input">@AlertLabels.New</label>
+                <div class="task-compose-row">
+                    <input id="case-alert-text-input" name="text" required maxlength="@Pegasus.Core.Cases.RaiseCaseAlert.MaximumLength" data-dialog-initial-focus />
+                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--primary">
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-alert-triangle")" /></svg>
+                        <span>@AlertLabels.Raise</span>
+                    </button>
+                </div>
+            </form>
+        }
+        @if (section.Active.Count == 0)
+        {
+            <p class="empty-line">@AlertLabels.NoneActive</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table table--compact" data-case-alerts-table>
+                    <thead>
+                        <tr>
+                            <th>Alert</th>
+                            <th>Raised</th>
+                            <th>Acknowledged</th>
+                            <th aria-label="Actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in section.Active)
+                        {
+                            var acked = Model.HasAcknowledged(item.Alert);
+                            <tr data-alert-row="@item.Alert.AlertId">
+                                <td>@item.Alert.Text</td>
+                                <td class="muted">@item.Alert.RaisedByName · @OperatorLabels.OfficeTime(item.Alert.RaisedAtUtc)</td>
+                                <td class="tabular">
+                                    @AlertLabels.AcknowledgedCount(item.AcknowledgedByEnabledStaff, section.EnabledStaff)
+                                    @if (acked)
+                                    {
+                                        <span class="status status--green status--plain">@AlertLabels.Acknowledged</span>
+                                    }
+                                </td>
+                                <td class="task-actions">
+                                    <div class="row-actions">
+                                        @if (Model.MayAcknowledgeAlerts && !acked)
+                                        {
+                                            <form method="post"
+                                                  asp-page="/Cases/Details"
+                                                  asp-page-handler="AcknowledgeCaseAlert"
+                                                  asp-route-id="@caseId"
+                                                  id="ack-alert-@item.Alert.AlertId"
+                                                  class="inline-form">
+                                                <input type="hidden" name="alertId" value="@item.Alert.AlertId" />
+                                                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                                                <input type="hidden" name="fromDialog" value="true" />
+                                                <input type="hidden" name="view" value="@Model.ViewRoute" />
+                                                <input type="hidden" name="section" value="@Model.Section" />
+                                                <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-ack-alert="@item.Alert.AlertId"><span>@AlertLabels.Acknowledge</span></button>
+                                            </form>
+                                        }
+                                        @if (Model.MayManageAlerts)
+                                        {
+                                            <form method="post"
+                                                  asp-page="/Cases/Details"
+                                                  asp-page-handler="CancelCaseAlert"
+                                                  asp-route-id="@caseId"
+                                                  id="cancel-alert-@item.Alert.AlertId"
+                                                  class="inline-form">
+                                                <input type="hidden" name="alertId" value="@item.Alert.AlertId" />
+                                                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                                                <input type="hidden" name="fromDialog" value="true" />
+                                                <input type="hidden" name="view" value="@Model.ViewRoute" />
+                                                <input type="hidden" name="section" value="@Model.Section" />
+                                                <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small btn--danger" data-cancel-alert="@item.Alert.AlertId"><span>@AlertLabels.Cancel</span></button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (section.Past.Count > 0)
+        {
+            <div class="stack">
+                <h3 class="subhead">@AlertLabels.Past</h3>
+                <div class="table-wrap">
+                    <table class="table table--compact" data-case-past-alerts-table>
+                        <thead>
+                            <tr>
+                                <th>Alert</th>
+                                <th>State</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in section.Past)
+                            {
+                                <tr data-past-alert="@item.Alert.AlertId">
+                                    <td class="muted">@item.Alert.Text</td>
+                                    <td class="muted">
+                                        @if (item.Cancellation is { } cancelled)
+                                        {
+                                            <text>Cancelled · @cancelled.CancelledByName · @OperatorLabels.OfficeTime(cancelled.CancelledAtUtc)</text>
+                                        }
+                                        else
+                                        {
+                                            <text>Cancelled</text>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="dialog-foot">
+        <button type="button" class="btn" data-dialog-close>Close</button>
+    </div>
+</section>

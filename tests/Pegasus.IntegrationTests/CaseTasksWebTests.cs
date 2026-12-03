@@ -407,7 +407,7 @@ public sealed class CaseTasksWebTests
         Assert.DoesNotContain("name=\"reason\"", section, StringComparison.Ordinal);
         Assert.Contains("id=\"case-task-description\"", section, StringComparison.Ordinal);
         Assert.Matches("<form [^>]*class=\"note-form\"[^>]*data-case-task-form", section);
-        Assert.Contains("class=\"task-compose-row\"", section, StringComparison.Ordinal);
+        Assert.Contains("class=\"task-schedule-grid\"", section, StringComparison.Ordinal);
         Assert.DoesNotContain("maxlength", section, StringComparison.Ordinal);
         var openRow = Regex.Match(
             section,
@@ -585,6 +585,189 @@ public sealed class CaseTasksWebTests
         Assert.Equal(taskId, create.TaskId);
         Assert.Equal("Authorise the garage", create.Description);
         Assert.Null(create.AssigneeId);
+    }
+
+    /// <summary>
+    /// C2 Scheduled tasks in the Tasks dialog: the When selector offers the ordinary,
+    /// current-stage and four stage choices; a Scheduled row shows its When text, navy
+    /// chip, Next action chip when taking over, and Assign + Cancel (never Complete),
+    /// each form carrying a unique id; posting a future stage lands on ?dialog=tasks
+    /// with "Task scheduled.", while a reached stage lands with "The task was added.".
+    /// </summary>
+    [Fact]
+    public async Task TasksDialogRendersWhenChoicesAndScheduledTaskActionsAndPostsStageChoice()
+    {
+        var store = new RecordingCaseDetailsStore { State = CaseLifecycleState.Review };
+        var scheduled = new CaseTaskRecord(
+            Guid.NewGuid(), store.CaseId, "Chase settlement figures", null, CaseTaskState.Scheduled, 0, store.CaseVersion,
+            ScheduledStage: CaseLifecycleState.ReportSent, TakesOverNextAction: true);
+        var open = new CaseTaskRecord(
+            Guid.NewGuid(), store.CaseId, "Confirm inspection access", null, CaseTaskState.Open, 2, store.CaseVersion,
+            ScheduledStage: null, TakesOverNextAction: true);
+        var colleague = new CaseEngineerChoice(Guid.NewGuid(), "colleague.engineer");
+        store.Tasks.AddRange([open, scheduled]);
+        store.TaskStaff.Add(colleague);
+        using var workspace = await EnterEditModeAsync(store, services =>
+        {
+            Substitute<IGetCaseTasksSection>(services, store);
+            Substitute<ICreateCaseTask>(services, store);
+            Substitute<IAssignCaseTask>(services, store);
+            Substitute<ICompleteCaseTask>(services, store);
+            Substitute<ICancelCaseTask>(services, store);
+        });
+
+        var html = WebUtility.HtmlDecode(
+            await GetHtmlAsync(workspace.Client, $"/Cases/{store.CaseId:D}?dialog=tasks"));
+        var dialog = Section(html, "case-tasks-dialog-title");
+
+        Assert.Contains("id=\"case-task-form\"", dialog, StringComparison.Ordinal);
+        Assert.Contains("id=\"case-task-when\" name=\"taskWhen\" data-task-when", dialog, StringComparison.Ordinal);
+        Assert.Contains($"<option value=\"ordinary\">{TaskLabels.OrdinaryTask}</option>", dialog, StringComparison.Ordinal);
+        Assert.Contains($"<option value=\"current\">{TaskLabels.CurrentStageTakesOver}</option>", dialog, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"stage:NotReady\">When Not ready is reached</option>", dialog, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"stage:Review\">When Review is reached</option>", dialog, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"stage:ReportPreparation\">When With Engineer is reached</option>", dialog, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"stage:ReportSent\">When Report sent is reached</option>", dialog, StringComparison.Ordinal);
+        Assert.Contains("id=\"case-task-stage-takeover-wrap\" data-task-stage-takeover hidden", dialog, StringComparison.Ordinal);
+        Assert.Contains(TaskLabels.TakeOverNextAction, dialog, StringComparison.Ordinal);
+        Assert.Contains($"<th>{TaskLabels.When}</th>", dialog, StringComparison.Ordinal);
+
+        var scheduledRow = Regex.Match(
+            dialog,
+            $"<tr data-case-task=\"{scheduled.Id:D}\"[^>]*>.*?</tr>",
+            RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        Assert.True(scheduledRow.Success, "The Scheduled task's row is not rendered.");
+        Assert.Contains("status--navy", scheduledRow.Value, StringComparison.Ordinal);
+        Assert.Contains($">{TaskLabels.Scheduled}</span>", scheduledRow.Value, StringComparison.Ordinal);
+        Assert.Contains("Scheduled task · When Report sent is reached", scheduledRow.Value, StringComparison.Ordinal);
+        Assert.Contains($"status--navy status--plain\">{Pegasus.Web.Presentation.CaseWorkspaceLabels.Frame.NextAction}</span>", scheduledRow.Value, StringComparison.Ordinal);
+        Assert.Contains($"id=\"case-task-assign-{scheduled.Id:N}\"", scheduledRow.Value, StringComparison.Ordinal);
+        Assert.Contains($"id=\"case-task-cancel-{scheduled.Id:N}\"", scheduledRow.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("handler=CompleteCaseTask", scheduledRow.Value, StringComparison.Ordinal);
+
+        var openRow = Regex.Match(
+            dialog,
+            $"<tr data-case-task=\"{open.Id:D}\"[^>]*>.*?</tr>",
+            RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        Assert.True(openRow.Success, "The open take-over task's row is not rendered.");
+        Assert.Contains($"id=\"case-task-complete-{open.Id:N}\"", openRow.Value, StringComparison.Ordinal);
+        Assert.Contains(TaskLabels.CurrentStageTakesOver, openRow.Value, StringComparison.Ordinal);
+
+        // Posting a future stage creates a Scheduled task and shows "Task scheduled.".
+        var scheduledId = Guid.NewGuid();
+        using var createdScheduled = await workspace.Client.PostAsync(
+            $"/Cases/{store.CaseId:D}?handler=CreateCaseTask",
+            Form(
+                workspace.AntiforgeryToken,
+                ("id", store.CaseId.ToString("D")),
+                ("taskId", scheduledId.ToString("D")),
+                ("expectedVersion", store.CaseVersion.ToString(CultureInfo.InvariantCulture)),
+                ("operationKey", "5a5b5c5d5e5f50515253545556575859"),
+                ("editLeaseToken", store.LeaseToken),
+                ("description", "Request final invoice"),
+                ("taskWhen", "stage:ReportSent"),
+                ("takeOverNextAction", "true")));
+        AssertReturnsToTheTasksDialog(createdScheduled, store.CaseId);
+        var scheduledRequest = Assert.Single(store.TaskCreations);
+        Assert.Equal(CaseLifecycleState.ReportSent, scheduledRequest.ScheduledStage);
+        Assert.True(scheduledRequest.TakesOverNextAction);
+        var afterScheduled = WebUtility.HtmlDecode(
+            await GetHtmlAsync(workspace.Client, createdScheduled.Headers.Location!.OriginalString));
+        Assert.Contains(TaskLabels.ScheduledNotice, afterScheduled, StringComparison.Ordinal);
+
+        // Posting a stage already reached opens at once and shows "The task was added.".
+        using var createdImmediate = await workspace.Client.PostAsync(
+            $"/Cases/{store.CaseId:D}?handler=CreateCaseTask",
+            Form(
+                AntiforgeryValue(afterScheduled),
+                ("id", store.CaseId.ToString("D")),
+                ("taskId", Guid.NewGuid().ToString("D")),
+                ("expectedVersion", store.CaseVersion.ToString(CultureInfo.InvariantCulture)),
+                ("operationKey", "6a6b6c6d6e6f60616263646566676869"),
+                ("editLeaseToken", InputValue(afterScheduled, "editLeaseToken")),
+                ("description", "Verify review notes"),
+                ("taskWhen", "stage:Review")));
+        AssertReturnsToTheTasksDialog(createdImmediate, store.CaseId);
+        var afterImmediate = WebUtility.HtmlDecode(
+            await GetHtmlAsync(workspace.Client, createdImmediate.Headers.Location!.OriginalString));
+        Assert.Contains(TaskLabels.AddedNotice, afterImmediate, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// C2 Next action takeover in the aside: an open task that takes over renders as the
+    /// step with a unique-id Complete form (fromDialog=false) and a Tasks dialog link,
+    /// does not duplicate itself in the Report sent open-tasks list below, returns to the
+    /// Case (not ?dialog=tasks) with the completed notice, and omits Complete while a
+    /// colleague holds the lease.
+    /// </summary>
+    [Fact]
+    public async Task NextActionShowsTakeoverTaskWithCompleteAndTasksLinkAndReturnsToCase()
+    {
+        var takeover = new CaseOpenTask(Guid.NewGuid(), "Phone the garage for keys", TakesOverNextAction: true, Version: 4);
+        var other = new CaseOpenTask(Guid.NewGuid(), "File final receipt", TakesOverNextAction: false, Version: 1);
+        var store = new RecordingCaseDetailsStore
+        {
+            State = CaseLifecycleState.ReportSent,
+            TakeoverTask = takeover,
+            OpenTasks = [takeover, other]
+        };
+        using var workspace = await EnterEditModeAsync(store, services =>
+        {
+            Substitute<IGetCaseTasksSection>(services, store);
+            Substitute<ICompleteCaseTask>(services, store);
+        });
+
+        var html = WebUtility.HtmlDecode(await GetHtmlAsync(workspace.Client, $"/Cases/{store.CaseId:D}"));
+        var step = Regex.Match(
+            html,
+            $"<div class=\"next-step next-step--item\" data-next-step data-next-scheduled-task=\"{takeover.Id:D}\">.*?</div>\\s*</div>",
+            RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        Assert.True(step.Success, "The Next action take-over task step is not rendered.");
+        Assert.Contains($"<strong data-next-label>{takeover.Description}</strong>", step.Value, StringComparison.Ordinal);
+        Assert.Contains($"id=\"case-next-task-complete-{takeover.Id:N}\"", step.Value, StringComparison.Ordinal);
+        Assert.Contains("name=\"fromDialog\" value=\"false\"", step.Value, StringComparison.Ordinal);
+        Assert.Contains("name=\"expectedTaskVersion\" value=\"4\"", step.Value, StringComparison.Ordinal);
+        Assert.Contains($"data-busy-label=\"{Pegasus.Web.Presentation.OperatorLabels.Busy.Completing}\"", step.Value, StringComparison.Ordinal);
+        Assert.Contains("data-dialog-open=\"case-tasks-dialog\"", step.Value, StringComparison.Ordinal);
+
+        // The open-tasks sub-panel lists the other open task and does not repeat the take-over task.
+        var openList = Regex.Match(
+            html,
+            "<div class=\"sub-panel blockers\" data-open-tasks>.*?</div>",
+            RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        Assert.True(openList.Success, "The Report sent open-tasks sub-panel is not rendered.");
+        Assert.Contains(other.Description, openList.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain($"data-open-task=\"{takeover.Id:D}\"", openList.Value, StringComparison.Ordinal);
+
+        // Completing from Next action (fromDialog=false) returns to the Case without opening the dialog, with the notice.
+        using var completed = await workspace.Client.PostAsync(
+            $"/Cases/{store.CaseId:D}?handler=CompleteCaseTask",
+            Form(
+                workspace.AntiforgeryToken,
+                ("id", store.CaseId.ToString("D")),
+                ("taskId", takeover.Id.ToString("D")),
+                ("expectedVersion", store.CaseVersion.ToString(CultureInfo.InvariantCulture)),
+                ("expectedTaskVersion", "4"),
+                ("operationKey", "7a7b7c7d7e7f70717273747576777879"),
+                ("editLeaseToken", store.LeaseToken),
+                ("fromDialog", "false")));
+        Assert.Equal(HttpStatusCode.Redirect, completed.StatusCode);
+        var location = completed.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.StartsWith($"/Cases/{store.CaseId:D}", location, StringComparison.Ordinal);
+        Assert.DoesNotContain("dialog=tasks", location, StringComparison.Ordinal);
+        var afterComplete = WebUtility.HtmlDecode(await GetHtmlAsync(workspace.Client, location));
+        Assert.Contains(TaskLabels.CompletedNotice, afterComplete, StringComparison.Ordinal);
+
+        // While a colleague holds the lease, Complete is omitted and the Tasks link stays.
+        store.HoldLease(ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]));
+        var lockedHtml = WebUtility.HtmlDecode(await GetHtmlAsync(workspace.Client, $"/Cases/{store.CaseId:D}"));
+        var lockedStep = Regex.Match(
+            lockedHtml,
+            $"<div class=\"next-step next-step--item\" data-next-step data-next-scheduled-task=\"{takeover.Id:D}\">.*?</div>\\s*</div>",
+            RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        Assert.True(lockedStep.Success, "The take-over step should still render while a colleague edits.");
+        Assert.DoesNotContain("handler=CompleteCaseTask", lockedStep.Value, StringComparison.Ordinal);
+        Assert.Contains("data-dialog-open=\"case-tasks-dialog\"", lockedStep.Value, StringComparison.Ordinal);
     }
 
     private static void AssertTaskMutation(

@@ -580,7 +580,12 @@ public sealed class CaseReportGenerationTests
             AppliedValuation = Valuation() with { Reason = "  " },
         });
 
-        AssertBlocked(result, CaseReportReadiness.ValuationCommentaryRequirement);
+        var reason = AssertBlocked(result, CaseReportReadiness.ValuationCommentaryRequirement);
+        Assert.Equal("PAV commentary", reason.Requirement);
+        Assert.Equal("PAV commentary is selected for the report but none is recorded.", reason.WhyOutstanding);
+        Assert.Equal(
+            "Write the PAV commentary on the Report section, or turn off PAV commentary under Report wording on the Report section.",
+            reason.HowToResolve);
     }
 
     /// <summary>
@@ -602,7 +607,12 @@ public sealed class CaseReportGenerationTests
             AppliedValuation = Valuation() with { Reason = ValuationCalculationPolicy.AppliedReason },
         });
 
-        AssertBlocked(result, CaseReportReadiness.ValuationCommentaryRequirement);
+        var reason = AssertBlocked(result, CaseReportReadiness.ValuationCommentaryRequirement);
+        Assert.Equal("PAV commentary", reason.Requirement);
+        Assert.Equal("PAV commentary is selected for the report but none is recorded.", reason.WhyOutstanding);
+        Assert.Equal(
+            "Write the PAV commentary on the Report section, or turn off PAV commentary under Report wording on the Report section.",
+            reason.HowToResolve);
     }
 
     /// <summary>

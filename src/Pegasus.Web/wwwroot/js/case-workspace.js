@@ -89,9 +89,23 @@
         return isNaN(top) ? readingLine() : Math.min(readingLine(), top + block.offsetHeight);
     }
 
+    function syncTaskWhen(select) {
+        var form = select && select.closest('[data-case-task-form]');
+        if (!form) { return; }
+        var wrap = form.querySelector('[data-task-stage-takeover]');
+        if (!wrap) { return; }
+        var isStage = (select.value || '').indexOf('stage:') === 0;
+        wrap.hidden = !isStage;
+        var box = wrap.querySelector('input[type="checkbox"]');
+        if (box && !isStage) { box.checked = false; }
+    }
     function bindMounted(root) {
         (window.pegasusMountBinders || []).forEach(function (bind) { bind(root); });
+        if (root && root.querySelectorAll) {
+            root.querySelectorAll('[data-task-when]').forEach(syncTaskWhen);
+        }
     }
+    document.querySelectorAll('[data-task-when]').forEach(syncTaskWhen);
 
     // A report blocker names the tab inside its section that clears it
     // (operator, 1 October 2026): Files opens on Images, Report on Fee. The
@@ -641,6 +655,11 @@
         // accept is said so there and then, and nothing is sent.
         if (typeof control.reportValidity === 'function' && !control.reportValidity()) { return; }
         commitNow();
+    });
+    document.addEventListener('change', function (event) {
+        if (event.target && event.target.matches && event.target.matches('[data-task-when]')) {
+            syncTaskWhen(event.target);
+        }
     });
     document.addEventListener('input', function (event) {
         var control = event.target;
@@ -2367,10 +2386,11 @@
         var id = form.getAttribute('id');
         if (id && document.getElementById(id)) { return document.getElementById(id); }
         var action = form.getAttribute('action');
-        // Every image tile's In report and tag forms share their actions, so
-        // the form found again names the same image: the first match by
-        // action alone would act on another image. The tag is the pressed
-        // button's value, which proceed() finds again in the form.
+        // Every image tile's In report and tag forms, and every task's Complete,
+        // Cancel and Assign forms, share their actions, so the form found again
+        // names the same image or task: the first match by action alone would act
+        // on another image or task. The tag is the pressed button's value, which
+        // proceed() finds again in the form.
         function names(candidate, field) {
             var own = form.elements.namedItem(field);
             var theirs = candidate.elements.namedItem(field);
@@ -2380,7 +2400,9 @@
         var candidates = Array.prototype.slice.call(record.querySelectorAll('form[action]'))
             .concat(dialogs ? Array.prototype.slice.call(dialogs.querySelectorAll('form[action]')) : []);
         return candidates.find(function (candidate) {
-            return candidate.getAttribute('action') === action && names(candidate, 'occurrenceId');
+            return candidate.getAttribute('action') === action
+                && names(candidate, 'occurrenceId')
+                && names(candidate, 'taskId');
         }) || null;
     }
 

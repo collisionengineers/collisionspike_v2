@@ -211,7 +211,7 @@ public sealed class ReportWordingTests
     }
 
     /// <summary>
-    /// Valuation commentary and Unrelated damage are offered whatever their
+    /// PAV commentary and Unrelated damage are offered whatever their
     /// switch says and are on the report exactly while it is on: the switch
     /// is their only on/off, so an on/off held against the block is not read
     /// (operator, 2 November 2026; v45 A).
@@ -258,7 +258,7 @@ public sealed class ReportWordingTests
     }
 
     /// <summary>
-    /// The commentary's words are the Valuation commentary field's: wording
+    /// The commentary's words are the PAV commentary field's: wording
     /// held against the block is not read, and a save holds none (v45 E).
     /// </summary>
     [Fact]

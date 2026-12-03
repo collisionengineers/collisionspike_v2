@@ -57,6 +57,9 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         Set<ApprovedMailboxSubscriptionEntity>();
     internal DbSet<CaseWorkflowEntity> CaseWorkflows => Set<CaseWorkflowEntity>();
     internal DbSet<CaseWorkflowEventEntity> CaseWorkflowEvents => Set<CaseWorkflowEventEntity>();
+    internal DbSet<CaseAlertEntity> CaseAlerts => Set<CaseAlertEntity>();
+    internal DbSet<CaseAlertAcknowledgementEntity> CaseAlertAcknowledgements => Set<CaseAlertAcknowledgementEntity>();
+    internal DbSet<CaseNotePinEntity> CaseNotePins => Set<CaseNotePinEntity>();
     internal DbSet<CaseQueryEntity> CaseQueries => Set<CaseQueryEntity>();
     internal DbSet<CaseEditLeaseOperationEntity> CaseEditLeaseOperations =>
         Set<CaseEditLeaseOperationEntity>();
@@ -152,12 +155,14 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(
+    public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
+        // A save that moves a Case into a stage opens the tasks that were waiting for it.
+        await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
         PrepareChangesForSave();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     // Every Case has its primary work, whose id is the Case id. The context

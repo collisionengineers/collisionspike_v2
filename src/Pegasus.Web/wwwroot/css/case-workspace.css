@@ -77,6 +77,11 @@
 [data-next-assign] .next-step-go,[data-next-audit-or-send] .next-step-go,[data-next-damage-images] .next-step-go,[data-next-held-upload] .next-step-go{flex:1 1 auto;width:auto}
 [data-next-audit-or-send]>.menu-gated{display:flex;flex:1 1 auto}
 [data-next-assign] form{flex:none;margin:0}
+/* An open task that takes over Next action (v57 C2): Complete takes the row beside Tasks. */
+.next-step>*+.next-step-task-actions{margin-top:6px}
+.next-step-task-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.next-step-task-actions form{flex:1 1 auto;margin:0}
+.next-step-task-actions form .btn{width:100%}
 /* An open task in Next action is the link that opens the Tasks dialog (v41 K3): the row's padding moves to the link, so the whole row is the target. */
 [data-open-tasks] .blocker{padding:0}
 [data-open-tasks] .blocker>a{display:block;padding:9px 10px;color:inherit;text-decoration:none}
@@ -789,18 +794,25 @@ body.case-images-window{margin:0;background:var(--surface-2)}
 
 /* ==== notes ==== */
 /* ---- Notes ---------------------------------------------------------------- */
-#section-notes .note-form,#case-tasks-dialog .note-form{display:grid;gap:6px}
+#section-notes .note-form,#case-tasks-dialog .note-form,#case-alerts-dialog .note-form{display:grid;gap:6px}
 #section-notes .note-form textarea{min-height:64px;padding:6px 9px;border:1px solid var(--line-strong);border-radius:var(--radius);font-size:13px;resize:vertical}
-#section-notes .note-form .lbl,#case-tasks-dialog .note-form .lbl{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.06em}
-/* Tasks dialog: Add task shares a row with its field, and an open task's
-   Assign, Complete and Cancel stay on one line. The table scrolls when that
-   line is wider than the dialog. A full-width table select inside a wrapping
-   button row was stacking them under the state chip. */
-#case-tasks-dialog .task-compose-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#case-tasks-dialog .task-compose-row input{flex:1 1 auto;width:auto;min-width:min(100%,16rem)}
-#case-tasks-dialog .task-compose-row .btn{flex:none}
-#case-tasks-dialog [data-case-tasks] td.task-actions{width:1%;white-space:nowrap}
-#case-tasks-dialog [data-case-tasks] .row-actions{flex-wrap:nowrap;align-items:center}
+#section-notes .note-form .lbl,#case-tasks-dialog .note-form .lbl,#case-alerts-dialog .note-form .lbl{font-size:10.5px;color:var(--quiet);font-weight:650;text-transform:uppercase;letter-spacing:.06em}
+/* Tasks dialog (v57 C2): New task and When share one row, the stage takeover
+   choice and Add task sit beneath, and an open or Scheduled task's Assign,
+   Complete and Cancel stay on one line. The table scrolls when that line is
+   wider than the dialog. */
+#case-tasks-dialog .task-schedule-grid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:8px;align-items:end}
+#case-tasks-dialog .task-schedule-grid .field{display:grid;gap:4px;min-width:0}
+#case-tasks-dialog .task-schedule-options{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#case-tasks-dialog .task-schedule-options .choice[hidden]{display:none}
+@media(max-width:760px){#case-tasks-dialog .task-schedule-grid{grid-template-columns:1fr}}
+/* Case alerts dialog: the compose button shares a row with its field. */
+#case-alerts-dialog .task-compose-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#case-alerts-dialog .task-compose-row input{flex:1 1 auto;width:auto;min-width:min(100%,16rem)}
+#case-alerts-dialog .task-compose-row .btn{flex:none}
+/* Tasks and Case alerts rows keep their actions on one line. */
+#case-tasks-dialog [data-case-tasks] td.task-actions,#case-alerts-dialog [data-case-alerts-table] td.task-actions{width:1%;white-space:nowrap}
+#case-tasks-dialog [data-case-tasks] .row-actions,#case-alerts-dialog [data-case-alerts-table] .row-actions{flex-wrap:nowrap;align-items:center;gap:6px}
 #case-tasks-dialog [data-case-tasks] .row-actions form,
 #case-tasks-dialog [data-case-tasks] .task-outcomes{display:flex;align-items:center;gap:6px;margin:0;flex:none}
 #case-tasks-dialog [data-case-tasks] .task-assign select{width:12rem;max-width:100%;flex:0 0 auto;height:32px;min-height:32px}
@@ -877,3 +889,9 @@ body.case-images-window{margin:0;background:var(--surface-2)}
 @media (forced-colors: active) {
     .case-record .is-jump-target{outline-color:Highlight}
 }
+/* v57 C1 · Case alerts and pinned notes */
+.alert-popup-text{margin:0;white-space:pre-wrap;line-height:1.45}
+.pinned-note-item{padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);display:flex;flex-direction:column;gap:6px}
+.pinned-note-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.pinned-note-text{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.4}
+.note-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

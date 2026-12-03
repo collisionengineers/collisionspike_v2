@@ -426,7 +426,8 @@ public sealed partial class DetailsModel
             ReportSendHistory.Accepted,
             OpenTasks.Count > 0,
             details.AuditLimit,
-            NextReportIsInitial);
+            nextReportIsInitial: NextReportIsInitial,
+            takeoverTask: details.TakeoverTask);
         return next is { Blocker: not null } && AssessmentIsReadOnly
             ? new(CaseWorkspaceLabels.Report.NotReady, "report")
             : next;
