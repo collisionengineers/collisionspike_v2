@@ -552,6 +552,8 @@ function Get-PegasusLiveKeyVaultReferences {
         $rawName = if ($null -ne $nameProp) { [string]$nameProp.Value } else { '' }
         # Flex Consumption Function Apps return each reference twice: once as
         # `<name>` and once as `APPSETTING_<name>`. Normalise and deduplicate.
+        # No template setting is itself named APPSETTING_*:
+        # Test-AzureDeploymentPlan.ps1 refuses one.
         $settingName = if ($rawName.StartsWith('APPSETTING_', [StringComparison]::Ordinal)) {
             $rawName.Substring('APPSETTING_'.Length)
         }

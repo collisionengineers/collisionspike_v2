@@ -192,6 +192,11 @@ Assert-Text $platformBicep "resource\s+staleInboxAlert[\s\S]*?Name == `"PendingW
 Assert-Text $platformBicep "resource\s+actionGroup[\s\S]*?emailAddress:\s*alertSecondEmailAddress" 'The action group must carry the second recipient.'
 Assert-Text $parameters 'PEGASUS_ALERT_EMAIL_SECOND' 'The second alert recipient must be a release input.'
 Assert-TextAbsent $combined '(?i)box-?link' 'The unused box-links container has left the template.'
+# The release's Key Vault reference check folds the platform's APPSETTING_<name>
+# alias into <name> (Get-PegasusLiveKeyVaultReferences), so a setting of that
+# spelling could not be told from an alias and its unresolved reference would be
+# read as dropped by the candidate.
+Assert-TextAbsent $combined 'APPSETTING_' 'No deployment file may name a setting APPSETTING_*: the Key Vault reference check reads that prefix as the platform''s alias.'
 
 # Cost.
 Assert-Text $mainBicep "amount:\s*75" 'The monthly production budget must be GBP 75.'

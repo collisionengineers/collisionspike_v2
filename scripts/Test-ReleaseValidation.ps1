@@ -920,6 +920,15 @@ try {
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
     Assert-True (([regex]::Matches($result.Output, 'Dvla__ApiKey')).Count -eq 1 -and -not $result.Output.Contains('APPSETTING_')) $case 'reported APPSETTING_ prefix or duplicated the error.' $result.Diagnostic
 
+    $workerAppSettingDeniedAlias = @{ value = @(
+        @{ name = 'Dvla__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = '' } },
+        @{ name = 'APPSETTING_Dvla__ApiKey'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = 'Denied.' } }
+    ) } | ConvertTo-Json -Depth 5 -Compress
+    $result = Invoke-WorkerSmoke -Settings (New-ExactSettings 'false') -ExpectedActivation 'approved-live-worker' -KeyVaultRefsJson $workerAppSettingDeniedAlias
+    $case = 'Worker smoke keeping the denied entry of a resolved name and its denied APPSETTING_ alias'
+    Assert-True ($result.ExitCode -ne 0) $case 'should fail: the first, resolved entry must not win.' $result.Diagnostic
+    Assert-True (([regex]::Matches($result.Output, 'Dvla__ApiKey')).Count -eq 1 -and -not $result.Output.Contains('APPSETTING_')) $case 'reported APPSETTING_ prefix or duplicated the error.' $result.Diagnostic
+
     $result = Invoke-WorkerSmoke -Settings (New-ExactSettings 'true') -ExpectedActivation 'disabled' -ExpectedClassifierState 'Stopped'
     $case = 'Classifier absent'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
@@ -1528,6 +1537,17 @@ try {
     $case = 'Preflight reporting denied Flex Consumption APPSETTING_ references cleanly under unprefixed names'
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
     Assert-True (([regex]::Matches($result.Output, 'Dvla__ApiKey')).Count -eq 1 -and $result.Output.Contains('Dvsa__ApiKey') -and -not $result.Output.Contains('APPSETTING_')) $case 'reported APPSETTING_ prefix or duplicated an unresolved reference.' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns $writes
+
+    $resolvedWorkerWithDeniedAlias = @(
+        @{ name = 'Dvla__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = '' } },
+        @{ name = 'APPSETTING_Dvla__ApiKey'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = 'Denied.' } }
+    )
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -MigrationHead $identity `
+        -Estate (New-Estate -NewSha $proposalSha -WorkerKeyVaultReferences $resolvedWorkerWithDeniedAlias)
+    $case = 'Preflight keeping the denied entry of a resolved name and its denied APPSETTING_ alias'
+    Assert-True ($result.ExitCode -ne 0) $case 'should fail: the first, resolved entry must not win.' $result.Diagnostic
+    Assert-True (([regex]::Matches($result.Output, 'Dvla__ApiKey')).Count -eq 1 -and -not $result.Output.Contains('APPSETTING_')) $case 'reported APPSETTING_ prefix or duplicated an unresolved reference.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
     $mixedWebRefs = @(
