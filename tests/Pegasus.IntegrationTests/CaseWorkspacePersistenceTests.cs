@@ -773,7 +773,8 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
 
     /// <summary>
     /// Once the Audit exists the Audit's own save sets the Case's Received
-    /// date; the Inspection view's does not.
+    /// date; the Inspection view's does not. Both works' reports print it, so
+    /// the change stales the Inspection's report as well as the Audit's.
     /// </summary>
     [Fact]
     public async Task OnAnAuditedCaseOnlyTheCurrentWorksSaveSetsTheReceivedDate()
@@ -818,6 +819,9 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
             CancellationToken.None);
         Assert.Null(await StoredAsync());
 
+        var inspectionGenerationId = await SeedCurrentGenerationAsync(harness, saved.Version);
+        var auditGenerationId = await SeedCurrentGenerationAsync(harness, saved.Version, auditWorkId);
+
         var currentLease = await harness.AcquireLeaseAsync(saved.Version, harness.StaffActor, "received-current-lease");
         await harness.WorkspaceStore.SaveAsync(
             Request(harness, saved.Version, currentLease.Token, "received-current") with
@@ -826,6 +830,11 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
             },
             CancellationToken.None);
         Assert.Equal(Pegasus.Core.LondonCalendar.StartOfDay(corrected), await StoredAsync());
+        await using var verification = await harness.Factory.CreateDbContextAsync();
+        var generations = await verification.Set<CaseReportGenerationEntity>()
+            .ToDictionaryAsync(item => item.Id, item => item.State);
+        Assert.Equal(nameof(CaseReportGenerationState.Stale), generations[inspectionGenerationId]);
+        Assert.Equal(nameof(CaseReportGenerationState.Stale), generations[auditGenerationId]);
     }
 
     /// <summary>

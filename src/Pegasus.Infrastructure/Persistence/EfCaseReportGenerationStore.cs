@@ -902,7 +902,8 @@ public sealed class EfCaseReportGenerationStore(
     /// <summary>
     /// Marks the current generation of <paramref name="workId"/> stale: an
     /// edit stales the report of the work it edited, never the other work's
-    /// (operator, 2 October 2026). A superseded generation keeps its bytes,
+    /// (operator, 2 October 2026), unless the value is the Case's and both
+    /// print it. A superseded generation keeps its bytes,
     /// its state and its history exactly as issued. This never calls
     /// <c>SaveChanges</c>: the state is one UPDATE in the open transaction and
     /// the history rows ride the caller's save.

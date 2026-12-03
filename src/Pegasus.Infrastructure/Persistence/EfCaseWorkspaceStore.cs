@@ -553,7 +553,8 @@ public sealed class EfCaseWorkspaceStore(
         // finds it stale: the workspace's own, then the specification's (an
         // edit of the current one changes the breakdown a report pinned),
         // then the valuation's. Only the edited work's report moves, never
-        // the other work's (operator, 2 October 2026).
+        // the other work's (operator, 2 October 2026); the Received date
+        // below is the one value that is the Case's.
         if (freshness.IsStale)
         {
             await EfCaseReportGenerationStore.MarkWorkStaleAsync(
@@ -583,6 +584,19 @@ public sealed class EfCaseWorkspaceStore(
                 workId,
                 guideEntries.Before,
                 adopted is null ? guideEntries.After : EfValuationStore.WithApplied(guideEntries.After, adopted),
+                now,
+                cancellationToken);
+        }
+
+        // Every work's report prints the Case's Received date, so once the
+        // Audit exists a change moves the Inspection's report too.
+        if (data.ReceivedDate != beforeData.ReceivedDate && workId != request.CaseId)
+        {
+            await EfCaseReportGenerationStore.MarkWorkStaleAsync(
+                context,
+                request.CaseId,
+                request.CaseId,
+                CaseReportStaleReasons.AssessmentFactsChanged,
                 now,
                 cancellationToken);
         }
