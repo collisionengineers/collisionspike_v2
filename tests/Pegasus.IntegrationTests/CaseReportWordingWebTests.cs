@@ -60,7 +60,7 @@ public sealed class CaseReportWordingWebTests
     }
 
     /// <summary>
-    /// Valuation commentary and Unrelated damage are offered whatever their
+    /// PAV commentary and Unrelated damage are offered whatever their
     /// switch says, drawn hidden while it is off, their switch their only
     /// on/off: their rows post no on/off of their own (v45 A).
     /// </summary>

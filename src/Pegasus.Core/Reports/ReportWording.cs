@@ -96,7 +96,7 @@ public static class ReportWordingComposition
     /// same control that took it off. A block with nothing to say and no
     /// change held is not offered, except the two a report switch owns,
     /// which are always offered and on the report while their switch is
-    /// (v45 A); the commentary's words are always the Valuation commentary
+    /// (v45 A); the commentary's words are always the PAV commentary
     /// field's (v45 E).
     /// </summary>
     public static IReadOnlyList<ReportWordingBlock> Offered(
@@ -116,7 +116,7 @@ public static class ReportWordingComposition
             var (key, title) = Standard[index];
             byKey.TryGetValue(key, out var change);
             var composed = ComposedText(key, snapshot, presentation);
-            // The commentary's words are the Valuation commentary field (v45 E).
+            // The commentary's words are the PAV commentary field (v45 E).
             var text = key == ValuationCommentary ? composed : Worded(change, composed);
             var switchedOn = SwitchedOn(key, snapshot.Content);
             var hasChange = change is not null
@@ -315,7 +315,7 @@ public static class ReportWordingComposition
                 "A report wording order cannot be negative.", nameof(block));
         }
         // A switch-owned block holds no on/off of its own, and the commentary's
-        // words are the Valuation commentary field's (v45 A, E).
+        // words are the PAV commentary field's (v45 A, E).
         return block with
         {
             Title = title,
@@ -453,7 +453,7 @@ public static class ReportWordingComposition
 
     /// <summary>
     /// Whether a block the report content switches own is on the report: the
-    /// Valuation commentary and Unrelated damage switches are those two
+    /// PAV commentary and Unrelated damage switches are those two
     /// blocks' only on/off (operator, 2 November 2026; v45 A). Null for every
     /// other block, which carries its own.
     /// </summary>

@@ -1149,7 +1149,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
             .Single(entry => entry.EventType == "case_workspace_saved").Reason ?? string.Empty;
         foreach (var label in new[]
         {
-            "Disclose guide source", "Valuation commentary", "Include unrelated damage",
+            "Disclose guide source", "PAV commentary", "Valuation commentary", "Include unrelated damage",
             "FAO The Court", "Include statement of truth"
         })
         {
