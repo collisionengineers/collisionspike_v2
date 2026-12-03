@@ -15,10 +15,12 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 /// Generate, sent the report and held the Case by hand. The rows that
 /// workaround left are named here by their production ids, read on 2 December
 /// 2026, so a database that does not hold them is not changed by that part:
-/// the two sent reports become initial reports, the Sent items retained for
-/// them stop being Report sent evidence (as the Sent Items poll now retains
-/// none for an initial report), the three retyped files become CE estimates,
-/// and each hold becomes the repair invoice hold over With Engineer. The
+/// only for a Case still held by hand, with its garage authorised: its sent
+/// report becomes an initial report, the Sent item retained for it stops being
+/// Report sent evidence and its poll outcome reads unmatched (as the Sent Items
+/// poll now records an initial report), its retyped file becomes a CE estimate,
+/// and its hold becomes the repair invoice hold over With Engineer, with any
+/// held chase stopped. A Case staff have moved on is left alone, whole. The
 /// pictures are named by the SHA-256 of their bytes and removed as Remove
 /// file removes a file, on whichever Case holds one; the report of a Case
 /// either part changes goes stale, as it does after the same change by hand.
@@ -53,24 +55,38 @@ public partial class LiveGarageAuditsMoveToTheInitialReportFlow : Migration
         WHERE c.[Reference] IN (N'a.ULA26001-p', N'a.ULA26003-p', N'a.ULA26004-p')
             AND c.[AuditWorkflow] = N'garage_authorisation_and_invoice'
             AND w.[State] = N'Held'
+            AND w.[HeldAtUtc] IS NOT NULL
             AND w.[HoldAwaitsRepairInvoice] = 0
             AND w.[GarageAuthorisedAtUtc] IS NOT NULL
             AND w.[AssignedEngineerId] IS NOT NULL
             AND NOT EXISTS (
                 SELECT 1 FROM [CaseWorkflowEvents] AS e
-                WHERE e.[CaseId] = c.[Id] AND e.[OperationKey] = N'initial-report-conversion');
+                WHERE e.[CaseId] = c.[Id] AND e.[EventType] = N'case_moved_to_initial_report_flow');
 
         -- The two reports sent before the invoice are initial reports.
         UPDATE [CaseReportGenerations]
         SET [IsInitial] = 1
         WHERE [Id] IN ('a26be25a-a2f8-4cc8-8f4f-5b5424a5075e', '73ee5379-1c5f-4610-83a6-775843381d68')
-            AND [IsInitial] = 0;
+            AND [IsInitial] = 0
+            AND [CaseId] IN (SELECT CaseId FROM @converted);
 
         -- Their Sent items are not Report sent evidence.
         DECLARE @evidence TABLE (Id uniqueidentifier PRIMARY KEY);
         INSERT INTO @evidence (Id)
-        SELECT [Id] FROM [CaseReportSentEvidence]
-        WHERE [Id] IN ('a3a7f1c7-40b5-3f5e-aa58-260f7313970e', '4cb149db-9f4c-da38-3963-3340b6a35af7');
+        SELECT e.[Id]
+        FROM [CaseReportSentEvidence] AS e
+        INNER JOIN (VALUES
+            (CAST('a3a7f1c7-40b5-3f5e-aa58-260f7313970e' AS uniqueidentifier), N'a.ULA26003-p'),
+            (CAST('4cb149db-9f4c-da38-3963-3340b6a35af7' AS uniqueidentifier), N'a.ULA26004-p'))
+            AS named (EvidenceId, Reference) ON named.EvidenceId = e.[Id]
+        INNER JOIN [Cases] AS c ON c.[Reference] = named.Reference
+        WHERE c.[Id] IN (SELECT CaseId FROM @converted);
+
+        -- The Sent Items poll's stored outcomes for them read as it records
+        -- an initial report's Sent item, so a re-presented item still matches.
+        UPDATE [ApprovedSentPollOutcomes]
+        SET [OutcomeKind] = N'Unmatched', [RelatedEvidenceId] = NULL, [FailureCode] = NULL
+        WHERE [RelatedEvidenceId] IN (SELECT Id FROM @evidence);
 
         UPDATE [CaseWorks] SET [ReportSentEvidenceId] = NULL
         WHERE [ReportSentEvidenceId] IN (SELECT Id FROM @evidence);
@@ -86,17 +102,24 @@ public partial class LiveGarageAuditsMoveToTheInitialReportFlow : Migration
                 '347f4856-2faf-403b-869c-f1bb42e18c04',
                 'd6e3f49d-f140-4bec-a1a5-4d3c3fc6634d',
                 '62c2e754-8100-4a8b-bfa4-1737bedead9c')
-            AND [SemanticRole] = N'RepairInvoice';
+            AND [SemanticRole] = N'RepairInvoice'
+            AND [CaseId] IN (SELECT CaseId FROM @converted);
 
         -- Each hold is the repair invoice hold, over With Engineer: one line
-        -- of History and one version.
+        -- of History and one version. A sent Case's line carries the key the
+        -- send's own hold would, so that send never holds the Case again.
         INSERT INTO [CaseWorkflowEvents] (
             [Id], [CaseId], [EventType], [OperationKey], [RequestHash], [ActorKind], [ActorSubjectId],
             [ActorRolesJson], [Reason], [OccurredAtUtc], [BeforeVersion], [AfterVersion])
-        SELECT NEWID(), w.[CaseId], N'case_moved_to_initial_report_flow', N'initial-report-conversion',
-            N'initial-report-conversion', N'SystemWorker', @actor, N'[]',
+        SELECT NEWID(), w.[CaseId], N'case_moved_to_initial_report_flow', keyed.OperationKey,
+            keyed.OperationKey, N'SystemWorker', @actor, N'[]',
             N'Moved to the initial report flow.', @now, w.[Version], w.[Version] + 1
         FROM [CaseWorkflows] AS w
+        INNER JOIN [Cases] AS c ON c.[Id] = w.[CaseId]
+        CROSS APPLY (SELECT CASE c.[Reference]
+            WHEN N'a.ULA26003-p' THEN N'repair-invoice-hold:3c96573c1627446bb87cb640ace2566b'
+            WHEN N'a.ULA26004-p' THEN N'repair-invoice-hold:dd965b6536304c478ffe06eb1d8f8566'
+            ELSE N'initial-report-conversion' END AS OperationKey) AS keyed
         WHERE w.[CaseId] IN (SELECT CaseId FROM @converted);
 
         UPDATE [CaseWorkflows]
@@ -106,6 +129,18 @@ public partial class LiveGarageAuditsMoveToTheInitialReportFlow : Migration
             [Version] = [Version] + 1,
             [ConcurrencyToken] = NEWID()
         WHERE [CaseId] IN (SELECT CaseId FROM @converted);
+
+        -- A hold placed from Not ready kept its chase; over With Engineer
+        -- there is none, so it stops.
+        UPDATE [CaseDueWork]
+        SET [State] = N'Stopped',
+            [NextChaseAtUtc] = NULL,
+            [NextChaseAtUtcTicks] = NULL,
+            [HeldAtUtc] = NULL,
+            [RemainingChaseIntervalTicks] = NULL,
+            [Version] = [Version] + 1,
+            [ConcurrencyToken] = NEWID()
+        WHERE [CaseId] IN (SELECT CaseId FROM @converted) AND [State] = N'Held';
 
         -- The Bodyshop Pricing Guide pages filed as Case images, by the
         -- SHA-256 of their bytes: removed as Remove file removes a file, one
