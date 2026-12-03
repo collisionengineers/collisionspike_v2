@@ -30,6 +30,32 @@ public sealed class PrincipalReportNamesTests
     }
 
     /// <summary>
+    /// The Audit report's Initial name is saved as its First send name is:
+    /// trimmed, empty as the standard name, and refused, naming the Audit
+    /// report, for an unknown token or a result too long to file.
+    /// </summary>
+    [Fact]
+    public void TheInitialNameIsCheckedAsTheAuditsFirstSendNameIs()
+    {
+        Assert.Equal(
+            "{REG}_{CASE REF}_INITIAL",
+            PrincipalReportNames.Normalize(new(null, null, null, null, " {REG}_{CASE REF}_INITIAL ")).AuditInitial);
+        Assert.Null(PrincipalReportNames.Normalize(new(null, null, null, null, "   ")).AuditInitial);
+
+        var unknown = Assert.Throws<ReportNamesException>(() =>
+            PrincipalReportNames.Normalize(new(null, null, null, null, "{VRM} initial")));
+        Assert.Equal(ReportNamesRule.UnknownToken, unknown.Rule);
+        Assert.True(unknown.AuditReport);
+
+        const string tokens = "{CASE REF} {REG} {OUTCOME}";
+        Assert.NotNull(PrincipalReportNames.Normalize(new(null, null, null, null, tokens + new string('x', 36))).AuditInitial);
+        var tooLong = Assert.Throws<ReportNamesException>(() =>
+            PrincipalReportNames.Normalize(new(null, null, null, null, tokens + new string('x', 37))));
+        Assert.Equal(ReportNamesRule.TooLong, tooLong.Rule);
+        Assert.True(tooLong.AuditReport);
+    }
+
+    /// <summary>
     /// A name is refused when its longest result could not be filed: its
     /// text with each token at its longest value, and the extension, within
     /// custody's 120 characters.

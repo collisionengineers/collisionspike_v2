@@ -167,39 +167,27 @@ public readonly record struct CaseVehicleGate(bool RegistrationRecorded, bool Mi
     /// </summary>
     public bool ExternalEstimateFiled { get; init; } = true;
 
-    /// <summary>
-    /// Such an Audit waits in Not ready, after the garage is authorised, for
-    /// the repairer's invoice, a confirmed Repair invoice. True on
-    /// every other Case and in every other state.
-    /// </summary>
-    public bool RepairInvoiceFiled { get; init; } = true;
-
-    public bool IsOpen => RegistrationRecorded && MileageRecorded && ExternalEstimateFiled && RepairInvoiceFiled;
+    public bool IsOpen => RegistrationRecorded && MileageRecorded && ExternalEstimateFiled;
 }
 
 /// <summary>
-/// What a Garage authorisation and invoice Audit holds towards its two waits:
+/// What a Garage authorisation and invoice Audit holds towards its reports:
 /// whether the Case is one, whether its garage is
 /// authorised, whether its recorded Outcome waives the authorisation and the
-/// invoice (total loss or cash in lieu), and whether a confirmed External
-/// estimate and a confirmed Repair invoice are filed on it.
+/// invoice (total loss or cash in lieu), whether a confirmed External
+/// estimate and a confirmed Repair invoice are filed on it, and whether a
+/// send of its initial report has been accepted.
 /// </summary>
 public readonly record struct CaseGarageFacts(
     bool Applies,
     bool Authorised,
     bool Waived,
     bool ExternalEstimateFiled,
-    bool RepairInvoiceFiled)
+    bool RepairInvoiceFiled,
+    bool InitialReportSent = false)
 {
     /// <summary>The facts of a Case that is not a Garage authorisation and invoice Audit.</summary>
     public static CaseGarageFacts None => default;
-
-    /// <summary>
-    /// The Case is Not ready because its garage is authorised and its repair
-    /// invoice has not arrived, not because it has yet to reach Review.
-    /// </summary>
-    public bool AwaitsRepairInvoice(CaseLifecycleState? state) =>
-        state == CaseLifecycleState.NotReady && Applies && Authorised;
 }
 
 public sealed record CaseIdentity(

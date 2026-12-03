@@ -5,8 +5,9 @@ MCP, serves two kinds of caller: the Automation Actor, which outside AI
 clients (a claude.ai connector, the mail classifier agent, scripted callers)
 act as, and a member of staff signed in from Pegasus Desktop, who acts as
 themselves. Staff hand work to outside agents through **Send to AI**, which
-puts a job on the AI job list. Administrators consent to connectors, stop
-the Automation client and switch Send to AI on and off.
+puts a job on the AI job list. Any enabled member of staff consents to
+connectors; Administrators stop the Automation client and switch Send to AI
+on and off.
 
 ## In short
 
@@ -37,8 +38,8 @@ the Automation client and switch Send to AI on and off.
   authorization code with PKCE and refresh tokens for an outside connector,
   offered only where exact redirect URIs are configured.
 - Each connector grant has its own durable identity; history keeps the
-  grant, the shared client id and the approving Administrator apart. Every
-  token names the Automation Actor, never the Administrator who consented.
+  grant, the shared client id and the approving member of staff apart. Every
+  token names the Automation Actor, never the person who consented.
 - Its calls are recorded in the Action logs area **Automation**; a lease
   it held is named in a take-over's history as AI.
 
@@ -49,7 +50,7 @@ the Automation client and switch Send to AI on and off.
   never accepted there or on the content routes.
 - A token needs the Automation audience and at least one scope. The
   server's metadata lists all nine scopes, so a connector asks for all of
-  them and the Administrator decides which its grant holds.
+  them and the person consenting decides which its grant holds.
 - `tools/list` holds only the tools the token's scopes allow. The list is
   disclosure, not the gate: every call is checked again, and a missing scope
   is refused and recorded as `automation_scope_denied`.
@@ -74,8 +75,9 @@ The edit lease tools take the scope of the record they hold: Cases for a
 Case, Received files for a Triage Case or a Vehicle images record. The
 client's one identifier fact reads "Client identifier".
 
-**Consent.** For the Automation client, `/authorize` is a consent page only
-an Administrator with the manage-automation-clients right may answer.
+**Consent.** For the Automation client, `/authorize` is a consent page any
+enabled member of staff of any role may answer, for every scope. An account
+with no staff role is refused.
 
 1. An unregistered redirect URI, a missing PKCE challenge or a stopped
    client is refused before consent.
@@ -86,8 +88,10 @@ an Administrator with the manage-automation-clients right may answer.
 
 **Tokens.** Access tokens last 10 minutes. A connector's refresh token
 lasts 14 days from consent and does not slide, so a connector re-consents
-at least fortnightly. A restart or a new replica keeps valid tokens valid,
-and an expired or wrong-audience token fails before any tool runs.
+at least fortnightly. Disabling the account that consented does not end its
+connector, which lasts until its grant lapses. A restart or a new replica
+keeps valid tokens valid, and an expired or wrong-audience token fails before
+any tool runs.
 
 ## Stopping automation
 
@@ -343,7 +347,10 @@ never send. EVA submission is not part of it.
   those documents and any companion the Principal requires (likewise
   `otherAttach` and the staff page). The result's `attachments` lists the
   file names the e-mail carries, in order, and the caller reports what was
-  sent from it, not from what it asked for.
+  sent from it, not from what it asked for. An accepted send of an
+  [initial report](reports-and-sending.md#the-initial-report) places the
+  Case's repair invoice hold in the caller's name, as a staff send does;
+  `pegasus_report_list` marks such a generation `initial`.
 - `deleteCaseCorrespondence` is taken where the staff composers offer the
   tick (a report send, a reply or reply all to a message holding an open
   query, the Triage outcome reply) and refused anywhere else.
@@ -361,7 +368,7 @@ Pegasus keeps ([whatsapp](whatsapp.md)). Each is the Core use case the
 WhatsApp page and the Case page use, so the same rules, refusals and history
 apply; the Automation Actor and a member of staff signed in from Pegasus
 Desktop may call them. No tool sends a WhatsApp message, and a grant that
-holds casework holds no WhatsApp tool until its Administrator ticks WhatsApp.
+holds casework holds no WhatsApp tool until WhatsApp is ticked at consent.
 
 | Tool | What it does |
 | --- | --- |
@@ -915,5 +922,5 @@ Quoted exactly:
   engineer report.", "Authorise garage is not offered on this Case.",
   "Undo garage authorisation is not offered on this Case."; history reasons
   "A confirmed External estimate was filed.", "A confirmed Repair invoice
-  was filed.", "The recorded Outcome needs no repair invoice."; and the mail
+  was filed."; and the mail
   classification line "The selected ULA instruction is a standalone Audit."

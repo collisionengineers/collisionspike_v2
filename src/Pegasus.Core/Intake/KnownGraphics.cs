@@ -110,7 +110,18 @@ public static class KnownGraphics
         // The same signature; nearest other image 20.
         new("Touch Ups VW group approved banner", 0xfd3375b595978f97UL, 4, 540, 302),
         // 1 forwarded instruction e-mail, "SBL-B1070299"; nearest other image 16.
-        new("Sutton Car Repairs banner", 0x8021298a8a2b6080UL, 4, 3319, 1181)
+        new("Sutton Car Repairs banner", 0x8021298a8a2b6080UL, 4, 3319, 1181),
+        // United Legal Assistance pastes the two pages of its Bodyshop Pricing
+        // Guide (a rates table) into the body of every instruction e-mail; a
+        // forward carries each page as an attached PNG and, in three of the
+        // five, as an inline JPEG too. Measured on 2 December 2026 with the
+        // reader's own fingerprint over production's retained mail (469
+        // distinct images in 149 receipts): each is one encoding, spread 0, and
+        // no other image there has its size.
+        new("ULA Bodyshop Pricing Guide page 1, attached", 0x948a25602800a80aUL, 4, 535, 670),
+        new("ULA Bodyshop Pricing Guide page 1, inline", 0x90a025602800a80aUL, 4, 428, 536),
+        new("ULA Bodyshop Pricing Guide page 2, attached", 0x8808282828082228UL, 4, 543, 726),
+        new("ULA Bodyshop Pricing Guide page 2, inline", 0x9a08282828282028UL, 4, 428, 572)
     ];
 
     /// <summary>Whether a candidate image is one of the named graphics.</summary>

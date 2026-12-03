@@ -78,12 +78,15 @@ public sealed class StaffMailOutcomeUnknownException(
 /// <summary>
 /// A prepared send as its execution reads it. <paramref name="SecondContextId"/>
 /// is the second report generation a Case report send carries, if any.
+/// <paramref name="InitialReport"/> is whether a Case report send carries an
+/// initial report, whose Sent item is not Report sent evidence.
 /// </summary>
 public sealed record StaffMailExecution(
     string ActorSubjectId, StaffMailOperation Operation, string? DraftImmutableId,
     IReadOnlyList<StaffMailAttachment> Attachments, StaffMailPurpose Purpose,
     Guid ContextId, long ContextVersion, Guid? CaseId,
-    Guid? SecondContextId = null);
+    Guid? SecondContextId = null,
+    bool InitialReport = false);
 
 public interface IStaffMailTransport
 {

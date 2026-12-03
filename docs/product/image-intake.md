@@ -43,10 +43,11 @@ inline in an e-mail body, or embedded in a PDF or Word document.
   PDF of two or more pages, and a picture placed in a Word document's header
   or footer. A picture in the body of a Word document is judged by its size.
 - Graphics that recur across many senders' documents but pass the size rule
-  (logos, a seal, report charts, signatures) are named in a fixed list of
-  known graphics and matched by an appearance fingerprint, so a re-encoded or
-  resized copy is still caught. A new entry needs operator approval and the
-  same corpus measurement as the others.
+  (logos, a seal, report charts, signatures, a rates guide pasted into an
+  e-mail's body) are named in a fixed list of known graphics and matched by
+  an appearance fingerprint, so a re-encoded or resized copy is still caught.
+  A new entry needs operator approval and the same corpus measurement as the
+  others.
 - Inside a vehicle-capture document a photograph must also be one of the
   document's designated photographs; no other image in it is one.
 - A full-page raster on a page with almost no text is judged by the scanned

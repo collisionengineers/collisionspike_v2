@@ -200,6 +200,7 @@ public sealed class AdministrationSearchAccountWebTests
     [InlineData("/Administration/Reports")]
     [InlineData("/Administration/PhotoLinks")]
     [InlineData("/Administration/Classifier")]
+    [InlineData("/Administration/Automation")]
     public async Task NewAdministrationRoutesForbidNonAdministrators(string route)
     {
         using var factory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);

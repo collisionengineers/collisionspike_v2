@@ -858,11 +858,13 @@ lifetime.
 ### Connecting claude.ai
 
 The production redirect for the authorization-code flow is claude.ai's
-callback (`AUTOMATION_MCP_REDIRECT_URIS`). An Administrator adds one custom
-connector at `<origin>/mcp` with client id `pegasus-automation` and the
-Automation client secret, signs in at `/authorize`, and ticks the scopes the
-connector may hold; unticked scopes are not granted. The grant lasts as long
-as its refresh token, so the connector is consented again after fourteen days.
+callback (`AUTOMATION_MCP_REDIRECT_URIS`). The claude.ai organisation is one
+Team or Enterprise organisation: an owner adds one custom connector at
+`<origin>/mcp` once, with client id `pegasus-automation` and the Automation
+client secret. Each member then connects it, signs in to Pegasus at
+`/authorize` and ticks the scopes their grant may hold; unticked scopes are
+not granted. The grant lasts as long as its refresh token, so a member
+consents again after fourteen days.
 What the Automation Actor may do is in [automation](product/automation.md).
 
 ### Pegasus Desktop sign-in on a host
@@ -1032,14 +1034,14 @@ settings, and requires them on any host with `Features:LiveGlass`, so a host
 without them stops at startup naming the key.
 
 The release that first carries `automation.glass` adds a scope an existing
-connector's grant does not hold: an Administrator re-consents the claude.ai
-connector once, ticking Glass's, before the Automation can use the Glass's
+connector's grant does not hold: each member re-consents the claude.ai
+connector, ticking Glass's, before their connector can use the Glass's
 tools.
 
-The release that first carries `automation.whatsapp` does the same: an
-Administrator re-consents the connector once, ticking WhatsApp, before the
-Automation can read or work the WhatsApp messages. A Pegasus Desktop sign-in
-holds every scope and needs nothing.
+The release that first carries `automation.whatsapp` does the same: each
+member re-consents the connector, ticking WhatsApp, before their connector
+can read or work the WhatsApp messages. A Pegasus Desktop sign-in holds every
+scope and needs nothing.
 
 ## Linking the Brego valuation account
 

@@ -9,6 +9,11 @@ internal sealed class CaseWorkflowEntity : IApplicationManagedConcurrencyToken
     // The current hold: when it was placed and the optional review date; both null outside Held.
     public DateTimeOffset? HeldAtUtc { get; set; }
     public DateOnly? HoldReviewOn { get; set; }
+    // The reason the current hold was placed with, trimmed; cleared with the hold.
+    public string? HoldReason { get; set; }
+    // The hold waits for the repair invoice, and a confirmed Repair invoice
+    // releases it; only a held Case carries it, and it clears with the hold.
+    public bool HoldAwaitsRepairInvoice { get; set; }
     // When State last changed, so Review and Held ageing count from the transition.
     public DateTimeOffset? StateEnteredAtUtc { get; set; }
     public Guid? AssignedEngineerId { get; set; }

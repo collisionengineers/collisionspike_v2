@@ -25,7 +25,7 @@ Terms are defined in the [glossary](../../CONTEXT.md).
   everything it does is recorded under their name. See
   [automation](automation.md).
 - **The Automation Actor.** AI clients, such as the classifier agent and
-  connectors an Administrator approves, work through the Automation MCP as
+  connectors a member of staff approves, work through the Automation MCP as
   one named Automation Actor with its own history, within the scopes its
   grant holds. See [automation](automation.md).
 - **Principals.** A Principal's own system may submit instructions and read

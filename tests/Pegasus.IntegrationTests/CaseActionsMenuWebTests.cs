@@ -205,7 +205,9 @@ public sealed class CaseActionsMenuWebTests
     /// <summary>
     /// Place on Hold carries a reason and an optional Review on date no
     /// earlier than today; the posted date reaches the hold command, and a
-    /// held Case with a review date says so on the ribbon's state chip.
+    /// held Case with a review date says so on the ribbon's state chip. Its
+    /// Next action is the same chip text, the reason the hold was placed
+    /// with and Release Hold.
     /// </summary>
     [Fact]
     public async Task PlaceOnHoldPostsTheReviewDateAndTheRibbonReadsIt()
@@ -241,11 +243,31 @@ public sealed class CaseActionsMenuWebTests
 
         store.State = CaseLifecycleState.Held;
         store.HoldReviewOn = new DateOnly(2031, 9, 24);
+        store.HoldReason = "Awaiting repair invoice";
         var heldHtml = WebUtility.HtmlDecode(await workspace.GetWorkspaceAsync());
         Assert.Contains(
             $"{OperatorLabels.CaseStage(CaseLifecycleState.Held)} · review on 24 Sep",
             heldHtml,
             StringComparison.Ordinal);
+        Assert.Matches(
+            "<div class=\"next-step\" data-next-step data-next-held>\\s*"
+                + $"<strong data-next-label>{OperatorLabels.CaseStage(CaseLifecycleState.Held)} · review on 24 Sep</strong>\\s*"
+                + "<small data-next-hold-reason>Awaiting repair invoice</small>\\s*"
+                + "<button type=\"button\" class=\"btn next-step-go\" data-dialog-open=\"case-release-hold-dialog\" data-next-release-hold>",
+            heldHtml);
+        // A hold staff placed offers no Upload.
+        Assert.DoesNotContain("data-next-upload", heldHtml, StringComparison.Ordinal);
+
+        // The repair invoice hold offers Upload for this Case after Release
+        // Hold, where the Repair invoice that releases it is filed.
+        store.HoldAwaitsRepairInvoice = true;
+        var invoiceHtml = WebUtility.HtmlDecode(await workspace.GetWorkspaceAsync());
+        Assert.Matches(
+            "<div class=\"next-row\" data-next-held-upload>\\s*"
+                + "<button type=\"button\" class=\"btn next-step-go\" data-dialog-open=\"case-release-hold-dialog\" data-next-release-hold>[^<]*</button>\\s*"
+                + $"<a class=\"btn btn--small\"[^>]*data-next-upload[^>]*>{OperatorLabels.Upload.Title}</a>",
+            invoiceHtml);
+        Assert.Matches($"<a [^>]*href=\"/Upload\\?caseId={store.CaseId:D}\"[^>]*data-next-upload|<a [^>]*data-next-upload[^>]*href=\"/Upload\\?caseId={store.CaseId:D}\"", invoiceHtml);
     }
 
     /// <summary>

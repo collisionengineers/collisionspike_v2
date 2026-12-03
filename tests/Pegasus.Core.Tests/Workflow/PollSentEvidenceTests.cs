@@ -793,6 +793,61 @@ public sealed class PollSentEvidenceTests
     }
 
     /// <summary>
+    /// An initial report's send is counted nowhere: its Sent item is neither
+    /// retained nor linked as Report sent evidence, so the Case stays where it
+    /// is, but the send itself is still observed Sent.
+    /// </summary>
+    [Fact]
+    public async Task AnInitialReportsSentItemIsNotReportSentEvidence()
+    {
+        var lease = Lease();
+        var operationId = Guid.NewGuid();
+        var generationId = Guid.NewGuid();
+        var caseId = Guid.NewGuid();
+        var hash = new string('A', 64);
+        var operation = new StaffMailOperation(
+            operationId, StaffMailState.Submitted, StaffMailAttemptStage.ObserveSent, 5,
+            NowUtc.AddMinutes(-5), NowUtc.AddMinutes(-2), null, null,
+            lease.ApprovedMailboxId, lease.Generation, new string('C', 64), null, null,
+            StaffMailPurpose.CaseReport, generationId, 1, null);
+        var staffStore = new ObservationStore(new StaffMailExecution(
+            Guid.NewGuid().ToString("D"), operation, "draft",
+            [new StaffMailAttachment(Guid.NewGuid(), Guid.NewGuid(), hash, 10, "report.pdf", "application/pdf")],
+            StaffMailPurpose.CaseReport, generationId, 1, caseId, InitialReport: true));
+        var messageId = $"<{StaffMailCorrelationHeaders.MessageId(operationId)}>";
+        var template = Item("staff-initial-report", "sent-items", "cursor", [], []);
+        var item = template with
+        {
+            Provenance = template.Provenance! with
+            {
+                InternetMessageIdentity = messageId,
+                StaffMailOperationId = StaffMailCorrelationHeaders.TryReadOperationId(messageId),
+                AttachmentSha256 = [hash]
+            }
+        };
+        var pollStore = new RecordingPollStore(lease);
+        var report = new ReportPort();
+        var autoLink = AutoLinkPort.Linked();
+        var holds = new HoldStore();
+        var poll = CreateUseCase(
+            pollStore,
+            new SequencedSource(new ApprovedSentPage([item], "cursor", false)),
+            new ResponsePort(), report, autoLinkPort: autoLink,
+            staffMailStore: staffStore,
+            holds: holds);
+
+        await poll.ExecuteAsync(1, 10, ActionActor.SystemWorker("test"), CancellationToken.None);
+
+        Assert.Empty(report.Requests);
+        Assert.Empty(autoLink.Requests);
+        Assert.Equal(SentEvidencePollOutcomeKind.Unmatched, Assert.Single(pollStore.OutcomeAttempts).Kind);
+        Assert.Equal(1, staffStore.TransitionCount);
+        // Observing the Sent item asks for the garage Audit's hold, keyed by
+        // the send, for a send whose own act did not place it.
+        Assert.Equal(operationId, Assert.Single(holds.Holds));
+    }
+
+    /// <summary>
     /// The provider keeps the Message-ID Pegasus assigned where it drops the
     /// custom X- headers (5 October 2026: both live sends read as Unmatched).
     /// An operation named by the Message-ID alone, with no frozen markers,
@@ -1094,7 +1149,8 @@ public sealed class PollSentEvidenceTests
         AutoLinkPort? autoLinkPort = null,
         IApprovedMailboxPolicy? policy = null,
         IStaffMailSendStore? staffMailStore = null,
-        IRetainedMailboxMessageStore? retainedMessages = null) => new(
+        IRetainedMailboxMessageStore? retainedMessages = null,
+        HoldStore? holds = null) => new(
         pollStore,
         source,
         policy ?? new ApprovedPolicy(),
@@ -1104,7 +1160,22 @@ public sealed class PollSentEvidenceTests
         autoLinkPort ?? AutoLinkPort.NotLinked(),
         timeProvider ?? new AdjustableTimeProvider(NowUtc),
         retainedMessages ?? new RetainedStore(),
-        staffMailStore);
+        staffMailStore,
+        holds is null ? null : new Pegasus.Core.Lifecycle.PlaceRepairInvoiceHold(holds));
+
+    /// <summary>The garage owner's automatic hold, as the poll asks for it.</summary>
+    private sealed class HoldStore : Pegasus.Core.Lifecycle.IGarageWaitStore
+    {
+        public List<Guid> Holds { get; } = [];
+
+        public Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<bool> HoldForRepairInvoiceAsync(Guid sendOperationId, CancellationToken cancellationToken)
+        {
+            Holds.Add(sendOperationId);
+            return Task.FromResult(true);
+        }
+    }
 
     /// <summary>The Sent Items scope's writer, keyed as the store is: one row per mailbox and item identity.</summary>
     private sealed class RetainedStore : IRetainedMailboxMessageStore
