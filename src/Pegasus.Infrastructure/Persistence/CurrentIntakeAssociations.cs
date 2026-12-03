@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 
 namespace Pegasus.Infrastructure.Persistence;
@@ -56,19 +57,37 @@ internal static class CurrentIntakeAssociations
     /// one statement.
     /// </summary>
     internal static IQueryable<IntakeReceiptEntity> ReceiptsHoldingNoCase(PegasusDbContext context) =>
-        context.IntakeReceipts.Where(receipt =>
-            !context.IntakeManualAssociations.Any(association =>
-                association.IntakeReceiptId == receipt.Id && association.IsActive)
-            && (context.IntakeManualAssociations.Any(association => association.IntakeReceiptId == receipt.Id)
-                || !context.CaseIntakeLinks.Any(link => link.IntakeReceiptId == receipt.Id))
-            && (context.IntakeManualAssociations.Any(association =>
-                    association.IntakeReceiptId == receipt.Id && !association.IsActive)
-                || context.IntakeAllocationAttempts
-                    .Where(attempt => attempt.IntakeReceiptId == receipt.Id)
-                    .OrderByDescending(attempt => attempt.AttemptNumber)
-                    .Select(attempt => attempt.CaseId)
-                    .FirstOrDefault() == null)
-            && !context.Triage.Any(triage => triage.OriginReceiptId == receipt.Id));
+        context.IntakeReceipts.FromSqlInterpolated(
+            FormattableStringFactory.Create(ReceiptsHoldingNoCaseSql(hashJoins: false)));
+
+    /// <summary>The same composable receipt set used by the Inbox and other consumers.</summary>
+    internal static string ReceiptsHoldingNoCaseSql(bool hashJoins)
+    {
+        // Inbox hash joins prevent its measured stale nested-loop scans (2.2-3.1 s / 457k reads).
+        var left = hashJoins ? "LEFT OUTER HASH JOIN" : "LEFT OUTER JOIN";
+        return $"""
+            SELECT [r].*
+            FROM [dbo].[IntakeReceipts] AS [r]
+            {left} [dbo].[IntakeManualAssociations] AS [ma]
+                ON [ma].[IntakeReceiptId] = [r].[Id]
+            {left} [dbo].[CaseIntakeLinks] AS [cil]
+                ON [cil].[IntakeReceiptId] = [r].[Id]
+            {left} (
+                SELECT [IntakeReceiptId], [CaseId]
+                FROM (
+                    SELECT [IntakeReceiptId], [CaseId],
+                        ROW_NUMBER() OVER (PARTITION BY [IntakeReceiptId] ORDER BY [AttemptNumber] DESC) AS [rn]
+                    FROM [dbo].[IntakeAllocationAttempts]
+                ) AS [aa]
+                WHERE [aa].[rn] = 1
+            ) AS [la] ON [la].[IntakeReceiptId] = [r].[Id]
+            {left} [dbo].[Triage] AS [t] ON [t].[OriginReceiptId] = [r].[Id]
+            WHERE ([ma].[IntakeReceiptId] IS NULL OR [ma].[IsActive] = 0)
+                AND ([ma].[IntakeReceiptId] IS NOT NULL OR [cil].[IntakeReceiptId] IS NULL)
+                AND (([ma].[IntakeReceiptId] IS NOT NULL AND [ma].[IsActive] = 0) OR [la].[CaseId] IS NULL)
+                AND [t].[OriginReceiptId] IS NULL
+            """;
+    }
 
     /// <summary>
     /// The receipts that stand linked to a Case now, read as

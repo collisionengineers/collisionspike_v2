@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -162,11 +163,10 @@ internal sealed class EfRetainedMailboxMessageStore(
         }
 
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        IQueryable<int>? union = null;
+        var resolved = new MailWorkspaceScope[scopes.Count];
         RetainedMailSearchMatches? found = null;
         for (var index = 0; index < scopes.Count; index++)
         {
-            var scopeIndex = index;
             var scope = scopes[index];
             if (scope.SearchMatches is null
                 && found is not null
@@ -177,7 +177,19 @@ internal sealed class EfRetainedMailboxMessageStore(
             }
             scope = await WithSearchMatchesAsync(context, scope, cancellationToken);
             found = scope.SearchMatches ?? found;
-            var rows = BuildMatches(context, scope).Select(_ => scopeIndex);
+            resolved[index] = scope;
+        }
+
+        if (await TryCountInboxScopesAsync(context, resolved, cancellationToken) is { } singleScanCounts)
+        {
+            return singleScanCounts;
+        }
+
+        IQueryable<int>? union = null;
+        for (var index = 0; index < resolved.Length; index++)
+        {
+            var scopeIndex = index;
+            var rows = BuildMatches(context, resolved[index]).Select(_ => scopeIndex);
             union = union is null ? rows : union.Concat(rows);
         }
 
@@ -185,7 +197,7 @@ internal sealed class EfRetainedMailboxMessageStore(
             .GroupBy(index => index)
             .Select(group => new { Index = group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.Index, item => item.Count, cancellationToken);
-        return Enumerable.Range(0, scopes.Count)
+        return Enumerable.Range(0, resolved.Length)
             .Select(index => grouped.GetValueOrDefault(index))
             .ToArray();
     }
@@ -203,8 +215,10 @@ internal sealed class EfRetainedMailboxMessageStore(
     /// <summary>
     /// The match reads each table once, whatever the statistics say: left to
     /// itself the optimizer scans all the search text once per message when
-    /// they describe small tables, so the joins are hash joins by hint. The
-    /// enum values are <see cref="MailSearchMatchKind"/>'s.
+    /// they describe small tables, so the joins are hash joins by hint. When
+    /// narrowed to a Principal, the Principal's messages are resolved first
+    /// and only their search documents and attachments are sought. The enum
+    /// values are <see cref="MailSearchMatchKind"/>'s.
     /// </summary>
     private static async Task<RetainedMailSearchMatches> FindSearchMatchesAsync(
         PegasusDbContext context,
@@ -213,6 +227,20 @@ internal sealed class EfRetainedMailboxMessageStore(
         CancellationToken cancellationToken)
     {
         var pattern = ContainsPattern(searchTerm);
+        if (principalCode is not null)
+        {
+            var principalMessages = await FindPrincipalMessagesAsync(
+                context, principalCode, cancellationToken);
+            if (principalMessages.Count == 0)
+            {
+                return new(searchTerm, [], principalCode);
+            }
+
+            var principalHits = await FindPrincipalSearchHitsAsync(
+                context, principalMessages, pattern, cancellationToken);
+            return new(searchTerm, principalHits, principalCode);
+        }
+
         var body = (int)MailSearchMatchKind.MessageBody;
         var fileName = (int)MailSearchMatchKind.AttachmentFileName;
         var content = (int)MailSearchMatchKind.AttachmentContent;
@@ -240,20 +268,210 @@ internal sealed class EfRetainedMailboxMessageStore(
                     OR [s].[SenderAddress] LIKE {pattern} ESCAPE N'\'
                     OR [s].[BodyPlainText] LIKE {pattern} ESCAPE N'\')
             """).ToListAsync(cancellationToken);
-        if (principalCode is null || hits.Count == 0)
+        return new(searchTerm, hits, null);
+    }
+
+    private static Task<List<PrincipalMessageRow>> FindPrincipalMessagesAsync(
+        PegasusDbContext context,
+        string principalCode,
+        CancellationToken cancellationToken)
+    {
+        var sent = ToCode(MailFolderScope.Sent);
+        // OPTION (HASH JOIN) prevents stale-statistics nested-loop Cartesian scans of Cases
+        // (measured 27.7 s / 28.8M reads for AX and 20.8 s / 22.2M reads for QDOS).
+        var sql = $$"""
+            SELECT [r].[Id] AS [ReceiptId],
+                [m].[Id] AS [MessageId],
+                CASE WHEN [m].[FolderScope] = {1} THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS [IsSent]
+            FROM ({{PrincipalReceiptIdsSql("{0}", hashJoins: false)}}) AS [pr]
+            INNER JOIN [dbo].[IntakeReceipts] AS [r]
+                ON [r].[Id] = [pr].[IntakeReceiptId] AND [r].[SourceChannel] = N'mailbox'
+            INNER JOIN [dbo].[RetainedMailboxMessages] AS [m]
+                ON [m].[ExternalReceiptToken] = [r].[ExternalReceiptToken]
+            OPTION (HASH JOIN)
+            """;
+        return context.Database
+            .SqlQuery<PrincipalMessageRow>(FormattableStringFactory.Create(sql, principalCode, sent))
+            .ToListAsync(cancellationToken);
+    }
+
+    private static async Task<List<RetainedMailSearchHit>> FindPrincipalSearchHitsAsync(
+        PegasusDbContext context,
+        List<PrincipalMessageRow> principalMessages,
+        string pattern,
+        CancellationToken cancellationToken)
+    {
+        var messagesJson = JsonSerializer.Serialize(principalMessages);
+        var body = (int)MailSearchMatchKind.MessageBody;
+        var fileName = (int)MailSearchMatchKind.AttachmentFileName;
+        var content = (int)MailSearchMatchKind.AttachmentContent;
+        // LOOP JOIN and document FORCESEEK prevent the measured full search scan (14.7k-22.1k reads including attachments).
+        // LOOP JOIN and attachment FORCESEEK prevent the attachment scan included in that same measured search.
+        var hits = await context.Database.SqlQuery<RetainedMailSearchHit>($"""
+            SELECT [p].[MessageId] AS [MessageId],
+                CASE WHEN [d].[AttachmentFileName] IS NULL THEN {body} ELSE {content} END AS [Kind],
+                [d].[AttachmentFileName] AS [AttachmentFileName],
+                [d].[AttachmentOrdinal] AS [AttachmentOrdinal]
+            FROM OPENJSON({messagesJson}) WITH (
+                [ReceiptId] uniqueidentifier '$.ReceiptId',
+                [MessageId] uniqueidentifier '$.MessageId') AS [p]
+            INNER LOOP JOIN [dbo].[IntakeSearchDocuments] AS [d] WITH (FORCESEEK)
+                ON [d].[IntakeReceiptId] = [p].[ReceiptId]
+            WHERE [d].[Text] LIKE {pattern} ESCAPE N'\'
+            UNION ALL
+            SELECT [p].[MessageId], {fileName}, [a].[FileName], [a].[Ordinal]
+            FROM OPENJSON({messagesJson}) WITH (
+                [ReceiptId] uniqueidentifier '$.ReceiptId',
+                [MessageId] uniqueidentifier '$.MessageId') AS [p]
+            INNER LOOP JOIN [dbo].[RetainedMailboxAttachments] AS [a] WITH (FORCESEEK)
+                ON [a].[RetainedMailboxMessageId] = [p].[MessageId]
+            WHERE [a].[FileName] LIKE {pattern} ESCAPE N'\'
+            """).ToListAsync(cancellationToken);
+
+        var sentIds = principalMessages
+            .Where(row => row.IsSent)
+            .Select(row => row.MessageId)
+            .Distinct()
+            .ToArray();
+        if (sentIds.Length > 0)
         {
-            return new(searchTerm, hits, principalCode);
+            var sentJson = JsonSerializer.Serialize(sentIds);
+            var sent = ToCode(MailFolderScope.Sent);
+            // LOOP JOIN and FORCESEEK prevent the measured unfiltered scan of 13 MB of Sent bodies.
+            var sentHits = await context.Database.SqlQuery<RetainedMailSearchHit>($"""
+                SELECT [s].[Id] AS [MessageId],
+                    CAST(NULL AS int) AS [Kind],
+                    CAST(NULL AS nvarchar(260)) AS [AttachmentFileName],
+                    CAST(NULL AS int) AS [AttachmentOrdinal]
+                FROM OPENJSON({sentJson}) WITH ([Id] uniqueidentifier '$') AS [p]
+                INNER LOOP JOIN [dbo].[RetainedMailboxMessages] AS [s] WITH (FORCESEEK)
+                    ON [s].[Id] = [p].[Id]
+                WHERE [s].[FolderScope] = {sent}
+                    AND ([s].[Subject] LIKE {pattern} ESCAPE N'\'
+                        OR [s].[SenderAddress] LIKE {pattern} ESCAPE N'\'
+                        OR [s].[BodyPlainText] LIKE {pattern} ESCAPE N'\')
+                """).ToListAsync(cancellationToken);
+            hits.AddRange(sentHits);
         }
 
-        // The Principal's test is the dear part of a filtered search, so it is
-        // asked once here, of everything matched, and not by each scope.
-        var principalIds = (await OfPrincipal(
-                MessagesById(context, hits.Select(hit => hit.MessageId)).AsNoTracking(),
-                context,
-                principalCode)
-            .Select(message => message.Id)
-            .ToListAsync(cancellationToken)).ToHashSet();
-        return new(searchTerm, [.. hits.Where(hit => principalIds.Contains(hit.MessageId))], principalCode);
+        return hits;
+    }
+
+    /// <summary>
+    /// Counts the uniform Inbox scope rail (All, No Case Found, Dismissed) in
+    /// one scan of <c>RetainedMailboxMessages</c> when every scope shares the
+    /// same folder, mailbox, Principal and search matches.
+    /// </summary>
+    private static async Task<int[]?> TryCountInboxScopesAsync(
+        PegasusDbContext context,
+        MailWorkspaceScope[] scopes,
+        CancellationToken cancellationToken)
+    {
+        var first = scopes[0];
+        var anyNoCaseFound = false;
+        foreach (var scope in scopes)
+        {
+            if (scope.Folder != first.Folder
+                || scope.MailboxId != first.MailboxId
+                || !string.Equals(scope.PrincipalCode, first.PrincipalCode, StringComparison.Ordinal)
+                || !ReferenceEquals(scope.SearchMatches, first.SearchMatches)
+                || scope.UnreadOnly
+                || (scope.NoCaseFound && scope.DismissedOnly))
+            {
+                return null;
+            }
+            anyNoCaseFound |= scope.NoCaseFound;
+        }
+
+        var parameters = new List<object>();
+        string AddParameter(object value)
+        {
+            var placeholder = FormattableString.Invariant($"{{{parameters.Count}}}");
+            parameters.Add(value);
+            return placeholder;
+        }
+
+        var principalCode = first.PrincipalCode is { } code
+            && !string.Equals(first.SearchMatches?.PrincipalCode, code, StringComparison.Ordinal)
+            ? code
+            : null;
+        var sql = new StringBuilder();
+        sql.Append("SELECT\n")
+            .Append("    ISNULL(SUM(CASE WHEN [m].[DismissedAtUtc] IS NULL THEN 1 ELSE 0 END), 0) AS [AllCount],\n")
+            .Append(anyNoCaseFound
+                ? "    ISNULL(SUM(CASE WHEN [m].[DismissedAtUtc] IS NULL AND [ncf].[ExternalReceiptToken] IS NOT NULL THEN 1 ELSE 0 END), 0) AS [NoCaseFoundCount],\n"
+                : "    0 AS [NoCaseFoundCount],\n")
+            .Append("    ISNULL(SUM(CASE WHEN [m].[DismissedAtUtc] IS NOT NULL THEN 1 ELSE 0 END), 0) AS [DismissedCount]\n");
+
+        if (first.SearchMatches is { } searchMatches)
+        {
+            var ids = SearchMatchIds(searchMatches, first.Folder);
+            if (ids.Length == 0)
+            {
+                return new int[scopes.Length];
+            }
+
+            var idsParam = AddParameter(JsonSerializer.Serialize(ids));
+            sql.Append("FROM OPENJSON(").Append(idsParam).Append(") WITH ([Id] uniqueidentifier '$') AS [f]\n")
+                .Append("INNER JOIN [dbo].[RetainedMailboxMessages] AS [m] ON [m].[Id] = [f].[Id]");
+            if (principalCode is not null)
+            {
+                var principalParam = AddParameter(principalCode);
+                sql.Append("\nINNER JOIN (\n    SELECT [r].[ExternalReceiptToken]\n    FROM (")
+                    .Append(PrincipalReceiptIdsSql(principalParam, hashJoins: false))
+                    .Append(") AS [pr]\n    INNER JOIN [dbo].[IntakeReceipts] AS [r]\n        ON [r].[Id] = [pr].[IntakeReceiptId] AND [r].[SourceChannel] = N'mailbox'\n) AS [pt] ON [pt].[ExternalReceiptToken] = [m].[ExternalReceiptToken]");
+            }
+        }
+        else if (principalCode is not null)
+        {
+            var principalParam = AddParameter(principalCode);
+            sql.Append("FROM (")
+                .Append(PrincipalReceiptIdsSql(principalParam, hashJoins: false))
+                .Append(") AS [pr]\nINNER JOIN [dbo].[IntakeReceipts] AS [r]\n    ON [r].[Id] = [pr].[IntakeReceiptId] AND [r].[SourceChannel] = N'mailbox'\nINNER JOIN [dbo].[RetainedMailboxMessages] AS [m]\n    ON [m].[ExternalReceiptToken] = [r].[ExternalReceiptToken]");
+        }
+        else
+        {
+            sql.Append("FROM [dbo].[RetainedMailboxMessages] AS [m]");
+        }
+
+        if (anyNoCaseFound)
+        {
+            var prePegasusParam = AddParameter(MailCategories.Code(MailCategory.PrePegasusCase));
+            sql.Append("\nLEFT OUTER JOIN (")
+                .Append(NoCaseFoundReceiptTokensSql(prePegasusParam, hashJoins: false))
+                .Append(") AS [ncf] ON [ncf].[ExternalReceiptToken] = [m].[ExternalReceiptToken]");
+        }
+
+        var folderParam = AddParameter(ToCode(first.Folder));
+        sql.Append("\nWHERE [m].[FolderScope] = ").Append(folderParam);
+        if (first.MailboxId is { } mailboxId)
+        {
+            var mailboxParam = AddParameter(mailboxId);
+            sql.Append("\n    AND [m].[MailboxId] = ").Append(mailboxParam);
+        }
+        if (first.SearchMatches is not null || principalCode is not null || anyNoCaseFound)
+        {
+            // OPTION (HASH JOIN) prevents stale-statistics nested-loop anti-joins on No Case Found
+            // (measured 2.2-3.1 s / 457k reads) and Principal attribution.
+            sql.Append("\nOPTION (HASH JOIN)");
+        }
+
+        // ToListAsync sends the statement verbatim without wrapping OPTION (HASH JOIN) in a derived table.
+        var row = (await context.Database
+            .SqlQuery<InboxScopeCountsRow>(FormattableStringFactory.Create(sql.ToString(), parameters.ToArray()))
+            .ToListAsync(cancellationToken))[0];
+        var counts = new int[scopes.Length];
+        for (var index = 0; index < scopes.Length; index++)
+        {
+            var scope = scopes[index];
+            counts[index] = scope.DismissedOnly
+                ? row.DismissedCount
+                : scope.NoCaseFound
+                    ? row.NoCaseFoundCount
+                    : row.AllCount;
+        }
+
+        return counts;
     }
 
     /// <summary>The scope with its search matched, read here unless the caller already holds it.</summary>
@@ -285,6 +503,16 @@ internal sealed class EfRetainedMailboxMessageStore(
         ArgumentNullException.ThrowIfNull(scope);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         scope = await WithSearchMatchesAsync(context, scope, cancellationToken);
+        if (scope.SearchMatches is { } found && SearchMatchIds(found, scope.Folder).Length == 0)
+        {
+            return new(
+                [],
+                page,
+                pageSize,
+                0,
+                await HasUnretainedHistoryAsync(context, scope, cancellationToken));
+        }
+
         var matches = BuildMatches(context, scope);
 
         // Counted and paged in SQL. Reading every row to take twenty-five of them
@@ -322,6 +550,14 @@ internal sealed class EfRetainedMailboxMessageStore(
         ArgumentNullException.ThrowIfNull(scope);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         scope = await WithSearchMatchesAsync(context, scope, cancellationToken);
+        if (scope.SearchMatches is { } found && SearchMatchIds(found, scope.Folder).Length == 0)
+        {
+            return new(
+                [],
+                false,
+                await HasUnretainedHistoryAsync(context, scope, cancellationToken));
+        }
+
         var matches = BuildMatches(context, scope);
         if (beforeReceivedAtUtc is not null)
         {
@@ -1071,7 +1307,7 @@ internal sealed class EfRetainedMailboxMessageStore(
         const string unclassified = "unclassified";
         var inbox = ToCode(MailFolderScope.Inbox);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        // Not through ApplyWorkspaceFilter, which this count guards; only the
+        // Not through BuildMatches, which this count guards; only the
         // no-Case predicate is shared. Pre-Pegasus mail is not excluded as No
         // Case Found excludes it: staff or the agent set that category, never
         // the pipeline, so such a decision is not counted anyway.
@@ -1708,10 +1944,7 @@ internal sealed class EfRetainedMailboxMessageStore(
         PegasusDbContext context,
         MailWorkspaceScope scope)
     {
-        var searched = scope.SearchMatches is { } found
-            ? SearchedMessages(context, found, scope.Folder)
-            : context.RetainedMailboxMessages;
-        var matches = searched
+        var matches = WorkspaceMessages(context, scope)
             .AsNoTracking()
             .Where(item => item.FolderScope == ToCode(scope.Folder));
         // A dismissed message sits in the Dismissed scope and nowhere else.
@@ -1726,103 +1959,182 @@ internal sealed class EfRetainedMailboxMessageStore(
         {
             matches = matches.Where(item => !item.IsRead);
         }
-        return ApplyWorkspaceFilter(matches, context, scope);
+        return matches;
     }
 
     /// <summary>
-    /// The messages a search matched. A Sent item has no intake receipt to
-    /// search, so its own retained subject, sender and text are what the search
-    /// reads, beside its attachment names.
+    /// The distinct message ids a search matched for one folder. A Sent item
+    /// has no intake receipt to search, so its own retained subject, sender
+    /// and text are what the search reads, beside its attachment names.
     /// </summary>
-    private static IQueryable<RetainedMailboxMessageEntity> SearchedMessages(
-        PegasusDbContext context,
+    private static Guid[] SearchMatchIds(
         RetainedMailSearchMatches found,
         MailFolderScope folder)
     {
         var sent = folder == MailFolderScope.Sent;
-        return MessagesById(context, found.Hits
+        return found.Hits
             .Where(hit => hit.Kind == MailSearchMatchKind.AttachmentFileName || (hit.Kind is null) == sent)
-            .Select(hit => hit.MessageId));
+            .Select(hit => hit.MessageId)
+            .Distinct()
+            .ToArray();
     }
 
     /// <summary>
-    /// The ids travel as one JSON parameter and hash-join the messages, so the
-    /// cost never follows ids times messages.
+    /// Composes search hits, Principal attribution and No Case Found directly
+    /// into one SQL source over <c>RetainedMailboxMessages</c>, so no-search
+    /// lists never carry a Principal's or queue's message ids to the
+    /// application and back as JSON.
     /// </summary>
-    private static IQueryable<RetainedMailboxMessageEntity> MessagesById(
-        PegasusDbContext context,
-        IEnumerable<Guid> messageIds)
-    {
-        var ids = JsonSerializer.Serialize(messageIds.Distinct());
-        return context.RetainedMailboxMessages.FromSqlInterpolated($"""
-            SELECT [m].*
-            FROM OPENJSON({ids}) WITH ([Id] uniqueidentifier '$') AS [f]
-            INNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [m] ON [m].[Id] = [f].[Id]
-            """);
-    }
-
-    private static IQueryable<RetainedMailboxMessageEntity> ApplyWorkspaceFilter(
-        IQueryable<RetainedMailboxMessageEntity> messages,
+    private static IQueryable<RetainedMailboxMessageEntity> WorkspaceMessages(
         PegasusDbContext context,
         MailWorkspaceScope scope)
     {
+        var hasSearch = scope.SearchMatches is not null;
         // A search matched for this Principal holds no other's messages.
-        if (scope.PrincipalCode is { } principalCode
-            && !string.Equals(scope.SearchMatches?.PrincipalCode, principalCode, StringComparison.Ordinal))
+        var principalCode = scope.PrincipalCode is { } code
+            && !string.Equals(scope.SearchMatches?.PrincipalCode, code, StringComparison.Ordinal)
+            ? code
+            : null;
+        if (!hasSearch && principalCode is null && !scope.NoCaseFound)
         {
-            messages = OfPrincipal(messages, context, principalCode);
+            return context.RetainedMailboxMessages;
         }
 
-        const string classified = "classified";
-        var prePegasusCase = MailCategories.Code(MailCategory.PrePegasusCase);
-
-        if (scope.NoCaseFound)
+        var parameters = new List<object>();
+        string AddParameter(object value)
         {
-            // No Case Found: received mail whose receipt stands linked to no
-            // Case. A message decided to be a Pre-Pegasus case has left the
-            // scope.
-            var holdingNoCase = CurrentIntakeAssociations.ReceiptsHoldingNoCase(context);
-            return messages.Where(message => holdingNoCase.Any(receipt =>
-                receipt.SourceChannel == "mailbox"
-                && receipt.ExternalReceiptToken == message.ExternalReceiptToken
-                && !(receipt.MailClassificationDecision != null
-                    && receipt.MailClassificationDecision.Outcome == classified
-                    && receipt.MailClassificationDecision.Category == prePegasusCase)));
+            var placeholder = FormattableString.Invariant($"{{{parameters.Count}}}");
+            parameters.Add(value);
+            return placeholder;
         }
 
-        // All is every message the folder and dismissal filters left, No Case
-        // Found mail included.
-        return messages;
+        // EF Core wraps FromSqlInterpolated in a derived table where OPTION (HASH JOIN) is invalid;
+        // local HASH JOIN hints prevent stale nested-loop scans (No Case Found: 2.4 s / 449k reads).
+        var sql = new StringBuilder("SELECT [m].*\n");
+        if (scope.SearchMatches is { } found)
+        {
+            var ids = AddParameter(JsonSerializer.Serialize(SearchMatchIds(found, scope.Folder)));
+            sql.Append("FROM OPENJSON(").Append(ids).Append(") WITH ([Id] uniqueidentifier '$') AS [f]\n")
+                .Append(scope.NoCaseFound
+                    ? "INNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [k] ON [k].[Id] = [f].[Id]"
+                    : "INNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [m] ON [m].[Id] = [f].[Id]");
+            if (principalCode is not null)
+            {
+                var principal = AddParameter(principalCode);
+                sql.Append("\nINNER HASH JOIN (\n    SELECT [r].[ExternalReceiptToken]\n    FROM (")
+                    .Append(PrincipalReceiptIdsSql(principal, hashJoins: true))
+                    .Append(") AS [pr]\n    INNER HASH JOIN [dbo].[IntakeReceipts] AS [r]\n        ON [r].[Id] = [pr].[IntakeReceiptId] AND [r].[SourceChannel] = N'mailbox'\n) AS [pt] ON [pt].[ExternalReceiptToken] = ")
+                    .Append(scope.NoCaseFound ? "[k].[ExternalReceiptToken]" : "[m].[ExternalReceiptToken]");
+            }
+            if (scope.NoCaseFound)
+            {
+                var prePegasusCase = AddParameter(MailCategories.Code(MailCategory.PrePegasusCase));
+                // Hash the narrow ids and receipt tokens before reading the full message: 42 to 39 ms fresh for report + No Case Found.
+                sql.Append("\nINNER HASH JOIN (")
+                    .Append(NoCaseFoundReceiptTokensSql(prePegasusCase, hashJoins: true))
+                    .Append(") AS [ncf] ON [ncf].[ExternalReceiptToken] = [k].[ExternalReceiptToken]")
+                    .Append("\nINNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [m] ON [m].[Id] = [k].[Id]");
+            }
+        }
+        else if (principalCode is not null)
+        {
+            var principal = AddParameter(principalCode);
+            sql.Append("FROM (")
+                .Append(PrincipalReceiptIdsSql(principal, hashJoins: true))
+                .Append(") AS [pr]\nINNER HASH JOIN [dbo].[IntakeReceipts] AS [r]\n    ON [r].[Id] = [pr].[IntakeReceiptId] AND [r].[SourceChannel] = N'mailbox'");
+            if (scope.NoCaseFound)
+            {
+                var prePegasusCase = AddParameter(MailCategories.Code(MailCategory.PrePegasusCase));
+                sql.Append("\nINNER HASH JOIN (")
+                    .Append(NoCaseFoundReceiptTokensSql(prePegasusCase, hashJoins: true))
+                    .Append(") AS [ncf] ON [ncf].[ExternalReceiptToken] = [r].[ExternalReceiptToken]");
+            }
+            sql.Append("\nINNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [m]\n    ON [m].[ExternalReceiptToken] = [r].[ExternalReceiptToken]");
+        }
+        else
+        {
+            var prePegasusCase = AddParameter(MailCategories.Code(MailCategory.PrePegasusCase));
+            sql.Append("FROM (")
+                .Append(NoCaseFoundReceiptTokensSql(prePegasusCase, hashJoins: true))
+                .Append(") AS [ncf]\nINNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [m]\n    ON [m].[ExternalReceiptToken] = [ncf].[ExternalReceiptToken]");
+        }
+
+        return context.RetainedMailboxMessages.FromSqlInterpolated(
+            FormattableStringFactory.Create(sql.ToString(), parameters.ToArray()));
     }
 
-    /// <summary>The messages of a Principal: routed to it, or whose receipt stands with one of its Cases.</summary>
-    private static IQueryable<RetainedMailboxMessageEntity> OfPrincipal(
-        IQueryable<RetainedMailboxMessageEntity> messages,
-        PegasusDbContext context,
-        string principalCode) =>
-        messages.Where(message => context.IntakeReceipts.Any(receipt =>
-            receipt.SourceChannel == "mailbox"
-            && receipt.ExternalReceiptToken == message.ExternalReceiptToken
-            && ((receipt.MailRouteDecision != null && receipt.MailRouteDecision.PrincipalCode == principalCode)
-                || context.Set<CaseEntity>().Any(caseRow =>
-                    caseRow.Principal.Code == principalCode
-                    && (context.IntakeManualAssociations.Any(association =>
-                            association.IntakeReceiptId == receipt.Id
-                            && association.IsActive
-                            && association.CaseId == caseRow.Id)
-                        || (!context.IntakeManualAssociations.Any(association =>
-                                association.IntakeReceiptId == receipt.Id)
-                            && context.CaseIntakeLinks.Any(link =>
-                                link.IntakeReceiptId == receipt.Id && link.CaseId == caseRow.Id))
-                        || (!context.IntakeManualAssociations.Any(association =>
-                                association.IntakeReceiptId == receipt.Id && !association.IsActive)
-                            && context.IntakeAllocationAttempts
-                                .Where(attempt => attempt.IntakeReceiptId == receipt.Id)
-                                .OrderByDescending(attempt => attempt.AttemptNumber)
-                                .Select(attempt => attempt.CaseId)
-                                .FirstOrDefault() == caseRow.Id)
-                        || context.Triage.Any(triage =>
-                            triage.OriginReceiptId == receipt.Id && triage.CaseId == caseRow.Id))))));
+    /// <summary>
+    /// The one definition of a Principal's receipts: routed to it, or standing
+    /// with one of its Cases (active manual association, accepted link with no
+    /// manual row, latest allocation attempt with no reversed manual row, or
+    /// Triage origin).
+    /// </summary>
+    private static string PrincipalReceiptIdsSql(string principalParameter, bool hashJoins)
+    {
+        var inner = hashJoins ? "INNER HASH JOIN" : "INNER JOIN";
+        var left = hashJoins ? "LEFT OUTER HASH JOIN" : "LEFT OUTER JOIN";
+        return $"""
+            SELECT [rd].[IntakeReceiptId]
+            FROM [dbo].[IntakeMailRouteDecisions] AS [rd]
+            WHERE [rd].[PrincipalCode] = {principalParameter}
+            UNION
+            SELECT [ma].[IntakeReceiptId]
+            FROM [dbo].[Principals] AS [p]
+            {inner} [dbo].[Cases] AS [c] ON [c].[PrincipalId] = [p].[Id]
+            {inner} [dbo].[IntakeManualAssociations] AS [ma] ON [ma].[CaseId] = [c].[Id]
+            WHERE [p].[Code] = {principalParameter} AND [ma].[IsActive] = 1
+            UNION
+            SELECT [cil].[IntakeReceiptId]
+            FROM [dbo].[Principals] AS [p]
+            {inner} [dbo].[Cases] AS [c] ON [c].[PrincipalId] = [p].[Id]
+            {inner} [dbo].[CaseIntakeLinks] AS [cil] ON [cil].[CaseId] = [c].[Id]
+            {left} [dbo].[IntakeManualAssociations] AS [ma] ON [ma].[IntakeReceiptId] = [cil].[IntakeReceiptId]
+            WHERE [p].[Code] = {principalParameter} AND [ma].[IntakeReceiptId] IS NULL
+            UNION
+            SELECT [la].[IntakeReceiptId]
+            FROM [dbo].[Principals] AS [p]
+            {inner} [dbo].[Cases] AS [c] ON [c].[PrincipalId] = [p].[Id]
+            {inner} (
+                SELECT [IntakeReceiptId], [CaseId]
+                FROM (
+                    SELECT [IntakeReceiptId], [CaseId],
+                        ROW_NUMBER() OVER (PARTITION BY [IntakeReceiptId] ORDER BY [AttemptNumber] DESC) AS [rn]
+                    FROM [dbo].[IntakeAllocationAttempts]
+                ) AS [aa]
+                WHERE [aa].[rn] = 1
+            ) AS [la] ON [la].[CaseId] = [c].[Id]
+            {left} [dbo].[IntakeManualAssociations] AS [ma]
+                ON [ma].[IntakeReceiptId] = [la].[IntakeReceiptId] AND [ma].[IsActive] = 0
+            WHERE [p].[Code] = {principalParameter} AND [ma].[IntakeReceiptId] IS NULL
+            UNION
+            SELECT [t].[OriginReceiptId]
+            FROM [dbo].[Principals] AS [p]
+            {inner} [dbo].[Cases] AS [c] ON [c].[PrincipalId] = [p].[Id]
+            {inner} [dbo].[Triage] AS [t] ON [t].[CaseId] = [c].[Id]
+            WHERE [p].[Code] = {principalParameter}
+            """;
+    }
+
+    /// <summary>
+    /// The one definition of No Case Found mailbox receipts: holding no Case
+    /// (<see cref="CurrentIntakeAssociations.ReceiptsHoldingNoCase"/>) and not
+    /// classified as a Pre-Pegasus case.
+    /// </summary>
+    private static string NoCaseFoundReceiptTokensSql(string prePegasusCaseParameter, bool hashJoins)
+    {
+        var left = hashJoins ? "LEFT OUTER HASH JOIN" : "LEFT OUTER JOIN";
+        return $"""
+            SELECT [r].[ExternalReceiptToken]
+            FROM ({CurrentIntakeAssociations.ReceiptsHoldingNoCaseSql(hashJoins)}) AS [r]
+            {left} [dbo].[IntakeMailClassificationDecisions] AS [mcd]
+                ON [mcd].[IntakeReceiptId] = [r].[Id]
+            WHERE [r].[SourceChannel] = N'mailbox'
+                AND ([mcd].[IntakeReceiptId] IS NULL
+                    OR [mcd].[Outcome] <> N'classified'
+                    OR [mcd].[Category] IS NULL
+                    OR [mcd].[Category] <> {prePegasusCaseParameter})
+            """;
+    }
 
     /// <summary>
     /// The excerpt as the sender wrote it, line breaks kept: runs of spaces
@@ -2029,6 +2341,10 @@ internal sealed class EfRetainedMailboxMessageStore(
         string? BodyHead = null,
         IReadOnlyList<RetainedMailSearchMatch>? SearchMatches = null,
         DateTimeOffset? DismissedAtUtc = null);
+
+    private sealed record PrincipalMessageRow(Guid ReceiptId, Guid MessageId, bool IsSent);
+
+    private sealed record InboxScopeCountsRow(int AllCount, int NoCaseFoundCount, int DismissedCount);
 
     private static List<SummaryRow> AddSearchMatches(
         List<SummaryRow> rows,

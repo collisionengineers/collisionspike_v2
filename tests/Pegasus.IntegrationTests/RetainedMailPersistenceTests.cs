@@ -1040,6 +1040,363 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
     }
 
     [Fact]
+    public async Task PrincipalSearchIncludesSentTextWhenItsReceiptIsAttributed()
+    {
+        var database = await shared.FreshAsync();
+        await SeedPollStateAsync(database);
+        var message = Message("principal-sent", bodyPlainText: "Sent horizon text") with { Folder = MailFolderScope.Sent };
+        await RetainAsync(database, message);
+        await StoreClassifiedReceiptAsync(database, message, MailClassificationResult.Unclassified([], "fixture", "test", 1));
+        await using (var context = await database.CreateContextAsync())
+        {
+            var receipt = await context.IntakeReceipts.SingleAsync(item => item.ExternalReceiptToken == message.ExternalReceiptToken);
+            context.Set<IntakeMailRouteDecisionEntity>().Add(new()
+            {
+                IntakeReceiptId = receipt.Id,
+                Disposition = "Accepted",
+                PrincipalCode = "QDOS",
+                PredicatesJson = "[]",
+                Reason = "Fixture route.",
+                PolicyKey = "fixture",
+                PolicyVersion = 1,
+                TransportIdentitiesJson = "[]",
+                OriginalIdentitiesJson = "[]"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        await using var scope = database.CreateAsyncScope();
+        var queries = scope.ServiceProvider.GetRequiredService<IRetainedMailQueries>();
+        var found = await queries.FindSearchMatchesAsync("horizon", "QDOS", CancellationToken.None);
+        Assert.Null(Assert.Single(found.Hits).Kind);
+        var sent = await queries.ListAsync(
+            new(null, MailFolderScope.Sent, "horizon", "QDOS") { SearchMatches = found },
+            1, 25, CancellationToken.None);
+        Assert.Single(sent.Items);
+        Assert.Empty((await queries.ListAsync(
+            new(null, MailFolderScope.Sent, "horizon", "NO-SUCH"),
+            1, 25, CancellationToken.None)).Items);
+    }
+
+    [Fact]
+    public async Task PrincipalSearchAndScopeCountsCoverEveryAttributionPathAndNoCaseFound()
+    {
+        var database = await shared.FreshAsync();
+        await SeedPollStateAsync(database);
+        var (caseId, otherCaseId) = await SeedQueryCasesAsync(database);
+
+        var routeQdos = Message("attr-route", subject: "Route");
+        var activeQdos = Message("attr-active", subject: "Active");
+        var acceptedQdos = Message("attr-accepted", subject: "Accepted");
+        var allocationQdos = Message("attr-allocation", subject: "Allocation");
+        var triageQdos = Message("attr-triage", subject: "Triage");
+        var prePegasusQdos = Message("attr-pre-pegasus", subject: "Pre-Pegasus");
+        var dismissedQdos = Message("attr-dismissed", subject: "Dismissed");
+        var reversedQdos = Message("attr-reversed", subject: "Reversed");
+        var supersededAlloc = Message("attr-superseded", subject: "Superseded");
+        var otherOnly = Message("attr-other", subject: "Other");
+
+        var allMessages = new[]
+        {
+            routeQdos, activeQdos, acceptedQdos, allocationQdos, triageQdos,
+            prePegasusQdos, dismissedQdos, reversedQdos, supersededAlloc, otherOnly
+        };
+        foreach (var message in allMessages)
+        {
+            await RetainAsync(database, message);
+            var classification = message == prePegasusQdos
+                ? MailClassificationResult.Classified(MailCategory.PrePegasusCase, [], "fixture", "test", 1)
+                : MailClassificationResult.Unclassified([], "fixture", "test", 1);
+            await StoreClassifiedReceiptAsync(database, message, classification);
+        }
+
+        await using (var context = await database.CreateContextAsync())
+        {
+            var receiptByToken = await context.IntakeReceipts
+                .ToDictionaryAsync(item => item.ExternalReceiptToken, StringComparer.Ordinal);
+            foreach (var message in allMessages)
+            {
+                context.IntakeSearchDocuments.Add(new()
+                {
+                    Id = Guid.NewGuid(),
+                    IntakeReceiptId = receiptByToken[message.ExternalReceiptToken].Id,
+                    Ordinal = 0,
+                    SourceLabel = "message body",
+                    Text = "Every message mentions horizon."
+                });
+            }
+
+            static IntakeMailRouteDecisionEntity RouteDecision(Guid receiptId, string code) => new()
+            {
+                IntakeReceiptId = receiptId,
+                Disposition = "Accepted",
+                PrincipalCode = code,
+                PredicatesJson = "[]",
+                Reason = "Fixture route.",
+                PolicyKey = "fixture",
+                PolicyVersion = 1,
+                TransportIdentitiesJson = "[]",
+                OriginalIdentitiesJson = "[]"
+            };
+
+            // Path 1: Mail route decision (also covers Pre-Pegasus and Dismissed exclusions).
+            context.Set<IntakeMailRouteDecisionEntity>().AddRange(
+                RouteDecision(receiptByToken[routeQdos.ExternalReceiptToken].Id, "QDOS"),
+                RouteDecision(receiptByToken[prePegasusQdos.ExternalReceiptToken].Id, "QDOS"),
+                RouteDecision(receiptByToken[dismissedQdos.ExternalReceiptToken].Id, "QDOS"),
+                RouteDecision(receiptByToken[otherOnly.ExternalReceiptToken].Id, "OTHER"));
+
+            var dismissedEntity = await context.RetainedMailboxMessages
+                .SingleAsync(item => item.ImmutableMessageId == dismissedQdos.ImmutableMessageId);
+            dismissedEntity.DismissedAtUtc = ReceivedAtUtc.AddMinutes(1);
+            dismissedEntity.DismissedBySubjectId = "fixture-staff";
+
+            // Path 2: Active manual association.
+            AddAssociation(context, receiptByToken[activeQdos.ExternalReceiptToken], caseId, true);
+
+            // Path 3: Accepted CaseIntakeLinks row with no manual association.
+            var acceptedWorkId = Guid.NewGuid();
+            context.ExternalWorkItems.Add(new()
+            {
+                Id = acceptedWorkId,
+                CaseId = caseId,
+                Kind = "create_case_custody",
+                OperationKey = "attr-accepted-custody",
+                State = "completed",
+                AttemptCount = 1,
+                DueAtUtc = ReceivedAtUtc
+            });
+            context.CaseIntakeLinks.Add(new()
+            {
+                IntakeReceiptId = receiptByToken[acceptedQdos.ExternalReceiptToken].Id,
+                CaseId = caseId,
+                CustodyWorkId = acceptedWorkId,
+                LinkedAtUtc = ReceivedAtUtc,
+                ActorKind = "Staff",
+                ActorSubjectId = Guid.NewGuid().ToString("D"),
+                ActorRolesJson = "[]",
+                Reason = "Attribution test.",
+                OperationKey = "attr-accepted-link"
+            });
+
+            // Reversed manual association suppresses both CaseIntakeLinks and IntakeAllocationAttempts.
+            var reversedReceipt = receiptByToken[reversedQdos.ExternalReceiptToken];
+            AddAssociation(context, reversedReceipt, otherCaseId, false);
+            var reversedWorkId = Guid.NewGuid();
+            context.ExternalWorkItems.Add(new()
+            {
+                Id = reversedWorkId,
+                CaseId = otherCaseId,
+                Kind = "create_case_custody",
+                OperationKey = "attr-reversed-custody",
+                State = "completed",
+                AttemptCount = 1,
+                DueAtUtc = ReceivedAtUtc
+            });
+            context.CaseIntakeLinks.Add(new()
+            {
+                IntakeReceiptId = reversedReceipt.Id,
+                CaseId = otherCaseId,
+                CustodyWorkId = reversedWorkId,
+                LinkedAtUtc = ReceivedAtUtc,
+                ActorKind = "Staff",
+                ActorSubjectId = Guid.NewGuid().ToString("D"),
+                ActorRolesJson = "[]",
+                Reason = "Attribution test reversed.",
+                OperationKey = "attr-reversed-link"
+            });
+
+            // Path 5: Triage origin.
+            var triageReceipt = receiptByToken[triageQdos.ExternalReceiptToken];
+            var principal = await SeededPrincipals.QdosAsync(context);
+            var triageCaseId = Guid.NewGuid();
+            var triageCase = Case(triageCaseId, principal.Id, principal.SequenceLineageId, triageReceipt.Id, 3);
+            triageCase.Type = CaseTypeCodes.Triage;
+            triageCase.InitialState = null;
+            triageCase.Reference = "t.QDOS31003";
+            context.AddRange(
+                triageCase,
+                new TriageEntity
+                {
+                    CaseId = triageCaseId,
+                    OriginReceiptId = triageReceipt.Id,
+                    SourceChannel = triageReceipt.SourceChannel,
+                    ExternalReceiptToken = triageReceipt.ExternalReceiptToken,
+                    SourceHash = triageReceipt.SourceHash,
+                    EvaluationRevisionId = Guid.NewGuid(),
+                    NormalizedVehicleRegistration = "CD34EFG",
+                    State = "open",
+                    CreatedAtUtc = ReceivedAtUtc,
+                    CreationOperationKey = "attr-triage",
+                    Version = 0,
+                    ConcurrencyToken = Guid.NewGuid()
+                });
+            await context.SaveChangesAsync();
+
+            // Path 4: Latest allocation attempt (attempt 2 wins over attempt 1).
+            var allocationReceiptId = receiptByToken[allocationQdos.ExternalReceiptToken].Id;
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO IntakeAllocationAttempts (Id, IntakeReceiptId, AttemptNumber, Kind, Status, ExpectedReceiptVersion, CaseType, PrincipalCode, InstructionComplete, ImagesComplete, ActorKind, ActorSubjectId, ActorRolesJson, OperationKey, CommandHash, Reason, StartedAtUtc, CompletedAtUtc) VALUES ({Guid.NewGuid()}, {allocationReceiptId}, {1L}, {"automatic"}, {"failed"}, {0L}, {"inspection"}, {"QDOS"}, {false}, {false}, {"Automation"}, {"intake-processing"}, {"[]"}, {"attr-alloc-1"}, {new string('A', 64)}, {"Earlier failed attempt."}, {ReceivedAtUtc}, {ReceivedAtUtc})");
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO IntakeAllocationAttempts (Id, IntakeReceiptId, AttemptNumber, Kind, Status, ExpectedReceiptVersion, CaseType, PrincipalCode, InstructionComplete, ImagesComplete, ActorKind, ActorSubjectId, ActorRolesJson, OperationKey, CommandHash, Reason, StartedAtUtc, CompletedAtUtc, CaseId, CaseReference) VALUES ({Guid.NewGuid()}, {allocationReceiptId}, {2L}, {"automatic"}, {"succeeded"}, {0L}, {"inspection"}, {"QDOS"}, {true}, {false}, {"Automation"}, {"intake-processing"}, {"[]"}, {"attr-alloc-2"}, {new string('B', 64)}, {"Latest succeeded attempt."}, {ReceivedAtUtc}, {ReceivedAtUtc}, {caseId}, {"QDOS31001"})");
+
+            // Superseded allocation attempt (latest attempt has no CaseId, so not attributed and No Case Found).
+            var supersededReceiptId = receiptByToken[supersededAlloc.ExternalReceiptToken].Id;
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO IntakeAllocationAttempts (Id, IntakeReceiptId, AttemptNumber, Kind, Status, ExpectedReceiptVersion, CaseType, PrincipalCode, InstructionComplete, ImagesComplete, ActorKind, ActorSubjectId, ActorRolesJson, OperationKey, CommandHash, Reason, StartedAtUtc, CompletedAtUtc, CaseId, CaseReference) VALUES ({Guid.NewGuid()}, {supersededReceiptId}, {1L}, {"automatic"}, {"succeeded"}, {0L}, {"inspection"}, {"QDOS"}, {true}, {false}, {"Automation"}, {"intake-processing"}, {"[]"}, {"attr-sup-1"}, {new string('C', 64)}, {"Superseded attempt."}, {ReceivedAtUtc}, {ReceivedAtUtc}, {caseId}, {"QDOS31001"})");
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO IntakeAllocationAttempts (Id, IntakeReceiptId, AttemptNumber, Kind, Status, ExpectedReceiptVersion, CaseType, PrincipalCode, InstructionComplete, ImagesComplete, ActorKind, ActorSubjectId, ActorRolesJson, OperationKey, CommandHash, Reason, StartedAtUtc, CompletedAtUtc) VALUES ({Guid.NewGuid()}, {supersededReceiptId}, {2L}, {"automatic"}, {"failed"}, {0L}, {"inspection"}, {"QDOS"}, {false}, {false}, {"Automation"}, {"intake-processing"}, {"[]"}, {"attr-sup-2"}, {new string('D', 64)}, {"Latest attempt without Case."}, {ReceivedAtUtc}, {ReceivedAtUtc})");
+
+            // Allocation attempt on the reversed receipt is suppressed by the inactive manual association.
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO IntakeAllocationAttempts (Id, IntakeReceiptId, AttemptNumber, Kind, Status, ExpectedReceiptVersion, CaseType, PrincipalCode, InstructionComplete, ImagesComplete, ActorKind, ActorSubjectId, ActorRolesJson, OperationKey, CommandHash, Reason, StartedAtUtc, CompletedAtUtc, CaseId, CaseReference) VALUES ({Guid.NewGuid()}, {reversedReceipt.Id}, {1L}, {"automatic"}, {"succeeded"}, {0L}, {"inspection"}, {"QDOS"}, {true}, {false}, {"Automation"}, {"intake-processing"}, {"[]"}, {"attr-rev-alloc"}, {new string('E', 64)}, {"Reversed allocation."}, {ReceivedAtUtc}, {ReceivedAtUtc}, {otherCaseId}, {"QDOS31002"})");
+        }
+
+        await using var scope = database.CreateAsyncScope();
+        var queries = scope.ServiceProvider.GetRequiredService<IRetainedMailQueries>();
+
+        // 1. Search matches for QDOS, unfiltered, and unknown Principal.
+        var foundQdos = await queries.FindSearchMatchesAsync("horizon", "QDOS", CancellationToken.None);
+        Assert.Equal(7, foundQdos.Hits.Count);
+        var everyPrincipal = await queries.FindSearchMatchesAsync("horizon", null, CancellationToken.None);
+        Assert.Equal(10, everyPrincipal.Hits.Count);
+        var emptyPrincipal = await queries.FindSearchMatchesAsync("horizon", "NO-SUCH", CancellationToken.None);
+        Assert.Empty(emptyPrincipal.Hits);
+
+        // 2. Composed no-search lists for Principal, No Case Found, combined, and empty Principal.
+        var qdosList = await queries.ListAsync(
+            new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS"), 1, 25, CancellationToken.None);
+        Assert.Equal(
+            ["Accepted", "Active", "Allocation", "Pre-Pegasus", "Route", "Triage"],
+            qdosList.Items.Select(item => item.Subject).Order(StringComparer.Ordinal));
+
+        var qdosNoCase = await queries.ListAsync(
+            new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS", NoCaseFound: true), 1, 25, CancellationToken.None);
+        Assert.Equal("Route", Assert.Single(qdosNoCase.Items).Subject);
+
+        var allNoCase = await queries.ListAsync(
+            new(null, MailFolderScope.Inbox, NoCaseFound: true), 1, 25, CancellationToken.None);
+        Assert.Equal(
+            ["Other", "Reversed", "Route", "Superseded"],
+            allNoCase.Items.Select(item => item.Subject).Order(StringComparer.Ordinal));
+
+        var noSuchList = await queries.ListAsync(
+            new(null, MailFolderScope.Inbox, PrincipalCode: "NO-SUCH"), 1, 25, CancellationToken.None);
+        Assert.Empty(noSuchList.Items);
+        Assert.Equal(0, noSuchList.TotalCount);
+
+        var cursorQdosNoCase = await queries.ListByCursorAsync(
+            new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS", NoCaseFound: true), null, null, 25, CancellationToken.None);
+        Assert.Equal("Route", Assert.Single(cursorQdosNoCase.Items).Subject);
+
+        var cursorEmptySearch = await queries.ListByCursorAsync(
+            new(null, MailFolderScope.Inbox, SearchTerm: "horizon", PrincipalCode: "NO-SUCH") { SearchMatches = emptyPrincipal },
+            null, null, 25, CancellationToken.None);
+        Assert.Empty(cursorEmptySearch.Items);
+
+        // 3. Single-scan Inbox scope rail counts (All, No Case Found, Dismissed):
+        //    no search, Principal search (fresh, pre-read, unfiltered-pre-read), unknown Principal, and unfiltered.
+        static MailWorkspaceScope[] Rail(string? search, string? principal, RetainedMailSearchMatches? matches = null) =>
+        [
+            new(null, MailFolderScope.Inbox, search, principal) { SearchMatches = matches },
+            new(null, MailFolderScope.Inbox, search, principal, NoCaseFound: true) { SearchMatches = matches },
+            new(null, MailFolderScope.Inbox, search, principal, DismissedOnly: true) { SearchMatches = matches }
+        ];
+
+        Assert.Equal([6, 1, 1], await queries.CountManyAsync(Rail(null, "QDOS"), CancellationToken.None));
+        Assert.Equal([6, 1, 1], await queries.CountManyAsync(Rail("horizon", "QDOS"), CancellationToken.None));
+        Assert.Equal([6, 1, 1], await queries.CountManyAsync(Rail("horizon", "QDOS", foundQdos), CancellationToken.None));
+        Assert.Equal([6, 1, 1], await queries.CountManyAsync(Rail("horizon", "QDOS", everyPrincipal), CancellationToken.None));
+        Assert.Equal([0, 0, 0], await queries.CountManyAsync(Rail("horizon", "NO-SUCH", emptyPrincipal), CancellationToken.None));
+        Assert.Equal([9, 4, 1], await queries.CountManyAsync(Rail("horizon", null, everyPrincipal), CancellationToken.None));
+        Assert.Equal([9, 4, 1], await queries.CountManyAsync(Rail(null, null), CancellationToken.None));
+        Assert.Equal([6, 1, 0], await queries.CountManyAsync(
+            [new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS"),
+             new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS", NoCaseFound: true),
+             new(null, MailFolderScope.Sent, PrincipalCode: "QDOS")], CancellationToken.None));
+        Assert.Equal([6, 1, 0], await queries.CountManyAsync(
+            [new(null, MailFolderScope.Inbox, "horizon", "QDOS") { SearchMatches = foundQdos },
+             new(null, MailFolderScope.Inbox, "horizon", "QDOS", NoCaseFound: true) { SearchMatches = foundQdos },
+             new(null, MailFolderScope.Sent, "horizon", "QDOS") { SearchMatches = foundQdos }], CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task PrincipalAttributionHonoursActiveAssociationWhenOtherPathsNameAnotherCase()
+    {
+        var database = await shared.FreshAsync();
+        await SeedPollStateAsync(database);
+        var (qdosCaseId, _) = await SeedQueryCasesAsync(database);
+        var allocated = Message("attr-other-active-allocation", subject: "Allocation still stands");
+        var accepted = Message("attr-other-active-link", subject: "Accepted link suppressed");
+        foreach (var message in new[] { allocated, accepted })
+        {
+            await RetainAsync(database, message);
+            await StoreClassifiedReceiptAsync(database, message, MailClassificationResult.Unclassified([], "fixture", "test", 1));
+        }
+
+        await using (var context = await database.CreateContextAsync())
+        {
+            var principalId = Guid.NewGuid();
+            var organizationId = Guid.NewGuid();
+            var lineageId = Guid.NewGuid();
+            var originId = Guid.NewGuid();
+            var otherCaseId = Guid.NewGuid();
+            var otherCase = Case(otherCaseId, principalId, lineageId, originId, 4);
+            otherCase.Reference = "OTHER31004";
+            context.AddRange(
+                new OrganizationEntity { Id = organizationId, Name = "Other principal", Role = "principal", Version = 0 },
+                new PrincipalSequenceLineageEntity { Id = lineageId, CreatedAtUtc = ReceivedAtUtc },
+                new PrincipalEntity { Id = principalId, OrganizationId = organizationId, SequenceLineageId = lineageId, Code = "OTHER", IsActive = true, Version = 0 },
+                Receipt(originId, "origin:attr-other"), otherCase);
+            var receipts = await context.IntakeReceipts.ToDictionaryAsync(item => item.ExternalReceiptToken);
+            foreach (var message in new[] { allocated, accepted })
+            {
+                var receipt = receipts[message.ExternalReceiptToken];
+                AddAssociation(context, receipt, otherCaseId, true);
+                context.IntakeSearchDocuments.Add(new()
+                {
+                    Id = Guid.NewGuid(), IntakeReceiptId = receipt.Id, Ordinal = 0,
+                    SourceLabel = "message body", Text = "Attribution horizon."
+                });
+            }
+
+            var workId = Guid.NewGuid();
+            context.ExternalWorkItems.Add(new()
+            {
+                Id = workId, CaseId = qdosCaseId, Kind = "create_case_custody",
+                OperationKey = "attr-other-link-work", State = "completed", AttemptCount = 0, DueAtUtc = ReceivedAtUtc
+            });
+            context.CaseIntakeLinks.Add(new()
+            {
+                IntakeReceiptId = receipts[accepted.ExternalReceiptToken].Id, CaseId = qdosCaseId,
+                CustodyWorkId = workId, LinkedAtUtc = ReceivedAtUtc, ActorKind = "Staff",
+                ActorSubjectId = Guid.NewGuid().ToString("D"), ActorRolesJson = "[]",
+                Reason = "Attribution test.", OperationKey = "attr-other-link"
+            });
+            await context.SaveChangesAsync();
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO IntakeAllocationAttempts (Id, IntakeReceiptId, AttemptNumber, Kind, Status, ExpectedReceiptVersion, CaseType, PrincipalCode, InstructionComplete, ImagesComplete, ActorKind, ActorSubjectId, ActorRolesJson, OperationKey, CommandHash, Reason, StartedAtUtc, CompletedAtUtc, CaseId, CaseReference) VALUES ({Guid.NewGuid()}, {receipts[allocated.ExternalReceiptToken].Id}, {1L}, {"automatic"}, {"succeeded"}, {0L}, {"inspection"}, {"QDOS"}, {true}, {false}, {"Automation"}, {"intake-processing"}, {"[]"}, {"attr-other-allocation"}, {new string('F', 64)}, {"Attribution test."}, {ReceivedAtUtc}, {ReceivedAtUtc}, {qdosCaseId}, {"QDOS31001"})");
+        }
+
+        await using var scope = database.CreateAsyncScope();
+        var queries = scope.ServiceProvider.GetRequiredService<IRetainedMailQueries>();
+        var found = await queries.FindSearchMatchesAsync("horizon", "QDOS", CancellationToken.None);
+        Assert.Single(found.Hits);
+        var list = await queries.ListAsync(new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS"), 1, 25, CancellationToken.None);
+        Assert.Equal("Allocation still stands", Assert.Single(list.Items).Subject);
+        var searched = await queries.ListAsync(new(null, MailFolderScope.Inbox, "horizon", "QDOS") { SearchMatches = found }, 1, 25, CancellationToken.None);
+        Assert.Equal("Allocation still stands", Assert.Single(searched.Items).Subject);
+        Assert.Equal([1, 0, 0], await queries.CountManyAsync(
+            [new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS"),
+             new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS", NoCaseFound: true),
+             new(null, MailFolderScope.Sent, PrincipalCode: "QDOS")], CancellationToken.None));
+        Assert.Equal([1, 0, 0], await queries.CountManyAsync(
+            [new(null, MailFolderScope.Inbox, "horizon", "QDOS") { SearchMatches = found },
+             new(null, MailFolderScope.Inbox, "horizon", "QDOS", NoCaseFound: true) { SearchMatches = found },
+             new(null, MailFolderScope.Sent, "horizon", "QDOS") { SearchMatches = found }], CancellationToken.None));
+    }
+
+    [Fact]
     public async Task NoCaseFoundListsReceivedMailWhoseReceiptStandsLinkedToNoCase()
     {
         var database = await shared.FreshAsync();
