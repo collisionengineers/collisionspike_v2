@@ -1,4 +1,4 @@
-[CmdletBinding(DefaultParameterSetName = 'WebAndWorker')]
+﻿[CmdletBinding(DefaultParameterSetName = 'WebAndWorker')]
 param(
     [Parameter(Mandatory, ParameterSetName = 'WebAndWorker')]
     [ValidatePattern('^https://')]
@@ -50,6 +50,17 @@ $expectedWorkerSettings = @(Get-PegasusWorkerDisabledSettingNames)
 $workerAppName = 'pegasus-prod-worker-252ow37gij'
 $webAppName = 'pegasus-prod-web-252ow37gij'
 $classifierAppName = 'pegasus-prod-classifier-252ow37gij'
+
+function Assert-SiteKeyVaultReferencesResolved {
+    param([Parameter(Mandatory)][string] $AppName)
+    $refs = @(Get-PegasusLiveKeyVaultReferences -SubscriptionId $SubscriptionId -ResourceGroupName $ResourceGroupName -AppName $AppName)
+    $unresolved = @($refs | Where-Object { $_.Status -cne 'Resolved' })
+    if ($unresolved.Count -gt 0) {
+        $details = @($unresolved | ForEach-Object { Format-PegasusKeyVaultReferenceIssue $_ })
+        throw "Key Vault reference smoke failed for ${AppName}: $($details -join '; ')."
+    }
+    Write-Output "Key Vault reference smoke passed ($AppName`: $($refs.Count) resolved)."
+}
 
 $settingsJson = (& az functionapp config appsettings list `
     --subscription $SubscriptionId `
@@ -130,6 +141,9 @@ if (-not $ActivationOnly) {
         -not [StringComparer]::Ordinal.Equals($recoverySchedule.Trim(), '0 * * * * *')) {
         throw 'The live PendingWorkRecoverySchedule is not configured to run once per minute.'
     }
+    if ($ExpectedWorkerActivation -ceq 'approved-live-worker') {
+        Assert-SiteKeyVaultReferencesResolved -AppName $workerAppName
+    }
 }
 
 if (-not [string]::IsNullOrEmpty($ExpectedClassifierState)) {
@@ -161,6 +175,9 @@ if (-not [string]::IsNullOrEmpty($ExpectedClassifierState)) {
             throw "The classifier Function App state is '$classifierState', not $ExpectedClassifierState."
         }
         Write-Output "Classifier Function App state smoke passed ($ExpectedClassifierState)."
+        if (-not $ActivationOnly -and $classifierState -ceq 'Running') {
+            Assert-SiteKeyVaultReferencesResolved -AppName $classifierAppName
+        }
     }
 }
 
@@ -195,6 +212,7 @@ if (@($acceptedHosts | Where-Object { [string]$_ -ieq $BaseUri.Host }).Count -eq
     throw "The smoke target host '$($BaseUri.Host)' is not a hostname of the Web App ($($acceptedHosts -join ', '))."
 }
 Write-Output "Web App read-back passed: $webAppName is Running on $($webSite.stack) at $($webSite.defaultHostName)."
+Assert-SiteKeyVaultReferencesResolved -AppName $webAppName
 
 $runFromPackage = (& az webapp config appsettings list `
     --subscription $SubscriptionId `

@@ -367,6 +367,28 @@ function Get-PegasusWebRequiredKeys {
     return @([regex]::Matches($keys, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
 }
 
+function Get-PegasusSiteAppSettings {
+    <#
+        .SYNOPSIS
+        A site resource's app settings as a Bicep module declares them:
+        setting name to the value expression as written.
+    #>
+    param(
+        [Parameter(Mandatory)][AllowEmptyString()][string] $TemplateText,
+        [Parameter(Mandatory)][string] $ResourceName
+    )
+    $settings = [ordered]@{}
+    $start = [regex]::Match($TemplateText, "(?m)^resource $([regex]::Escape($ResourceName))\b")
+    if (-not $start.Success) { return $settings }
+    $rest = $TemplateText.Substring($start.Index + $start.Length)
+    $next = [regex]::Match($rest, '(?m)^resource\s')
+    $resource = if ($next.Success) { $rest.Substring(0, $next.Index) } else { $rest }
+    foreach ($entry in [regex]::Matches($resource, "(?m)^[ \t]*\{[ \t]*name:[ \t]*'([^']+)'[ \t]*,?[ \t]*value:[ \t]*(.*\S)[ \t]*\}[ \t]*\r?$")) {
+        $settings[$entry.Groups[1].Value] = $entry.Groups[2].Value
+    }
+    return $settings
+}
+
 function Get-PegasusWebAppSettings {
     <#
         .SYNOPSIS
@@ -379,16 +401,182 @@ function Get-PegasusWebAppSettings {
         An empty result means the resource or its settings were not found.
     #>
     param([Parameter(Mandatory)][AllowEmptyString()][string] $TemplateText)
-    $settings = [ordered]@{}
-    $start = [regex]::Match($TemplateText, '(?m)^resource webApp\b')
-    if (-not $start.Success) { return $settings }
-    $rest = $TemplateText.Substring($start.Index + $start.Length)
-    $next = [regex]::Match($rest, '(?m)^resource\s')
-    $resource = if ($next.Success) { $rest.Substring(0, $next.Index) } else { $rest }
-    foreach ($entry in [regex]::Matches($resource, "(?m)^[ \t]*\{[ \t]*name:[ \t]*'([^']+)'[ \t]*,?[ \t]*value:[ \t]*(.*\S)[ \t]*\}[ \t]*\r?$")) {
-        $settings[$entry.Groups[1].Value] = $entry.Groups[2].Value
+    return Get-PegasusSiteAppSettings -TemplateText $TemplateText -ResourceName 'webApp'
+}
+
+function Get-PegasusSecretNameFromUri {
+    <#
+        .SYNOPSIS
+        Parses an Azure Key Vault secret URI into vault name and secret name.
+    #>
+    param([Parameter(Mandatory)][AllowEmptyString()][string] $Uri)
+    $parsed = $null
+    if (-not [Uri]::TryCreate($Uri.Trim(), [UriKind]::Absolute, [ref]$parsed) -or
+        $parsed.Scheme -ne 'https' -or
+        -not $parsed.Host.EndsWith('.vault.azure.net', [StringComparison]::OrdinalIgnoreCase)) {
+        return $null
     }
-    return $settings
+    $segments = @($parsed.AbsolutePath.Trim('/').Split('/', [StringSplitOptions]::RemoveEmptyEntries))
+    if ($segments.Count -lt 2 -or $segments[0] -cne 'secrets') {
+        return $null
+    }
+    return [pscustomobject]@{
+        VaultName = $parsed.Host.Substring(0, $parsed.Host.Length - '.vault.azure.net'.Length)
+        SecretName = $segments[1]
+        SecretUri = $parsed.AbsoluteUri
+    }
+}
+
+function Get-PegasusTemplateSecretReferences {
+    <#
+        .SYNOPSIS
+        Extracts every Key Vault secret reference declared for a site in Bicep.
+    #>
+    param(
+        [Parameter(Mandatory)][AllowEmptyString()][string] $MainTemplateText,
+        [Parameter(Mandatory)][AllowEmptyString()][string] $MainParametersText,
+        [Parameter(Mandatory)][AllowEmptyString()][string] $ModuleTemplateText,
+        [Parameter(Mandatory)][string] $ModuleName,
+        [Parameter(Mandatory)][string] $ResourceName,
+        [Parameter(Mandatory)][hashtable] $AzdValues
+    )
+
+    $references = [System.Collections.Generic.List[object]]::new()
+    $start = [regex]::Match($ModuleTemplateText, "(?m)^resource $([regex]::Escape($ResourceName))\b")
+    if (-not $start.Success) { return , $references.ToArray() }
+    $rest = $ModuleTemplateText.Substring($start.Index + $start.Length)
+    $next = [regex]::Match($rest, '(?m)^resource\s')
+    $resourceText = if ($next.Success) { $rest.Substring(0, $next.Index) } else { $rest }
+
+    $mainParamToEnvVar = @{}
+    if (-not [string]::IsNullOrWhiteSpace($MainParametersText)) {
+        $parametersDoc = $MainParametersText | ConvertFrom-Json
+        if ($null -ne $parametersDoc -and $null -ne $parametersDoc.PSObject.Properties['parameters']) {
+            foreach ($prop in $parametersDoc.parameters.PSObject.Properties) {
+                if ($null -ne $prop.Value -and $null -ne $prop.Value.PSObject.Properties['value'] -and
+                    ([string]$prop.Value.value) -match '^\$\{([A-Za-z0-9_]+)\}$') {
+                    $mainParamToEnvVar[$prop.Name] = $Matches[1]
+                }
+            }
+        }
+    }
+
+    $moduleParamToMainParam = @{}
+    $moduleMatch = [regex]::Match(
+        $MainTemplateText,
+        "(?ms)^module $([regex]::Escape($ModuleName))\b.*?params:\s*\{(.*?)\n[ \t]*\}"
+    )
+    if ($moduleMatch.Success) {
+        foreach ($binding in [regex]::Matches($moduleMatch.Groups[1].Value, '(?m)^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*:[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*\r?$')) {
+            $moduleParamToMainParam[$binding.Groups[1].Value] = $binding.Groups[2].Value
+        }
+    }
+
+    $addResolved = {
+        param([string] $SettingName, [string] $ModuleParam, [string] $SingleUri = '')
+        $mainParam = if ($moduleParamToMainParam.ContainsKey($ModuleParam)) { $moduleParamToMainParam[$ModuleParam] } else { $ModuleParam }
+        $envVar = if ($mainParamToEnvVar.ContainsKey($mainParam)) { $mainParamToEnvVar[$mainParam] } else { '' }
+        $rawUri = if ($SingleUri) { $SingleUri } elseif ($envVar -and $AzdValues.ContainsKey($envVar)) { [string]$AzdValues[$envVar] } else { '' }
+        $parsed = if ($rawUri) { Get-PegasusSecretNameFromUri -Uri $rawUri } else { $null }
+        $references.Add([pscustomobject]@{
+            SettingName = $SettingName
+            EnvVar = $envVar
+            VaultName = if ($null -ne $parsed) { $parsed.VaultName } else { '' }
+            SecretName = if ($null -ne $parsed) { $parsed.SecretName } else { '' }
+            SecretUri = if ($null -ne $parsed) { $parsed.SecretUri } else { $rawUri.Trim() }
+        })
+    }
+
+    $siteSettings = Get-PegasusSiteAppSettings -TemplateText $ModuleTemplateText -ResourceName $ResourceName
+    foreach ($entry in $siteSettings.GetEnumerator()) {
+        if ($entry.Value -match "'@Microsoft\.KeyVault\(SecretUri=\$\{([A-Za-z_][A-Za-z0-9_]*)\}\)'") {
+            & $addResolved $entry.Key $Matches[1] ''
+        }
+    }
+
+    $arrayMatches = [regex]::Matches(
+        $ModuleTemplateText,
+        "(?ms)^[ \t]*var[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*\[for\s*\([^)]*\)\s+in\s+split\(([A-Za-z_][A-Za-z0-9_]*),\s*','\):\s*\{\s*name:\s*'([^']+)\$\{[^}]+\}'"
+    )
+    foreach ($arrayMatch in $arrayMatches) {
+        $varName = $arrayMatch.Groups[1].Value
+        $moduleParam = $arrayMatch.Groups[2].Value
+        $namePrefix = $arrayMatch.Groups[3].Value
+        if ($resourceText -cnotmatch "\b$([regex]::Escape($varName))\b") { continue }
+        $mainParam = if ($moduleParamToMainParam.ContainsKey($moduleParam)) { $moduleParamToMainParam[$moduleParam] } else { $moduleParam }
+        $envVar = if ($mainParamToEnvVar.ContainsKey($mainParam)) { $mainParamToEnvVar[$mainParam] } else { '' }
+        $rawList = if ($envVar -and $AzdValues.ContainsKey($envVar)) { [string]$AzdValues[$envVar] } else { '' }
+        $uris = @($rawList.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        if ($uris.Count -eq 0) {
+            & $addResolved "${namePrefix}0" $moduleParam ''
+            continue
+        }
+        for ($index = 0; $index -lt $uris.Count; $index++) {
+            & $addResolved "$namePrefix$index" $moduleParam $uris[$index]
+        }
+    }
+
+    return , $references.ToArray()
+}
+
+function Get-PegasusLiveKeyVaultReferences {
+    <#
+        .SYNOPSIS
+        Reads live App Service or Function App Key Vault reference resolution status from ARM.
+    #>
+    param(
+        [Parameter(Mandatory)][string] $SubscriptionId,
+        [Parameter(Mandatory)][string] $ResourceGroupName,
+        [Parameter(Mandatory)][string] $AppName
+    )
+
+    $url = "https://management.azure.com/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName/providers/Microsoft.Web/sites/$AppName/config/configreferences/appsettings?api-version=2023-12-01"
+    $output = @(& az rest --method get --url $url --output json 2>&1 | ForEach-Object { "$_" })
+    if ($LASTEXITCODE -ne 0) {
+        throw "Unable to read Key Vault references from $ResourceGroupName/$AppName`:`n$($output -join "`n")"
+    }
+    $json = $output -join "`n"
+    try {
+        $parsed = $json | ConvertFrom-Json
+    }
+    catch {
+        throw "Key Vault reference read-back from $ResourceGroupName/$AppName was not valid JSON."
+    }
+    $rawItems = if ($null -ne $parsed -and $null -ne $parsed.PSObject.Properties['value'] -and $null -ne $parsed.value) {
+        @($parsed.value)
+    }
+    else {
+        @()
+    }
+    $results = [System.Collections.Generic.List[object]]::new()
+    foreach ($item in $rawItems) {
+        $nameProp = $item.PSObject.Properties['name']
+        $props = $item.PSObject.Properties['properties']
+        $p = if ($null -ne $props) { $props.Value } else { $null }
+        $results.Add([pscustomobject]@{
+            AppName = $AppName
+            SettingName = if ($null -ne $nameProp) { [string]$nameProp.Value } else { '' }
+            Status = if ($null -ne $p -and $null -ne $p.PSObject.Properties['status']) { [string]$p.status } else { '' }
+            VaultName = if ($null -ne $p -and $null -ne $p.PSObject.Properties['vaultName']) { [string]$p.vaultName } else { '' }
+            SecretName = if ($null -ne $p -and $null -ne $p.PSObject.Properties['secretName']) { [string]$p.secretName } else { '' }
+            Details = if ($null -ne $p -and $null -ne $p.PSObject.Properties['details']) { [string]$p.details } else { '' }
+            Reference = if ($null -ne $p -and $null -ne $p.PSObject.Properties['reference']) { [string]$p.reference } else { '' }
+        })
+    }
+    return , $results.ToArray()
+}
+
+function Format-PegasusKeyVaultReferenceIssue {
+    <#
+        .SYNOPSIS
+        Formats one non-Resolved Key Vault reference entry concisely for diagnostics.
+    #>
+    param([Parameter(Mandatory)][object] $ReferenceItem)
+
+    $secretDisplay = if ($ReferenceItem.SecretName) { "secret '$($ReferenceItem.SecretName)'" } else { 'secret ?' }
+    $vaultDisplay = if ($ReferenceItem.VaultName) { ", vault '$($ReferenceItem.VaultName)'" } else { '' }
+    $detailsDisplay = if ($ReferenceItem.Details) { " - $($ReferenceItem.Details)" } else { '' }
+    return "$($ReferenceItem.AppName) setting '$($ReferenceItem.SettingName)' ($secretDisplay$vaultDisplay): status '$($ReferenceItem.Status)'$detailsDisplay"
 }
 
 function Get-PegasusPathComparison {

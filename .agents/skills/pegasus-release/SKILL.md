@@ -107,10 +107,17 @@ candidate's push-to-`dev` CI run and the pull requests merged into
 `dev` in it with their checks (GitHub is asked which pull request each commit
 on `dev`'s own line is the merge of, so a merge's subject does not matter and
 a combined pull request stands for its members), reads the deployed state (Web state and stack, `/diagnostics/version`,
-Worker and classifier states, the schedule and Disabled settings), reads the
+Worker and classifier states, the schedule and Disabled settings), reads live
+Key Vault references (`config/configreferences/appsettings`) on Web, Worker
+and (when present) classifier (ignoring settings the candidate's Bicep templates
+drop), checks on a deployable candidate that every secret referenced by the
+candidate's Bicep templates (including Web's OAuth certificate secret URIs) is
+enabled on ARM and grants `Key Vault Secrets User` to that app's identity at
+the secret's exact scope (`<vaultId>/secrets/<secretName>`), reads the
 live migration head, prints the route and whether provision is needed, names
 any Web App setting the candidate's template drops or changes that the live
-package cannot start under, refuses
+package cannot start under, refuses any unresolved kept Key Vault reference,
+missing/disabled secret or missing secret-scope grant, refuses
 a deployable candidate whose azd environment lacks a key the provision needs
 (every key `infra/main.parameters.json` references without a default and every
 key PreProvision requires; the runbook's deployment inputs table names them)
@@ -226,7 +233,8 @@ recovered.
 - A release that changes data access or telemetry snapshots Query Store
   before and after as the [runbook](../../../docs/runbook.md) says
   (statement-level evidence from Query Store), and the record names the files.
-- The smoke proves the right bytes, configuration and intake liveness, not the
+- The smoke proves the right bytes, resolved Key Vault references on Web,
+  Worker and (when running) classifier, configuration and intake liveness, not the
   changed journey. Run only the focused live check the released change needs
   and record its result without overclaiming.
 
