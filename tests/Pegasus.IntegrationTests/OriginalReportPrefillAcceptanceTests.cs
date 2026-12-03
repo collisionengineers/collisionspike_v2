@@ -146,6 +146,66 @@ public sealed class OriginalReportPrefillAcceptanceTests
     }
 
     /// <summary>
+    /// A standalone Audit's Inspection date is its original report's date and
+    /// never the Received date: with none read, nothing is put in its place.
+    /// </summary>
+    [Theory]
+    [InlineData("2026-03-09")]
+    [InlineData(null)]
+    public async Task AStandaloneAuditTakesItsOriginalReportsDateAsItsInspectionDate(string? reportDate)
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        await AllocationTestData.SeedPrincipalAsync(factory.Services, "PREFILL");
+        var receipt = await AllocationTestData.StoreDefinitiveReceiptAsync(factory.Services, CaseType.Audit, "PREFILL");
+        var evidenceId = await AllocationTestData.SeedAutomaticAuditEvidenceAsync(factory.Services, receipt.Id);
+
+        var caseId = await AcceptCompleteAuditAsync(
+            factory,
+            receipt,
+            evidenceId,
+            new(SeededReportHash, "Connexus Vehicle Assessors", reportDate, null, null, false));
+
+        await using var context = await (await factory.DatabaseAsync).CreateContextAsync();
+        var dates = await context.CaseDataFields
+            .Where(item => item.WorkId == caseId && item.FieldName == CaseDataFieldNames.InspectionDate)
+            .ToListAsync();
+        Assert.DoesNotContain(dates, item => item.PolicyKey == CaseDataPolicy.ReceivedInspectionDatePolicyKey);
+        if (reportDate is not null)
+        {
+            var date = Assert.Single(dates);
+            Assert.Equal(reportDate, date.Value);
+            Assert.Equal(CaseDataCodes.IntakeEvidence, date.SourceKind);
+            Assert.Equal(OriginalReportPrefillPolicy.InspectionDatePolicyKey, date.PolicyKey);
+        }
+    }
+
+    /// <summary>
+    /// An instruction that gives no date has the day received stand in for it
+    /// (QDOS); a standalone Audit takes no Inspection date from that.
+    /// </summary>
+    [Fact]
+    public async Task AStandaloneAuditNeverTakesTheDayReceivedThatStandsInForADate()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        await AllocationTestData.SeedPrincipalAsync(factory.Services, "PREFILL");
+        var standIn = new DateOnly(2031, 5, 6);
+        var receipt = await AllocationTestData.StoreDefinitiveReceiptAsync(
+            factory.Services, CaseType.Audit, "PREFILL", defaultedInspectionDate: standIn);
+        var evidenceId = await AllocationTestData.SeedAutomaticAuditEvidenceAsync(factory.Services, receipt.Id);
+
+        var caseId = await AcceptCompleteAuditAsync(
+            factory,
+            receipt,
+            evidenceId,
+            new(SeededReportHash, "Davies & Gray", null, null, null, false),
+            standIn);
+
+        await using var context = await (await factory.DatabaseAsync).CreateContextAsync();
+        Assert.False(await context.CaseDataFields.AnyAsync(
+            item => item.WorkId == caseId && item.FieldName == CaseDataFieldNames.InspectionDate));
+    }
+
+    /// <summary>
     /// A standalone Audit accepted with its instruction and images complete,
     /// seeded from <paramref name="reading"/>, so only its mileage decides
     /// whether it is created in Review.
@@ -154,7 +214,8 @@ public sealed class OriginalReportPrefillAcceptanceTests
         IntakeWebApplicationFactory factory,
         IntakeReceipt receipt,
         Guid evidenceId,
-        OriginalReportReading reading)
+        OriginalReportReading reading,
+        DateOnly? deadline = null)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var acceptance = ActivatorUtilities.CreateInstance<AcceptIntake>(scope.ServiceProvider, new FixedReader(reading));
@@ -167,7 +228,8 @@ public sealed class OriginalReportPrefillAcceptanceTests
                 CaseType.Audit,
                 "PREFILL",
                 new(true, true),
-                StandaloneAuditEvidenceId: evidenceId),
+                StandaloneAuditEvidenceId: evidenceId,
+                AcceptedInspectionDeadline: deadline),
             CancellationToken.None);
         return outcome.Identity.CaseId;
     }

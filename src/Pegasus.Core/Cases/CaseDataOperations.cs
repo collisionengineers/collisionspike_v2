@@ -1,4 +1,5 @@
 using Pegasus.Core.Address;
+using Pegasus.Core.Intake;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Core.Cases;
@@ -97,6 +98,62 @@ public static class CaseDataPolicy
     /// </summary>
     public static DateOnly ReceivedDate(DateTimeOffset? originReceivedAtUtc, DateTimeOffset caseCreatedAtUtc) =>
         LondonCalendar.DateAt(originReceivedAtUtc ?? caseCreatedAtUtc);
+
+    /// <summary>The policy identity of an Inspection date taken from the Received date.</summary>
+    public const string ReceivedInspectionDatePolicyKey = "case-received-inspection-date";
+    public const int ReceivedInspectionDatePolicyVersion = 1;
+
+    /// <summary>
+    /// Whether a new Case of this type takes the Received date as its
+    /// Inspection date. A standalone Audit does not: it reviews a third party's
+    /// report, whose date is its Inspection date
+    /// (<see cref="Assessment.OriginalReportPrefillPolicy.InspectionDate"/>).
+    /// </summary>
+    public static bool TakesReceivedInspectionDate(CaseType caseType) => caseType != CaseType.Audit;
+
+    /// <summary>
+    /// The inspection date a person typed while creating a Case, where the
+    /// draft's date is theirs and not the instruction's; null otherwise. Where
+    /// the Case takes the <see cref="ReceivedDate"/>
+    /// (<see cref="TakesReceivedInspectionDate"/>) it does so for every
+    /// Principal, in place of any date but this one. <paramref name="candidates"/>
+    /// are the received item's recorded sources for the draft's inspection
+    /// date. Due by is a different date and stays the instruction's.
+    /// </summary>
+    public static DateOnly? InspectionDateTypedByAPerson(
+        DateOnly? draftDate,
+        IReadOnlyCollection<InstructionFieldCandidate> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(candidates);
+        return draftDate is { } date && GivenOnlyBy(date, candidates, IntakeEvidenceSource.StaffCorrection)
+            ? date
+            : null;
+    }
+
+    /// <summary>
+    /// Whether the draft's Inspection date is only extraction's stand-in for a
+    /// date the instruction does not give, the day it was received. A
+    /// standalone Audit never takes that day.
+    /// </summary>
+    public static bool IsDefaultedInspectionDate(
+        DateOnly? draftDate,
+        IReadOnlyCollection<InstructionFieldCandidate> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(candidates);
+        return draftDate is { } date && GivenOnlyBy(date, candidates, IntakeEvidenceSource.SystemDefault);
+    }
+
+    private static bool GivenOnlyBy(
+        DateOnly date,
+        IReadOnlyCollection<InstructionFieldCandidate> candidates,
+        IntakeEvidenceSource only)
+    {
+        var givenBy = candidates
+            .Where(candidate => InstructionFieldEngine.ParseDate(candidate.Value) == date)
+            .Select(candidate => candidate.Source)
+            .ToArray();
+        return givenBy.Length > 0 && Array.TrueForAll(givenBy, source => source == only);
+    }
 
     /// <summary>
     /// The one place the report-address treatment becomes the stored address

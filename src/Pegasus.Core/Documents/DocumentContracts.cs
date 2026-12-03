@@ -336,7 +336,10 @@ public sealed record OriginalReportRecorded(
     Guid CaseId,
     Guid DocumentOccurrenceId,
     string FileName,
-    long CaseVersion);
+    long CaseVersion,
+    // The Inspection date the report's date replaced (yyyy-MM-dd); null when
+    // it replaced none. A save prepared before the fill may still post it.
+    string? ReplacedInspectionDate = null);
 
 public interface IAddCaseDocument
 {

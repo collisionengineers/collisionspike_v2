@@ -844,12 +844,13 @@ internal sealed class EfVehicleLookupWorkStore(
     /// (<see cref="CaseWorkspacePolicy.KeepSystemCaseDataFills"/>): a lookup's
     /// own facts, named by its observation among <paramref name="fields"/>; the
     /// fields a capture document, a photo link or a WhatsApp chat's contact named as filled; and the
-    /// mileage an original report filled when it was recorded, named by the
-    /// report's version among <paramref name="fields"/>
-    /// (<see cref="OriginalReportPrefillWriter.FillMileage"/>); and the mileage
-    /// a filed estimate's reading named as filled.
+    /// mileage and Inspection date an original report filled when it was
+    /// recorded, named by the report's version among <paramref name="fields"/>
+    /// (<see cref="OriginalReportPrefillWriter"/>); and the mileage
+    /// a filed estimate's reading named as filled. With them, the Inspection
+    /// date an original report first replaced since then.
     /// </summary>
-    internal static async Task<IReadOnlySet<string>> FilledCaseDataSinceAsync(
+    internal static async Task<(IReadOnlySet<string> Names, DateOnly? ReplacedInspectionDate)> FilledCaseDataSinceAsync(
         PegasusDbContext context,
         Guid caseId,
         long sinceVersion,
@@ -866,9 +867,11 @@ internal sealed class EfVehicleLookupWorkStore(
                     || item.EventType == EfDocumentCustodyStore.OriginalReportRecordedEventKind
                     || item.EventType == EfDocumentCustodyStore.EstimateReadEventKind)
                 && item.ResultJson != null)
+            .OrderBy(item => item.AfterVersion)
             .Select(item => item.ResultJson!)
             .ToListAsync(cancellationToken);
         var filled = new HashSet<string>(StringComparer.Ordinal);
+        DateOnly? replacedInspectionDate = null;
         var reportOccurrenceIds = new List<Guid>();
         foreach (var json in outcomes)
         {
@@ -888,6 +891,8 @@ internal sealed class EfVehicleLookupWorkStore(
                 reportOccurrenceIds.Add(occurrenceId);
             }
 
+            replacedInspectionDate ??= history?.ReplacedInspectionDate;
+
             filled.UnionWith(history?.Facts ?? []);
         }
 
@@ -901,12 +906,13 @@ internal sealed class EfVehicleLookupWorkStore(
                 .ToHashSet(StringComparer.Ordinal);
             filled.UnionWith(fields
                 .Where(field => field.ValueKind == CaseDataCodes.Fact
-                    && field.PolicyKey == OriginalReportPrefillPolicy.MileagePolicyKey
+                    && (field.PolicyKey == OriginalReportPrefillPolicy.MileagePolicyKey
+                        || field.PolicyKey == OriginalReportPrefillPolicy.InspectionDatePolicyKey)
                     && reportVersions.Contains(field.SourceIdentity))
                 .Select(field => field.FieldName));
         }
 
-        return filled;
+        return (filled, replacedInspectionDate);
     }
 
     /// <summary>
@@ -933,5 +939,6 @@ internal sealed class EfVehicleLookupWorkStore(
     private sealed record FilledCaseDataHistory(
         Guid? ObservationId,
         IReadOnlyList<string>? Facts,
-        Guid? DocumentOccurrenceId);
+        Guid? DocumentOccurrenceId,
+        DateOnly? ReplacedInspectionDate);
 }

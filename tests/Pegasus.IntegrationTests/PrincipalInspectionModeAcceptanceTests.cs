@@ -206,9 +206,9 @@ public sealed class PrincipalInspectionModeAcceptanceTests
     private static CaseWorkspaceInspection Inspection(
         CaseReportAddressTreatment treatment,
         string address) =>
-        // The extracted inspection date as the page shows it: an emptied box
-        // would record a clear.
-        new(treatment, address, null, null, FixtureInspectionDate, FixtureInspectionDate, null, null, null, null, null);
+        // The received Inspection date and the extracted deadline as the page
+        // shows them: an emptied box would record a clear.
+        new(treatment, address, null, null, CaseDataPolicy.ReceivedDate(StartUtc, StartUtc), FixtureInspectionDate, null, null, null, null, null);
 
     private sealed class Harness : IAsyncDisposable
     {

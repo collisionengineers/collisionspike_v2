@@ -2886,15 +2886,15 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
     }
 
     /// <summary>
-    /// Emptying an extracted inspection date leaves the report with no date
-    /// and stales the report that printed one.
+    /// Emptying the Inspection date a new Case took leaves the report with no
+    /// date and stales the report that printed one.
     /// </summary>
     [Fact]
-    public async Task EmptyingAnExtractedInspectionDateEmptiesTheReportDateAndStalesTheReport()
+    public async Task EmptyingTheReceivedInspectionDateEmptiesTheReportDateAndStalesTheReport()
     {
         await using var harness = await Harness.CreateAsync(database);
         var initial = await harness.GetRequiredDataAsync();
-        Assert.Equal(new DateOnly(2031, 5, 20), initial.Inspection.InspectionDate.Fact?.Value);
+        Assert.Equal(new DateOnly(2031, 5, 6), initial.Inspection.InspectionDate.Fact?.Value);
         var inspection = Inspection(CaseReportAddressTreatment.PhysicalVehicleLocation, "1 Depot Road");
         var firstLease = await harness.AcquireLeaseAsync(initial.Version, harness.StaffActor, "inspection-clear-first-lease");
         var inspected = await harness.WorkspaceStore.SaveAsync(
@@ -2903,7 +2903,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
                 Inspection = inspection
             },
             CancellationToken.None);
-        Assert.Equal(new DateOnly(2031, 5, 20), inspected.Assessment.CaseOwned.InspectionDate);
+        Assert.Equal(new DateOnly(2031, 5, 6), inspected.Assessment.CaseOwned.InspectionDate);
         var generationId = await SeedCurrentGenerationAsync(harness, inspected.Version);
 
         var clearLease = await harness.AcquireLeaseAsync(inspected.Version, harness.StaffActor, "inspection-clear-lease");
@@ -3373,8 +3373,8 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
         null);
 
     // The inspection section posts every box as the page shows it: the
-    // harness's extracted inspection date included, since an emptied box
-    // records a clear.
+    // harness's Inspection date (the day it was received) included, since an
+    // emptied box records a clear.
     private static CaseWorkspaceInspection Inspection(
         CaseReportAddressTreatment treatment,
         string? address) => new(
@@ -3382,7 +3382,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
         address,
         null,
         null,
-        new DateOnly(2031, 5, 20),
+        new DateOnly(2031, 5, 6),
         new DateOnly(2031, 5, 20),
         null,
         null,

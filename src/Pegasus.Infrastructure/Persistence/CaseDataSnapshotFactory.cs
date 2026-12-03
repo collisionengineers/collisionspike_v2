@@ -16,6 +16,9 @@ internal static class CaseDataSnapshotFactory
     /// </summary>
     private const string InstructionTextSourceLabel = "instruction text";
 
+    /// <summary>The source label of a date taken from the Received date.</summary>
+    private const string ReceiptDateSourceLabel = "SystemDefault:Receipt date";
+
     public static CaseDataSnapshotEntity CreateManual(
         CaseEntity caseEntity,
         CaseCompletenessEvaluation completenessEvaluation,
@@ -186,6 +189,7 @@ internal static class CaseDataSnapshotFactory
 
         AddPrincipalFact(snapshot, receipt, request, acceptedAtUtc);
         AddInstructionSuggestions(snapshot, receipt);
+        AddInspectionDate(snapshot, receipt, request.CaseType, acceptedAtUtc);
         AddClaimSource(snapshot, receipt, request, claimSource, acceptedAtUtc);
         AddRepairer(snapshot, receipt, request, repairer, acceptedAtUtc);
         AddResolvedInspection(
@@ -423,13 +427,6 @@ internal static class CaseDataSnapshotFactory
             CaseDataFieldNames.IncidentDate,
             CaseDataCodes.Date,
             Date(draft.DateOfIncident));
-        AddExtractedValue(
-            snapshot,
-            receipt,
-            fields,
-            CaseDataFieldNames.InspectionDate,
-            CaseDataCodes.Date,
-            Date(draft.InspectionDate));
         AddExtractedValue(snapshot, receipt, fields, CaseDataFieldNames.ClaimantContactNumber, CaseDataCodes.Text, draft.ClaimantContactNumber);
         AddExtractedValue(snapshot, receipt, fields, CaseDataFieldNames.ClaimantAddress, CaseDataCodes.Text, draft.ClaimantAddress);
         AddExtractedValue(snapshot, receipt, fields, CaseDataFieldNames.VatStatus, CaseDataCodes.Text, draft.VatStatus);
@@ -484,6 +481,72 @@ internal static class CaseDataSnapshotFactory
                 "miles");
         }
     }
+
+    /// <summary>
+    /// The new Case's Inspection date: the date a person typed while creating
+    /// it (<see cref="CaseDataPolicy.InspectionDateTypedByAPerson"/>), else the
+    /// date the item was received. A standalone Audit
+    /// (<see cref="CaseDataPolicy.TakesReceivedInspectionDate"/>) takes the
+    /// draft's date here, which its original report's date then replaces where
+    /// one is read.
+    /// </summary>
+    private static void AddInspectionDate(
+        CaseDataSnapshotEntity snapshot,
+        IntakeReceiptEntity receipt,
+        CaseType caseType,
+        DateTimeOffset acceptedAtUtc)
+    {
+        var draftDate = receipt.InstructionDraft?.InspectionDate;
+        InstructionReviewField[] fields = draftDate is null
+            ? []
+            : EfIntakeReceiptStore.DeserializeFields(receipt.FieldsJson);
+        var candidates = fields
+            .Where(field => field.ToCaseDataFieldName() == CaseDataFieldNames.InspectionDate)
+            .SelectMany(field => field.Candidates)
+            .ToArray();
+        var typed = CaseDataPolicy.InspectionDateTypedByAPerson(draftDate, candidates);
+        if (typed is not null || !CaseDataPolicy.TakesReceivedInspectionDate(caseType))
+        {
+            // A standalone Audit takes the date the instruction gives, never
+            // the day received that stands in where it gives none.
+            if (typed is null && CaseDataPolicy.IsDefaultedInspectionDate(draftDate, candidates))
+            {
+                return;
+            }
+
+            AddExtractedValue(snapshot, receipt, fields, CaseDataFieldNames.InspectionDate, CaseDataCodes.Date, Date(draftDate));
+            return;
+        }
+
+        AddReceivedInspectionDate(
+            snapshot,
+            CaseDataPolicy.ReceivedDate(receipt.ReceivedAtUtc, acceptedAtUtc),
+            receipt.Id.ToString("D"));
+    }
+
+    /// <summary>
+    /// The Received date as a new Case's Inspection date: Pegasus's own value,
+    /// which a later edit replaces or clears. A receipt-backed Case names its
+    /// receipt as the source; a Case created directly names its creator.
+    /// </summary>
+    internal static void AddReceivedInspectionDate(
+        CaseDataSnapshotEntity snapshot,
+        DateOnly receivedDate,
+        string sourceIdentity) =>
+        snapshot.Fields.Add(new()
+        {
+            WorkId = snapshot.WorkId,
+            Snapshot = snapshot,
+            FieldName = CaseDataFieldNames.InspectionDate,
+            ValueKind = CaseDataCodes.Fact,
+            ValueType = CaseDataCodes.Date,
+            Value = receivedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            SourceKind = CaseDataCodes.CaseAcceptance,
+            SourceIdentity = sourceIdentity,
+            SourceLabel = ReceiptDateSourceLabel,
+            PolicyKey = CaseDataPolicy.ReceivedInspectionDatePolicyKey,
+            PolicyVersion = CaseDataPolicy.ReceivedInspectionDatePolicyVersion
+        });
 
     /// <summary>
     /// The Claim Source the received item established, copied onto the new

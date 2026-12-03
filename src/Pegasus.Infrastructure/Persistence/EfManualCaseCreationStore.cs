@@ -157,6 +157,15 @@ public sealed class EfManualCaseCreationStore(
         var snapshot = CaseDataSnapshotFactory.CreateManual(
             caseEntity, evaluation, now);
         CaseDataFieldWriter.ApplyEditableData(context, snapshot, request.Data, request.Actor, now);
+        // A Case entered by hand is received when it is created; a date the
+        // creator typed stands instead. A standalone Audit waits for its
+        // original report's date.
+        if (request.Data.InspectionDate is null
+            && CaseDataPolicy.TakesReceivedInspectionDate(request.CaseType))
+        {
+            CaseDataSnapshotFactory.AddReceivedInspectionDate(
+                snapshot, CaseDataPolicy.ReceivedDate(null, now), request.Actor.SubjectId);
+        }
         // The accepted Principal is the creator's confirmation, as on a
         // receipt-backed staff acceptance: without it the match index
         // projected no row and the Case export named no Work Provider.
