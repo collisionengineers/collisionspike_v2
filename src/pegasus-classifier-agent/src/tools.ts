@@ -507,11 +507,11 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const classify = tool(
     "classify_email",
-    "Gives one listed e-mail its mail category, with a one-sentence reason naming the evidence. new-instruction also needs workType. cancellation is refused until the e-mail is linked to the Case it cancels.",
+    "Gives one listed e-mail its mail category, with a one-sentence reason naming the evidence. new-instruction also needs workType (Inspection for Collision Engineers' own report—desktop or from images does not make it an Audit; Audit when asked to audit or review another firm's original report, attached or not, or a ULA garage repair audit; InspectionAndAudit for both). cancellation is refused until the e-mail is linked to the Case it cancels.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails"),
       category: z.enum([CorrespondenceCode, ...MailCategoryCodes]),
-      workType: z.enum(WorkTypes).optional().describe("Only with new-instruction"),
+      workType: z.enum(WorkTypes).optional().describe("Only with new-instruction. Inspection for own report (desktop or from images does not make it an Audit); Audit when asked to audit or review another firm's original report (attached or not) or a ULA garage repair audit; InspectionAndAudit for both."),
       reason: z.string().min(1).max(450),
     },
     async (args) => {

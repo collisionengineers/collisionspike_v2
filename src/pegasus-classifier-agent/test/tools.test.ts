@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 import { FixturePegasus } from "../src/fixture-pegasus.js";
 import type { IntakeDetail, MailClassification } from "../src/pegasus.js";
-import { appearsIn, AttachmentTextLimit, BodyLimit } from "../src/tools.js";
+import { SystemPrompt } from "../src/prompt.js";
+import { appearsIn, AttachmentTextLimit, BodyLimit, createClassifierTools, newOutcomes } from "../src/tools.js";
 import { candidate, harness, mail, timedOut } from "./support.js";
 
 describe("classify_email", () => {
@@ -667,5 +668,83 @@ describe("read_case and open_query's guard", () => {
     assert.match(result.text, /could not read the linked Case/);
     assert.deepEqual(run.pegasus.writes, []);
     assert.ok(run.outcomes.failed.has(detail.summary.id));
+  });
+});
+
+describe("new-instruction workType guidance and desktop inspection fixture (#2388)", () => {
+  it("defines Inspection vs Audit in the prompt and classify_email description without forbidding desktop Audits", () => {
+    assert.match(SystemPrompt, /Asking for it at a desk or from images does not make it an Audit/);
+    assert.match(SystemPrompt, /audit or review another engineering firm's original report, attached or not/);
+    assert.match(SystemPrompt, /ULA letter is an Audit of a garage's repair/);
+    assert.doesNotMatch(SystemPrompt, /never .* as Audit/i);
+
+    const tools = createClassifierTools({
+      pegasus: new FixturePegasus({ candidates: [] }),
+      batch: new Map(),
+      outcomes: newOutcomes(),
+      dryRun: false,
+      log: () => {},
+    });
+    const classify = tools.find((item) => item.name === "classify_email");
+    assert.ok(classify?.description);
+    assert.match(classify.description, /desktop or from images does not make it an Audit/);
+    assert.match(classify.description, /audit or review another firm's original report, attached or not/);
+    assert.doesNotMatch(classify.description, /never .* as Audit/i);
+  });
+
+  it("classifies a Parkers Solicitors desktop report from images as new-instruction Inspection and creates the Case", async () => {
+    const detail = mail({
+      subject: "Parkers Case: P856335/001 - DL73 YHS",
+      body: "Please find attached our letter of instruction.",
+      attachments: [{ fileName: "instruction.pdf", mediaType: "application/pdf" }],
+    });
+    const receiptId = detail.summary.intakeReceiptId;
+    assert.ok(receiptId);
+
+    const item = candidate(detail, {
+      attachmentTexts: ["Please provide a Desktop Report on the repair costs for DL73 YHS from the attached images."],
+    });
+    const pegasus = new FixturePegasus({
+      candidates: [item],
+      intake: {
+        [receiptId]: {
+          establishedPrincipalCode: "PARKERS",
+          draft: {
+            claimantName: "Jane Doe",
+            claimNumber: "P856335/001",
+            vehicleRegistration: "DL73 YHS",
+            dateOfIncident: "2026-03-01",
+          },
+        },
+      },
+    });
+    const run = harness([item], { pegasus });
+    const id = detail.summary.id;
+
+    const attachment = await run.call("read_attachment", { messageId: id, attachmentOrdinal: 0 });
+    assert.equal(attachment.isError, false);
+    assert.match(attachment.text, /Desktop Report/);
+
+    const classified = await run.call("classify_email", {
+      messageId: id,
+      category: "new-instruction",
+      workType: "Inspection",
+      reason: "Parkers Solicitors instruction asking for a desktop report from images.",
+    });
+    assert.equal(classified.isError, false);
+    assert.equal(classified.text, "Classified as new-instruction.");
+
+    const created = await run.call("create_case", {
+      messageId: id,
+      reason: "Parkers Solicitors desktop inspection instruction.",
+    });
+    assert.equal(created.isError, false);
+    assert.match(created.text, /^Created Case /);
+
+    assert.equal((await pegasus.get(id)).classification?.current.caseType, "Inspection");
+    const classifyWrite = pegasus.writes.find((write) => write.kind === "classify");
+    assert.ok(classifyWrite);
+    assert.match(classifyWrite.detail, /^new-instruction \(Inspection\):/);
+    assert.ok(pegasus.writes.some((write) => write.kind === "case" && write.messageId === id));
   });
 });
