@@ -37,9 +37,10 @@ public sealed record ReportInstructionMessage(
 public sealed record FiledEstimateAttachment(StaffMailAttachment Attachment, string? Provider, Guid OccurrenceId = default);
 
 /// <summary>
-/// One of the Case's files a Principal's Offer ticks may offer with the report:
-/// a confirmed, current, kept External
-/// estimate or Repair invoice that Pegasus did not generate, named by its
+/// One of the Case's files a send may offer with the report: a confirmed,
+/// current, kept External estimate or Repair invoice that Pegasus did not
+/// generate, which a Principal's Offer ticks offer, or a confirmed, current,
+/// kept CE estimate, which an initial report's send offers; named by its
 /// occurrence on the Case, with its type and the attachment it sends as.
 /// </summary>
 public sealed record OfferedCaseFile(Guid OccurrenceId, DocumentSemanticRole Type, StaffMailAttachment Attachment);
@@ -66,8 +67,19 @@ public sealed record ReportDispatchFacts(
     /// <summary>The Case's recognised filed estimate documents, each with its format.</summary>
     public IReadOnlyList<FiledEstimateAttachment> FiledEstimates { get; init; } = [];
 
-    /// <summary>The Case's External estimates and Repair invoices the Principal's Offer ticks may offer.</summary>
+    /// <summary>
+    /// The Case's External estimates and Repair invoices the Principal's Offer
+    /// ticks may offer, and its CE estimates an initial report's send offers.
+    /// </summary>
     public IReadOnlyList<OfferedCaseFile> OfferableFiles { get; init; } = [];
+
+    /// <summary>
+    /// Whether the generation being sent is an initial report
+    /// (<see cref="CaseReportGenerationRecord.IsInitial"/>): its send offers
+    /// the Case's CE estimates, ticked, and expects no fee note. Not part of
+    /// <see cref="Fingerprint"/>, since no rule reads it.
+    /// </summary>
+    public bool InitialReport { get; init; }
 
     /// <summary>The kinds the viewed generation has Confirmed.</summary>
     public IReadOnlyList<CaseReportArtifactKind> ConfirmedArtifacts { get; init; } = [];
@@ -102,6 +114,12 @@ public sealed record ReportDispatchFacts(
     /// looks it up when a rule names one.
     /// </summary>
     public bool PreviousJob { get; init; }
+
+    /// <summary>
+    /// The Case's In hire fact as staff set it: null is not told, which "In
+    /// hire" conditions read as Not told (<see cref="CaseInHire.Of"/>).
+    /// </summary>
+    public bool? InHire { get; init; }
 
     /// <summary>
     /// The names of the contacts the Case chose and the rules name, by id,
@@ -160,9 +178,11 @@ public sealed record ReportDispatchPlan(
     public string Greeting { get; init; } = string.Empty;
 
     /// <summary>
-    /// The Case's files the Send report dialog offers unticked, in the
-    /// Case's file order: those of a type the Principal's Offer ticks name,
-    /// less any <see cref="FiledEstimates"/> already attaches.
+    /// The Case's files the Send report dialog offers, in the Case's file
+    /// order: those of a type the Principal's Offer ticks name, and on an
+    /// initial report's send every CE estimate, less any
+    /// <see cref="FiledEstimates"/> already attaches. Each is offered
+    /// unticked but a CE estimate (<see cref="ReportDispatchPolicy.OffersTicked"/>).
     /// </summary>
     public IReadOnlyList<OfferedCaseFile> OfferedFiles { get; init; } = [];
 
@@ -192,6 +212,17 @@ public static class ReportDispatchPolicy
 
     /// <summary>The source of a recipient an every-Case action adds.</summary>
     public const string EveryCaseSource = "On every Case";
+
+    /// <summary>
+    /// Whether the Send report dialog draws an offered file ticked: a CE
+    /// estimate, which only an initial report's send offers, is; any other
+    /// is not until staff tick it.
+    /// </summary>
+    public static bool OffersTicked(OfferedCaseFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return file.Type == DocumentSemanticRole.CeEstimate;
+    }
 
     /// <summary>"morning" before 12:00 Europe/London, else "afternoon".</summary>
     public static string Greeting(DateTimeOffset nowUtc) =>
@@ -227,7 +258,9 @@ public static class ReportDispatchPolicy
             facts.Sender?.Trim().ToUpperInvariant() ?? "",
             facts.ClaimSourceId?.ToString("N") ?? "",
             facts.RepairerId?.ToString("N") ?? "",
-            facts.Outcome?.Trim() ?? "");
+            facts.Outcome?.Trim() ?? "",
+            // A fact no rule names changes nothing a send reads.
+            facts.Rules.Names(ReportSendingFact.InHire) ? CaseInHire.Of(facts.InHire) : "");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(material)));
     }
 
@@ -396,7 +429,8 @@ public static class ReportDispatchPolicy
         ];
 
         // The Offer files list the Case's External estimates and Repair
-        // invoices for staff to tick; a file the Estimate or Audatex
+        // invoices for staff to tick, and an initial report's send its CE
+        // estimates; a file the Estimate or Audatex
         // file already attaches is not offered a second time.
         OfferedCaseFile[] offered =
         [
@@ -405,6 +439,7 @@ public static class ReportDispatchPolicy
                 {
                     DocumentSemanticRole.ExternalEstimate => attach.OfferExternalEstimates,
                     DocumentSemanticRole.RepairInvoice => attach.OfferRepairInvoices,
+                    DocumentSemanticRole.CeEstimate => facts.InitialReport,
                     _ => false
                 })
                 .Where(file => !filed.Any(estimate => estimate.Attachment.VersionId == file.Attachment.VersionId))
@@ -415,7 +450,9 @@ public static class ReportDispatchPolicy
         {
             warnings.Add(NoFiledEstimateWarning);
         }
+        // An initial report has no fee note to expect.
         if (attach.FeeNoteSeparate
+            && !facts.InitialReport
             && !facts.ConfirmedArtifacts.Contains(CaseReportArtifactKind.FeeNote))
         {
             warnings.Add(NoSeparateFeeNoteWarning);
@@ -516,6 +553,7 @@ public static class ReportDispatchPolicy
             ReportSendingFact.RefPrefix => condition.Values.Any(prefix =>
                 facts.CaseReference.StartsWith($"{prefix}.", StringComparison.OrdinalIgnoreCase)),
             ReportSendingFact.PreviousJob => facts.PreviousJob,
+            ReportSendingFact.InHire => Contains(condition.Values, CaseInHire.Of(facts.InHire)),
             _ => false
         };
 

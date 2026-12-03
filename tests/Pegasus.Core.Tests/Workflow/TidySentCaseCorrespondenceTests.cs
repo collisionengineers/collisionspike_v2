@@ -582,6 +582,195 @@ public sealed class TidySentCaseCorrespondenceTests
         Assert.Equal("move_failed", TidySentCaseCorrespondence.MoveFailedFailureCode);
     }
 
+    /// <summary>
+    /// Exchange failing for one mailbox is not a failed move: the send records no
+    /// attempt, the mailbox is left alone for the rest of the run, and the other
+    /// mailboxes' sends are tidied and recorded.
+    /// </summary>
+    [Fact]
+    public async Task AServerErrorFromOneMailboxRecordsNoAttemptAndTheOtherMailboxesCarryOn()
+    {
+        var failingCase = Guid.NewGuid();
+        var failingSend = Candidate(failingCase);
+        var laterSend = Candidate(failingCase);
+        var healthySend = Candidate();
+        var store = new FakeStore(failingSend, laterSend, healthySend);
+        store.Link(failingCase, Message("msg-1", Mailbox), Message("msg-2", Mailbox));
+        store.Link(healthySend.CaseId, Message("msg-3", OtherMailbox));
+        var mover = new FakeMover
+        {
+            Parent = "inbox-id",
+            DeletedItems = "deleted-id",
+            MoveFailures = new Dictionary<string, Exception> { ["msg-1"] = ServerFault() }
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        var recorded = Assert.Single(store.Recorded);
+        Assert.Equal(healthySend.OperationId, recorded.OperationId);
+        Assert.Equal(new SentCaseCorrespondenceCounts(1, 0, 0, 0), recorded.Counts);
+        Assert.Null(recorded.FailureCode);
+        Assert.Equal("msg-3", Assert.Single(mover.Moves).ImmutableMessageId);
+        // msg-1 once; the failing mailbox's other message and the Case's second send are
+        // never tried; then the other mailbox's msg-3.
+        Assert.Equal(2, mover.ParentCalls);
+        Assert.Equal(new SentCaseCorrespondenceTidyResult(1, 1, 0, 0, 0), result);
+    }
+
+    [Fact]
+    public async Task AClientErrorFromGraphStillCountsAsAFailedMove()
+    {
+        var send = Candidate();
+        var store = new FakeStore(send);
+        store.Link(send.CaseId, Message("msg-1"));
+        var mover = new FakeMover
+        {
+            Parent = "inbox-id",
+            DeletedItems = "deleted-id",
+            MoveFailures = new Dictionary<string, Exception>
+            {
+                ["msg-1"] = new HttpRequestException(
+                    "Microsoft Graph returned a client error.", null, System.Net.HttpStatusCode.BadRequest)
+            }
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        var recorded = Assert.Single(store.Recorded);
+        Assert.Equal(new SentCaseCorrespondenceCounts(0, 0, 0, 1), recorded.Counts);
+        Assert.Equal("move_failed", recorded.FailureCode);
+        Assert.Equal(new SentCaseCorrespondenceTidyResult(1, 0, 0, 0, 1), result);
+    }
+
+    [Fact]
+    public async Task AServerErrorLookingAMessageUpByItsMessageIdRecordsNoAttempt()
+    {
+        var send = Candidate();
+        var store = new FakeStore(send);
+        store.Link(send.CaseId, Message("msg-1", internetMessageId: "<a@sender.example>"));
+        var mover = new FakeMover
+        {
+            Parent = null,
+            DeletedItems = "deleted-id",
+            FindFailure = ServerFault()
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Empty(store.Recorded);
+        Assert.Empty(mover.Moves);
+        Assert.Equal(new SentCaseCorrespondenceTidyResult(0, 0, 0, 0, 0), result);
+    }
+
+    /// <summary>
+    /// The answered-instruction tidy moved the message a moment ago, and the id it
+    /// was stored under no longer resolves: it is found by its Message-ID in Deleted
+    /// Items and recorded as already moved, not as missing.
+    /// </summary>
+    [Fact]
+    public async Task AMessageWhoseStoredIdNoLongerResolvesIsFoundByMessageIdInDeletedItems()
+    {
+        var send = Candidate();
+        var store = new FakeStore(send);
+        store.Link(send.CaseId, Message("msg-1", internetMessageId: "<a@sender.example>", sentFolderIdentity: "sent-id"));
+        var mover = new FakeMover
+        {
+            Parent = null,
+            DeletedItems = "deleted-id",
+            Found = new Dictionary<string, MailboxMessageLocation[]>
+            {
+                ["<a@sender.example>"] = [new("moved-id", "deleted-id")]
+            }
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Equal((Mailbox, "<a@sender.example>"), Assert.Single(mover.Finds));
+        Assert.Empty(mover.Moves);
+        var recorded = Assert.Single(store.Recorded);
+        Assert.Equal(new SentCaseCorrespondenceCounts(0, 1, 0, 0), recorded.Counts);
+        Assert.Null(recorded.FailureCode);
+        Assert.Equal(new SentCaseCorrespondenceTidyResult(1, 0, 1, 0, 0), result);
+    }
+
+    [Fact]
+    public async Task AMessageWhoseStoredIdNoLongerResolvesIsMovedFromWhereverItIsFiled()
+    {
+        var send = Candidate();
+        var store = new FakeStore(send);
+        store.Link(send.CaseId, Message("msg-1", internetMessageId: "<a@sender.example>", sentFolderIdentity: "sent-id"));
+        var mover = new FakeMover
+        {
+            Parent = null,
+            DeletedItems = "deleted-id",
+            Found = new Dictionary<string, MailboxMessageLocation[]>
+            {
+                ["<a@sender.example>"] = [new("filed", "filed-id")]
+            }
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Equal(
+            new RetainedMessageMove(Mailbox, "filed-id", "filed", "deleted-id"),
+            Assert.Single(mover.Moves));
+        Assert.Equal(new SentCaseCorrespondenceCounts(1, 0, 0, 0), Assert.Single(store.Recorded).Counts);
+        Assert.Equal(new SentCaseCorrespondenceTidyResult(1, 1, 0, 0, 0), result);
+    }
+
+    [Fact]
+    public async Task TheSentCopyOfAMessageIsNeverTouchedAndAMessageFoundNowhereElseIsMissing()
+    {
+        var send = Candidate();
+        var store = new FakeStore(send);
+        store.Link(send.CaseId, Message("msg-1", internetMessageId: "<a@sender.example>", sentFolderIdentity: "sent-id"));
+        var mover = new FakeMover
+        {
+            Parent = null,
+            DeletedItems = "deleted-id",
+            Found = new Dictionary<string, MailboxMessageLocation[]>
+            {
+                ["<a@sender.example>"] = [new("sent-copy", "sent-id")]
+            }
+        };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Empty(mover.Moves);
+        Assert.Equal(new SentCaseCorrespondenceCounts(0, 0, 1, 0), Assert.Single(store.Recorded).Counts);
+        Assert.Equal(new SentCaseCorrespondenceTidyResult(1, 0, 0, 1, 0), result);
+    }
+
+    [Fact]
+    public async Task AMessageNotFoundByMessageIdEitherIsMissing()
+    {
+        var send = Candidate();
+        var store = new FakeStore(send);
+        store.Link(send.CaseId, Message("msg-1", internetMessageId: "<a@sender.example>"));
+        var mover = new FakeMover { Parent = null, DeletedItems = "deleted-id" };
+
+        var result = await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Single(mover.Finds);
+        Assert.Empty(mover.Moves);
+        Assert.Equal(new SentCaseCorrespondenceCounts(0, 0, 1, 0), Assert.Single(store.Recorded).Counts);
+        Assert.Equal(new SentCaseCorrespondenceTidyResult(1, 0, 0, 1, 0), result);
+    }
+
+    [Fact]
+    public async Task AMessageRetainedWithoutAMessageIdIsMissingWithoutALookup()
+    {
+        var send = Candidate();
+        var store = new FakeStore(send);
+        store.Link(send.CaseId, Message("msg-1"));
+        var mover = new FakeMover { Parent = null, DeletedItems = "deleted-id" };
+
+        await Use(store, mover).ExecuteAsync(10, WorkerActor);
+
+        Assert.Empty(mover.Finds);
+        Assert.Equal(new SentCaseCorrespondenceCounts(0, 0, 1, 0), Assert.Single(store.Recorded).Counts);
+    }
+
     private static TidySentCaseCorrespondence Use(
         ISentCaseCorrespondenceTidyStore store,
         IRetainedMessageMover mover) =>
@@ -590,8 +779,15 @@ public sealed class TidySentCaseCorrespondenceTests
     private static SentCaseCorrespondenceCandidate Candidate(Guid? caseId = null) =>
         new(Guid.NewGuid(), 4, caseId ?? Guid.NewGuid(), PreparedAtUtc, 0);
 
-    private static CaseCorrespondenceMessage Message(string immutableMessageId, string mailbox = Mailbox) =>
-        new(Guid.NewGuid(), mailbox, immutableMessageId);
+    private static CaseCorrespondenceMessage Message(
+        string immutableMessageId,
+        string mailbox = Mailbox,
+        string? internetMessageId = null,
+        string? sentFolderIdentity = null) =>
+        new(Guid.NewGuid(), mailbox, immutableMessageId, internetMessageId, sentFolderIdentity);
+
+    private static ApprovedMailboxServerFaultException ServerFault() =>
+        new(new HttpRequestException("Microsoft Graph returned a server error.", null, System.Net.HttpStatusCode.BadGateway));
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {

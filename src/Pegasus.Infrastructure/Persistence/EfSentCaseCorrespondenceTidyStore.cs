@@ -79,7 +79,12 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
             .DistinctBy(row => row.Id)
             .OrderBy(row => row.ReceivedAtUtc)
             .ThenBy(row => row.Id)
-            .Select(row => new CaseCorrespondenceMessage(row.Id, row.MailboxIdentity!, row.ImmutableMessageId))
+            .Select(row => new CaseCorrespondenceMessage(
+                row.Id,
+                row.MailboxIdentity!,
+                row.ImmutableMessageId,
+                row.InternetMessageIdentity,
+                row.SentFolderIdentity))
             .ToArray();
     }
 
@@ -185,7 +190,9 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
                     mailbox.Address,
                     mailbox.MailboxIdentity,
                     mailbox.State,
-                    mailbox.ActivatedAtUtc))
+                    mailbox.ActivatedAtUtc,
+                    message.InternetMessageIdentity,
+                    mailbox.SentFolderIdentity))
             .ToArrayAsync(cancellationToken);
     }
 
@@ -262,7 +269,9 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
                     mailbox.Address,
                     mailbox.MailboxIdentity,
                     mailbox.State,
-                    mailbox.ActivatedAtUtc))
+                    mailbox.ActivatedAtUtc,
+                    message.InternetMessageIdentity,
+                    mailbox.SentFolderIdentity))
             .ToArrayAsync(cancellationToken);
         var originals = new List<MessageRow>();
         // The original sits in the mailbox that forwarded it, never another one
@@ -314,7 +323,9 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
         string MailboxAddress,
         string? MailboxIdentity,
         string MailboxState,
-        DateTimeOffset? MailboxActivatedAtUtc);
+        DateTimeOffset? MailboxActivatedAtUtc,
+        string? InternetMessageIdentity,
+        string? SentFolderIdentity);
 
     public async Task<bool> RecordAsync(
         Guid operationId,

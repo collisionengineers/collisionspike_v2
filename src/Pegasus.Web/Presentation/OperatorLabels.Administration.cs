@@ -261,6 +261,20 @@ public static partial class OperatorLabels
         public const string PostcodeField = "postcode";
         public const string NotesOnEveryCaseField = "notes on every Case";
 
+        /// <summary>A Claim Source's Audit reports setting: its field and its three choices.</summary>
+        public const string AuditReportsField = "Audit reports";
+        public const string AuditReportsAllow = "Allow audit reports";
+        public const string AuditReportsNotOnTotalLoss = "Do not produce an audit on Total loss";
+        public const string AuditReportsNever = "Do not produce an audit report";
+
+        public static string AuditReports(string code) => code switch
+        {
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode => AuditReportsAllow,
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NotOnTotalLossCode => AuditReportsNotOnTotalLoss,
+            Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.NeverCode => AuditReportsNever,
+            _ => throw new ArgumentOutOfRangeException(nameof(code), code, null)
+        };
+
         public const string Saved = "The contact was saved.";
         public const string ChooseType = "Choose a contact type.";
         public const string PhoneMustBeDigits = "Phone must be digits.";
@@ -317,10 +331,13 @@ public static partial class OperatorLabels
         public const string AuditReportName = "Audit report name";
         public const string ReportNameFirst = "First send";
         public const string ReportNameResend = "Re-send";
+        /// <summary>An Audit's initial report, before the repairer's invoice (operator, 2 December 2026).</summary>
+        public const string ReportNameInitial = "Initial";
         public const string ReportNameHint = "Use {REG}, {CASE REF} and {OUTCOME}. Empty: the standard name.";
         /// <summary>The standard names an empty box stands for, shown greyed in it.</summary>
         public const string ReportNameFirstStandard = "{CASE REF} {REG} {OUTCOME} report";
         public const string ReportNameResendStandard = "{CASE REF} {REG} {OUTCOME} report.";
+        public const string ReportNameInitialStandard = "{CASE REF} {REG} {OUTCOME} initial report";
 
         /// <summary>A report name the save refused, naming the report it is for.</summary>
         public static string ReportNameRefused(bool auditReport, Pegasus.Core.Reports.ReportNamesRule rule) =>
@@ -388,6 +405,7 @@ public static partial class OperatorLabels
             Pegasus.Core.Reports.ReportSendingFact.Sender => "Sender",
             Pegasus.Core.Reports.ReportSendingFact.RefPrefix => "Reference prefix",
             Pegasus.Core.Reports.ReportSendingFact.PreviousJob => "Previous job",
+            Pegasus.Core.Reports.ReportSendingFact.InHire => CaseWorkspaceLabels.Frame.InHire,
             _ => fact.ToString()
         };
 
@@ -774,6 +792,7 @@ public static partial class OperatorLabels
             "automation.jobs" => "AI jobs",
             "automation.send" => "Sending",
             "automation.glass" => "Glass's",
+            "automation.whatsapp" => "WhatsApp",
             _ => key
         };
     }
@@ -889,6 +908,9 @@ public static partial class OperatorLabels
         public const string RefreshBregoLogin = "Refresh login";
         public const string BregoMailNotArrived = "Brego's e-mail did not arrive. Try again.";
         public const string BregoMailUnreadable = "Brego's e-mail could not be read. Try again.";
+
+        /// <summary>The WhatsApp panel's link opening <c>/WhatsApp</c>.</summary>
+        public const string OpenWhatsApp = "Open WhatsApp";
 
         /// <summary>The notice after Send sign-in link, naming the account's address.</summary>
         public static string BregoLinkSent(string email) =>

@@ -1040,6 +1040,9 @@ internal static partial class CaseWebTestSupport
                 DataOverride ?? CreateData()));
         }
 
+        public IReadOnlyList<Pegasus.Core.Tasks.CaseOpenTask> OpenTasks { get; set; } = [];
+        public Pegasus.Core.Tasks.CaseOpenTask? TakeoverTask { get; set; }
+
         Task<CasePageFrame?> IGetCasePageFrame.ExecuteAsync(
             GetCaseSectionQuery query,
             CancellationToken cancellationToken)
@@ -1056,9 +1059,11 @@ internal static partial class CaseWebTestSupport
                 AvailableReportSentEvidence,
                 RecordNotes,
                 DataOverride ?? CreateData(),
-                LinkedTriage: LinkedTriage)
+                LinkedTriage: LinkedTriage,
+                OpenTasks: OpenTasks)
             {
-                OldestOpenQuery = HasOpenQuery ? OldestOpenQuery : null
+                OldestOpenQuery = HasOpenQuery ? OldestOpenQuery : null,
+                TakeoverTask = TakeoverTask
             });
         }
 
@@ -1177,7 +1182,11 @@ internal static partial class CaseWebTestSupport
         private CaseSectionFrame FocusedFrame()
         {
             var workflow = CreateWorkflow();
-            return new(CreateSummary(workflow), workflow, ActiveLease(), Works: Works) { EditRequest = EditRequest };
+            return new(CreateSummary(workflow), workflow, ActiveLease(), Works: Works)
+            {
+                EditRequest = EditRequest,
+                AuditLimit = AuditLimit
+            };
         }
 
         /// <summary>
@@ -1416,6 +1425,8 @@ internal static partial class CaseWebTestSupport
                 CaseVersion) with
             {
                 HoldReviewOn = HoldReviewOn,
+                HoldReason = HoldReason,
+                HoldAwaitsRepairInvoice = HoldAwaitsRepairInvoice,
                 AssignedEngineerId = AssignedEngineerId,
                 ReportSentEvidence = ReportSentEvidence,
                 HasOpenQuery = HasOpenQuery,

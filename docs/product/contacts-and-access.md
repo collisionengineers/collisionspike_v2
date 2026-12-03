@@ -49,6 +49,11 @@ on the parties copied onto their Cases.
 - A Principal or Claim Source also holds Notes on every Case (up to 2,000
   characters), shown on its Cases ([principals](principals.md),
   [case-workspace](case-workspace.md)). A Repairer has no notes.
+- A Claim Source also holds **Audit reports**, which an Administrator sets on
+  its Contact: Allow audit reports (every Claim Source until changed), Do not
+  produce an audit on Total loss, or Do not produce an audit report. It
+  limits Create audit on the Inspection + Audit Cases that name the Claim
+  Source ([cases](cases.md#create-audit)). No other type holds it.
 - A contact holds no contact person: it is not on contacts, the Contacts list
   or page, the reference-data loader's files or `pegasus_directory_search`.
   The contact name on a Case's Claim source card is the Case's own
@@ -344,5 +349,8 @@ page and its confirmation are [administration](administration.md)'s.
   contact's telephone number may suggest that the chat belongs to the
   contact, for an Administrator to confirm or dismiss; it never creates or
   changes a contact ([WhatsApp](whatsapp.md#chat-links)).
+- A contact's own page lists its confirmed and suggested chats, where an
+  Administrator confirms, dismisses, unlinks or links one
+  ([WhatsApp](whatsapp.md#where-it-appears)).
 - A group for a person at a firm says so in its description.
 - There is no standing photo link trial with image senders.

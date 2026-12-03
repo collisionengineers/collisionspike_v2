@@ -95,7 +95,11 @@ public sealed partial class DetailsModel(
     IValidateCaseRenderLease? validateCaseRenderLease = null,
     IStaffMailSend? staffMailSend = null,
     Pegasus.Core.PhotoCapture.IPhotoCaptureQueries? photoCaptureQueries = null,
-    IConfiguration? configuration = null) : CaseMutationPageModel(logger)
+    IConfiguration? configuration = null,
+    Pegasus.Web.WhatsApp.WhatsAppBridgeSettings? whatsAppBridge = null,
+    Pegasus.Core.WhatsApp.ReadCaseWhatsApp? readCaseWhatsApp = null,
+    Pegasus.Core.WhatsApp.LinkWhatsAppMessagesToCase? linkWhatsAppMessagesToCase = null,
+    Pegasus.Core.WhatsApp.UnlinkWhatsAppMessageFromCase? unlinkWhatsAppMessageFromCase = null) : CaseMutationPageModel(logger)
 {
     /// <summary>Inputs the Repair Spec grid binds to the Case form for each line (<c>_CaseEstimate.cshtml</c>).</summary>
     internal const int EstimateLineInputs = 9;
@@ -242,6 +246,9 @@ public sealed partial class DetailsModel(
     /// <summary>The Tasks dialog, whose body the fragment route also serves.</summary>
     private const string TasksView = "/Pages/Cases/Shared/_CaseTasks.cshtml";
 
+    /// <summary>The Case alerts dialog's body, which the fragment route also serves.</summary>
+    private const string AlertsView = "/Pages/Cases/Shared/_CaseAlerts.cshtml";
+
     /// <summary>The Repair Spec section and the dialogs drawn after it, which the fragment route also serves.</summary>
     private const string EstimateView = "/Pages/Cases/Shared/_CaseEstimate.cshtml";
 
@@ -321,9 +328,8 @@ public sealed partial class DetailsModel(
             var missingInstructionItems = data.Completeness.MissingInstructionItems;
             // No registration or no mileage is cleared on the Vehicle section,
             // where the Registration and Mileage boxes are; a Garage
-            // authorisation and invoice Audit's External estimate and Repair
-            // invoice on Files, where they are filed; Instructions and Images
-            // on the overview.
+            // authorisation and invoice Audit's External estimate on Files,
+            // where it is filed; Instructions and Images on the overview.
             requirements.AddRange(data.Completeness.Evaluation.MissingRequirements
                 .Select(requirement => new CaseRequirement(
                     Pegasus.Web.Presentation.OperatorLabels.RequirementIncomplete(requirement),
@@ -335,8 +341,7 @@ public sealed partial class DetailsModel(
                     {
                         Pegasus.Core.Workflow.CaseWorkflowConfiguration.VehicleRegistrationRequirement
                             or Pegasus.Core.Workflow.CaseWorkflowConfiguration.VehicleMileageRequirement => "vehicle",
-                        Pegasus.Core.Workflow.CaseWorkflowConfiguration.ExternalEstimateRequirement
-                            or Pegasus.Core.Workflow.CaseWorkflowConfiguration.RepairInvoiceRequirement => "files",
+                        Pegasus.Core.Workflow.CaseWorkflowConfiguration.ExternalEstimateRequirement => "files",
                         _ => "overview"
                     })));
             return requirements;
@@ -384,6 +389,7 @@ public sealed partial class DetailsModel(
         ?? ValuationSection?.Frame
         ?? NotesSection?.Frame
         ?? TasksSection?.Frame
+        ?? AlertsSection?.Frame
         ?? FilesSection?.Frame
         ?? QueriesSection?.Frame
         ?? estimateFrame;
@@ -688,9 +694,16 @@ public sealed partial class DetailsModel(
             // The Actions menu's Tasks opens here without script, and a task
             // action returns here: the page draws the Tasks dialog open.
             var tasksOpen = string.Equals(dialog, "tasks", StringComparison.Ordinal);
+            var alertsOpen = string.Equals(dialog, "alerts", StringComparison.Ordinal);
             using (DocumentReadTelemetry.Start("web.case.direct-sections"))
             {
                 await LoadDirectSectionsAsync(id, actor, workspace, work, tasksOpen, cancellationToken);
+                if (alertsOpen)
+                {
+                    // An act in the Case alerts dialog returns here: the page
+                    // draws the dialog open with its body.
+                    await LoadAlertsAsync(id, actor, Case.Frame, cancellationToken);
+                }
             }
             using (DocumentReadTelemetry.Start("web.case.engineer-sections"))
             {
@@ -701,6 +714,7 @@ public sealed partial class DetailsModel(
             // open the same way, only where the Case offers the act.
             OpenDialog ??= tasksOpen
                 ? "tasks"
+                : alertsOpen ? "alerts"
                 : dialog is "hold" or "close" ? dialog : null;
             using (DocumentReadTelemetry.Start("web.case.extras"))
             {
@@ -732,6 +746,7 @@ public sealed partial class DetailsModel(
         CancellationToken cancellationToken,
         CaseDataProjection? knownData = null)
     {
+        ApplyAlertViewer(actor);
         using var firstReads = new Pegasus.Web.Presentation.BoundedReads(cancellationToken);
         var frameRead = firstReads.Start(async token =>
         {
@@ -826,6 +841,7 @@ public sealed partial class DetailsModel(
         UnroadworthyReasonWordings = [.. (await bankWordings).Select(item => item.Text)];
         var inputs = await reportInputs;
         snapshotSignOffEngineers = inputs?.Readiness.EligibleSignOffEngineers;
+        NextReportIsInitial = inputs?.Projection.InitialReport == true;
         if (inputs is not null && canOpen)
         {
             var readiness = CaseReportReadiness.Evaluate(inputs.Readiness);
@@ -905,7 +921,8 @@ public sealed partial class DetailsModel(
                     .. CurrentReportGeneration?.Artifacts
                         .Where(artifact => artifact.Status == CaseReportArtifactStatus.Confirmed)
                         .Select(artifact => artifact.Kind) ?? []
-                ]
+                ],
+                InitialReport = CurrentReportGeneration?.IsInitial == true
             };
             DeliveryDispatchPlan = ReportDispatchPolicy.Plan(DeliveryRecipientSuggestions, clock.GetUtcNow());
         }
@@ -986,12 +1003,13 @@ public sealed partial class DetailsModel(
             return FragmentNotFound();
         }
 
-        // The Tasks dialog's body is fetched here as the dialog opens; it is
-        // not a section, so the section vocabulary does not name it.
-        var key = string.Equals(section, "tasks", StringComparison.Ordinal) ? "tasks" : NormalizeSection(section);
+        // The Tasks and Case alerts dialogs' bodies are fetched here as each
+        // opens; neither is a section, so the section vocabulary names neither.
+        var key = section is "tasks" or "alerts" ? section : NormalizeSection(section);
         var view = key switch
         {
             "tasks" => TasksView,
+            "alerts" => AlertsView,
             "estimate" => EstimateView,
             _ => LazySectionViews.GetValueOrDefault(key)
         };
@@ -1004,6 +1022,7 @@ public sealed partial class DetailsModel(
         try
         {
             SectionFilter = key;
+            ApplyAlertViewer(actor);
             // A mounted body uses its own focused read. The full response uses
             // its bounded page frame; neither path materializes every Case body.
             switch (key)
@@ -1048,6 +1067,13 @@ public sealed partial class DetailsModel(
                         return FragmentNotFound();
                     }
                     break;
+                case "alerts":
+                    await LoadAlertsAsync(id, actor, frame: null, cancellationToken);
+                    if (AlertsSection is null)
+                    {
+                        return FragmentNotFound();
+                    }
+                    break;
                 case "estimate":
                     return await GetEstimateFragmentAsync(
                         id, actor, estimate, dialog, renderLeaseToken, cancellationToken);
@@ -1074,6 +1100,10 @@ public sealed partial class DetailsModel(
                     if (FilesSection is null)
                     {
                         return FragmentNotFound();
+                    }
+                    if (WhatsAppConfigured)
+                    {
+                        WhatsAppLinkedCount = await readCaseWhatsApp!.CountAsync(actor, id, cancellationToken);
                     }
                     ApplyAssessmentAccess(actor, FilesSection.Frame.Workflow);
                     break;
@@ -1148,6 +1178,11 @@ public sealed partial class DetailsModel(
         var files = rendered.Contains("files")
             ? reads.Start(token => getCaseFilesSection.ExecuteAsync(query, token))
             : null;
+        // One COUNT read on Case GET only when WhatsApp is configured; everything
+        // else on the Files -> WhatsApp tab loads lazily when the tab opens.
+        var whatsAppCount = rendered.Contains("files") && WhatsAppConfigured
+            ? reads.Start(token => readCaseWhatsApp!.CountAsync(actor, id, token))
+            : null;
         var notes = rendered.Contains("notes")
             ? reads.Start(token => getCaseNotesSection.ExecuteAsync(query, token))
             : null;
@@ -1187,6 +1222,10 @@ public sealed partial class DetailsModel(
         {
             FilesSection = await files
                 ?? throw new InvalidOperationException("The Case files section is unavailable.");
+        }
+        if (whatsAppCount is not null)
+        {
+            WhatsAppLinkedCount = await whatsAppCount;
         }
         if (notes is not null)
         {
@@ -1468,6 +1507,7 @@ public sealed partial class DetailsModel(
         Guid? repairerDirectoryId,
         string? principalNotes,
         string? claimSourceNotes,
+        bool? inHire,
         Guid? claimSourceId,
         string? claimSourceContactName,
         string? claimSourceContactTelephone,
@@ -1636,7 +1676,7 @@ public sealed partial class DetailsModel(
                     nameof(claimNumber),
                     nameof(incidentDate), nameof(dueBy), nameof(accidentCircumstances), nameof(vatStatus),
                     nameof(repairerName), nameof(repairerAddress), nameof(repairerDirectoryId),
-                    nameof(principalNotes), nameof(claimSourceNotes), nameof(claimSourceId),
+                    nameof(principalNotes), nameof(claimSourceNotes), nameof(inHire), nameof(claimSourceId),
                     nameof(claimSourceContactName), nameof(claimSourceContactTelephone),
                     nameof(claimSourceContactEmail) }.Any(Posted);
                 // The claim source is a choice from the active Claim source
@@ -1762,7 +1802,8 @@ public sealed partial class DetailsModel(
                             nameof(dueBy),
                             dueBy,
                             current.Workflow.DueWork?.DueBy
-                                ?? Accepted(data.Inspection.Deadline)?.Value)),
+                                ?? Accepted(data.Inspection.Deadline)?.Value),
+                        Submitted(nameof(inHire), inHire, persisted?.InHire)),
                     Inspection = !inspectionSubmitted ? null : new(treatment, address, persisted?.InspectionLocationProvenance,
                         Submitted(nameof(storageLocation), storageLocation, Accepted(data.Inspection.StorageLocation)?.Value),
                         Submitted(nameof(inspectionDate), inspectionDate, Accepted(data.Inspection.InspectionDate)?.Value),
@@ -2297,6 +2338,10 @@ public sealed partial class DetailsModel(
     /// </summary>
     private string DisplayValue(string field, string value)
     {
+        if (field == "inHire")
+        {
+            return FrameLabels.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(bool.TryParse(value, out var posted) ? posted : null));
+        }
         if (string.IsNullOrWhiteSpace(value)) return Labels.CaseWorkspace.AbsentValue;
         if (field == "signOffEngineerId")
         {
@@ -2344,6 +2389,7 @@ public sealed partial class DetailsModel(
                     ?? Accepted(data.Inspection.Deadline)?.Value)
                 ?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "vatStatus" => Accepted(data.Instruction.VatStatus)?.Value,
+            "inHire" => FrameLabels.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(data.Workspace?.InHire)),
             "inspectionDate" => Accepted(data.Inspection.InspectionDate)?.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "inspectionDeadline" => Accepted(data.Inspection.Deadline)?.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "inspectionAddress" => Accepted(data.Inspection.Address)?.Value,
@@ -2378,6 +2424,7 @@ public sealed partial class DetailsModel(
         "incidentDate" => "Incident date",
         "dueBy" => FrameLabels.Due,
         "vatStatus" => FrameLabels.VatStatus,
+        "inHire" => FrameLabels.InHire,
         "inspectionDate" => "Inspection date",
         "inspectionDeadline" => "Inspection deadline",
         "inspectionAddress" => "Inspection address",

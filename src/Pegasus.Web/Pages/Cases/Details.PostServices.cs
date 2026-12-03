@@ -5,6 +5,7 @@ using Pegasus.Core.Documents;
 using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Reports;
 using Pegasus.Core.Tasks;
+using Pegasus.Core.WhatsApp;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Web.Pages.Cases;
@@ -18,12 +19,19 @@ public sealed partial class DetailsModel
     private T PostService<T>() where T : notnull =>
         HttpContext.RequestServices.GetRequiredService<T>();
 
+    // Read only when the Case alerts dialog opens, so a page open builds none.
+    private GetCaseAlertsSection getCaseAlertsSection => field ??= PostService<GetCaseAlertsSection>();
+
     private IGetCaseHeader getCaseHeader => field ??= PostService<IGetCaseHeader>();
     private IGetCaseEditBasis getCaseEditBasis => field ??= PostService<IGetCaseEditBasis>();
     private ICaseWorkflowQueries caseWorkflows => field ??= PostService<ICaseWorkflowQueries>();
     private ICreateCaseTask createCaseTask => field ??= PostService<ICreateCaseTask>();
     private IAssignCaseTask assignCaseTask => field ??= PostService<IAssignCaseTask>();
     private ICompleteCaseTask completeCaseTask => field ??= PostService<ICompleteCaseTask>();
+    private RaiseCaseAlert raiseCaseAlert => field ??= PostService<RaiseCaseAlert>();
+    private AcknowledgeCaseAlert acknowledgeCaseAlert => field ??= PostService<AcknowledgeCaseAlert>();
+    private CancelCaseAlert cancelCaseAlert => field ??= PostService<CancelCaseAlert>();
+    private SetCaseNotePin setCaseNotePin => field ??= PostService<SetCaseNotePin>();
     private ICancelCaseTask cancelCaseTask => field ??= PostService<ICancelCaseTask>();
     private ICaseDocumentQueries caseDocuments => field ??= PostService<ICaseDocumentQueries>();
     private ICreateAiJob createAiJob => field ??= PostService<ICreateAiJob>();
@@ -46,4 +54,7 @@ public sealed partial class DetailsModel
     private IAssignCaseQuery assignCaseQuery => field ??= PostService<IAssignCaseQuery>();
     private IStartMarketResearch startMarketResearch => field ??= PostService<IStartMarketResearch>();
     private IPreviewValuationCalculation previewValuation => field ??= PostService<IPreviewValuationCalculation>();
+    private FileWhatsAppMediaToCase fileWhatsAppMediaToCase => field ??= PostService<FileWhatsAppMediaToCase>();
+    private RecordWhatsAppCaseChase recordWhatsAppCaseChase => field ??= PostService<RecordWhatsAppCaseChase>();
+    private OpenWhatsAppCaseQuery openWhatsAppCaseQuery => field ??= PostService<OpenWhatsAppCaseQuery>();
 }

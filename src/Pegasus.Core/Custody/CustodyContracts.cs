@@ -420,9 +420,11 @@ public sealed class RetryCaseCustody(ICustodyRecoveryPersistence persistence) : 
         var reason = RequireText(request.Reason, 500, nameof(request.Reason));
         var operationKey = RequireText(request.OperationKey, 100, nameof(request.OperationKey));
         var leaseToken = RequireText(request.EditLeaseToken, 200, nameof(request.EditLeaseToken));
+        // The edit token is the caller's authority, not part of what is asked: a
+        // repeat of a command that claims its own authority presents a new one.
         var material = JsonSerializer.Serialize(new
         {
-            schemaVersion = 1,
+            schemaVersion = 2,
             request.CaseId,
             request.ExpectedCaseVersion,
             targetKind = request.TargetKind.ToString(),
@@ -430,8 +432,7 @@ public sealed class RetryCaseCustody(ICustodyRecoveryPersistence persistence) : 
             request.Actor.SubjectId,
             roles = request.Actor.Roles.OrderBy(value => value).Select(value => value.ToString()).ToArray(),
             operationKey,
-            reason,
-            leaseToken
+            reason
         });
         var requestHash = Convert.ToHexStringLower(
             SHA256.HashData(Encoding.UTF8.GetBytes(material)));

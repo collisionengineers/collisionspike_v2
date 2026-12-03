@@ -57,6 +57,8 @@ internal sealed class EfSentReportInstructionTidyStore(
                     RetainedMessageId = trio.message.Id,
                     MailboxIdentity = trio.mailbox.MailboxIdentity!,
                     trio.message.ImmutableMessageId,
+                    trio.message.InternetMessageIdentity,
+                    trio.mailbox.SentFolderIdentity,
                     trio.operation.InstructionMoveAttempts,
                     trio.operation.ObservedSentAtUtc
                 })
@@ -72,7 +74,9 @@ internal sealed class EfSentReportInstructionTidyStore(
                 row.RetainedMessageId,
                 row.MailboxIdentity,
                 row.ImmutableMessageId,
-                row.InstructionMoveAttempts))
+                row.InstructionMoveAttempts,
+                row.InternetMessageIdentity,
+                row.SentFolderIdentity))
             .ToArray();
     }
 
@@ -107,6 +111,13 @@ internal sealed class EfSentReportInstructionTidyStore(
 
         operation.InstructionMoveAttempts++;
         operation.Version++;
+        // The send's Case, and whether it sent an initial report, which its
+        // line names as such.
+        var sent = await db.Set<CaseReportGenerationEntity>().AsNoTracking()
+            .Where(value => value.Id == operation.ContextId)
+            .Select(value => new { value.CaseId, value.IsInitial })
+            .SingleOrDefaultAsync(cancellationToken);
+        var report = sent is { IsInitial: true } ? "initial report" : "report";
         string? eventType = null;
         string reason = string.Empty;
         if (outcome == SentReportInstructionTidyOutcome.Failed)
@@ -133,16 +144,12 @@ internal sealed class EfSentReportInstructionTidyStore(
             {
                 eventType = SentMailTidyHistory.InstructionMoved;
                 reason = outcome == SentReportInstructionTidyOutcome.Moved
-                    ? "The answered instruction was moved to Deleted Items after the report was sent."
-                    : "The answered instruction was already in Deleted Items after the report was sent.";
+                    ? $"The answered instruction was moved to Deleted Items after the {report} was sent."
+                    : $"The answered instruction was already in Deleted Items after the {report} was sent.";
             }
         }
 
-        var caseId = await db.Set<CaseReportGenerationEntity>().AsNoTracking()
-            .Where(value => value.Id == operation.ContextId)
-            .Select(value => (Guid?)value.CaseId)
-            .SingleOrDefaultAsync(cancellationToken);
-        if (eventType is not null && caseId is { } id)
+        if (eventType is not null && sent?.CaseId is { } id)
         {
             await SentMailTidyHistory.AddAsync(
                 db,

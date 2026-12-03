@@ -20,7 +20,8 @@ Lifecycle is in [cases](cases.md), findings in
   next step.
 - A second editor asks the holder to hand over; after 45 seconds unanswered
   the member of staff who asked may Take over anyway. Staff take over an
-  Automation lease at once.
+  Automation lease at once. A Vehicle images record is asked for the same
+  way.
 - Every change carries the lease token and the version loaded; a superseded
   lease, or a save over a value the system filled after the page loaded, is
   refused and nothing is overwritten.
@@ -86,7 +87,8 @@ and the Actions menu.
   closed Case "Not recorded"; the Cases list's quick detail reads "Not
   assigned".
 
-The aside holds **Views** once an Inspection + Audit Case has its
+The aside holds **Pinned notes** first while a note is pinned
+([Notes](#notes)); **Views** once an Inspection + Audit Case has its
 Audit; **Linked cases** while a Triage Case is linked (its `t.` Case/PO,
 state and current finding); **Figures** (Repair cost inc VAT, Engineer's
 Value, Repair cost of value); **Original report** on the Audit view;
@@ -94,28 +96,48 @@ Value, Repair cost of value); **Original report** on the Audit view;
 
 ### Next action
 
-AI drafts ready on the Case come first, each with its action. Then one step,
-the first that applies:
+AI drafts ready on the Case come first, each with its action. Then one step.
+On the [Inspection view](#inspection-and-audit-views) it is the Inspection
+report's own, a Held Case included; otherwise the first that applies:
 
 1. Closed or archived: none, and no card unless something else shows.
-2. Review, or With Engineer with no Engineer: Assign Engineer, opening the
+2. An open task that takes over Next action, except on a Held Case, whose
+   step stays the hold: the task is the step in place of every step that
+   follows, its description with Complete (when tasks may change; returns to
+   the Case without opening the Tasks dialog) and a link to the Tasks dialog.
+   With several, the oldest is the step; on Report sent the open-tasks list
+   below omits the task already drawn as the step.
+3. Review, or With Engineer with no Engineer: Assign Engineer, opening the
    Actions menu's dialog, with Take beside it while Unassigned; named with
    no control where the menu does not offer it.
-3. Not ready or Held: the first outstanding Case requirement, else the
-   state's own step.
-4. An open query: Answer query, whose control is Reply (composer opened with
+4. Not ready: the first outstanding Case requirement, else the state's
+   own step. Held: the hold, whatever requirement is outstanding: the state
+   chip's text with its review date ("Held · review on 24 Sep"), the reason
+   the hold was placed with beneath it, and Release Hold, opening the
+   Actions menu's dialog (named without it while a colleague edits). The
+   [repair invoice hold](cases.md#garage-authorisation--invoice-audits)
+   also offers Upload after it, opening Upload for this Case as Add evidence
+   does, where the Repair invoice that releases it is filed.
+5. An open query: Answer query, whose control is Reply (composer opened with
    Mark query done ticked) when the oldest open query came by e-mail and
    staff mail is available, else Mark done.
-5. Report not ready: its first blocker. On a Garage authorisation & invoice
+6. Report not ready: its first blocker. On a Garage authorisation & invoice
    Audit With Engineer with an Engineer, Authorise garage comes first, with
    one Mark done that posts at once with no dialog or reason (named without
    it while a colleague edits).
-6. Generate report until the report is stored; "Waiting for the report to
-   be stored" while it files to Box.
-7. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
-   audit with Send report beside it; otherwise Send report. While editing
-   Send report opens its dialog; reading, it jumps to Report.
-8. Once a send is accepted (Pegasus's own send record, not the Sent poll):
+7. Generate report until the report is stored; "Waiting for the report to
+   be stored" while it files to Box. It reads Generate initial report while
+   the report the Case would make next is an
+   [initial report](reports-and-sending.md#the-initial-report).
+8. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
+   audit with Send report beside it; otherwise Send report, which reads Send
+   initial report while the stored report is one. While editing
+   Send report opens its dialog; reading, it jumps to Report. Where the
+   Case's Claim Source withholds the Audit ([cases](cases.md#create-audit)),
+   Create audit is not the step: Send report is, with one line beneath it,
+   "Audit not produced — {Claim Source} rule (no audit on Total loss)." or
+   "(no audit on any Case).".
+9. Once a send is accepted (Pegasus's own send record, not the Sent poll):
    none.
 
 - A requirement or blocker step shows what is missing, its source and why,
@@ -141,8 +163,7 @@ the first that applies:
 - Rows run in page order, section by section, then by where the clearing
   field sits; a blocker no section clears comes last under Accounts (a link
   only for an Administrator).
-- Original report missing, External estimate incomplete and Repair invoice
-  incomplete link to Files; Vehicle registration and mileage incomplete to
+- Original report missing and External estimate incomplete link to Files; Vehicle registration and mileage incomplete to
   Vehicle; other Case requirements to Case details. A missing Overview or
   report image opens Files on Images; the fee lines open Report on Fee.
 
@@ -150,7 +171,8 @@ the first that applies:
 
 - Offers only what Core permits for the state and viewer, in and out of a
   session. Create audit alone is always listed on an Inspection + Audit
-  Case, greyed with Core's refusal on hover when refused.
+  Case, greyed with Core's refusal on hover when refused (the Claim Source's
+  rule reads as that same line).
 - Inside a session an item keeps it: the page holds the next lease and stays
   editing, unless the action closed or archived the Case. Outside one it runs
   under a lease claimed for that action and consumed by it; a refused or
@@ -163,11 +185,12 @@ the first that applies:
 | Assign Engineer | Review, With Engineer | Eligible enabled staff (the viewer first, "Name (you)") or Unassigned |
 | Export case | Always; no lease ([documents](documents.md)) | |
 | Tasks | Always | |
+| Case alerts | Not closed or archived, and no colleague editing; no lease ([Case alerts](#case-alerts)) | Alert text |
 | Mark report sent | With Engineer with detected or linked Sent evidence; any state on the Inspection view | |
 | Log query | Report sent | Channel (E-mail, Phone, WhatsApp, Other), details |
 | Return to Review | With Engineer, Report sent | Reason |
 | Return to Engineer | Report sent | Reason |
-| Undo garage authorisation | Authorised Garage authorisation & invoice Audit, not closed or Held | Reason |
+| Undo garage authorisation | Authorised Garage authorisation & invoice Audit, not closed or Held; a current initial report goes stale | Reason |
 | Return to work | Closed other than Created in error, not archived | Destination stage, reason |
 | Archive | Closed, not archived; greyed "Complete or cancel every open task first." while a task is open | |
 | Unlink report evidence | With Engineer with Sent evidence recorded, as Core allows ([cases](cases.md)) | Reason |
@@ -243,7 +266,7 @@ the first that applies:
 - A control posted as an untouched Case reads it, over no recorded value,
   records nothing and is not named in the save's history line: the damage
   markers and impacts empty, Skip impacts off, and each report content
-  switch at its default (Disclose guide source, Valuation commentary and
+  switch at its default (Disclose guide source, PAV commentary and
   Include unrelated damage off; FAO The Court and Include statement of truth
   on). A switch staff change is recorded.
 - Emptying a box records that staff cleared it: it stays empty, and the
@@ -292,7 +315,11 @@ the first that applies:
 
 The Claimant: name, contact, address and Claimant VAT status (the
 instruction's words, not the repairer's), with the Engineer's decision on the
-claimant's VAT registration beside them.
+claimant's VAT registration beside them, and **In hire**: whether the
+claimant's vehicle is in hire. Staff set it with the other Case facts (Not
+told, Yes or No); it carries no source tag, a Case never set reads Not told,
+and it is read-only wherever Case facts are. Sending rules read it
+([reports-and-sending](reports-and-sending.md)).
 
 ### Original report
 
@@ -374,10 +401,16 @@ claimant's VAT registration beside them.
   While filing it warns "The report is still being filed to Box."
 - Generate report is offered in and out of edit mode when nothing blocks;
   while something blocks the head reads "Not ready".
+- For an [initial report](reports-and-sending.md#the-initial-report) the
+  card is headed "Initial report", and Generate and Send, with the Send
+  dialog's title and button, read Generate initial report and Send initial
+  report.
 
 ### Files
 
-- Documents, Images and Correspondence tabs, all in the page. Add evidence
+- Documents, Images and Correspondence tabs, all in the page; when WhatsApp is
+  configured, a fourth **WhatsApp · N** tab loads linked messages and the
+  **All from contact** feed lazily ([whatsapp](whatsapp.md)). Add evidence
   opens Upload for this Case ([intake](intake.md)).
 - Documents, while editing: remove; Change type (type and reason, posted at
   once under the session's lease); Mark as original report on an Audit
@@ -412,6 +445,12 @@ claimant's VAT registration beside them.
   page; script shows one, the `#` part remembers it, and without script both
   show.
 - Record chase is offered while a chase is scheduled and the lease is held.
+- A note can be pinned as it is added (**Pin to sidebar**), or pinned and
+  unpinned from its row in Notes, without a session. When a Case has pinned
+  notes, **Pinned notes** is the first card in the right sidebar, showing each
+  note's text, author, time and **Unpin**; when no note is pinned the card is
+  absent. A closed or archived Case takes no pin or unpin. History records
+  each, with the note's text.
 
 | History entry | Words |
 | --- | --- |
@@ -422,15 +461,50 @@ claimant's VAT registration beside them.
 | Take over | "Edit lease taken over from {name}." ("from AI." for the Automation Actor) |
 | Hand-over | "Edit lease handed over to {name} at their request." |
 
+### Case alerts
+
+- Any member of staff raises, acknowledges or cancels an alert (up to 500
+  characters); none takes a lease. An active alert is owed to each person
+  until that person acknowledges it; the raiser counts as having done so.
+  Cancel removes it for everyone.
+- Opening a Case with an active alert the signed-in person has not
+  acknowledged opens the **Case alert** pop-up on page load (oldest first,
+  initial focus on the heading, amber banner, **Cancel alert** and
+  **Acknowledge**). Closing the pop-up dismisses it for this visit only;
+  in-place redraws, commits and catch-up polls do not reopen it.
+- **Actions → Case alerts** (carrying the active count `Case alerts (n)` when
+  non-zero) opens the lazy-loaded **Case alerts** dialog with the compose row,
+  the active alerts table (`Alert`, `Raised`, `Acknowledged` as "{n} of {m}
+  staff" over enabled staff accounts that can open Cases), and the past alerts
+  table (`Alert`, `State` with cancellation actor and time). No ribbon mark is
+  shown.
+- A closed or archived Case takes none of these and shows no pop-up. While a
+  colleague is editing, an alert can be acknowledged only (**Cancel alert** is
+  omitted from the pop-up and **Case alerts** is omitted from Actions).
+- History records raise, acknowledge and cancel, with the alert's text.
+
 ### Tasks
 
 - The Actions menu's Tasks dialog (each open task in Next action opens it
   too). Tasks belong to the Case, so both views show one list; a post
   returns with `?dialog=tasks`.
-- Open tasks first. An open task offers Complete, Cancel task and Assign
-  (enabled named staff); Add task adds one. Each records a fixed reason.
-  In a session they post under its lease; outside one each claims the lease
-  for one command.
+- Open tasks first, then Scheduled ones (amber for Open, navy for Scheduled,
+  green for Completed, neutral for Cancelled). Each row names the task (with
+  a **Next action** chip while Open or Scheduled and set to take over), its
+  **When**, its assignee and its state. An open task offers Complete, Cancel
+  task and Assign (enabled named staff); a Scheduled task offers Cancel task
+  and Assign only. Add task adds one. Each records a fixed reason. In a
+  session they post under its lease; outside one each claims the lease for
+  one command.
+- Add task asks When: **Ordinary task** (the default), **Current stage
+  (takes over Next action)**, or **When {Stage} is reached** for a stage the
+  Case moves through (Not ready, Review, With Engineer, Report sent). A stage
+  task also has **Take over Next action when stage is reached**, unticked by
+  default and revealed when a stage is chosen. A Scheduled row reads
+  "Scheduled task · {when}". The toast after adding a Scheduled task is
+  "Task scheduled.". The When select posts `ordinary`, `current` or
+  `stage:{Stage}` (the handler also accepts `stage` with a separate stage
+  name) and whether the task takes over.
 - Held, closed or archived Cases, and a Case a colleague is editing, show
   the list without actions. A task held by a disabled account reads
   Unassigned and has no option of its own.
@@ -582,9 +656,23 @@ Case ignores a `view` value.
   resumes with the same token; a claim replayed with the same operation key
   and details returns the same token while live and expired after (Case
   claims replay the same way).
-- Take over is immediate: staff or the Automation Actor take a staff-held
-  scope; only staff take an Automation-held one; Automation never takes
-  Automation's. It is history.
+- A Triage Case's scope is taken over at once: staff or the Automation Actor
+  take a staff-held scope; only staff take an Automation-held one;
+  Automation never takes Automation's. It is history.
+- A Vehicle images record's scope is asked for as a Case lease is (above):
+  the second editor's bar offers Ask to edit, then "Waiting for {name} to
+  answer…" or "{name} declined." with Ask to edit again; the holder's page
+  shows "{name} has asked to edit this Vehicle images record." with Accept and
+  Deny, and its long poll, title flash, notification and 45-second window are
+  the Case's. The scope row holds the one request standing against it; it
+  ends when the holder changes, the scope lapses or is released, or the
+  holder's own save ends the scope, and the holder's heartbeat leaves it
+  standing. Accept hands the scope over in one transaction (a new token, the
+  hand-over in the record's history) and the requester's page resumes it. After
+  45 seconds unanswered the requester's bar offers Take over anyway. Staff
+  take an Automation-held scope at once; the Automation Actor asks and waits
+  and never forces; Pegasus Desktop staff ask and wait with no Take over
+  anyway.
 - A vehicle-images record's Principal change, closure or staff merge checks
   holder, token and lifecycle version in its own transaction.
 - Disabling an account or revoking its sessions clears its scopes.

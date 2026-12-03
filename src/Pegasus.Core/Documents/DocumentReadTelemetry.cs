@@ -49,6 +49,7 @@ public static class DocumentReadTelemetry
         "web.case.fragment.notes",
         "web.case.fragment.queries",
         "web.case.fragment.tasks",
+        "web.case.fragment.alerts",
         "web.case.fragment.estimate",
         "document.preview",
         "document.preparation.lookup",

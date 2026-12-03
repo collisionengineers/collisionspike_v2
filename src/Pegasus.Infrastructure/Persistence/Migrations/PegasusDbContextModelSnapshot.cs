@@ -1173,6 +1173,58 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAlertAcknowledgementEntity", b =>
+                {
+                    b.Property<Guid>("AlertId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AcknowledgedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("AlertId", "StaffId");
+
+                    b.ToTable("CaseAlertAcknowledgements", (string)null);
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAlertEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CancelledAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CancelledByStaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("RaisedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("RaisedByStaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseId", "RaisedAtUtc");
+
+                    b.ToTable("CaseAlerts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CaseAlerts_Cancellation", "([CancelledByStaffId] IS NULL AND [CancelledAtUtc] IS NULL) OR ([CancelledByStaffId] IS NOT NULL AND [CancelledAtUtc] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAssessmentFieldEntity", b =>
                 {
                     b.Property<Guid>("WorkId")
@@ -2146,6 +2198,27 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.ToTable("CaseMatchIndex", (string)null);
                 });
 
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseNotePinEntity", b =>
+                {
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("PinnedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("PinnedByStaffId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("NoteId");
+
+                    b.HasIndex("CaseId", "PinnedAtUtc");
+
+                    b.ToTable("CaseNotePins", (string)null);
+                });
+
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseQueryEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2552,6 +2625,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("GeneratedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("IsInitial")
+                        .HasColumnType("bit");
+
                     b.Property<string>("RendererVersion")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -2803,10 +2879,19 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ScheduledStage")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("TakesOverNextAction")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -2824,7 +2909,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_CaseTasks_Description", "[Description] <> ''");
 
-                            t.HasCheckConstraint("CK_CaseTasks_State", "[State] IN ('Open', 'Completed', 'Cancelled')");
+                            t.HasCheckConstraint("CK_CaseTasks_ScheduledStage", "([ScheduledStage] IS NULL OR [ScheduledStage] IN ('NotReady', 'Review', 'ReportPreparation', 'ReportSent')) AND ([State] <> 'Scheduled' OR [ScheduledStage] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CaseTasks_State", "[State] IN ('Open', 'Scheduled', 'Completed', 'Cancelled')");
 
                             t.HasCheckConstraint("CK_CaseTasks_Version", "[Version] >= 0");
                         });
@@ -3044,6 +3131,13 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("HeldAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("HoldAwaitsRepairInvoice")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("HoldReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<DateOnly?>("HoldReviewOn")
                         .HasColumnType("date");
 
@@ -3110,6 +3204,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_CaseWorkflows_EditRequestAnswer", "[EditRequestAnswer] IS NULL OR [EditRequestAnswer] IN ('accepted', 'declined', 'withdrawn')");
 
                             t.HasCheckConstraint("CK_CaseWorkflows_EditRequestShape", "([EditRequestId] IS NULL AND [EditRequesterKind] IS NULL AND [EditRequester] IS NULL AND [EditRequestHolder] IS NULL AND [EditRequestOperationKey] IS NULL AND [EditRequestedAtUtc] IS NULL AND [EditRequestAnswer] IS NULL) OR ([EditRequestId] IS NOT NULL AND [EditRequesterKind] IS NOT NULL AND [EditRequester] IS NOT NULL AND [EditRequestHolder] IS NOT NULL AND [EditRequestOperationKey] IS NOT NULL AND [EditRequestedAtUtc] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CaseWorkflows_HoldAwaitsRepairInvoice", "[HoldAwaitsRepairInvoice] = 0 OR [HeldAtUtc] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_CaseWorkflows_HoldReason", "[HoldReason] IS NULL OR [HeldAtUtc] IS NOT NULL");
 
                             t.HasCheckConstraint("CK_CaseWorkflows_HoldReview", "[HoldReviewOn] IS NULL OR [HeldAtUtc] IS NOT NULL");
 
@@ -3181,7 +3279,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CaseId", "AfterVersion")
                         .IsUnique()
-                        .HasFilter("[EventType] <> 'operator_note' AND [EventType] <> 'case_guidance_applied' AND [EventType] <> 'case_report_draft_previewed' AND [EventType] <> 'case_report_artifact_downloaded' AND [EventType] <> 'case_estimate_document_previewed' AND [EventType] <> 'edit_lease_taken_over' AND [EventType] <> 'market_research_attached' AND [EventType] <> 'correspondence_sent' AND [EventType] <> 'instruction_moved_to_deleted_items' AND [EventType] <> 'instruction_move_failed' AND [EventType] <> 'correspondence_moved_to_deleted_items' AND [EventType] <> 'correspondence_move_failed' AND [EventType] <> 'market_research_submitted'");
+                        .HasFilter("[EventType] <> 'operator_note' AND [EventType] <> 'case_guidance_applied' AND [EventType] <> 'case_report_draft_previewed' AND [EventType] <> 'case_report_artifact_downloaded' AND [EventType] <> 'case_estimate_document_previewed' AND [EventType] <> 'edit_lease_taken_over' AND [EventType] <> 'market_research_attached' AND [EventType] <> 'correspondence_sent' AND [EventType] <> 'instruction_moved_to_deleted_items' AND [EventType] <> 'instruction_move_failed' AND [EventType] <> 'correspondence_moved_to_deleted_items' AND [EventType] <> 'correspondence_move_failed' AND [EventType] <> 'market_research_submitted' AND [EventType] <> 'case_alert_raised' AND [EventType] <> 'case_alert_acknowledged' AND [EventType] <> 'case_alert_cancelled' AND [EventType] <> 'note_pinned' AND [EventType] <> 'note_unpinned'");
 
                     b.HasIndex("CaseId", "OperationKey")
                         .IsUnique();
@@ -3661,6 +3759,32 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasColumnType("nchar(64)")
                         .IsFixedLength();
 
+                    b.Property<string>("EditRequestAnswer")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("EditRequestHolder")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("EditRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EditRequestOperationKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("EditRequestedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("EditRequester")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("EditRequesterKind")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<long>("ExpectedVersion")
                         .HasColumnType("bigint");
 
@@ -3699,6 +3823,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.ToTable("EditScopes", null, t =>
                         {
+                            t.HasCheckConstraint("CK_EditScopes_EditRequestAnswer", "[EditRequestAnswer] IS NULL OR [EditRequestAnswer] IN ('accepted', 'declined', 'withdrawn')");
+
+                            t.HasCheckConstraint("CK_EditScopes_EditRequestShape", "([EditRequestId] IS NULL AND [EditRequesterKind] IS NULL AND [EditRequester] IS NULL AND [EditRequestHolder] IS NULL AND [EditRequestOperationKey] IS NULL AND [EditRequestedAtUtc] IS NULL AND [EditRequestAnswer] IS NULL) OR ([EditRequestId] IS NOT NULL AND [EditRequesterKind] IS NOT NULL AND [EditRequester] IS NOT NULL AND [EditRequestHolder] IS NOT NULL AND [EditRequestOperationKey] IS NOT NULL AND [EditRequestedAtUtc] IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_EditScopes_ExpectedVersion", "[ExpectedVersion] >= 0");
 
                             t.HasCheckConstraint("CK_EditScopes_Generation", "[Generation] > 0");
@@ -6227,6 +6355,13 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("AuditReports")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("allow");
+
                     b.Property<string>("Email")
                         .HasMaxLength(320)
                         .HasColumnType("nvarchar(320)");
@@ -6273,6 +6408,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Organizations", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Organizations_AuditReports", "[AuditReports] IN ('allow', 'total_loss', 'never')");
+
                             t.HasCheckConstraint("CK_Organizations_Name", "[Name] <> ''");
 
                             t.HasCheckConstraint("CK_Organizations_Role", "[Role] IN ('principal', 'claim_source', 'repairer')");
@@ -6813,6 +6950,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("AuditReportNameFirst")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("AuditReportNameInitial")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
@@ -8864,6 +9005,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ChatId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("EventName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("FileHash")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -8894,15 +9039,22 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsUnreadInChat")
                         .HasColumnType("bit");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
                     b.Property<DateTimeOffset?>("LatestEditTimestampUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LocationText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
 
                     b.Property<string>("MediaBurstKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
-
-                    b.Property<bool>("MediaFetchRequested")
-                        .HasColumnType("bit");
 
                     b.Property<string>("MessageType")
                         .IsRequired()
@@ -8916,6 +9068,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("ParentAlbumMessageKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PollName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("ProviderMessageId")
                         .IsRequired()
@@ -8971,6 +9127,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("Subtype")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("Thumbnail")
+                        .HasColumnType("varbinary(max)");
 
                     b.Property<DateTimeOffset>("TimestampUtc")
                         .HasColumnType("datetimeoffset");
@@ -9662,6 +9821,24 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAlertAcknowledgementEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.CaseAlertEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AlertId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAlertEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.CaseWorkflowEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseAssessmentFieldEntity", b =>
                 {
                     b.HasOne("Pegasus.Infrastructure.Persistence.CaseWorkEntity", "Work")
@@ -9837,6 +10014,15 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Case");
+                });
+
+            modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseNotePinEntity", b =>
+                {
+                    b.HasOne("Pegasus.Infrastructure.Persistence.CaseWorkflowEventEntity", null)
+                        .WithOne()
+                        .HasForeignKey("Pegasus.Infrastructure.Persistence.CaseNotePinEntity", "NoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseQueryEntity", b =>

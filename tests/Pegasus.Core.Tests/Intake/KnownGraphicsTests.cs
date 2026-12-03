@@ -79,6 +79,36 @@ public sealed class KnownGraphicsTests
         Assert.False(InstructionEvidenceImages.IsRetentionCandidate(copy));
     }
 
+    /// <summary>
+    /// United Legal Assistance's Bodyshop Pricing Guide pages are photograph
+    /// sized, attached and inline alike, so only their entries keep them out
+    /// of a Case's images; the same picture at another size is not the guide.
+    /// </summary>
+    [Fact]
+    public void TheUlaBodyshopPricingGuidePagesAreNotPhotographs()
+    {
+        var pages = KnownGraphics.Entries
+            .Where(entry => entry.Name.StartsWith("ULA Bodyshop Pricing Guide", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.Equal(4, pages.Length);
+        Assert.All(pages, page =>
+        {
+            var inline = page.Name.EndsWith("inline", StringComparison.Ordinal);
+            var copy = Image(page.Fingerprint, page.WidthPixels, page.HeightPixels) with
+            {
+                Kind = inline ? IntakeAssetKind.InlineImage : IntakeAssetKind.Attachment,
+                Disposition = inline ? IntakeAssetDisposition.Inline : IntakeAssetDisposition.Attachment
+            };
+
+            Assert.Equal(page.Name, Assert.Single(KnownGraphics.Entries, entry => entry.Matches(copy)).Name);
+            Assert.False(InstructionEvidenceImages.IsRetentionCandidate(copy), page.Name);
+            Assert.True(
+                InstructionEvidenceImages.IsRetentionCandidate(copy with { WidthPixels = page.WidthPixels + 1 }),
+                page.Name);
+        });
+    }
+
     [Fact]
     public void AnImageWithoutAFingerprintMatchesNothing()
     {

@@ -310,6 +310,14 @@ public sealed record CaseSectionFrame(
     /// read with the lease; null when none stands.
     /// </summary>
     public CaseEditRequestSnapshot? EditRequest { get; init; }
+
+    /// <summary>
+    /// The rule of the Claim Source the Case names, read live, for an
+    /// Inspection + Audit Case that has no Audit yet and whose Claim Source's
+    /// Audit reports setting is not Allow; null otherwise. Whether it
+    /// withholds the Audit is <see cref="CaseAuditLimit.Withholds"/>.
+    /// </summary>
+    public CaseAuditLimit? AuditLimit { get; init; }
 }
 
 /// <summary>
@@ -356,9 +364,22 @@ public sealed record CasePageFrame(
     public CaseSearchItem Summary => Frame.Summary;
     public CaseWorkflowRecord Workflow => Frame.Workflow;
     public CaseEditLeaseSnapshot? ActiveEditLease => Frame.ActiveEditLease;
+    public CaseAuditLimit? AuditLimit => Frame.AuditLimit;
 
     /// <summary>The oldest open query, read only while the Case has one; null otherwise.</summary>
     public CaseOpenQueryRoute? OldestOpenQuery { get; init; }
+
+    /// <summary>
+    /// The open task that is the Case's Next action in place of the computed step: read only
+    /// while the Case has a Next action that one could replace; null otherwise.
+    /// </summary>
+    public CaseOpenTask? TakeoverTask { get; init; }
+
+    /// <summary>The Case's active alerts, oldest first; none on a closed or archived Case.</summary>
+    public IReadOnlyList<CaseAlert> Alerts { get; init; } = [];
+
+    /// <summary>The Case's pinned notes, the latest pinned first.</summary>
+    public IReadOnlyList<CasePinnedNote> PinnedNotes { get; init; } = [];
 }
 
 /// <summary>
@@ -379,6 +400,15 @@ public sealed record CasePageFrameData(
 {
     /// <summary>The oldest open query, read only while the workflow says the Case has one.</summary>
     public CaseOpenQueryRoute? OldestOpenQuery { get; init; }
+
+    /// <summary>The open task that takes over the Case's Next action, read only while one could.</summary>
+    public CaseOpenTask? TakeoverTask { get; init; }
+
+    /// <summary>The Case's active alerts, oldest first; none on a closed or archived Case.</summary>
+    public IReadOnlyList<CaseAlert> Alerts { get; init; } = [];
+
+    /// <summary>The Case's pinned notes, the latest pinned first.</summary>
+    public IReadOnlyList<CasePinnedNote> PinnedNotes { get; init; } = [];
 }
 
 /// <summary>
@@ -443,12 +473,20 @@ public sealed record CaseTimelinePage(IReadOnlyList<CaseHistoryEntry> Items, int
 /// The Case's timeline as the Notes section reads it: what was written
 /// about the Case, and everything else that happened to it.
 /// </summary>
-public sealed record CaseTimeline(CaseTimelinePage Notes, CaseTimelinePage History);
+public sealed record CaseTimeline(CaseTimelinePage Notes, CaseTimelinePage History)
+{
+    /// <summary>The <see cref="CaseHistoryEntry.EntryId"/> of each pinned note.</summary>
+    public IReadOnlyList<Guid> PinnedNoteIds { get; init; } = [];
+}
 
 public sealed record CaseNotesSection(
     CaseSectionFrame Frame,
     CaseTimelinePage Notes,
-    CaseTimelinePage History);
+    CaseTimelinePage History)
+{
+    /// <summary>The <see cref="CaseHistoryEntry.EntryId"/> of each pinned note.</summary>
+    public IReadOnlyList<Guid> PinnedNoteIds { get; init; } = [];
+}
 
 /// <summary>
 /// The Queries body: every query raised on the Case, open ones first, each
@@ -809,7 +847,8 @@ public interface IValidateCaseRenderLease
 
 public sealed class GetCasePageFrame(
     ICaseQueryStore store,
-    ICaseDataQueries caseDataQueries) : IGetCasePageFrame
+    ICaseDataQueries caseDataQueries,
+    IStaffAccountQueries staffAccounts) : IGetCasePageFrame
 {
     public async Task<CasePageFrame?> ExecuteAsync(GetCaseSectionQuery query, CancellationToken cancellationToken)
     {
@@ -852,6 +891,16 @@ public sealed class GetCasePageFrame(
         }
         var data = read
             ?? throw new InvalidDataException("The accepted case is missing its typed data projection.");
+        // The names are read only for a Case with an alert or a pinned note.
+        IReadOnlyDictionary<Guid, string> names = frame.Alerts.Count == 0 && frame.PinnedNotes.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await ActorDisplayNames.ResolveStaffNamesAsync(
+                staffAccounts,
+                frame.Alerts.Select(alert => alert.RaisedByStaffId)
+                    .Concat(frame.PinnedNotes
+                        .Where(note => note.ActorKind == nameof(ActorKind.Staff) && Guid.TryParse(note.Actor, out _))
+                        .Select(note => Guid.Parse(note.Actor))),
+                cancellationToken);
         return new(
             frame.Frame,
             frame.Documents,
@@ -860,7 +909,20 @@ public sealed class GetCasePageFrame(
             data,
             CaseCancellationNotice.Applies(frame.Frame.Workflow) ? frame.LinkedCancellationMessageId : null,
             frame.LinkedTriage,
-            frame.OpenTasks);
+            frame.OpenTasks)
+        {
+            Alerts = [.. frame.Alerts.Select(alert => alert with
+            {
+                RaisedByName = CaseAlertRequests.Name(alert.RaisedByStaffId, names)
+            })],
+            PinnedNotes = [.. frame.PinnedNotes.Select(note => note with
+            {
+                ActorDisplayName = Enum.TryParse<ActorKind>(note.ActorKind, out var kind)
+                    ? ActorDisplayNames.Resolve(kind, note.Actor, names)
+                    : ActorDisplayNames.UnknownStaff
+            })],
+            TakeoverTask = frame.TakeoverTask
+        };
     }
 }
 
@@ -940,7 +1002,10 @@ public sealed class GetCaseNotesSection(
                     : ActorDisplayNames.UnknownStaff
             }).ToArray()
         };
-        return new(frame, Named(timeline.Notes), Named(timeline.History));
+        return new(frame, Named(timeline.Notes), Named(timeline.History))
+        {
+            PinnedNoteIds = timeline.PinnedNoteIds
+        };
     }
 }
 

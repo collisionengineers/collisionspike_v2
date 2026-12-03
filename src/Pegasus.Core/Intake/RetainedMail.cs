@@ -44,7 +44,35 @@ public sealed record MailWorkspaceScope(
     bool NoCaseFound = false,
     bool UnreadOnly = false,
     bool OldestFirst = false,
-    bool DismissedOnly = false);
+    bool DismissedOnly = false)
+{
+    /// <summary>
+    /// What <see cref="SearchTerm"/> matched, where one page reads several
+    /// scopes of the same search and pays for the text match once. Null leaves
+    /// each read to match the term itself.
+    /// </summary>
+    public RetainedMailSearchMatches? SearchMatches { get; init; }
+}
+
+/// <summary>
+/// Every retained message one search term matched, whatever the scope. With a
+/// <paramref name="PrincipalCode"/> only that Principal's messages are among the
+/// hits, so a scope of the same Principal does not test them again.
+/// </summary>
+public sealed record RetainedMailSearchMatches(
+    string SearchTerm,
+    IReadOnlyList<RetainedMailSearchHit> Hits,
+    string? PrincipalCode = null);
+
+/// <summary>
+/// One match. A null <paramref name="Kind"/> is a Sent item's own subject,
+/// sender or text, which only the Sent scope searches.
+/// </summary>
+public sealed record RetainedMailSearchHit(
+    Guid MessageId,
+    MailSearchMatchKind? Kind,
+    string? AttachmentFileName,
+    int? AttachmentOrdinal);
 
 public enum MailSearchMatchKind
 {
@@ -563,6 +591,12 @@ public interface IRetainedMailQueries
         IReadOnlyList<MailWorkspaceScope> scopes,
         CancellationToken cancellationToken);
 
+    /// <summary>The one read of the search text, and of the Principal's mail among it; the scopes of a page share its answer.</summary>
+    Task<RetainedMailSearchMatches> FindSearchMatchesAsync(
+        string searchTerm,
+        string? principalCode,
+        CancellationToken cancellationToken);
+
     /// <summary>
     /// One retained message in full. With <paramref name="withConversation"/> the
     /// detail also carries the whole conversation the dialogue stacks; without it
@@ -693,6 +727,24 @@ public sealed class ListRetainedMail(IRetainedMailQueries queries)
             cancellationToken);
     }
 
+    /// <summary>
+    /// What a search term matched, for <see cref="MailWorkspaceScope.SearchMatches"/>
+    /// of every scope the caller reads with it.
+    /// </summary>
+    public async Task<RetainedMailSearchMatches> FindSearchMatchesAsync(
+        ActionActor actor,
+        string searchTerm,
+        string? principalCode = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(searchTerm);
+        StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
+        return await queries.FindSearchMatchesAsync(
+            NormalizeSearchTerm(searchTerm, nameof(searchTerm))!,
+            NormalizePrincipalCode(principalCode),
+            cancellationToken);
+    }
+
     public Task<int> CountAwaitingAutomationDecisionAsync(
         ActionActor actor,
         CancellationToken cancellationToken = default)
@@ -710,12 +762,20 @@ public sealed class ListRetainedMail(IRetainedMailQueries queries)
                 "The mail folder scope is not recognized.");
         }
         var searchTerm = NormalizeSearchTerm(scope.SearchTerm, nameof(scope));
-        var principalCode = string.IsNullOrWhiteSpace(scope.PrincipalCode)
-            ? null
-            : scope.PrincipalCode.Trim();
+        var principalCode = NormalizePrincipalCode(scope.PrincipalCode);
         if (scope.MailboxId == Guid.Empty)
         {
             throw new ArgumentException("The mailbox identity is required.", nameof(scope));
+        }
+        if (scope.SearchMatches is { } matches
+            && !string.Equals(matches.SearchTerm, searchTerm, StringComparison.Ordinal))
+        {
+            throw new ArgumentException("The search matches are another term's.", nameof(scope));
+        }
+        if (scope.SearchMatches?.PrincipalCode is { } matchedPrincipal
+            && !string.Equals(matchedPrincipal, principalCode, StringComparison.Ordinal))
+        {
+            throw new ArgumentException("The search matches are another Principal's.", nameof(scope));
         }
 
         return scope with
@@ -724,6 +784,9 @@ public sealed class ListRetainedMail(IRetainedMailQueries queries)
             PrincipalCode = principalCode
         };
     }
+
+    private static string? NormalizePrincipalCode(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     internal static string? NormalizeSearchTerm(string? value, string parameterName)
     {

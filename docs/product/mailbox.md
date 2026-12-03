@@ -132,7 +132,12 @@ intake call and the retry outcome.
   still under the start boundary. It does not scan the Inbox or move the
   cursor. A message is downloaded once however many notifications name it.
 - A notification for a message Graph cannot show yet is not a failure: the
-  cursor stays and the message is still ahead of the next sweep.
+  cursor stays and the message is still ahead of the next sweep. Nor is one
+  for a message moved out of the Inbox since: the wake ends without reading
+  it, and the sweep decides.
+- A notified message that is malformed, or whose source identity the store
+  already holds with different content, is quarantined as the sweep
+  quarantines it, and the wake completes; the wake never moves the cursor.
 - When the delta lists a message the wake already retained, it is found by
   its immutable id and Internet Message-ID and not downloaded again. A
   different item reusing a retained Internet Message-ID is downloaded, so
@@ -170,6 +175,14 @@ intake call and the retry outcome.
   Sent source restarts from the initial delta automatically and writes a
   warning log line each time. The start boundary and duplicate checks stop
   old or repeated mail being taken in again.
+- A failed Graph call's exception, and the warning line that names it, carry
+  Graph's error code and the `request-id` and `client-request-id` it
+  answered with, so an outage can be told from a fault in one mailbox and the
+  request quoted to Microsoft. No message body, address or token is added.
+- Every Graph read asks for immutable ids, and so does the creation of a
+  subscription, so a wake names a message by the same identity as the sweep.
+  A subscription keeps the id form it was created with; renewing it does not
+  change that.
 - A message over 150 MiB (157,286,400 bytes, Exchange Online's largest) is
   quarantined as `message_too_large`.
 - The intake queue's batch size rises only in steps the operator chooses at
@@ -448,16 +461,19 @@ and no staff action moves a chosen message.
 **The answered instruction.** A report send that replied to a retained
 instruction moves that instruction once its Sent item is confirmed. It is
 recorded on the send as moved, already in Deleted Items, missing from the
-mailbox, or failed, and written to the Case's history. Nothing else moves:
+mailbox, or failed, and written to the Case's history. When the stored
+identity no longer resolves it is looked up by its retained Message-ID as the
+correspondence tidy's messages are; the Sent Items copy is left. Nothing else moves:
 not for a send that is not a report, not for one never confirmed Sent, and
 not for a report sent without a retained instruction.
 
 **Delete case correspondence.** Send report, a reply that answers a query and
 a Triage Case's Reply with finding offer an optional **Delete case
-correspondence** tick, unticked each time a form opens, a refused send's
-redisplay included ([reports-and-sending](reports-and-sending.md)). Once a
-ticked send's Sent item is confirmed, the Worker moves the Case's received
-e-mails, after the instruction tidy.
+correspondence** tick, ticked on Send report and unticked on the other two,
+on every open and after a refused send's redisplay
+([reports-and-sending](reports-and-sending.md)). Once a ticked send's Sent
+item is confirmed, the Worker moves the Case's received e-mails, after the
+instruction tidy.
 
 - They are the Inbox-scope retained messages linked to the Case (with the
   request e-mail a Triage Case was opened from) that Pegasus held when the
@@ -475,6 +491,11 @@ e-mails, after the instruction tidy.
 - An original that stands linked to another Case is left as that Case's open
   work; it goes with a ticked send on that Case.
 - A forward sent as an attachment names no original, so it is moved alone.
+- A retained message whose stored identity no longer resolves is looked up in
+  its mailbox by the Message-ID Pegasus retained, in whatever folder. Found
+  in Deleted Items it counts as already moved; found elsewhere it is moved; it
+  counts as missing only when it is in no folder. Its Sent Items copy, which
+  carries the same Message-ID, is left.
 - Pegasus's own Sent items and uploaded `.eml` files are never moved.
 - Two ticked sends on one Case are tidied one after the other. A send with
   nothing to move ends the tidy and writes no history.
@@ -486,7 +507,9 @@ e-mails, after the instruction tidy.
 **Failures.** A failed move counts one attempt; after three failed attempts
 (for the correspondence tidy, three runs with a failure) Pegasus stops and
 leaves the rest where they are. Throttling, time-outs and Graph server errors
-(5xx) record nothing and the move is tried again the next minute. Permission
-refusals and other errors count. Each outcome is written to the Case's (or
-Triage Case's) history and shown in its Notes
+(5xx) record nothing and the move is tried again the next minute. Throttling
+also ends the run for every mailbox; a server error leaves only the mailbox
+that answered it alone for the rest of the run, and the other mailboxes'
+moves go on. Permission refusals and other errors count. Each outcome is
+written to the Case's (or Triage Case's) history and shown in its Notes
 ([case-workspace](case-workspace.md)); it takes no Case version.

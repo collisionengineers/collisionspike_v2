@@ -33,6 +33,9 @@
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-inbox")" /></svg>
                 <span><strong>@OperatorLabels.Nav.Inbox</strong></span>
             </button>
+        }
+        @if (inboxEnabled)
+        {
             <button type="button" class="command-result" role="option" aria-selected="false" data-route="/Upload">
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-upload")" /></svg>
                 <span><strong>@OperatorLabels.Nav.Upload</strong></span>

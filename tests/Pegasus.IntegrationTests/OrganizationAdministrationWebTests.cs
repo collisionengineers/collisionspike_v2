@@ -126,7 +126,8 @@ public sealed partial class OrganizationAdministrationWebTests
             ["PrincipalInvoice"] = nameof(PrincipalInvoiceKind.UlaInvoice),
             ["InvoiceVatNumber"] = "GB 987 6543 21",
             ["InvoicePaymentTerms"] = "30 days",
-            ["AuditReportNameFirst"] = "{REG}_{CASE REF}_AUDIT"
+            ["AuditReportNameFirst"] = "{REG}_{CASE REF}_AUDIT",
+            ["AuditReportNameInitial"] = "{REG}_{CASE REF}_INITIAL"
         };
         // The Audit workflow and the Principal's own invoice are chosen here,
         // with the two values the invoice prints;
@@ -159,7 +160,19 @@ public sealed partial class OrganizationAdministrationWebTests
         Assert.Contains("Empty: the standard number.", reportSettingsHtml, StringComparison.Ordinal);
         // Each report name greys the standard name it stands for and offers its tokens.
         Assert.Contains("placeholder=\"{CASE REF} {REG} {OUTCOME} report\"", reportSettingsHtml, StringComparison.Ordinal);
-        Assert.Contains("data-insert-placeholder=\"{CASE REF}\" data-insert-target=\"report-name-audit-first report-name-audit-resend\"", reportSettingsHtml, StringComparison.Ordinal);
+        Assert.Contains("data-insert-placeholder=\"{CASE REF}\" data-insert-target=\"report-name-audit-first report-name-audit-resend report-name-audit-initial\"", reportSettingsHtml, StringComparison.Ordinal);
+        Assert.Contains("data-insert-placeholder=\"{CASE REF}\" data-insert-target=\"report-name-inspection-first report-name-inspection-resend\"", reportSettingsHtml, StringComparison.Ordinal);
+        // The Audit report alone names its initial report, after Re-send.
+        Assert.Contains(
+            ">Initial</label><input id=\"report-name-audit-initial\" name=\"AuditReportNameInitial\"",
+            reportSettingsHtml,
+            StringComparison.Ordinal);
+        Assert.Contains("placeholder=\"{CASE REF} {REG} {OUTCOME} initial report\"", reportSettingsHtml, StringComparison.Ordinal);
+        Assert.True(
+            reportSettingsHtml.IndexOf("id=\"report-name-audit-resend\"", StringComparison.Ordinal)
+                < reportSettingsHtml.IndexOf("id=\"report-name-audit-initial\"", StringComparison.Ordinal),
+            "Initial follows Re-send.");
+        Assert.DoesNotContain("report-name-inspection-initial", reportSettingsHtml, StringComparison.Ordinal);
         using var reportSettingsPost = await client.PostAsync(
             $"{reportSettingsPath}?handler=UpdateReportSettings",
             new FormUrlEncodedContent(reportSettingsForm));
@@ -179,6 +192,14 @@ public sealed partial class OrganizationAdministrationWebTests
                 $"SELECT AuditReportNameFirst FROM Principals WHERE Id = '{principalId:D}';"));
         Assert.Contains(
             "value=\"{REG}_{CASE REF}_AUDIT\"",
+            await EditContactAsync(client, reportSettingsPath, "report-generation"),
+            StringComparison.Ordinal);
+        Assert.Equal(
+            "{REG}_{CASE REF}_INITIAL",
+            await (await factory.DatabaseAsync).ScalarAsync<string>(
+                $"SELECT AuditReportNameInitial FROM Principals WHERE Id = '{principalId:D}';"));
+        Assert.Contains(
+            "name=\"AuditReportNameInitial\" value=\"{REG}_{CASE REF}_INITIAL\"",
             await EditContactAsync(client, reportSettingsPath, "report-generation"),
             StringComparison.Ordinal);
         Assert.Equal(
@@ -452,6 +473,16 @@ public sealed partial class OrganizationAdministrationWebTests
         var dialog = await EditContactAsync(client, path, "report-sending&rule=new");
         var versionBefore = await (await factory.DatabaseAsync).ScalarAsync<long>(principalVersion);
 
+        // In hire is a condition fact whose values are Yes, No and Not told.
+        Assert.Contains("<option value=\"InHire\">In hire</option>", dialog, StringComparison.Ordinal);
+        foreach (var (stored, shown) in new[] { ("Yes", "Yes"), ("No", "No"), ("NotTold", "Not told") })
+        {
+            Assert.Contains(
+                $"<input type=\"checkbox\" name=\"Cond.0.0.InHire\" value=\"{stored}\" /> <span>{shown}</span>",
+                dialog,
+                StringComparison.Ordinal);
+        }
+
         using var refused = await client.PostAsync(
             $"{path}?handler=SaveRule&tab=report-sending&rule=new",
             SendingForm(dialog,
@@ -477,6 +508,8 @@ public sealed partial class OrganizationAdministrationWebTests
                 new("Cond.0.0.Fact", "Outcome"), new("Cond.0.0.Not", "false"), new("Cond.0.0.Outcome", "repairable"),
                 new("Cond.0.1.Fact", "RefPrefix"), new("Cond.0.1.Not", "true"), new("Cond.0.1.Text", "a, b"),
                 new("Cond.1.0.Fact", "PreviousJob"), new("Cond.1.0.Not", "false"),
+                new("Cond.2.0.Fact", "InHire"), new("Cond.2.0.Not", "false"),
+                new("Cond.2.0.InHire", "NotTold"), new("Cond.2.0.InHire", "Yes"),
                 new("Action.0.Kind", "Cc"), new("Action.0.Addresses", "x@example.com, y@example.com"),
                 new("Action.1.Kind", "Task"), new("Action.1.Text", ReportDispatchPolicy.RateCardTask)
             ]));
@@ -488,7 +521,7 @@ public sealed partial class OrganizationAdministrationWebTests
         var rules = await StoredRulesAsync(factory, principalId);
         Assert.Equal(PrincipalReportSendingRules.Default.EveryCase, rules.EveryCase);
         var rule = Assert.Single(rules.Rules);
-        Assert.Equal(2, rule.If.Count);
+        Assert.Equal(3, rule.If.Count);
         Assert.Equal(ReportSendingFact.Outcome, rule.If[0][0].Fact);
         Assert.False(rule.If[0][0].Not);
         Assert.Equal(["repairable"], rule.If[0][0].Values);
@@ -496,6 +529,9 @@ public sealed partial class OrganizationAdministrationWebTests
         Assert.True(rule.If[0][1].Not);
         Assert.Equal(["a", "b"], rule.If[0][1].Values);
         Assert.Equal(ReportSendingFact.PreviousJob, Assert.Single(rule.If[1]).Fact);
+        var inHire = Assert.Single(rule.If[2]);
+        Assert.Equal(ReportSendingFact.InHire, inHire.Fact);
+        Assert.Equal(["NotTold", "Yes"], inHire.Values);
         Assert.Equal(["x@example.com", "y@example.com"], rule.Then[0].Addresses!);
         Assert.Equal(ReportDispatchPolicy.RateCardTask, rule.Then[1].Text);
 

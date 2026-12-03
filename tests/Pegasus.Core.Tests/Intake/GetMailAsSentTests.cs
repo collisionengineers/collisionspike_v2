@@ -178,6 +178,9 @@ public sealed class GetMailAsSentTests
             return Task.FromResult(original);
         }
 
+        public Task<RetainedMailSearchMatches> FindSearchMatchesAsync(string searchTerm, string? principalCode, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<RetainedMailPage> ListAsync(MailWorkspaceScope scope, int page, int pageSize, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

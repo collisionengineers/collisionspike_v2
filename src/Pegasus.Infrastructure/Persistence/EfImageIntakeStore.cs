@@ -1939,6 +1939,7 @@ public sealed class EfImageIntakeStore(
         IntakeSourceChannel.Mailbox => "mailbox",
         IntakeSourceChannel.PrincipalApi => "principal_api",
         IntakeSourceChannel.PhotoCapture => "photo_capture",
+        IntakeSourceChannel.WhatsApp => "whatsapp",
         _ => throw new InvalidOperationException($"Unknown intake source channel value '{(int)channel}'.")
     };
 
@@ -1948,6 +1949,7 @@ public sealed class EfImageIntakeStore(
         "mailbox" => IntakeSourceChannel.Mailbox,
         "principal_api" => IntakeSourceChannel.PrincipalApi,
         "photo_capture" => IntakeSourceChannel.PhotoCapture,
+        "whatsapp" => IntakeSourceChannel.WhatsApp,
         _ => throw new InvalidDataException($"Unknown intake source channel code '{value}'.")
     };
 
@@ -2058,6 +2060,7 @@ public sealed class EfImageIntakeOriginResolver(
             "mailbox" => IntakeSourceChannel.Mailbox,
             "principal_api" => IntakeSourceChannel.PrincipalApi,
         "photo_capture" => IntakeSourceChannel.PhotoCapture,
+            "whatsapp" => IntakeSourceChannel.WhatsApp,
             _ => throw new InvalidDataException(
                 $"Unknown intake source channel code '{receipt.SourceChannel}'.")
         };

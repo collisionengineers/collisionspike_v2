@@ -215,7 +215,8 @@ public sealed class EfCaseDataStore(
                     : null,
             new(data.RepairerId, data.RepairerVersion, data.RepairerName),
             data.PrincipalNotes,
-            data.ClaimSourceNotes);
+            data.ClaimSourceNotes,
+            data.InHire);
     }
 
     private static CaseField<string> TextField(
@@ -433,6 +434,7 @@ internal static class CaseDataFieldWriter
         Text(CaseDataFieldNames.InspectionNotes, data.InspectionNotes);
         Text(CaseDataFieldNames.PrincipalNotes, data.PrincipalNotes);
         Text(CaseDataFieldNames.ClaimSourceNotes, data.ClaimSourceNotes);
+        Text(CaseDataFieldNames.InHire, Flag(data.InHire));
         snapshot.ClaimSourceOverrideContactName = data.ClaimSourceOverrideContactName;
         snapshot.ClaimSourceOverrideContactTelephone = data.ClaimSourceOverrideContactTelephone;
         snapshot.ClaimSourceOverrideContactEmailAddress = data.ClaimSourceOverrideContactEmailAddress;
@@ -530,7 +532,8 @@ internal static class CaseDataFieldWriter
         DueBy: null,
         ClaimSourceOverrideContactName: snapshot.ClaimSourceOverrideContactName,
         ClaimSourceOverrideContactTelephone: snapshot.ClaimSourceOverrideContactTelephone,
-        ClaimSourceOverrideContactEmailAddress: snapshot.ClaimSourceOverrideContactEmailAddress);
+        ClaimSourceOverrideContactEmailAddress: snapshot.ClaimSourceOverrideContactEmailAddress,
+        InHire: AcceptedFlag(snapshot, CaseDataFieldNames.InHire));
 
     private static void SetConfirmed(
         PegasusDbContext context,
@@ -765,28 +768,21 @@ internal static class CaseDueWorkScheduler
 {
     private const string MissingMaterialReason = "Case completeness is not confirmed";
 
-    /// <param name="reason">
-    /// What the Case is chased for; the general reason when none is named. A
-    /// Garage authorisation and invoice Audit waiting for its repair invoice
-    /// names that.
-    /// </param>
     public static async Task ScheduleAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         DateOnly? dueBy,
-        DateTimeOffset now, CancellationToken cancellationToken,
-        string? reason = null)
+        DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(workflow);
-        reason ??= MissingMaterialReason;
         if (workflow.DueWork is not { } due)
         {
             due = new()
             {
                 CaseId = workflow.CaseId,
                 Workflow = workflow,
-                MissingMaterialReason = reason,
+                MissingMaterialReason = MissingMaterialReason,
                 DueBy = dueBy,
                 State = nameof(CaseDueWorkState.Scheduled),
                 NextChaseAtUtc = CaseChaseSchedule.NextChaseAt(now, (await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken)).ChaseIntervalDays),
@@ -797,7 +793,7 @@ internal static class CaseDueWorkScheduler
             return;
         }
 
-        due.MissingMaterialReason = reason;
+        due.MissingMaterialReason = MissingMaterialReason;
         if (!due.DueBySetByStaff)
         {
             due.DueBy = dueBy;

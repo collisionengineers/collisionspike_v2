@@ -167,7 +167,9 @@ category), Query (as a mail category)
 **Held**:
 A Case state that pauses progression and recurring chasers until staff
 decide. A hold records a reason and may carry a Review on date, when it is
-next due for a decision.
+next due for a decision. One hold is placed by Pegasus: sending an Initial
+report holds the Case, in the sender's name, until a confirmed Repair
+invoice releases it.
 _Avoid_: Cancelled, closed
 
 **Created in error**:
@@ -268,7 +270,7 @@ The count of reports first sent, on the Work Centre and in Management
 Reports alike: each report once, at the first Pegasus report e-mail that
 carried it. An Inspection + Audit Case's Inspection report and Audit report
 are two reports, even when one e-mail carried both. Generating a report is
-never counted.
+never counted, and an Initial report's send is not counted at all.
 _Avoid_: Reports produced, Cases sent, report e-mails, Report sent (the Case
 stage)
 
@@ -276,6 +278,14 @@ stage)
 Any later send of a report already sent. It is counted on its own, never as
 another report sent.
 _Avoid_: Second report, duplicate
+
+**Initial report**:
+The report a Garage authorisation & invoice Audit generates once its garage
+is authorised and before its repair invoice is filed: the ordinary Audit
+report with no fee note and no ULA Invoice, named with "initial" before
+"report". Its send is counted nowhere and proves no Report sent; the real
+report after the repair invoice is the Audit's report, named and counted as
+its first send.
 
 **Not ready**:
 A Case state for an instructed Case whose ordinary business details,

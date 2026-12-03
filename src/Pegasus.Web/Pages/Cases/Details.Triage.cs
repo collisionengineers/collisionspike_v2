@@ -241,20 +241,30 @@ public sealed class TriageCaseView(TriageDetail triage)
 /// The Case record's Triage Case members. A Triage Case is a Case with its own
 /// lifecycle and no Case workflow, so <c>/Cases/{id}</c> dispatches on the
 /// Case's kind: a Triage Case renders its Triage workspace and answers only the
-/// <c>Triage*</c> handlers; every other Case answers only the Case handlers.
+/// <c>Triage*</c> handlers plus the shared WhatsApp tab handlers
+/// (<c>WhatsAppTab</c>, <c>LinkWhatsApp</c>, <c>UnlinkWhatsApp</c>); every
+/// other Case answers only the Case handlers and those three shared handlers.
 /// </summary>
 public sealed partial class DetailsModel
 {
     private const string TriageHandlerPrefix = "Triage";
+    private static readonly HashSet<string> SharedCaseHandlers = new(StringComparer.Ordinal)
+    {
+        "WhatsAppTab",
+        "LinkWhatsApp",
+        "UnlinkWhatsApp"
+    };
 
     /// <summary>The Triage Case being rendered, when the Case is one.</summary>
     public TriageCaseView? TriageCase { get; private set; }
 
     /// <summary>
-    /// A <c>Triage*</c> handler answers only on a Triage Case and every other
-    /// handler (the section fragment included) only on a Case that is not
-    /// one; the wrong kind is not found. The record's own read dispatches in
-    /// <see cref="OnGetAsync"/>.
+    /// A <c>Triage*</c> handler answers only on a Triage Case, the shared
+    /// WhatsApp handlers (<c>WhatsAppTab</c>, <c>LinkWhatsApp</c>,
+    /// <c>UnlinkWhatsApp</c>) answer on either kind, and every other handler
+    /// (the section fragment included) answers only on a Case that is not a
+    /// Triage Case; the wrong kind is not found. The record's own read
+    /// dispatches in <see cref="OnGetAsync"/>.
     /// </summary>
     public override async Task OnPageHandlerExecutionAsync(
         PageHandlerExecutingContext context,
@@ -264,6 +274,7 @@ public sealed partial class DetailsModel
         ArgumentNullException.ThrowIfNull(next);
         var handlerName = context.HandlerMethod?.Name;
         if (!string.IsNullOrEmpty(handlerName)
+            && !SharedCaseHandlers.Contains(handlerName)
             && context.RouteData.Values.TryGetValue("id", out var routeId)
             && Guid.TryParse(Convert.ToString(routeId, System.Globalization.CultureInfo.InvariantCulture), out var caseId))
         {
@@ -902,6 +913,10 @@ public sealed partial class DetailsModel
 
         var view = new TriageCaseView(triage);
         TriageCase = view;
+        if (WhatsAppConfigured)
+        {
+            WhatsAppLinkedCount = await readCaseWhatsApp!.CountAsync(actor, id, cancellationToken);
+        }
         var origin = triage.Record.Origin;
         // The request's photographs are the whole subject of the assessment.
         // No rights guard here: GetTriage above already required the same

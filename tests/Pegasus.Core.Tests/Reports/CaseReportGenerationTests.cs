@@ -45,6 +45,50 @@ public sealed class CaseReportGenerationTests
         Assert.Equal(SignatoryId, result.Signatory!.StaffId);
     }
 
+    /// <summary>
+    /// A Garage authorisation and invoice Audit's report waits for the
+    /// garage's authorisation. Its first report is then the initial one and
+    /// needs no repair invoice; once an initial report has been sent, the
+    /// next waits for a confirmed Repair invoice, in the blocker's own words.
+    /// A total loss or cash in lieu waits for neither.
+    /// </summary>
+    [Theory]
+    [InlineData("unauthorised", false, false, false, false, CaseReportReadiness.GarageAuthorisationRequirement)]
+    [InlineData("initial", true, false, false, false, null)]
+    [InlineData("invoiceBeforeInitial", true, false, true, false, null)]
+    [InlineData("initialSent", true, false, false, true, CaseReportReadiness.RepairInvoiceRequirement)]
+    [InlineData("realAfterInvoice", true, false, true, true, null)]
+    [InlineData("waived", false, true, false, true, null)]
+    public void AGarageAuditsReportWaitsForTheInvoiceOnlyAfterItsInitialReport(
+        string row, bool authorised, bool waived, bool repairInvoiceFiled, bool initialReportSent, string? blocker)
+    {
+        var garage = new CaseGarageFacts(
+            Applies: true,
+            Authorised: authorised,
+            Waived: waived,
+            ExternalEstimateFiled: true,
+            RepairInvoiceFiled: repairInvoiceFiled,
+            InitialReportSent: initialReportSent);
+
+        var result = CaseReportReadiness.Evaluate(ReadyInput() with { Garage = garage });
+
+        Assert.False(string.IsNullOrEmpty(row));
+        if (blocker is null)
+        {
+            Assert.True(result.IsReady);
+        }
+        else
+        {
+            Assert.Equal(blocker, Assert.Single(result.Reasons).Requirement);
+        }
+        if (blocker == CaseReportReadiness.RepairInvoiceRequirement)
+        {
+            Assert.Equal(CaseReportReadiness.RepairInvoiceMissing, Assert.Single(result.Reasons));
+            Assert.Equal("Case files", result.Reasons[0].Source);
+            Assert.Equal("No Repair invoice is filed on the Case.", result.Reasons[0].WhyOutstanding);
+        }
+    }
+
     [Fact]
     public void ACompleteCaseIsReady()
     {
@@ -536,7 +580,12 @@ public sealed class CaseReportGenerationTests
             AppliedValuation = Valuation() with { Reason = "  " },
         });
 
-        AssertBlocked(result, CaseReportReadiness.ValuationCommentaryRequirement);
+        var reason = AssertBlocked(result, CaseReportReadiness.ValuationCommentaryRequirement);
+        Assert.Equal("PAV commentary", reason.Requirement);
+        Assert.Equal("PAV commentary is selected for the report but none is recorded.", reason.WhyOutstanding);
+        Assert.Equal(
+            "Write the PAV commentary on the Report section, or turn off PAV commentary under Report wording on the Report section.",
+            reason.HowToResolve);
     }
 
     /// <summary>
@@ -558,7 +607,12 @@ public sealed class CaseReportGenerationTests
             AppliedValuation = Valuation() with { Reason = ValuationCalculationPolicy.AppliedReason },
         });
 
-        AssertBlocked(result, CaseReportReadiness.ValuationCommentaryRequirement);
+        var reason = AssertBlocked(result, CaseReportReadiness.ValuationCommentaryRequirement);
+        Assert.Equal("PAV commentary", reason.Requirement);
+        Assert.Equal("PAV commentary is selected for the report but none is recorded.", reason.WhyOutstanding);
+        Assert.Equal(
+            "Write the PAV commentary on the Report section, or turn off PAV commentary under Report wording on the Report section.",
+            reason.HowToResolve);
     }
 
     /// <summary>
@@ -1132,6 +1186,37 @@ public sealed class CaseReportGenerationTests
         Guid? expected = targeted ? store.GenerationId : null;
 
         Assert.Equal(expected, GenerateCaseReport.FeeNoteTargetOf(requested, generation));
+    }
+
+    /// <summary>
+    /// An initial report has no fee note and no ULA Invoice: neither is
+    /// made after it, though its generation is Confirmed with its report.
+    /// </summary>
+    [Fact]
+    public void AnInitialReportHasNoFeeNoteAndNoInvoice()
+    {
+        var store = new FakeStore();
+        var initial = AssessmentReportRenderingTests.Snapshot(AssessmentReportOutcome.Repairable) with
+        {
+            InitialReport = true,
+        };
+        var generation = store.Generation(
+            CaseReportGenerationState.Confirmed,
+            [store.Artifact(CaseReportArtifactKind.AssessmentReport, CaseReportArtifactStatus.Confirmed)],
+            initial) with
+        {
+            IsInitial = true,
+        };
+
+        Assert.Null(GenerateCaseReport.FeeNoteTargetOf(CaseReportArtifactKind.AssessmentReport, generation));
+        Assert.Null(GenerateCaseReport.PrincipalInvoiceTargetOf(CaseReportArtifactKind.AssessmentReport, generation));
+        // The same report, not initial, has both.
+        var real = store.Generation(
+            CaseReportGenerationState.Confirmed,
+            [store.Artifact(CaseReportArtifactKind.AssessmentReport, CaseReportArtifactStatus.Confirmed)],
+            initial with { InitialReport = false, PrincipalInvoice = InvoiceFacts });
+        Assert.Equal(store.GenerationId, GenerateCaseReport.FeeNoteTargetOf(CaseReportArtifactKind.AssessmentReport, real));
+        Assert.Equal(store.GenerationId, GenerateCaseReport.PrincipalInvoiceTargetOf(CaseReportArtifactKind.AssessmentReport, real));
     }
 
     /// <summary>

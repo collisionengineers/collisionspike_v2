@@ -14,7 +14,10 @@ public static class WhatsAppLinkStates
 /// <summary>
 /// What a link suggestion rests on, strongest first: a phone number that is
 /// the contact's own, group members the contact's confirmed chat also has, a
-/// chat named as the contact. A link staff made themselves is <c>staff</c>.
+/// chat named as the contact. A link staff made themselves is <c>staff</c>. A
+/// link loaded from the audit of the old system is <c>audit</c> and its summary
+/// says what the audit found: <c>contact_details</c> or <c>mail</c> rank with a
+/// phone number, <c>messages</c> next, <c>name_only</c> with a name.
 /// </summary>
 public static class WhatsAppLinkEvidence
 {
@@ -22,13 +25,21 @@ public static class WhatsAppLinkEvidence
     public const string SharedMembers = "shared_members";
     public const string Name = "name";
     public const string Staff = "staff";
+    public const string Audit = "audit";
 
     /// <summary>The order suggestions are offered in: lower is stronger.</summary>
-    public static int Rank(string kind) => kind switch
+    public static int Rank(string kind, string? summary = null) => kind switch
     {
         Phone => 0,
         SharedMembers => 1,
         Name => 2,
+        Audit => summary switch
+        {
+            "audit=contact_details" or "audit=mail" => 0,
+            "audit=messages" => 1,
+            "audit=name_only" => 2,
+            _ => 3
+        },
         _ => 3
     };
 }
@@ -347,6 +358,22 @@ public sealed class DecideWhatsAppChatContactLink(IWhatsAppContactLinks store, T
             timeProvider.GetUtcNow(),
             cancellationToken);
     }
+
+    /// <summary>The current version of every link row (including dismissed) for one chat, so relinking sends the right version.</summary>
+    public Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(
+        ActionActor actor,
+        Guid chatId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        StaffAuthorization.Require(actor, StaffAccessRight.ManageOrganizationsAndPrincipals);
+        if (chatId == Guid.Empty)
+        {
+            return Task.FromResult<IReadOnlyDictionary<Guid, long>>(new Dictionary<Guid, long>());
+        }
+
+        return store.ReadLinkVersionsAsync(chatId, cancellationToken);
+    }
 }
 
 /// <summary>
@@ -356,6 +383,8 @@ public sealed class DecideWhatsAppChatContactLink(IWhatsAppContactLinks store, T
 public interface IWhatsAppContactLinks
 {
     Task<WhatsAppLinkingInput> ReadLinkingInputAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(Guid chatId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Records the suggestions as <c>Suggested</c> links with their history,

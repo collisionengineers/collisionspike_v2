@@ -3,18 +3,24 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
+using Pegasus.Core.WhatsApp;
 using Pegasus.Web.Presentation;
+using Pegasus.Web.WhatsApp;
 
 namespace Pegasus.Web.Pages.Administration.Contacts;
 
 [Authorize(Policy = StaffRoleNames.Administrator)]
 public sealed class IndexModel(
     IContactDirectoryQueries contacts,
-    IContactDirectoryAdministration administration) : AdministrationPageModel
+    IContactDirectoryAdministration administration,
+    WhatsAppBridgeSettings whatsAppBridge,
+    ReadWhatsAppChats readWhatsAppChats) : AdministrationPageModel
 {
     public IReadOnlyList<ContactDirectoryRecord> Contacts { get; private set; } = [];
     /// <summary>The types whose list has a page after the one shown.</summary>
     public IReadOnlySet<ContactRole> TypesWithNextPage { get; private set; } = new HashSet<ContactRole>();
+    /// <summary>How many WhatsApp chats are confirmed to each listed contact; null where WhatsApp is not configured.</summary>
+    public IReadOnlyDictionary<Guid, int>? ConfirmedChats { get; private set; }
     public IReadOnlyList<ContactChoice> PossibleMatches { get; private set; } = [];
     /// <summary>Check existing contacts ran for a name, so no match is an answer.</summary>
     public bool MatchesChecked { get; private set; }
@@ -157,6 +163,11 @@ public sealed class IndexModel(
         var pages = await Task.WhenAll(roles.Select(role =>
             contacts.ListAsync(new(actor, role, Search, PageNumber), cancellationToken)));
         Contacts = [.. pages.SelectMany(page => page.Items)];
+        if (whatsAppBridge.IsConfigured)
+        {
+            ConfirmedChats = await readWhatsAppChats.CountConfirmedAsync(
+                actor, [.. Contacts.Select(contact => contact.OrganizationId)], cancellationToken);
+        }
         TypesWithNextPage = roles.Zip(pages).Where(read => read.Second.HasNextPage).Select(read => read.First).ToHashSet();
     }
 

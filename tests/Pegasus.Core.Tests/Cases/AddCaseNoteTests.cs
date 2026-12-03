@@ -92,6 +92,12 @@ public sealed class AddCaseNoteTests
     {
         internal AddCaseNoteRequest? Last { get; private set; }
 
+        public Task SetPinnedAsync(
+            SetCaseNotePinRequest request,
+            Guid staffId,
+            DateTimeOffset occurredAtUtc,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task AddAsync(
             AddCaseNoteRequest request,
             DateTimeOffset occurredAtUtc,

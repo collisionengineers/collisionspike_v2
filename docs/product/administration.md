@@ -92,7 +92,9 @@ their effects are in [principals](principals.md).
   that type's own list. A type with nothing to show is absent, and a list
   with nothing at all says "No contacts found." Rows show the contact's
   details (a Principal's current code), the codes of its linked active
-  Principals, last Case (the latest Case naming it) and state.
+  Principals, last Case (the latest Case naming it), state and, where
+  WhatsApp is configured, its number of confirmed chats
+  ([whatsapp](whatsapp.md#where-it-appears)).
 - **Name** searches the list (what it matches is in
   [contacts-and-access](contacts-and-access.md)) and **Type** narrows it to
   one panel. A search applies 300 ms after the last keystroke and a Type
@@ -119,18 +121,22 @@ the Contacts list.
   Based Assessment); for Physical address, an optional Default inspection
   location (label, address, postcode); Notes on every Case. Cases, for a
   Claim Source or Repairer: its linked Principals and, for a Claim Source,
-  Notes on every Case. E-mail, for a Principal: its accepted e-mail
+  Audit reports (Allow audit reports, Do not produce an audit on Total loss
+  or Do not produce an audit report) and Notes on every Case. E-mail, for a Principal: its accepted e-mail
   identities, read-only (with none, "No accepted e-mail route. Instructions
   arrive by upload, Triage or the Principal API."), and **Send from**, one
-  of the Outgoing mailboxes that can send, or Not set.
+  of the Outgoing mailboxes that can send, or Not set. Where WhatsApp is
+  configured, a separate **WhatsApp** panel beneath it lists the contact's
+  chats ([whatsapp](whatsapp.md#where-it-appears)).
 - **Report generation**, saved by "Save report settings": "Fee note VAT
   number", hinted "Empty: the standard number." and showing 262 0937 10
   greyed when empty; Audit workflow (Original engineer report or Garage
   authorisation & invoice); "Principal's own invoice" (None or ULA Invoice)
   with Invoice VAT number and Invoice payment terms; Inspection report name
-  and Audit report name, each a First send and a Re-send box that shows the
-  standard name greyed when empty, with `{REG}`, `{CASE REF}` and
-  `{OUTCOME}` buttons inserting at the cursor of the box last used; and
+  and Audit report name, each a First send and a Re-send box, and the Audit
+  an Initial box after Re-send, each showing its standard name greyed when
+  empty, with `{REG}`, `{CASE REF}` and `{OUTCOME}` buttons inserting at the
+  cursor of the box last used; and
   Report carries vehicle images. Effects:
   [principals](principals.md), [reports-and-sending](reports-and-sending.md).
 - **Principal API** shows the submission endpoint and the credential's
@@ -156,7 +162,8 @@ means at send is in [reports-and-sending](reports-and-sending.md).
 - The rule dialog has **If** and **Then**. If is groups joined by or (Or
   starts a group), each group conditions joined by and (And adds one). A
   condition is a fact (Claim Source, Repairer, Outcome, Case type, Sender,
-  Reference prefix or Previous job), "is" or "is not", and its values.
+  Reference prefix, Previous job or In hire), "is" or "is not", and its
+  values; In hire's are Yes, No and Not told.
   Claim Source and Repairer list contacts under "Linked to {Principal}"
   then "Other contacts"; Sender and Reference prefix take text, "Separate
   several with commas."; a non-letter prefix is refused with "A reference
@@ -313,6 +320,10 @@ stored whatever the host composes. What each does is in
   Glass's starts on; the other four start off. One Save ("Save automatic
   requests") writes only the switches that changed, each as attributed
   history.
+- Where `WhatsApp:BridgeToken` is configured, a **WhatsApp** panel stands
+  below the table with the reader's state chip and an **Open WhatsApp** link
+  opening `/WhatsApp` ([whatsapp](whatsapp.md)). Where WhatsApp is not
+  configured, the panel is absent and nothing is read for it.
 
 ### Logins
 
@@ -483,6 +494,9 @@ the same way ([work-centre](work-centre.md)).
 - A report counts once in Reports sent, at the first Pegasus report e-mail
   that carried it, seen in Sent Items; one e-mail carrying both is a send of
   each. Each later send is a Re-send. Generating again changes nothing.
+- An [initial report](reports-and-sending.md#the-initial-report)'s send is
+  counted nowhere: not in Reports sent, Re-sends, fees, outcomes, sender
+  credit or turnaround. The real report after it counts as a first send.
 - A report's agreed fee and outcome are those frozen in the report its first
   send carried, in that send's period. A frozen fee that cannot be read
   fails the read, never giving a guessed figure.

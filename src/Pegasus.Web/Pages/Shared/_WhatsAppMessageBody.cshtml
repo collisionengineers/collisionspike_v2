@@ -1,0 +1,194 @@
+@model Pegasus.Web.Presentation.WhatsAppMessageBodyView
+@using Pegasus.Web.Presentation
+@using Wa = Pegasus.Web.Presentation.OperatorLabels.WhatsApp
+@{
+    var msg = Model.Message;
+}
+
+@if (!string.IsNullOrWhiteSpace(msg.QuotedBody))
+{
+    if (!string.IsNullOrWhiteSpace(Model.QuotedMessageElementId))
+    {
+        <a class="wa-quote" href="#@Model.QuotedMessageElementId">
+            @if (!string.IsNullOrWhiteSpace(Model.QuotedSenderName))
+            {
+                <span class="wa-quote-sender">@Model.QuotedSenderName</span>
+            }
+            <span>@msg.QuotedBody</span>
+        </a>
+    }
+    else
+    {
+        <div class="wa-quote">
+            @if (!string.IsNullOrWhiteSpace(Model.QuotedSenderName))
+            {
+                <span class="wa-quote-sender">@Model.QuotedSenderName</span>
+            }
+            <span>@msg.QuotedBody</span>
+        </div>
+    }
+}
+else if (!string.IsNullOrWhiteSpace(msg.QuotedStanzaId))
+{
+    <div class="wa-quote wa-quote--missing">@Wa.EarlierMessageRemoved</div>
+}
+
+@if (msg.Revoked)
+{
+    <div class="wa-msg-body">@Wa.MessageDeleted</div>
+}
+else
+{
+    var text = !string.IsNullOrWhiteSpace(msg.Body) ? msg.Body : msg.Caption;
+    var isAudio = string.Equals(msg.MessageType, "audio", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(msg.MessageType, "ptt", StringComparison.OrdinalIgnoreCase);
+    var isSticker = string.Equals(msg.MessageType, "sticker", StringComparison.OrdinalIgnoreCase);
+    var isImg = Wa.IsImageMime(msg.MimeType, msg.MessageType);
+    var isPdf = Wa.IsPdfMime(msg.MimeType, msg.FileName);
+    var isVideo = Wa.IsVideoType(msg.MimeType, msg.MessageType);
+    var hasThumbPreview = !msg.FileKept && msg.HasThumbnail && !isSticker && (isImg || isVideo);
+    var coordsText = Wa.FormatCoordinates(msg.Latitude, msg.Longitude);
+    var hasLocation = !string.IsNullOrWhiteSpace(msg.LocationText) || !string.IsNullOrEmpty(coordsText);
+    var hasPollName = !string.IsNullOrWhiteSpace(msg.PollName);
+    var hasEventName = !string.IsNullOrWhiteSpace(msg.EventName);
+    var drewMediaOrType = false;
+
+    if (isAudio)
+    {
+        drewMediaOrType = true;
+        <div class="wa-msg-body wa-msg-body--muted">@Wa.AudioNotCollected</div>
+    }
+    else if (isSticker && !msg.FileKept)
+    {
+        drewMediaOrType = true;
+        <div class="wa-msg-body wa-msg-body--muted">@Wa.Sticker</div>
+    }
+    else if (msg.HasFile || hasThumbPreview)
+    {
+        drewMediaOrType = true;
+        var fileName = string.IsNullOrWhiteSpace(msg.FileName) ? "File" : msg.FileName;
+        var sizeText = Wa.FormatFileSizeMb(msg.FileSize);
+        var isFiled = Model.CaseId is { } cid
+            ? msg.Cases.Any(c => c.CaseId == cid && c.PromotedCaseDocumentId is not null)
+            : msg.Cases.Any(c => c.PromotedCaseDocumentId is not null);
+        if (msg.FileKept)
+        {
+            var viewHref = Url.Page("/WhatsApp/Media", new { messageId = msg.MessageId })!;
+            var dlHref = Url.Page("/WhatsApp/Media", new { messageId = msg.MessageId, download = true })!;
+            var mediaType = string.IsNullOrWhiteSpace(msg.MimeType) ? "application/octet-stream" : msg.MimeType;
+            var statusLabel = isFiled
+                ? (isImg ? Wa.FiledInImages : Wa.FiledInDocuments)
+                : Wa.ReadyToFile;
+            if (isImg)
+            {
+                <div class="wa-media-img-wrap" data-media-state="@(isFiled ? "filed" : "ready")">
+                    @* data-evidence-item sits on the thumbnail link only so each file appears once in the viewer. *@
+                    <a class="wa-media-img-link"
+                       href="@viewHref"
+                       data-evidence-item
+                       data-download-href="@dlHref"
+                       data-media-type="@mediaType"
+                       data-file-name="@fileName"
+                       aria-label="Open @fileName">
+                        <img src="@viewHref" alt="@fileName" loading="lazy" />
+                    </a>
+                    <span class="wa-media-caption-meta">@fileName · @statusLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                </div>
+            }
+            else
+            {
+                <div class="wa-media-row" data-media-state="@(isFiled ? "filed" : "ready")">
+                    <span class="wa-media-row-icon">
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isPdf ? "icon-file-text" : "icon-file")" /></svg>
+                    </span>
+                    <div class="wa-media-row-info">
+                        <a class="wa-media-row-name"
+                           href="@viewHref"
+                           data-evidence-item
+                           data-download-href="@dlHref"
+                           data-media-type="@mediaType"
+                           data-file-name="@fileName"
+                           aria-label="Open @fileName">@fileName</a>
+                        <span class="wa-media-row-sub">@statusLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            var uncachedLabel = Wa.UncachedMediaLabel(
+                isVideo,
+                msg.LinkAsksForFile,
+                msg.CachedOnOfficePc,
+                Model.HasConfirmedContact,
+                Model.AutoIngestOverride);
+            if (hasThumbPreview)
+            {
+                var thumbHref = Url.Page("/WhatsApp/Media", new { messageId = msg.MessageId, thumbnail = true })!;
+                var thumbAlt = string.IsNullOrWhiteSpace(msg.FileName) ? uncachedLabel : msg.FileName;
+                <div class="wa-media-img-wrap" data-media-state="thumbnail">
+                    <div class="wa-media-thumb-box">
+                        <img src="@thumbHref" alt="@thumbAlt" loading="lazy" class="wa-thumb-preview" />
+                    </div>
+                    <span class="wa-media-caption-meta">@(!string.IsNullOrWhiteSpace(msg.FileName) ? $"{msg.FileName} · " : null)@uncachedLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                </div>
+            }
+            else
+            {
+                <div class="wa-media-row wa-media-row--uncached" data-media-state="uncached">
+                    <span class="wa-media-row-icon">
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(isImg ? "icon-image" : "icon-file-text")" /></svg>
+                    </span>
+                    <div class="wa-media-row-info">
+                        <span class="wa-media-row-name">@fileName</span>
+                        <span class="wa-media-row-sub">@uncachedLabel@(!string.IsNullOrEmpty(sizeText) ? $" · {sizeText}" : null)</span>
+                    </div>
+                </div>
+            }
+        }
+    }
+
+    if (hasLocation)
+    {
+        drewMediaOrType = true;
+        <div class="wa-structured-row wa-structured-row--location" data-wa-location>
+            <span class="wa-media-row-icon">
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-map-pin")" /></svg>
+            </span>
+            <div class="wa-media-row-info">
+                <span class="wa-location-text">@(!string.IsNullOrWhiteSpace(msg.LocationText) ? msg.LocationText : Wa.LocationShared)</span>
+                @if (!string.IsNullOrEmpty(coordsText))
+                {
+                    <span class="wa-media-row-sub mono tabular">@coordsText</span>
+                }
+            </div>
+        </div>
+    }
+
+    if (hasPollName)
+    {
+        drewMediaOrType = true;
+        <div class="wa-structured-row" data-wa-poll>
+            <span class="wa-structured-label">@Wa.Poll</span>
+            <span class="wa-structured-value">@msg.PollName</span>
+        </div>
+    }
+
+    if (hasEventName)
+    {
+        drewMediaOrType = true;
+        <div class="wa-structured-row" data-wa-event>
+            <span class="wa-structured-label">@Wa.Event</span>
+            <span class="wa-structured-value">@msg.EventName</span>
+        </div>
+    }
+
+    if (!string.IsNullOrWhiteSpace(text))
+    {
+        <div class="wa-msg-body">@text</div>
+    }
+    else if (!drewMediaOrType)
+    {
+        <div class="wa-msg-body wa-msg-body--muted">@Wa.FallbackMessageTypeLabel(msg.MessageType)</div>
+    }
+}

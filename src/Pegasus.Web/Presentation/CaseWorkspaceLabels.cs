@@ -53,6 +53,8 @@ public static class CaseWorkspaceLabels
         public static string Declined(string name) => $"{name} declined.";
         /// <summary>The popup's sentence to the holder.</summary>
         public static string AsksToEdit(string name) => $"{name} has asked to edit this Case.";
+        /// <summary>The popup's sentence to the holder of a record other than a Case.</summary>
+        public static string AsksToEditRecord(string name, string recordName) => $"{name} has asked to edit this {recordName}.";
         /// <summary>The words the hidden tab's title alternates with.</summary>
         public static string TitleFlash(string name) => $"{name} asks to edit";
         public const string Editing = "Editing";
@@ -151,6 +153,18 @@ public static class CaseWorkspaceLabels
         public const string ContactPhone = "Contact phone";
         public const string Address = "Address";
         public const string VatStatus = "Claimant VAT status";
+        public const string InHire = "In hire";
+        public const string InHireYes = "Yes";
+        public const string InHireNo = "No";
+        public const string InHireNotTold = "Not told";
+
+        /// <summary>What the In hire fact reads as, and its choice in a sending rule: unset is Not told.</summary>
+        public static string InHireValue(string value) => value switch
+        {
+            Pegasus.Core.Cases.CaseInHire.Yes => InHireYes,
+            Pegasus.Core.Cases.CaseInHire.No => InHireNo,
+            _ => InHireNotTold
+        };
         public const string PrincipalNotes = "Principal notes";
         public const string PrincipalNotesThisCase = "Principal notes · this Case";
         public const string ClaimSourceNotes = "Claim source notes";
@@ -205,8 +219,8 @@ public static class CaseWorkspaceLabels
             [AssessmentVocabulary.AgreedFee] = "Agreed fee",
             [AssessmentVocabulary.FeeDescriptionLines] = "Fee description",
             [AssessmentVocabulary.ReportDiscloseGuideSource] = "Disclose guide source",
-            [AssessmentVocabulary.ReportValuationCommentary] = "Valuation commentary",
-            [AssessmentVocabulary.ReportValuationCommentaryText] = "Valuation commentary text",
+            [AssessmentVocabulary.ReportValuationCommentary] = "PAV commentary",
+            [AssessmentVocabulary.ReportValuationCommentaryText] = "PAV commentary text",
             [AssessmentVocabulary.ReportIncludeUnrelatedDamage] = "Include unrelated damage",
             [AssessmentVocabulary.ReportFaoTheCourt] = "FAO The Court",
             [AssessmentVocabulary.ReportIncludeStatementOfTruth] = "Include statement of truth"
@@ -405,6 +419,9 @@ public static class CaseWorkspaceLabels
         public const string More = "More";
         public const string PreviewDraft = "Preview draft";
         public const string NotReady = "Report not ready";
+
+        /// <summary>The preview card's heading for an initial report's generation.</summary>
+        public const string InitialReport = "Initial report";
         public const string NoGeneration = "No generation yet.";
         public const string Generated = "Generated";
         public const string DraftSuffix = " (draft).pdf";
@@ -415,7 +432,7 @@ public static class CaseWorkspaceLabels
         public const string FeeVat = "VAT";
         public const string FeeTotal = "Total";
         public const string DiscloseGuideSource = "Disclose guide source";
-        public const string ValuationCommentary = "Valuation commentary";
+        public const string ValuationCommentary = "PAV commentary";
         public const string UnrelatedDamage = "Unrelated damage";
 
         /// <summary>The two switches that are on until turned off.</summary>
@@ -1058,6 +1075,48 @@ public static class CaseWorkspaceLabels
         public const string RecordChase = "Record chase";
     }
 
+    /// <summary>Case alerts: the pop-up, the Actions menu's Case alerts dialog and their notices.</summary>
+    public static class Alerts
+    {
+        public const string PopupTitle = "Case alert";
+        public const string Title = "Case alerts";
+        public const string New = "New Case alert";
+        public const string Raise = "Raise alert";
+        public const string Acknowledge = "Acknowledge";
+        public const string Cancel = "Cancel alert";
+        public const string Acknowledged = "Acknowledged";
+        public const string Past = "Past alerts";
+        public const string NoneActive = "No active Case alerts.";
+        public const string RaisedNotice = "Case alert raised.";
+        public const string AcknowledgedNotice = "Case alert acknowledged.";
+        public const string CancelledNotice = "Case alert cancelled for all staff.";
+
+        public static string MenuItem(int active) =>
+            active > 0 ? string.Create(CultureInfo.InvariantCulture, $"{Title} ({active})") : Title;
+
+        public static string RaisedBy(string name, string date) => $"Raised by {name} · {date}";
+
+        public static string FirstOf(int unacknowledged) =>
+            string.Create(CultureInfo.InvariantCulture, $"1 of {unacknowledged} unacknowledged alerts");
+
+        public static string AcknowledgedCount(int acknowledged, int staff) =>
+            string.Create(CultureInfo.InvariantCulture, $"{acknowledged} of {staff} staff");
+    }
+
+    /// <summary>Case notes pinned to the top of the aside.</summary>
+    public static class PinnedNotes
+    {
+        public const string Title = "Pinned notes";
+        public const string PinToSidebar = "Pin to sidebar";
+        public const string Pin = "Pin";
+        public const string Unpin = "Unpin";
+        public const string Pinned = "Pinned";
+        public const string PinnedNotice = "Note pinned to sidebar.";
+        public const string UnpinnedNotice = "Note unpinned.";
+        public const string AddedNotice = "Case note added.";
+        public const string AddedAndPinnedNotice = "Case note added and pinned.";
+    }
+
     /// <summary>
     /// The Tasks section: what is still to do on the Case. Complete, Cancel,
     /// Assign and Add task are edit-session actions with one fixed recorded reason each, so the
@@ -1075,6 +1134,7 @@ public static class CaseWorkspaceLabels
         public const string Open = "Open";
         public const string Completed = "Completed";
         public const string Cancelled = "Cancelled";
+        public const string Scheduled = "Scheduled";
         public const string Complete = "Complete";
         public const string Cancel = "Cancel task";
         public const string Assign = "Assign";
@@ -1084,14 +1144,27 @@ public static class CaseWorkspaceLabels
         public const string CancelledNotice = "The task was cancelled.";
         public const string AssignedNotice = "The task was assigned.";
         public const string AddedNotice = "The task was added.";
+        public const string ScheduledNotice = "Task scheduled.";
         public const string CompleteReason = "Completed from the Tasks section";
         public const string CancelReason = "Cancelled from the Tasks section";
         public const string AssignReason = "Assigned from the Tasks section";
         public const string AddReason = "Added from the Tasks section";
 
+        /// <summary>The New task dialog's When choice and the words of its three kinds of task.</summary>
+        public const string When = "When";
+        public const string OrdinaryTask = "Ordinary task";
+        public const string CurrentStageTakesOver = "Current stage (takes over Next action)";
+        public const string TakeOverNextAction = "Take over Next action when stage is reached";
+
+        public static string WhenStageReached(string stage) => $"When {stage} is reached";
+
+        /// <summary>A Scheduled row's line: what it waits for.</summary>
+        public static string ScheduledTask(string when) => $"Scheduled task · {when}";
+
         public static string StateText(Pegasus.Core.Tasks.CaseTaskState state) => state switch
         {
             Pegasus.Core.Tasks.CaseTaskState.Open => Open,
+            Pegasus.Core.Tasks.CaseTaskState.Scheduled => Scheduled,
             Pegasus.Core.Tasks.CaseTaskState.Completed => Completed,
             _ => Cancelled
         };
@@ -1099,6 +1172,7 @@ public static class CaseWorkspaceLabels
         public static string StateTone(Pegasus.Core.Tasks.CaseTaskState state) => state switch
         {
             Pegasus.Core.Tasks.CaseTaskState.Open => "status--amber",
+            Pegasus.Core.Tasks.CaseTaskState.Scheduled => "status--navy",
             Pegasus.Core.Tasks.CaseTaskState.Completed => "status--green",
             _ => "status--neutral"
         };
@@ -1249,6 +1323,19 @@ public static class CaseWorkspaceLabels
     public static class ReportDelivery
     {
         public const string GenerateReport = "Generate report";
+
+        /// <summary>
+        /// Generate report and Send report on a Garage authorisation and
+        /// invoice Audit while the report is its initial report.
+        /// </summary>
+        public const string GenerateInitialReport = "Generate initial report";
+        public const string SendInitialReport = "Send initial report";
+
+        /// <summary>Generate report's words for the report the Case would generate next.</summary>
+        public static string Generate(bool initial) => initial ? GenerateInitialReport : GenerateReport;
+
+        /// <summary>Send report's words for the report it sends.</summary>
+        public static string Send(bool initial) => initial ? SendInitialReport : SendReport;
         public const string ReportGenerated = "The report was generated.";
         public const string ReportNotGenerated = "The report could not be generated.";
         public const string FeeNoteNotGenerated = "The fee note could not be generated.";

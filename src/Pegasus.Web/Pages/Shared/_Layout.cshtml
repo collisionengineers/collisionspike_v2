@@ -66,6 +66,9 @@
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-inbox")" /></svg>
                         <span>@OperatorLabels.Nav.Inbox</span>
                     </a>
+                }
+                @if (inboxEnabled)
+                {
                     <a class="nav-link" asp-page="/Upload" aria-current="@CurrentWhen("/Upload")">
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-upload")" /></svg>
                         <span>@OperatorLabels.Nav.Upload</span>
@@ -89,7 +92,7 @@
                 @if (isAdministrator)
                 {
                     <div class="nav-label">@OperatorLabels.Nav.Manage</div>
-                    <a class="nav-link" asp-page="/Administration/Index" aria-current="@CurrentWhen("/Administration")">
+                    <a class="nav-link" asp-page="/Administration/Index" aria-current="@CurrentWhen("/Administration", "/WhatsApp")">
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-settings")" /></svg>
                         <span>@OperatorLabels.Nav.Administration</span>
                     </a>

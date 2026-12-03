@@ -1957,6 +1957,38 @@ public sealed class MailWorkspaceWebTests
         Assert.Contains("search=inspect", html, StringComparison.Ordinal);
     }
 
+    /// <summary>The list and every scope count of one search share one read of the search text.</summary>
+    [Fact]
+    public async Task ASearchReadsTheSearchTextOnce()
+    {
+        var counter = new SqlStatementCounter();
+        using var factory = new IntakeWebApplicationFactory(
+            "Development", true, useIntegrationTestAuthentication: false, commandInterceptor: counter);
+        await SeedAsync(factory, FirstMailboxId, FirstMailboxAddress, count: 2);
+        await StoreSearchProjectionAsync(
+            factory, FirstMailboxId, FirstMailboxId + "-0", "Please inspect the vehicle.");
+        using var client = IntakeWebDriver.CreateClient(factory);
+        _ = await GetHtmlAsync(client, "/Inbox?search=inspect");
+
+        counter.Reset();
+        var html = await GetHtmlAsync(client, "/Inbox?search=inspect");
+
+        Assert.Contains("Message 0 from", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Message 1 from", html, StringComparison.Ordinal);
+        Assert.True(
+            counter.CountMatching(sql => sql.Contains("[Text] LIKE", StringComparison.Ordinal)) == 1,
+            counter.Describe());
+
+        // A Principal's search asks whose each matched message is once, not once a scope.
+        counter.Reset();
+        html = await GetHtmlAsync(client, "/Inbox?search=inspect&principal=NO-SUCH");
+
+        Assert.DoesNotContain("Message 0 from", html, StringComparison.Ordinal);
+        Assert.True(
+            counter.CountContaining("INNER HASH JOIN [dbo].[RetainedMailboxMessages]", "[Principals]") == 1,
+            counter.Describe());
+    }
+
     [Fact]
     public async Task SearchDistinguishesNoMatchAndInvalidInputFromNoReceivedMail()
     {

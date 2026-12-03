@@ -39,6 +39,19 @@ public sealed class WhatsAppContactLinkingTests
     }
 
     [Fact]
+    public void AuditedSuggestionsAreOfferedWithTheEvidenceTheAuditFound()
+    {
+        Assert.Equal(0, WhatsAppLinkEvidence.Rank(WhatsAppLinkEvidence.Audit, "audit=contact_details"));
+        Assert.Equal(0, WhatsAppLinkEvidence.Rank(WhatsAppLinkEvidence.Audit, "audit=mail"));
+        Assert.Equal(1, WhatsAppLinkEvidence.Rank(WhatsAppLinkEvidence.Audit, "audit=messages"));
+        Assert.Equal(2, WhatsAppLinkEvidence.Rank(WhatsAppLinkEvidence.Audit, "audit=name_only"));
+        Assert.Equal(3, WhatsAppLinkEvidence.Rank(WhatsAppLinkEvidence.Audit, "audit=other"));
+        Assert.Equal(3, WhatsAppLinkEvidence.Rank(WhatsAppLinkEvidence.Audit));
+        Assert.Equal(0, WhatsAppLinkEvidence.Rank(WhatsAppLinkEvidence.Phone));
+        Assert.Equal(3, WhatsAppLinkEvidence.Rank(WhatsAppLinkEvidence.Staff));
+    }
+
+    [Fact]
     public void AChatSavedAsAPersonAtAFirmIsKeyedByTheFirmThenByTheWholeName()
     {
         var person = WhatsAppContactMatcher.ChatNameKeys("Paul Mandy (Oakwood Repairs)");
@@ -296,6 +309,9 @@ public sealed class WhatsAppContactLinkingTests
 
         public Task<WhatsAppLinkingInput> ReadLinkingInputAsync(CancellationToken cancellationToken) =>
             Task.FromResult(Input);
+
+        public Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(Guid chatId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, long>>(new Dictionary<Guid, long>());
 
         public Task<int> AddSuggestionsAsync(
             IReadOnlyList<WhatsAppSuggestion> suggestions, DateTimeOffset nowUtc, CancellationToken cancellationToken)

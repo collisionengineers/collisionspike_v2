@@ -233,7 +233,8 @@ public sealed record CaseWorkspaceOverview(
     CaseWorkspaceRepairer? Repairer = null,
     string? PrincipalNotes = null,
     string? ClaimSourceNotes = null,
-    DateOnly? DueBy = null);
+    DateOnly? DueBy = null,
+    bool? InHire = null);
 
 public sealed record CaseWorkspaceInspection(
     CaseReportAddressTreatment? AddressTreatment,
@@ -1048,6 +1049,28 @@ public static class CaseWorkspacePolicy
         {
             kept = kept with { IncidentDate = persisted.IncidentDate };
         }
+        // A WhatsApp chat's contact filled the party with its version, name
+        // and contact details.
+        if (Kept(CaseDataFieldNames.ClaimSourceId, kept.ClaimSourceId) && kept.ClaimSourceName is null)
+        {
+            kept = kept with
+            {
+                ClaimSourceId = persisted.ClaimSourceId,
+                ClaimSourceVersion = persisted.ClaimSourceVersion,
+                ClaimSourceName = persisted.ClaimSourceName,
+                ClaimSourceContactTelephone = kept.ClaimSourceContactTelephone ?? persisted.ClaimSourceContactTelephone,
+                ClaimSourceContactEmailAddress = kept.ClaimSourceContactEmailAddress ?? persisted.ClaimSourceContactEmailAddress
+            };
+        }
+        if (Kept(CaseDataFieldNames.RepairerId, kept.RepairerId) && kept.RepairerName is null)
+        {
+            kept = kept with
+            {
+                RepairerId = persisted.RepairerId,
+                RepairerVersion = persisted.RepairerVersion,
+                RepairerName = persisted.RepairerName
+            };
+        }
 
         return kept;
     }
@@ -1167,6 +1190,7 @@ public static class CaseWorkspacePolicy
                 ClaimSourceContactTelephone = overview.ClaimSource?.ContactTelephone,
                 ClaimSourceContactEmailAddress = overview.ClaimSource?.ContactEmailAddress,
                 DueBy = overview.DueBy,
+                InHire = overview.InHire,
                 ClaimSourceOverrideContactName = claimSourceChanged
                     ? null
                     : CaseWorkspaceClaimSource.SubmittedOverride(overview.ClaimSource?.OverrideContactName, overview.ClaimSource?.ContactName)

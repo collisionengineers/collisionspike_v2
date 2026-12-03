@@ -72,7 +72,7 @@
     // and the fee note is made.
     var feeNoteOutstanding = canGenerateCompanion
         && reportAlreadyConfirmed
-        && feeNoteArtifact?.Status != CaseReportArtifactStatus.Confirmed;
+        && GenerateCaseReport.FeeNoteTargetOf(CaseReportArtifactKind.AssessmentReport, generation) is not null;
     // The Principal's own invoice follows the fee note the same way, when
     // Core pairs one with this generation; it has no control of its own.
     var principalInvoiceArtifact = generation?.Artifacts
@@ -161,7 +161,7 @@
                    4 November 2026), while editing with the report stored. *@
                 <button type="button" class="btn btn--small btn--primary" data-dialog-open="case-send-report-dialog" data-report-send-open>
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
-                    <span>@ReportLabels.SendReport</span>
+                    <span>@ReportLabels.Send(generation is { IsInitial: true })</span>
                 </button>
             }
             @if (canGenerate)
@@ -183,7 +183,7 @@
                     <input type="hidden" name="view" value="@Model.ViewRoute" />
                     <button type="submit" data-busy-label="@OperatorLabels.Busy.Generating" data-busy-done="@OperatorLabels.Busy.Done.Generated" class="btn btn--small btn--primary">
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-file-text")" /></svg>
-                        <span>@ReportLabels.GenerateReport</span>
+                        <span>@ReportLabels.Generate(Model.NextReportIsInitial)</span>
                     </button>
                 </form>
             }
@@ -286,7 +286,7 @@
         <div class="pv" data-report-preview-card>
             <div class="pv-thumb" aria-hidden="true"></div>
             <div class="pv-meta">
-                <div class="pt" data-report-title>@Model.ReportTitle</div>
+                <div class="pt" data-report-title>@(generation is { IsInitial: true } ? Words.InitialReport : Model.ReportTitle)</div>
                 <div class="ps" data-report-status>
                     @if (auditView)
                     {
@@ -380,7 +380,7 @@
            the panel: each offered block in print order, then Disclose guide
            source, FAO The Court and Include statement of truth, each as it
            defaults today. A block has no on/off of its own and is drawn only
-           while its item is ticked. Valuation commentary and Unrelated damage
+           while its item is ticked. PAV commentary and Unrelated damage
            are their switches (v45 A); the commentary's words are its field
            (v45 E). The Statement of truth closes the panel read-only, the
            guide sentence in its print place (v45 D, I). While the report
@@ -608,7 +608,7 @@
     // the controls that move it. Its tick is in the settings and a block off
     // the report is not drawn (v45 R3). Every control joins the record's one
     // Save form. The order is carried rather than typed: the move buttons
-    // rewrite it. The commentary's text box is the Valuation commentary field
+    // rewrite it. The commentary's text box is the PAV commentary field
     // itself (v45 E), so it has nothing to recompose.
     private async Task WordingRow(ReportWordingBlock block, string slot)
     {

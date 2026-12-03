@@ -925,10 +925,14 @@ public static partial class OperatorLabels
         "staff_closed" => "Staff-closed",
         "image_initiated_case_merged" => "Image-initiated Case merged in",
         "report_evidence_auto_linked" => "Sent report linked automatically",
+        "initial_report_sent" => "Initial report sent.",
         "standalone_audit_evidence_confirmed" => "Audit evidence confirmed",
         "audit_custody_confirmed" => "Audit evidence stored",
         "audit_custody_failed" => "Audit evidence storage failed",
         "case_document_removed" => "File removed",
+        // The line a live Garage authorisation and invoice Audit carries from
+        // its move onto the initial report flow; its reason is the same words.
+        "case_moved_to_initial_report_flow" => "Moved to the initial report flow.",
         "case_document_type_set" => "Document type changed",
         "custody_confirmed" => "Document stored",
         "custody_failed" => DocumentStorageFailed,
@@ -1312,6 +1316,7 @@ public static partial class OperatorLabels
         IntakeSourceChannel.Automation => "Automation",
         IntakeSourceChannel.PrincipalApi => PrincipalSubmissionApi.Source,
         IntakeSourceChannel.PhotoCapture => "Photo link",
+        IntakeSourceChannel.WhatsApp => "WhatsApp",
         _ => throw new InvalidOperationException(
             $"Unknown intake source channel value '{(int)channel}'.")
     };
@@ -1324,6 +1329,7 @@ public static partial class OperatorLabels
         "automation" => "Automation",
         "principal_api" => PrincipalSubmissionApi.Source,
         "photo_capture" => "Photo link",
+        "whatsapp" => "WhatsApp",
         _ => Humanise(code)
     };
 

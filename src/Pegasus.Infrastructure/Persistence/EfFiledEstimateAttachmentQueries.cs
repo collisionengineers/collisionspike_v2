@@ -10,7 +10,8 @@ namespace Pegasus.Infrastructure.Persistence;
 /// staff or intake filed (not one Pegasus generated), whose current version is
 /// confirmed in custody, not removed, and read by the Worker as an estimate,
 /// with the format it was read in. Also the Case's External estimates and
-/// Repair invoices a Principal's Offer ticks may offer.
+/// Repair invoices a Principal's Offer ticks may offer, and the CE estimates
+/// an initial report's send offers.
 /// </summary>
 internal sealed class EfFiledEstimateAttachmentQueries(
     IDbContextFactory<PegasusDbContext> contextFactory) : IFiledEstimateAttachmentQueries
@@ -72,19 +73,24 @@ internal sealed class EfFiledEstimateAttachmentQueries(
     /// <summary>
     /// The Case's External estimates and Repair invoices as the garage
     /// facts read them (<see cref="CaseGarage.Confirmed(PegasusDbContext)"/>):
-    /// not generated, current, not removed and confirmed in custody, in the
-    /// Case's file order.
+    /// not generated, current, not removed and confirmed in custody; and its
+    /// CE estimates, current, not removed and confirmed in custody, a Glass's
+    /// session's included (<see cref="CaseGarage.Kept(PegasusDbContext)"/>);
+    /// in the Case's file order. Which of them a send offers is
+    /// <see cref="ReportDispatchPolicy"/>'s.
     /// </summary>
     internal static async Task<IReadOnlyList<OfferedCaseFile>> ReadOfferableAsync(
         PegasusDbContext context, Guid caseId, CancellationToken cancellationToken)
     {
         var rows = await (
-                from occurrence in CaseGarage.Confirmed(context)
+                from occurrence in CaseGarage.Kept(context)
                 join version in context.Set<DocumentVersionEntity>().AsNoTracking()
                     on occurrence.VersionId equals version.Id
                 where occurrence.CaseId == caseId
-                    && (occurrence.SemanticRole == DocumentSemanticRole.ExternalEstimate
-                        || occurrence.SemanticRole == DocumentSemanticRole.RepairInvoice)
+                    && (occurrence.SemanticRole == DocumentSemanticRole.CeEstimate
+                        || (occurrence.Source != DocumentSource.Generated
+                            && (occurrence.SemanticRole == DocumentSemanticRole.ExternalEstimate
+                                || occurrence.SemanticRole == DocumentSemanticRole.RepairInvoice)))
                 orderby occurrence.Ordinal, version.CreatedAtUtc
                 select new
                 {

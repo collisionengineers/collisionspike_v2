@@ -85,8 +85,8 @@ public static class AutomationMcpExtensions
                 server.SetRevocationEndpointUris(AutomationMcp.RevocationEndpointPath);
                 server.AllowClientCredentialsFlow();
                 // External MCP connectors (for example the Claude.ai remote
-                // connector) obtain tokens by authorization code + PKCE with an
-                // Administrator consent step; the client registration only
+                // connector) obtain tokens by authorization code + PKCE with a
+                // staff consent step; the client registration only
                 // receives that grant when redirect URIs are configured.
                 server.AllowAuthorizationCodeFlow().RequireProofKeyForCodeExchange();
                 server.AllowRefreshTokenFlow();
@@ -131,7 +131,7 @@ public static class AutomationMcpExtensions
                     mcpOptions.ForwardAuthenticate =
                         OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
                     // One document for the one server, listing every scope: a
-                    // connector asks for them all and the Administrator ticks
+                    // connector asks for them all and the person consenting ticks
                     // the ones its grant holds.
                     mcpOptions.ResourceMetadataUri = new Uri(
                         AutomationMcp.ResourceMetadataPath,
@@ -214,7 +214,8 @@ public static class AutomationMcpExtensions
             .WithTools<WorkCentreMcpTools>(ToolJson)
             .WithTools<PhotoCaptureMcpTools>(ToolJson)
             .WithTools<SendMcpTools>(ToolJson)
-            .WithTools<GlassMcpTools>(ToolJson);
+            .WithTools<GlassMcpTools>(ToolJson)
+            .WithTools<WhatsAppMcpTools>(ToolJson);
         return services;
     }
 
@@ -239,7 +240,7 @@ public static class AutomationMcpExtensions
     /// rate limit, the one streamable-HTTP MCP
     /// endpoint at <c>/mcp</c>, whose GET and DELETE answer 405 because the
     /// transport is stateless, and the two original-bytes routes the download
-    /// tools name as <c>contentUrl</c>. The Administrator consent page at
+    /// tools name as <c>contentUrl</c>. The staff consent page at
     /// <c>/authorize</c> is a Razor Page (staff cookie), not mapped here. A
     /// staff browser cookie is never accepted on <c>/mcp</c>: the endpoint
     /// policy authenticates exclusively with the automation bearer scheme, and

@@ -5,8 +5,9 @@ MCP, serves two kinds of caller: the Automation Actor, which outside AI
 clients (a claude.ai connector, the mail classifier agent, scripted callers)
 act as, and a member of staff signed in from Pegasus Desktop, who acts as
 themselves. Staff hand work to outside agents through **Send to AI**, which
-puts a job on the AI job list. Administrators consent to connectors, stop
-the Automation client and switch Send to AI on and off.
+puts a job on the AI job list. Any enabled member of staff consents to
+connectors; Administrators stop the Automation client and switch Send to AI
+on and off.
 
 ## In short
 
@@ -37,8 +38,8 @@ the Automation client and switch Send to AI on and off.
   authorization code with PKCE and refresh tokens for an outside connector,
   offered only where exact redirect URIs are configured.
 - Each connector grant has its own durable identity; history keeps the
-  grant, the shared client id and the approving Administrator apart. Every
-  token names the Automation Actor, never the Administrator who consented.
+  grant, the shared client id and the approving member of staff apart. Every
+  token names the Automation Actor, never the person who consented.
 - Its calls are recorded in the Action logs area **Automation**; a lease
   it held is named in a take-over's history as AI.
 
@@ -48,8 +49,8 @@ the Automation client and switch Send to AI on and off.
   estate. It takes POST only; GET and DELETE answer 405. A staff cookie is
   never accepted there or on the content routes.
 - A token needs the Automation audience and at least one scope. The
-  server's metadata lists all eight scopes, so a connector asks for all of
-  them and the Administrator decides which its grant holds.
+  server's metadata lists all nine scopes, so a connector asks for all of
+  them and the person consenting decides which its grant holds.
 - `tools/list` holds only the tools the token's scopes allow. The list is
   disclosure, not the gate: every call is checked again, and a missing scope
   is refused and recorded as `automation_scope_denied`.
@@ -68,13 +69,15 @@ the Automation client and switch Send to AI on and off.
 | `automation.jobs` | AI jobs | "List, create, take, progress, complete, fail, release, cancel and confirm AI jobs." |
 | `automation.send` | Sending | "Send a generated report to the Principal; send e-mail: chaser, reply, forward and the Triage reply; send a photo link by e-mail or text." |
 | `automation.glass` | Glass's | "Start, build, save and close Glass's estimates under the Automation's Glass's login; a saved estimate lands as a Draft repair spec." |
+| `automation.whatsapp` | WhatsApp | "Read the WhatsApp chats and messages Pegasus keeps and download their files; link messages to Cases, file their files on a Case, record a chase and open a query from a message; mark chatter that needs no Case. It cannot send a WhatsApp message." |
 
 The edit lease tools take the scope of the record they hold: Cases for a
 Case, Received files for a Triage Case or a Vehicle images record. The
 client's one identifier fact reads "Client identifier".
 
-**Consent.** For the Automation client, `/authorize` is a consent page only
-an Administrator with the manage-automation-clients right may answer.
+**Consent.** For the Automation client, `/authorize` is a consent page any
+enabled member of staff of any role may answer, for every scope. An account
+with no staff role is refused.
 
 1. An unregistered redirect URI, a missing PKCE challenge or a stopped
    client is refused before consent.
@@ -85,8 +88,10 @@ an Administrator with the manage-automation-clients right may answer.
 
 **Tokens.** Access tokens last 10 minutes. A connector's refresh token
 lasts 14 days from consent and does not slide, so a connector re-consents
-at least fortnightly. A restart or a new replica keeps valid tokens valid,
-and an expired or wrong-audience token fails before any tool runs.
+at least fortnightly. Disabling the account that consented does not end its
+connector, which lasts until its grant lapses. A restart or a new replica
+keeps valid tokens valid, and an expired or wrong-audience token fails before
+any tool runs.
 
 ## Stopping automation
 
@@ -129,7 +134,7 @@ and other Case work.
   Desktop", with "Pegasus Desktop will act in Pegasus as you. Everything it
   does is recorded under your name.", the account under "Signed in as", and
   the buttons "Sign in" and "Refuse". There are no scope tick boxes: the
-  token holds all eight scopes.
+  token holds all nine scopes.
 - Both answers are history under the person's name in the area **Pegasus
   Desktop**: "Signed in from Pegasus Desktop" and "Refused sign-in from
   Pegasus Desktop".
@@ -263,8 +268,9 @@ there is none of is written as `null`, never left out.
 - On a Case a member of staff holds, `pegasus_edit_begin` with `takeOver`
   asks them to hand it over and waits inside the call for the lease or a
   refusal (declined, no answer, already asked). The Automation Actor cannot
-  force a take-over. On a Triage Case or Vehicle images record, `takeOver`
-  takes a staff scope at once, recorded in its history. Staff take over an
+  force a take-over. A Vehicle images record a member of staff holds is asked
+  for the same way ([case-workspace](case-workspace.md)). On a Triage Case,
+  `takeOver` takes a staff scope at once, recorded in its history. Staff take over an
   Automation lease at once; the Automation Actor never takes over another
   Automation session's lease.
 - Permanent history records casework, lease claims and releases,
@@ -341,7 +347,10 @@ never send. EVA submission is not part of it.
   those documents and any companion the Principal requires (likewise
   `otherAttach` and the staff page). The result's `attachments` lists the
   file names the e-mail carries, in order, and the caller reports what was
-  sent from it, not from what it asked for.
+  sent from it, not from what it asked for. An accepted send of an
+  [initial report](reports-and-sending.md#the-initial-report) places the
+  Case's repair invoice hold in the caller's name, as a staff send does;
+  `pegasus_report_list` marks such a generation `initial`.
 - `deleteCaseCorrespondence` is taken where the staff composers offer the
   tick (a report send, a reply or reply all to a message holding an open
   query, the Triage outcome reply) and refused anywhere else.
@@ -351,6 +360,28 @@ never send. EVA submission is not part of it.
   the reason being "it was cancelled", "it was already completed" or "it
   changed while the reply was being sent". The staff composer shows the
   same line.
+
+## WhatsApp
+
+Ten tools under `automation.whatsapp` read and work the WhatsApp messages
+Pegasus keeps ([whatsapp](whatsapp.md)). Each is the Core use case the
+WhatsApp page and the Case page use, so the same rules, refusals and history
+apply; the Automation Actor and a member of staff signed in from Pegasus
+Desktop may call them. No tool sends a WhatsApp message, and a grant that
+holds casework holds no WhatsApp tool until WhatsApp is ticked at consent.
+
+| Tool | What it does |
+| --- | --- |
+| `pegasus_whatsapp_status` | Read-only: whether the office PC's reader is current, when it last reported and last sent messages, any fault it reports, the days an unlinked message is kept, and how many chats are unread or hold a message that needs a Case. |
+| `pegasus_whatsapp_chat_list` | Read-only: chats by `scope` (All, Groups, Direct, SuggestedLinks, NeedsCase, Unread), `query`, `contact` and `category`, newest activity first, with `skip` and `take` and the total. Chats the audit marked Private or CE internal are left out unless `category` asks for them. |
+| `pegasus_whatsapp_chat_get` | Read-only: one chat's header (description, members, audit category, linked contacts) and a page of its messages, newest first, with receipts for those the office PC sent. |
+| `pegasus_whatsapp_message_list` | Read-only: messages of exactly one of a chat, a Case's linked messages, or a contact's confirmed chats (narrowed by `sinceUtc`, `text`, `registration`, `notOnCaseId`). A page ends at `next`, which the following call gives back as `beforeUtc` and `beforeId`. |
+| `pegasus_whatsapp_message_window` | Read-only: one message and up to 20 messages before and after it in its chat, oldest first (5 each by default). |
+| `pegasus_whatsapp_search` | Read-only: messages whose text, caption or file name holds the text, newest first, paged as the list. |
+| `pegasus_whatsapp_media_download` | Read-only: the kept file as native content, as the other download tools deliver one (an image as a JPEG block within `maxInlineBytes`, a PDF as page text, a small text file as text; any other file as metadata only), with its name, type, size and SHA-256. There is no URL for the original bytes. |
+| `pegasus_whatsapp_link_case` | Links 1 to 100 messages to a Case with an operation key of at most 50 characters, as staff do; a message already on the Case is left alone, so replaying the key changes nothing. For a single message it may also, with the Case's expected version and edit lease, file its file (`fileAs` image or document) or record a chase (`recordChase`, with `chaseRecipient` and `chaseOutcome`), or open a query (`openQuery`); at most one of the three, each recorded once on the message's link. |
+| `pegasus_whatsapp_unlink_case` | Ends one message's link to a Case with a reason; replaying the key reports `replayed`. |
+| `pegasus_whatsapp_mark_no_case` | Marks 1 to 100 undecided messages `NoCaseNeeded` or `PrePegasusCase`. A message already decided, or linked to a Case, is reported (`already_marked`, `already_decided`, `stands_linked`) and left as it is. |
 
 ## Glass's sessions
 
@@ -428,7 +459,8 @@ under Areas > Additional `additional_labour`, `user_defined_paint`,
 `labour_descriptions`, `tyres`, `bulbs`, `special_metal` and
 `special_plastic`; and under Areas > Paint `paint_areas`. Each row answers the
 value an add takes it by, Glass's name, the list's name and the dialog it
-opens (`paint` for a code beginning L or AL, else `part`). A list the
+opens (`part_paintable` for a part whose dialog also has a paint section,
+`paint` for a code beginning L or AL, else `part`). A list the
 account's tree does not hold answers no rows and `glass.list.not_offered`.
 With `row` the search answers that row's every answer to its equipment
 question that leads to a part, with the row pair, part number, price and hours
@@ -890,5 +922,5 @@ Quoted exactly:
   engineer report.", "Authorise garage is not offered on this Case.",
   "Undo garage authorisation is not offered on this Case."; history reasons
   "A confirmed External estimate was filed.", "A confirmed Repair invoice
-  was filed.", "The recorded Outcome needs no repair invoice."; and the mail
+  was filed."; and the mail
   classification line "The selected ULA instruction is a standalone Audit."

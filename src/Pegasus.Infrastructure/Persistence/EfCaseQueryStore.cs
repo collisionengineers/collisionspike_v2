@@ -50,11 +50,10 @@ public sealed class EfCaseQueryStore(
         // (CaseInstructionCompleteness.VehicleGate); the report is the
         // current one CurrentAuditReports names. A value staff emptied is not
         // recorded, whatever fact stands behind it.
-        // A Garage authorisation and invoice Audit's own facts ride the same
-        // statement: its authorisation, a waiving Outcome and
-        // its confirmed External estimate and Repair invoice.
+        // A Garage authorisation and invoice Audit's confirmed External
+        // estimate, the one garage fact the gate reads, rides the same
+        // statement.
         var estimates = CaseGarage.Confirmed(context, DocumentSemanticRole.ExternalEstimate);
-        var invoices = CaseGarage.Confirmed(context, DocumentSemanticRole.RepairInvoice);
         var rows = await context.Set<CaseEntity>()
             .AsNoTracking()
             .Where(item => ids.Contains(item.Id))
@@ -65,14 +64,7 @@ public sealed class EfCaseQueryStore(
                 item.AuditWorkflow,
                 item.CustodyState,
                 item.StandaloneAuditEvidenceId,
-                GarageAuthorised = context.CaseWorkflows.Any(workflow =>
-                    workflow.CaseId == item.Id && workflow.GarageAuthorisedAtUtc != null),
-                OutcomeWaived = context.CaseAssessmentFields.Any(field =>
-                    field.WorkId == item.Id
-                    && field.FieldPath == AssessmentVocabulary.Outcome
-                    && (field.Value == "total_loss" || field.Value == "cash_in_lieu")),
                 ExternalEstimateFiled = estimates.Any(estimate => estimate.CaseId == item.Id),
-                RepairInvoiceFiled = invoices.Any(invoice => invoice.CaseId == item.Id),
                 RegistrationRecorded = context.CaseDataFields.Any(field =>
                         field.WorkId == item.Id
                         && field.FieldName == CaseDataFieldNames.VehicleRegistration
@@ -115,10 +107,10 @@ public sealed class EfCaseQueryStore(
                         item.MileageRecorded,
                         new CaseGarageFacts(
                             GarageAuthorisationPolicy.Applies(caseType, auditWorkflow),
-                            item.GarageAuthorised,
-                            item.OutcomeWaived,
+                            Authorised: false,
+                            Waived: false,
                             item.ExternalEstimateFiled,
-                            item.RepairInvoiceFiled)),
+                            RepairInvoiceFiled: false)),
                     OriginalReportPolicy.IsMissing(
                         caseType,
                         auditWorkflow,
@@ -478,9 +470,22 @@ public sealed class EfCaseQueryStore(
 
         var summary = MapSearchItem(await SearchRows(context)
             .SingleAsync(item => item.CaseId == caseId, cancellationToken), timeProvider.GetUtcNow());
-        return CreateSectionFrame(
-            summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken));
+        return await WithAuditLimitAsync(
+            context,
+            CreateSectionFrame(
+                summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken)),
+            cancellationToken);
     }
+
+    /// <summary>
+    /// The Claim Source's Audit reports rule, for the one Case it can apply to:
+    /// an Inspection + Audit Case with no Audit yet.
+    /// </summary>
+    private static async Task<CaseSectionFrame> WithAuditLimitAsync(
+        PegasusDbContext context, CaseSectionFrame frame, CancellationToken cancellationToken) =>
+        frame.Summary.CaseType == CaseType.InspectionAndAudit && frame.Works is { HasAudit: false } works
+            ? frame with { AuditLimit = await EfCaseAuditLimit.ReadAsync(context, works.Primary.Id, cancellationToken) }
+            : frame;
 
     /// <summary>
     /// The first-response frame excludes every lazily mounted body. Documents
@@ -514,6 +519,8 @@ public sealed class EfCaseQueryStore(
         var related = ReadNotesAndTriageAsync(workflow, caseId, cancellationToken);
         await Task.WhenAll(framing, evidence, related);
         var (frame, linkedCancellationMessageId) = framing.Result;
+        // The three chains have ended, so this context is free again.
+        var (alerts, pinnedNotes) = await EfCaseAlertStore.ReadForPageAsync(context, workflow, cancellationToken);
         return new(
             frame,
             evidence.Result.Documents,
@@ -523,8 +530,7 @@ public sealed class EfCaseQueryStore(
             related.Result.LinkedTriage,
             // Once Report sent is recorded the Next action lists the open tasks and
             // they grey Mark completed and Archive (operator, 6 October 2026); a
-            // Case not yet sent reads none. The three chains have ended, so this
-            // context is free again.
+            // Case not yet sent reads none.
             frame.Workflow.ReportSentEvidence is not null
                 ? await EfCaseTaskStore.ReadOpenAsync(context, caseId, cancellationToken)
                 : [])
@@ -533,6 +539,12 @@ public sealed class EfCaseQueryStore(
             // workflow says a query is open.
             OldestOpenQuery = workflow.HasOpenQuery
                 ? await ReadOldestOpenQueryAsync(context, caseId, cancellationToken)
+                : null,
+            Alerts = alerts,
+            PinnedNotes = pinnedNotes,
+            // The open task that stands in for the Next action, where the Case has one to replace.
+            TakeoverTask = CaseTaskSchedule.CanReplaceNextAction(frame.Workflow)
+                ? await EfCaseTaskStore.ReadTakeoverAsync(context, caseId, cancellationToken)
                 : null
         };
     }
@@ -545,8 +557,11 @@ public sealed class EfCaseQueryStore(
     {
         var summary = MapSearchItem(await SearchRows(context)
             .SingleAsync(item => item.CaseId == caseId, cancellationToken), timeProvider.GetUtcNow());
-        var frame = CreateSectionFrame(
-            summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken));
+        var frame = await WithAuditLimitAsync(
+            context,
+            CreateSectionFrame(
+                summary, workflow, await CaseWorkScope.LoadSetAsync(context, caseId, cancellationToken)),
+            cancellationToken);
         // The Next action's cancellation row reads the linked mail's current
         // classification on every render, and only while the Case can show one.
         return (
@@ -660,7 +675,12 @@ public sealed class EfCaseQueryStore(
         var totals = await context.Cases
             .AsNoTracking()
             .Where(item => item.Id == caseId)
-            .Select(item => new { Notes = notes.Count(), History = history.Count() })
+            .Select(item => new
+            {
+                Notes = notes.Count(),
+                History = history.Count(),
+                Pinned = context.CaseNotePins.Where(pin => pin.CaseId == item.Id).Select(pin => pin.NoteId).ToList()
+            })
             .SingleOrDefaultAsync(cancellationToken);
         if (totals is null)
         {
@@ -669,7 +689,10 @@ public sealed class EfCaseQueryStore(
 
         return new(
             await TimelinePageAsync(notes, totals.Notes, notesPage, cancellationToken),
-            await TimelinePageAsync(history, totals.History, historyPage, cancellationToken));
+            await TimelinePageAsync(history, totals.History, historyPage, cancellationToken))
+        {
+            PinnedNoteIds = totals.Pinned
+        };
     }
 
     private static async Task<CaseTimelinePage> TimelinePageAsync(
@@ -913,7 +936,9 @@ public sealed class EfCaseQueryStore(
                 ClaimSourceId = context.CaseDataFields
                     .Where(field => currentWorkIds.Contains(field.WorkId)
                         && field.FieldName == CaseDataFieldNames.ClaimSourceId
-                        && field.ValueKind == CaseDataCodes.Confirmed)
+                        && (field.ValueKind == CaseDataCodes.Confirmed || field.ValueKind == CaseDataCodes.Fact))
+                    // Staff's confirmed row (an emptied box reads as none) before a fill's fact.
+                    .OrderBy(field => field.ValueKind == CaseDataCodes.Confirmed ? 0 : 1)
                     .Select(field => field.Value)
                     .FirstOrDefault()
             })
@@ -1841,6 +1866,11 @@ public sealed class EfCaseQueryStore(
             CaseType = CaseTypeCodes.Parse(entity.Case.Type),
             AuditWorkflow = PrincipalAuditWorkflowPolicy.Parse(entity.Case.AuditWorkflow),
             GarageAuthorisedAtUtc = entity.GarageAuthorisedAtUtc,
+            // The hold, which the ribbon's chip and the Next action state.
+            HeldAtUtc = entity.HeldAtUtc,
+            HoldReviewOn = entity.HoldReviewOn,
+            HoldReason = entity.HoldReason,
+            HoldAwaitsRepairInvoice = entity.HoldAwaitsRepairInvoice,
             HasOpenQuery = entity.HasOpenQuery
         };
         if (entity.ArchivedAtUtc is null)

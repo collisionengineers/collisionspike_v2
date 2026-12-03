@@ -858,11 +858,13 @@ lifetime.
 ### Connecting claude.ai
 
 The production redirect for the authorization-code flow is claude.ai's
-callback (`AUTOMATION_MCP_REDIRECT_URIS`). An Administrator adds one custom
-connector at `<origin>/mcp` with client id `pegasus-automation` and the
-Automation client secret, signs in at `/authorize`, and ticks the scopes the
-connector may hold; unticked scopes are not granted. The grant lasts as long
-as its refresh token, so the connector is consented again after fourteen days.
+callback (`AUTOMATION_MCP_REDIRECT_URIS`). The claude.ai organisation is one
+Team or Enterprise organisation: an owner adds one custom connector at
+`<origin>/mcp` once, with client id `pegasus-automation` and the Automation
+client secret. Each member then connects it, signs in to Pegasus at
+`/authorize` and ticks the scopes their grant may hold; unticked scopes are
+not granted. The grant lasts as long as its refresh token, so a member
+consents again after fourteen days.
 What the Automation Actor may do is in [automation](product/automation.md).
 
 ### Pegasus Desktop sign-in on a host
@@ -951,6 +953,11 @@ reads up to 50 WhatsApp messages with no Case link for the Case they point
 at, and logs `Linked N of M WhatsApp messages to Cases.` only when it linked
 some; a failing pass logs `The WhatsApp case association step failed; the
 invocation fails after the other steps have run.` and the other steps still
+run. Every minute it also fills up to 50 Cases' empty Claim Source or
+Repairer from the contact of the chats their messages stand linked from, and
+logs `Filled N Case parties from WhatsApp chat contacts across M Cases.` only
+when it filled some; a failing pass logs `The WhatsApp party fill step failed;
+the invocation fails after the other steps have run.` and the other steps still
 run. The same sweep deletes
 expired WhatsApp messages and logs
 `Purged N WhatsApp messages and M staged files past retention.` only when it
@@ -985,6 +992,7 @@ pre-provision gate requires, before it prints the approval request.
 | `PEGASUS_CLASSIFIER_ACTIVATION` | `approved` creates the classifier Function App (`infra/modules/classifier.bicep`). Default `disabled`. |
 | `PEGASUS_CLASSIFIER_DRY_RUN` | `true` makes every classifier tick log its proposals and change no mail; its run is still recorded. Default `false`. It changes only by a provision: `azd env set PEGASUS_CLASSIFIER_DRY_RUN true -e pegasus-prod`. |
 | `PEGASUS_ALERT_EMAIL` | The address alerts and budget notices go to. No default. |
+| `PEGASUS_ALERT_EMAIL_SECOND` | The second alert address, outside Exchange. Default empty, which adds no second receiver. |
 | `BOX_HOLDING_FOLDER_ID` | Operator-created holding folder below the production Box root for intake whose destination is not settled automatically (Unidentified, Triage, manual upload); Case-bound and Vehicle image intake never goes there. No default. |
 | `BOX_CONFIG_JSON_SECRET_URI`, `BOX_CLIENT_SECRET_SECRET_URI` | Versioned secret URIs of the Box JWT configuration and client secret. No default. |
 | `GRAPH_CHANGE_NOTIFICATION_CLIENT_STATE_SECRET_URI` | Versioned secret URI of the Graph notification `clientState`. No default. |
@@ -1026,9 +1034,14 @@ settings, and requires them on any host with `Features:LiveGlass`, so a host
 without them stops at startup naming the key.
 
 The release that first carries `automation.glass` adds a scope an existing
-connector's grant does not hold: an Administrator re-consents the claude.ai
-connector once, ticking Glass's, before the Automation can use the Glass's
+connector's grant does not hold: each member re-consents the claude.ai
+connector, ticking Glass's, before their connector can use the Glass's
 tools.
+
+The release that first carries `automation.whatsapp` does the same: each
+member re-consents the connector, ticking WhatsApp, before their connector
+can read or work the WhatsApp messages. A Pegasus Desktop sign-in holds every
+scope and needs nothing.
 
 ## Linking the Brego valuation account
 

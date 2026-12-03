@@ -58,6 +58,14 @@ public static class WhatsAppCaseAssociationPolicy
     /// <summary>How far apart in time one sender's messages are still one burst.</summary>
     public const int BurstSeconds = 75;
 
+    /// <summary>
+    /// How far back before <see cref="WhatsAppAssociationSweepCursor.LastRunUtc"/>
+    /// the recent pass looks, covering Web-to-Worker clock skew, batches that
+    /// commit after a run starts, and a burst image whose sibling text arrives
+    /// on the next minute's tick.
+    /// </summary>
+    public static readonly TimeSpan RecentWindowOverlap = TimeSpan.FromMinutes(3);
+
     public static WhatsAppAssociationTarget? SelectTarget(WhatsAppAssociationEvidence evidence)
     {
         ArgumentNullException.ThrowIfNull(evidence);
@@ -95,14 +103,21 @@ public static class WhatsAppCaseAssociationPolicy
 public sealed record WhatsAppAssociationPosition(DateTimeOffset TimestampUtc, Guid MessageId);
 
 /// <summary>
-/// Where the Worker's association sweep resumes, so messages that never link
-/// cannot keep the front of the queue for good. A singleton, because the
-/// Worker builds the timer's function afresh for every tick; a restart
-/// begins again at the oldest message.
+/// Where the Worker's association sweep resumes: <see cref="After"/> walks
+/// undecided messages oldest first so messages that never link cannot keep the
+/// front of the queue and a Case made after a message is still found, and
+/// <see cref="LastRunUtc"/> marks when the sweep last started so up to the
+/// batch limit of messages retained in the recent window are tried within a
+/// minute. A singleton, because the Worker builds the timer's function afresh
+/// for every tick; after a restart, <see cref="LastRunUtc"/> is null so the
+/// first tick reads the newest undecided messages retained overall and starts
+/// <see cref="After"/> at the oldest.
 /// </summary>
 public sealed class WhatsAppAssociationSweepCursor
 {
     public WhatsAppAssociationPosition? After { get; set; }
+
+    public DateTimeOffset? LastRunUtc { get; set; }
 }
 
 public sealed record WhatsAppAssociationSummary(int Read, int Linked);
@@ -111,8 +126,12 @@ public sealed record WhatsAppAssociationSummary(int Read, int Linked);
 /// Links retained WhatsApp messages to the one Case their text and their
 /// neighbours point at. It reads a message that has no Case link at all,
 /// never one staff unlinked (a link that was ended stays as a row), and
-/// never a revoked one. It reads a few messages each tick and resumes where
-/// it stopped, so a Case made after a message is still found.
+/// never a revoked one. Each tick tries up to <c>maximumMessages</c> newest
+/// messages retained since <see cref="WhatsAppCaseAssociationPolicy.RecentWindowOverlap"/>
+/// before <see cref="WhatsAppAssociationSweepCursor.LastRunUtc"/> (or the
+/// newest <c>maximumMessages</c> overall on the first tick after a restart),
+/// then reads up to <c>maximumMessages</c> oldest first and resumes where it
+/// stopped so larger batches and Cases made after a message are still found.
 /// </summary>
 public sealed class AssociateRetainedWhatsAppWithCase(
     IWhatsAppCaseAssociationStore store,
@@ -122,14 +141,28 @@ public sealed class AssociateRetainedWhatsAppWithCase(
     public async Task<WhatsAppAssociationSummary> ExecuteAsync(int maximumMessages, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumMessages);
-        var page = await store.ListUnlinkedAsync(cursor.After, maximumMessages, cancellationToken);
+        var startedAt = timeProvider.GetUtcNow();
+        var seen = new HashSet<Guid>();
         var linked = 0;
+
+        var sinceUtc = cursor.LastRunUtc is { } lastRun
+            ? lastRun - WhatsAppCaseAssociationPolicy.RecentWindowOverlap
+            : (DateTimeOffset?)null;
+        var recent = await store.ListRetainedSinceAsync(sinceUtc, maximumMessages, cancellationToken);
+        // Within the newest slice, earlier messages go before the replies and
+        // burst siblings that follow them seconds later.
+        foreach (var position in recent.OrderBy(item => item.TimestampUtc).ThenBy(item => item.MessageId))
+        {
+            if (seen.Add(position.MessageId) && await TryLinkAsync(position.MessageId, cancellationToken))
+            {
+                linked++;
+            }
+        }
+
+        var page = await store.ListUnlinkedAsync(cursor.After, maximumMessages, cancellationToken);
         foreach (var position in page)
         {
-            var evidence = await store.ReadEvidenceAsync(position.MessageId, cancellationToken);
-            var target = evidence is null ? null : WhatsAppCaseAssociationPolicy.SelectTarget(evidence);
-            if (target is not null
-                && await store.LinkAutomaticallyAsync(position.MessageId, target, timeProvider.GetUtcNow(), cancellationToken))
+            if (seen.Add(position.MessageId) && await TryLinkAsync(position.MessageId, cancellationToken))
             {
                 linked++;
             }
@@ -137,7 +170,16 @@ public sealed class AssociateRetainedWhatsAppWithCase(
 
         // A short page is the end of the queue: the next tick starts again.
         cursor.After = page.Count < maximumMessages ? null : page[^1];
-        return new(page.Count, linked);
+        cursor.LastRunUtc = startedAt;
+        return new(seen.Count, linked);
+    }
+
+    private async Task<bool> TryLinkAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        var evidence = await store.ReadEvidenceAsync(messageId, cancellationToken);
+        var target = evidence is null ? null : WhatsAppCaseAssociationPolicy.SelectTarget(evidence);
+        return target is not null
+            && await store.LinkAutomaticallyAsync(messageId, target, timeProvider.GetUtcNow(), cancellationToken);
     }
 }
 
@@ -171,7 +213,16 @@ public enum WhatsAppCaseLinkError
     MessageNotFound,
 
     /// <summary>The message is not linked to this Case.</summary>
-    LinkNotFound
+    LinkNotFound,
+
+    /// <summary>The message has no file Pegasus holds, or it was revoked.</summary>
+    NoFileToFile,
+
+    /// <summary>The file is filed as an image but is not one.</summary>
+    NotAnImage,
+
+    /// <summary>The message's link already records one chase, or one query.</summary>
+    AlreadyRecorded
 }
 
 public sealed class WhatsAppCaseLinkException(WhatsAppCaseLinkError error)
@@ -189,10 +240,21 @@ public interface IWhatsAppCaseAssociationStore
 {
     /// <summary>
     /// The next messages after <paramref name="after"/>, oldest first, that
-    /// have no Case link in any state and are not revoked.
+    /// have no Case link in any state, are not revoked and are undecided.
     /// </summary>
     Task<IReadOnlyList<WhatsAppAssociationPosition>> ListUnlinkedAsync(
         WhatsAppAssociationPosition? after,
+        int maximum,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Up to <paramref name="maximum"/> messages retained at or after
+    /// <paramref name="sinceUtc"/> (or the newest ones when it is null),
+    /// newest first, that have no Case link in any state, are not revoked and
+    /// are undecided.
+    /// </summary>
+    Task<IReadOnlyList<WhatsAppAssociationPosition>> ListRetainedSinceAsync(
+        DateTimeOffset? sinceUtc,
         int maximum,
         CancellationToken cancellationToken);
 

@@ -681,14 +681,16 @@ public sealed class AutomationCaseLifecycleIngressTests
 
     /// <summary>
     /// The garage authorisation milestone of a Garage authorisation and
-    /// invoice Audit, end to end: the Case is Not ready until a confirmed External
-    /// estimate is filed, the Engineer marks the garage authorised with no
-    /// reason, the Case then waits Not ready with its Engineer for the repair
-    /// invoice, and a confirmed Repair invoice returns it to With Engineer.
-    /// Undo takes a reason and returns a waiting Case to With Engineer.
+    /// invoice Audit, end to end: the Case is Not ready until a confirmed
+    /// External estimate is filed, the Engineer marks the garage authorised
+    /// with no reason and the Case stays With Engineer for its initial
+    /// report. Undo takes a reason. An accepted send of the initial report
+    /// holds the Case awaiting the repair invoice, in the sender's name, once;
+    /// a failed send holds nothing; and a confirmed Repair invoice releases
+    /// the hold back to With Engineer in the act that files it.
     /// </summary>
     [Fact]
-    public async Task AGarageAuditWaitsForItsEstimateItsAuthorisationAndItsRepairInvoice()
+    public async Task AGarageAuditIsHeldAfterItsInitialReportUntilItsRepairInvoice()
     {
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithAutomationMcp(factory);
@@ -772,14 +774,14 @@ public sealed class AutomationCaseLifecycleIngressTests
                 (await ReadStructuredContentAsync(assigned)).GetProperty("state").GetString());
         }
 
-        // Mark done: no reason from the caller, and the Case waits Not ready,
-        // keeping its Engineer, chased for the repair invoice.
+        // Mark done: no reason from the caller, and the Case stays With
+        // Engineer with nothing missing and nothing chased.
         Assert.Equal(
-            nameof(CaseLifecycleState.NotReady),
+            nameof(CaseLifecycleState.ReportPreparation),
             await GarageActionAsync(mcpFactory, client, token, caseId, 6, "authorise_garage", "mcp:garage-authorise"));
-        var waiting = await GetCaseAsync(client, token, caseId, 7);
-        Assert.Equal([CaseWorkflowConfiguration.RepairInvoiceRequirement], MissingRequirements(waiting));
-        Assert.Equal(JsonValueKind.String, waiting.GetProperty("garageAuthorisedAtUtc").ValueKind);
+        var authorisedRead = await GetCaseAsync(client, token, caseId, 7);
+        Assert.Empty(MissingRequirements(authorisedRead));
+        Assert.Equal(JsonValueKind.String, authorisedRead.GetProperty("garageAuthorisedAtUtc").ValueKind);
         await using (var scope = mcpFactory.Services.CreateAsyncScope())
         {
             await using var db = await scope.ServiceProvider
@@ -788,10 +790,8 @@ public sealed class AutomationCaseLifecycleIngressTests
             Assert.Equal(engineerId, workflow.AssignedEngineerId);
             Assert.NotNull(workflow.GarageAuthorisedAtUtc);
             Assert.Null(workflow.EditLeaseHolder);
-            var due = await db.CaseDueWork.AsNoTracking().SingleAsync(row => row.CaseId == caseId);
-            Assert.Equal(GarageAuthorisationPolicy.AwaitingRepairInvoice, due.MissingMaterialReason);
-            Assert.Equal(nameof(Pegasus.Core.Tasks.CaseDueWorkState.Scheduled), due.State);
-            Assert.NotNull(due.NextChaseAtUtc);
+            Assert.False(await db.CaseDueWork.AsNoTracking().AnyAsync(row =>
+                row.CaseId == caseId && row.MissingMaterialReason == GarageAuthorisationPolicy.AwaitingRepairInvoice));
             var authorised = await db.CaseWorkflowEvents.AsNoTracking()
                 .SingleAsync(row => row.CaseId == caseId
                     && row.EventType == GarageAuthorisationPolicy.AuthorisedEventType);
@@ -800,8 +800,8 @@ public sealed class AutomationCaseLifecycleIngressTests
         }
         Assert.Equal(0, await ReconcileGarageWaitsAsync(mcpFactory));
 
-        // Undo takes a reason and returns the waiting Case to With Engineer,
-        // keeping an Engineer whose account is enabled.
+        // Undo takes a reason and keeps the Case With Engineer with an
+        // Engineer whose account is enabled.
         using (var noReason = await PostMcpAsync(client, token, ToolCallPayload(8, "pegasus_case_action", new
         {
             caseId,
@@ -826,12 +826,63 @@ public sealed class AutomationCaseLifecycleIngressTests
             Assert.Null(workflow.GarageAuthorisedAtUtc);
         }
 
-        // Authorised again, the Case waits until a confirmed Repair invoice
-        // is filed, then returns to With Engineer with its Engineer.
         Assert.Equal(
-            nameof(CaseLifecycleState.NotReady),
+            nameof(CaseLifecycleState.ReportPreparation),
             await GarageActionAsync(
                 mcpFactory, client, token, caseId, 10, "authorise_garage", "mcp:garage-authorise-again"));
+
+        // A send that failed holds nothing.
+        var generationId = await SeedInitialReportAsync(mcpFactory, caseId);
+        var failed = await SeedInitialReportSendAsync(mcpFactory, generationId, Pegasus.Core.Operations.StaffMailState.Failed);
+        Assert.False(await PlaceRepairInvoiceHoldAsync(mcpFactory, failed));
+        Assert.Equal(CaseLifecycleState.ReportPreparation, await StateAsync(mcpFactory, caseId));
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await using var db = await scope.ServiceProvider
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+            Assert.False(await db.CaseWorkflowEvents.AsNoTracking().AnyAsync(row =>
+                row.CaseId == caseId && row.EventType == GarageAuthorisationPolicy.InitialReportSentEventType));
+        }
+
+        // The accepted send holds the Case, in the sender's name, once.
+        var beforeHold = await GetWorkflowVersionAsync(mcpFactory, caseId);
+        var sent = await SeedInitialReportSendAsync(mcpFactory, generationId, Pegasus.Core.Operations.StaffMailState.Sent);
+        Assert.True(await PlaceRepairInvoiceHoldAsync(mcpFactory, sent));
+        Assert.False(await PlaceRepairInvoiceHoldAsync(mcpFactory, sent));
+        // The send's line and the hold take a version each.
+        Assert.Equal(beforeHold + 2, await GetWorkflowVersionAsync(mcpFactory, caseId));
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await using var db = await scope.ServiceProvider
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+            var workflow = await db.CaseWorkflows.AsNoTracking().SingleAsync(row => row.CaseId == caseId);
+            Assert.Equal(nameof(CaseLifecycleState.Held), workflow.State);
+            Assert.True(workflow.HoldAwaitsRepairInvoice);
+            Assert.Equal(GarageAuthorisationPolicy.AwaitingRepairInvoice, workflow.HoldReason);
+            var sender = await db.Set<StaffMailSendOperationEntity>().AsNoTracking().SingleAsync(row => row.Id == sent);
+            var held = await db.CaseWorkflowEvents.AsNoTracking()
+                .SingleAsync(row => row.CaseId == caseId && row.EventType == "case_held");
+            Assert.Equal(GarageAuthorisationPolicy.AwaitingRepairInvoice, held.Reason);
+            Assert.Equal(nameof(ActorKind.Staff), held.ActorKind);
+            Assert.Equal(sender.ActorSubjectId, held.ActorSubjectId);
+            Assert.Equal($"repair-invoice-hold:{sent:N}", held.OperationKey);
+            Assert.Equal(workflow.Version, held.AfterVersion);
+            var line = await db.CaseWorkflowEvents.AsNoTracking()
+                .SingleAsync(row => row.CaseId == caseId
+                    && row.EventType == GarageAuthorisationPolicy.InitialReportSentEventType);
+            Assert.Equal(GarageAuthorisationPolicy.InitialReportSentReason, line.Reason);
+            Assert.Equal(
+                line.Reason, Pegasus.Web.Presentation.OperatorLabels.HistoryEvent(line.EventType));
+            Assert.Equal(nameof(ActorKind.Staff), line.ActorKind);
+            Assert.Equal(sender.ActorSubjectId, line.ActorSubjectId);
+            Assert.Equal($"initial-report-sent:{sent:N}", line.OperationKey);
+            Assert.Equal(beforeHold + 1, line.AfterVersion);
+            Assert.Equal(line.AfterVersion, held.BeforeVersion);
+        }
+        Assert.Equal(0, await ReconcileGarageWaitsAsync(mcpFactory));
+
+        // The confirmed Repair invoice releases the hold in the act that
+        // files it, back to With Engineer with its Engineer.
         await AddGarageDocumentAsync(mcpFactory, client, token, caseId, 11, "RepairInvoice", "repair-invoice.pdf");
         Assert.Equal(CaseLifecycleState.ReportPreparation, await StateAsync(mcpFactory, caseId));
         await using (var scope = mcpFactory.Services.CreateAsyncScope())
@@ -841,14 +892,14 @@ public sealed class AutomationCaseLifecycleIngressTests
             var workflow = await db.CaseWorkflows.AsNoTracking().SingleAsync(row => row.CaseId == caseId);
             Assert.Equal(engineerId, workflow.AssignedEngineerId);
             Assert.NotNull(workflow.GarageAuthorisedAtUtc);
+            Assert.False(workflow.HoldAwaitsRepairInvoice);
+            Assert.Null(workflow.HoldReason);
             var returned = await db.CaseWorkflowEvents.AsNoTracking()
                 .SingleAsync(row => row.CaseId == caseId
                     && row.EventType == GarageAuthorisationPolicy.ReturnedEventType);
             Assert.Equal(GarageAuthorisationPolicy.RepairInvoiceFiledReason, returned.Reason);
             Assert.Equal(nameof(ActorKind.Automation), returned.ActorKind);
             Assert.Equal(workflow.Version, returned.AfterVersion);
-            var due = await db.CaseDueWork.AsNoTracking().SingleAsync(row => row.CaseId == caseId);
-            Assert.Equal(nameof(Pegasus.Core.Tasks.CaseDueWorkState.Stopped), due.State);
         }
         Assert.Equal(0, await ReconcileGarageWaitsAsync(mcpFactory));
         Assert.Empty(MissingRequirements(await GetCaseAsync(client, token, caseId, 12)));
@@ -868,71 +919,79 @@ public sealed class AutomationCaseLifecycleIngressTests
     }
 
     /// <summary>
-    /// A waiting Case returns to With Engineer in the same save that records
-    /// a waiving Outcome, inside an edit session too, and a Repair invoice
-    /// that arrives by any other route is left to the sweep.
+    /// The sweep releases an automatic hold whose Repair invoice was typed by
+    /// a route other than the acts, and never a hold staff placed. A hand
+    /// release clears the marker, the send is not held again, and the Case's
+    /// next report then waits for the Repair invoice.
     /// </summary>
     [Fact]
-    public async Task AWaivingOutcomeEndsTheWaitInItsOwnSaveAndTheSweepMovesEveryOtherRoute()
+    public async Task TheSweepReleasesTheAutomaticHoldAloneAndAHandReleaseLeavesTheInvoiceOwed()
     {
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithAutomationMcp(factory);
-        var outcomeCaseId = await SeedWaitingGarageAuditAsync(mcpFactory, "garage-outcome-engineer");
-        var sweptCaseId = await SeedWaitingGarageAuditAsync(mcpFactory, "garage-swept-engineer");
+        var (sweptCaseId, _) = await SeedHeldGarageAuditAsync(mcpFactory, "garage-swept-engineer");
+        var (releasedCaseId, releasedSend) = await SeedHeldGarageAuditAsync(mcpFactory, "garage-released-engineer");
+        var staffHeldCaseId = await SeedAuthorisedGarageAuditAsync(mcpFactory, "garage-staff-held-engineer");
         using var client = mcpFactory.CreateClient();
         var token = await RequestTokenAsync(client, AllScopes);
-
-        var lease = await BeginEditAsync(
-            client, token, outcomeCaseId, await GetWorkflowVersionAsync(mcpFactory, outcomeCaseId), rpcId: 1);
-        using (var saved = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_assessment_update", new
-        {
-            caseId = outcomeCaseId,
-            expectedVersion = lease.CaseVersion,
-            editLeaseToken = lease.LeaseToken,
-            operationKey = "mcp:garage-total-loss",
-            reason = "The vehicle is a total loss.",
-            fields = new Dictionary<string, string?> { [Pegasus.Core.Assessment.AssessmentVocabulary.Outcome] = "total_loss" }
-        })))
-        {
-            _ = await ReadStructuredContentAsync(saved);
-        }
-        Assert.Equal(CaseLifecycleState.ReportPreparation, await StateAsync(mcpFactory, outcomeCaseId));
+        Assert.Equal(
+            nameof(CaseLifecycleState.Held),
+            await GarageActionAsync(
+                mcpFactory, client, token, staffHeldCaseId, 1, "hold", "mcp:garage-staff-hold", "Waiting for the garage."));
 
         // A file typed by another route than these acts waits for the sweep.
-        await AddGarageDocumentAsync(mcpFactory, client, token, sweptCaseId, 3, "Other", "garage-letter.pdf");
-        Assert.Equal(CaseLifecycleState.NotReady, await StateAsync(mcpFactory, sweptCaseId));
-        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        foreach (var (caseId, rpcId) in new[] { (sweptCaseId, 2), (staffHeldCaseId, 3) })
         {
+            await AddGarageDocumentAsync(mcpFactory, client, token, caseId, rpcId, "Other", $"garage-letter-{rpcId}.pdf");
+            Assert.Equal(CaseLifecycleState.Held, await StateAsync(mcpFactory, caseId));
+            await using var scope = mcpFactory.Services.CreateAsyncScope();
             await using var db = await scope.ServiceProvider
                 .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
             var letter = await db.Set<DocumentOccurrenceEntity>()
-                .SingleAsync(row => row.CaseId == sweptCaseId && row.SemanticRole == DocumentSemanticRole.Other);
+                .SingleAsync(row => row.CaseId == caseId && row.SemanticRole == DocumentSemanticRole.Other);
             letter.SemanticRole = DocumentSemanticRole.RepairInvoice;
             await db.SaveChangesAsync();
         }
         Assert.Equal(1, await ReconcileGarageWaitsAsync(mcpFactory));
         Assert.Equal(CaseLifecycleState.ReportPreparation, await StateAsync(mcpFactory, sweptCaseId));
+        Assert.Equal(CaseLifecycleState.Held, await StateAsync(mcpFactory, staffHeldCaseId));
+
+        // Release Hold by hand clears the marker, and the send already
+        // answered is not held again.
+        Assert.Equal(
+            nameof(CaseLifecycleState.ReportPreparation),
+            await GarageActionAsync(
+                mcpFactory, client, token, releasedCaseId, 4, "release_hold", "mcp:garage-hand-release",
+                "The garage will send the invoice later."));
+        Assert.False(await PlaceRepairInvoiceHoldAsync(mcpFactory, releasedSend));
+        Assert.Equal(CaseLifecycleState.ReportPreparation, await StateAsync(mcpFactory, releasedCaseId));
 
         await using (var scope = mcpFactory.Services.CreateAsyncScope())
         {
             await using var db = await scope.ServiceProvider
                 .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
-            var waived = await db.CaseWorkflowEvents.AsNoTracking()
-                .SingleAsync(row => row.CaseId == outcomeCaseId
-                    && row.EventType == GarageAuthorisationPolicy.ReturnedEventType);
-            Assert.Equal(GarageAuthorisationPolicy.OutcomeWaivedReason, waived.Reason);
-            Assert.Equal(nameof(ActorKind.Automation), waived.ActorKind);
-            var outcomeWorkflow = await db.CaseWorkflows.AsNoTracking().SingleAsync(row => row.CaseId == outcomeCaseId);
-            Assert.Equal(outcomeWorkflow.Version, waived.AfterVersion);
-            Assert.NotNull(outcomeWorkflow.AssignedEngineerId);
             var swept = await db.CaseWorkflowEvents.AsNoTracking()
                 .SingleAsync(row => row.CaseId == sweptCaseId
                     && row.EventType == GarageAuthorisationPolicy.ReturnedEventType);
             Assert.Equal(GarageAuthorisationPolicy.RepairInvoiceFiledReason, swept.Reason);
             Assert.Equal(nameof(ActorKind.SystemWorker), swept.ActorKind);
-            Assert.Equal(
-                nameof(Pegasus.Core.Tasks.CaseDueWorkState.Stopped),
-                (await db.CaseDueWork.AsNoTracking().SingleAsync(row => row.CaseId == outcomeCaseId)).State);
+            Assert.False((await db.CaseWorkflows.AsNoTracking().SingleAsync(row => row.CaseId == sweptCaseId))
+                .HoldAwaitsRepairInvoice);
+            Assert.False((await db.CaseWorkflows.AsNoTracking().SingleAsync(row => row.CaseId == staffHeldCaseId))
+                .HoldAwaitsRepairInvoice);
+
+            var released = await db.CaseWorkflows.AsNoTracking().SingleAsync(row => row.CaseId == releasedCaseId);
+            Assert.False(released.HoldAwaitsRepairInvoice);
+            Assert.Null(released.HoldReason);
+            Assert.Equal(1, await db.CaseWorkflowEvents.AsNoTracking()
+                .CountAsync(row => row.CaseId == releasedCaseId && row.EventType == "case_held"));
+            // The initial report is sent and no Repair invoice is filed, so
+            // the next report is not initial and waits on the Repair invoice
+            // blocker (CaseReportGenerationTests reads the blocker from these facts).
+            var garage = await CaseGarage.ReadAsync(db, releasedCaseId, CancellationToken.None);
+            Assert.True(garage.InitialReportSent);
+            Assert.False(garage.RepairInvoiceFiled);
+            Assert.False(GarageAuthorisationPolicy.MakesInitialReport(garage));
         }
     }
 
@@ -1063,8 +1122,8 @@ public sealed class AutomationCaseLifecycleIngressTests
     /// <summary>
     /// The Case page's half of the milestone: the Next action is
     /// Authorise garage with one Mark done button that posts with no reason,
-    /// the waiting Case names its Repair invoice, and the Actions menu's Undo
-    /// garage authorisation posts its reason.
+    /// the authorised Case's page no longer draws Mark done, and the
+    /// Actions menu's Undo garage authorisation posts its reason.
     /// </summary>
     [Fact]
     public async Task TheCasePageMarksTheGarageAuthorisedInOnePostAndUndoesItWithAReason()
@@ -1115,11 +1174,10 @@ public sealed class AutomationCaseLifecycleIngressTests
         {
             Assert.Equal(System.Net.HttpStatusCode.Redirect, posted.StatusCode);
         }
-        Assert.Equal(CaseLifecycleState.NotReady, await StateAsync(factory, caseId));
+        Assert.Equal(CaseLifecycleState.ReportPreparation, await StateAsync(factory, caseId));
 
         var waiting = await CaseWebTestSupport.GetHtmlAsync(staff, $"/Cases/{caseId:D}");
         Assert.DoesNotContain("data-authorise-garage", waiting, StringComparison.Ordinal);
-        Assert.Contains("Repair invoice incomplete", waiting, StringComparison.Ordinal);
         Assert.Contains(
             "data-dialog-open=\"case-undo-garage-authorisation-dialog\"", waiting, StringComparison.Ordinal);
         var undo = System.Text.RegularExpressions.Regex.Match(
@@ -1157,6 +1215,107 @@ public sealed class AutomationCaseLifecycleIngressTests
             Assert.Equal("Marked on the wrong Case.", undone.Reason);
             Assert.Equal(nameof(ActorKind.Staff), undone.ActorKind);
         }
+    }
+
+    /// <summary>
+    /// Undo garage authorisation stales a current initial report, made
+    /// because the garage was authorised, and leaves any other report alone.
+    /// </summary>
+    [Fact]
+    public async Task UndoGarageAuthorisationStalesAnInitialReportAlone()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        var initialCaseId = await SeedAuthorisedGarageAuditAsync(mcpFactory, "garage-undo-initial-engineer");
+        var otherCaseId = await SeedAuthorisedGarageAuditAsync(mcpFactory, "garage-undo-other-engineer");
+        var initialId = await SeedInitialReportAsync(mcpFactory, initialCaseId);
+        var otherId = await SeedInitialReportAsync(mcpFactory, otherCaseId, initial: false);
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, AllScopes);
+
+        foreach (var (caseId, rpcId) in new[] { (initialCaseId, 1), (otherCaseId, 2) })
+        {
+            await GarageActionAsync(
+                mcpFactory, client, token, caseId, rpcId, "undo_garage_authorisation", $"mcp:garage-undo-stale-{rpcId}",
+                "Marked before the garage answered.");
+        }
+
+        Assert.Equal(nameof(Pegasus.Core.Reports.CaseReportGenerationState.Stale), await GenerationStateAsync(mcpFactory, initialId));
+        Assert.Equal(nameof(Pegasus.Core.Reports.CaseReportGenerationState.Confirmed), await GenerationStateAsync(mcpFactory, otherId));
+    }
+
+    /// <summary>
+    /// Change type to Repair invoice on a garage Audit on its automatic hold
+    /// releases the hold in that act and stales the report; a change away
+    /// from Repair invoice stales it too.
+    /// </summary>
+    [Fact]
+    public async Task ChangingATypeToOrFromRepairInvoiceStalesTheReportAndEndsTheHold()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var mcpFactory = WithAutomationMcp(factory);
+        var (caseId, _) = await SeedHeldGarageAuditAsync(mcpFactory, "garage-retype-engineer");
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, AllScopes);
+        await AddGarageDocumentAsync(mcpFactory, client, token, caseId, 1, "Other", "garage-retype.pdf");
+        Assert.Equal(CaseLifecycleState.Held, await StateAsync(mcpFactory, caseId));
+        Guid occurrenceId;
+        Guid generationId;
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await using var db = await scope.ServiceProvider
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+            occurrenceId = (await db.Set<DocumentOccurrenceEntity>().AsNoTracking()
+                .SingleAsync(row => row.CaseId == caseId && row.SemanticRole == DocumentSemanticRole.Other)).Id;
+            generationId = (await db.Set<CaseReportGenerationEntity>().AsNoTracking()
+                .SingleAsync(row => row.CaseId == caseId)).Id;
+        }
+
+        foreach (var (semanticRole, rpcId) in new[] { ("RepairInvoice", 2), ("Other", 3) })
+        {
+            // The upload staled the report; only the change of type is read here.
+            await using (var scope = mcpFactory.Services.CreateAsyncScope())
+            {
+                await using var db = await scope.ServiceProvider
+                    .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+                await db.Set<CaseReportGenerationEntity>()
+                    .Where(row => row.Id == generationId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(
+                        row => row.State, nameof(Pegasus.Core.Reports.CaseReportGenerationState.Confirmed)));
+            }
+            using var set = await PostMcpAsync(client, token, ToolCallPayload(rpcId, "pegasus_document_action", new
+            {
+                caseId,
+                expectedVersion = await GetWorkflowVersionAsync(mcpFactory, caseId),
+                operationKey = $"mcp:garage-retype-{rpcId}",
+                action = "set_type",
+                occurrenceId,
+                versionId = await VersionIdAsync(mcpFactory, occurrenceId),
+                semanticRole,
+                reason = "The file was typed wrongly.",
+            }));
+            _ = await ReadStructuredContentAsync(set);
+
+            Assert.Equal(nameof(Pegasus.Core.Reports.CaseReportGenerationState.Stale), await GenerationStateAsync(mcpFactory, generationId));
+            Assert.Equal(CaseLifecycleState.ReportPreparation, await StateAsync(mcpFactory, caseId));
+        }
+
+        await using var readScope = mcpFactory.Services.CreateAsyncScope();
+        await using var read = await readScope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+        Assert.False((await read.CaseWorkflows.AsNoTracking().SingleAsync(row => row.CaseId == caseId))
+            .HoldAwaitsRepairInvoice);
+        Assert.Equal(1, await read.CaseWorkflowEvents.AsNoTracking()
+            .CountAsync(row => row.CaseId == caseId && row.EventType == GarageAuthorisationPolicy.ReturnedEventType));
+    }
+
+    private static async Task<string> GenerationStateAsync(WebApplicationFactory<Program> factory, Guid generationId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await using var db = await scope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+        return (await db.Set<CaseReportGenerationEntity>().AsNoTracking()
+            .SingleAsync(row => row.Id == generationId)).State;
     }
 
     /// <summary>
@@ -1216,10 +1375,10 @@ public sealed class AutomationCaseLifecycleIngressTests
     }
 
     /// <summary>
-    /// A Garage authorisation and invoice Audit waiting Not ready, with its
-    /// Engineer, for its repair invoice: the state Mark done leaves it in.
+    /// A Garage authorisation and invoice Audit With Engineer, with its
+    /// Engineer, its garage authorised: the state Mark done leaves it in.
     /// </summary>
-    private static async Task<Guid> SeedWaitingGarageAuditAsync(WebApplicationFactory<Program> factory, string engineer)
+    private static async Task<Guid> SeedAuthorisedGarageAuditAsync(WebApplicationFactory<Program> factory, string engineer)
     {
         var caseId = await SeedAcceptedCaseAsync(
             factory,
@@ -1230,8 +1389,95 @@ public sealed class AutomationCaseLifecycleIngressTests
         await using var db = await scope.ServiceProvider
             .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
         await db.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE CaseWorkflows SET State = {nameof(CaseLifecycleState.NotReady)}, AssignedEngineerId = {engineerId}, GarageAuthorisedAtUtc = {DateTimeOffset.UtcNow} WHERE CaseId = {caseId}");
+            $"UPDATE CaseWorkflows SET State = {nameof(CaseLifecycleState.ReportPreparation)}, AssignedEngineerId = {engineerId}, GarageAuthorisedAtUtc = {DateTimeOffset.UtcNow} WHERE CaseId = {caseId}");
         return caseId;
+    }
+
+    /// <summary>
+    /// An authorised garage Audit whose initial report was sent: held
+    /// awaiting the repair invoice by the hold the send asks for.
+    /// </summary>
+    private static async Task<(Guid CaseId, Guid SendId)> SeedHeldGarageAuditAsync(
+        WebApplicationFactory<Program> factory, string engineer)
+    {
+        var caseId = await SeedAuthorisedGarageAuditAsync(factory, engineer);
+        var generationId = await SeedInitialReportAsync(factory, caseId);
+        var sendId = await SeedInitialReportSendAsync(factory, generationId, Pegasus.Core.Operations.StaffMailState.Sent);
+        Assert.True(await PlaceRepairInvoiceHoldAsync(factory, sendId));
+        Assert.Equal(CaseLifecycleState.Held, await StateAsync(factory, caseId));
+        return (caseId, sendId);
+    }
+
+    /// <summary>A confirmed report of the Case's work, initial unless said otherwise.</summary>
+    private static async Task<Guid> SeedInitialReportAsync(
+        WebApplicationFactory<Program> factory, Guid caseId, bool initial = true)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await using var db = await scope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+        var id = Guid.NewGuid();
+        db.Add(new CaseReportGenerationEntity
+        {
+            Id = id,
+            CaseId = caseId,
+            WorkId = caseId,
+            CaseVersion = 1,
+            SnapshotHash = new string('1', 64),
+            SnapshotJson = ReportGenerationSnapshotFixture.Json(caseId, $"seed-initial-{id:N}"),
+            TemplateVersion = "assessment-report/v1",
+            RendererVersion = "renderer/v1",
+            State = nameof(Pegasus.Core.Reports.CaseReportGenerationState.Confirmed),
+            GeneratedAtUtc = DateTimeOffset.UtcNow,
+            IsInitial = initial,
+            Version = 1
+        });
+        await db.SaveChangesAsync();
+        return id;
+    }
+
+    /// <summary>A staff send of the generation, in <paramref name="state"/>.</summary>
+    private static async Task<Guid> SeedInitialReportSendAsync(
+        WebApplicationFactory<Program> factory, Guid generationId, Pegasus.Core.Operations.StaffMailState state)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await using var db = await scope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+        var now = DateTimeOffset.UtcNow;
+        var id = Guid.NewGuid();
+        db.Set<StaffMailSendOperationEntity>().Add(new()
+        {
+            Id = id,
+            ActorKind = ActorKind.Staff,
+            ActorSubjectId = Guid.NewGuid().ToString("D"),
+            MailboxId = Guid.NewGuid(),
+            MailboxGeneration = 1,
+            OperationKey = $"send:{id:N}",
+            PayloadHash = new string('2', 64),
+            Purpose = Pegasus.Core.Operations.StaffMailPurpose.CaseReport,
+            ContextId = generationId,
+            ContextVersion = 1,
+            ComposeMode = Pegasus.Core.Operations.StaffMailComposeMode.New,
+            RecipientsJson = "[]",
+            Subject = "initial report",
+            Body = "initial report",
+            AttachmentsJson = "[]",
+            State = state,
+            CorrelationMarker = "test",
+            CreatedAtUtc = now,
+            RequestedAtUtc = now,
+            Version = 1,
+            ConcurrencyToken = Guid.NewGuid()
+        });
+        await db.SaveChangesAsync();
+        return id;
+    }
+
+    /// <summary>The hold a send asks for, as the send and the Sent Items poll ask it.</summary>
+    private static async Task<bool> PlaceRepairInvoiceHoldAsync(WebApplicationFactory<Program> factory, Guid sendId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<PlaceRepairInvoiceHold>()
+            .ExecuteAsync(sendId, CancellationToken.None);
     }
 
     /// <summary>Records the registration and the mileage, so only the garage's estimate keeps the Case Not ready.</summary>

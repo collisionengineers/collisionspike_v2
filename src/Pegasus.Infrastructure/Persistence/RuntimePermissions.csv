@@ -14,6 +14,8 @@ pegasus_web_runtime_role,D,DELETE,AspNetRoles
 pegasus_web_runtime_role,D,DELETE,AspNetUserClaims
 pegasus_web_runtime_role,D,DELETE,AspNetUserLogins
 pegasus_web_runtime_role,D,DELETE,AspNetUserTokens
+pegasus_web_runtime_role,D,DELETE,CaseAlertAcknowledgements
+pegasus_web_runtime_role,D,DELETE,CaseAlerts
 pegasus_web_runtime_role,D,DELETE,CaseDataSnapshots
 pegasus_web_runtime_role,D,DELETE,CaseDocuments
 pegasus_web_runtime_role,D,DELETE,CaseDueChasers
@@ -110,6 +112,8 @@ pegasus_web_runtime_role,D,DELETE,WorkCentreDismissals
 pegasus_web_runtime_role,D,DELETE,WorkflowConfigurations
 pegasus_web_runtime_role,D,INSERT,ApprovedMailboxSubscriptions
 pegasus_web_runtime_role,D,UPDATE,ApprovedMailboxSubscriptions
+pegasus_web_runtime_role,D,UPDATE,CaseAlertAcknowledgements
+pegasus_web_runtime_role,D,UPDATE,CaseNotePins
 pegasus_web_runtime_role,D,UPDATE,ClassifierRunItems
 pegasus_web_runtime_role,D,UPDATE,ContactPrincipalLinks
 pegasus_web_runtime_role,D,UPDATE,DocumentOccurrenceTags
@@ -126,6 +130,7 @@ pegasus_web_runtime_role,G,DELETE,CaseAssessmentFields
 pegasus_web_runtime_role,G,DELETE,CaseDataFields
 pegasus_web_runtime_role,G,DELETE,CaseEstimateLines
 pegasus_web_runtime_role,G,DELETE,CaseMatchIndex
+pegasus_web_runtime_role,G,DELETE,CaseNotePins
 pegasus_web_runtime_role,G,DELETE,CaseRepairSpecificationSnapshots
 pegasus_web_runtime_role,G,DELETE,CaseRepairSpecifications
 pegasus_web_runtime_role,G,DELETE,ContactPrincipalLinks
@@ -149,6 +154,8 @@ pegasus_web_runtime_role,G,INSERT,AppliedValuationSnapshots
 pegasus_web_runtime_role,G,INSERT,ApprovedMailboxes
 pegasus_web_runtime_role,G,INSERT,AspNetUserRoles
 pegasus_web_runtime_role,G,INSERT,AspNetUsers
+pegasus_web_runtime_role,G,INSERT,CaseAlertAcknowledgements
+pegasus_web_runtime_role,G,INSERT,CaseAlerts
 pegasus_web_runtime_role,G,INSERT,CaseAssessmentFields
 pegasus_web_runtime_role,G,INSERT,CaseDataFields
 pegasus_web_runtime_role,G,INSERT,CaseDataSnapshots
@@ -161,6 +168,7 @@ pegasus_web_runtime_role,G,INSERT,CaseIntakeLinks
 pegasus_web_runtime_role,G,INSERT,CaseListPresets
 pegasus_web_runtime_role,G,INSERT,CaseManualChases
 pegasus_web_runtime_role,G,INSERT,CaseMatchIndex
+pegasus_web_runtime_role,G,INSERT,CaseNotePins
 pegasus_web_runtime_role,G,INSERT,CaseQueries
 pegasus_web_runtime_role,G,INSERT,CaseRepairSpecificationSnapshots
 pegasus_web_runtime_role,G,INSERT,CaseRepairSpecifications
@@ -267,6 +275,8 @@ pegasus_web_runtime_role,G,SELECT,AspNetRoles
 pegasus_web_runtime_role,G,SELECT,AspNetUserClaims
 pegasus_web_runtime_role,G,SELECT,AspNetUserRoles
 pegasus_web_runtime_role,G,SELECT,AspNetUsers
+pegasus_web_runtime_role,G,SELECT,CaseAlertAcknowledgements
+pegasus_web_runtime_role,G,SELECT,CaseAlerts
 pegasus_web_runtime_role,G,SELECT,CaseAssessmentFields
 pegasus_web_runtime_role,G,SELECT,CaseDataFields
 pegasus_web_runtime_role,G,SELECT,CaseDataSnapshots
@@ -280,6 +290,7 @@ pegasus_web_runtime_role,G,SELECT,CaseIntakeLinks
 pegasus_web_runtime_role,G,SELECT,CaseListPresets
 pegasus_web_runtime_role,G,SELECT,CaseManualChases
 pegasus_web_runtime_role,G,SELECT,CaseMatchIndex
+pegasus_web_runtime_role,G,SELECT,CaseNotePins
 pegasus_web_runtime_role,G,SELECT,CaseQueries
 pegasus_web_runtime_role,G,SELECT,CaseRepairSpecificationSnapshots
 pegasus_web_runtime_role,G,SELECT,CaseRepairSpecifications
@@ -393,6 +404,7 @@ pegasus_web_runtime_role,G,UPDATE,ApprovedInboxPollStates
 pegasus_web_runtime_role,G,UPDATE,ApprovedMailboxes
 pegasus_web_runtime_role,G,UPDATE,ApprovedSentPollStates
 pegasus_web_runtime_role,G,UPDATE,AspNetUsers
+pegasus_web_runtime_role,G,UPDATE,CaseAlerts
 pegasus_web_runtime_role,G,UPDATE,CaseAssessmentFields
 pegasus_web_runtime_role,G,UPDATE,CaseDataFields
 pegasus_web_runtime_role,G,UPDATE,CaseDataSnapshots
@@ -484,6 +496,8 @@ pegasus_worker_runtime_role,D,DELETE,AspNetUserLogins
 pegasus_worker_runtime_role,D,DELETE,AspNetUserRoles
 pegasus_worker_runtime_role,D,DELETE,AspNetUserTokens
 pegasus_worker_runtime_role,D,DELETE,AspNetUsers
+pegasus_worker_runtime_role,D,DELETE,CaseAlertAcknowledgements
+pegasus_worker_runtime_role,D,DELETE,CaseAlerts
 pegasus_worker_runtime_role,D,DELETE,CaseDataFields
 pegasus_worker_runtime_role,D,DELETE,CaseDataSnapshots
 pegasus_worker_runtime_role,D,DELETE,CaseDocuments
@@ -495,6 +509,7 @@ pegasus_worker_runtime_role,D,DELETE,CaseIntakeLinks
 pegasus_worker_runtime_role,D,DELETE,CaseListPresets
 pegasus_worker_runtime_role,D,DELETE,CaseManualChases
 pegasus_worker_runtime_role,D,DELETE,CaseMatchIndex
+pegasus_worker_runtime_role,D,DELETE,CaseNotePins
 pegasus_worker_runtime_role,D,DELETE,CaseQueries
 pegasus_worker_runtime_role,D,DELETE,CaseRepairSpecificationSnapshots
 pegasus_worker_runtime_role,D,DELETE,CaseReportApprovals
@@ -784,6 +799,7 @@ pegasus_worker_runtime_role,G,UPDATE,CaseQueries
 pegasus_worker_runtime_role,G,UPDATE,CaseReportGenerations
 pegasus_worker_runtime_role,G,UPDATE,CaseReportSentEvidence
 pegasus_worker_runtime_role,G,UPDATE,CaseSequences
+pegasus_worker_runtime_role,G,UPDATE,CaseTasks
 pegasus_worker_runtime_role,G,UPDATE,CaseWorkflows
 pegasus_worker_runtime_role,G,UPDATE,CaseWorks
 pegasus_worker_runtime_role,G,UPDATE,Cases

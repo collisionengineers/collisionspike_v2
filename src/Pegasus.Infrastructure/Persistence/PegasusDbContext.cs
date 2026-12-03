@@ -57,6 +57,9 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         Set<ApprovedMailboxSubscriptionEntity>();
     internal DbSet<CaseWorkflowEntity> CaseWorkflows => Set<CaseWorkflowEntity>();
     internal DbSet<CaseWorkflowEventEntity> CaseWorkflowEvents => Set<CaseWorkflowEventEntity>();
+    internal DbSet<CaseAlertEntity> CaseAlerts => Set<CaseAlertEntity>();
+    internal DbSet<CaseAlertAcknowledgementEntity> CaseAlertAcknowledgements => Set<CaseAlertAcknowledgementEntity>();
+    internal DbSet<CaseNotePinEntity> CaseNotePins => Set<CaseNotePinEntity>();
     internal DbSet<CaseQueryEntity> CaseQueries => Set<CaseQueryEntity>();
     internal DbSet<CaseEditLeaseOperationEntity> CaseEditLeaseOperations =>
         Set<CaseEditLeaseOperationEntity>();
@@ -152,12 +155,14 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(
+    public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
+        // A save that moves a Case into a stage opens the tasks that were waiting for it.
+        await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
         PrepareChangesForSave();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     // Every Case has its primary work, whose id is the Case id. The context
@@ -567,6 +572,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
             entity.Property(item => item.InspectionReportNameFirst).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
             entity.Property(item => item.InspectionReportNameResend).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
             entity.Property(item => item.AuditReportNameFirst).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
+            entity.Property(item => item.AuditReportNameInitial).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
             entity.Property(item => item.AuditReportNameResend).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
             entity.Property(item => item.FeeNoteVatNumber).HasMaxLength(Pegasus.Core.Reports.AssessmentReportContract.MaximumVatNumberLength);
             entity.Property(item => item.AuditWorkflow)
@@ -1214,6 +1220,8 @@ internal sealed class OrganizationEntity
     public string? Postcode { get; set; }
     // "Notes on every Case": read live onto every Case of this Principal or from this Claim source.
     public string? NotesOnEveryCase { get; set; }
+    // A Claim Source's Audit reports setting (see ClaimSourceAuditReportsPolicy); every other type keeps the default.
+    public string AuditReports { get; set; } = Pegasus.Core.Lifecycle.ClaimSourceAuditReportsPolicy.AllowCode;
     public bool Active { get; set; } = true;
     public long Version { get; set; }
     // The one contact type: principal, claim_source or repairer.
@@ -1274,6 +1282,8 @@ internal sealed class PrincipalEntity
     public string? InspectionReportNameResend { get; set; }
     public string? AuditReportNameFirst { get; set; }
     public string? AuditReportNameResend { get; set; }
+    // An Audit's initial report, before its repair invoice; null is the standard initial name.
+    public string? AuditReportNameInitial { get; set; }
     // The VAT number its fee notes print; null is the standard number.
     public string? FeeNoteVatNumber { get; set; }
     // What its standalone Audits work from; a new Audit copies it. See PrincipalAuditWorkflowPolicy.

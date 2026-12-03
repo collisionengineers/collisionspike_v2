@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.ImageIntake;
@@ -22,6 +23,10 @@ public sealed class DetailsModel(
     IGetIntake getIntake,
     ITriageQueries triageQueries,
     IEditScopeLeases editScopes,
+    IEditScopeRequests editScopeRequests,
+    EditScopeRequestWatch editScopeWatch,
+    IHostApplicationLifetime hostLifetime,
+    TimeProvider clock,
     IDescribeCaseEditAuthorityHolder describeEditAuthorityHolder,
     IGetPreCaseImagePreparations getPreparations,
     Pegasus.Core.Documents.IReadImageTagVocabulary tagVocabulary,
@@ -130,8 +135,10 @@ public sealed class DetailsModel(
     public bool IsEditing => EditLease is not null;
 
     /// <summary>
-    /// A colleague holds a live scope that an authorised editor may take over. The viewer's own
-    /// scope is never taken over: Edit simply claims it back.
+    /// The viewer may take over the colleague's live scope as a Case lease is taken over
+    /// (<see cref="CaseEditAuthority.CanTakeOver"/>): at once when the Automation Actor holds it,
+    /// and when a member of staff does, only after the viewer asked and was not answered. The
+    /// viewer's own scope is never taken over: Edit simply claims it back.
     /// </summary>
     public bool CanTakeOverEdit { get; private set; }
 
@@ -139,6 +146,56 @@ public sealed class DetailsModel(
     /// The viewer holds a live scope from another window; Edit replaces it without a takeover.
     /// </summary>
     public bool ViewerHoldsEditScope { get; private set; }
+
+    /// <summary>Someone other than the viewer holds the record's live edit scope.</summary>
+    public bool ColleagueIsEditing { get; private set; }
+
+    /// <summary>The colleague who holds the scope, named by account (the Automation Actor as itself).</summary>
+    public CaseEditAuthorityHolder? EditAuthorityHolder { get; private set; }
+
+    /// <summary>
+    /// The viewer's own request to edit standing against the colleague's scope, whatever its
+    /// answer: pending draws the waiting line, unanswered offers Take over anyway, declined says
+    /// so and offers Ask to edit again.
+    /// </summary>
+    public CaseEditRequestSnapshot? ViewerEditRequest { get; private set; }
+
+    /// <summary>The viewer's own request is still inside its answer window.</summary>
+    public bool ViewerEditRequestIsPending =>
+        ViewerEditRequest is { Answer: null } request
+        && CaseEditAuthority.IsRequestPending(request.RequestedAtUtc, request.Answer, clock.GetUtcNow());
+
+    /// <summary>
+    /// The ribbon offers Ask to edit: a member of staff holds the scope, the viewer is not asking
+    /// already, and nobody else's request is still being answered.
+    /// </summary>
+    public bool ViewerMayAskToEdit { get; private set; }
+
+    /// <summary>
+    /// The request addressed to the viewer, who holds the scope, still inside its answer window:
+    /// the Accept or Deny dialog draws from it, with <see cref="EditRequester"/> naming who asks.
+    /// </summary>
+    public CaseEditRequestSnapshot? EditRequestToAnswer { get; private set; }
+
+    public CaseEditAuthorityHolder? EditRequester { get; private set; }
+
+    /// <summary>The long poll runs while the viewer holds the scope or has asked for it.</summary>
+    public bool WatchesEditRequests => IsEditing || ViewerEditRequest is not null;
+
+    /// <summary>What the page drew of the viewer's request, for the long poll to compare with.</summary>
+    public string DrawnEditRequest => ViewerEditRequest switch
+    {
+        null => string.Empty,
+        { Answer: CaseEditRequestAnswer.Accepted } => "accepted",
+        { Answer: CaseEditRequestAnswer.Declined } => "declined",
+        { Answer: CaseEditRequestAnswer.Withdrawn } => "withdrawn",
+        _ => ViewerEditRequestIsPending ? "pending" : "unanswered"
+    };
+
+    /// <summary>The popup's sentence to the holder, naming the record as the page does elsewhere.</summary>
+    public static string AsksToEdit(string name) => CaseWorkspaceLabels.Frame.AsksToEditRecord(name, RecordName);
+
+    public static string TitleFlash(string name) => CaseWorkspaceLabels.Frame.TitleFlash(name);
 
     /// <summary>The record as the operator reading an ownership sentence names it.</summary>
     private const string RecordName = "Vehicle images record";
@@ -160,9 +217,9 @@ public sealed class DetailsModel(
         // side; the receipts, preparations and tags start once the images are in.
         using var reads = new BoundedReads(cancellationToken);
         var imagesRead = reads.Start(token => imageIntakeStore.ListImagesAsync(id, token));
-        var activeScopeRead = !IsEditing && hasActor
+        var editScopeRead = hasActor
             && StaffAuthorization.IsAuthorized(actor!, StaffAccessRight.PerformCasework)
-                ? reads.Start(token => editScopes.GetActiveAsync(
+                ? reads.Start(token => editScopeRequests.ReadRequestAsync(
                     EditScopeKind.ImageIntake, id, actor!, token))
                 : null;
         var historyRead = reads.Start(token => imageIntakeStore.ListHistoryAsync(id, token));
@@ -207,10 +264,9 @@ public sealed class DetailsModel(
         await reads.WhenAllAsync();
 
         Images = images;
-        if (activeScopeRead is not null && await activeScopeRead is { } active)
+        if (editScopeRead is not null)
         {
-            ViewerHoldsEditScope = EditScopeAuthority.IsHolder(active.HolderKind, active.Holder, actor!);
-            CanTakeOverEdit = !ViewerHoldsEditScope;
+            await ApplyEditStateAsync(await editScopeRead, actor!, cancellationToken);
         }
         if (receiptsRead is not null)
         {
@@ -547,10 +603,258 @@ public sealed class DetailsModel(
                 cancellationToken);
             return new OkResult();
         }
-        catch (EditScopeExpiredException)
+        catch (Exception exception) when (exception is EditScopeExpiredException or EditScopeConflictException)
         {
+            // Expired, or handed to the colleague who asked: either way this page no longer holds it.
             return new ConflictObjectResult("Editing this Vehicle images record has ended. Reload it before making further changes.");
         }
+    }
+
+    /// <summary>
+    /// The one place the page reads the scope and the request into its flags, as a Case page
+    /// reads its lease: only a request addressed to the live holder stands.
+    /// </summary>
+    private async Task ApplyEditStateAsync(
+        EditScopeRequestView view,
+        ActionActor actor,
+        CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var holderKind = view.HolderKind;
+        ViewerHoldsEditScope = view.HolderIsLive && EditScopeAuthority.IsHolder(holderKind, view.Holder, actor);
+        ColleagueIsEditing = view.HolderIsLive && !ViewerHoldsEditScope;
+        var request = view.Request is { } retained
+            && CaseEditAuthority.RequestStands(retained, holderKind, view.Holder, view.ExpiresAtUtc, now)
+                ? retained
+                : null;
+        CanTakeOverEdit = ColleagueIsEditing
+            && CaseEditAuthority.CanTakeOver(holderKind, view.Holder, view.ExpiresAtUtc, actor, request, now);
+        ViewerEditRequest = request is not null && CaseEditAuthority.IsRequester(request, actor) ? request : null;
+        var anotherIsAsking = request is not null
+            && ViewerEditRequest is null
+            && CaseEditAuthority.IsRequestPending(request.RequestedAtUtc, request.Answer, now);
+        ViewerMayAskToEdit = ColleagueIsEditing
+            && CaseEditAuthority.CanRequest(holderKind, view.Holder, view.ExpiresAtUtc, actor, now)
+            && ViewerEditRequest is not { Answer: null }
+            && !anotherIsAsking;
+        EditRequestToAnswer = ViewerHoldsEditScope
+            && request is not null
+            && CaseEditAuthority.IsRequestPending(request.RequestedAtUtc, request.Answer, now)
+                ? request
+                : null;
+        if (ColleagueIsEditing && view.Holder is { } holder && (ViewerEditRequest is not null || ViewerMayAskToEdit))
+        {
+            EditAuthorityHolder = await describeEditAuthorityHolder.ExecuteAsync(
+                holderKind, holder, actor, cancellationToken);
+        }
+        if (EditRequestToAnswer is { } asking && asking.RequesterKind is { } requesterKind)
+        {
+            EditRequester = await describeEditAuthorityHolder.ExecuteAsync(
+                requesterKind, asking.Requester, actor, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Asks the member of staff holding the scope to hand it over. The page the requester
+    /// redraws reads the request's state from the record itself, so nothing is kept in TempData.
+    /// A script post answers the state as JSON; a plain post redraws the page.
+    /// </summary>
+    public async Task<IActionResult> OnPostRequestEditAsync(
+        Guid id,
+        long expectedVersion,
+        string operationKey,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetActor(out var actor))
+        {
+            return Forbid();
+        }
+
+        string state;
+        try
+        {
+            var raised = await editScopeRequests.RaiseRequestAsync(
+                new(EditScopeKind.ImageIntake, id, expectedVersion, actor,
+                    string.IsNullOrWhiteSpace(operationKey) ? NewOperationKey() : operationKey.Trim()),
+                cancellationToken);
+            state = raised.Outcome switch
+            {
+                CaseEditRequestOutcome.Pending => "pending",
+                CaseEditRequestOutcome.Free => "free",
+                CaseEditRequestOutcome.Held => "held",
+                CaseEditRequestOutcome.AutomationHeld => "automation-held",
+                CaseEditRequestOutcome.Accepted => "accepted",
+                _ => throw new InvalidDataException($"An unknown request outcome '{raised.Outcome}' was answered.")
+            };
+        }
+        catch (StaffAuthorizationException)
+        {
+            return Forbid();
+        }
+        catch (EditScopeRequestRefusedException exception)
+        {
+            state = exception.Refusal == CaseEditRequestRefusal.AlreadyAsked ? "already-asked" : "declined";
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            state = "refused";
+        }
+
+        return IsScriptRequest ? new JsonResult(new { state }) : RedirectToPage(new { id });
+    }
+
+    /// <summary>
+    /// The holder's Accept or Deny, or the requester's withdrawal. Accept hands the scope over,
+    /// so the holder's page redraws read-only; a withdrawal is beacon-safe and answers 204
+    /// whatever it found.
+    /// </summary>
+    public async Task<IActionResult> OnPostAnswerEditRequestAsync(
+        Guid id,
+        Guid requestId,
+        string? answer,
+        string? editLeaseToken,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetActor(out var actor))
+        {
+            return Forbid();
+        }
+
+        var parsed = answer?.Trim().ToLowerInvariant() switch
+        {
+            "accept" => CaseEditRequestAnswer.Accepted,
+            "decline" => CaseEditRequestAnswer.Declined,
+            "withdraw" => CaseEditRequestAnswer.Withdrawn,
+            _ => (CaseEditRequestAnswer?)null
+        };
+        if (parsed is not { } parsedAnswer || id == Guid.Empty || requestId == Guid.Empty)
+        {
+            return BadRequest();
+        }
+
+        try
+        {
+            await editScopeRequests.AnswerRequestAsync(
+                new(EditScopeKind.ImageIntake, id, actor, requestId, parsedAnswer, editLeaseToken),
+                cancellationToken);
+        }
+        catch (StaffAuthorizationException)
+        {
+            return Forbid();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            if (parsedAnswer == CaseEditRequestAnswer.Withdrawn)
+            {
+                return new NoContentResult();
+            }
+            return IsScriptRequest ? new StatusCodeResult(StatusCodes.Status409Conflict) : RedirectToPage(new { id });
+        }
+
+        return IsScriptRequest || parsedAnswer == CaseEditRequestAnswer.Withdrawn
+            ? new NoContentResult()
+            : RedirectToPage(new { id });
+    }
+
+    /// <summary>
+    /// The long poll: answers at once when the record's scope or request differs from the stamp
+    /// the page last saw, otherwise holds on the record's signal for up to
+    /// <see cref="CaseEditRequestWatch.MaximumHold"/> and answers the record as it stands. A page
+    /// that has gone gets nothing; a host that is stopping answers at once.
+    /// </summary>
+    public async Task<IActionResult> OnPostWatchEditRequestAsync(
+        Guid id,
+        string? stamp,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetActor(out var actor))
+        {
+            return Forbid();
+        }
+        if (id == Guid.Empty)
+        {
+            return BadRequest();
+        }
+
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, hostLifetime.ApplicationStopping);
+        EditScopeRequestView view;
+        try
+        {
+            view = await editScopeWatch.WaitAsync(
+                EditScopeKind.ImageIntake,
+                id,
+                actor,
+                string.IsNullOrWhiteSpace(stamp) ? null : stamp,
+                CaseEditRequestWatch.MaximumHold,
+                linked.Token);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return new EmptyResult();
+        }
+        catch (OperationCanceledException)
+        {
+            view = await editScopeWatch.WaitAsync(
+                EditScopeKind.ImageIntake, id, actor, null, TimeSpan.Zero, CancellationToken.None);
+        }
+        catch (StaffAuthorizationException)
+        {
+            return Forbid();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+
+        object? holder = null;
+        if (view.HolderIsLive && view.Holder is { } holderSubject)
+        {
+            var isViewer = EditScopeAuthority.IsHolder(view.HolderKind, holderSubject, actor);
+            var named = isViewer
+                ? null
+                : await describeEditAuthorityHolder.ExecuteAsync(view.HolderKind, holderSubject, actor, cancellationToken);
+            holder = new
+            {
+                name = named is null ? null : EditModeDisplay.HolderName(named),
+                isAi = view.HolderKind == ActorKind.Automation,
+                isViewer
+            };
+        }
+
+        object? request = null;
+        if (view.Request is { } standing)
+        {
+            var isViewer = CaseEditAuthority.IsRequester(standing, actor);
+            var named = isViewer
+                ? null
+                : await describeEditAuthorityHolder.ExecuteAsync(standing.RequesterKind, standing.Requester, actor, cancellationToken);
+            request = new
+            {
+                id = standing.Id,
+                requester = named is null ? null : EditModeDisplay.HolderName(named),
+                isAi = standing.RequesterKind == ActorKind.Automation,
+                isViewer,
+                state = standing.Answer switch
+                {
+                    CaseEditRequestAnswer.Accepted => "accepted",
+                    CaseEditRequestAnswer.Declined => "declined",
+                    CaseEditRequestAnswer.Withdrawn => "withdrawn",
+                    _ => view.RequestIsPending ? "pending" : "unanswered"
+                },
+                answerBy = standing.RequestedAtUtc + CaseEditAuthority.RequestAnswerWindow
+            };
+        }
+
+        return new JsonResult(new { stamp = view.Stamp, version = view.Version, holder, request });
     }
 
     private async Task<string> EditConflictMessageAsync(

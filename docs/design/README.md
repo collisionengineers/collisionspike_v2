@@ -387,7 +387,7 @@ stroke. No emoji, Unicode dingbats, hand-drawn icons or infrastructure
 symbols. The provider-neutral label for AI handoff is "Send to AI".
 
 `src/Pegasus.Web/wwwroot/images/lucide-sprite.svg` is the glyph record: one
-fingerprinted file of 79 `<symbol>` elements, used as
+fingerprinted file of 81 `<symbol>` elements, used as
 `<svg class="icon"><use href="…#icon-…"/></svg>` through `IconSprite.Href`.
 The `.icon` rule applies the stroke and caps, which a `<use>` clone does not
 inherit. Every glyph carries `aria-hidden="true"`; an icon-only button
@@ -418,7 +418,7 @@ Each checksum is the SHA-256 of the glyph's UTF-8
 | more-horizontal | C1A4C4920823A69EC2AC52D857C011D4EEF7E4BDE6051F3D8A2665EEAB25BE60 | Account button, overflow menus |
 | clock | A6C097EC634E7D5B12F7455B463F77B3B96FD57C00585F8780BFC90A683701CB | Freshness, due |
 | alert-circle | 563457371665FE2C918D74439CBD5CCFF0382D39B39691DBB7228EEAC26F6F42 | Error summary, blocked |
-| alert-triangle | B90088818042B44505F214F711BB9D79F5751ED6D3E489699D5DC9BF01C2989C | Warning notice, Report a problem |
+| alert-triangle | B90088818042B44505F214F711BB9D79F5751ED6D3E489699D5DC9BF01C2989C | Warning notice, Report a problem, Case alerts |
 | check | A3E47237FD915A5F988C75EE90F1E85EA2C3E682E7301829C87CA627DB4E4F27 | Save, confirm, a finished busy action |
 | check-circle | D2F9F42C4597323E817B24647215BC97274BCECF121B2FEBA78328976FC43953 | Confirmed completion |
 | file | E9F859A5D8F33262E1D99A22ECDBBD38C861D10F27E4E64F4FB440B12C9D7E31 | Document rows |
@@ -478,6 +478,8 @@ Each checksum is the SHA-256 of the glyph's UTF-8
 | aperture | 876FA54FB306FC79253303BBA33CFFF3544B66EA6B038DDD4B61F87C9692D242 | Viewer: Take snapshot from a video |
 | text | 34D0476D663BE4F0ED14BDF8542B0F64D0F11B37D5C77B989521FA05F4E215E1 | Message dialog: plain-text switch |
 | mail-search | 196F212500D2766A00FDD03AFBC1A79B6EB8E3726B2EB62BCFC034366CD90CED | Administration: Mail classifier |
+| message-square | 1CE1CA6906613F829DAC6E9D953C3BE0A32CB2FC650C9EAB8ADA2F02043BE8DB | Administration › Integrations WhatsApp panel; Case Files WhatsApp tab |
+| pin | 6DC8B72653B81F20DAB547181866995AEDA7834F91C0B0C77C9977158BDCE0D0 | Case Notes: Pin / Unpin note |
 
 ### Imagery and evidence
 
@@ -669,6 +671,7 @@ record of those classes.
 | `cases-index.css` | Cases | the Cases list |
 | `case-workspace.css`, `triage.css` | The Case record, Triage Cases and the images window | damage plan (`damage-*`, `dm`), `valuation-card`, `next-step`, `notes-timeline`, `doc-list`, `derived` |
 | `inbox.css` | Inbox, messages and a Case's mail | `inbox-*`, `dialog--mail`, `mail-stack`, `mail-settings-*`, `mail-sent` |
+| `whatsapp.css` | `/WhatsApp` and Case Files WhatsApp tab | `wa-*` |
 | `upload.css` | Upload, upload status and New case | `up-*` |
 | `unidentified.css`, `pre-case-images.css` | Unidentified record | `unidentified-*` |
 | `image-record.css`, `pre-case-images.css` | Vehicle images record | the image record |

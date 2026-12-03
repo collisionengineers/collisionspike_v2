@@ -60,7 +60,7 @@ public sealed class CaseReportWordingWebTests
     }
 
     /// <summary>
-    /// Valuation commentary and Unrelated damage are offered whatever their
+    /// PAV commentary and Unrelated damage are offered whatever their
     /// switch says, drawn hidden while it is off, their switch their only
     /// on/off: their rows post no on/off of their own (v45 A).
     /// </summary>
@@ -82,8 +82,16 @@ public sealed class CaseReportWordingWebTests
         Assert.DoesNotMatch(
             "data-wording-included[^>]*data-wording-toggle=\"(?:commentary|unrelated)\"",
             report);
-        // The commentary's text box is the Valuation commentary field (v45 E),
-        // joining the Case's one Save form.
+        // The commentary's text box is the PAV commentary field (v45 E),
+        // joining the Case's one Save form, and its tick box reads "PAV commentary".
+        Assert.Contains("<span>PAV commentary</span>", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("Valuation commentary", report, StringComparison.Ordinal);
+        Assert.Equal(
+            "PAV commentary",
+            CaseWorkspaceLabels.Editors.Label(CaseWorkspaceLabels.Editors.FormName(AssessmentVocabulary.ReportValuationCommentary)));
+        Assert.Equal(
+            "PAV commentary text",
+            CaseWorkspaceLabels.Editors.Label(CaseWorkspaceLabels.Editors.FormName(AssessmentVocabulary.ReportValuationCommentaryText)));
         Assert.Matches(
             $"<textarea[^>]*name=\"{Regex.Escape(CaseWorkspaceLabels.Editors.FormName(AssessmentVocabulary.ReportValuationCommentaryText))}\" form=\"case-edit-form\"",
             report);

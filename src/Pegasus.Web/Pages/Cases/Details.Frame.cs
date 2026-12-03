@@ -119,7 +119,7 @@ public sealed partial class DetailsModel
     /// Why the listed Create audit is greyed out, stated on hover, or null
     /// when it is live: a colleague holds the lease, or Core's shared Audit
     /// policy refuses it (Held, closed, archived, an Audit already, no
-    /// Engineer). The command runs under the session's lease or one claimed
+    /// Engineer, or its Claim Source's rule). The command runs under the session's lease or one claimed
     /// for it (operator, 29 September 2026), so it is live in and out of an
     /// edit session.
     /// </summary>
@@ -135,8 +135,8 @@ public sealed partial class DetailsModel
             {
                 return $"{EditModeDisplay.HolderName(holder)} is editing";
             }
-            return AuditPolicy.Refusal(details.Summary.CaseType, details.Workflow, Works) is { } refusal
-                ? AuditPolicy.Message(refusal)
+            return AuditPolicy.Refusal(details.Summary.CaseType, details.Workflow, Works, details.AuditLimit) is { } refusal
+                ? AuditPolicy.Message(refusal, details.AuditLimit)
                 : null;
         }
     }
@@ -373,8 +373,9 @@ public sealed partial class DetailsModel
     /// <summary>
     /// The Case requirement the Next action's one step names, drawn in full
     /// with a control to the section that clears it: the first outstanding
-    /// one while the Case is Not ready or Held, the states whose step it is
-    /// (<see cref="CaseNextAction"/>); null otherwise. The aside passes the
+    /// one while the Case is Not ready, the state whose step it is
+    /// (<see cref="CaseNextAction"/>); null otherwise, so a Held Case's step
+    /// is always its hold. The aside passes the
     /// step and the requirements it already holds, so each is worked out
     /// once per render.
     /// </summary>
@@ -391,7 +392,8 @@ public sealed partial class DetailsModel
     /// The Next action's one step (operator, 8 October 2026): the AI draft
     /// rows come first (rendered by the view), then the viewed work's next
     /// step (<see cref="CaseNextAction"/>): the first outstanding Case
-    /// requirement, the state's own step, or, while the report is not ready,
+    /// requirement of a Not ready Case, the state's own step (a Held Case's
+    /// hold with its reason), or, while the report is not ready,
     /// its first blocker in page order. A read-only Audit view names Report
     /// not ready instead. The Inspection view states the Inspection report's
     /// own step and nothing once a send of that report is accepted
@@ -422,7 +424,10 @@ public sealed partial class DetailsModel
             BlockerSectionKey,
             CurrentReportGeneration,
             ReportSendHistory.Accepted,
-            OpenTasks.Count > 0);
+            OpenTasks.Count > 0,
+            details.AuditLimit,
+            nextReportIsInitial: NextReportIsInitial,
+            takeoverTask: details.TakeoverTask);
         return next is { Blocker: not null } && AssessmentIsReadOnly
             ? new(CaseWorkspaceLabels.Report.NotReady, "report")
             : next;

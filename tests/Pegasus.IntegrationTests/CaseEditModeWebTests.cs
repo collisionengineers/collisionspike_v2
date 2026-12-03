@@ -359,7 +359,7 @@ public sealed class CaseEditModeWebTests
             Substitute<ICaseReportSnapshotSource>(services, store);
         });
         var html = await workspace.GetWorkspaceAsync();
-        // The Valuation commentary's words are its Report wording row (v45 E),
+        // The PAV commentary's words are its Report wording row (v45 E),
         // which this store's unprojectable report does not draw (v45 B);
         // CaseReportWordingWebTests holds that box to the Save form.
         foreach (var path in CaseWorkspaceLabels.Editors.Settlement.Keys

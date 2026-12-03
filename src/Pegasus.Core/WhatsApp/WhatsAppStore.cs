@@ -2,12 +2,12 @@ namespace Pegasus.Core.WhatsApp;
 
 /// <summary>
 /// What Pegasus knows about the message a file is sent for: whether it holds
-/// the message, whether its chat's files are wanted, and whether staff asked
-/// for this one file.
+/// the message, whether its chat's files are wanted, and whether the message
+/// stands linked to a Case and is not revoked.
 /// </summary>
 public sealed record WhatsAppMediaTarget(
     bool ChatWantsMedia,
-    bool FileRequested,
+    bool LinkedToCase,
     string? FileHash);
 
 /// <summary>
@@ -32,7 +32,7 @@ public interface IWhatsAppStore
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken);
 
-    /// <summary>The retention days, the chats whose files are wanted and the files staff asked for.</summary>
+    /// <summary>The retention days, the chats whose files are wanted and the files asked for.</summary>
     Task<WhatsAppBridgeInstructions> GetInstructionsAsync(CancellationToken cancellationToken);
 
     /// <summary>The message's media target, or null when Pegasus holds no such message.</summary>

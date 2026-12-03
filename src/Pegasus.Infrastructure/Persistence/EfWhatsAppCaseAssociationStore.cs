@@ -14,7 +14,7 @@ namespace Pegasus.Infrastructure.Persistence;
 internal sealed class EfWhatsAppCaseAssociationStore(
     IDbContextFactory<PegasusDbContext> contextFactory) : IWhatsAppCaseAssociationStore
 {
-    private const string SystemActorId = "whatsapp-association";
+    internal const string SystemActorId = "whatsapp-association";
     private const string DefaultManualReason = "staff";
     private const string PolicyVersion = "whatsapp-case-association/v1";
     private static readonly ActionActor SystemActor = ActionActor.SystemWorker(SystemActorId);
@@ -31,12 +31,39 @@ internal sealed class EfWhatsAppCaseAssociationStore(
         var rows = await context.Set<RetainedWhatsAppMessageEntity>()
             .AsNoTracking()
             .Where(message => message.RevokedAtUtc == null
+                && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                 && (!hasAfter
                     || message.TimestampUtc > afterAt
                     || (message.TimestampUtc == afterAt && message.Id.CompareTo(afterId) > 0))
                 && !context.Set<WhatsAppMessageCaseLinkEntity>().Any(link => link.MessageId == message.Id))
             .OrderBy(message => message.TimestampUtc)
             .ThenBy(message => message.Id)
+            .Take(maximum)
+            .Select(message => new { message.TimestampUtc, message.Id })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(row => new WhatsAppAssociationPosition(row.TimestampUtc, row.Id))];
+    }
+
+    public async Task<IReadOnlyList<WhatsAppAssociationPosition>> ListRetainedSinceAsync(
+        DateTimeOffset? sinceUtc,
+        int maximum,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var query = context.Set<RetainedWhatsAppMessageEntity>()
+            .AsNoTracking()
+            .Where(message => message.RevokedAtUtc == null
+                && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
+                && !context.Set<WhatsAppMessageCaseLinkEntity>().Any(link => link.MessageId == message.Id));
+        if (sinceUtc is { } since)
+        {
+            query = query.Where(message => message.RetainedAtUtc >= since);
+        }
+
+        var rows = await query
+            .OrderByDescending(message => message.RetainedAtUtc)
+            .ThenByDescending(message => message.TimestampUtc)
+            .ThenByDescending(message => message.Id)
             .Take(maximum)
             .Select(message => new { message.TimestampUtc, message.Id })
             .ToListAsync(cancellationToken);
@@ -52,6 +79,7 @@ internal sealed class EfWhatsAppCaseAssociationStore(
             .AsNoTracking()
             .Where(item => item.Id == messageId
                 && item.RevokedAtUtc == null
+                && item.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                 && !context.Set<WhatsAppMessageCaseLinkEntity>().Any(link => link.MessageId == item.Id))
             .Select(item => new
             {

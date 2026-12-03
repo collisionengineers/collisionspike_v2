@@ -144,6 +144,7 @@ public sealed record SendingRuleDraft(
                     ReportSendingFact.Repairer => Many($"{prefix}.Repairer"),
                     ReportSendingFact.Outcome => Many($"{prefix}.Outcome"),
                     ReportSendingFact.CaseType => Many($"{prefix}.CaseType"),
+                    ReportSendingFact.InHire => Many($"{prefix}.InHire"),
                     _ => []
                 };
                 conditions.Add((group, row, new(

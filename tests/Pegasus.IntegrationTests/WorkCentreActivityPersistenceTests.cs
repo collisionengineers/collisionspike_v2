@@ -105,8 +105,9 @@ public sealed class WorkCentreActivityPersistenceTests
             // re-sent today; one first sent last week, whose re-send today
             // counts for nothing; and an Inspection + Audit Case, created last
             // week, whose two reports went in one e-mail today and are two. A
-            // report e-mail not yet seen in Sent Items is not a send, and a
-            // reply on a Case is not a report.
+            // report e-mail not yet seen in Sent Items is not a send, a
+            // reply on a Case is not a report, and an initial report's send,
+            // seen in Sent Items today, is counted nowhere.
             var inspectionAndAudit = Case(Guid.NewGuid(), principal, 6, WeekStart.AddDays(-3));
             inspectionAndAudit.Type = "inspection_and_audit";
             var auditWork = new CaseWorkEntity
@@ -123,7 +124,11 @@ public sealed class WorkCentreActivityPersistenceTests
             var lastWeekReport = Generation(lastWeek.Id, lastWeek.Id, WeekStart.AddDays(-1).AddHours(-1));
             var inspectionReport = Generation(inspectionAndAudit.Id, inspectionAndAudit.Id, WeekStart.AddDays(-2));
             var auditReport = Generation(inspectionAndAudit.Id, auditWork.Id, DayStart.AddHours(5));
-            context.AddRange(todayReport, todayTooReport, thisWeekReport, lastWeekReport, inspectionReport, auditReport);
+            var todayTooInitialReport = Generation(todayToo.Id, todayToo.Id, DayStart.AddHours(5));
+            todayTooInitialReport.IsInitial = true;
+            context.AddRange(
+                todayReport, todayTooReport, thisWeekReport, lastWeekReport, inspectionReport, auditReport,
+                todayTooInitialReport);
             context.AddRange(
                 Send(todayReport.Id, DayStart.AddHours(4)),
                 Send(todayReport.Id, DayStart.AddHours(9)),
@@ -133,7 +138,8 @@ public sealed class WorkCentreActivityPersistenceTests
                 Send(lastWeekReport.Id, DayStart.AddHours(3)),
                 Send(auditReport.Id, DayStart.AddHours(6), secondReportId: inspectionReport.Id),
                 Send(todayTooReport.Id, DayStart.AddHours(7), observed: false),
-                Send(todayToo.Id, DayStart.AddHours(8), purpose: StaffMailPurpose.GeneralCorrespondence));
+                Send(todayToo.Id, DayStart.AddHours(8), purpose: StaffMailPurpose.GeneralCorrespondence),
+                Send(todayTooInitialReport.Id, DayStart.AddHours(5)));
 
             // E-mails received: mailbox receipts; an upload is also a receipt
             // and is not counted; yesterday's mail is this week's, not today's,

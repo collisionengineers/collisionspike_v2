@@ -1,4 +1,5 @@
 using Pegasus.Core.Identity;
+using Pegasus.Core.Workflow;
 
 namespace Pegasus.Core.Tasks;
 
@@ -6,7 +7,14 @@ public enum CaseTaskState
 {
     Open,
     Completed,
-    Cancelled
+    Cancelled,
+
+    /// <summary>
+    /// Waiting for its stage: the task opens when the Case reaches the stage it was scheduled
+    /// for (<see cref="CaseTaskRecord.ScheduledStage"/>). It is not open work: it blocks nothing
+    /// and is not a Next action.
+    /// </summary>
+    Scheduled
 }
 
 public sealed record CaseTaskRecord(
@@ -16,13 +24,21 @@ public sealed record CaseTaskRecord(
     Guid? AssigneeId,
     CaseTaskState State,
     long Version,
-    long CaseVersion);
+    long CaseVersion,
+    CaseLifecycleState? ScheduledStage = null,
+    bool TakesOverNextAction = false);
 
 /// <summary>
 /// An open task as the Case's Next action lists it once Report sent is recorded: what it
-/// is, and the task it links to in the Tasks dialog.
+/// is, and the task it links to in the Tasks dialog. <paramref name="TakesOverNextAction"/>
+/// marks the one that is the Case's Next action in place of the computed step, and
+/// <paramref name="Version"/> is the task's version, which completing it must quote.
 /// </summary>
-public sealed record CaseOpenTask(Guid Id, string Description);
+public sealed record CaseOpenTask(
+    Guid Id,
+    string Description,
+    bool TakesOverNextAction = false,
+    long Version = 0);
 
 public sealed class CaseTaskVersionConflictException(
     Guid taskId,
@@ -49,7 +65,9 @@ public sealed record CreateCaseTaskRequest(
     string Reason,
     string EditLeaseToken,
     string Description,
-    Guid? AssigneeId = null);
+    Guid? AssigneeId = null,
+    CaseLifecycleState? ScheduledStage = null,
+    bool TakesOverNextAction = false);
 
 public abstract record ExistingCaseTaskMutationRequest(
     Guid CaseId,
@@ -155,6 +173,14 @@ public interface ICaseTaskQueries
 
     /// <summary>Whether the Case has at least one open task, without listing them.</summary>
     Task<bool> HasOpenAsync(
+        Guid caseId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The Case's open task that takes over its Next action: the oldest when several do; null
+    /// when none does.
+    /// </summary>
+    Task<CaseOpenTask?> FindTakeoverAsync(
         Guid caseId,
         CancellationToken cancellationToken);
 }

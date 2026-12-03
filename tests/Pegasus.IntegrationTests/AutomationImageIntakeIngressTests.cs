@@ -2,9 +2,11 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Pegasus.Core.Identity;
 using Pegasus.Core.ImageIntake;
 using Pegasus.Core.Intake;
 using Pegasus.Core.Intake.Unidentified;
+using Pegasus.Core.Workflow;
 using Pegasus.Web.Mcp;
 using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 
@@ -313,6 +315,177 @@ public sealed class AutomationImageIntakeIngressTests
         var receipt = await scope.ServiceProvider.GetRequiredService<IIntakeReceiptQueries>()
             .GetAsync(receiptId, CancellationToken.None);
         Assert.Equal(IntakeDecision.ImageIntakeRegistered, receipt!.Decision);
+    }
+
+    /// <summary>
+    /// A Vehicle images record a member of staff holds is asked for, not taken: the Actor's
+    /// <c>pegasus_edit_begin</c> with <c>takeOver</c> waits inside the call, and the holder's
+    /// Accept hands it the scope, which the old holder's token no longer carries.
+    /// </summary>
+    [Fact]
+    public async Task TheActorAsksTheStaffHolderOfAnImageRecordAndGetsTheScopeWhenTheyAccept()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var mcpFactory = WithAutomationMcp(factory);
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, "automation.intake");
+        var (imageIntakeId, version) = await RegisterRecordAsync(mcpFactory, client, token, "ask-accept");
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]);
+        var held = await ClaimAsStaffAsync(mcpFactory, imageIntakeId, version, staff);
+
+        var call = PostMcpAsync(client, token, AskPayload(20, imageIntakeId, version, "mcp:image-ask-accept"));
+        var request = await WaitForPendingRequestAsync(mcpFactory, imageIntakeId, staff, call);
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IEditScopeRequests>().AnswerRequestAsync(
+                new(EditScopeKind.ImageIntake, imageIntakeId, staff, request.Id,
+                    CaseEditRequestAnswer.Accepted, held.Token),
+                CancellationToken.None);
+        }
+
+        using var response = await call;
+        var lease = await ReadStructuredContentAsync(response);
+        Assert.Equal("ImageIntake", lease.GetProperty("recordKind").GetString());
+        Assert.False(string.IsNullOrEmpty(lease.GetProperty("editLeaseToken").GetString()));
+        Assert.NotEqual(held.Token, lease.GetProperty("editLeaseToken").GetString());
+        await using var after = mcpFactory.Services.CreateAsyncScope();
+        await Assert.ThrowsAsync<EditScopeConflictException>(() => after.ServiceProvider
+            .GetRequiredService<IEditScopeLeases>().HeartbeatAsync(
+                new(EditScopeKind.ImageIntake, imageIntakeId, staff, held.Token),
+                CancellationToken.None));
+    }
+
+    /// <summary>The holder's Deny is the Actor's refusal, in words that name the record, and the holder keeps the scope.</summary>
+    [Fact]
+    public async Task TheActorIsRefusedWhenTheStaffHolderOfAnImageRecordDeclines()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development",
+            true,
+            recognitionEngine: new FakeVrmRecognitionEngine());
+        using var mcpFactory = WithAutomationMcp(factory);
+        using var client = mcpFactory.CreateClient();
+        var token = await RequestTokenAsync(client, "automation.intake");
+        var (imageIntakeId, version) = await RegisterRecordAsync(mcpFactory, client, token, "ask-decline");
+        var staff = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]);
+        var held = await ClaimAsStaffAsync(mcpFactory, imageIntakeId, version, staff);
+
+        var call = PostMcpAsync(client, token, AskPayload(21, imageIntakeId, version, "mcp:image-ask-decline"));
+        var request = await WaitForPendingRequestAsync(mcpFactory, imageIntakeId, staff, call);
+        await using (var scope = mcpFactory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IEditScopeRequests>().AnswerRequestAsync(
+                new(EditScopeKind.ImageIntake, imageIntakeId, staff, request.Id,
+                    CaseEditRequestAnswer.Declined, held.Token),
+                CancellationToken.None);
+        }
+
+        using var response = await call;
+        Assert.Contains(
+            "Refused: the member of staff editing this Image Intake record declined",
+            await ReadErrorTextAsync(response),
+            StringComparison.Ordinal);
+        await using var after = mcpFactory.Services.CreateAsyncScope();
+        await after.ServiceProvider.GetRequiredService<IEditScopeLeases>().HeartbeatAsync(
+            new(EditScopeKind.ImageIntake, imageIntakeId, staff, held.Token),
+            CancellationToken.None);
+    }
+
+    private static string AskPayload(int rpcId, Guid imageIntakeId, long version, string operationKey) =>
+        ToolCallPayload(rpcId, "pegasus_edit_begin", new
+        {
+            recordKind = "ImageIntake",
+            recordId = imageIntakeId,
+            expectedVersion = version,
+            operationKey,
+            takeOver = true
+        });
+
+    /// <summary>A registered Vehicle images record and the version the Actor reads it at.</summary>
+    private static async Task<(Guid Id, long Version)> RegisterRecordAsync(
+        WebApplicationFactory<Program> mcpFactory,
+        HttpClient client,
+        string token,
+        string key)
+    {
+        using var staff = IntakeWebDriver.CreateClient(mcpFactory);
+        var upload = await IntakeWebDriver.UploadAndProcessAsync(
+            mcpFactory,
+            staff,
+            "vehicle.png",
+            "image/png",
+            Convert.FromBase64String(MultiFormatFixture.TinyPngBase64),
+            Guid.NewGuid().ToString("N"));
+        var receiptId = IntakeWebDriver.ReceiptId(upload);
+        long receiptVersion;
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_intake_get", new { receiptId })))
+        {
+            receiptVersion = (await ReadStructuredContentAsync(response)).GetProperty("version").GetInt64();
+        }
+        Guid imageIntakeId;
+        using (var response = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_intake_action", new
+        {
+            receiptId,
+            action = "register_images",
+            expectedReceiptVersion = receiptVersion,
+            vehicleRegistration = "ef56 ghi",
+            reason = "Read from the image.",
+            operationKey = $"mcp:register-{key}"
+        })))
+        {
+            imageIntakeId = (await ReadStructuredContentAsync(response)).GetProperty("imageIntakeId").GetGuid();
+        }
+        await using var scope = mcpFactory.Services.CreateAsyncScope();
+        var detail = await scope.ServiceProvider.GetRequiredService<IImageIntakeQueries>()
+            .GetAsync(imageIntakeId, CancellationToken.None);
+        return (imageIntakeId, detail!.LifecycleVersion);
+    }
+
+    private static async Task<EditScopeLease> ClaimAsStaffAsync(
+        WebApplicationFactory<Program> factory,
+        Guid imageIntakeId,
+        long version,
+        ActionActor staff)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IEditScopeLeases>().ClaimAsync(
+            new(EditScopeKind.ImageIntake, imageIntakeId, version, staff, $"staff-held:{Guid.NewGuid():N}"),
+            CancellationToken.None);
+    }
+
+    /// <summary>
+    /// Polls the record, as the holder reads it, until a request is pending; the begin call must
+    /// still be waiting.
+    /// </summary>
+    private static async Task<CaseEditRequestSnapshot> WaitForPendingRequestAsync(
+        WebApplicationFactory<Program> factory,
+        Guid imageIntakeId,
+        ActionActor holder,
+        Task<HttpResponseMessage> call)
+    {
+        var giveUpAtUtc = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        while (true)
+        {
+            if (call.IsCompleted)
+            {
+                using var early = await call;
+                Assert.Fail("The begin call answered before it raised a request: " + await early.Content.ReadAsStringAsync());
+            }
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var view = await scope.ServiceProvider.GetRequiredService<IEditScopeRequests>().ReadRequestAsync(
+                    EditScopeKind.ImageIntake, imageIntakeId, holder, CancellationToken.None);
+                if (view.Request is { Answer: null } request && view.RequestIsPending)
+                {
+                    return request;
+                }
+            }
+            Assert.True(DateTime.UtcNow < giveUpAtUtc, "No request to edit was raised.");
+            await Task.Delay(50);
+        }
     }
 
     [Fact]

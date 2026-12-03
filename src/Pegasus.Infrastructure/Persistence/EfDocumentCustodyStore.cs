@@ -1076,6 +1076,16 @@ internal sealed class EfDocumentCustodyStore(
                 now,
                 cancellationToken);
         }
+        // A Garage authorisation and invoice Audit's Repair invoice decides
+        // whether its report is the initial one, so a change to or from that
+        // type stales the report as a new file would.
+        if ((beforeRole == DocumentSemanticRole.RepairInvoice
+                || command.NewRole == DocumentSemanticRole.RepairInvoice)
+            && CaseGarage.Applies(workflow.Case))
+        {
+            await EfCaseReportGenerationStore.MarkStaleAsync(
+                context, command.CaseId, CaseReportStaleReasons.SourceDocumentsChanged, now, cancellationToken);
+        }
         if (reportImagesBefore is null)
         {
             await context.SaveChangesAsync(cancellationToken);

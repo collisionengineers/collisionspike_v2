@@ -1149,7 +1149,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
             .Single(entry => entry.EventType == "case_workspace_saved").Reason ?? string.Empty;
         foreach (var label in new[]
         {
-            "Disclose guide source", "Valuation commentary", "Include unrelated damage",
+            "Disclose guide source", "PAV commentary", "Valuation commentary", "Include unrelated damage",
             "FAO The Court", "Include statement of truth"
         })
         {
@@ -2666,6 +2666,36 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
             .ListHistoryByCursorAsync(harness.CaseId, null, null, 20, default);
         Assert.Contains(history, entry => entry.Reason?.Contains("Claim source: Acme Claims", StringComparison.Ordinal) == true
             && entry.Reason.Contains("Claim source notes", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// In hire is a Case fact staff set with the Claim section's save: Yes, No,
+    /// and back to Not told, each change named in the Case's history.
+    /// </summary>
+    [Fact]
+    public async Task StaffSetTheInHireFactAndEmptyItAgain()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var data = await harness.GetRequiredDataAsync();
+        Assert.Null(data.Workspace!.InHire);
+
+        var version = data.Version;
+        foreach (var (inHire, key) in new (bool?, string)[] { (true, "in-hire-yes"), (false, "in-hire-no"), (null, "in-hire-not-told") })
+        {
+            var lease = await harness.AcquireLeaseAsync(version, harness.StaffActor, $"{key}-lease");
+            var saved = await harness.WorkspaceStore.SaveAsync(
+                Request(harness, version, lease.Token, $"{key}-save") with
+                {
+                    Overview = Overview("Jane Example") with { InHire = inHire }
+                }, default);
+            Assert.Equal(inHire, saved.Data.Workspace!.InHire);
+            Assert.Equal(inHire, (await harness.GetRequiredDataAsync()).Workspace!.InHire);
+            version = saved.Version;
+        }
+
+        var history = await new EfCaseQueryStore(harness.Factory, harness.TimeProvider)
+            .ListHistoryByCursorAsync(harness.CaseId, null, null, 20, default);
+        Assert.Equal(3, history.Count(entry => entry.Reason?.Contains("In hire", StringComparison.Ordinal) == true));
     }
 
     [Fact]

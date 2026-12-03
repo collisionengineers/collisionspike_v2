@@ -1048,6 +1048,16 @@ builder.Services.AddScoped<Pegasus.Core.Operations.IAutomationIngressStatusQueri
 // retention setting.
 var whatsAppBridge = Pegasus.Web.WhatsApp.WhatsAppBridgeSettings.From(builder.Configuration);
 builder.Services.AddSingleton(whatsAppBridge);
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.ReadWhatsAppChats>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.ReadCaseWhatsApp>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.ReadWhatsAppMedia>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.LinkWhatsAppMessagesToCase>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.UnlinkWhatsAppMessageFromCase>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.DecideWhatsAppChatContactLink>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.SetWhatsAppChatFileIntake>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.FileWhatsAppMediaToCase>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.RecordWhatsAppCaseChase>();
+builder.Services.AddScoped<Pegasus.Core.WhatsApp.OpenWhatsAppCaseQuery>();
 if (whatsAppBridge.IsConfigured)
 {
     builder.Services.AddWhatsAppBridgeState();
