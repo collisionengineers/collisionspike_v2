@@ -219,8 +219,8 @@ public static class CaseWorkspaceLabels
             [AssessmentVocabulary.AgreedFee] = "Agreed fee",
             [AssessmentVocabulary.FeeDescriptionLines] = "Fee description",
             [AssessmentVocabulary.ReportDiscloseGuideSource] = "Disclose guide source",
-            [AssessmentVocabulary.ReportValuationCommentary] = "Valuation commentary",
-            [AssessmentVocabulary.ReportValuationCommentaryText] = "Valuation commentary text",
+            [AssessmentVocabulary.ReportValuationCommentary] = "PAV commentary",
+            [AssessmentVocabulary.ReportValuationCommentaryText] = "PAV commentary text",
             [AssessmentVocabulary.ReportIncludeUnrelatedDamage] = "Include unrelated damage",
             [AssessmentVocabulary.ReportFaoTheCourt] = "FAO The Court",
             [AssessmentVocabulary.ReportIncludeStatementOfTruth] = "Include statement of truth"
@@ -432,7 +432,7 @@ public static class CaseWorkspaceLabels
         public const string FeeVat = "VAT";
         public const string FeeTotal = "Total";
         public const string DiscloseGuideSource = "Disclose guide source";
-        public const string ValuationCommentary = "Valuation commentary";
+        public const string ValuationCommentary = "PAV commentary";
         public const string UnrelatedDamage = "Unrelated damage";
 
         /// <summary>The two switches that are on until turned off.</summary>

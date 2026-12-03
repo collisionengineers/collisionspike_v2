@@ -82,9 +82,9 @@ Settlement (Contract Repair on a contract repair) and Salvage.
   composed sentence or heading is no change.
 - The settings list ticks each offered block, then Disclose guide source,
   FAO The Court and Include statement of truth (the last two start on). The
-  PAV commentary tick reads "Valuation commentary" (printed heading "PAV
-  commentary"); it and Unrelated damage print exactly while ticked.
-- PAV commentary prints the valuation commentary text (up to 4,000
+  PAV commentary tick reads "PAV commentary"; it and Unrelated damage print
+  exactly while ticked.
+- PAV commentary prints the PAV commentary text (up to 4,000
   characters), else the applied valuation's reason, never "Engineer's Value
   applied."; readiness accepts either.
 - Nature of Incident is one sentence per impact naming a severity and a
@@ -249,7 +249,7 @@ switches' commentary and unrelated damage.
 | The Engineer's Value with the values the report prints | Valuation |
 | A Current repair spec with lines, labour rate and a wordable VAT set | Repair Spec |
 | Outcome, roadworthiness and reason, salvage on a total loss, contract sum | Decisions |
-| Agreed fee; valuation commentary when ticked | Report |
+| Agreed fee; PAV commentary when ticked | Report |
 | An Overview image; every report image matching its source | Files |
 
 - Empty Inspect at reads "Inspection address — No inspection address is
@@ -260,7 +260,7 @@ switches' commentary and unrelated damage.
   record", "Report preparation requires an assigned Engineer.", cleared by
   "Assign Engineer", linking the ribbon's action here and in the Report not
   ready card.
-- The valuation commentary and unrelated damage blockers offer turning the
+- The PAV commentary and unrelated damage blockers offer turning the
   tick off "under Report wording on the Report section".
 - With no Sign-off Engineer chosen it reads "Choose the Sign-off Engineer on
   Case details."; with no complete account it sends an Administrator to

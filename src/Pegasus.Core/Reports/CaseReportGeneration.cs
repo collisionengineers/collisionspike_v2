@@ -718,7 +718,7 @@ public static class CaseReportReadiness
     public const string RepairerVatRequirement = "Repairer VAT status";
     public const string OverviewImageRequirement = "Overview image";
     public const string ImageSourceRequirement = "Report image sources";
-    public const string ValuationCommentaryRequirement = "Valuation commentary";
+    public const string ValuationCommentaryRequirement = "PAV commentary";
     public const string UnrelatedDamageRequirement = "Unrelated damage";
     public const string GarageAuthorisationRequirement = "Authorise garage";
     public const string RepairInvoiceRequirement = "Repair invoice";
@@ -893,8 +893,8 @@ public static class CaseReportReadiness
                 || AssessmentReportProjection.ValuationCommentaryOf(assessment, input.AppliedValuation?.Reason) is not null,
             new(
                 ValuationCommentaryRequirement, "Valuation",
-                "Valuation commentary is selected for the report but none is recorded.",
-                "Write the valuation commentary on the Report section, or turn off Valuation commentary under Report wording on the Report section.",
+                "PAV commentary is selected for the report but none is recorded.",
+                "Write the PAV commentary on the Report section, or turn off PAV commentary under Report wording on the Report section.",
                 Field: AssessmentVocabulary.ReportValuationCommentaryText));
         Require(
             !content.IncludeUnrelatedDamage
