@@ -12,8 +12,8 @@ earlier dated record is one row in [operations history](operations-history.md).
 
 | Fact | Value |
 | --- | --- |
-| Release | `6.0.0`, tag `v6.0.0`, source `5335d3d4ff674fb848800a6833f4947f496e86a0`, which `main` holds |
-| Migration head | `20261127120000_ClassifierRuns` |
+| Release | `7.0.0`, tag `v7.0.0`, source `0bc39556cacdf3e5143cd4408b2998eed0be37a7`, which `main` holds |
+| Migration head | `20261203200000_LiveGarageAuditsMoveToTheInitialReportFlow` |
 | Estate | Live Cases, not a disposable estate: a wipe or a destructive migration destroys real work |
 | Azure target | Listed in the [release skill](../.agents/skills/pegasus-release/SKILL.md). The Web runs on one Linux B2 instance with Always On and the `/health/warm` start-up ping: the operator's chosen warm settings, not a minimum |
 | Secrets | The Web and the Worker resolve them server-side through app-setting Key Vault references, each with its own managed identity |
@@ -63,7 +63,7 @@ beneath the configured root; what custody writes is in
 
 ## Monitoring and alerts
 
-All six rules page the action group `pegasus-prod-operations`, which has one
+All seven rules page the action group `pegasus-prod-operations`, which has one
 e-mail receiver, the release input `PEGASUS_ALERT_EMAIL`
 (`infra/modules/platform.bicep`).
 
@@ -71,6 +71,7 @@ e-mail receiver, the release input `PEGASUS_ALERT_EMAIL`
 | --- | --- | --- | --- |
 | `pegasus-prod-web-http5xx` | 1 | The Web App returns more than one HTTP 5xx in five minutes | Yes |
 | `pegasus-prod-web-readiness` | 1 | Three or more failed `/health/ready` probes in 15 minutes | Yes |
+| `pegasus-prod-stale-inbox` | 1 | Three or more failed `PendingWorkRecoveryFunction` runs in 15 minutes | Yes |
 | `pegasus-prod-application-exceptions` | 2 | Every 15 minutes over 30: a correlated Web or Worker exception on a failed operation, one exception signature on three or more operations, or an uncorrelated signature in three or more minutes | Yes |
 | `pegasus-prod-matching-failures` | 2 | Three or more image or Triage pairing step failures in 15 minutes | Yes |
 | `pegasus-prod-chasing-failures` | 2 | One or more due-work sweep failures, or sweeps over their 60-second budget, in an hour | Yes |
@@ -79,9 +80,12 @@ e-mail receiver, the release input `PEGASUS_ALERT_EMAIL`
 Log Analytics keeps 31 days, and the portal's own 90 % cap warning e-mail
 stays. The budget `pegasus-prod-monthly` is 75 a month on the resource group,
 e-mailing the same address at 50, 80 and 100 % actual and 100 % forecast. The
-database runs on the 7-day point-in-time restore default, not declared in
-`infra/`; the storage accounts keep deleted blobs for 7 days, declared. No
-delete lock exists.
+database keeps 7 days of point-in-time restore and the storage accounts keep
+deleted blobs for 7 days, both declared in `infra/`. Three delete locks
+exist: `pegasus-prod-sql-database-lock`,
+`pegasus-prod-transport-storage-lock` and
+`pegasus-prod-custody-storage-lock`; a release that deletes a locked
+resource deletes the lock by name first.
 
 ## Support and incident response
 
@@ -141,21 +145,21 @@ Handlers: the 2.4.1 column is from the unsampled `AppServiceHTTPLogs`
 In the week every page and handler above is over its budget. The reading's
 per-request statement counts and Query Store comparison are in its history row.
 
-## Release 6.0.0 - 30 November 2026 (deployment live)
+## Release 7.0.0 - 3 December 2026 (deployment live)
 
-Release 6.0.0 deployed `dev` at the merge of #2259. The range runs from #2215 to #2259 (165 commits) and covers: sending rules and the Contact tab; the one-column e-mail dialogue; the Integrations page and table with Brego sign-in; Audatex estimates; Pegasus Desktop sign-in and market research; the classifier's run record; the rejection e-mail from Close case; one send dialogue; imported labour rate; the classifier's Case-or-no-type outcome; attachment filing types; the MP vehicle line; Principal API hardening (#2251, #2256, #2258); the custody upload retry (#2247); and the page p95 record (#2252, closing #2000). It took the destructive route as MAJOR for two non-additive migrations: `DropPrincipalSalvageMatrix` (0 of 71 rows held a value) and `SendingRulesAreBuilt`. The operator approved it with "Approve, window: now" once #2251's re-run was green. The estate was down from containment at 20:42:20Z to the smoke at 20:48:43Z.
+Release 7.0.0 deployed `dev` at the merge of #2377. The range is 56 pull requests on `dev`'s own line, #2170 to #2377 (414 commits), and covers: WhatsApp, which stays off in production because the Web carries no `WhatsApp:BridgeToken` (operator: "I do not want this online for the live deployment currently"; the switchover is #2382); Glass's Automation sessions and helper (#2170); the contacts directory migration (#2291); the initial report and automatic hold for garage Audits with the three live Cases converted (#2377); connector consent for any member of staff; Image Intake edit requests; the Claim Source Audit limit; the In hire fact; mail routes for MATT, NORTHONE, WIL, ALL, PARKERS and RC; the reviewed fixes of 2 December (#2322); and the docs rewrite. Destructive route; twelve migrations, four non-additive; the Web was down for about five minutes, from 11:50:44Z until its warm-up ended at 11:55:28Z. Approved by the operator: "run /pegasus-release and merge dev -> main. approval granted for the merge, and for the azure deploy.", window "Now".
 
 | Observation | Value |
 | --- | --- |
-| Source | `5335d3d4ff674fb848800a6833f4947f496e86a0`, promoted from `b47e6c87a9fa1806e9200d6bbb1c71797ae7a366` after the smoke; `main` and the annotated tag `v6.0.0` read it back |
-| Packages | manifest `48F9B6B845CADB2AEA1B9C637FC6FF10AC1532CC7D3541A9C6EBA55CDF8A3A30`; `web.zip` `9998CBA29460CE1F8D44302691766D3C90646B2F4A9128FD0DBBB8B20358D7F7`; `worker.zip` `6D9C5F83A58468340E261A0BD53E96B793525159CD4C2AAFBDDA94DDD224FEAF`; `classifier.zip` `E65701D31C4C896409687E610D599DF5EE59A0BB86E6645FE3751B6D460DB1C8`; `efbundle` `4807A7548200AC5C2339400BA85AC018607D78101D9AE0AE5B3E326DCB574D5C` |
-| Candidate CI | dev push run 46459338563 green; the preflight listed #2215 to #2259, each green. #2251 needed its cancelled run 46438617957 re-run first; it merged by bypass on a docs-only head |
-| Containment and restore | classifier, Worker and Web stopped and read back at 20:42:20Z; restore point 2026-11-30T20:42:34Z before SQL (earliestRestoreDate 2026-11-23T20:42:34Z) |
-| Migration | head `20261123091500_WorkerRenumbersCaseDocuments` to `20261127120000_ClassifierRuns`: seven new migrations, two non-additive; the ULA and Parkhouse seeds edited without changing what they write |
-| Deployment | Web OneDeploy `335aa974-3e0a-49ac-bf30-7d6aacafba6b`; Worker `05f6c4d8-5a58-4c07-ba6a-fe0e0b53385a`; classifier `95bcb65c-4483-4392-9b49-68d4a4695a57`, `Running`; `azd provision --no-state` 84 s (`classifier.bicep`) |
-| Smoke | passed at 20:48:43Z; `/diagnostics/version` reads `6.0.0` at the SHA. The test instance served the candidate. Live check: the Principal API answered 404/405 problem documents and no sign-in redirect |
-| Evidence | `artifacts/releases/release-6.0.0-5335d3d4` on `cemattypc-1`; Query Store before window `artifacts/performance/query-store-before-6.0.0-20261130.txt` |
-| Owed | the Query Store after window (#2260) |
+| Source | `0bc39556cacdf3e5143cd4408b2998eed0be37a7`, promoted from `5335d3d4ff674fb848800a6833f4947f496e86a0` after the smoke; `main` and the annotated tag `v7.0.0` read it back |
+| Packages | manifest `42A16FACD075ECAC187CB3AFC1AFBE9AB4EDC82B59432E912621DA258D01D71D`; `web.zip` `E0CFE979B8981DB9AE0248560BF9BD5AB4F9BDB5EDC8AA118CDC056590B6D538`; `worker.zip` `FF7C69E0DA62F70F0C4724E532F11474157636B5636A045615DB44222AAAFB85`; `classifier.zip` `FE38CB5F153FBC67A854E650AC3A85EB941192682D06974849E606D41563B049`; `efbundle` `106115039D8A46AE15B43E8D67DADFAF5EE04375EB7FBEB1A9642EB95639DBCE` |
+| Candidate CI | dev push run 47084823966 green; the preflight listed #2170 to #2377, each green. #2354's mirror push (run 46902147511, refused by GitLab on 2 December) was re-run and passed first; nothing was waived. Before the approval the bundle applied all twelve migrations to a scratch database with production's schema, directory tables and ULA Cases, since deleted |
+| Containment and restore | classifier, Worker and Web stopped and read back at 11:50:44Z; restore point 2026-12-03T11:51:00Z before SQL (earliestRestoreDate 2026-11-26T11:51:00Z) |
+| Migration | head `20261127120000_ClassifierRuns` to `20261203200000_LiveGarageAuditsMoveToTheInitialReportFlow`; non-additive: `GlassSessionOwner`, `AttributionAuditDirectory`, `RemoveWhatsAppFileRequests` and the live Case conversion. Read back: 404 contacts, 78 Principals (69 active), 498 links; three ULA Cases on the repair invoice hold, two sends marked initial, 16 pricing guide pictures removed |
+| Deployment | Web OneDeploy `cc1b0eae-a80e-4237-95f1-4f2bfa84e0a7`; Worker `e97ab3a9-4b1a-40d5-99a7-f94c04d9dc0a`; classifier `f16e0c8f-288e-4937-a641-3bb3cd2e5ddc`, `Running`; `azd provision --no-state` 99 s: the 14 integration login settings left the Web (the five logins are in `IntegrationLogins`), `Glass__AutomationAccount__*` arrived, and the stale-Inbox rule, the declared retention and three delete locks were created |
+| Smoke | passed at 11:58:37Z; `/diagnostics/version` reads `7.0.0` at the SHA. The test instance served the candidate. Live checks to 12:05Z: `/api/whatsapp/state` 404 and no WhatsApp row; a Glass's VIN fill, two valuations and a connector consent succeeded; the Inbox polled at 12:00Z and 12:05Z; no 5xx, exception or alert. The two `Glass__AutomationAccount__*` references read `AccessToKeyVaultDenied` (#2384) |
+| Evidence | `artifacts/releases/release-7.0.0-0bc39556` on `cemattypc-1`; Query Store before window `artifacts/performance/query-store-7.0.0-before-20261203T1113Z.tsv` |
+| Owed | the grants on the two Glass's Automation secrets (#2384); the Query Store after window (#2383); the retired login secrets and settings (#2177, #2163) |
 
 ## Retained evidence and recovery basis
 
@@ -176,10 +180,10 @@ checks actually performed.
 
 | Issue | What is owed |
 | --- | --- |
-| [#2260](https://github.com/collisionengineers/pegasus/issues/2260) | Release 6.0.0's Query Store after window |
-| [#1846](https://github.com/collisionengineers/pegasus/issues/1846) | An alert on three or more failed `PendingWorkRecoveryFunction` runs in 15 minutes (a stale Inbox), and a second alert recipient outside Exchange |
-| [#1847](https://github.com/collisionengineers/pegasus/issues/1847) | The database's 7-day point-in-time retention declared in `infra/`, and delete locks on the database and both storage accounts, which a release lifts by name before deleting a locked resource |
+| [#2384](https://github.com/collisionengineers/pegasus/issues/2384) | The Web identity granted Key Vault Secrets User on `glass-automation-username` and `glass-automation-password`, then a Web restart; until then the Automation's own Glass's sessions cannot sign in |
+| [#2383](https://github.com/collisionengineers/pegasus/issues/2383) | Release 7.0.0's Query Store after window |
+| [#2382](https://github.com/collisionengineers/pegasus/issues/2382) | WhatsApp switched over to production, when the operator says |
+| [#1846](https://github.com/collisionengineers/pegasus/issues/1846) | A second alert recipient outside Exchange: `PEGASUS_ALERT_EMAIL_SECOND` is unset |
 | [#1732](https://github.com/collisionengineers/pegasus/issues/1732) | The production recovery drill, run once |
-| [#2177](https://github.com/collisionengineers/pegasus/issues/2177) | The unused Brego password setting removed |
+| [#2177](https://github.com/collisionengineers/pegasus/issues/2177) | The 14 integration login secrets retired from Key Vault, their `*_SECRET_URI` keys unset in the azd environment, and `authentication-ring/brego-session.json` deleted |
 | [#2163](https://github.com/collisionengineers/pegasus/issues/2163) | The four old `experian-*` Key Vault secrets retired |
-| [#2132](https://github.com/collisionengineers/pegasus/issues/2132) | A runbook section for an Exchange or Graph outage |
