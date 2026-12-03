@@ -1307,7 +1307,7 @@ internal sealed class EfRetainedMailboxMessageStore(
         const string unclassified = "unclassified";
         var inbox = ToCode(MailFolderScope.Inbox);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        // Not through ApplyWorkspaceFilter, which this count guards; only the
+        // Not through BuildMatches, which this count guards; only the
         // no-Case predicate is shared. Pre-Pegasus mail is not excluded as No
         // Case Found excludes it: staff or the agent set that category, never
         // the pipeline, so such a decision is not counted anyway.

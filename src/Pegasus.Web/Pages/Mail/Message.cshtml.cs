@@ -2659,7 +2659,7 @@ public sealed class MessageModel(
     {
         if (NoCaseFoundFilter)
         {
-            // The same membership the store lists (ApplyWorkspaceFilter): no
+            // The same membership the store lists (BuildMatches): no
             // Case, and not decided to be a Pre-Pegasus case, which leaves the
             // scope the moment it is set.
             return summary.IntakeReceiptId is not null

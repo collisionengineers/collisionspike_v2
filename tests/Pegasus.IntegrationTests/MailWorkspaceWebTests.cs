@@ -1979,6 +1979,8 @@ public sealed class MailWorkspaceWebTests
         Assert.True(
             counter.CountMatching(sql => sql.Contains("[Text] LIKE", StringComparison.Ordinal)) == 1,
             counter.Describe());
+        Assert.True(counter.CountContaining("[NoCaseFoundCount]") == 1, counter.Describe());
+        Assert.True(counter.CountContaining("UNION ALL", "[DismissedAtUtc]") == 0, counter.Describe());
 
         // A Principal with no messages stops after resolving the Principal and never reads search text.
         counter.Reset();
@@ -2007,6 +2009,8 @@ public sealed class MailWorkspaceWebTests
         Assert.True(
             counter.CountMatching(sql => sql.Contains("[Text] LIKE", StringComparison.Ordinal)) == 1,
             counter.Describe());
+        Assert.True(counter.CountContaining("[NoCaseFoundCount]") == 1, counter.Describe());
+        Assert.True(counter.CountContaining("UNION ALL", "[DismissedAtUtc]") == 0, counter.Describe());
 
         // A no-search Principal list composes the Principal filter in SQL without round-tripping ids as JSON.
         counter.Reset();
@@ -2017,6 +2021,8 @@ public sealed class MailWorkspaceWebTests
         Assert.True(
             counter.CountContaining("OPENJSON", "[RetainedMailboxMessages]") == 0,
             counter.Describe());
+        Assert.True(counter.CountContaining("[NoCaseFoundCount]") == 1, counter.Describe());
+        Assert.True(counter.CountContaining("UNION ALL", "[DismissedAtUtc]") == 0, counter.Describe());
 
         // The filtered search has already been warmed; adding a matching row
         // must not add any statements to the full request.

@@ -1313,6 +1313,82 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
     }
 
     [Fact]
+    public async Task PrincipalAttributionHonoursActiveAssociationWhenOtherPathsNameAnotherCase()
+    {
+        var database = await shared.FreshAsync();
+        await SeedPollStateAsync(database);
+        var (qdosCaseId, _) = await SeedQueryCasesAsync(database);
+        var allocated = Message("attr-other-active-allocation", subject: "Allocation still stands");
+        var accepted = Message("attr-other-active-link", subject: "Accepted link suppressed");
+        foreach (var message in new[] { allocated, accepted })
+        {
+            await RetainAsync(database, message);
+            await StoreClassifiedReceiptAsync(database, message, MailClassificationResult.Unclassified([], "fixture", "test", 1));
+        }
+
+        await using (var context = await database.CreateContextAsync())
+        {
+            var principalId = Guid.NewGuid();
+            var organizationId = Guid.NewGuid();
+            var lineageId = Guid.NewGuid();
+            var originId = Guid.NewGuid();
+            var otherCaseId = Guid.NewGuid();
+            var otherCase = Case(otherCaseId, principalId, lineageId, originId, 4);
+            otherCase.Reference = "OTHER31004";
+            context.AddRange(
+                new OrganizationEntity { Id = organizationId, Name = "Other principal", Role = "principal", Version = 0 },
+                new PrincipalSequenceLineageEntity { Id = lineageId, CreatedAtUtc = ReceivedAtUtc },
+                new PrincipalEntity { Id = principalId, OrganizationId = organizationId, SequenceLineageId = lineageId, Code = "OTHER", IsActive = true, Version = 0 },
+                Receipt(originId, "origin:attr-other"), otherCase);
+            var receipts = await context.IntakeReceipts.ToDictionaryAsync(item => item.ExternalReceiptToken);
+            foreach (var message in new[] { allocated, accepted })
+            {
+                var receipt = receipts[message.ExternalReceiptToken];
+                AddAssociation(context, receipt, otherCaseId, true);
+                context.IntakeSearchDocuments.Add(new()
+                {
+                    Id = Guid.NewGuid(), IntakeReceiptId = receipt.Id, Ordinal = 0,
+                    SourceLabel = "message body", Text = "Attribution horizon."
+                });
+            }
+
+            var workId = Guid.NewGuid();
+            context.ExternalWorkItems.Add(new()
+            {
+                Id = workId, CaseId = qdosCaseId, Kind = "create_case_custody",
+                OperationKey = "attr-other-link-work", State = "completed", AttemptCount = 0, DueAtUtc = ReceivedAtUtc
+            });
+            context.CaseIntakeLinks.Add(new()
+            {
+                IntakeReceiptId = receipts[accepted.ExternalReceiptToken].Id, CaseId = qdosCaseId,
+                CustodyWorkId = workId, LinkedAtUtc = ReceivedAtUtc, ActorKind = "Staff",
+                ActorSubjectId = Guid.NewGuid().ToString("D"), ActorRolesJson = "[]",
+                Reason = "Attribution test.", OperationKey = "attr-other-link"
+            });
+            await context.SaveChangesAsync();
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO IntakeAllocationAttempts (Id, IntakeReceiptId, AttemptNumber, Kind, Status, ExpectedReceiptVersion, CaseType, PrincipalCode, InstructionComplete, ImagesComplete, ActorKind, ActorSubjectId, ActorRolesJson, OperationKey, CommandHash, Reason, StartedAtUtc, CompletedAtUtc, CaseId, CaseReference) VALUES ({Guid.NewGuid()}, {receipts[allocated.ExternalReceiptToken].Id}, {1L}, {"automatic"}, {"succeeded"}, {0L}, {"inspection"}, {"QDOS"}, {true}, {false}, {"Automation"}, {"intake-processing"}, {"[]"}, {"attr-other-allocation"}, {new string('F', 64)}, {"Attribution test."}, {ReceivedAtUtc}, {ReceivedAtUtc}, {qdosCaseId}, {"QDOS31001"})");
+        }
+
+        await using var scope = database.CreateAsyncScope();
+        var queries = scope.ServiceProvider.GetRequiredService<IRetainedMailQueries>();
+        var found = await queries.FindSearchMatchesAsync("horizon", "QDOS", CancellationToken.None);
+        Assert.Single(found.Hits);
+        var list = await queries.ListAsync(new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS"), 1, 25, CancellationToken.None);
+        Assert.Equal("Allocation still stands", Assert.Single(list.Items).Subject);
+        var searched = await queries.ListAsync(new(null, MailFolderScope.Inbox, "horizon", "QDOS") { SearchMatches = found }, 1, 25, CancellationToken.None);
+        Assert.Equal("Allocation still stands", Assert.Single(searched.Items).Subject);
+        Assert.Equal([1, 0, 0], await queries.CountManyAsync(
+            [new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS"),
+             new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS", NoCaseFound: true),
+             new(null, MailFolderScope.Sent, PrincipalCode: "QDOS")], CancellationToken.None));
+        Assert.Equal([1, 0, 0], await queries.CountManyAsync(
+            [new(null, MailFolderScope.Inbox, "horizon", "QDOS") { SearchMatches = found },
+             new(null, MailFolderScope.Inbox, "horizon", "QDOS", NoCaseFound: true) { SearchMatches = found },
+             new(null, MailFolderScope.Sent, "horizon", "QDOS") { SearchMatches = found }], CancellationToken.None));
+    }
+
+    [Fact]
     public async Task NoCaseFoundListsReceivedMailWhoseReceiptStandsLinkedToNoCase()
     {
         var database = await shared.FreshAsync();

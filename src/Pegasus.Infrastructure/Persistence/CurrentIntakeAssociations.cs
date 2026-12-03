@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using System.Runtime.CompilerServices;
+using Microsoft.EntityFrameworkCore;
 
 namespace Pegasus.Infrastructure.Persistence;
 
@@ -58,7 +58,7 @@ internal static class CurrentIntakeAssociations
     /// </summary>
     internal static IQueryable<IntakeReceiptEntity> ReceiptsHoldingNoCase(PegasusDbContext context) =>
         context.IntakeReceipts.FromSqlInterpolated(
-            FormattableStringFactory.Create(ReceiptsHoldingNoCaseSql(hashJoins: true)));
+            FormattableStringFactory.Create(ReceiptsHoldingNoCaseSql(hashJoins: false)));
 
     /// <summary>The same composable receipt set used by the Inbox and other consumers.</summary>
     internal static string ReceiptsHoldingNoCaseSql(bool hashJoins)
