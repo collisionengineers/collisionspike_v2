@@ -156,6 +156,26 @@ creation when staff create it directly.
   ([administration](administration.md)).
 - Changing it moves neither the Inspection date nor Due by.
 
+### Inspection date
+
+The date the report says the damage was assessed, held per work.
+
+- A new Inspection or Inspection + Audit Case's Inspection date is the date it
+  was received (its Received date, Europe/London), for every Principal and by
+  every route, in place of any date its instruction gives.
+- A standalone Audit's is the date of its original report, never the Received
+  date. Where that report is read
+  ([Original report](case-workspace.md#original-report)) its date replaces the
+  instruction's; until then it is the date the instruction states, or blank
+  where it states none. A Garage authorisation & invoice Audit has no original
+  report.
+- A different date a person types while creating the Case stands instead.
+- Staff may change or clear it afterwards; nothing writes over what they set.
+- A Correct principal replacement copies the original's, and Create audit
+  copies the Inspection's. A Triage has none.
+- Due by is a different date and stays the instruction's
+  ([Due by and chasing](#due-by-and-chasing)).
+
 ## Creating a Case by hand
 
 New case (Create case) and `pegasus_case_create` create a Case with no
@@ -583,8 +603,9 @@ destination is required; Core refuses a request without one.
 ## Due by and chasing
 
 - **Due by** is the accepted inspection deadline (the instruction's
-  inspection date) unless staff set one; clearing that restores it. On an
-  Inspection + Audit Case it follows the Inspection.
+  inspection date, not the Case's [Inspection date](#inspection-date)) unless
+  staff set one; clearing that restores it. On an Inspection + Audit Case it
+  follows the Inspection.
 - **Overdue** shows beside Due by, by the Work Centre's rule
   ([work-centre](work-centre.md)), only while Not ready, Review, With
   Engineer or Held.

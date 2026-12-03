@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -2087,8 +2088,20 @@ internal static class AllocationTestData
         MailClassificationResult? classificationDecision = null,
         CaseMatchEvaluationResult? caseMatchDecision = null,
         string claimantName = "Allocation Claimant",
-        string claimNumber = "ALLOC-1")
+        string claimNumber = "ALLOC-1",
+        DateOnly? defaultedInspectionDate = null)
     {
+        InstructionReviewField[] defaulted = defaultedInspectionDate is { } day
+            ?
+            [
+                new(
+                    "Inspection date",
+                    day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    [new(day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), IntakeEvidenceSource.SystemDefault, "Receipt date")],
+                    true,
+                    false)
+            ]
+            : [];
         var token = Guid.NewGuid().ToString("N");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
         await using var scope = services.CreateAsyncScope();
@@ -2126,9 +2139,10 @@ internal static class AllocationTestData
                         "AB12CDE",
                         [new("AB12CDE", IntakeEvidenceSource.DocumentContent, "retained instruction")],
                         false,
-                        false)
+                        false),
+                    .. defaulted
                 ],
-                new(principalCode, claimantName, claimNumber, "AB12CDE", null, null, null, null, null, null),
+                new(principalCode, claimantName, claimNumber, "AB12CDE", null, null, null, null, null, null, defaultedInspectionDate),
                 [],
                 null,
                 null,

@@ -153,11 +153,22 @@ public sealed class EfCaseWorkspaceStore(
         {
             // System work filled the work since the page read it: a box the
             // page showed empty before the fill is not one staff emptied.
-            data = CaseWorkspacePolicy.KeepSystemCaseDataFills(
-                data,
-                beforeData,
-                await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
-                    context, request.CaseId, request.ExpectedVersion, snapshot.Fields, cancellationToken));
+            var (filledNames, replacedInspectionDate) = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
+                context, request.CaseId, request.ExpectedVersion, snapshot.Fields, cancellationToken);
+            data = CaseWorkspacePolicy.KeepSystemCaseDataFills(data, beforeData, filledNames);
+            if (filledNames.Contains(CaseDataFieldNames.InspectionDate))
+            {
+                data = data with
+                {
+                    InspectionDate = CaseWorkspacePolicy.KeepFilledInspectionDate(
+                        request.CaseId,
+                        request.ExpectedVersion,
+                        workflow.Version,
+                        data.InspectionDate,
+                        beforeData.InspectionDate,
+                        replacedInspectionDate)
+                };
+            }
         }
         // The Received date is the Case's, not a work's: either work's own save
         // sets it, except the Inspection's once the Audit exists, whose view

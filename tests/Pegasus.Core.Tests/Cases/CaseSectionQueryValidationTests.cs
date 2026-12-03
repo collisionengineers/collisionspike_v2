@@ -315,9 +315,10 @@ public sealed class CaseSectionQueryValidationTests
 
     /// <summary>What the store reads for the page's Next action and aside reaches the page frame.</summary>
     [Fact]
-    public async Task ThePageFrameCarriesTheTakeoverTaskTheAlertsAndThePinnedNotes()
+    public async Task ThePageFrameCarriesTheTakeoverTaskAlertsPinnedNotesAndOldestOpenQuery()
     {
         var caseId = Guid.NewGuid();
+        var oldestOpenQuery = new CaseOpenQueryRoute(Guid.NewGuid(), CaseQuerySource.Mail, Guid.NewGuid());
         var takeover = new CaseOpenTask(Guid.NewGuid(), "Ring the claimant", TakesOverNextAction: true);
         var alert = new CaseAlert(Guid.NewGuid(), "Speak to the office first", Guid.NewGuid(), DateTimeOffset.UnixEpoch, []);
         var note = new CasePinnedNote(
@@ -326,6 +327,7 @@ public sealed class CaseSectionQueryValidationTests
         {
             PageFrame = () => Task.FromResult<CasePageFrameData?>(PageFrame(caseId) with
             {
+                OldestOpenQuery = oldestOpenQuery,
                 TakeoverTask = takeover,
                 Alerts = [alert],
                 PinnedNotes = [note]
@@ -337,6 +339,7 @@ public sealed class CaseSectionQueryValidationTests
             CancellationToken.None);
 
         Assert.NotNull(page);
+        Assert.Same(oldestOpenQuery, page.OldestOpenQuery);
         Assert.Same(takeover, page!.TakeoverTask);
         Assert.Equal(alert.AlertId, Assert.Single(page.Alerts).AlertId);
         Assert.Equal(note.NoteId, Assert.Single(page.PinnedNotes).NoteId);

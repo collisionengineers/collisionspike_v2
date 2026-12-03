@@ -292,9 +292,15 @@ public sealed class EfCaseAcceptanceStore(
             await CaseDataSnapshotFactory.EstablishRepairerAsync(
                 context, receipt, principal.Code, instructionText, cancellationToken));
         // The mileage the original report states fills the accepted data's
-        // empty mileage before the gate reads it.
+        // empty mileage before the gate reads it, and the report's date is the
+        // Audit's Inspection date.
         if (standaloneAuditEvidence is not null)
         {
+            OriginalReportPrefillWriter.FillInspectionDate(
+                dataSnapshot,
+                reportReading,
+                standaloneAuditEvidence.OriginalReportAssetId.ToString("D"),
+                standaloneAuditEvidence.OriginalReportAsset.FileName);
             OriginalReportPrefillWriter.FillMileage(
                 dataSnapshot,
                 reportReading,

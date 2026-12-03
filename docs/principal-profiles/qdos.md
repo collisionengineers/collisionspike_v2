@@ -228,6 +228,8 @@ QDOS grammar (policy):
 - **Inspection date**: when the letter states no inspection date, the draft
   defaults it to the Europe/London calendar date the instruction was received.
   This SystemDefault candidate records `inspection-date-defaulted` evidence.
+  The draft's date is the inspection deadline; the Case's Inspection date is
+  [Cases](../product/cases.md#inspection-date)'s.
 - **Letter date**: the letter's own `Date:`, `Instruction Date:` or
   `Date of Instruction:` row is a label boundary only. It still ends the value
   before it on a flattened row and is skipped inside a party block, but it
