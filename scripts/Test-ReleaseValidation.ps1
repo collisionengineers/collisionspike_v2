@@ -1724,6 +1724,18 @@ try {
     Assert-True ($result.Output.Contains('1 dropped by candidate ignored')) $case 'did not note the ignored dropped reference.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
+    # A reference seen only under the APPSETTING_ prefix may be a setting really named that way, so it is never read as dropped.
+    $droppedRefWithPrefixedOnly = @($brokenDroppedRef) + @(@{
+        name = 'APPSETTING_Custom__Secret'
+        properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'custom-secret'; details = 'Managed identity lacks permission.' }
+    })
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
+        -Estate (New-Estate -NewSha $droppedKvSha -WebKeyVaultReferences $droppedRefWithPrefixedOnly) -MigrationHead $identity
+    $case = 'Preflight refusing an unresolved live Key Vault reference seen only under the APPSETTING_ prefix'
+    Assert-True ($result.ExitCode -ne 0) $case 'should fail: a prefixed-only reference is not dropped by the candidate.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Custom__Secret') -and $result.Output.Contains('custom-secret')) $case 'did not name the prefixed-only reference.' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns $writes
+
     # Retiring classifier from main.bicep and classifier.bicep while live ignores dropped classifier refs cleanly.
     $mainBicepPath = Join-Path $fixture.Work 'infra/main.bicep'
     $mainBicep = Get-Content -Raw -LiteralPath $mainBicepPath

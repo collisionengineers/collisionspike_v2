@@ -547,17 +547,22 @@ function Get-PegasusLiveKeyVaultReferences {
     }
     $results = [System.Collections.Generic.List[object]]::new()
     $indexByName = [Collections.Generic.Dictionary[string, int]]::new([StringComparer]::Ordinal)
+    $seenUnprefixed = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($item in $rawItems) {
         $nameProp = $item.PSObject.Properties['name']
         $rawName = if ($null -ne $nameProp) { [string]$nameProp.Value } else { '' }
         # Flex Consumption Function Apps return each reference twice: once as
         # `<name>` and once as `APPSETTING_<name>`. Normalise and deduplicate.
-        # No template setting is itself named APPSETTING_*:
-        # Test-AzureDeploymentPlan.ps1 refuses one.
+        # An entry seen only under the prefix is marked AliasOnly: it may be a
+        # setting really named that way, so the preflight never reads it as
+        # dropped by the candidate.
         $settingName = if ($rawName.StartsWith('APPSETTING_', [StringComparison]::Ordinal)) {
             $rawName.Substring('APPSETTING_'.Length)
         }
-        else { $rawName }
+        else {
+            [void]$seenUnprefixed.Add($rawName)
+            $rawName
+        }
         $props = $item.PSObject.Properties['properties']
         $p = if ($null -ne $props) { $props.Value } else { $null }
         $reference = if ($null -ne $p -and $null -ne $p.PSObject.Properties['reference']) { [string]$p.reference } else { '' }
@@ -574,6 +579,7 @@ function Get-PegasusLiveKeyVaultReferences {
             Details = if ($null -ne $p -and $null -ne $p.PSObject.Properties['details']) { [string]$p.details } else { '' }
             Reference = $reference
             LiveSecretUri = $liveSecretUri
+            AliasOnly = $false
         }
         $existingIndex = 0
         if ($indexByName.TryGetValue($settingName, [ref]$existingIndex)) {
@@ -584,6 +590,9 @@ function Get-PegasusLiveKeyVaultReferences {
         }
         $indexByName[$settingName] = $results.Count
         $results.Add($entry)
+    }
+    foreach ($result in $results) {
+        $result.AliasOnly = -not $seenUnprefixed.Contains($result.SettingName)
     }
     return $results.ToArray()
 }

@@ -780,7 +780,7 @@ function Assert-LiveKeyVaultReferences {
         $droppedCount = 0
         $replacedCount = 0
         foreach ($ref in $refs) {
-            if ($WillProvision -and -not $keptNames.Contains($ref.SettingName)) {
+            if ($WillProvision -and -not $ref.AliasOnly -and -not $keptNames.Contains($ref.SettingName)) {
                 $droppedCount++
                 continue
             }
