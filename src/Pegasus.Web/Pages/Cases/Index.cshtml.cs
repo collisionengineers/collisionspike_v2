@@ -650,7 +650,7 @@ public sealed class IndexModel(
         // Not ready queue has already read what holds each of its Cases; from any other
         // queue only an Audit kept without standalone evidence reads whether
         // its report is filed, a Not ready Garage authorisation and invoice
-        // Audit reads its External estimate and Repair invoice, which
+        // Audit reads its External estimate, which
         // docs/product/case-workspace.md names on every queue, and the
         // registration and the mileage are named only on the Not ready queue.
         IReadOnlyList<string> missingRequirements = [];
@@ -698,6 +698,7 @@ public sealed class IndexModel(
         // is open are independent reads.
         IReadOnlyList<AssessmentReadinessItem> reportBlockers = [];
         CaseReportGenerationRecord? currentReport = null;
+        var nextReportIsInitial = false;
         var reportSent = false;
         var hasOpenTasks = false;
         var readsTheReport = CaseNextAction.ReadsTheReport(workflow);
@@ -722,6 +723,7 @@ public sealed class IndexModel(
             {
                 reportBlockers = CaseWorkspaceLabels.Report.InPageOrder(
                     CaseReportReadiness.Evaluate(reportInputs.Readiness).Reasons);
+                nextReportIsInitial = reportInputs.Projection.InitialReport;
             }
             currentReport = currentTask?.Result;
             reportSent = historyTask?.Result.Accepted ?? false;
@@ -737,7 +739,8 @@ public sealed class IndexModel(
             currentReport,
             reportSent,
             hasOpenTasks,
-            frame.AuditLimit);
+            frame.AuditLimit,
+            nextReportIsInitial);
 
         // With no step remaining the row is omitted. A Held Case's reads
         // the reason its hold was placed with, else the state's own words.

@@ -27,13 +27,9 @@ public static class CaseCompletenessPolicy
     /// instruction).
     /// </summary>
     /// <remarks>
-    /// A Garage authorisation and invoice Audit has two more waits (operator,
-    /// 17 November 2026). On its way into Review it also needs a confirmed
-    /// External estimate, a gate that likewise stands only on the way
-    /// in. Once its garage is authorised it is Not ready again until a
-    /// confirmed Repair invoice is filed: that Case passed the other
-    /// gates when it reached Review, so only the invoice is asked of it, and
-    /// not even that when its Outcome is total loss or cash in lieu.
+    /// A Garage authorisation and invoice Audit also needs a confirmed
+    /// External estimate on its way into Review, a gate that likewise stands
+    /// only on the way in.
     /// </remarks>
     /// <param name="state">The Case's state, or null for a Case being created.</param>
     /// <param name="garage">The Case's garage facts; <see cref="CaseGarageFacts.None"/> for any other Case.</param>
@@ -51,12 +47,10 @@ public static class CaseCompletenessPolicy
         bool mileageRecorded,
         CaseGarageFacts garage)
     {
-        var awaitsRepairInvoice = garage.AwaitsRepairInvoice(state);
-        var passed = awaitsRepairInvoice || state is not (null or CaseLifecycleState.NotReady);
+        var passed = state is not (null or CaseLifecycleState.NotReady);
         return new(passed || registrationRecorded, passed || mileageRecorded)
         {
-            ExternalEstimateFiled = passed || !garage.Applies || garage.ExternalEstimateFiled,
-            RepairInvoiceFiled = !awaitsRepairInvoice || garage.Waived || garage.RepairInvoiceFiled
+            ExternalEstimateFiled = passed || !garage.Applies || garage.ExternalEstimateFiled
         };
     }
 

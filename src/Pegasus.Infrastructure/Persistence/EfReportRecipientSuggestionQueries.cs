@@ -39,6 +39,7 @@ public sealed class EfReportRecipientSuggestionQueries(
                              @case.Reference,
                              @case.AuditReference,
                              @case.Type,
+                             @case.AuditWorkflow,
                              @case.Year,
                              @case.Sequence,
                              HasPrimaryWork = context.CaseWorks.Any(item => item.CaseId == @case.Id && item.Kind == CaseWorkKinds.Primary),
@@ -50,6 +51,7 @@ public sealed class EfReportRecipientSuggestionQueries(
                              principal.InspectionReportNameResend,
                              principal.AuditReportNameFirst,
                              principal.AuditReportNameResend,
+                             principal.AuditReportNameInitial,
                              ReceiptChannel = receipt == null ? null : receipt.SourceChannel,
                              ReceiptToken = receipt == null ? null : receipt.ExternalReceiptToken,
                              // The route's own effective sender only: an unresolved
@@ -153,9 +155,12 @@ public sealed class EfReportRecipientSuggestionQueries(
             && await PreviousJobAsync(context, caseId, row.PrincipalId, vehicle, cancellationToken);
 
         // The Case's External estimates and Repair invoices are read only
-        // when an action can offer them.
+        // when an action can offer them, and its CE estimates only on a
+        // Garage authorisation and invoice Audit, whose initial report's
+        // send offers them.
         var offers = rules.MayAttach(ReportSendingFile.OfferExternalEstimates)
-            || rules.MayAttach(ReportSendingFile.OfferRepairInvoices);
+            || rules.MayAttach(ReportSendingFile.OfferRepairInvoices)
+            || CaseGarage.Applies(row.Type, row.AuditWorkflow);
         IReadOnlyList<OfferedCaseFile> offerable = offers
             ? await EfFiledEstimateAttachmentQueries.ReadOfferableAsync(context, caseId, cancellationToken)
             : [];
@@ -196,7 +201,8 @@ public sealed class EfReportRecipientSuggestionQueries(
                 row.InspectionReportNameFirst,
                 row.InspectionReportNameResend,
                 row.AuditReportNameFirst,
-                row.AuditReportNameResend),
+                row.AuditReportNameResend,
+                row.AuditReportNameInitial),
             ReportWork = workKind,
             ContactNames = names,
             FiledEstimates = await EfFiledEstimateAttachmentQueries.ReadAsync(context, caseId, cancellationToken),
@@ -210,7 +216,8 @@ public sealed class EfReportRecipientSuggestionQueries(
     /// Whether another Case of the Principal whose accepted registration is
     /// <paramref name="vehicle"/> (compared without spaces, hyphens or case,
     /// as the Cases search compares it) has a report send that left: one
-    /// accepted or observed in Sent, as the send history counts it.
+    /// accepted or observed in Sent, as the send history counts it. An
+    /// initial report's send does not make a Previous job.
     /// </summary>
     private static Task<bool> PreviousJobAsync(
         PegasusDbContext context, Guid caseId, Guid principalId, string vehicle, CancellationToken cancellationToken)
@@ -231,6 +238,7 @@ public sealed class EfReportRecipientSuggestionQueries(
                 join generation in context.Set<CaseReportGenerationEntity>().AsNoTracking() on send.ContextId equals generation.Id
                 join other in context.Cases.AsNoTracking() on generation.CaseId equals other.Id
                 where send.Purpose == StaffMailPurpose.CaseReport
+                    && !generation.IsInitial
                     && (send.State == StaffMailState.Submitted || send.State == StaffMailState.Sent)
                     && other.PrincipalId == principalId
                     && sameVehicle.Contains(other.Id)

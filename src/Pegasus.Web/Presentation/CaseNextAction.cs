@@ -51,7 +51,9 @@ public static class CaseNextAction
     /// that blocker has none, and carries that blocker. Once the report is
     /// stored, an Inspection + Audit Case without its Audit offers Create audit
     /// with Send report beside it, until the report is sent (operator, 5
-    /// November 2026); any other Case sends the report. Once a send of the
+    /// November 2026); any other Case sends the report. On a Garage
+    /// authorisation and invoice Audit the generate and send steps name the
+    /// initial report while it is the one. Once a send of the
     /// report is accepted the step is its open tasks while it has any
     /// (operator, 6 October 2026), else none (operator, 12 October 2026). A
     /// closed or archived Case has none. Null when no step remains: the Case
@@ -66,6 +68,12 @@ public static class CaseNextAction
     /// <param name="reportSent">Whether a send of the current work's report was accepted: Pegasus's own send record, which the Sent evidence follows.</param>
     /// <param name="hasOpenTasks">Whether the Case has an open task; read once the report is sent.</param>
     /// <param name="auditLimit">The rule of the Case's Claim Source, when it has one: where it withholds the Audit, Create audit is not the step and the step carries the rule's line.</param>
+    /// <param name="nextReportIsInitial">
+    /// Whether the report the Case would generate next is a Garage
+    /// authorisation and invoice Audit's initial report: the generate step
+    /// then reads Generate initial report. The send step reads Send initial
+    /// report while the current report is one.
+    /// </param>
     public static CaseNextActionStep? Of(
         CaseWorkflowRecord workflow,
         CaseType caseType,
@@ -76,7 +84,8 @@ public static class CaseNextAction
         CaseReportGenerationRecord? currentReport,
         bool reportSent,
         bool hasOpenTasks = false,
-        CaseAuditLimit? auditLimit = null)
+        CaseAuditLimit? auditLimit = null,
+        bool nextReportIsInitial = false)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         ArgumentNullException.ThrowIfNull(reportBlockers);
@@ -106,10 +115,11 @@ public static class CaseNextAction
                 {
                     State: CaseLifecycleState.ReportPreparation,
                     AssignedEngineerId: not null
-                })
+                },
+                nextReportIsInitial)
             ?? (workflow.ReportSentEvidence is not null || reportSent
                 ? AfterTheSend(hasOpenTasks)
-                : AuditStep(workflow, caseType, works, auditLimit));
+                : AuditStep(workflow, caseType, works, auditLimit, DeliveryStep(currentReport)));
     }
 
     /// <summary>
@@ -130,8 +140,8 @@ public static class CaseNextAction
     {
         ArgumentNullException.ThrowIfNull(reportBlockers);
         ArgumentNullException.ThrowIfNull(blockerSection);
-        return ReportStep(reportBlockers, blockerSection, report, offersGarageAuthorisation: false)
-            ?? (sentEvidence is not null || reportSent ? null : DeliveryStep);
+        return ReportStep(reportBlockers, blockerSection, report, offersGarageAuthorisation: false, nextReportIsInitial: false)
+            ?? (sentEvidence is not null || reportSent ? null : DeliveryStep(report));
     }
 
     /// <summary>
@@ -191,7 +201,8 @@ public static class CaseNextAction
         IReadOnlyList<AssessmentReadinessItem> reportBlockers,
         Func<AssessmentReadinessItem, string?> blockerSection,
         CaseReportGenerationRecord? report,
-        bool offersGarageAuthorisation)
+        bool offersGarageAuthorisation,
+        bool nextReportIsInitial)
     {
         if (reportBlockers.Count > 0)
         {
@@ -216,9 +227,10 @@ public static class CaseNextAction
             var first = reportBlockers[0];
             return new(first.Requirement, blockerSection(first) ?? "report", first);
         }
+        var generate = CaseWorkspaceLabels.ReportDelivery.Generate(nextReportIsInitial);
         if (report is null || report.State == CaseReportGenerationState.Stale)
         {
-            return new(CaseWorkspaceLabels.ReportDelivery.GenerateReport, "report");
+            return new(generate, "report");
         }
         // A report that is not stored cannot be delivered. One on its way to
         // Box is waited for; one never drawn, failed or not confirmed is
@@ -231,14 +243,15 @@ public static class CaseNextAction
             return new(
                 reportFiling == CaseReportArtifactFiling.BeingStored
                     ? CaseWorkspaceLabels.ReportDelivery.WaitingForStorage
-                    : CaseWorkspaceLabels.ReportDelivery.GenerateReport,
+                    : generate,
                 "report");
         }
         return null;
     }
 
-    private static CaseNextActionStep DeliveryStep =>
-        new(CaseWorkspaceLabels.ReportDelivery.SendReport, "report");
+    // Send report, or Send initial report while the stored report is one.
+    private static CaseNextActionStep DeliveryStep(CaseReportGenerationRecord? report) =>
+        new(CaseWorkspaceLabels.ReportDelivery.Send(report is { IsInitial: true }), "report");
 
     // Once the report is sent, the Case's open tasks are what is left to do;
     // the Next action lists them, each opening the Tasks dialog (operator,
@@ -254,11 +267,15 @@ public static class CaseNextAction
     // Engineer is handed on first (BeforeTheReport). Any other Case sends its
     // report, and one whose Claim Source withholds the Audit says so beneath.
     private static CaseNextActionStep AuditStep(
-        CaseWorkflowRecord workflow, CaseType caseType, CaseWorkSet? works, CaseAuditLimit? limit) =>
+        CaseWorkflowRecord workflow,
+        CaseType caseType,
+        CaseWorkSet? works,
+        CaseAuditLimit? limit,
+        CaseNextActionStep delivery) =>
         AuditPolicy.Refusal(caseType, workflow, works, limit) switch
         {
             null => new(CaseWorkspaceLabels.Frame.CreateAudit, "overview", OpensCreateAudit: true),
-            AuditRefusal.ClaimSourceLimit => DeliveryStep with { Notice = limit!.Notice },
-            _ => DeliveryStep
+            AuditRefusal.ClaimSourceLimit => delivery with { Notice = limit!.Notice },
+            _ => delivery
         };
 }

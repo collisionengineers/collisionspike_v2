@@ -165,6 +165,7 @@ public sealed partial class DetailsModel
             await reads.WhenAllAsync();
 
             var inputs = readiness is null ? null : await readiness;
+            NextReportIsInitial = inputs?.Projection.InitialReport == true;
             if (inputs is not null)
             {
                 var readinessResult = CaseReportReadiness.Evaluate(inputs.Readiness);

@@ -487,6 +487,29 @@ public sealed partial class AssessmentReportRendererTests
     }
 
     /// <summary>
+    /// An initial report's document carries no fee note pages: it ends with
+    /// the signatory's page.
+    /// </summary>
+    [Fact]
+    public async Task AnInitialReportRendersNoFeeNotePages()
+    {
+        await using var provider = RendererProvider();
+        var renderer = provider.GetRequiredService<IAssessmentReportRenderer>();
+        var draft = new GenerateAssessmentReportDraft(renderer);
+        var snapshot = ReadySnapshot();
+
+        var real = await draft.ExecuteAsync(snapshot, CaseReportArtifactKind.AssessmentReport);
+        var feeNote = await draft.ExecuteAsync(snapshot, CaseReportArtifactKind.FeeNote);
+        var initial = await draft.ExecuteAsync(
+            snapshot with { InitialReport = true }, CaseReportArtifactKind.AssessmentReport);
+
+        Assert.Equal(real.PageCount - feeNote.PageCount, initial.PageCount);
+        var pages = PageTexts(initial.Pdf);
+        Assert.All(pages, page => Assert.DoesNotContain("TOTAL DUE", page, StringComparison.Ordinal));
+        Assert.Contains(snapshot.Signatory.PrintedName, pages[^1], StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The report's own document always ends with the fee note's pages — one
     /// document, the fee note last, after a page break — and the separate
     /// fee-note document is exactly those pages.

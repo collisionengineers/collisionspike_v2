@@ -691,6 +691,45 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     }
 
     /// <summary>
+    /// A report frozen from an authorised Garage authorisation and invoice
+    /// Audit with no Repair invoice is stored as initial, and the store
+    /// refuses it a fee note.
+    /// </summary>
+    [Fact]
+    public async Task AnAuthorisedGarageAuditFreezesAnInitialReportWithNoFeeNote()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case)
+                .SingleAsync(item => item.CaseId == harness.CaseId);
+            workflow.Case.Type = CaseTypeCodes.Audit;
+            workflow.Case.AuditWorkflow = PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode;
+            workflow.GarageAuthorisedAtUtc = Harness.StartUtc;
+            await context.SaveChangesAsync();
+        }
+        var real = await harness.StoreOverRealSourceAsync(new SqlStatementCounter());
+        var generate = harness.Generate(
+            new RecordingCustody(harness), new RecordingRenderer(harness), store: real.Store, content: real.Content);
+
+        var report = await generate.ExecuteAsync(harness.Request(), CancellationToken.None);
+
+        Assert.Equal(CaseReportGenerationOutcome.Generated, report.Outcome);
+        Assert.True(report.Generation!.IsInitial);
+        Assert.True(report.Generation.Snapshot.Report.InitialReport);
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            generate.ExecuteAsync(
+                harness.Request(
+                    CaseReportArtifactKind.FeeNote,
+                    harness.Key("fee-note-initial"),
+                    targetGenerationId: report.Generation.Id),
+                CancellationToken.None));
+        Assert.Contains("unavailable", refusal.Message, StringComparison.Ordinal);
+        Assert.Single((await harness.GenerationRowsAsync()).Single().Artifacts);
+    }
+
+    /// <summary>
     /// The freeze re-reads the Case's version under its lock, so the
     /// projection's closing read of it is not sent (#1952). The page read,
     /// which holds no lock, still sends it, which shows the statement counted
@@ -1574,6 +1613,76 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
         var reloaded = await harness.Store.GetAsync(
             harness.StaffActor, harness.CaseId, named.Generation.Id, CancellationToken.None);
         Assert.Equal(expected, reloaded!.Snapshot.ReportFileName);
+    }
+
+    /// <summary>
+    /// An initial report's send is not one of the work's sent reports: the
+    /// report frozen after it takes the first-send name, with no dot, where
+    /// the same send of a report that is not initial makes the next a re-send.
+    /// </summary>
+    [Fact]
+    public async Task TheReportAfterAnInitialReportsSendTakesTheFirstSendName()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        var first = await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(), CancellationToken.None);
+        var snapshot = first.Generation!.Snapshot;
+        string Standard(int sentCount) => CaseReportDeliveryNaming.ReportName(
+            snapshot.CaseReference,
+            snapshot.Report.Vehicle.Registration,
+            CaseReportDeliveryNaming.OutcomeWords(snapshot.Report.Outcome),
+            sentCount) + ".pdf";
+
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var generation = await context.Set<CaseReportGenerationEntity>()
+                .SingleAsync(item => item.Id == first.Generation.Id);
+            generation.IsInitial = true;
+            var id = Guid.NewGuid();
+            context.Set<StaffMailSendOperationEntity>().Add(new()
+            {
+                Id = id,
+                ActorSubjectId = Guid.NewGuid().ToString("D"),
+                MailboxId = Guid.NewGuid(),
+                MailboxGeneration = 1,
+                OperationKey = $"send:{id:N}",
+                PayloadHash = new string('2', 64),
+                Purpose = StaffMailPurpose.CaseReport,
+                ContextId = generation.Id,
+                ContextVersion = 1,
+                ComposeMode = StaffMailComposeMode.New,
+                RecipientsJson = "[]",
+                Subject = "report",
+                Body = "report",
+                AttachmentsJson = "[]",
+                State = StaffMailState.Sent,
+                CorrelationMarker = $"mail:{id:N}",
+                CreatedAtUtc = Harness.StartUtc,
+                RequestedAtUtc = Harness.StartUtc,
+                ObservedSentAtUtc = Harness.StartUtc,
+                Version = 1,
+                ConcurrencyToken = Guid.NewGuid()
+            });
+            await context.SaveChangesAsync();
+        }
+
+        await harness.Store.MarkStaleAsync(harness.CaseId, "test-material-change", CancellationToken.None);
+        var real = await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(operationKey: harness.Key("report-after-initial")), CancellationToken.None);
+        Assert.Equal(Standard(0), real.Generation!.Snapshot.ReportFileName);
+
+        // The same send of a report that is not initial is a sent report.
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var generation = await context.Set<CaseReportGenerationEntity>()
+                .SingleAsync(item => item.Id == first.Generation.Id);
+            generation.IsInitial = false;
+            await context.SaveChangesAsync();
+        }
+        await harness.Store.MarkStaleAsync(harness.CaseId, "test-material-change", CancellationToken.None);
+        var resend = await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(operationKey: harness.Key("report-after-sent")), CancellationToken.None);
+        Assert.Equal(Standard(1), resend.Generation!.Snapshot.ReportFileName);
     }
 
     /// <summary>
@@ -2628,7 +2737,8 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
                         new EfCaseInstructionEmailQueries(Factory),
                         new FixedApprovedMailboxes(TestMailbox)),
                     send,
-                    Clock)
+                    Clock,
+                    new PlaceRepairInvoiceHold(new EfCaseWorkflowStore(Factory, Clock)))
                 .ExecuteAsync(
                     new(
                         StaffActor,
@@ -2778,7 +2888,8 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
                     .SetProperty(item => item.InspectionReportNameFirst, names.InspectionFirst)
                     .SetProperty(item => item.InspectionReportNameResend, names.InspectionResend)
                     .SetProperty(item => item.AuditReportNameFirst, names.AuditFirst)
-                    .SetProperty(item => item.AuditReportNameResend, names.AuditResend));
+                    .SetProperty(item => item.AuditReportNameResend, names.AuditResend)
+                    .SetProperty(item => item.AuditReportNameInitial, names.AuditInitial));
         }
 
         /// <summary>Sets the Principal's fee note VAT number; null is the standard number.</summary>

@@ -1070,11 +1070,10 @@ public sealed partial class StagedArtifactReconciliationFunction(
             LogEstimateRecognitionFailed(logger, exception);
         }
 
-        // A Garage authorisation and invoice Audit moves on once a file or an
-        // Outcome has ended its wait: into Review when its External estimate
-        // is confirmed, back to With Engineer when its Repair invoice is or
-        // its Outcome needs none. One owner for every
-        // route the file arrives by.
+        // A Garage authorisation and invoice Audit moves on once a file has
+        // ended its wait: into Review when its External estimate is
+        // confirmed, off its automatic hold and back to With Engineer when its
+        // Repair invoice is. One owner for every route the file arrives by.
         await RunStepAsync(
             "garage wait reconciliation",
             () => reconcileGarageWaits.ExecuteAsync(GarageWaitsPerRun, cancellationToken),

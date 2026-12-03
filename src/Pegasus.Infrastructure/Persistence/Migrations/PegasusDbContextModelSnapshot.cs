@@ -2552,6 +2552,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("GeneratedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("IsInitial")
+                        .HasColumnType("bit");
+
                     b.Property<string>("RendererVersion")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -3044,6 +3047,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("HeldAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("HoldAwaitsRepairInvoice")
+                        .HasColumnType("bit");
+
                     b.Property<string>("HoldReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -3114,6 +3120,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_CaseWorkflows_EditRequestAnswer", "[EditRequestAnswer] IS NULL OR [EditRequestAnswer] IN ('accepted', 'declined', 'withdrawn')");
 
                             t.HasCheckConstraint("CK_CaseWorkflows_EditRequestShape", "([EditRequestId] IS NULL AND [EditRequesterKind] IS NULL AND [EditRequester] IS NULL AND [EditRequestHolder] IS NULL AND [EditRequestOperationKey] IS NULL AND [EditRequestedAtUtc] IS NULL AND [EditRequestAnswer] IS NULL) OR ([EditRequestId] IS NOT NULL AND [EditRequesterKind] IS NOT NULL AND [EditRequester] IS NOT NULL AND [EditRequestHolder] IS NOT NULL AND [EditRequestOperationKey] IS NOT NULL AND [EditRequestedAtUtc] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CaseWorkflows_HoldAwaitsRepairInvoice", "[HoldAwaitsRepairInvoice] = 0 OR [HeldAtUtc] IS NOT NULL");
 
                             t.HasCheckConstraint("CK_CaseWorkflows_HoldReason", "[HoldReason] IS NULL OR [HeldAtUtc] IS NOT NULL");
 
@@ -6858,6 +6866,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("AuditReportNameFirst")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("AuditReportNameInitial")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 

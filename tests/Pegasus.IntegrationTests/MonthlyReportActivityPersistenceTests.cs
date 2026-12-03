@@ -43,6 +43,8 @@ public sealed class MonthlyReportActivityPersistenceTests
             var unsentGenerationId = Guid.NewGuid();
             var sentGenerationId = Guid.NewGuid();
             var resentGenerationId = Guid.NewGuid();
+            var initialGenerationId = Guid.NewGuid();
+            var initialSentAt = new DateTimeOffset(2031, 6, 10, 12, 0, 0, TimeSpan.Zero);
 
             context.Add(Case(principal, caseId, "inspection"));
             context.CaseAssessmentFields.Add(new CaseAssessmentFieldEntity
@@ -61,7 +63,13 @@ public sealed class MonthlyReportActivityPersistenceTests
                 // Regenerated after the first send and sent again: a re-send,
                 // whose report's fee is not the report's.
                 Generation(resentGenerationId, caseId, resentAt.AddHours(-1), "{\"agreedFee\":300.00}"));
+            // An initial report sent in June is counted nowhere: no June row,
+            // no fee, and the July send is still the report's first.
+            var initial = Generation(initialGenerationId, caseId, initialSentAt.AddHours(-1), "{\"agreedFee\":50.00}");
+            initial.IsInitial = true;
+            context.Set<CaseReportGenerationEntity>().Add(initial);
             context.Set<StaffMailSendOperationEntity>().AddRange(
+                SentOperation(initialGenerationId, initialSentAt),
                 SentOperation(sentGenerationId, firstSentAt),
                 SentOperation(resentGenerationId, resentAt));
             await context.SaveChangesAsync();

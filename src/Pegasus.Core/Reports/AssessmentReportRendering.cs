@@ -509,6 +509,11 @@ public sealed record AssessmentReportPresentation(
 /// beyond the report's facts, frozen with them; null for a
 /// Principal that has no such invoice, and then left out of the stored
 /// snapshot the same way, so every other snapshot keeps its bytes and hash.
+/// <see cref="InitialReport"/> marks a Garage authorisation and invoice
+/// Audit's initial report, made before the repairer's invoice
+/// (<see cref="Pegasus.Core.Lifecycle.GarageAuthorisationPolicy.MakesInitialReport"/>): it
+/// prints no fee note pages and has no fee note and no Principal's invoice,
+/// and nothing on its face says it is initial. It is stored only when true.
 /// </summary>
 public sealed record AssessmentReportSnapshot(
     string OurReference,
@@ -554,7 +559,9 @@ public sealed record AssessmentReportSnapshot(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? VatNumber = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    UlaInvoiceSnapshot? PrincipalInvoice = null)
+    UlaInvoiceSnapshot? PrincipalInvoice = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    bool InitialReport = false)
 {
     /// <summary>
     /// The narrative the report prints, in the Engineer's order (v28 P30):

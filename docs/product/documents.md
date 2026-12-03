@@ -185,7 +185,9 @@ Staff and the Automation Actor may change a filed document's type.
 - A change has the same guards as any Case change (edit lease, expected Case
   version, operation key) and moves the Case version, so it is on the Case's
   timeline. A change to or from Image marks a report whose images it changes
-  as stale.
+  as stale. On a Garage authorisation & invoice Audit, a change to or from
+  Repair invoice also marks the current report stale
+  ([reports-and-sending](reports-and-sending.md#the-initial-report)).
 - The type control is on the Case page's Documents tab; a Triage Case's Files
   tab offers view and download only.
 
