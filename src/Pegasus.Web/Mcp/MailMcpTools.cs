@@ -442,7 +442,7 @@ internal sealed class MailMcpTools(
         [Description("correspondence, a category code, or new-instruction:Inspection.")] string classificationKey,
         [Description("Why this classification is being corrected (1 to 500 characters).")] string reason,
         [Description("Caller idempotency key, prefixed mcp:.")] string operationKey,
-        [Description("The case type a New instruction names: Inspection, Audit or InspectionAndAudit; required only with the new-instruction key.")] string? workType = null,
+        [Description("The case type a New instruction names: Inspection (Collision Engineers' own report, including a desktop or image-based report), Audit (only when auditing another engineering firm's original report or a Principal's garage authorisation & invoice workflow) or InspectionAndAudit (both); required only with the new-instruction key.")] string? workType = null,
         CancellationToken cancellationToken = default)
     {
         return await auditor.CallAsync(
