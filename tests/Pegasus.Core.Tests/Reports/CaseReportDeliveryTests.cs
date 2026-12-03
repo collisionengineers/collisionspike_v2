@@ -621,7 +621,8 @@ public sealed class CaseReportDeliveryTests
             new FixedSuggestions(Facts()),
             Senders(null, Mailbox()),
             send,
-            new FixedTime());
+            new FixedTime(),
+            NoHolds());
 
         await sendReport.ExecuteAsync(
             Request() with
@@ -690,6 +691,64 @@ public sealed class CaseReportDeliveryTests
         Assert.Equal("DVR-31001 PK12 TMZ Repairable report.pdf", Assert.Single(unknown.Operation.AttachmentFileNames!));
     }
 
+    /// <summary>
+    /// An initial report's accepted send asks the garage owner for the repair
+    /// invoice hold, keyed by the send (operator, 2 December 2026); another
+    /// report's send, or one the provider refused, asks nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(StaffMailState.Submitted, true, true)]
+    [InlineData(StaffMailState.Sent, true, true)]
+    [InlineData(StaffMailState.Failed, true, false)]
+    [InlineData(StaffMailState.Submitted, false, false)]
+    public async Task AnInitialReportsAcceptedSendAsksForTheHold(StaffMailState state, bool initial, bool holds)
+    {
+        var send = new RecordingSend { State = state };
+        var recorded = new RecordingHolds();
+
+        var operation = await new SendCaseReport(
+                new FixedGenerations(Generation() with { IsInitial = initial }),
+                new FixedSendHistory(CaseReportSendHistory.None),
+                new FixedSuggestions(Facts()),
+                Senders(null, Mailbox()),
+                send,
+                new FixedTime(),
+                new Pegasus.Core.Lifecycle.PlaceRepairInvoiceHold(recorded))
+            .ExecuteAsync(Request(), CancellationToken.None);
+
+        if (holds)
+        {
+            Assert.Equal(operation.Id, Assert.Single(recorded.Holds));
+        }
+        else
+        {
+            Assert.Empty(recorded.Holds);
+        }
+    }
+
+    /// <summary>
+    /// The e-mail has gone, so a hold that fails never fails the send: the
+    /// Sent Items poll asks again when it observes the Sent item.
+    /// </summary>
+    [Fact]
+    public async Task AFailedHoldNeverFailsTheSend()
+    {
+        var recorded = new RecordingHolds(fail: true);
+
+        var operation = await new SendCaseReport(
+                new FixedGenerations(Generation() with { IsInitial = true }),
+                new FixedSendHistory(CaseReportSendHistory.None),
+                new FixedSuggestions(Facts()),
+                Senders(null, Mailbox()),
+                new RecordingSend { State = StaffMailState.Submitted },
+                new FixedTime(),
+                new Pegasus.Core.Lifecycle.PlaceRepairInvoiceHold(recorded))
+            .ExecuteAsync(Request(), CancellationToken.None);
+
+        Assert.Equal(StaffMailState.Submitted, operation.State);
+        Assert.Equal(operation.Id, Assert.Single(recorded.Holds));
+    }
+
     [Fact]
     public async Task SendRefusesTheSameGenerationAsItsSecondReport()
     {
@@ -742,7 +801,8 @@ public sealed class CaseReportDeliveryTests
                 new FixedSuggestions(facts),
                 Senders(null, Mailbox()),
                 send,
-                new FixedTime())
+                new FixedTime(),
+                NoHolds())
             .ExecuteAsync(
                 Request(facts) with { SecondReport = new(inspection.Id, inspection.Version) },
                 CancellationToken.None);
@@ -1056,7 +1116,8 @@ public sealed class CaseReportDeliveryTests
             new FixedSuggestions(Facts()),
             Senders(null, Mailbox()),
             send,
-            new FixedTime());
+            new FixedTime(),
+            NoHolds());
 
         await sendReport.ExecuteAsync(
             Request() with
@@ -1671,7 +1732,27 @@ public sealed class CaseReportDeliveryTests
         new FixedSuggestions(facts ?? Facts()),
         senders,
         send,
-        new FixedTime());
+        new FixedTime(),
+        NoHolds());
+
+    /// <summary>The garage owner's hold, holding nothing.</summary>
+    private static Pegasus.Core.Lifecycle.PlaceRepairInvoiceHold NoHolds() => new(new RecordingHolds());
+
+    /// <summary>The garage owner's automatic hold, recording each send it is asked for.</summary>
+    private sealed class RecordingHolds(bool fail = false) : Pegasus.Core.Lifecycle.IGarageWaitStore
+    {
+        public List<Guid> Holds { get; } = [];
+
+        public Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<bool> HoldForRepairInvoiceAsync(Guid sendOperationId, CancellationToken cancellationToken)
+        {
+            Holds.Add(sendOperationId);
+            return fail
+                ? Task.FromException<bool>(new InvalidOperationException("The hold failed."))
+                : Task.FromResult(true);
+        }
+    }
 
     private static ResolveCaseMailSender Senders(
         CaseInstructionEmail? instruction, params ApprovedMailbox[] mailboxes) =>
@@ -2000,6 +2081,9 @@ public sealed class CaseReportDeliveryTests
         /// <summary>When set, the send throws as the engine does on an ambiguous provider answer.</summary>
         public Exception? ProviderFault { get; init; }
 
+        /// <summary>The state the engine returns the send in.</summary>
+        public StaffMailState State { get; init; } = StaffMailState.Unknown;
+
         public Task<StaffMailOperation> SendAsync(
             StaffReportSendCommand command, CancellationToken cancellationToken)
         {
@@ -2007,6 +2091,7 @@ public sealed class CaseReportDeliveryTests
             // The operation carries the context of the command that made it (G25).
             var operation = Result with
             {
+                State = State,
                 Purpose = command.Mail.Purpose,
                 ContextId = command.Mail.ContextId,
                 ExpectedContextVersion = command.Mail.ExpectedContextVersion,

@@ -23,8 +23,11 @@ public static class WhatsAppBurstIntake
     /// <summary>How long a burst stays quiet before it settles.</summary>
     public static readonly TimeSpan Quiet = TimeSpan.FromSeconds(90);
 
-    /// <summary>How long a burst waits for the office PC to send a file before settling without it.</summary>
+    /// <summary>How long after the message's time a burst waits for the office PC to send a file it has cached before settling without it.</summary>
     public static readonly TimeSpan FileWait = TimeSpan.FromHours(1);
+
+    /// <summary>The least a burst waits from when Pegasus retains a message before settling without an unstaged file, whether cached on the office PC or not.</summary>
+    public static readonly TimeSpan UncachedFileWait = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// What a message keeps instead of a token when its image can never be filed
@@ -42,9 +45,10 @@ public static class WhatsAppBurstIntake
         GroupedIntakeMemberToken.Create(GroupToken(firstMessageId), ordinal);
 
     /// <summary>
-    /// The Case a burst files to without reading it: the one Case that every
-    /// message of the burst stands linked to. One message of the burst linked
-    /// elsewhere, or none, and the burst is read like any other.
+    /// The Case a burst files to without reading it: the one Case common to
+    /// every message's standing links. A burst with a message that has no
+    /// link, or with no single Case common to all its messages, is read like
+    /// any other.
     /// </summary>
     public static Guid? DeclaredCase(IReadOnlyCollection<IReadOnlyCollection<Guid>> linkedCaseIdsByMessage)
     {

@@ -251,6 +251,288 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
         await Assert.ThrowsAsync<ReportSendNotReadyException>(() => harness.RequireDeliveryReadyAsync(delivery));
     }
 
+    /// <summary>
+    /// The live Cases' conversion takes a Bodyshop Pricing Guide page out of
+    /// a Case's images as Remove file does: the version is removed, History
+    /// gains one line under one new Case version, and the Case's report goes
+    /// stale. Another image is left alone, the Cases the conversion names are
+    /// not in this database, and a second run changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task TheLiveCaseConversionRemovesAPricingGuidePageOnceAndStalesTheReport()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(), default);
+        var conversion = Pegasus.Infrastructure.Persistence.Migrations.LiveGarageAuditsMoveToTheInitialReportFlow
+            .ConversionSql
+            .Replace("{", "{{", StringComparison.Ordinal)
+            .Replace("}", "}}", StringComparison.Ordinal);
+        long before;
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            // Custody records the hash in lower case and the Sent reader in
+            // upper case; the conversion reads either.
+            await context.Set<DocumentVersionEntity>()
+                .Where(item => item.Id == harness.CloseUp.VersionId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    item => item.Sha256,
+                    "7018199B282E5E69CF81F19E0C22D08C8E0B1CF8B3FEB475C87A6FC17A9F0C52"));
+            before = await context.CaseWorkflows.AsNoTracking()
+                .Where(item => item.CaseId == harness.CaseId)
+                .Select(item => item.Version)
+                .SingleAsync();
+
+            await context.Database.ExecuteSqlRawAsync(conversion);
+            await context.Database.ExecuteSqlRawAsync(conversion);
+        }
+
+        await using var after = await harness.Factory.CreateDbContextAsync();
+        var removed = await after.Set<DocumentVersionEntity>().AsNoTracking()
+            .SingleAsync(item => item.Id == harness.CloseUp.VersionId);
+        Assert.True(removed.IsLogicallyRemoved);
+        Assert.False(removed.IsCurrent);
+        Assert.Equal("Non-vehicle image removed.", removed.RemovalReason);
+        Assert.Equal($"non-vehicle-image-removed:{harness.CloseUp.OccurrenceId:N}", removed.RemovalOperationKey);
+        Assert.False((await after.Set<DocumentVersionEntity>().AsNoTracking()
+            .SingleAsync(item => item.Id == harness.Source.VersionId)).IsLogicallyRemoved);
+        var line = Assert.Single(await after.CaseWorkflowEvents.AsNoTracking()
+            .Where(item => item.CaseId == harness.CaseId && item.EventType == "case_document_removed")
+            .ToArrayAsync());
+        Assert.Equal("Non-vehicle image removed.", line.Reason);
+        Assert.Equal(removed.RemovalOperationKey, line.OperationKey);
+        Assert.Equal(nameof(ActorKind.SystemWorker), line.ActorKind);
+        Assert.Equal(before, line.BeforeVersion);
+        Assert.Equal(before + 1, line.AfterVersion);
+        Assert.Equal(
+            before + 1,
+            await after.CaseWorkflows.AsNoTracking()
+                .Where(item => item.CaseId == harness.CaseId)
+                .Select(item => item.Version)
+                .SingleAsync());
+        Assert.Equal(CaseReportGenerationState.Stale, Assert.Single(await harness.GenerationRowsAsync()).State);
+        Assert.Equal(CaseReportStaleReasons.SourceDocumentsChanged, await harness.StaleReasonAsync());
+        Assert.Empty(await after.CaseWorkflowEvents.AsNoTracking()
+            .Where(item => item.EventType == "case_moved_to_initial_report_flow")
+            .ToArrayAsync());
+    }
+
+    /// <summary>
+    /// A named live Case held by hand becomes a Case on the repair invoice hold
+    /// over With Engineer: its sent report is initial, its Sent item is no
+    /// longer Report sent evidence, its send gains an initial send's History
+    /// line in the sender's name, its retyped file is a CE estimate, its held
+    /// chase stops, its History runs on under consecutive versions, and staff
+    /// can release the hold. A second run changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task TheLiveCaseConversionMovesAHandHeldCaseOntoTheRepairInvoiceHoldOnce()
+    {
+        // The Case takes a live Case's reference, so the database is its own.
+        await using var harness = await Harness.CreateIsolatedAsync();
+        await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(), default);
+        var generationId = Guid.Parse("a26be25a-a2f8-4cc8-8f4f-5b5424a5075e");
+        var evidenceId = Guid.Parse("a3a7f1c7-40b5-3f5e-aa58-260f7313970e");
+        var occurrenceId = Guid.Parse("d6e3f49d-f140-4bec-a1a5-4d3c3fc6634d");
+        var sendId = Guid.Parse("3c96573c-1627-446b-b87c-b640ace2566b");
+        var senderId = Guid.NewGuid().ToString("D");
+        var sentAt = Harness.StartUtc.AddDays(-1);
+        var conversion = Pegasus.Infrastructure.Persistence.Migrations.LiveGarageAuditsMoveToTheInitialReportFlow
+            .ConversionSql
+            .Replace("{", "{{", StringComparison.Ordinal)
+            .Replace("}", "}}", StringComparison.Ordinal);
+        long before;
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.Cases.Where(item => item.Id == harness.CaseId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(item => item.Reference, "a.ULA26003-p")
+                    .SetProperty(item => item.Type, "audit")
+                    .SetProperty(item => item.AuditWorkflow, "garage_authorisation_and_invoice"));
+
+            // The report under its production id.
+            var generation = await context.Set<CaseReportGenerationEntity>().AsNoTracking()
+                .SingleAsync(item => item.CaseId == harness.CaseId);
+            await context.Set<GeneratedCaseArtifactEntity>()
+                .Where(item => item.GenerationId == generation.Id)
+                .ExecuteDeleteAsync();
+            await context.Set<CaseReportGenerationEntity>()
+                .Where(item => item.Id == generation.Id)
+                .ExecuteDeleteAsync();
+            generation.Id = generationId;
+            // The read includes the work, which is already stored: only the report is added.
+            generation.Work = null!;
+            context.Add(generation);
+
+            // Its send, accepted and seen in Sent Items.
+            context.Set<StaffMailSendOperationEntity>().Add(new()
+            {
+                Id = sendId,
+                ActorKind = ActorKind.Staff,
+                ActorSubjectId = senderId,
+                MailboxId = Guid.NewGuid(),
+                MailboxGeneration = 1,
+                OperationKey = "send:conversion",
+                PayloadHash = new string('2', 64),
+                Purpose = StaffMailPurpose.CaseReport,
+                ContextId = generationId,
+                ContextVersion = 1,
+                ComposeMode = StaffMailComposeMode.New,
+                RecipientsJson = "[]",
+                Subject = "initial report",
+                Body = "initial report",
+                AttachmentsJson = "[]",
+                State = StaffMailState.Sent,
+                CorrelationMarker = "test",
+                CreatedAtUtc = sentAt,
+                RequestedAtUtc = sentAt,
+                ProviderSentAtUtc = sentAt,
+                Version = 1,
+                ConcurrencyToken = Guid.NewGuid()
+            });
+
+            await context.Set<DocumentOccurrenceEntity>()
+                .Where(item => item.Id == harness.Source.OccurrenceId)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(item => item.Id, occurrenceId)
+                    .SetProperty(item => item.SemanticRole, DocumentSemanticRole.RepairInvoice));
+            await context.Set<DocumentVersionEntity>()
+                .Where(item => item.Id == harness.CloseUp.VersionId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    item => item.Sha256,
+                    "7018199b282e5e69cf81f19e0c22d08c8e0b1cf8b3feb475c87a6fc17a9f0c52"));
+            await context.Set<DocumentVersionEntity>()
+                .Where(item => item.Id == harness.Overview.VersionId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    item => item.Sha256,
+                    "e2c1969c98755f85ed7b0708359e3cb031bdb1bf1659c3cdcd5c6a7570e3815b"));
+
+            var evidence = new CaseReportSentEvidenceEntity
+            {
+                Id = evidenceId,
+                CaseId = harness.CaseId,
+                MailboxIdentity = "reports@collision.example",
+                SentFolderIdentity = "sent-items",
+                ImmutableItemIdentity = "conversion-item",
+                InternetMessageIdentity = "conversion-message",
+                ConversationIdentity = "conversion-conversation",
+                ReplyChainIdentity = "conversion-reply-chain",
+                SourceOccurrenceIdentity = "conversion-occurrence",
+                SourceSha256 = new string('d', 64),
+                MimeSha256 = new string('e', 64),
+                SentAtUtc = Harness.StartUtc,
+                DiscoveredAtUtc = Harness.StartUtc,
+                DiscoveredByKind = nameof(ActorKind.SystemWorker),
+                DiscoveredBySubjectId = "approved-mailbox-evidence-ingestion",
+                RetentionOperationKey = "retain-conversion",
+                RetentionRequestHash = new string('f', 64),
+                LinkedAtUtc = Harness.StartUtc,
+                LinkedByKind = nameof(ActorKind.SystemWorker),
+                LinkedBySubjectId = "approved-mailbox-sent-poll",
+                LinkedByRolesJson = "[]",
+            };
+            context.CaseReportSentEvidence.Add(evidence);
+
+            // Held by hand, with a chase kept from Not ready.
+            var workflow = await context.CaseWorkflows.SingleAsync(item => item.CaseId == harness.CaseId);
+            workflow.State = nameof(CaseLifecycleState.Held);
+            workflow.PreHoldState = nameof(CaseLifecycleState.Review);
+            workflow.HeldAtUtc = Harness.StartUtc;
+            workflow.HoldReason = "Waiting for the garage.";
+            workflow.AssignedEngineerId = harness.SignatoryId;
+            workflow.GarageAuthorisedAtUtc = Harness.StartUtc;
+            workflow.ReportSentEvidenceId = evidenceId;
+            workflow.ReportSentEvidence = evidence;
+            context.Add(new CaseDueWorkEntity
+            {
+                CaseId = harness.CaseId,
+                MissingMaterialReason = "Repair invoice",
+                State = nameof(Pegasus.Core.Tasks.CaseDueWorkState.Held),
+                HeldAtUtc = Harness.StartUtc,
+                RemainingChaseIntervalTicks = TimeSpan.FromDays(1).Ticks,
+                ConcurrencyToken = Guid.NewGuid()
+            });
+            await context.SaveChangesAsync();
+            before = workflow.Version;
+
+            await context.Database.ExecuteSqlRawAsync(conversion);
+            await context.Database.ExecuteSqlRawAsync(conversion);
+        }
+
+        await using (var after = await harness.Factory.CreateDbContextAsync())
+        {
+            var generation = await after.Set<CaseReportGenerationEntity>().AsNoTracking()
+                .SingleAsync(item => item.Id == generationId);
+            Assert.True(generation.IsInitial);
+            Assert.Equal(nameof(CaseReportGenerationState.Stale), generation.State);
+            Assert.False(await after.CaseReportSentEvidence.AnyAsync(item => item.Id == evidenceId));
+            Assert.Equal(
+                DocumentSemanticRole.CeEstimate,
+                (await after.Set<DocumentOccurrenceEntity>().AsNoTracking()
+                    .SingleAsync(item => item.Id == occurrenceId)).SemanticRole);
+
+            var workflow = await after.CaseWorkflows.AsNoTracking()
+                .SingleAsync(item => item.CaseId == harness.CaseId);
+            Assert.Null(workflow.ReportSentEvidenceId);
+            Assert.Equal(nameof(CaseLifecycleState.Held), workflow.State);
+            Assert.Equal(nameof(CaseLifecycleState.ReportPreparation), workflow.PreHoldState);
+            Assert.Equal("Awaiting repair invoice", workflow.HoldReason);
+            Assert.True(workflow.HoldAwaitsRepairInvoice);
+            Assert.Equal(before + 4, workflow.Version);
+            Assert.Equal(
+                nameof(Pegasus.Core.Tasks.CaseDueWorkState.Stopped),
+                (await after.Set<CaseDueWorkEntity>().AsNoTracking()
+                    .SingleAsync(item => item.CaseId == harness.CaseId)).State);
+
+            var lines = await after.CaseWorkflowEvents.AsNoTracking()
+                .Where(item => item.CaseId == harness.CaseId
+                    && (item.EventType == GarageAuthorisationPolicy.InitialReportSentEventType
+                        || item.EventType == "case_moved_to_initial_report_flow"
+                        || item.EventType == "case_document_removed"))
+                .OrderBy(item => item.AfterVersion)
+                .ToArrayAsync();
+            Assert.Equal(4, lines.Length);
+            Assert.Equal(GarageAuthorisationPolicy.InitialReportSentEventType, lines[0].EventType);
+            Assert.Equal("initial-report-sent:3c96573c1627446bb87cb640ace2566b", lines[0].OperationKey);
+            Assert.Equal(GarageAuthorisationPolicy.InitialReportSentReason, lines[0].Reason);
+            Assert.Equal(nameof(ActorKind.Staff), lines[0].ActorKind);
+            Assert.Equal(senderId, lines[0].ActorSubjectId);
+            Assert.Equal(sentAt, lines[0].OccurredAtUtc);
+            Assert.Equal(lines[1].BeforeVersion, lines[0].AfterVersion);
+            Assert.Equal("case_moved_to_initial_report_flow", lines[1].EventType);
+            Assert.Equal("repair-invoice-hold:3c96573c1627446bb87cb640ace2566b", lines[1].OperationKey);
+            Assert.Equal("case_document_removed", lines[2].EventType);
+            Assert.Equal("case_document_removed", lines[3].EventType);
+            for (var index = 0; index < lines.Length; index++)
+            {
+                Assert.Equal(before + index, lines[index].BeforeVersion);
+                Assert.Equal(before + index + 1, lines[index].AfterVersion);
+            }
+        }
+
+        // Staff can still release the converted hold, back to With Engineer.
+        await new EfCaseWorkflowStore(harness.Factory, Harness.Clock).ReleaseHoldAsync(
+            new ChangeCaseStateRequest(
+                harness.CaseId,
+                before + 4,
+                harness.StaffActor,
+                harness.Key("release-converted-hold"),
+                "Release the converted hold.",
+                harness.Lease.Token),
+            default);
+
+        await using var released = await harness.Factory.CreateDbContextAsync();
+        var current = await released.CaseWorkflows.AsNoTracking()
+            .SingleAsync(item => item.CaseId == harness.CaseId);
+        Assert.Equal(nameof(CaseLifecycleState.ReportPreparation), current.State);
+        Assert.Null(current.PreHoldState);
+        Assert.Null(current.HeldAtUtc);
+        Assert.Null(current.HoldReviewOn);
+        Assert.Null(current.HoldReason);
+        Assert.False(current.HoldAwaitsRepairInvoice);
+    }
+
     [Theory]
     [InlineData("name")]
     [InlineData("qualifications")]
@@ -688,6 +970,45 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
 
         Assert.Empty(await harness.GenerationRowsAsync());
         Assert.Empty(await harness.ArtifactRowsAsync());
+    }
+
+    /// <summary>
+    /// A report frozen from an authorised Garage authorisation and invoice
+    /// Audit with no Repair invoice is stored as initial, and the store
+    /// refuses it a fee note.
+    /// </summary>
+    [Fact]
+    public async Task AnAuthorisedGarageAuditFreezesAnInitialReportWithNoFeeNote()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case)
+                .SingleAsync(item => item.CaseId == harness.CaseId);
+            workflow.Case.Type = CaseTypeCodes.Audit;
+            workflow.Case.AuditWorkflow = PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode;
+            workflow.GarageAuthorisedAtUtc = Harness.StartUtc;
+            await context.SaveChangesAsync();
+        }
+        var real = await harness.StoreOverRealSourceAsync(new SqlStatementCounter());
+        var generate = harness.Generate(
+            new RecordingCustody(harness), new RecordingRenderer(harness), store: real.Store, content: real.Content);
+
+        var report = await generate.ExecuteAsync(harness.Request(), CancellationToken.None);
+
+        Assert.Equal(CaseReportGenerationOutcome.Generated, report.Outcome);
+        Assert.True(report.Generation!.IsInitial);
+        Assert.True(report.Generation.Snapshot.Report.InitialReport);
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            generate.ExecuteAsync(
+                harness.Request(
+                    CaseReportArtifactKind.FeeNote,
+                    harness.Key("fee-note-initial"),
+                    targetGenerationId: report.Generation.Id),
+                CancellationToken.None));
+        Assert.Contains("unavailable", refusal.Message, StringComparison.Ordinal);
+        Assert.Single((await harness.GenerationRowsAsync()).Single().Artifacts);
     }
 
     /// <summary>
@@ -1574,6 +1895,76 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
         var reloaded = await harness.Store.GetAsync(
             harness.StaffActor, harness.CaseId, named.Generation.Id, CancellationToken.None);
         Assert.Equal(expected, reloaded!.Snapshot.ReportFileName);
+    }
+
+    /// <summary>
+    /// An initial report's send is not one of the work's sent reports: the
+    /// report frozen after it takes the first-send name, with no dot, where
+    /// the same send of a report that is not initial makes the next a re-send.
+    /// </summary>
+    [Fact]
+    public async Task TheReportAfterAnInitialReportsSendTakesTheFirstSendName()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        var first = await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(), CancellationToken.None);
+        var snapshot = first.Generation!.Snapshot;
+        string Standard(int sentCount) => CaseReportDeliveryNaming.ReportName(
+            snapshot.CaseReference,
+            snapshot.Report.Vehicle.Registration,
+            CaseReportDeliveryNaming.OutcomeWords(snapshot.Report.Outcome),
+            sentCount) + ".pdf";
+
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var generation = await context.Set<CaseReportGenerationEntity>()
+                .SingleAsync(item => item.Id == first.Generation.Id);
+            generation.IsInitial = true;
+            var id = Guid.NewGuid();
+            context.Set<StaffMailSendOperationEntity>().Add(new()
+            {
+                Id = id,
+                ActorSubjectId = Guid.NewGuid().ToString("D"),
+                MailboxId = Guid.NewGuid(),
+                MailboxGeneration = 1,
+                OperationKey = $"send:{id:N}",
+                PayloadHash = new string('2', 64),
+                Purpose = StaffMailPurpose.CaseReport,
+                ContextId = generation.Id,
+                ContextVersion = 1,
+                ComposeMode = StaffMailComposeMode.New,
+                RecipientsJson = "[]",
+                Subject = "report",
+                Body = "report",
+                AttachmentsJson = "[]",
+                State = StaffMailState.Sent,
+                CorrelationMarker = $"mail:{id:N}",
+                CreatedAtUtc = Harness.StartUtc,
+                RequestedAtUtc = Harness.StartUtc,
+                ObservedSentAtUtc = Harness.StartUtc,
+                Version = 1,
+                ConcurrencyToken = Guid.NewGuid()
+            });
+            await context.SaveChangesAsync();
+        }
+
+        await harness.Store.MarkStaleAsync(harness.CaseId, "test-material-change", CancellationToken.None);
+        var real = await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(operationKey: harness.Key("report-after-initial")), CancellationToken.None);
+        Assert.Equal(Standard(0), real.Generation!.Snapshot.ReportFileName);
+
+        // The same send of a report that is not initial is a sent report.
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var generation = await context.Set<CaseReportGenerationEntity>()
+                .SingleAsync(item => item.Id == first.Generation.Id);
+            generation.IsInitial = false;
+            await context.SaveChangesAsync();
+        }
+        await harness.Store.MarkStaleAsync(harness.CaseId, "test-material-change", CancellationToken.None);
+        var resend = await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(operationKey: harness.Key("report-after-sent")), CancellationToken.None);
+        Assert.Equal(Standard(1), resend.Generation!.Snapshot.ReportFileName);
     }
 
     /// <summary>
@@ -2628,7 +3019,8 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
                         new EfCaseInstructionEmailQueries(Factory),
                         new FixedApprovedMailboxes(TestMailbox)),
                     send,
-                    Clock)
+                    Clock,
+                    new PlaceRepairInvoiceHold(new EfCaseWorkflowStore(Factory, Clock)))
                 .ExecuteAsync(
                     new(
                         StaffActor,
@@ -2778,7 +3170,8 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
                     .SetProperty(item => item.InspectionReportNameFirst, names.InspectionFirst)
                     .SetProperty(item => item.InspectionReportNameResend, names.InspectionResend)
                     .SetProperty(item => item.AuditReportNameFirst, names.AuditFirst)
-                    .SetProperty(item => item.AuditReportNameResend, names.AuditResend));
+                    .SetProperty(item => item.AuditReportNameResend, names.AuditResend)
+                    .SetProperty(item => item.AuditReportNameInitial, names.AuditInitial));
         }
 
         /// <summary>Sets the Principal's fee note VAT number; null is the standard number.</summary>

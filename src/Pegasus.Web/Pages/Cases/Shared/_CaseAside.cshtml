@@ -13,6 +13,9 @@
     var requirements = Model.ReportNotReadyRequirements;
     var next = Model.NextAction(requirements);
     var openTasks = Model.OpenTasks;
+    var listedOpenTasks = next?.TakeoverTask is { } activeTakeover
+        ? openTasks.Where(task => task.Id != activeTakeover.Id).ToArray()
+        : openTasks;
     var drawsNextAction = next is not null
         || Model.AiDrafts.Count > 0
         || Model.Case!.CancellationMessageId is not null
@@ -256,7 +259,36 @@
                    not offer the act the step is its words alone (issue 1025). *@
                 @if (next is { } nextRow)
                 {
-                    if (nextRow.Blocker is { } first)
+                    if (nextRow.TakeoverTask is { } takeover)
+                    {
+                        @* An open task that takes over Next action (v57 C2) stands in
+                           for the computed step, with Complete (when tasks may change)
+                           and a link to the Tasks dialog. *@
+                        <div class="next-step next-step--item" data-next-step data-next-scheduled-task="@takeover.Id">
+                            <strong data-next-label>@takeover.Description</strong>
+                            <div class="next-step-task-actions">
+                                @if (Model.TasksMayChange)
+                                {
+                                    <form id="case-next-task-complete-@takeover.Id.ToString("N")" method="post" asp-page="/Cases/Details" asp-page-handler="CompleteCaseTask" asp-route-id="@workflow.CaseId" data-complete-next-task="@takeover.Id">
+                                        <input type="hidden" name="id" value="@workflow.CaseId" />
+                                        <input type="hidden" name="taskId" value="@takeover.Id" />
+                                        <input type="hidden" name="expectedVersion" value="@workflow.Version" />
+                                        <input type="hidden" name="expectedTaskVersion" value="@takeover.Version" />
+                                        <input type="hidden" name="operationKey" value="@CaseMutationPageModel.NewOperationKey()" />
+                                        @if (!string.IsNullOrWhiteSpace(Model.RenderLeaseToken)) { <input type="hidden" name="editLeaseToken" value="@Model.RenderLeaseToken" /> }
+                                        <input type="hidden" name="view" value="@Model.ViewRoute" />
+                                        <input type="hidden" name="section" value="@Model.Section" />
+                                        <input type="hidden" name="fromDialog" value="false" />
+                                        <button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Completing">@CaseWorkspaceLabels.Tasks.Complete</button>
+                                    </form>
+                                }
+                                <a class="btn" asp-page="/Cases/Details" asp-route-id="@workflow.CaseId"
+                                   asp-route-section="@Model.Section" asp-route-view="@Model.ViewRoute" asp-route-dialog="tasks"
+                                   data-dialog-open="case-tasks-dialog">@CaseWorkspaceLabels.Tasks.Title</a>
+                            </div>
+                        </div>
+                    }
+                    else if (nextRow.Blocker is { } first)
                     {
                         var firstSection = Model.BlockerSectionKey(first);
                         var firstFocus = Model.BlockerEditFocus(first);
@@ -408,14 +440,36 @@
                             </div>
                         </div>
                     }
-                    else if (workflow.State == Pegasus.Core.Workflow.CaseLifecycleState.Held)
+                    else if (!Model.IsInspectionView && workflow.State == Pegasus.Core.Workflow.CaseLifecycleState.Held)
                     {
-                        @* A Held Case's step names the hold with its review date, as
-                           the ribbon's chip does, and its control is Release Hold, the
-                           Actions menu's own dialog (v36 item D, 9 October 2026). *@
+                        @* The hold is the Case's state, so the Inspection view of a
+                           Held Case draws the Inspection report's own step below.
+                           A Held Case's step names the hold with its review date, as
+                           the ribbon's chip does, then the reason the hold was placed
+                           with, and its control is Release Hold, the Actions menu's own
+                           dialog (v36 item D, 9 October 2026). An outstanding requirement
+                           does not replace it. The automatic hold for the repairer's
+                           invoice also offers Upload, the Upload page Files' Add evidence
+                           opens, where the Repair invoice that releases it is filed. *@
                         <div class="next-step" data-next-step data-next-held>
                             <strong data-next-label>@Model.StateChipText</strong>
-                            @if (!Model.ColleagueIsEditing)
+                            @if (workflow.HoldReason is { } holdReason)
+                            {
+                                <small data-next-hold-reason>@holdReason</small>
+                            }
+                            @if (workflow.HoldAwaitsRepairInvoice)
+                            {
+                                @* Release Hold stays the step; Upload sits beside it as
+                                   Send report sits beside Create audit. *@
+                                <div class="next-row" data-next-held-upload>
+                                    @if (!Model.ColleagueIsEditing)
+                                    {
+                                        <button type="button" class="@StepButton" data-dialog-open="case-release-hold-dialog" data-next-release-hold>@Frame.ReleaseHold</button>
+                                    }
+                                    <a class="btn btn--small" asp-page="/Upload" asp-route-caseId="@workflow.CaseId" data-next-upload>@OperatorLabels.Upload.Title</a>
+                                </div>
+                            }
+                            else if (!Model.ColleagueIsEditing)
                             {
                                 <button type="button" class="@StepButton" data-dialog-open="case-release-hold-dialog" data-next-release-hold>@Frame.ReleaseHold</button>
                             }
@@ -443,17 +497,18 @@
                         </div>
                     }
                 }
-                @if (openTasks.Count > 0)
+                @if (listedOpenTasks.Count > 0)
                 {
                     @* Once Report sent is recorded the Case's open tasks follow
                        the step (operator, 6 October 2026), and while any is open
                        Archive is greyed: one row per open task, oldest first, each
                        row the link that opens the Tasks dialog, which owns them
-                       (v41 K3). *@
+                       (v41 K3). A task already drawn as the take-over step above
+                       is not repeated here. *@
                     <div class="sub-panel blockers" data-open-tasks>
                         <h3>@CaseWorkspaceLabels.Tasks.Title</h3>
                         <ul class="blocker-list">
-                            @foreach (var task in openTasks)
+                            @foreach (var task in listedOpenTasks)
                             {
                                 <li class="blocker" data-open-task="@task.Id">
                                     <a asp-page="/Cases/Details" asp-route-id="@workflow.CaseId"

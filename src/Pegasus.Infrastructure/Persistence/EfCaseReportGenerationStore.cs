@@ -213,6 +213,7 @@ public sealed class EfCaseReportGenerationStore(
                 item.Principal.InspectionReportNameResend,
                 item.Principal.AuditReportNameFirst,
                 item.Principal.AuditReportNameResend,
+                item.Principal.AuditReportNameInitial,
             })
             .SingleAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -227,7 +228,8 @@ public sealed class EfCaseReportGenerationStore(
                     naming.InspectionReportNameFirst,
                     naming.InspectionReportNameResend,
                     naming.AuditReportNameFirst,
-                    naming.AuditReportNameResend),
+                    naming.AuditReportNameResend,
+                    naming.AuditReportNameInitial),
                 CaseTypeCodes.Parse(naming.Type),
                 reportInputs.WorkKind) + CaseReportDeliveryNaming.Extension,
             // The guide the Engineer's Value came from, as the Original
@@ -270,6 +272,9 @@ public sealed class EfCaseReportGenerationStore(
                 State = nameof(CaseReportGenerationState.Pending),
                 GeneratedAtUtc = now,
                 Version = 1,
+                // An initial report's sends are counted nowhere, so the
+                // queries that count read it from the row.
+                IsInitial = snapshot.Report.InitialReport,
             };
             await SupersedeCurrentAsync(context, workId, generation.Id, cancellationToken)
                 .ConfigureAwait(false);
@@ -371,8 +376,11 @@ public sealed class EfCaseReportGenerationStore(
                     && item.Kind == nameof(CaseReportArtifactKind.AssessmentReport),
                 cancellationToken)
             .ConfigureAwait(false);
+        // An initial report has no fee note: it comes with the report after
+        // the repairer's invoice.
         if (generation.State != nameof(CaseReportGenerationState.Confirmed)
-            || report?.State != nameof(CaseReportArtifactStatus.Confirmed))
+            || report?.State != nameof(CaseReportArtifactStatus.Confirmed)
+            || (generation.IsInitial && request.Kind == CaseReportArtifactKind.FeeNote))
         {
             throw new InvalidOperationException("The case report generation is unavailable.");
         }
@@ -863,6 +871,35 @@ public sealed class EfCaseReportGenerationStore(
     }
 
     /// <summary>
+    /// Marks the current work's current generation stale when it is an
+    /// initial report: what made it initial, the garage's authorisation, no
+    /// longer stands. Any other report is left as it is. Like the rest, this
+    /// never saves.
+    /// </summary>
+    internal static async Task<int> MarkInitialStaleAsync(
+        PegasusDbContext context,
+        Guid caseId,
+        string reasonCode,
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken)
+    {
+        var workId = await CaseWorkScope.CurrentIdAsync(context, caseId, cancellationToken)
+            .ConfigureAwait(false);
+        var initial = await context.Set<CaseReportGenerationEntity>().AsNoTracking()
+            .AnyAsync(
+                item => item.WorkId == workId
+                    && item.SupersededById == null
+                    && item.State != nameof(CaseReportGenerationState.Stale)
+                    && item.IsInitial,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return initial
+            ? await MarkWorkStaleAsync(context, caseId, workId, reasonCode, nowUtc, cancellationToken)
+                .ConfigureAwait(false)
+            : 0;
+    }
+
+    /// <summary>
     /// Marks the current generation of <paramref name="workId"/> stale: an
     /// edit stales the report of the work it edited, never the other work's
     /// (operator, 2 October 2026). A superseded generation keeps its bytes,
@@ -1122,6 +1159,8 @@ public sealed class EfCaseReportGenerationStore(
                 CaseReportArtifactKind.FeeNote => "Fee note downloaded",
                 // The Principal's own invoice is named as staff know it.
                 CaseReportArtifactKind.PrincipalInvoice => "ULA Invoice downloaded",
+                // An initial report's own file is named as the Report section names it.
+                CaseReportArtifactKind.AssessmentReport when record.IsInitial => "Initial report downloaded",
                 _ => "Report downloaded",
             },
             occurredAtUtc,
@@ -1445,6 +1484,7 @@ public sealed class EfCaseReportGenerationStore(
         {
             WorkId = generation.WorkId,
             WorkKind = CaseWorkKinds.Parse(generation.Work.Kind),
+            IsInitial = generation.IsInitial,
         };
 
     private static CaseReportGenerationSnapshot DeserializeSnapshot(CaseReportGenerationEntity generation) =>

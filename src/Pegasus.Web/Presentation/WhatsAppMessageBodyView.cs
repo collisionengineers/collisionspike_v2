@@ -7,4 +7,6 @@ public sealed record WhatsAppMessageBodyView(
     WhatsAppMessageRow Message,
     bool HasConfirmedContact,
     bool? AutoIngestOverride = null,
-    Guid? CaseId = null);
+    Guid? CaseId = null,
+    string? QuotedSenderName = null,
+    string? QuotedMessageElementId = null);

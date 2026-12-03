@@ -1778,6 +1778,39 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
                 "Awaiting provider clarification",
                 reportHoldLease.Token),
             default);
+
+        // A hold keeps the reason it was placed with while it stands, and the
+        // migration's backfill restores it from the hold's own event.
+        Assert.Equal("Awaiting provider clarification", reportHeld.HoldReason);
+        Assert.Equal(
+            "Awaiting provider clarification",
+            (await harness.Store.GetAsync(harness.CaseId, default))!.HoldReason);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.CaseWorkflows
+                .Where(item => item.CaseId == harness.CaseId)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.HoldReason, (string?)null));
+            await context.Database.ExecuteSqlRawAsync(
+                Pegasus.Infrastructure.Persistence.Migrations.HoldReasonIsStored.BackfillSql);
+        }
+        Assert.Equal(
+            "Awaiting provider clarification",
+            (await harness.Store.GetAsync(harness.CaseId, default))!.HoldReason);
+
+        // A held Case may carry the repair-invoice mark, which the read maps;
+        // a Case not held may not.
+        Assert.False((await harness.Store.GetAsync(harness.CaseId, default))!.HoldAwaitsRepairInvoice);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.CaseWorkflows
+                .Where(item => item.CaseId == harness.CaseId)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.HoldAwaitsRepairInvoice, true));
+            await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => context.CaseWorkflows
+                .Where(item => item.CaseId == harness.NotReadyCaseId)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.HoldAwaitsRepairInvoice, true)));
+        }
+        Assert.True((await harness.Store.GetAsync(harness.CaseId, default))!.HoldAwaitsRepairInvoice);
+
         var reportReleaseLease = await harness.Store.ClaimAsync(
             new(harness.CaseId, reportHeld.Version, actor, "claim-report-release"),
             default);
@@ -1793,9 +1826,24 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
 
         Assert.Equal(CaseLifecycleState.ReportPreparation, reportReleased.State);
         Assert.Null(reportReleased.DueWork);
+        Assert.Null(reportReleased.HoldReason);
+        Assert.Null((await harness.Store.GetAsync(harness.CaseId, default))!.HoldReason);
+        // Release clears the mark with the hold.
+        Assert.False(reportReleased.HoldAwaitsRepairInvoice);
+        Assert.False((await harness.Store.GetAsync(harness.CaseId, default))!.HoldAwaitsRepairInvoice);
 
         var dueBeforeHold = (await harness.Store.GetAsync(harness.NotReadyCaseId, default))!.DueWork!;
         var expectedRemaining = dueBeforeHold.NextChaseAtUtc!.Value - harness.TimeProvider.GetUtcNow();
+        // A hold staff place never carries the mark, even where the row still
+        // had one: closing a held Case leaves its hold columns.
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.CaseWorkflows
+                .Where(item => item.CaseId == harness.NotReadyCaseId)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(item => item.HeldAtUtc, (DateTimeOffset?)harness.TimeProvider.GetUtcNow())
+                    .SetProperty(item => item.HoldAwaitsRepairInvoice, true));
+        }
         var chaseHoldLease = await harness.Store.ClaimAsync(
             new(harness.NotReadyCaseId, 0, actor, "claim-chase-hold"),
             default);
@@ -1810,6 +1858,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             default);
 
         Assert.Equal(CaseLifecycleState.Held, chaseHeld.State);
+        Assert.False(chaseHeld.HoldAwaitsRepairInvoice);
         Assert.Equal(CaseDueWorkState.Held, chaseHeld.DueWork?.State);
         Assert.Equal(expectedRemaining, chaseHeld.DueWork?.RemainingChaseInterval);
         Assert.Equal(harness.TimeProvider.GetUtcNow(), chaseHeld.DueWork?.HeldAtUtc);
@@ -3959,6 +4008,37 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             $"INSERT INTO CaseDataFields (WorkId, FieldName, ValueKind, ValueType, Value, SourceKind, SourceIdentity, SourceLabel, PolicyKey, PolicyVersion, ConfirmedByActor, ConfirmedAtUtc) VALUES ({caseId}, {"accident_circumstances"}, {"confirmed"}, {"text"}, {text}, {"intake_evidence"}, {"circumstances"}, {"workflow fixture evidence"}, {"workflow-fixture"}, {1}, {"workflow-staff"}, {DateTimeOffset.UtcNow})");
 
     [Fact]
+    public async Task WrongPrincipalReplacementCancelsAWaitingTaskOnceAndLeavesItsVersionAtOne()
+    {
+        await using var harness = await WorkflowHarness.CreateIsolatedAsync();
+        var waitingTaskId = Guid.NewGuid();
+        await harness.SeedCaseTaskAsync(harness.CaseId, waitingTaskId, CaseTaskState.Scheduled);
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        var lease = await harness.Store.ClaimAsync(
+            new(harness.CaseId, 0, actor, "claim-waiting-task-replacement"),
+            default);
+        var request = new CreateLinkedReplacementRequest(
+            harness.CaseId,
+            0,
+            actor,
+            "waiting-task-replacement",
+            "Correct the immutable principal with a waiting task",
+            lease.Token,
+            "QDOS");
+        var create = new CreateLinkedReplacement(harness.ReplacementStore, new DiscardingCommittedWorkPublisher());
+
+        await create.ExecuteAsync(request, default);
+
+        var tasks = await harness.TaskStore.ListAsync(harness.CaseId, default);
+        var cancelled = Assert.Single(tasks, item => item.Id == waitingTaskId);
+        Assert.Equal(CaseTaskState.Cancelled, cancelled.State);
+        Assert.Equal(1, cancelled.Version);
+        var cancellation = Assert.Single(await ReadTaskCancellationsAsync(harness));
+        Assert.Equal(waitingTaskId.ToString("D"), cancellation.AggregateId);
+        Assert.Equal(request.Reason, cancellation.Reason);
+    }
+
+    [Fact]
     public async Task WrongPrincipalReplacementCancelsTheOriginalsOpenTasksAndReplays()
     {
         await using var harness = await WorkflowHarness.CreateIsolatedAsync();
@@ -4709,8 +4789,9 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             Guid taskId,
             CaseTaskState state)
         {
+            var scheduledStage = state == CaseTaskState.Scheduled ? "'ReportSent'" : "NULL";
             await database.ExecuteAsync(
-                $"INSERT INTO CaseTasks (Id, CaseId, Description, State, Version, ConcurrencyToken, CreatedAtUtc) VALUES ('{taskId:D}', '{caseId:D}', 'Retained replacement work', '{state}', 0, '{Guid.NewGuid():D}', '{StartUtc:O}')");
+                $"INSERT INTO CaseTasks (Id, CaseId, Description, State, ScheduledStage, Version, ConcurrencyToken, CreatedAtUtc) VALUES ('{taskId:D}', '{caseId:D}', 'Retained replacement work', '{state}', {scheduledStage}, 0, '{Guid.NewGuid():D}', '{StartUtc:O}')");
         }
 
         public Task<long> CountCasesAsync() =>

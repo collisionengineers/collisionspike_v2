@@ -46,7 +46,8 @@ public sealed class EfCaseTaskStore(
             .AsNoTracking()
             .Where(item => item.CaseId == caseId)
             .OrderBy(item => item.State == nameof(CaseTaskState.Open) ? 0
-                : item.State == nameof(CaseTaskState.Completed) ? 1 : 2)
+                : item.State == nameof(CaseTaskState.Scheduled) ? 1
+                : item.State == nameof(CaseTaskState.Completed) ? 2 : 3)
             .ThenBy(item => item.Description)
             .ThenBy(item => item.Id)
             .Take(500)
@@ -86,7 +87,7 @@ public sealed class EfCaseTaskStore(
         var open = await context.CaseTasks
             .AsNoTracking()
             .Where(item => item.CaseId == caseId && item.State == nameof(CaseTaskState.Open))
-            .Select(item => new { item.Id, item.Description })
+            .Select(item => new { item.Id, item.Description, item.TakesOverNextAction, item.Version })
             .ToArrayAsync(cancellationToken);
         if (open.Length == 0)
         {
@@ -107,8 +108,42 @@ public sealed class EfCaseTaskStore(
         return open
             .OrderBy(item => createdAt.TryGetValue(item.Id.ToString("D"), out var at) ? at : DateTimeOffset.MaxValue)
             .ThenBy(item => item.Id)
-            .Select(item => new CaseOpenTask(item.Id, item.Description))
+            .Select(item => new CaseOpenTask(item.Id, item.Description, item.TakesOverNextAction, item.Version))
             .ToArray();
+    }
+
+    public async Task<CaseOpenTask?> FindTakeoverAsync(
+        Guid caseId,
+        CancellationToken cancellationToken)
+    {
+        if (caseId == Guid.Empty)
+        {
+            throw new ArgumentException("A case identifier is required.", nameof(caseId));
+        }
+
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await ReadTakeoverAsync(context, caseId, cancellationToken);
+    }
+
+    /// <summary>
+    /// The Case's open task that takes over its Next action, the oldest when several do,
+    /// read inside the caller's context so the page frame pays one connection for it.
+    /// </summary>
+    internal static async Task<CaseOpenTask?> ReadTakeoverAsync(
+        PegasusDbContext context,
+        Guid caseId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return await context.CaseTasks
+            .AsNoTracking()
+            .Where(item => item.CaseId == caseId
+                && item.State == nameof(CaseTaskState.Open)
+                && item.TakesOverNextAction)
+            .OrderBy(item => item.CreatedAtUtc)
+            .ThenBy(item => item.Id)
+            .Select(item => new CaseOpenTask(item.Id, item.Description, true, item.Version))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
 
@@ -143,7 +178,9 @@ public sealed class EfCaseTaskStore(
             request.Reason,
             request.EditLeaseToken,
             request.Description,
-            request.AssigneeId);
+            request.AssigneeId,
+            request.ScheduledStage,
+            request.TakesOverNextAction);
 
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
@@ -170,6 +207,10 @@ public sealed class EfCaseTaskStore(
         await RequireEligibleAssigneeAsync(context, request.AssigneeId, cancellationToken);
 
         var createdAtUtc = timeProvider.GetUtcNow();
+        // A task scheduled for a stage the Case is at or past opens at once; one for a stage
+        // ahead of it (or made on a Held Case) waits for the Case to reach it.
+        var waits = request.ScheduledStage is { } scheduled
+            && !CaseTaskSchedule.IsReached(scheduled, ParseLifecycleState(workflow.State));
         var task = new CaseTaskEntity
         {
             Id = request.TaskId,
@@ -177,10 +218,12 @@ public sealed class EfCaseTaskStore(
             Workflow = workflow,
             Description = request.Description.Trim(),
             AssigneeId = request.AssigneeId,
-            State = nameof(CaseTaskState.Open),
+            State = waits ? nameof(CaseTaskState.Scheduled) : nameof(CaseTaskState.Open),
             Version = 0,
             CreatedAtUtc = createdAtUtc,
-            CreatedByStaffId = StaffNotificationPolicy.StaffId(request.Actor)
+            CreatedByStaffId = StaffNotificationPolicy.StaffId(request.Actor),
+            ScheduledStage = request.ScheduledStage?.ToString(),
+            TakesOverNextAction = request.TakesOverNextAction
         };
         context.CaseTasks.Add(task);
         var beforeCaseVersion = workflow.Version;
@@ -338,7 +381,7 @@ public sealed class EfCaseTaskStore(
     {
         var open = await context.CaseTasks
             .Where(item => item.CaseId == workflow.CaseId
-                && item.State == nameof(CaseTaskState.Open))
+                && (item.State == nameof(CaseTaskState.Open) || item.State == nameof(CaseTaskState.Scheduled)))
             .ToArrayAsync(cancellationToken);
         var caseVersionAfter = checked(workflow.Version + 1);
         foreach (var task in open)
@@ -403,13 +446,19 @@ public sealed class EfCaseTaskStore(
                 $"Case task '{request.TaskId}' was not found on case '{request.CaseId}'.");
         RequireTaskVersion(task, request.ExpectedTaskVersion);
         var before = Map(task, workflow.Version);
-        CaseTaskRules.RequireOpen(before, eventKind switch
+        if (eventKind == "case_task_completed")
         {
-            "case_task_assigned" => "assigned, reassigned or unassigned",
-            "case_task_completed" => "completed",
-            "case_task_cancelled" => "cancelled",
-            _ => "changed"
-        });
+            CaseTaskRules.RequireOpen(before, "completed");
+        }
+        else
+        {
+            CaseTaskRules.RequireOpenOrScheduled(before, eventKind switch
+            {
+                "case_task_assigned" => "assigned, reassigned or unassigned",
+                "case_task_cancelled" => "cancelled",
+                _ => "changed"
+            });
+        }
 
         await apply(context, task, cancellationToken);
         var beforeCaseVersion = workflow.Version;
@@ -580,7 +629,9 @@ public sealed class EfCaseTaskStore(
             task.AssigneeId,
             Enum.Parse<CaseTaskState>(task.State),
             task.Version,
-            caseVersion);
+            caseVersion,
+            Enum.TryParse<CaseLifecycleState>(task.ScheduledStage, out var stage) ? stage : null,
+            task.TakesOverNextAction);
 
     private static CaseLifecycleState ParseLifecycleState(string value) =>
         Enum.TryParse<CaseLifecycleState>(value, ignoreCase: false, out var state)
@@ -600,23 +651,35 @@ public sealed class EfCaseTaskStore(
         string reason,
         string editLeaseToken,
         string? description,
-        Guid? assigneeId) =>
-        Hash(JsonSerializer.Serialize(new
+        Guid? assigneeId,
+        CaseLifecycleState? scheduledStage = null,
+        bool takesOverNextAction = false)
+    {
+        // An ordinary task's hash is the one it has always had; a scheduled one adds its schedule.
+        var parts = new Dictionary<string, object?>
         {
-            eventKind,
-            caseId,
-            taskId,
-            expectedCaseVersion,
-            expectedTaskVersion,
-            actorKind = actor.Kind.ToString(),
-            actorSubjectId = actor.SubjectId,
-            actorRoles = actor.Roles.OrderBy(role => role).Select(role => role.ToString()),
-            operationKey = operationKey.Trim(),
-            reason = reason.Trim(),
-            editLeaseTokenHash = Hash(editLeaseToken),
-            description = description?.Trim(),
-            assigneeId
-        }, SerializerOptions));
+            ["eventKind"] = eventKind,
+            ["caseId"] = caseId,
+            ["taskId"] = taskId,
+            ["expectedCaseVersion"] = expectedCaseVersion,
+            ["expectedTaskVersion"] = expectedTaskVersion,
+            ["actorKind"] = actor.Kind.ToString(),
+            ["actorSubjectId"] = actor.SubjectId,
+            ["actorRoles"] = actor.Roles.OrderBy(role => role).Select(role => role.ToString()).ToArray(),
+            ["operationKey"] = operationKey.Trim(),
+            ["reason"] = reason.Trim(),
+            ["editLeaseTokenHash"] = Hash(editLeaseToken),
+            ["description"] = description?.Trim(),
+            ["assigneeId"] = assigneeId
+        };
+        if (scheduledStage is not null || takesOverNextAction)
+        {
+            parts["scheduledStage"] = scheduledStage?.ToString();
+            parts["takesOverNextAction"] = takesOverNextAction;
+        }
+
+        return Hash(JsonSerializer.Serialize(parts, SerializerOptions));
+    }
 
     private static string Hash(string value) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));

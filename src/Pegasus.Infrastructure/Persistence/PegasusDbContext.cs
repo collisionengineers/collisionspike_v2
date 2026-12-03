@@ -155,12 +155,14 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(
+    public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
+        // A save that moves a Case into a stage opens the tasks that were waiting for it.
+        await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
         PrepareChangesForSave();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     // Every Case has its primary work, whose id is the Case id. The context
@@ -570,6 +572,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
             entity.Property(item => item.InspectionReportNameFirst).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
             entity.Property(item => item.InspectionReportNameResend).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
             entity.Property(item => item.AuditReportNameFirst).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
+            entity.Property(item => item.AuditReportNameInitial).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
             entity.Property(item => item.AuditReportNameResend).HasMaxLength(Pegasus.Core.Reports.PrincipalReportNames.MaximumFileNameLength);
             entity.Property(item => item.FeeNoteVatNumber).HasMaxLength(Pegasus.Core.Reports.AssessmentReportContract.MaximumVatNumberLength);
             entity.Property(item => item.AuditWorkflow)
@@ -1279,6 +1282,8 @@ internal sealed class PrincipalEntity
     public string? InspectionReportNameResend { get; set; }
     public string? AuditReportNameFirst { get; set; }
     public string? AuditReportNameResend { get; set; }
+    // An Audit's initial report, before its repair invoice; null is the standard initial name.
+    public string? AuditReportNameInitial { get; set; }
     // The VAT number its fee notes print; null is the standard number.
     public string? FeeNoteVatNumber { get; set; }
     // What its standalone Audits work from; a new Audit copies it. See PrincipalAuditWorkflowPolicy.

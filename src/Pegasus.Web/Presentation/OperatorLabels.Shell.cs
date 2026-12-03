@@ -23,7 +23,6 @@ public static partial class OperatorLabels
         public const string Manage = "Manage";
         public const string WorkCentre = "Work Centre";
         public const string Inbox = "Inbox";
-        public const string WhatsApp = "WhatsApp";
         public const string Upload = "Upload";
         public const string Cases = "Cases";
         public const string PhotoCapture = "Photo capture";

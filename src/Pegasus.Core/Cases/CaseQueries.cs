@@ -369,6 +369,12 @@ public sealed record CasePageFrame(
     /// <summary>The oldest open query, read only while the Case has one; null otherwise.</summary>
     public CaseOpenQueryRoute? OldestOpenQuery { get; init; }
 
+    /// <summary>
+    /// The open task that is the Case's Next action in place of the computed step: read only
+    /// while the Case has a Next action that one could replace; null otherwise.
+    /// </summary>
+    public CaseOpenTask? TakeoverTask { get; init; }
+
     /// <summary>The Case's active alerts, oldest first; none on a closed or archived Case.</summary>
     public IReadOnlyList<CaseAlert> Alerts { get; init; } = [];
 
@@ -394,6 +400,9 @@ public sealed record CasePageFrameData(
 {
     /// <summary>The oldest open query, read only while the workflow says the Case has one.</summary>
     public CaseOpenQueryRoute? OldestOpenQuery { get; init; }
+
+    /// <summary>The open task that takes over the Case's Next action, read only while one could.</summary>
+    public CaseOpenTask? TakeoverTask { get; init; }
 
     /// <summary>The Case's active alerts, oldest first; none on a closed or archived Case.</summary>
     public IReadOnlyList<CaseAlert> Alerts { get; init; } = [];
@@ -911,7 +920,8 @@ public sealed class GetCasePageFrame(
                 ActorDisplayName = Enum.TryParse<ActorKind>(note.ActorKind, out var kind)
                     ? ActorDisplayNames.Resolve(kind, note.Actor, names)
                     : ActorDisplayNames.UnknownStaff
-            })]
+            })],
+            TakeoverTask = frame.TakeoverTask
         };
     }
 }

@@ -73,7 +73,10 @@ public interface ICaseAlertStore
         DateTimeOffset occurredAtUtc,
         CancellationToken cancellationToken);
 
-    /// <summary>Records that this person has acknowledged the alert; a second acknowledgement records nothing.</summary>
+    /// <summary>
+    /// Records that this person has acknowledged the alert; a second acknowledgement, or one of
+    /// a cancelled alert, records nothing.
+    /// </summary>
     Task AcknowledgeAsync(
         CaseAlertRequest request,
         Guid staffId,

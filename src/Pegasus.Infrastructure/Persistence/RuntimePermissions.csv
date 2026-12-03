@@ -799,6 +799,7 @@ pegasus_worker_runtime_role,G,UPDATE,CaseQueries
 pegasus_worker_runtime_role,G,UPDATE,CaseReportGenerations
 pegasus_worker_runtime_role,G,UPDATE,CaseReportSentEvidence
 pegasus_worker_runtime_role,G,UPDATE,CaseSequences
+pegasus_worker_runtime_role,G,UPDATE,CaseTasks
 pegasus_worker_runtime_role,G,UPDATE,CaseWorkflows
 pegasus_worker_runtime_role,G,UPDATE,CaseWorks
 pegasus_worker_runtime_role,G,UPDATE,Cases

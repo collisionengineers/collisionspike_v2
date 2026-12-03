@@ -40,12 +40,15 @@ public sealed class EngineerActivityReportPersistenceTests
         var sentBeforeTheStart = await estate.SeedReportAsync(8);
         var sentByUnknownActor = await estate.SeedReportAsync(9);
         var sentByAutomation = await estate.SeedReportAsync(10);
+        // An initial report's send is counted nowhere.
+        var initialSentByA = await estate.SeedReportAsync(11, initial: true);
 
         await using (var context = await database.CreateContextAsync())
         {
             context.Set<StaffMailSendOperationEntity>().AddRange(
                 SentOperation(engineerB, From.AddDays(3), sentByBEarly),
                 SentOperation(engineerA, From.AddDays(10), sentByA),
+                SentOperation(engineerA, From.AddDays(1), initialSentByA),
                 SentOperation(engineerB, To.AddSeconds(-1), sentByBLate),
                 SentOperation(engineerA, To, sentAtTheEnd),
                 SentOperation(engineerA, From.AddSeconds(-1), sentBeforeTheStart),
@@ -580,13 +583,19 @@ public sealed class EngineerActivityReportPersistenceTests
             return caseId;
         }
 
-        /// <summary>An Inspection Case with no Engineer, received at From, and its report; returns the report's generation.</summary>
-        public async Task<Guid> SeedReportAsync(int sequence)
+        /// <summary>
+        /// An Inspection Case with no Engineer, received at From, and its
+        /// report, an initial report when <paramref name="initial"/>; returns
+        /// the report's generation.
+        /// </summary>
+        public async Task<Guid> SeedReportAsync(int sequence, bool initial = false)
         {
             var caseId = await SeedCaseAsync(null, null, sequence);
             var generationId = Guid.NewGuid();
             await using var context = await Database.CreateContextAsync();
-            context.Add(Generation(generationId, caseId, From));
+            var generation = Generation(generationId, caseId, From);
+            generation.IsInitial = initial;
+            context.Add(generation);
             await context.SaveChangesAsync();
             return generationId;
         }

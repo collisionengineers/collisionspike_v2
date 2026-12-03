@@ -166,12 +166,6 @@ public sealed record CaseWorkflowConfiguration(
     /// </summary>
     public const string ExternalEstimateRequirement = "External estimate";
 
-    /// <summary>
-    /// The Case requirement such an Audit names while it is Not ready after
-    /// its garage is authorised, until a confirmed Repair invoice is filed.
-    /// </summary>
-    public const string RepairInvoiceRequirement = "Repair invoice";
-
     /// <param name="facts">The Case's stored instruction and image facts.</param>
     /// <param name="vehicleGate">
     /// The Case's vehicle gate (<see cref="CaseCompletenessPolicy.VehicleGate"/>).
@@ -195,9 +189,8 @@ public sealed record CaseWorkflowConfiguration(
             if (!vehicleGate.MileageRecorded) missing.Add(VehicleMileageRequirement);
         }
         if (RequireImages && !facts.ImagesComplete) missing.Add("Images");
-        // Neither is configuration: they belong to the Case's Audit workflow.
+        // Not configuration: it belongs to the Case's Audit workflow.
         if (!vehicleGate.ExternalEstimateFiled) missing.Add(ExternalEstimateRequirement);
-        if (!vehicleGate.RepairInvoiceFiled) missing.Add(RepairInvoiceRequirement);
         return missing;
     }
 }
@@ -286,6 +279,15 @@ public sealed record CaseWorkflowRecord(
 
     /// <summary>The hold's optional review date (Europe/London); cleared when the hold is released.</summary>
     public DateOnly? HoldReviewOn { get; init; }
+
+    /// <summary>The reason the current hold was placed with; cleared when the hold is released.</summary>
+    public string? HoldReason { get; init; }
+
+    /// <summary>
+    /// Whether the current hold waits for the repair invoice, so a confirmed
+    /// Repair invoice releases it; false outside Held, and cleared with the hold.
+    /// </summary>
+    public bool HoldAwaitsRepairInvoice { get; init; }
 
     /// <summary>
     /// When the Case entered its current lifecycle state, so Review and Held ageing

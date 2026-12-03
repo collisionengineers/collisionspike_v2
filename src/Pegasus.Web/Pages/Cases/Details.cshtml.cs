@@ -328,9 +328,8 @@ public sealed partial class DetailsModel(
             var missingInstructionItems = data.Completeness.MissingInstructionItems;
             // No registration or no mileage is cleared on the Vehicle section,
             // where the Registration and Mileage boxes are; a Garage
-            // authorisation and invoice Audit's External estimate and Repair
-            // invoice on Files, where they are filed; Instructions and Images
-            // on the overview.
+            // authorisation and invoice Audit's External estimate on Files,
+            // where it is filed; Instructions and Images on the overview.
             requirements.AddRange(data.Completeness.Evaluation.MissingRequirements
                 .Select(requirement => new CaseRequirement(
                     Pegasus.Web.Presentation.OperatorLabels.RequirementIncomplete(requirement),
@@ -342,8 +341,7 @@ public sealed partial class DetailsModel(
                     {
                         Pegasus.Core.Workflow.CaseWorkflowConfiguration.VehicleRegistrationRequirement
                             or Pegasus.Core.Workflow.CaseWorkflowConfiguration.VehicleMileageRequirement => "vehicle",
-                        Pegasus.Core.Workflow.CaseWorkflowConfiguration.ExternalEstimateRequirement
-                            or Pegasus.Core.Workflow.CaseWorkflowConfiguration.RepairInvoiceRequirement => "files",
+                        Pegasus.Core.Workflow.CaseWorkflowConfiguration.ExternalEstimateRequirement => "files",
                         _ => "overview"
                     })));
             return requirements;
@@ -843,6 +841,7 @@ public sealed partial class DetailsModel(
         UnroadworthyReasonWordings = [.. (await bankWordings).Select(item => item.Text)];
         var inputs = await reportInputs;
         snapshotSignOffEngineers = inputs?.Readiness.EligibleSignOffEngineers;
+        NextReportIsInitial = inputs?.Projection.InitialReport == true;
         if (inputs is not null && canOpen)
         {
             var readiness = CaseReportReadiness.Evaluate(inputs.Readiness);
@@ -922,7 +921,8 @@ public sealed partial class DetailsModel(
                     .. CurrentReportGeneration?.Artifacts
                         .Where(artifact => artifact.Status == CaseReportArtifactStatus.Confirmed)
                         .Select(artifact => artifact.Kind) ?? []
-                ]
+                ],
+                InitialReport = CurrentReportGeneration?.IsInitial == true
             };
             DeliveryDispatchPlan = ReportDispatchPolicy.Plan(DeliveryRecipientSuggestions, clock.GetUtcNow());
         }

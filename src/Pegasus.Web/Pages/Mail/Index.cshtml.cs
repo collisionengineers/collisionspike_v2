@@ -184,7 +184,7 @@ public sealed class IndexModel(
             var principalsRead = ReadAsync(() => listRetainedMail.ListPrincipalsAsync(actor, cancellationToken));
             // The list and the scope counts share the one match of a search.
             var matchesRead = ReadAsync<RetainedMailSearchMatches?>(async () => SearchTerm is { } term && SearchValidationMessage is null
-                ? await listRetainedMail.FindSearchMatchesAsync(actor, term, cancellationToken)
+                ? await listRetainedMail.FindSearchMatchesAsync(actor, term, PrincipalFilter, cancellationToken)
                 : null);
             var listRead = ReadListAsync(actor, mailbox, page, matchesRead, cancellationToken);
             var scopesRead = ReadAsync(() => SearchValidationMessage is null

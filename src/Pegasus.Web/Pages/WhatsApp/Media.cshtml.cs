@@ -8,8 +8,9 @@ namespace Pegasus.Web.Pages.WhatsApp;
 
 /// <summary>
 /// Streams a retained WhatsApp file kept by Pegasus for the shared Evidence
-/// viewer and Save as action. Absent (404) when WhatsApp is not configured,
-/// the message is revoked or no file is kept.
+/// viewer and Save as action, or, asked for its thumbnail, the small picture
+/// the message itself carries. Absent (404) when WhatsApp is not configured,
+/// the message is revoked or there is nothing to show.
 /// </summary>
 [Authorize(
     Roles = StaffRoleNames.Administrator + "," + StaffRoleNames.Engineer + "," + StaffRoleNames.User)]
@@ -29,6 +30,7 @@ public sealed class MediaModel(
     public async Task<IActionResult> OnGetAsync(
         Guid messageId,
         bool download = false,
+        bool thumbnail = false,
         CancellationToken cancellationToken = default)
     {
         if (!whatsAppBridge.IsConfigured)
@@ -44,9 +46,11 @@ public sealed class MediaModel(
         WhatsAppMediaFile? file;
         try
         {
-            file = await readMedia.ExecuteAsync(actor, messageId, cancellationToken);
+            file = thumbnail
+                ? await readMedia.ThumbnailAsync(actor, messageId, cancellationToken)
+                : await readMedia.ExecuteAsync(actor, messageId, cancellationToken);
         }
-        catch (UnauthorizedAccessException)
+        catch (StaffAuthorizationException)
         {
             return Forbid();
         }

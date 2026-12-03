@@ -50,11 +50,10 @@ public sealed class EfCaseQueryStore(
         // (CaseInstructionCompleteness.VehicleGate); the report is the
         // current one CurrentAuditReports names. A value staff emptied is not
         // recorded, whatever fact stands behind it.
-        // A Garage authorisation and invoice Audit's own facts ride the same
-        // statement: its authorisation, a waiving Outcome and
-        // its confirmed External estimate and Repair invoice.
+        // A Garage authorisation and invoice Audit's confirmed External
+        // estimate, the one garage fact the gate reads, rides the same
+        // statement.
         var estimates = CaseGarage.Confirmed(context, DocumentSemanticRole.ExternalEstimate);
-        var invoices = CaseGarage.Confirmed(context, DocumentSemanticRole.RepairInvoice);
         var rows = await context.Set<CaseEntity>()
             .AsNoTracking()
             .Where(item => ids.Contains(item.Id))
@@ -65,14 +64,7 @@ public sealed class EfCaseQueryStore(
                 item.AuditWorkflow,
                 item.CustodyState,
                 item.StandaloneAuditEvidenceId,
-                GarageAuthorised = context.CaseWorkflows.Any(workflow =>
-                    workflow.CaseId == item.Id && workflow.GarageAuthorisedAtUtc != null),
-                OutcomeWaived = context.CaseAssessmentFields.Any(field =>
-                    field.WorkId == item.Id
-                    && field.FieldPath == AssessmentVocabulary.Outcome
-                    && (field.Value == "total_loss" || field.Value == "cash_in_lieu")),
                 ExternalEstimateFiled = estimates.Any(estimate => estimate.CaseId == item.Id),
-                RepairInvoiceFiled = invoices.Any(invoice => invoice.CaseId == item.Id),
                 RegistrationRecorded = context.CaseDataFields.Any(field =>
                         field.WorkId == item.Id
                         && field.FieldName == CaseDataFieldNames.VehicleRegistration
@@ -115,10 +107,10 @@ public sealed class EfCaseQueryStore(
                         item.MileageRecorded,
                         new CaseGarageFacts(
                             GarageAuthorisationPolicy.Applies(caseType, auditWorkflow),
-                            item.GarageAuthorised,
-                            item.OutcomeWaived,
+                            Authorised: false,
+                            Waived: false,
                             item.ExternalEstimateFiled,
-                            item.RepairInvoiceFiled)),
+                            RepairInvoiceFiled: false)),
                     OriginalReportPolicy.IsMissing(
                         caseType,
                         auditWorkflow,
@@ -549,7 +541,11 @@ public sealed class EfCaseQueryStore(
                 ? await ReadOldestOpenQueryAsync(context, caseId, cancellationToken)
                 : null,
             Alerts = alerts,
-            PinnedNotes = pinnedNotes
+            PinnedNotes = pinnedNotes,
+            // The open task that stands in for the Next action, where the Case has one to replace.
+            TakeoverTask = CaseTaskSchedule.CanReplaceNextAction(frame.Workflow)
+                ? await EfCaseTaskStore.ReadTakeoverAsync(context, caseId, cancellationToken)
+                : null
         };
     }
 
@@ -940,7 +936,9 @@ public sealed class EfCaseQueryStore(
                 ClaimSourceId = context.CaseDataFields
                     .Where(field => currentWorkIds.Contains(field.WorkId)
                         && field.FieldName == CaseDataFieldNames.ClaimSourceId
-                        && field.ValueKind == CaseDataCodes.Confirmed)
+                        && (field.ValueKind == CaseDataCodes.Confirmed || field.ValueKind == CaseDataCodes.Fact))
+                    // Staff's confirmed row (an emptied box reads as none) before a fill's fact.
+                    .OrderBy(field => field.ValueKind == CaseDataCodes.Confirmed ? 0 : 1)
                     .Select(field => field.Value)
                     .FirstOrDefault()
             })
@@ -1868,6 +1866,11 @@ public sealed class EfCaseQueryStore(
             CaseType = CaseTypeCodes.Parse(entity.Case.Type),
             AuditWorkflow = PrincipalAuditWorkflowPolicy.Parse(entity.Case.AuditWorkflow),
             GarageAuthorisedAtUtc = entity.GarageAuthorisedAtUtc,
+            // The hold, which the ribbon's chip and the Next action state.
+            HeldAtUtc = entity.HeldAtUtc,
+            HoldReviewOn = entity.HoldReviewOn,
+            HoldReason = entity.HoldReason,
+            HoldAwaitsRepairInvoice = entity.HoldAwaitsRepairInvoice,
             HasOpenQuery = entity.HasOpenQuery
         };
         if (entity.ArchivedAtUtc is null)

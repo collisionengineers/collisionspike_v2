@@ -23,7 +23,7 @@ internal sealed record WhatsAppStatusToolResult(
     bool? WhatsAppRunning,
     int? LoadedKeyCount,
     [property: Description("How many days a message linked to no Case is kept.")] int RetentionDays,
-    [property: Description("Chats the office PC reports unread messages in.")] int UnreadChats,
+    [property: Description("Chats the office PC reports unread messages in, or marked unread.")] int UnreadChats,
     [property: Description("Chats with a message that is not revoked and has no Case link in any state.")] int ChatsNeedingCase);
 
 internal sealed record WhatsAppChatListToolResult(
@@ -155,7 +155,7 @@ internal sealed class WhatsAppMcpTools(
     [Description("Lists the synced WhatsApp chats and groups, newest activity first, with each chat's unread count, how many of its messages need a Case, its last message and the contacts linked to it. Chats the audit marked Private or CE internal are left out unless category asks for them.")]
     public async Task<WhatsAppChatListToolResult> ListChatsAsync(
         [Description("Which chats: All (default), Groups, Direct, SuggestedLinks (a contact is suggested), NeedsCase (a message has no Case link in any state) or Unread.")] string? scope = null,
-        [Description("Only chats whose name, phone number, last message or a linked contact's name holds this text (at most 100 characters).")] string? query = null,
+        [Description("Only chats whose name, phone number (its members' included), suggested or confirmed contact's name, or a kept message's words, caption, file name or recorded registrations hold this text (at most 100 characters).")] string? query = null,
         [Description("Which contact a chat has: Any (default), Principal, ClaimSource or Repairer (confirmed), Suggested (suggested and none confirmed) or NoContact.")] string? contact = null,
         [Description("The audit category: Business, CE internal, Private, or All for every chat; omitted, Private and CE internal chats are left out.")] string? category = null,
         [Description("How many chats to skip; omit for the first page.")] int skip = 0,

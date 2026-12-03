@@ -43,6 +43,12 @@ public sealed record WhatsAppEndedLink(
 /// One retained message as a page shows it. <see cref="FileKept"/> says the
 /// file is held by Pegasus and can be opened; a file the office PC has not
 /// cached, or Pegasus has not been sent, is a file with nothing to open.
+/// <see cref="LinkAsksForFile"/> says the message's standing link to a Case asks
+/// the office PC for the file. <see cref="ChatCollectsFiles"/>
+/// is the chat's own file setting, null when it follows the standing one.
+/// <see cref="HasThumbnail"/> says a small picture of it can
+/// be opened (<see cref="ReadWhatsAppMedia.ThumbnailAsync"/>) whether or not
+/// Pegasus holds the file. A revoked message has neither a picture nor a place.
 /// </summary>
 public sealed record WhatsAppMessageRow(
     Guid MessageId,
@@ -64,7 +70,7 @@ public sealed record WhatsAppMessageRow(
     bool HasFile,
     bool FileKept,
     bool CachedOnOfficePc,
-    bool MediaFetchRequested,
+    bool LinkAsksForFile,
     bool Revoked,
     DateTimeOffset? EditedAtUtc,
     int? AckStatus,
@@ -74,7 +80,23 @@ public sealed record WhatsAppMessageRow(
     IReadOnlyList<string> QuotedRegistrations,
     IReadOnlyList<WhatsAppReactionView> Reactions,
     IReadOnlyList<WhatsAppCaseChip> Cases,
-    IReadOnlyList<WhatsAppEndedLink> EndedLinks);
+    IReadOnlyList<WhatsAppEndedLink> EndedLinks,
+    bool ChatHasConfirmedContact,
+    bool? ChatCollectsFiles)
+{
+    public bool HasThumbnail { get; init; }
+
+    /// <summary>The words a shared location carries.</summary>
+    public string? LocationText { get; init; }
+
+    public double? Latitude { get; init; }
+
+    public double? Longitude { get; init; }
+
+    public string? PollName { get; init; }
+
+    public string? EventName { get; init; }
+}
 
 /// <summary>One reaction on a message.</summary>
 public sealed record WhatsAppReactionView(string? SenderJid, string? Emoji, DateTimeOffset? TimestampUtc);
@@ -114,7 +136,7 @@ public enum WhatsAppChatScope
     /// <summary>Chats with at least one message that is not revoked, is undecided and has no Case link in any state.</summary>
     NeedsCase,
 
-    /// <summary>Chats the office PC reports unread messages in.</summary>
+    /// <summary>Chats the office PC reports unread messages in, or marked unread.</summary>
     Unread
 }
 
@@ -200,6 +222,26 @@ public sealed record WhatsAppChatRow(
 /// <summary>A page of the chat list and how many chats match in all.</summary>
 public sealed record WhatsAppChatPage(IReadOnlyList<WhatsAppChatRow> Chats, int Total);
 
+/// <summary>
+/// A chat as a contact's own page shows it. <see cref="State"/>, the evidence
+/// and <see cref="LinkVersion"/> are the link's between the two; all are null
+/// where there is none.
+/// </summary>
+public sealed record WhatsAppContactChat(
+    Guid ChatId,
+    string Name,
+    bool IsGroup,
+    int? MemberCount,
+    DateTimeOffset? LastActivityUtc,
+    string? State,
+    string? EvidenceKind,
+    string? EvidenceSummary,
+    long? LinkVersion)
+{
+    /// <summary>The most chats one search by name answers.</summary>
+    public const int MaximumFound = 15;
+}
+
 public sealed record WhatsAppMemberRow(string Jid, string? Name, string? Phone, bool IsAdmin);
 
 public sealed record WhatsAppChatHeader(
@@ -276,7 +318,7 @@ public interface IWhatsAppReads
     /// <summary>How many messages stand linked to the Case.</summary>
     Task<int> CountForCaseAsync(Guid caseId, CancellationToken cancellationToken);
 
-    /// <summary>The contacts the Case names, Principal first, then Claim Source, then Repairer; none for an unknown Case.</summary>
+    /// <summary>The contacts the Case names that have a confirmed chat, Principal first, then Claim Source, then Repairer; none for an unknown Case.</summary>
     Task<IReadOnlyList<WhatsAppCaseContact>> ListCaseContactsAsync(Guid caseId, CancellationToken cancellationToken);
 
     /// <summary>The messages that stand linked to the Case.</summary>
@@ -295,7 +337,33 @@ public interface IWhatsAppReads
     /// <summary>The kept file of a message that is not revoked, or null when it has none.</summary>
     Task<WhatsAppMediaReference?> FindMediaAsync(Guid messageId, CancellationToken cancellationToken);
 
+    /// <summary>The small JPEG a message that is not revoked carries, or null when it has none.</summary>
+    Task<byte[]?> FindThumbnailAsync(Guid messageId, CancellationToken cancellationToken);
+
     Task<WhatsAppChatPage> ListChatsAsync(WhatsAppChatQuery query, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The chats confirmed to the contact, newest activity first, then those
+    /// suggested for it, the best evidence first.
+    /// </summary>
+    Task<IReadOnlyList<WhatsAppContactChat>> ListContactChatsAsync(
+        Guid organizationId,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Chats whose name holds the text and that are not confirmed to the
+    /// contact, newest activity first, each with its link to the contact when
+    /// it has one. A chat the audit called private or CE internal is left out.
+    /// </summary>
+    Task<IReadOnlyList<WhatsAppContactChat>> FindChatsForContactAsync(
+        Guid organizationId,
+        string text,
+        CancellationToken cancellationToken);
+
+    /// <summary>How many chats are confirmed to each of the contacts; a contact with none is absent.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountConfirmedChatsAsync(
+        IReadOnlyList<Guid> organizationIds,
+        CancellationToken cancellationToken);
 
     /// <summary>The chat's header, or null when there is no such chat.</summary>
     Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken);
@@ -323,7 +391,7 @@ public interface IWhatsAppReads
         CancellationToken cancellationToken);
 }
 
-/// <summary>The chats and threads of the WhatsApp page.</summary>
+/// <summary>The chats and threads of the WhatsApp page, and a contact's own chats.</summary>
 public sealed class ReadWhatsAppChats(IWhatsAppReads reads)
 {
     public Task<WhatsAppChatPage> ListAsync(
@@ -351,6 +419,41 @@ public sealed class ReadWhatsAppChats(IWhatsAppReads reads)
             : new WhatsAppThread(
                 header,
                 await reads.ListThreadAsync(chatId, (page ?? WhatsAppPage.Newest).Normalized(), cancellationToken));
+    }
+
+    /// <summary>The chats confirmed to the contact, then those suggested for it.</summary>
+    public Task<IReadOnlyList<WhatsAppContactChat>> ForContactAsync(
+        ActionActor actor, Guid organizationId, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        RequireContact(organizationId);
+        return reads.ListContactChatsAsync(organizationId, cancellationToken);
+    }
+
+    /// <summary>The chats, by name, that may be linked to the contact; a blank name finds none.</summary>
+    public Task<IReadOnlyList<WhatsAppContactChat>> FindForContactAsync(
+        ActionActor actor, Guid organizationId, string? text, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        RequireContact(organizationId);
+        var trimmed = (text ?? string.Empty).Trim();
+        return trimmed.Length == 0
+            ? Task.FromResult<IReadOnlyList<WhatsAppContactChat>>([])
+            : reads.FindChatsForContactAsync(
+                organizationId,
+                trimmed[..Math.Min(trimmed.Length, WhatsAppChatQuery.MaximumSearchLength)],
+                cancellationToken);
+    }
+
+    /// <summary>How many chats are confirmed to each of the contacts; a contact with none is absent.</summary>
+    public Task<IReadOnlyDictionary<Guid, int>> CountConfirmedAsync(
+        ActionActor actor, IReadOnlyList<Guid> organizationIds, CancellationToken cancellationToken)
+    {
+        Authorize(actor);
+        ArgumentNullException.ThrowIfNull(organizationIds);
+        return organizationIds.Count == 0
+            ? Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>())
+            : reads.CountConfirmedChatsAsync(organizationIds, cancellationToken);
     }
 
     /// <summary>The message and the messages around it in its chat, or null when there is no such message.</summary>
@@ -384,6 +487,14 @@ public sealed class ReadWhatsAppChats(IWhatsAppReads reads)
                 cancellationToken);
     }
 
+    private static void RequireContact(Guid organizationId)
+    {
+        if (organizationId == Guid.Empty)
+        {
+            throw new ArgumentException("A contact is needed.");
+        }
+    }
+
     private static void Authorize(ActionActor actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
@@ -415,7 +526,7 @@ public sealed class ReadCaseWhatsApp(IWhatsAppReads reads)
         return reads.ListForCaseAsync(caseId, (page ?? WhatsAppPage.Newest).Normalized(), cancellationToken);
     }
 
-    /// <summary>The contacts the Case names: whose chats the Case's "all from this contact" feed can be read for.</summary>
+    /// <summary>The contacts the Case names that have a confirmed chat: whose feeds the Case can read.</summary>
     public Task<IReadOnlyList<WhatsAppCaseContact>> ContactsAsync(
         ActionActor actor, Guid caseId, CancellationToken cancellationToken)
     {
@@ -455,7 +566,7 @@ public sealed class ReadCaseWhatsApp(IWhatsAppReads reads)
     }
 }
 
-/// <summary>Opens the file Pegasus keeps for a message.</summary>
+/// <summary>Opens the file Pegasus keeps for a message, or the small picture the message itself carries.</summary>
 public sealed class ReadWhatsAppMedia(IWhatsAppReads reads, IWhatsAppMediaStaging staging)
 {
     public const string FallbackContentType = "application/octet-stream";
@@ -466,13 +577,7 @@ public sealed class ReadWhatsAppMedia(IWhatsAppReads reads, IWhatsAppMediaStagin
         Guid messageId,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(actor);
-        StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
-        if (messageId == Guid.Empty)
-        {
-            throw new ArgumentException("A message is needed.");
-        }
-
+        Authorize(actor, messageId);
         var reference = await reads.FindMediaAsync(messageId, cancellationToken);
         if (reference is null)
         {
@@ -486,5 +591,27 @@ public sealed class ReadWhatsAppMedia(IWhatsAppReads reads, IWhatsAppMediaStagin
                 string.IsNullOrWhiteSpace(reference.MimeType) ? FallbackContentType : reference.MimeType,
                 reference.FileName)
             : null;
+    }
+
+    /// <summary>The small picture, or null when the message carries none (or is revoked).</summary>
+    public async Task<WhatsAppMediaFile?> ThumbnailAsync(
+        ActionActor actor,
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
+        Authorize(actor, messageId);
+        return await reads.FindThumbnailAsync(messageId, cancellationToken) is { } content
+            ? new WhatsAppMediaFile(content, "image/jpeg", null)
+            : null;
+    }
+
+    private static void Authorize(ActionActor actor, Guid messageId)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        StaffAuthorization.Require(actor, StaffAccessRight.PerformCasework);
+        if (messageId == Guid.Empty)
+        {
+            throw new ArgumentException("A message is needed.");
+        }
     }
 }

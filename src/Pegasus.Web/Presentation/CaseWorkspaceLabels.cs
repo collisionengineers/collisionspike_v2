@@ -419,6 +419,9 @@ public static class CaseWorkspaceLabels
         public const string More = "More";
         public const string PreviewDraft = "Preview draft";
         public const string NotReady = "Report not ready";
+
+        /// <summary>The preview card's heading for an initial report's generation.</summary>
+        public const string InitialReport = "Initial report";
         public const string NoGeneration = "No generation yet.";
         public const string Generated = "Generated";
         public const string DraftSuffix = " (draft).pdf";
@@ -1072,11 +1075,6 @@ public static class CaseWorkspaceLabels
         public const string RecordChase = "Record chase";
     }
 
-    /// <summary>
-    /// The Tasks section: what is still to do on the Case. Complete, Cancel,
-    /// Assign and Add task are edit-session actions with one fixed recorded reason each, so the
-    /// section carries no reason box.
-    /// </summary>
     /// <summary>Case alerts: the pop-up, the Actions menu's Case alerts dialog and their notices.</summary>
     public static class Alerts
     {
@@ -1089,7 +1087,6 @@ public static class CaseWorkspaceLabels
         public const string Acknowledged = "Acknowledged";
         public const string Past = "Past alerts";
         public const string NoneActive = "No active Case alerts.";
-        public const string NoneUnacknowledged = "No unacknowledged Case alerts.";
         public const string RaisedNotice = "Case alert raised.";
         public const string AcknowledgedNotice = "Case alert acknowledged.";
         public const string CancelledNotice = "Case alert cancelled for all staff.";
@@ -1120,6 +1117,11 @@ public static class CaseWorkspaceLabels
         public const string AddedAndPinnedNotice = "Case note added and pinned.";
     }
 
+    /// <summary>
+    /// The Tasks section: what is still to do on the Case. Complete, Cancel,
+    /// Assign and Add task are edit-session actions with one fixed recorded reason each, so the
+    /// section carries no reason box.
+    /// </summary>
     public static class Tasks
     {
         public const string Title = "Tasks";
@@ -1132,6 +1134,7 @@ public static class CaseWorkspaceLabels
         public const string Open = "Open";
         public const string Completed = "Completed";
         public const string Cancelled = "Cancelled";
+        public const string Scheduled = "Scheduled";
         public const string Complete = "Complete";
         public const string Cancel = "Cancel task";
         public const string Assign = "Assign";
@@ -1141,14 +1144,27 @@ public static class CaseWorkspaceLabels
         public const string CancelledNotice = "The task was cancelled.";
         public const string AssignedNotice = "The task was assigned.";
         public const string AddedNotice = "The task was added.";
+        public const string ScheduledNotice = "Task scheduled.";
         public const string CompleteReason = "Completed from the Tasks section";
         public const string CancelReason = "Cancelled from the Tasks section";
         public const string AssignReason = "Assigned from the Tasks section";
         public const string AddReason = "Added from the Tasks section";
 
+        /// <summary>The New task dialog's When choice and the words of its three kinds of task.</summary>
+        public const string When = "When";
+        public const string OrdinaryTask = "Ordinary task";
+        public const string CurrentStageTakesOver = "Current stage (takes over Next action)";
+        public const string TakeOverNextAction = "Take over Next action when stage is reached";
+
+        public static string WhenStageReached(string stage) => $"When {stage} is reached";
+
+        /// <summary>A Scheduled row's line: what it waits for.</summary>
+        public static string ScheduledTask(string when) => $"Scheduled task · {when}";
+
         public static string StateText(Pegasus.Core.Tasks.CaseTaskState state) => state switch
         {
             Pegasus.Core.Tasks.CaseTaskState.Open => Open,
+            Pegasus.Core.Tasks.CaseTaskState.Scheduled => Scheduled,
             Pegasus.Core.Tasks.CaseTaskState.Completed => Completed,
             _ => Cancelled
         };
@@ -1156,6 +1172,7 @@ public static class CaseWorkspaceLabels
         public static string StateTone(Pegasus.Core.Tasks.CaseTaskState state) => state switch
         {
             Pegasus.Core.Tasks.CaseTaskState.Open => "status--amber",
+            Pegasus.Core.Tasks.CaseTaskState.Scheduled => "status--navy",
             Pegasus.Core.Tasks.CaseTaskState.Completed => "status--green",
             _ => "status--neutral"
         };
@@ -1306,6 +1323,19 @@ public static class CaseWorkspaceLabels
     public static class ReportDelivery
     {
         public const string GenerateReport = "Generate report";
+
+        /// <summary>
+        /// Generate report and Send report on a Garage authorisation and
+        /// invoice Audit while the report is its initial report.
+        /// </summary>
+        public const string GenerateInitialReport = "Generate initial report";
+        public const string SendInitialReport = "Send initial report";
+
+        /// <summary>Generate report's words for the report the Case would generate next.</summary>
+        public static string Generate(bool initial) => initial ? GenerateInitialReport : GenerateReport;
+
+        /// <summary>Send report's words for the report it sends.</summary>
+        public static string Send(bool initial) => initial ? SendInitialReport : SendReport;
         public const string ReportGenerated = "The report was generated.";
         public const string ReportNotGenerated = "The report could not be generated.";
         public const string FeeNoteNotGenerated = "The fee note could not be generated.";

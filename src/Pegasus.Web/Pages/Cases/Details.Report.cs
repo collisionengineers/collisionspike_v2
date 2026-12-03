@@ -167,6 +167,16 @@ public sealed partial class DetailsModel
     }
 
     /// <summary>
+    /// Whether the report this work would generate next is a Garage
+    /// authorisation and invoice Audit's initial report
+    /// (<see cref="Pegasus.Core.Lifecycle.GarageAuthorisationPolicy.MakesInitialReport"/>),
+    /// as the report's inputs read it; false when they were not read.
+    /// Whether the current generation is one is
+    /// <see cref="CaseReportGenerationRecord.IsInitial"/>.
+    /// </summary>
+    public bool NextReportIsInitial { get; private set; }
+
+    /// <summary>
     /// The name the report would be attached under
     /// (v28 P23), read from the same policy and the same generation the send
     /// names it with, so the form states what pressing Send report will send.
@@ -183,7 +193,8 @@ public sealed partial class DetailsModel
             Case?.Summary.Reference ?? "—",
             Case?.Summary.Registration,
             RecordedOutcome is { } outcome ? CodeWords(outcome) : null,
-            ReportSendHistory.SentCount)) + CaseReportDeliveryNaming.Extension;
+            ReportSendHistory.SentCount,
+            initial: NextReportIsInitial)) + CaseReportDeliveryNaming.Extension;
 
     /// <summary>
     /// The other work's current report, read once the Case has its Audit: the

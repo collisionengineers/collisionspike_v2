@@ -331,10 +331,13 @@ public static partial class OperatorLabels
         public const string AuditReportName = "Audit report name";
         public const string ReportNameFirst = "First send";
         public const string ReportNameResend = "Re-send";
+        /// <summary>An Audit's initial report, before the repairer's invoice (operator, 2 December 2026).</summary>
+        public const string ReportNameInitial = "Initial";
         public const string ReportNameHint = "Use {REG}, {CASE REF} and {OUTCOME}. Empty: the standard name.";
         /// <summary>The standard names an empty box stands for, shown greyed in it.</summary>
         public const string ReportNameFirstStandard = "{CASE REF} {REG} {OUTCOME} report";
         public const string ReportNameResendStandard = "{CASE REF} {REG} {OUTCOME} report.";
+        public const string ReportNameInitialStandard = "{CASE REF} {REG} {OUTCOME} initial report";
 
         /// <summary>A report name the save refused, naming the report it is for.</summary>
         public static string ReportNameRefused(bool auditReport, Pegasus.Core.Reports.ReportNamesRule rule) =>
@@ -894,6 +897,9 @@ public static partial class OperatorLabels
         public const string RefreshBregoLogin = "Refresh login";
         public const string BregoMailNotArrived = "Brego's e-mail did not arrive. Try again.";
         public const string BregoMailUnreadable = "Brego's e-mail could not be read. Try again.";
+
+        /// <summary>The WhatsApp panel's link opening <c>/WhatsApp</c>.</summary>
+        public const string OpenWhatsApp = "Open WhatsApp";
 
         /// <summary>The notice after Send sign-in link, naming the account's address.</summary>
         public static string BregoLinkSent(string email) =>

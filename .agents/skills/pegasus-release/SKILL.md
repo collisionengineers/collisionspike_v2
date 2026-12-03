@@ -218,8 +218,9 @@ recovered.
 
 ## 4. Judgement calls that stay with the agent
 
-- A release that moves the Automation MCP server path has an
-  Administrator re-add the one connector at `<origin>/mcp` and consent once;
+- A release that moves the Automation MCP server path has the claude.ai
+  organisation's owner re-add the one connector at `<origin>/mcp`, and each
+  member consent again;
   the classifier's `PEGASUS_MCP_URL` changes at provision, not with
   `classifier.zip`. Record the read-back URL and one tick that connects.
 - A release that changes data access or telemetry snapshots Query Store

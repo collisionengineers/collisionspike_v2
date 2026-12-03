@@ -170,7 +170,8 @@ internal sealed class EfRetainedMailboxMessageStore(
             var scope = scopes[index];
             if (scope.SearchMatches is null
                 && found is not null
-                && string.Equals(found.SearchTerm, scope.SearchTerm?.Trim(), StringComparison.Ordinal))
+                && string.Equals(found.SearchTerm, scope.SearchTerm?.Trim(), StringComparison.Ordinal)
+                && string.Equals(found.PrincipalCode, scope.PrincipalCode, StringComparison.Ordinal))
             {
                 scope = scope with { SearchMatches = found };
             }
@@ -191,11 +192,12 @@ internal sealed class EfRetainedMailboxMessageStore(
 
     public async Task<RetainedMailSearchMatches> FindSearchMatchesAsync(
         string searchTerm,
+        string? principalCode,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(searchTerm);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await FindSearchMatchesAsync(context, searchTerm.Trim(), cancellationToken);
+        return await FindSearchMatchesAsync(context, searchTerm.Trim(), principalCode, cancellationToken);
     }
 
     /// <summary>
@@ -207,6 +209,7 @@ internal sealed class EfRetainedMailboxMessageStore(
     private static async Task<RetainedMailSearchMatches> FindSearchMatchesAsync(
         PegasusDbContext context,
         string searchTerm,
+        string? principalCode,
         CancellationToken cancellationToken)
     {
         var pattern = ContainsPattern(searchTerm);
@@ -237,7 +240,20 @@ internal sealed class EfRetainedMailboxMessageStore(
                     OR [s].[SenderAddress] LIKE {pattern} ESCAPE N'\'
                     OR [s].[BodyPlainText] LIKE {pattern} ESCAPE N'\')
             """).ToListAsync(cancellationToken);
-        return new(searchTerm, hits);
+        if (principalCode is null || hits.Count == 0)
+        {
+            return new(searchTerm, hits, principalCode);
+        }
+
+        // The Principal's test is the dear part of a filtered search, so it is
+        // asked once here, of everything matched, and not by each scope.
+        var principalIds = (await OfPrincipal(
+                MessagesById(context, hits.Select(hit => hit.MessageId)).AsNoTracking(),
+                context,
+                principalCode)
+            .Select(message => message.Id)
+            .ToListAsync(cancellationToken)).ToHashSet();
+        return new(searchTerm, [.. hits.Where(hit => principalIds.Contains(hit.MessageId))], principalCode);
     }
 
     /// <summary>The scope with its search matched, read here unless the caller already holds it.</summary>
@@ -248,7 +264,8 @@ internal sealed class EfRetainedMailboxMessageStore(
         scope.SearchTerm is { } searchTerm && scope.SearchMatches is null
             ? scope with
             {
-                SearchMatches = await FindSearchMatchesAsync(context, searchTerm.Trim(), cancellationToken)
+                SearchMatches = await FindSearchMatchesAsync(
+                    context, searchTerm.Trim(), scope.PrincipalCode, cancellationToken)
             }
             : scope;
 
@@ -1713,8 +1730,7 @@ internal sealed class EfRetainedMailboxMessageStore(
     /// <summary>
     /// The messages a search matched. A Sent item has no intake receipt to
     /// search, so its own retained subject, sender and text are what the search
-    /// reads, beside its attachment names. The ids travel as one JSON parameter
-    /// and hash-join the messages, so the cost never follows ids times messages.
+    /// reads, beside its attachment names.
     /// </summary>
     private static IQueryable<RetainedMailboxMessageEntity> SearchedMessages(
         PegasusDbContext context,
@@ -1722,10 +1738,20 @@ internal sealed class EfRetainedMailboxMessageStore(
         MailFolderScope folder)
     {
         var sent = folder == MailFolderScope.Sent;
-        var ids = JsonSerializer.Serialize(found.Hits
+        return MessagesById(context, found.Hits
             .Where(hit => hit.Kind == MailSearchMatchKind.AttachmentFileName || (hit.Kind is null) == sent)
-            .Select(hit => hit.MessageId)
-            .Distinct());
+            .Select(hit => hit.MessageId));
+    }
+
+    /// <summary>
+    /// The ids travel as one JSON parameter and hash-join the messages, so the
+    /// cost never follows ids times messages.
+    /// </summary>
+    private static IQueryable<RetainedMailboxMessageEntity> MessagesById(
+        PegasusDbContext context,
+        IEnumerable<Guid> messageIds)
+    {
+        var ids = JsonSerializer.Serialize(messageIds.Distinct());
         return context.RetainedMailboxMessages.FromSqlInterpolated($"""
             SELECT [m].*
             FROM OPENJSON({ids}) WITH ([Id] uniqueidentifier '$') AS [f]
@@ -1738,31 +1764,11 @@ internal sealed class EfRetainedMailboxMessageStore(
         PegasusDbContext context,
         MailWorkspaceScope scope)
     {
-        if (scope.PrincipalCode is { } principalCode)
+        // A search matched for this Principal holds no other's messages.
+        if (scope.PrincipalCode is { } principalCode
+            && !string.Equals(scope.SearchMatches?.PrincipalCode, principalCode, StringComparison.Ordinal))
         {
-            messages = messages.Where(message => context.IntakeReceipts.Any(receipt =>
-                receipt.SourceChannel == "mailbox"
-                && receipt.ExternalReceiptToken == message.ExternalReceiptToken
-                && ((receipt.MailRouteDecision != null && receipt.MailRouteDecision.PrincipalCode == principalCode)
-                    || context.Set<CaseEntity>().Any(caseRow =>
-                        caseRow.Principal.Code == principalCode
-                        && (context.IntakeManualAssociations.Any(association =>
-                                association.IntakeReceiptId == receipt.Id
-                                && association.IsActive
-                                && association.CaseId == caseRow.Id)
-                            || (!context.IntakeManualAssociations.Any(association =>
-                                    association.IntakeReceiptId == receipt.Id)
-                                && context.CaseIntakeLinks.Any(link =>
-                                    link.IntakeReceiptId == receipt.Id && link.CaseId == caseRow.Id))
-                            || (!context.IntakeManualAssociations.Any(association =>
-                                    association.IntakeReceiptId == receipt.Id && !association.IsActive)
-                                && context.IntakeAllocationAttempts
-                                    .Where(attempt => attempt.IntakeReceiptId == receipt.Id)
-                                    .OrderByDescending(attempt => attempt.AttemptNumber)
-                                    .Select(attempt => attempt.CaseId)
-                                    .FirstOrDefault() == caseRow.Id)
-                            || context.Triage.Any(triage =>
-                                triage.OriginReceiptId == receipt.Id && triage.CaseId == caseRow.Id))))));
+            messages = OfPrincipal(messages, context, principalCode);
         }
 
         const string classified = "classified";
@@ -1786,6 +1792,35 @@ internal sealed class EfRetainedMailboxMessageStore(
         // Found mail included.
         return messages;
     }
+
+    /// <summary>The messages of a Principal: routed to it, or whose receipt stands with one of its Cases.</summary>
+    private static IQueryable<RetainedMailboxMessageEntity> OfPrincipal(
+        IQueryable<RetainedMailboxMessageEntity> messages,
+        PegasusDbContext context,
+        string principalCode) =>
+        messages.Where(message => context.IntakeReceipts.Any(receipt =>
+            receipt.SourceChannel == "mailbox"
+            && receipt.ExternalReceiptToken == message.ExternalReceiptToken
+            && ((receipt.MailRouteDecision != null && receipt.MailRouteDecision.PrincipalCode == principalCode)
+                || context.Set<CaseEntity>().Any(caseRow =>
+                    caseRow.Principal.Code == principalCode
+                    && (context.IntakeManualAssociations.Any(association =>
+                            association.IntakeReceiptId == receipt.Id
+                            && association.IsActive
+                            && association.CaseId == caseRow.Id)
+                        || (!context.IntakeManualAssociations.Any(association =>
+                                association.IntakeReceiptId == receipt.Id)
+                            && context.CaseIntakeLinks.Any(link =>
+                                link.IntakeReceiptId == receipt.Id && link.CaseId == caseRow.Id))
+                        || (!context.IntakeManualAssociations.Any(association =>
+                                association.IntakeReceiptId == receipt.Id && !association.IsActive)
+                            && context.IntakeAllocationAttempts
+                                .Where(attempt => attempt.IntakeReceiptId == receipt.Id)
+                                .OrderByDescending(attempt => attempt.AttemptNumber)
+                                .Select(attempt => attempt.CaseId)
+                                .FirstOrDefault() == caseRow.Id)
+                        || context.Triage.Any(triage =>
+                            triage.OriginReceiptId == receipt.Id && triage.CaseId == caseRow.Id))))));
 
     /// <summary>
     /// The excerpt as the sender wrote it, line breaks kept: runs of spaces

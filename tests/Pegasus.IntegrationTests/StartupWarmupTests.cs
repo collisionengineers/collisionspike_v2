@@ -1034,7 +1034,7 @@ public sealed class StartupWarmupTests
             Guid id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<RetainedMailSearchMatches> FindSearchMatchesAsync(string searchTerm, CancellationToken cancellationToken) =>
+        public Task<RetainedMailSearchMatches> FindSearchMatchesAsync(string searchTerm, string? principalCode, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<RetainedMailPage> ListAsync(

@@ -313,6 +313,35 @@ public sealed class CaseSectionQueryValidationTests
         Assert.Equal(1, data.Reads);
     }
 
+    /// <summary>What the store reads for the page's Next action and aside reaches the page frame.</summary>
+    [Fact]
+    public async Task ThePageFrameCarriesTheTakeoverTaskTheAlertsAndThePinnedNotes()
+    {
+        var caseId = Guid.NewGuid();
+        var takeover = new CaseOpenTask(Guid.NewGuid(), "Ring the claimant", TakesOverNextAction: true);
+        var alert = new CaseAlert(Guid.NewGuid(), "Speak to the office first", Guid.NewGuid(), DateTimeOffset.UnixEpoch, []);
+        var note = new CasePinnedNote(
+            Guid.NewGuid(), "Keys are with the garage", Guid.NewGuid().ToString("D"), nameof(ActorKind.Staff), DateTimeOffset.UnixEpoch);
+        var store = new RecordingStore
+        {
+            PageFrame = () => Task.FromResult<CasePageFrameData?>(PageFrame(caseId) with
+            {
+                TakeoverTask = takeover,
+                Alerts = [alert],
+                PinnedNotes = [note]
+            })
+        };
+
+        var page = await new GetCasePageFrame(store, new CountingCaseData(Data(caseId)), new EmptyStaffAccounts()).ExecuteAsync(
+            new(caseId, ActionActor.Staff(Guid.NewGuid(), [StaffRole.User])),
+            CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Same(takeover, page!.TakeoverTask);
+        Assert.Equal(alert.AlertId, Assert.Single(page.Alerts).AlertId);
+        Assert.Equal(note.NoteId, Assert.Single(page.PinnedNotes).NoteId);
+    }
+
     private static CasePageFrameData PageFrame(Guid caseId) =>
         new(Frame(caseId), [], [], new CaseRecordNotes(null, null));
 
@@ -520,6 +549,9 @@ public sealed class CaseSectionQueryValidationTests
 
         public Task<bool> HasOpenAsync(Guid caseId, CancellationToken cancellationToken) =>
             Task.FromResult(tasks.Any(task => task.State == CaseTaskState.Open));
+
+        public Task<CaseOpenTask?> FindTakeoverAsync(Guid caseId, CancellationToken cancellationToken) =>
+            Task.FromResult<CaseOpenTask?>(null);
     }
 
     private sealed class CountingStaff(params CaseEngineerChoice[] enabled) : ICaseEngineerChoices
@@ -542,7 +574,7 @@ public sealed class CaseSectionQueryValidationTests
             throw new NotSupportedException();
 
         public Task<IReadOnlyList<StaffAccountSummary>> GetManyAsync(IReadOnlyCollection<Guid> staffIds, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            Task.FromResult<IReadOnlyList<StaffAccountSummary>>([]);
 
         public Task<SignOffSignature?> GetSignOffSignatureAsync(Guid staffId, CancellationToken cancellationToken) =>
             throw new NotSupportedException("Not used by these tests.");

@@ -10,7 +10,8 @@ namespace Pegasus.Infrastructure.Persistence;
 /// each report an observed Pegasus report e-mail carried, its generation
 /// named by <c>ContextId</c> and, when the e-mail carried both works'
 /// reports, by <c>SecondContextId</c> too. The Work Centre and every
-/// Management Report read report sends here and nowhere else.
+/// Management Report read report sends here and nowhere else. A send of an
+/// initial report is not a report send: it is counted nowhere.
 /// </summary>
 internal static class ReportSends
 {
@@ -19,6 +20,7 @@ internal static class ReportSends
         from operation in db.Set<StaffMailSendOperationEntity>().AsNoTracking()
         from generation in db.Set<CaseReportGenerationEntity>().AsNoTracking()
         where (generation.Id == operation.ContextId || generation.Id == operation.SecondContextId)
+            && !generation.IsInitial
             && operation.Purpose == StaffMailPurpose.CaseReport
             && operation.State == StaffMailState.Sent
             && operation.ObservedSentAtUtc != null

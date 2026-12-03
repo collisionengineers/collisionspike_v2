@@ -14,7 +14,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 /// rewritten.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
-[Migration("20261203160000_CaseAlertsAndNotePins")]
+[Migration("20261203220000_CaseAlertsAndNotePins")]
 public partial class CaseAlertsAndNotePins : Migration
 {
     private const string EventsTable = "CaseWorkflowEvents";

@@ -768,28 +768,21 @@ internal static class CaseDueWorkScheduler
 {
     private const string MissingMaterialReason = "Case completeness is not confirmed";
 
-    /// <param name="reason">
-    /// What the Case is chased for; the general reason when none is named. A
-    /// Garage authorisation and invoice Audit waiting for its repair invoice
-    /// names that.
-    /// </param>
     public static async Task ScheduleAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         DateOnly? dueBy,
-        DateTimeOffset now, CancellationToken cancellationToken,
-        string? reason = null)
+        DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(workflow);
-        reason ??= MissingMaterialReason;
         if (workflow.DueWork is not { } due)
         {
             due = new()
             {
                 CaseId = workflow.CaseId,
                 Workflow = workflow,
-                MissingMaterialReason = reason,
+                MissingMaterialReason = MissingMaterialReason,
                 DueBy = dueBy,
                 State = nameof(CaseDueWorkState.Scheduled),
                 NextChaseAtUtc = CaseChaseSchedule.NextChaseAt(now, (await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken)).ChaseIntervalDays),
@@ -800,7 +793,7 @@ internal static class CaseDueWorkScheduler
             return;
         }
 
-        due.MissingMaterialReason = reason;
+        due.MissingMaterialReason = MissingMaterialReason;
         if (!due.DueBySetByStaff)
         {
             due.DueBy = dueBy;

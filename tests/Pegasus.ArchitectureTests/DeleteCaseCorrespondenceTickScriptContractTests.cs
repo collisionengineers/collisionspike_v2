@@ -1,20 +1,21 @@
 namespace Pegasus.ArchitectureTests;
 
 /// <summary>
-/// The Delete case correspondence tick is unticked each
-/// time its form opens, a refused send's redisplay included. A dialog closed
-/// without sending keeps its fields while the page lives, and the Send report
-/// dialog is carried across the Case page's in-place updates, so site.js
-/// clears every such tick when its dialog opens, and no surface draws the
-/// tick from what was posted. Each surface that offers the tick carries the
-/// hook the script reads.
+/// The Delete case correspondence tick returns to the way its surface draws
+/// it each time its form opens, a refused send's redisplay included: ticked
+/// on Send report, unticked on the reply composers and the Triage reply. A
+/// dialog closed without sending keeps its fields while the page lives, and
+/// the Send report dialog is carried across the Case page's in-place updates,
+/// so site.js restores every such tick to its own default when its dialog
+/// opens, and no surface draws the tick from what was posted. Each surface
+/// that offers the tick carries the hook the script reads.
 /// </summary>
 public sealed class DeleteCaseCorrespondenceTickScriptContractTests
 {
     private const string Hook = "data-delete-case-correspondence";
 
     [Fact]
-    public void EachOpenClearsTheTick()
+    public void EachOpenRestoresTheTickItsSurfaceDraws()
     {
         var site = Read("wwwroot", "js", "site.js");
         var ticks = site.IndexOf($"dialog.querySelectorAll('[{Hook}]')", StringComparison.Ordinal);
@@ -23,27 +24,44 @@ public sealed class DeleteCaseCorrespondenceTickScriptContractTests
             "document.addEventListener('pegasus:dialog-open'", ticks, StringComparison.Ordinal);
         Assert.True(listener >= 0, "The ticks are read when a dialog opens.");
         var end = site.IndexOf("})();", ticks, StringComparison.Ordinal);
-        Assert.Contains("tick.checked = false;", site[ticks..end], StringComparison.Ordinal);
-        Assert.DoesNotContain("defaultChecked", site[listener..end], StringComparison.Ordinal);
+        Assert.Contains("tick.checked = tick.defaultChecked;", site[ticks..end], StringComparison.Ordinal);
+        Assert.DoesNotContain("tick.checked = false;", site[listener..end], StringComparison.Ordinal);
+        Assert.DoesNotContain("tick.checked = true;", site[listener..end], StringComparison.Ordinal);
         // Nothing between the listener and the reset opens another listener.
         Assert.Equal(1, CountOf(site[listener..end], "addEventListener("));
     }
 
+    /// <summary>Send report draws the tick ticked: a fixed attribute, never the posted value.</summary>
+    [Fact]
+    public void SendReportDrawsTheTickTicked()
+    {
+        var tag = TickOf(Read("Pages", "Cases", "Shared", "_CaseSendReportDialog.cshtml"));
+
+        Assert.Contains("checked=\"checked\"", tag, StringComparison.Ordinal);
+        Assert.DoesNotContain("checked=\"@", tag, StringComparison.Ordinal);
+        Assert.DoesNotContain("asp-for", tag, StringComparison.Ordinal);
+    }
+
+    /// <summary>The reply composers and the Triage reply draw it unticked.</summary>
     [Theory]
-    [InlineData("Cases", "_CaseSendReportDialog.cshtml")]
     [InlineData("Cases", "_TriageCase.cshtml")]
     [InlineData("Mail", "_MessageComposer.cshtml")]
-    public void EverySurfaceThatOffersTheTickCarriesTheHookOnceAndNeverDrawsItTicked(string area, string partial)
+    public void TheRepliesDrawTheTickUnticked(string area, string partial)
     {
-        var markup = Read("Pages", area, "Shared", partial);
+        var tag = TickOf(Read("Pages", area, "Shared", partial));
 
-        Assert.Equal(1, CountOf(markup, Hook));
         // A plain input: neither a checked attribute nor a binding to the posted value.
+        Assert.DoesNotContain("checked", tag, StringComparison.Ordinal);
+        Assert.DoesNotContain("asp-for", tag, StringComparison.Ordinal);
+    }
+
+    /// <summary>The one input of a surface that carries the hook.</summary>
+    private static string TickOf(string markup)
+    {
+        Assert.Equal(1, CountOf(markup, Hook));
         var hook = markup.IndexOf(Hook, StringComparison.Ordinal);
         var start = markup.LastIndexOf("<input", hook, StringComparison.Ordinal);
-        var tag = markup[start..(markup.IndexOf("/>", hook, StringComparison.Ordinal) + 2)];
-        Assert.DoesNotContain("checked=", tag, StringComparison.Ordinal);
-        Assert.DoesNotContain("asp-for", tag, StringComparison.Ordinal);
+        return markup[start..(markup.IndexOf("/>", hook, StringComparison.Ordinal) + 2)];
     }
 
     private static int CountOf(string text, string value)

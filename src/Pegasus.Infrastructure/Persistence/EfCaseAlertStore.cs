@@ -58,12 +58,10 @@ internal sealed class EfCaseAlertStore(IDbContextFactory<PegasusDbContext> conte
             async (context, _) =>
             {
                 var alert = await LoadAsync(context, request, cancellationToken);
-                if (alert.CancelledAtUtc is not null)
-                {
-                    throw new InvalidOperationException("The Case alert has been cancelled.");
-                }
-
-                if (await context.CaseAlertAcknowledgements.AnyAsync(
+                // A colleague may have cancelled it while the pop-up was open:
+                // there is then nothing left to acknowledge.
+                if (alert.CancelledAtUtc is not null
+                    || await context.CaseAlertAcknowledgements.AnyAsync(
                         item => item.AlertId == alert.Id && item.StaffId == staffId, cancellationToken))
                 {
                     return null;

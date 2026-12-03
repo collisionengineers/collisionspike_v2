@@ -2625,6 +2625,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("GeneratedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("IsInitial")
+                        .HasColumnType("bit");
+
                     b.Property<string>("RendererVersion")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -2876,10 +2879,19 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ScheduledStage")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("TakesOverNextAction")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()
@@ -2897,7 +2909,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_CaseTasks_Description", "[Description] <> ''");
 
-                            t.HasCheckConstraint("CK_CaseTasks_State", "[State] IN ('Open', 'Completed', 'Cancelled')");
+                            t.HasCheckConstraint("CK_CaseTasks_ScheduledStage", "([ScheduledStage] IS NULL OR [ScheduledStage] IN ('NotReady', 'Review', 'ReportPreparation', 'ReportSent')) AND ([State] <> 'Scheduled' OR [ScheduledStage] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CaseTasks_State", "[State] IN ('Open', 'Scheduled', 'Completed', 'Cancelled')");
 
                             t.HasCheckConstraint("CK_CaseTasks_Version", "[Version] >= 0");
                         });
@@ -3117,6 +3131,13 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("HeldAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("HoldAwaitsRepairInvoice")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("HoldReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<DateOnly?>("HoldReviewOn")
                         .HasColumnType("date");
 
@@ -3183,6 +3204,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_CaseWorkflows_EditRequestAnswer", "[EditRequestAnswer] IS NULL OR [EditRequestAnswer] IN ('accepted', 'declined', 'withdrawn')");
 
                             t.HasCheckConstraint("CK_CaseWorkflows_EditRequestShape", "([EditRequestId] IS NULL AND [EditRequesterKind] IS NULL AND [EditRequester] IS NULL AND [EditRequestHolder] IS NULL AND [EditRequestOperationKey] IS NULL AND [EditRequestedAtUtc] IS NULL AND [EditRequestAnswer] IS NULL) OR ([EditRequestId] IS NOT NULL AND [EditRequesterKind] IS NOT NULL AND [EditRequester] IS NOT NULL AND [EditRequestHolder] IS NOT NULL AND [EditRequestOperationKey] IS NOT NULL AND [EditRequestedAtUtc] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CaseWorkflows_HoldAwaitsRepairInvoice", "[HoldAwaitsRepairInvoice] = 0 OR [HeldAtUtc] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_CaseWorkflows_HoldReason", "[HoldReason] IS NULL OR [HeldAtUtc] IS NOT NULL");
 
                             t.HasCheckConstraint("CK_CaseWorkflows_HoldReview", "[HoldReviewOn] IS NULL OR [HeldAtUtc] IS NOT NULL");
 
@@ -6928,6 +6953,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<string>("AuditReportNameInitial")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<string>("AuditReportNameResend")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
@@ -8976,6 +9005,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ChatId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("EventName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("FileHash")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -9006,15 +9039,22 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsUnreadInChat")
                         .HasColumnType("bit");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
                     b.Property<DateTimeOffset?>("LatestEditTimestampUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LocationText")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
 
                     b.Property<string>("MediaBurstKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
-
-                    b.Property<bool>("MediaFetchRequested")
-                        .HasColumnType("bit");
 
                     b.Property<string>("MessageType")
                         .IsRequired()
@@ -9028,6 +9068,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("ParentAlbumMessageKey")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PollName")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("ProviderMessageId")
                         .IsRequired()
@@ -9083,6 +9127,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("Subtype")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
+
+                    b.Property<byte[]>("Thumbnail")
+                        .HasColumnType("varbinary(max)");
 
                     b.Property<DateTimeOffset>("TimestampUtc")
                         .HasColumnType("datetimeoffset");

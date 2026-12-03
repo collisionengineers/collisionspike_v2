@@ -234,8 +234,10 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// Repairer list and the Send to AI switch (six statements) are no longer
     /// sent, so 37 - 6 = 31. The Valuation section, drawn in an edit session,
     /// reads the Case's market research submissions in one statement when it
-    /// has none (issue 2166, 27 November 2026): 31 + 1 = 32. The Case's alerts
-    /// and pinned notes are one statement: 32 + 1 = 33. It is a ceiling;
+    /// has none (issue 2166, 27 November 2026): 31 + 1 = 32. The frame also
+    /// reads the open task that takes over the Next action, one statement,
+    /// which fitted within that ceiling. The Case's alerts and pinned notes
+    /// are one more statement: 32 + 1 = 33. It is a ceiling;
     /// if a reference read still runs, the failure's
     /// <see cref="SqlStatementCounter.Describe"/> output in CI names it and
     /// corrects this figure.
@@ -289,7 +291,8 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// lists the read-only page does not read (31), less the market research
     /// submissions of the Valuation section it does not draw until it is
     /// reached (30), plus one for the signature read the fixture's sign-off
-    /// Engineer adds to a cold page (31). The first CI run's
+    /// Engineer adds to a cold page (31). The frame's read of the open task that
+    /// takes over the Next action is one statement within it. The first CI run's
     /// <see cref="SqlStatementCounter.Describe"/> output corrects it.
     /// </summary>
     private const int ReadOnlyCasePageCommands = 31;
@@ -698,8 +701,9 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
     /// the frame and the workspace, the report's readiness and current generation, the Case's
     /// AI jobs and the workflow configuration, the valuation opening, and the workspace extras.
     /// The report snapshot takes the Case's works from the frame, as the page's does. The
-    /// frame includes the Next action's linked-cancellation read and the Linked cases card's
-    /// linked-Triage read, one statement each. 28 before #1951: the answer hands the frame the
+    /// frame includes the Next action's linked-cancellation read, the Linked cases card's
+    /// linked-Triage read and the read of the open task that takes over the Next action, one
+    /// statement each; the last is within the same ceiling. 28 before #1951: the answer hands the frame the
     /// Case data the save projected, so the frame no longer reads the data row (-1), and the
     /// report snapshot's sign-off list is a kept one since #1950 (-1; this fixture resolves no
     /// sign-off Engineer, so no signature is read): 28 - 2 = 26. The frame's alerts and pinned notes

@@ -290,6 +290,76 @@ public sealed class UploadConfirmationWebTests
     }
 
     /// <summary>
+    /// A Garage authorisation and invoice Audit held awaiting its repair
+    /// invoice returns to With Engineer when the Repair invoice uploaded from
+    /// the Case is filed, in the same processing pass, not on the Worker's
+    /// next sweep.
+    /// </summary>
+    [Fact]
+    public async Task ARepairInvoiceUploadedToAHeldGarageAuditReleasesItWhenItIsFiled()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var caseId = await ImageIntakeTestData.SeedInstructionCaseAsync(
+            factory, client, "AB12 INV", "DECLARED-GARAGE-02");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await using var context = await scope.ServiceProvider
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case)
+                .SingleAsync(item => item.CaseId == caseId);
+            var now = factory.Services.GetRequiredService<TimeProvider>().GetUtcNow();
+            workflow.Case.Type = CaseTypeCodes.Audit;
+            workflow.Case.AuditWorkflow = Pegasus.Core.Cases.PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode;
+            workflow.Case.ImagesComplete = true;
+            // Held by its initial report's send, as the hold leaves it.
+            workflow.State = nameof(CaseLifecycleState.Held);
+            workflow.PreHoldState = nameof(CaseLifecycleState.ReportPreparation);
+            workflow.HeldAtUtc = now;
+            workflow.HoldReason = Pegasus.Core.Lifecycle.GarageAuthorisationPolicy.AwaitingRepairInvoice;
+            workflow.HoldAwaitsRepairInvoice = true;
+            workflow.StateEnteredAtUtc = now;
+            workflow.GarageAuthorisedAtUtc = now;
+            // The Case folder exists, so the upload is filed, not left pending.
+            workflow.Case.CustodyState = "confirmed";
+            workflow.Case.CustodyRootRemoteId = "case-root";
+            await context.SaveChangesAsync();
+        }
+
+        var upload = await IntakeWebDriver.UploadAsync(
+            client,
+            "repair-invoice.pdf",
+            "application/pdf",
+            IntakeTestEvidence.CreatePdf("Repair invoice for AB12 INV"),
+            declaredCaseId: caseId,
+            documentType: Pegasus.Core.Documents.DocumentSemanticRole.RepairInvoice);
+        Assert.Equal(HttpStatusCode.Redirect, upload.StatusCode);
+        var processed = await IntakeWebDriver.ProcessQueuedAsync(factory, upload);
+        var receiptId = IntakeWebDriver.ReceiptId(processed);
+        await using (var replay = factory.Services.CreateAsyncScope())
+        {
+            await IntakeWebDriver.ReplayCompletedWorkAsync(replay.ServiceProvider, receiptId);
+        }
+        Assert.Single(
+            await FiledDocumentsAsync(factory, receiptId, caseId),
+            document => document.SemanticRole == Pegasus.Core.Documents.DocumentSemanticRole.RepairInvoice);
+
+        await using var readScope = factory.Services.CreateAsyncScope();
+        await using var read = await readScope.ServiceProvider
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>().CreateDbContextAsync();
+        var released = await read.CaseWorkflows.AsNoTracking().SingleAsync(item => item.CaseId == caseId);
+        Assert.Equal(nameof(CaseLifecycleState.ReportPreparation), released.State);
+        Assert.False(released.HoldAwaitsRepairInvoice);
+        Assert.Null(released.HoldReason);
+        var returned = await read.CaseWorkflowEvents.AsNoTracking()
+            .SingleAsync(item => item.CaseId == caseId
+                && item.EventType == Pegasus.Core.Lifecycle.GarageAuthorisationPolicy.ReturnedEventType);
+        Assert.Equal(
+            Pegasus.Core.Lifecycle.GarageAuthorisationPolicy.RepairInvoiceFiledReason, returned.Reason);
+    }
+
+    /// <summary>
     /// A file added from a Case takes the type chosen for it on its row:
     /// the declared picker offers the
     /// upload types with Other chosen, an ordinary upload offers none, the

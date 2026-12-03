@@ -275,6 +275,10 @@ internal sealed class CaseReportGenerationEntity
     public DateTimeOffset GeneratedAtUtc { get; set; }
     public long Version { get; set; }
     public Guid? SupersededById { get; set; }
+    // An initial report: a Garage authorisation and invoice Audit's report
+    // before its repair invoice, whose sends are counted nowhere. Set from
+    // the snapshot when the generation is created.
+    public bool IsInitial { get; set; }
 }
 
 internal sealed class GeneratedCaseArtifactEntity

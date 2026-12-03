@@ -153,3 +153,127 @@ once its answer is written into the doc that owns it.
   - The words Administration shows for the reader's health and settings.
   - Whether the audit's well-evidenced chat attributions start as confirmed
     links in production or all start as suggestions.
+  - Image bursts: a gap of 75 seconds, 90 seconds of quiet before a burst
+    settles, at most 20 images, received JPEG and PNG only; a file not yet
+    sent is waited for up to an hour from the message's time when the
+    office PC holds it, and never less than five minutes from when Pegasus
+    kept the message, and a file that comes after its burst settled goes
+    as a submission of its own; a burst whose messages share exactly one
+    linked Case is filed on it without reading a plate; the two Intake log
+    reasons.
+  - Work from a message: a file is filed to the Case once, as an image only
+    when JPEG or PNG and otherwise as an Other document, shown as uploaded
+    by the member of staff; one chase and one query are kept on a message's
+    link.
+  - A chat's contact filling a Case's empty Claim Source or Repairer: any
+    linked message counts, whoever linked it; two contacts of one type leave
+    the party empty; empty means no record, no name and not cleared by
+    staff; the source reads "WhatsApp chat contact".
+  - The reads: that a message standing linked to a Case asks for its own
+    file from any chat, whoever made the link; that only an Administrator
+    sets a chat's file collection; what Needs Case, Unread (a chat marked
+    unread on WhatsApp counts) and the contact filter count; that the chat
+    search also matches a registration recorded on a message, the name of
+    a suggested or confirmed contact and, with a text of digits, any part
+    of a phone number; and that a revoked message's file, or the small
+    JPEG it carries, can no longer be opened.
+  - Case linking tries up to 50 newly kept messages a minute before the
+    older ones, looking three minutes back from its last run.
+  - Where WhatsApp is reached: Administrators from Administration ›
+    Integrations; other staff only from a Case's Open in WhatsApp link.
+    Whether other staff need their own way in, or should not reach the
+    page at all.
+  - The Category filter offers one Business entry, which lists the chats
+    the audit called Business together with those it gave no category.
+  - A contact's own page: Link a chat offers at most 15 chats and leaves
+    out those the audit called Private or CE internal; an inactive contact
+    is offered neither Confirm nor Link a chat.
+  - The thread: one sender's messages no more than ten minutes apart on a
+    day share one heading; the office's own WhatsApp account reads
+    "Collision Engineers" and a colleague writing from their own number
+    keeps their name; a message of a type Pegasus does not show carries a
+    fallback label.
+  - What is kept from the office PC beyond the text: a message's small
+    JPEG of at most 16 KiB, a place's words to 500 characters and its
+    coordinates only as a pair on the globe, a poll's and an event's name
+    to 300 characters.
+  - Marking a message as needing no Case or as a job from before Pegasus,
+    and that marking does not change how long it is kept.
+  - The Automation's WhatsApp scope: its consent sentence, and that linking,
+    filing, chasing and opening a query need that scope alone.
+  - The words of the WhatsApp page, the Case's WhatsApp tab, the WhatsApp
+    panel on Administration › Integrations and the WhatsApp panel on a
+    contact's page.
+
+## Cases: the In hire fact and QCL's Hackney rule
+
+- **Owner**: the operator.
+- **Affects**: the In hire fact ([case workspace](product/case-workspace.md))
+  and the sending-rule condition that reads it
+  ([reports and sending](product/reports-and-sending.md)).
+- **Decision needed**: whether a Case nobody has set reads Not told with
+  nothing stored, as built; where the field sits and its words; and whether
+  QCL's hold on every Hackney job gives way to the three rules that read the
+  fact (in hire, not in hire, not told).
+
+## Claim Sources: the Audit reports setting
+
+- **Owner**: the operator.
+- **Affects**: Create audit ([cases](product/cases.md#create-audit)) and the
+  setting on a Claim Source's Contact
+  ([contacts and access](product/contacts-and-access.md)).
+- **Decision needed**: the setting's three choices and the line "Audit not
+  produced — {Claim Source} rule (…)"; whether a standalone Audit is limited
+  too (it is not); and that Total loss means the recorded outcome Total loss
+  only.
+
+## Intake: the Principals given a route from their own instructions
+
+- **Owner**: the operator.
+- **Affects**: the routes and readers in
+  [principals](product/principals.md).
+- **Decision needed**:
+  - Countrywide: whether "arrange a physical inspection", "arrange a
+    desktop inspection" and "prepare a desktop report" are each an
+    Inspection.
+  - Savas & Savage: whether an Inspection Request Sheet is always an
+    Inspection, and whose name its "Client or Third Party" cell is.
+  - Parkers: what work a "Desktop Report" is.
+  - Rees Clayton: whether the client's address is the inspection address.
+  - Parkers and Rees Clayton, each created where a database holds neither
+    its code nor its name: the record the migration creates (name, Physical
+    address, the standard fee, the default sending rules, the original
+    engineer's report workflow, no invoice and no contact details).
+  - Turnamms, Midas and Motor X have no route: Turnamms sends no one form,
+    and Midas and Motor X send the same third-party claim form, which names
+    neither firm and no work.
+
+## Estimates: two prints the reader refuses
+
+- **Owner**: the operator.
+- **Affects**: the import of [estimates](product/estimates.md).
+- **Decision needed**: how a Glass's calculation sheet that prints a
+  "Sundry items" row in its Summary lands (as the XML's small material is
+  noted, as a line, or refused as now); and, for the Audatex print in invoice
+  form, which is filed as an External estimate
+  ([documents](product/documents.md)) and carries no assessment number,
+  whether its Claim Reference stands for that number, so that prints are
+  versions of one estimate, or each print is its own estimate.
+
+## Image Intake: asking the holder to hand over a record
+
+- **Owner**: the operator.
+- **Affects**: editing a Vehicle images record
+  ([image intake](product/image-intake.md)).
+- **Decision needed**: the one sentence the request shows that the Case's
+  own does not already supply.
+
+## Not ready Cases moved on after a requirement is relaxed
+
+- **Owner**: the operator.
+- **Affects**: the Cases an Administrator's change to the requirements
+  releases ([cases](product/cases.md)).
+- **Decision needed**: that each moved Case's History line reads "Workflow
+  configuration updated", the existing label of that event; and that a Case
+  staff sent back to Not ready after it had met its requirements stays where
+  staff put it.

@@ -84,6 +84,17 @@ internal sealed class EfWhatsAppContactLinks(
                         .ToHashSet(StringComparer.Ordinal)));
     }
 
+    public async Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(
+        Guid chatId,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<WhatsAppChatContactLinkEntity>()
+            .AsNoTracking()
+            .Where(item => item.ChatId == chatId)
+            .ToDictionaryAsync(item => item.OrganizationId, item => item.Version, cancellationToken);
+    }
+
     public Task<int> AddSuggestionsAsync(
         IReadOnlyList<WhatsAppSuggestion> suggestions,
         DateTimeOffset nowUtc,

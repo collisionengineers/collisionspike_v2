@@ -503,14 +503,15 @@ public static class DependencyInjection
         services.AddScoped<EfCaseWorkflowStore>();
         services.AddScoped<ICaseWorkflowStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         // The garage authorisation milestone of a Garage authorisation and
-        // invoice Audit: its two acts and the reconciliation
-        // the Worker's sweep runs.
+        // invoice Audit: its two acts, the automatic hold the initial
+        // report's send places, and the reconciliation the Worker's sweep runs.
         services.AddScoped<IGarageAuthorisationStore>(
             provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<IGarageWaitStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<AuthoriseGarage>();
         services.AddScoped<UndoGarageAuthorisation>();
         services.AddScoped<ReconcileGarageWaits>();
+        services.AddScoped<PlaceRepairInvoiceHold>();
         services.AddScoped<IRelaxedRequirementStore>(provider => provider.GetRequiredService<EfCaseWorkflowStore>());
         services.AddScoped<ReconcileRelaxedRequirements>();
         services.AddScoped<IAutomationSwitchStore, EfAutomationSwitchStore>();
@@ -525,6 +526,7 @@ public static class DependencyInjection
         services.AddScoped<IWhatsAppContactLinks, EfWhatsAppContactLinks>();
         services.AddScoped<IWhatsAppCaseAssociationStore, EfWhatsAppCaseAssociationStore>();
         services.AddScoped<IWhatsAppBurstStore, EfWhatsAppBurstStore>();
+        services.AddScoped<IWhatsAppPartyFillStore, EfWhatsAppPartyFillStore>();
         services.AddScoped<IWhatsAppReads, EfWhatsAppReads>();
         services.AddScoped<IWhatsAppTriageStore, EfWhatsAppTriageStore>();
         services.AddScoped<ReadWhatsAppChats>();
@@ -536,7 +538,6 @@ public static class DependencyInjection
         services.AddScoped<MarkWhatsAppMessagesNoCase>();
         services.AddScoped<IWhatsAppCaseActionLinks, EfWhatsAppCaseActionLinks>();
         services.AddScoped<EfWhatsAppChatCommands>();
-        services.AddScoped<IWhatsAppMediaRequests>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
         services.AddScoped<IWhatsAppChatFileIntake>(provider => provider.GetRequiredService<EfWhatsAppChatCommands>());
         services.AddScoped<RaiseStaffNotification>();
         services.AddScoped<ICaseStaffNotifier, CaseStaffNotifier>();

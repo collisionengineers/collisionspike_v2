@@ -86,7 +86,7 @@ stripe. Top to bottom:
    management".
 2. **"Work"** label, then the links in this order:
    1. Work Centre (`/`), `layout-dashboard`;
-   2. Inbox, `inbox`, WhatsApp, `message-square` (where `WhatsApp:BridgeToken` is configured), and Upload, `upload`, where the deployment composes
+   2. Inbox, `inbox`, and Upload, `upload`, where the deployment composes
       mail intake;
    3. Cases, `list-checks`, also current on Unidentified, Vehicle images
       and retained-source pages;
@@ -478,7 +478,7 @@ Each checksum is the SHA-256 of the glyph's UTF-8
 | aperture | 876FA54FB306FC79253303BBA33CFFF3544B66EA6B038DDD4B61F87C9692D242 | Viewer: Take snapshot from a video |
 | text | 34D0476D663BE4F0ED14BDF8542B0F64D0F11B37D5C77B989521FA05F4E215E1 | Message dialog: plain-text switch |
 | mail-search | 196F212500D2766A00FDD03AFBC1A79B6EB8E3726B2EB62BCFC034366CD90CED | Administration: Mail classifier |
-| message-square | 1CE1CA6906613F829DAC6E9D953C3BE0A32CB2FC650C9EAB8ADA2F02043BE8DB | Rail: WhatsApp; Case Files WhatsApp tab |
+| message-square | 1CE1CA6906613F829DAC6E9D953C3BE0A32CB2FC650C9EAB8ADA2F02043BE8DB | Administration › Integrations WhatsApp panel; Case Files WhatsApp tab |
 | pin | 6DC8B72653B81F20DAB547181866995AEDA7834F91C0B0C77C9977158BDCE0D0 | Case Notes: Pin / Unpin note |
 
 ### Imagery and evidence

@@ -803,6 +803,29 @@ public sealed class CaseMatchIntegrationTests
     }
 
     /// <summary>
+    /// An initial report records no Sent evidence, so a reply to it reaches
+    /// its Case through the send operation its Message-ID names.
+    /// </summary>
+    [Fact]
+    public async Task ReplyHeadersLinkToTheCaseOfTheInitialReportTheyAnswer()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var caseId = (await harness.AcceptAsync("mail-reply-initial-accept")).Identity.CaseId;
+        var store = new EfIntakeMutationStore(harness.Factory);
+        var sendId = await harness.SeedInitialReportSendAsync(caseId);
+
+        var reply = await harness.SeedRetainedMailReceiptAsync(
+            "reply-initial-report",
+            null,
+            null,
+            messageIdentity: "<initial-reply@example.test>",
+            replyIdentities: [Pegasus.Core.Operations.StaffMailCorrelationHeaders.MessageId(sendId)]);
+
+        var evidence = await store.GetAsync(reply, null, CancellationToken.None);
+        Assert.Equal([caseId], evidence!.ReplyCaseIds);
+    }
+
+    /// <summary>
     /// A claim reference the subject or body names links without the Principal's
     /// own label grammar, by matching the Case's indexed durable claim token
     /// across every Principal (D14).
@@ -1488,6 +1511,55 @@ public sealed class CaseMatchIntegrationTests
                 $"IF NOT EXISTS (SELECT 1 FROM ApprovedSentPollStates WHERE MailboxId = {mailboxId}) INSERT INTO ApprovedSentPollStates (MailboxId, MailboxAddress, SentFolderIdentity, DueAtUtc) VALUES ({mailboxId}, {$"{mailboxId}@example.test"}, {$"sent-folder:{mailboxId}"}, {StartUtc})");
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"INSERT INTO ApprovedSentPollOutcomes (Id, MailboxId, MailboxAddress, SourceOccurrenceIdentity, SourceSha256, ObservationKind, InternetMessageIdentity, AuthoritativeCaseIdentitiesJson, OutcomeKind, RecordedAtUtc, CursorAfterItem, OperationKey) VALUES ({Guid.NewGuid()}, {mailboxId}, {$"{mailboxId}@example.test"}, {$"occurrence:{Guid.NewGuid():N}"}, {new string('d', 64)}, {"Discovered"}, {internetMessageIdentity}, {JsonSerializer.Serialize(new[] { caseId })}, {"Ambiguous"}, {StartUtc}, {$"cursor:{Guid.NewGuid():N}"}, {$"outcome:{Guid.NewGuid():N}"})");
+        }
+
+        /// <summary>An accepted staff send of a confirmed initial report of the Case.</summary>
+        public async Task<Guid> SeedInitialReportSendAsync(Guid caseId)
+        {
+            await using var context = await Factory.CreateDbContextAsync();
+            var generationId = Guid.NewGuid();
+            context.Add(new CaseReportGenerationEntity
+            {
+                Id = generationId,
+                CaseId = caseId,
+                WorkId = caseId,
+                CaseVersion = 1,
+                SnapshotHash = new string('1', 64),
+                SnapshotJson = ReportGenerationSnapshotFixture.Json(caseId, $"seed-initial-{generationId:N}"),
+                TemplateVersion = "assessment-report/v1",
+                RendererVersion = "renderer/v1",
+                State = nameof(Pegasus.Core.Reports.CaseReportGenerationState.Confirmed),
+                GeneratedAtUtc = StartUtc,
+                IsInitial = true,
+                Version = 1
+            });
+            var id = Guid.NewGuid();
+            context.Set<StaffMailSendOperationEntity>().Add(new()
+            {
+                Id = id,
+                ActorKind = ActorKind.Staff,
+                ActorSubjectId = Guid.NewGuid().ToString("D"),
+                MailboxId = Guid.NewGuid(),
+                MailboxGeneration = 1,
+                OperationKey = $"send:{id:N}",
+                PayloadHash = new string('2', 64),
+                Purpose = Pegasus.Core.Operations.StaffMailPurpose.CaseReport,
+                ContextId = generationId,
+                ContextVersion = 1,
+                ComposeMode = Pegasus.Core.Operations.StaffMailComposeMode.New,
+                RecipientsJson = "[]",
+                Subject = "initial report",
+                Body = "initial report",
+                AttachmentsJson = "[]",
+                State = Pegasus.Core.Operations.StaffMailState.Sent,
+                CorrelationMarker = $"mail:{id:N}",
+                CreatedAtUtc = StartUtc,
+                RequestedAtUtc = StartUtc,
+                Version = 1,
+                ConcurrencyToken = Guid.NewGuid()
+            });
+            await context.SaveChangesAsync();
+            return id;
         }
 
         public async Task SeedReportSentEvidenceAsync(Guid caseId, string internetMessageIdentity)
