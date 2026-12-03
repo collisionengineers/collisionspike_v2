@@ -1471,7 +1471,7 @@ try {
         @{ name = 'Box__ConfigJson'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-config'; details = '' } },
         @{ name = 'Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-secret'; details = '' } },
         @{ name = 'GitHub__ProblemReports__Token'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'problem-report-token'; details = '' } },
-        @{ name = 'Glass__AutomationAccount__Username'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'glass-automation-username'; details = '' } }
+        @{ name = 'AutomationMcp__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'automation-mcp-client-secret'; details = '' } }
     )
     $twoResolvedWorkerRefs = @(
         @{ name = 'Dvla__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-secret'; details = '' } },
@@ -1484,7 +1484,7 @@ try {
     Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-web-252ow37gij): 5 resolved.')) $case 'did not print exact Web resolved count.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-worker-252ow37gij): 2 resolved.')) $case 'did not print exact Worker resolved count.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-classifier-252ow37gij): 0 resolved.')) $case 'did not print exact Classifier 0 count.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-web-252ow37gij / pegasus-prod-web-id-252ow37gij): 10 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not check all Web template secret grants.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-web-252ow37gij / pegasus-prod-web-id-252ow37gij): 8 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not check all Web template secret grants.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-worker-252ow37gij / pegasus-prod-worker-id-252ow37gij): 7 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not check all Worker template secret grants.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-classifier-252ow37gij / pegasus-prod-classifier-id-252ow37gij): 2 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not check all Classifier template secret grants.' $result.Diagnostic
 
@@ -1533,27 +1533,27 @@ try {
     $mixedWebRefs = @(
         @{ name = 'Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-client-secret'; details = '' } },
         @{ name = 'Box__ConfigJson'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-config-json'; details = '' } },
-        @{ name = 'Glass__AutomationAccount__Username'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'glass-automation-username'; details = 'Managed identity lacks permission.' } }
+        @{ name = 'GitHub__ProblemReports__Token'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'problem-report-token'; details = 'Managed identity lacks permission.' } }
     )
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
         -Estate (New-Estate -NewSha $proposalSha -WebKeyVaultReferences $mixedWebRefs -WorkerKeyVaultReferences $twoResolvedWorkerRefs) -MigrationHead $identity
     $case = 'Preflight with three Web Key Vault references where one is denied'
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('pegasus-prod-web-252ow37gij') -and $result.Output.Contains('Glass__AutomationAccount__Username') -and $result.Output.Contains('glass-automation-username') -and $result.Output.Contains('AccessToKeyVaultDenied')) $case 'did not name the unresolved Web reference.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('pegasus-prod-web-252ow37gij') -and $result.Output.Contains('GitHub__ProblemReports__Token') -and $result.Output.Contains('problem-report-token') -and $result.Output.Contains('AccessToKeyVaultDenied')) $case 'did not name the unresolved Web reference.' $result.Diagnostic
     Assert-True (-not $result.Output.Contains('Box__ClientSecret') -and -not $result.Output.Contains('Box__ConfigJson')) $case 'named resolved references in the failure.' $result.Diagnostic
     Assert-True (-not $result.Output.Contains('Proposed:') -and -not $result.Output.Contains('Preflight only: the route is')) $case 'went on to the version and the approval request.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
     $twoDeniedWebRefs = @(
         @{ name = 'Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-client-secret'; details = '' } },
-        @{ name = 'Glass__AutomationAccount__Username'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'glass-automation-username'; details = 'Managed identity lacks permission.' } },
-        @{ name = 'Glass__AutomationAccount__Password'; properties = @{ status = 'SecretNotFound'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'glass-automation-password'; details = 'Secret not found.' } }
+        @{ name = 'GitHub__ProblemReports__Token'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'problem-report-token'; details = 'Managed identity lacks permission.' } },
+        @{ name = 'AutomationMcp__ClientSecret'; properties = @{ status = 'SecretNotFound'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'automation-mcp-client-secret'; details = 'Secret not found.' } }
     )
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
         -Estate (New-Estate -NewSha $proposalSha -WebKeyVaultReferences $twoDeniedWebRefs) -MigrationHead $identity
     $case = 'Preflight with two denied Web Key Vault references alongside a resolved one'
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Glass__AutomationAccount__Username') -and $result.Output.Contains('glass-automation-username') -and $result.Output.Contains('Glass__AutomationAccount__Password') -and $result.Output.Contains('glass-automation-password')) $case 'did not name both unresolved Web references.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('GitHub__ProblemReports__Token') -and $result.Output.Contains('problem-report-token') -and $result.Output.Contains('AutomationMcp__ClientSecret') -and $result.Output.Contains('automation-mcp-client-secret')) $case 'did not name both unresolved Web references.' $result.Diagnostic
     Assert-True (-not $result.Output.Contains('Box__ClientSecret')) $case 'named a resolved reference in the failure.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
@@ -1587,10 +1587,10 @@ try {
     Assert-True (-not $result.Output.Contains('replaced by the candidate')) $case 'treated the reference as replaced without provisioning.' $result.Diagnostic
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
-        -Estate (New-Estate -NewSha $proposalSha -MissingSecretGrants @('pegasus-prod-web-id-252ow37gij/glass-automation-username')) -MigrationHead $identity
+        -Estate (New-Estate -NewSha $proposalSha -MissingSecretGrants @('pegasus-prod-web-id-252ow37gij/problem-report-token')) -MigrationHead $identity
     $case = 'Preflight with a missing secret-scope Key Vault Secrets User grant'
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('pegasus-prod-web-252ow37gij') -and $result.Output.Contains('pegasus-prod-web-id-252ow37gij') -and $result.Output.Contains('Glass__AutomationAccount__Username') -and $result.Output.Contains('glass-automation-username') -and $result.Output.Contains('Key Vault Secrets User')) $case 'did not name the missing RBAC grant.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('pegasus-prod-web-252ow37gij') -and $result.Output.Contains('pegasus-prod-web-id-252ow37gij') -and $result.Output.Contains('GitHub__ProblemReports__Token') -and $result.Output.Contains('problem-report-token') -and $result.Output.Contains('Key Vault Secrets User')) $case 'did not name the missing RBAC grant.' $result.Diagnostic
     Assert-True (-not $result.Output.Contains('Proposed:') -and -not $result.Output.Contains('Preflight only: the route is')) $case 'went on to the version and the approval request.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
@@ -1602,10 +1602,10 @@ try {
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
-        -Estate (New-Estate -NewSha $proposalSha -DisabledSecrets @('glass-automation-password')) -MigrationHead $identity
+        -Estate (New-Estate -NewSha $proposalSha -DisabledSecrets @('encryption')) -MigrationHead $identity
     $case = 'Preflight with a disabled Key Vault secret resource'
     Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Glass__AutomationAccount__Password') -and $result.Output.Contains('glass-automation-password') -and $result.Output.Contains('disabled')) $case 'did not name the disabled secret.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('AutomationMcp__EncryptionCertificateSecretUris__0') -and $result.Output.Contains("secret 'encryption'") -and $result.Output.Contains('disabled')) $case 'did not name the disabled secret.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
     # First activation: classifier does not exist live yet, PEGASUS_CLASSIFIER_ACTIVATION is 'approved',
@@ -1684,21 +1684,21 @@ try {
     Assert-True (-not $result.Output.Contains('WEBSITE_RUN_FROM_PACKAGE')) $case 'passed the Key Vault reference check instead of stopping smoke.' $result.Diagnostic
 
     # A candidate dropping a broken live Key Vault reference is allowed through preflight on a provisioning release.
-    $brokenGlassRef = @(@{
-        name = 'Glass__AutomationAccount__Username'
-        properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'glass-automation-username'; details = 'Managed identity lacks permission.' }
+    $brokenDroppedRef = @(@{
+        name = 'AutomationMcp__ClientSecret'
+        properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'automation-mcp-client-secret'; details = 'Managed identity lacks permission.' }
     })
     $kvTemplate = Get-Content -Raw -LiteralPath $fixtureTemplatePath
-    $kvDroppedLine = [regex]::new("(?m)^[^\r\n]*name: 'Glass__AutomationAccount__Username'[^\r\n]*\r?\n").Match($kvTemplate, $kvTemplate.IndexOf('resource webApp', [StringComparison]::Ordinal))
-    if (-not $kvDroppedLine.Success) { throw 'The fixture template has no Glass__AutomationAccount__Username line to drop.' }
+    $kvDroppedLine = [regex]::new("(?m)^[^\r\n]*name: 'AutomationMcp__ClientSecret'[^\r\n]*\r?\n").Match($kvTemplate, $kvTemplate.IndexOf('resource webApp', [StringComparison]::Ordinal))
+    if (-not $kvDroppedLine.Success) { throw 'The fixture template has no AutomationMcp__ClientSecret line to drop.' }
     Set-Content -LiteralPath $fixtureTemplatePath -Value $kvTemplate.Remove($kvDroppedLine.Index, $kvDroppedLine.Length) -NoNewline
-    & git -C $fixture.Work @($fixture.Git) commit --quiet -am 'infra: drop Glass__AutomationAccount__Username'
+    & git -C $fixture.Work @($fixture.Git) commit --quiet -am 'infra: drop AutomationMcp__ClientSecret'
     & git -C $fixture.Work push --quiet origin dev
     if ($LASTEXITCODE -ne 0) { throw 'Unable to push the fixture commit that drops a Key Vault reference.' }
     $droppedKvSha = (& git -C $fixture.Work rev-parse HEAD).Trim()
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
-        -Estate (New-Estate -NewSha $droppedKvSha -WebKeyVaultReferences $brokenGlassRef) -MigrationHead $identity
+        -Estate (New-Estate -NewSha $droppedKvSha -WebKeyVaultReferences $brokenDroppedRef) -MigrationHead $identity
     $case = 'Preflight ignoring an unresolved live Key Vault reference dropped by candidate'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass when candidate provision drops the broken reference.' $result.Diagnostic
     Assert-True ($result.Output.Contains('1 dropped by candidate ignored')) $case 'did not note the ignored dropped reference.' $result.Diagnostic
@@ -1737,7 +1737,7 @@ try {
     $unparseableSha = (& git -C $fixture.Work rev-parse HEAD).Trim()
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
-        -Estate (New-Estate -NewSha $unparseableSha -WebKeyVaultReferences $brokenGlassRef) -MigrationHead $identity
+        -Estate (New-Estate -NewSha $unparseableSha -WebKeyVaultReferences $brokenDroppedRef) -MigrationHead $identity
     $case = 'Preflight fails closed when an active site resource cannot be parsed'
     Assert-True ($result.ExitCode -ne 0) $case 'should fail closed instead of dropping all settings.' $result.Diagnostic
     Assert-True ($result.Output.Contains("Unable to parse appSettings for 'webApp'")) $case 'did not name the unparsed resource.' $result.Diagnostic
