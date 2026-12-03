@@ -1638,12 +1638,26 @@ try {
     Assert-True ($result.Output.Contains('1 dropped by candidate ignored')) $case 'did not note the ignored dropped reference.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
-    # Retiring classifier.bicep while the classifier app still exists live ignores dropped classifier refs cleanly.
+    # First activation: classifier does not exist live yet, PEGASUS_CLASSIFIER_ACTIVATION is 'approved',
+    # and preflight must still verify classifierIdentity's secret-scope grants before provisioning creates it.
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
+        -Estate (New-Estate -NewSha $proposalSha -ClassifierPresent $false -MissingSecretGrants @('pegasus-prod-classifier-id-252ow37gij/anthropic-api-key')) -MigrationHead $identity
+    $case = 'Preflight on classifier first activation with a missing secret-scope grant'
+    Assert-True ($result.ExitCode -ne 0) $case 'should fail before creating classifier.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('pegasus-prod-classifier-252ow37gij') -and $result.Output.Contains('pegasus-prod-classifier-id-252ow37gij') -and $result.Output.Contains('ANTHROPIC_API_KEY') -and $result.Output.Contains('anthropic-api-key') -and $result.Output.Contains('Key Vault Secrets User')) $case 'did not name the missing classifier grant.' $result.Diagnostic
+    Assert-True (-not $result.Output.Contains('Proposed:') -and -not $result.Output.Contains('Preflight only: the route is')) $case 'went on to the version and the approval request.' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns $writes
+
+    # Retiring classifier from main.bicep and classifier.bicep while live ignores dropped classifier refs cleanly.
+    $mainBicepPath = Join-Path $fixture.Work 'infra/main.bicep'
+    $mainBicep = Get-Content -Raw -LiteralPath $mainBicepPath
+    $cleanedMain = [regex]::Replace($mainBicep, "(?ms)^module classifier\b.*?\n\}\r?\n", '')
+    Set-Content -LiteralPath $mainBicepPath -Value $cleanedMain -NoNewline
     $classifierTemplatePath = Join-Path $fixture.Work 'infra/modules/classifier.bicep'
     Set-Content -LiteralPath $classifierTemplatePath -Value '// retired' -Encoding ascii
-    & git -C $fixture.Work @($fixture.Git) commit --quiet -am 'infra: retire classifierApp resource'
+    & git -C $fixture.Work @($fixture.Git) commit --quiet -am 'infra: retire classifierApp module and resource'
     & git -C $fixture.Work push --quiet origin dev
-    if ($LASTEXITCODE -ne 0) { throw 'Unable to push the fixture commit that retires classifier.bicep.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to push the fixture commit that retires classifier.' }
     $retiredClassifierSha = (& git -C $fixture.Work rev-parse HEAD).Trim()
 
     $brokenClassifierRef = @(@{
@@ -1652,10 +1666,25 @@ try {
     })
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
         -Estate (New-Estate -NewSha $retiredClassifierSha -ClassifierKeyVaultReferences $brokenClassifierRef) -MigrationHead $identity
-    $case = 'Preflight when classifier resource is absent from candidate template'
+    $case = 'Preflight when classifier module is retired from candidate templates'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass without crashing on an empty template secret array.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-classifier-252ow37gij): 0 resolved; 1 dropped by candidate ignored.')) $case 'did not ignore the dropped classifier reference.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-classifier-252ow37gij / pegasus-prod-classifier-id-252ow37gij): 0 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not report 0 classifier secrets.' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns $writes
+
+    # Unparseable active site resource fails closed rather than ignoring live references or skipping grants.
+    $unparseablePlatform = (Get-Content -Raw -LiteralPath $fixtureTemplatePath).Replace('resource webApp ', 'resource webAppRenamed ')
+    Set-Content -LiteralPath $fixtureTemplatePath -Value $unparseablePlatform -NoNewline
+    & git -C $fixture.Work @($fixture.Git) commit --quiet -am 'infra: rename webApp resource so parser misses it'
+    & git -C $fixture.Work push --quiet origin dev
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to push the fixture commit with an unparseable webApp resource.' }
+    $unparseableSha = (& git -C $fixture.Work rev-parse HEAD).Trim()
+
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
+        -Estate (New-Estate -NewSha $unparseableSha -WebKeyVaultReferences $brokenGlassRef) -MigrationHead $identity
+    $case = 'Preflight fails closed when an active site resource cannot be parsed'
+    Assert-True ($result.ExitCode -ne 0) $case 'should fail closed instead of dropping all settings.' $result.Diagnostic
+    Assert-True ($result.Output.Contains("Unable to parse appSettings for 'webApp'")) $case 'did not name the unparsed resource.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
     # A completed release removes its worktree itself (Complete-Release).

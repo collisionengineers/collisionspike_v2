@@ -706,32 +706,34 @@ function Assert-AzdEnvironment {
     }
 }
 
-function Read-CommitTemplateOrEmpty {
+function Read-CommitFileRequired {
     param([Parameter(Mandatory)][string] $Sha, [Parameter(Mandatory)][string] $RelativePath)
-    $output = @(& git -C $RepositoryRoot show "${Sha}:${RelativePath}" 2>$null | ForEach-Object { "$_" })
-    if ($LASTEXITCODE -ne 0) { return '' }
-    return $output -join "`n"
+    return (Invoke-Git -Failure "Unable to read $RelativePath at $Sha." -Arguments @('show', "${Sha}:${RelativePath}")) -join "`n"
 }
 
 function Get-CandidateSitePlans {
-    param([Parameter(Mandatory)][string] $Sha, [Parameter(Mandatory)][bool] $ClassifierPresent)
-    $platformText = Read-CommitTemplateOrEmpty -Sha $Sha -RelativePath 'infra/modules/platform.bicep'
-    $mainText = Read-CommitTemplateOrEmpty -Sha $Sha -RelativePath 'infra/main.bicep'
-    $parametersText = Read-CommitTemplateOrEmpty -Sha $Sha -RelativePath 'infra/main.parameters.json'
+    param([Parameter(Mandatory)][string] $Sha, [Parameter(Mandatory)][bool] $IncludeClassifier)
+    $platformText = Read-CommitFileRequired -Sha $Sha -RelativePath 'infra/modules/platform.bicep'
+    $mainText = Read-CommitFileRequired -Sha $Sha -RelativePath 'infra/main.bicep'
+    $parametersText = Read-CommitFileRequired -Sha $Sha -RelativePath 'infra/main.parameters.json'
     $plans = [System.Collections.Generic.List[object]]::new()
     $plans.Add([pscustomobject]@{
         AppName = $webApp; IdentityName = $webIdentity; ModuleName = 'platform'; ResourceName = 'webApp'
-        ModuleText = $platformText; MainText = $mainText; ParametersText = $parametersText
+        ModuleText = $platformText; MainText = $mainText; ParametersText = $parametersText; Expected = $true
     })
     $plans.Add([pscustomobject]@{
         AppName = $workerApp; IdentityName = $workerIdentity; ModuleName = 'platform'; ResourceName = 'workerApp'
-        ModuleText = $platformText; MainText = $mainText; ParametersText = $parametersText
+        ModuleText = $platformText; MainText = $mainText; ParametersText = $parametersText; Expected = $true
     })
-    if ($ClassifierPresent) {
-        $classifierText = Read-CommitTemplateOrEmpty -Sha $Sha -RelativePath 'infra/modules/classifier.bicep'
+    if ($IncludeClassifier) {
+        $classifierDeclared = $mainText -cmatch '(?m)^module classifier\b'
+        $classifierText = if ($classifierDeclared) {
+            Read-CommitFileRequired -Sha $Sha -RelativePath 'infra/modules/classifier.bicep'
+        }
+        else { '' }
         $plans.Add([pscustomobject]@{
             AppName = $classifierApp; IdentityName = $classifierIdentity; ModuleName = 'classifier'; ResourceName = 'classifierApp'
-            ModuleText = $classifierText; MainText = $mainText; ParametersText = $parametersText
+            ModuleText = $classifierText; MainText = $mainText; ParametersText = $parametersText; Expected = $classifierDeclared
         })
     }
     return $plans.ToArray()
@@ -741,25 +743,32 @@ function Assert-LiveKeyVaultReferences {
     param(
         [Parameter(Mandatory)][string] $CandidateSha,
         [Parameter(Mandatory)][hashtable] $Values,
-        [Parameter(Mandatory)][bool] $ClassifierPresent,
+        [Parameter(Mandatory)][bool] $IncludeClassifier,
         [Parameter(Mandatory)][bool] $WillProvision
     )
     $failures = [System.Collections.Generic.List[string]]::new()
     $summaries = [System.Collections.Generic.List[string]]::new()
-    foreach ($plan in @(Get-CandidateSitePlans -Sha $CandidateSha -ClassifierPresent $ClassifierPresent)) {
+    foreach ($plan in @(Get-CandidateSitePlans -Sha $CandidateSha -IncludeClassifier $IncludeClassifier)) {
         $kept = Get-PegasusSiteAppSettings -TemplateText $plan.ModuleText -ResourceName $plan.ResourceName
+        if ($plan.Expected -and $kept.Count -eq 0) {
+            throw "Unable to parse appSettings for '$($plan.ResourceName)' in '$($plan.ModuleName)' template at $CandidateSha."
+        }
         $keptNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         foreach ($name in $kept.Keys) { [void]$keptNames.Add([string]$name) }
 
         $candidateUris = @{}
-        if ($WillProvision) {
-            foreach ($templateRef in @(Get-PegasusTemplateSecretReferences `
+        if ($WillProvision -and $plan.Expected) {
+            $templateRefs = @(Get-PegasusTemplateSecretReferences `
                 -MainTemplateText $plan.MainText `
                 -MainParametersText $plan.ParametersText `
                 -ModuleTemplateText $plan.ModuleText `
                 -ModuleName $plan.ModuleName `
                 -ResourceName $plan.ResourceName `
-                -AzdValues $Values)) {
+                -AzdValues $Values)
+            if ($templateRefs.Count -eq 0) {
+                throw "Unable to parse Key Vault secret references for '$($plan.ResourceName)' in '$($plan.ModuleName)' template at $CandidateSha."
+            }
+            foreach ($templateRef in $templateRefs) {
                 if ($templateRef.SecretUri) {
                     $candidateUris[$templateRef.SettingName] = $templateRef.SecretUri.TrimEnd('/')
                 }
@@ -803,9 +812,9 @@ function Assert-CandidateKeyVaultSecretGrants {
     param(
         [Parameter(Mandatory)][string] $CandidateSha,
         [Parameter(Mandatory)][hashtable] $Values,
-        [Parameter(Mandatory)][bool] $ClassifierPresent
+        [Parameter(Mandatory)][bool] $IncludeClassifier
     )
-    $plans = @(Get-CandidateSitePlans -Sha $CandidateSha -ClassifierPresent $ClassifierPresent)
+    $plans = @(Get-CandidateSitePlans -Sha $CandidateSha -IncludeClassifier $IncludeClassifier)
     $vaultId = (Invoke-Az -Failure "Unable to read Azure Key Vault '$keyVault'." -Arguments @(
         'keyvault', 'show', '--subscription', $subscriptionId, '--resource-group', $resourceGroup, '--name', $keyVault, '--query', 'id', '--output', 'tsv')).Trim().TrimEnd('/')
     if ([string]::IsNullOrWhiteSpace($vaultId)) {
@@ -819,13 +828,19 @@ function Assert-CandidateKeyVaultSecretGrants {
     $summaries = [System.Collections.Generic.List[string]]::new()
 
     foreach ($plan in $plans) {
-        $refs = @(Get-PegasusTemplateSecretReferences `
-            -MainTemplateText $plan.MainText `
-            -MainParametersText $plan.ParametersText `
-            -ModuleTemplateText $plan.ModuleText `
-            -ModuleName $plan.ModuleName `
-            -ResourceName $plan.ResourceName `
-            -AzdValues $Values)
+        $refs = if ($plan.Expected) {
+            @(Get-PegasusTemplateSecretReferences `
+                -MainTemplateText $plan.MainText `
+                -MainParametersText $plan.ParametersText `
+                -ModuleTemplateText $plan.ModuleText `
+                -ModuleName $plan.ModuleName `
+                -ResourceName $plan.ResourceName `
+                -AzdValues $Values)
+        }
+        else { @() }
+        if ($plan.Expected -and $refs.Count -eq 0) {
+            throw "Unable to parse Key Vault secret references for '$($plan.ResourceName)' in '$($plan.ModuleName)' template at $CandidateSha."
+        }
         if (-not $principalIds.ContainsKey($plan.IdentityName)) {
             $principalIds[$plan.IdentityName] = (Invoke-Az -Failure "Unable to read managed identity '$($plan.IdentityName)'." -Arguments @(
                 'identity', 'show', '--subscription', $subscriptionId, '--resource-group', $resourceGroup, '--name', $plan.IdentityName, '--query', 'principalId', '--output', 'tsv')).Trim()
@@ -1358,8 +1373,11 @@ function Invoke-Preflight {
     $retained = Get-RetainedAzdEnvironmentHash
     $provisionNeeded = $provisionFiles.Count -gt 0 -or $null -eq $retained -or $retained.Hash -cne $envHash
     $willProvision = ($deployable.Count -gt 0) -and $provisionNeeded
-    Assert-LiveKeyVaultReferences -CandidateSha $devSha -Values $values -ClassifierPresent $classifierPresent -WillProvision $willProvision
-    if ($deployable.Count -gt 0) { Assert-CandidateKeyVaultSecretGrants -CandidateSha $devSha -Values $values -ClassifierPresent $classifierPresent }
+    Assert-LiveKeyVaultReferences -CandidateSha $devSha -Values $values -IncludeClassifier $classifierPresent -WillProvision $willProvision
+    if ($deployable.Count -gt 0) {
+        $includeClassifierGrants = $classifierPresent -or ([string]$values['PEGASUS_CLASSIFIER_ACTIVATION'] -ceq 'approved')
+        Assert-CandidateKeyVaultSecretGrants -CandidateSha $devSha -Values $values -IncludeClassifier $includeClassifierGrants
+    }
 
     Write-Host ''
     Write-Host '--- Route ---'
@@ -1780,7 +1798,8 @@ switch ($PSCmdlet.ParameterSetName) {
         $executeValues = Get-AzdValues -Root $root
         $executeClassifierPresent = Test-ClassifierPresent
         Assert-AzdEnvironmentComplete -Values $executeValues -Sha $ApprovedReleaseSha -ClassifierPresent $executeClassifierPresent
-        Assert-CandidateKeyVaultSecretGrants -CandidateSha $ApprovedReleaseSha -Values $executeValues -ClassifierPresent $executeClassifierPresent
+        $includeExecuteClassifierGrants = $executeClassifierPresent -or ([string]$executeValues['PEGASUS_CLASSIFIER_ACTIVATION'] -ceq 'approved')
+        Assert-CandidateKeyVaultSecretGrants -CandidateSha $ApprovedReleaseSha -Values $executeValues -IncludeClassifier $includeExecuteClassifierGrants
         if ($Route -eq 'Destructive') {
             # The route's preconditions are read before any write, so a
             # refusal writes nothing anywhere.

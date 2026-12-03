@@ -111,8 +111,10 @@ Worker and classifier states, the schedule and Disabled settings), reads live
 Key Vault references (`config/configreferences/appsettings`) on Web, Worker
 and (when present) classifier on every candidate, promotion-only included (only
 where provision runs may a candidate drop an unresolved setting or replace its
-`SecretUri`), checks on a deployable candidate that every secret referenced by
-the candidate's Bicep templates (including Web's OAuth certificate secret URIs)
+`SecretUri`), checks on a deployable candidate that every secret referenced for
+Web, Worker and (when present or `PEGASUS_CLASSIFIER_ACTIVATION` is
+`'approved'`) classifier by the candidate's Bicep templates (including Web's
+OAuth certificate secret URIs)
 is enabled on ARM and grants `Key Vault Secrets User` to that app's identity
 at the secret's exact scope (`<vaultId>/secrets/<secretName>`), reads the
 live migration head, prints the route and whether provision is needed, names
@@ -169,7 +171,8 @@ the manifest was built with, refreshes the worktree's copy of the azd
 environment from the primary checkout so a key repaired with `azd env set`
 between the two runs is what it reads, re-validates the worktree and
 the manifest against the approved values, reads `dev` and the test instance
-again, requires the same complete environment the preflight did, runs
+again, requires the same complete environment and candidate Key Vault secret
+resources and exact-scope `Key Vault Secrets User` grants the preflight did, runs
 the route to a passing full smoke, then promotes `main` to the released SHA
 and tags it `v<version>` in one leased push and reads both back: `main` records what is live, so a failed release leaves it at the SHA
 still serving, with nothing in git to reset. `-PromoteOnly` keeps the atomic
