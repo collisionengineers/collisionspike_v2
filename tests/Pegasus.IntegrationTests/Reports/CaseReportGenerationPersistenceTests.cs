@@ -320,7 +320,8 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     /// <summary>
     /// A named live Case held by hand becomes a Case on the repair invoice hold
     /// over With Engineer: its sent report is initial, its Sent item is no
-    /// longer Report sent evidence, its retyped file is a CE estimate, its held
+    /// longer Report sent evidence, its send gains an initial send's History
+    /// line in the sender's name, its retyped file is a CE estimate, its held
     /// chase stops, its History runs on under consecutive versions, and staff
     /// can release the hold. A second run changes nothing.
     /// </summary>
@@ -334,6 +335,9 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
         var generationId = Guid.Parse("a26be25a-a2f8-4cc8-8f4f-5b5424a5075e");
         var evidenceId = Guid.Parse("a3a7f1c7-40b5-3f5e-aa58-260f7313970e");
         var occurrenceId = Guid.Parse("d6e3f49d-f140-4bec-a1a5-4d3c3fc6634d");
+        var sendId = Guid.Parse("3c96573c-1627-446b-b87c-b640ace2566b");
+        var senderId = Guid.NewGuid().ToString("D");
+        var sentAt = Harness.StartUtc.AddDays(-1);
         var conversion = Pegasus.Infrastructure.Persistence.Migrations.LiveGarageAuditsMoveToTheInitialReportFlow
             .ConversionSql
             .Replace("{", "{{", StringComparison.Ordinal)
@@ -360,6 +364,33 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
             // The read includes the work, which is already stored: only the report is added.
             generation.Work = null!;
             context.Add(generation);
+
+            // Its send, accepted and seen in Sent Items.
+            context.Set<StaffMailSendOperationEntity>().Add(new()
+            {
+                Id = sendId,
+                ActorKind = ActorKind.Staff,
+                ActorSubjectId = senderId,
+                MailboxId = Guid.NewGuid(),
+                MailboxGeneration = 1,
+                OperationKey = "send:conversion",
+                PayloadHash = new string('2', 64),
+                Purpose = StaffMailPurpose.CaseReport,
+                ContextId = generationId,
+                ContextVersion = 1,
+                ComposeMode = StaffMailComposeMode.New,
+                RecipientsJson = "[]",
+                Subject = "initial report",
+                Body = "initial report",
+                AttachmentsJson = "[]",
+                State = StaffMailState.Sent,
+                CorrelationMarker = "test",
+                CreatedAtUtc = sentAt,
+                RequestedAtUtc = sentAt,
+                ProviderSentAtUtc = sentAt,
+                Version = 1,
+                ConcurrencyToken = Guid.NewGuid()
+            });
 
             await context.Set<DocumentOccurrenceEntity>()
                 .Where(item => item.Id == harness.Source.OccurrenceId)
@@ -448,7 +479,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
             Assert.Equal(nameof(CaseLifecycleState.ReportPreparation), workflow.PreHoldState);
             Assert.Equal("Awaiting repair invoice", workflow.HoldReason);
             Assert.True(workflow.HoldAwaitsRepairInvoice);
-            Assert.Equal(before + 3, workflow.Version);
+            Assert.Equal(before + 4, workflow.Version);
             Assert.Equal(
                 nameof(Pegasus.Core.Tasks.CaseDueWorkState.Stopped),
                 (await after.Set<CaseDueWorkEntity>().AsNoTracking()
@@ -456,15 +487,23 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
 
             var lines = await after.CaseWorkflowEvents.AsNoTracking()
                 .Where(item => item.CaseId == harness.CaseId
-                    && (item.EventType == "case_moved_to_initial_report_flow"
+                    && (item.EventType == GarageAuthorisationPolicy.InitialReportSentEventType
+                        || item.EventType == "case_moved_to_initial_report_flow"
                         || item.EventType == "case_document_removed"))
                 .OrderBy(item => item.AfterVersion)
                 .ToArrayAsync();
-            Assert.Equal(3, lines.Length);
-            Assert.Equal("case_moved_to_initial_report_flow", lines[0].EventType);
-            Assert.Equal("repair-invoice-hold:3c96573c1627446bb87cb640ace2566b", lines[0].OperationKey);
-            Assert.Equal("case_document_removed", lines[1].EventType);
+            Assert.Equal(4, lines.Length);
+            Assert.Equal(GarageAuthorisationPolicy.InitialReportSentEventType, lines[0].EventType);
+            Assert.Equal("initial-report-sent:3c96573c1627446bb87cb640ace2566b", lines[0].OperationKey);
+            Assert.Equal(GarageAuthorisationPolicy.InitialReportSentReason, lines[0].Reason);
+            Assert.Equal(nameof(ActorKind.Staff), lines[0].ActorKind);
+            Assert.Equal(senderId, lines[0].ActorSubjectId);
+            Assert.Equal(sentAt, lines[0].OccurredAtUtc);
+            Assert.Equal(lines[1].BeforeVersion, lines[0].AfterVersion);
+            Assert.Equal("case_moved_to_initial_report_flow", lines[1].EventType);
+            Assert.Equal("repair-invoice-hold:3c96573c1627446bb87cb640ace2566b", lines[1].OperationKey);
             Assert.Equal("case_document_removed", lines[2].EventType);
+            Assert.Equal("case_document_removed", lines[3].EventType);
             for (var index = 0; index < lines.Length; index++)
             {
                 Assert.Equal(before + index, lines[index].BeforeVersion);
@@ -476,7 +515,7 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
         await new EfCaseWorkflowStore(harness.Factory, Harness.Clock).ReleaseHoldAsync(
             new ChangeCaseStateRequest(
                 harness.CaseId,
-                before + 3,
+                before + 4,
                 harness.StaffActor,
                 harness.Key("release-converted-hold"),
                 "Release the converted hold.",

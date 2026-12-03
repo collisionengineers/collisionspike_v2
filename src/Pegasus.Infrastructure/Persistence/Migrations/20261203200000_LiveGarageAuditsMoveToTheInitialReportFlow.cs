@@ -18,7 +18,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 /// only for a Case still held by hand, with its garage authorised: its sent
 /// report becomes an initial report, the Sent item retained for it stops being
 /// Report sent evidence and its poll outcome reads unmatched (as the Sent Items
-/// poll now records an initial report), its retyped file becomes a CE estimate,
+/// poll now records an initial report), its send gains the History line an
+/// initial send leaves, its retyped file becomes a CE estimate,
 /// and its hold becomes the repair invoice hold over With Engineer, with any
 /// held chase stopped. A Case staff have moved on is left alone, whole. The
 /// pictures are named by the SHA-256 of their bytes and removed as Remove
@@ -104,6 +105,46 @@ public partial class LiveGarageAuditsMoveToTheInitialReportFlow : Migration
                 '62c2e754-8100-4a8b-bfa4-1737bedead9c')
             AND [SemanticRole] = N'RepairInvoice'
             AND [CaseId] IN (SELECT CaseId FROM @converted);
+
+        -- A converted Case's sent report is an initial report now, so its send
+        -- has the History line an initial send leaves, in the sender's name
+        -- at the time it was sent: one line and one version, under the key
+        -- the send's own line takes, so that send is never recorded again.
+        DECLARE @sent TABLE (CaseId uniqueidentifier PRIMARY KEY, SendId uniqueidentifier NOT NULL);
+        INSERT INTO @sent (CaseId, SendId)
+        SELECT g.[CaseId], m.[Id]
+        FROM [StaffMailSendOperations] AS m
+        INNER JOIN [CaseReportGenerations] AS g
+            ON g.[Id] = m.[ContextId] OR g.[Id] = m.[SecondContextId]
+        WHERE m.[Id] IN (
+                '3c96573c-1627-446b-b87c-b640ace2566b',
+                'dd965b65-3630-4c47-8ffe-06eb1d8f8566')
+            AND m.[Purpose] = N'CaseReport'
+            AND m.[State] IN (N'Submitted', N'Sent')
+            AND g.[IsInitial] = 1
+            AND g.[CaseId] IN (SELECT CaseId FROM @converted);
+
+        INSERT INTO [CaseWorkflowEvents] (
+            [Id], [CaseId], [EventType], [OperationKey], [RequestHash], [ActorKind], [ActorSubjectId],
+            [ActorRolesJson], [Reason], [OccurredAtUtc], [BeforeVersion], [AfterVersion])
+        SELECT NEWID(), w.[CaseId], N'initial_report_sent', keyed.OperationKey,
+            keyed.OperationKey, m.[ActorKind], m.[ActorSubjectId],
+            ISNULL((
+                SELECT TOP (1) h.[ActorRolesJson]
+                FROM [ActionHistory] AS h
+                WHERE h.[AggregateType] = N'StaffMailSend'
+                    AND h.[AggregateId] = LOWER(CONVERT(nvarchar(36), m.[Id]))
+                    AND h.[EventKind] = N'staff-mail-prepared'), N'[]'),
+            N'Initial report sent.', ISNULL(m.[ProviderSentAtUtc], @now), w.[Version], w.[Version] + 1
+        FROM @sent AS s
+        INNER JOIN [CaseWorkflows] AS w ON w.[CaseId] = s.CaseId
+        INNER JOIN [StaffMailSendOperations] AS m ON m.[Id] = s.SendId
+        CROSS APPLY (SELECT N'initial-report-sent:'
+            + LOWER(REPLACE(CONVERT(nvarchar(36), m.[Id]), N'-', N'')) AS OperationKey) AS keyed;
+
+        UPDATE [CaseWorkflows]
+        SET [Version] = [Version] + 1, [ConcurrencyToken] = NEWID()
+        WHERE [CaseId] IN (SELECT CaseId FROM @sent);
 
         -- Each hold is the repair invoice hold, over With Engineer: one line
         -- of History and one version. A sent Case's line carries the key the
