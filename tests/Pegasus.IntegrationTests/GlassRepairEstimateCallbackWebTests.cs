@@ -1719,16 +1719,19 @@ public sealed class GlassRepairEstimateCallbackWebTests
                 .CreateDbContextAsync();
             var reader = scope.ServiceProvider.GetRequiredService<IGlassRepairEstimateSessionReader>();
             // Each session by its own id: a staff member's second session on
-            // the Case is read as itself, not as their newest one.
+            // the Case is read as itself, not as their newest one. A
+            // connector's is read as its person's newest on the Case.
             var ids = await context.Set<GlassRepairEstimateSessionEntity>()
                 .AsNoTracking()
                 .OrderBy(entity => entity.CreatedAtUtc)
-                .Select(entity => new { entity.Id, entity.UserId })
+                .Select(entity => new { entity.Id, entity.UserId, entity.CaseId, entity.OwnerKind })
                 .ToArrayAsync();
             var sessions = new List<GlassRepairEstimateSession>();
             foreach (var id in ids)
             {
-                sessions.Add(await reader.GetOwnAsync(id.Id, id.UserId, CancellationToken.None)
+                sessions.Add((id.OwnerKind == GlassSessionOwner.Automation
+                        ? await reader.GetAutomationForCaseAsync(id.CaseId, id.UserId, CancellationToken.None)
+                        : await reader.GetOwnAsync(id.Id, id.UserId, CancellationToken.None))
                     ?? throw new InvalidOperationException("The recorded session could not be read back."));
             }
 
