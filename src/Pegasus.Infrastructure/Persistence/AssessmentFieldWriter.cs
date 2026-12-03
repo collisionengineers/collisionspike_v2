@@ -177,8 +177,11 @@ internal static class ValuationCommentaryFillWriter
 {
     /// <summary>
     /// Remembers when a save clears existing PAV commentary text while leaving
-    /// the switch ticked, distinguishing a cleared box from a switch ticked
-    /// with no text ever typed.
+    /// the switch ticked, borrowing <see cref="ValuationCommentaryFillPolicy.RecorderId"/>
+    /// as the cleared-box marker without adding a column (distinguishing a
+    /// cleared box from a switch ticked with no text ever typed; the Report
+    /// switch displays no source tag, and Create audit omits rows marked with
+    /// the fill recorder when opening valuation).
     /// </summary>
     public static void RecordClearedTextIfNeeded(
         List<CaseAssessmentFieldEntity> assessmentFields,
@@ -271,8 +274,8 @@ internal static class ValuationCommentaryFillWriter
 
         if (desiredText is null)
         {
-            RemoveRow(context, assessmentFields, flagRow, beforeFields, afterFields, afterAssessment);
-            RemoveRow(context, assessmentFields, textRow, beforeFields, afterFields, afterAssessment);
+            RemoveFillRow(context, assessmentFields, flagRow, beforeFields, afterFields, afterAssessment);
+            RemoveFillRow(context, assessmentFields, textRow, beforeFields, afterFields, afterAssessment);
             return;
         }
 
@@ -339,7 +342,7 @@ internal static class ValuationCommentaryFillWriter
         afterAssessment[path] = value;
     }
 
-    private static void RemoveRow(
+    private static void RemoveFillRow(
         PegasusDbContext context,
         List<CaseAssessmentFieldEntity> assessmentFields,
         CaseAssessmentFieldEntity? existing,
@@ -347,7 +350,8 @@ internal static class ValuationCommentaryFillWriter
         Dictionary<string, object?> afterFields,
         Dictionary<string, string?> afterAssessment)
     {
-        if (existing is null)
+        if (existing is null
+            || !string.Equals(existing.RecordedBy, ValuationCommentaryFillPolicy.RecorderId, StringComparison.Ordinal))
         {
             return;
         }

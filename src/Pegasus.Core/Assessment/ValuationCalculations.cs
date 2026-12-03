@@ -955,11 +955,10 @@ public static class ValuationCommentaryFillPolicy
     }
 
     /// <summary>
-    /// Whether automatic PAV commentary may land (or be cleared) on the work's
-    /// commentary switch and text: fills when untouched, still auto-filled, or
-    /// ticked with no commentary text typed; blocked once staff or Automation
-    /// untick it, type commentary text, or clear commentary text while leaving
-    /// the switch ticked.
+    /// Whether automatic PAV commentary may land on the work's commentary switch
+    /// and text: fills when untouched, still auto-filled, or ticked with no
+    /// commentary text typed; blocked once staff or Automation untick it, type
+    /// commentary text, or clear commentary text while leaving the switch ticked.
     /// </summary>
     public static bool CanFill(
         ActorKind? flagRecordedByKind,
