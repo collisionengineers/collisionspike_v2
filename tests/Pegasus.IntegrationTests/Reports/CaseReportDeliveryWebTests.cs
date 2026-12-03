@@ -1740,12 +1740,46 @@ public sealed partial class AssessmentReportDraftWebTests
         Assert.Matches(
             new Regex($"data-report-send-open>.*?<span>{labels}</span>", RegexOptions.Singleline),
             section);
+        // It has no fee note, so nothing is left for Generate to make.
+        Assert.DoesNotContain("id=\"case-generate-report-form\"", section, StringComparison.Ordinal);
         var dialog = SendDialog(html);
+        Assert.Contains("initial report.pdf", dialog, StringComparison.Ordinal);
         Assert.Contains($">{labels}<", dialog, StringComparison.Ordinal);
         Assert.DoesNotContain(
             $">{Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.SendReport}<",
             dialog,
             StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// With no current report and the next one initial, the Case page's Next
+    /// action and the Report section's head both read Generate initial report.
+    /// </summary>
+    [Fact]
+    public async Task TheCasePageNamesTheInitialReportItWouldGenerate()
+    {
+        using var baseFactory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
+        var caseId = Guid.NewGuid();
+        var generator = new RecordingGenerationJourney(caseId, failFirst: false);
+        using var factory = Compose(
+                baseFactory,
+                new FakeGetCase(caseId),
+                FullAssessmentProjection(caseId),
+                new FakeProjectionSource(ReadyInput(caseId) with { InitialReport = true }),
+                new FakeRenderer([1]),
+                generateReport: generator)
+            .WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ICaseReportGenerationStore>();
+                services.AddSingleton<ICaseReportGenerationStore>(generator);
+            }));
+        using var client = Client(factory);
+
+        var html = await EnterEditModeAsync(client, caseId);
+
+        var label = Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.GenerateInitialReport;
+        Assert.Contains($"<strong data-next-label>{label}</strong>", html, StringComparison.Ordinal);
+        Assert.Contains($"<span>{label}</span>", FormHtml(html, "GenerateReport"), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -2548,7 +2582,14 @@ public sealed partial class AssessmentReportDraftWebTests
             principalInvoiceOperationKey,
             principalInvoice) is var generation && stale
                 ? generation with { State = CaseReportGenerationState.Stale }
-                : generation) with { IsInitial = initial };
+                : generation) with
+        {
+            IsInitial = initial,
+            Snapshot = generation.Snapshot with
+            {
+                Report = generation.Snapshot.Report with { InitialReport = initial }
+            }
+        };
 
         public CaseReportGenerationRecord Record => record;
 

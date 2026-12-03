@@ -1005,7 +1005,7 @@ public sealed class GenerateCaseReport(
     public static Guid? FeeNoteTargetOf(CaseReportArtifactKind requested, CaseReportGenerationRecord? generation) =>
         requested == CaseReportArtifactKind.AssessmentReport
         && HasConfirmedReport(generation)
-        && !generation.Snapshot.Report.InitialReport
+        && !generation.IsInitial
         && !generation.Artifacts.Any(artifact => artifact is
         {
             Kind: CaseReportArtifactKind.FeeNote,
@@ -1021,12 +1021,13 @@ public sealed class GenerateCaseReport(
     /// with a Confirmed report artifact, its frozen report has an invoice to
     /// make (<see cref="UlaInvoiceCalculation.IsDue"/>: a Total loss and a
     /// Cash in lieu have none), and it has no Confirmed invoice yet;
-    /// null otherwise, and for any other kind.
+    /// null otherwise, for any other kind, and for an initial report.
     /// </summary>
     public static Guid? PrincipalInvoiceTargetOf(
         CaseReportArtifactKind requested, CaseReportGenerationRecord? generation) =>
         requested == CaseReportArtifactKind.AssessmentReport
         && HasConfirmedReport(generation)
+        && !generation.IsInitial
         && !generation.Artifacts.Any(artifact => artifact is
         {
             Kind: CaseReportArtifactKind.PrincipalInvoice,

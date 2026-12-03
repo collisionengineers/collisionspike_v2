@@ -934,6 +934,45 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
     }
 
     /// <summary>
+    /// A report frozen from an authorised Garage authorisation and invoice
+    /// Audit with no Repair invoice is stored as initial, and the store
+    /// refuses it a fee note.
+    /// </summary>
+    [Fact]
+    public async Task AnAuthorisedGarageAuditFreezesAnInitialReportWithNoFeeNote()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case)
+                .SingleAsync(item => item.CaseId == harness.CaseId);
+            workflow.Case.Type = CaseTypeCodes.Audit;
+            workflow.Case.AuditWorkflow = PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode;
+            workflow.GarageAuthorisedAtUtc = Harness.StartUtc;
+            await context.SaveChangesAsync();
+        }
+        var real = await harness.StoreOverRealSourceAsync(new SqlStatementCounter());
+        var generate = harness.Generate(
+            new RecordingCustody(harness), new RecordingRenderer(harness), store: real.Store, content: real.Content);
+
+        var report = await generate.ExecuteAsync(harness.Request(), CancellationToken.None);
+
+        Assert.Equal(CaseReportGenerationOutcome.Generated, report.Outcome);
+        Assert.True(report.Generation!.IsInitial);
+        Assert.True(report.Generation.Snapshot.Report.InitialReport);
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            generate.ExecuteAsync(
+                harness.Request(
+                    CaseReportArtifactKind.FeeNote,
+                    harness.Key("fee-note-initial"),
+                    targetGenerationId: report.Generation.Id),
+                CancellationToken.None));
+        Assert.Contains("unavailable", refusal.Message, StringComparison.Ordinal);
+        Assert.Single((await harness.GenerationRowsAsync()).Single().Artifacts);
+    }
+
+    /// <summary>
     /// The freeze re-reads the Case's version under its lock, so the
     /// projection's closing read of it is not sent (#1952). The page read,
     /// which holds no lock, still sends it, which shows the statement counted

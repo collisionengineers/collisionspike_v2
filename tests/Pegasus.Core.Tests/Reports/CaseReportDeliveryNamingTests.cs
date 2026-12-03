@@ -486,6 +486,16 @@ public sealed class CaseReportDeliveryNamingTests
             CaseReportDeliveryNaming.ReportName(reference, registration, outcome, 0, initial: true));
 
     /// <summary>
+    /// An initial report's standard name carries no dot, however many sends
+    /// came before it.
+    /// </summary>
+    [Fact]
+    public void AnInitialReportsStandardNameIsNeverDotted() =>
+        Assert.Equal(
+            CaseReportDeliveryNaming.ReportName("QDOS26001", "PK12TMZ", "Repairable", 0, initial: true),
+            CaseReportDeliveryNaming.ReportName("QDOS26001", "PK12TMZ", "Repairable", 2, initial: true));
+
+    /// <summary>
     /// An initial report takes the Principal's Initial name when it has one,
     /// with the same tokens; without one, the standard initial name. Its
     /// First send and Re-send names are the real report's.

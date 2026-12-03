@@ -1644,7 +1644,8 @@ internal sealed class EfIntakeMutationStore(
     /// <summary>
     /// The Cases the message's In-Reply-To and References headers point at: a
     /// retained received message's own Case, a Pegasus Sent item's authoritative
-    /// Case identities, and a report-sent evidence row's Case. Any approved
+    /// Case identities, a report-sent evidence row's Case, and the Case of an
+    /// initial report's accepted send, which records no evidence row. Any approved
     /// mailbox contributes; the mailbox a message was read from does not bound
     /// the reply chain (D13).
     /// </summary>
@@ -1701,6 +1702,25 @@ internal sealed class EfIntakeMutationStore(
             .Select(item => item.CaseId!.Value)
             .ToListAsync(cancellationToken);
         caseIds.AddRange(reportSentCaseIds);
+
+        // The Message-ID Pegasus assigns names its send operation.
+        var operationIds = replyIdentities
+            .Select(StaffMailCorrelationHeaders.TryReadOperationId)
+            .OfType<Guid>()
+            .ToArray();
+        if (operationIds.Length > 0)
+        {
+            caseIds.AddRange(await (
+                from send in context.Set<StaffMailSendOperationEntity>().AsNoTracking()
+                from generation in context.Set<CaseReportGenerationEntity>().AsNoTracking()
+                where operationIds.Contains(send.Id)
+                    && (generation.Id == send.ContextId || generation.Id == send.SecondContextId)
+                    && generation.IsInitial
+                    && send.Purpose == StaffMailPurpose.CaseReport
+                    && (send.State == StaffMailState.Submitted || send.State == StaffMailState.Sent)
+                select generation.CaseId)
+                .ToListAsync(cancellationToken));
+        }
 
         return caseIds.Distinct().Order().ToArray();
     }

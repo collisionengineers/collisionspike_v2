@@ -72,7 +72,7 @@
     // and the fee note is made.
     var feeNoteOutstanding = canGenerateCompanion
         && reportAlreadyConfirmed
-        && feeNoteArtifact?.Status != CaseReportArtifactStatus.Confirmed;
+        && GenerateCaseReport.FeeNoteTargetOf(CaseReportArtifactKind.AssessmentReport, generation) is not null;
     // The Principal's own invoice follows the fee note the same way, when
     // Core pairs one with this generation; it has no control of its own.
     var principalInvoiceArtifact = generation?.Artifacts

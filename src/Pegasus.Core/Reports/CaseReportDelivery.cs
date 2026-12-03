@@ -235,7 +235,8 @@ public static class CaseReportDeliveryNaming
     /// <paramref name="name"/> has its tokens filled; a token with no value
     /// leaves nothing and the spaces around it close up. Without one, or when
     /// every token in it is empty, the standard name applies: the reference,
-    /// the registration and the outcome, with one dot for each earlier send;
+    /// the registration and the outcome, with one dot for each earlier send,
+    /// which an initial report is never given;
     /// an <paramref name="initial"/> report reads "initial report" where any
     /// other reads "report".
     /// A character no file name can hold becomes <c>_</c>, as custody files
@@ -273,7 +274,7 @@ public static class CaseReportDeliveryNaming
             initial ? "initial report" : "report",
         };
         return FileSafe(string.Join(" ", parts.Where(part => !string.IsNullOrWhiteSpace(part)))
-            + new string('.', sentCount));
+            + new string('.', initial ? 0 : sentCount));
     }
 
     /// <summary>

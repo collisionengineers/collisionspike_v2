@@ -749,6 +749,9 @@ public sealed partial class EfCaseWorkflowStore(
         workflow.HeldAtUtc = now;
         workflow.HoldReviewOn = reviewOn;
         workflow.HoldReason = reason;
+        // Only the automatic hold sets the mark, so one an earlier hold left
+        // never lets a file release this one.
+        workflow.HoldAwaitsRepairInvoice = false;
         var due = workflow.DueWork;
         if (workflow.State == nameof(CaseLifecycleState.NotReady))
         {

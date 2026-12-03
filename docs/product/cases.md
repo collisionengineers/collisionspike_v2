@@ -445,11 +445,12 @@ stale.
    invoice is already filed its next report is the
    [initial report](reports-and-sending.md#the-initial-report).
 3. **The repair invoice hold.** A send of the initial report that is
-   accepted (Submitted or Sent) puts the With Engineer Case on hold, reason
-   "Awaiting repair invoice", in the sender's name: no lease, no chase. The
-   send places it; if that fails, observing the Sent item in Sent Items
-   places it. A send that fails places none, and a send already answered is
-   never held twice. The Held step offers Release Hold and Upload
+   accepted (Submitted or Sent) adds the History line "Initial report sent."
+   and then puts the With Engineer Case on hold, reason "Awaiting repair
+   invoice", both in the sender's name: no lease, no chase. The send does
+   this; if that fails, observing the Sent item in Sent Items does. A send
+   that fails adds neither, and one send is never recorded or held twice. The
+   Held step offers Release Hold and Upload
    ([case-workspace](case-workspace.md#next-action)).
 4. **The repair invoice.** A confirmed Repair invoice releases that hold
    back to With Engineer with its Engineer, whatever that account's state;

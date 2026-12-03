@@ -63,12 +63,15 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
             token => HoldForRepairInvoiceOnceAsync(sendOperationId, token), cancellationToken);
 
     /// <summary>
-    /// The automatic hold, under the Case's workflow lock. Like the Sent
-    /// evidence's link it is the send's consequence, not an edit: it takes no
-    /// lease and advances the version under whoever is editing. The event's
+    /// The accepted initial send's History line, then the automatic hold,
+    /// under the Case's workflow lock in one save. Like the Sent evidence's
+    /// link they are the send's consequence, not an edit: they take no lease
+    /// and each advances the version under whoever is editing. Each event's
     /// actor is the sender, as the send recorded them, and its operation key
-    /// is the send's, so a replay or the second caller finds it and does
-    /// nothing; a hold staff have since released is not placed again.
+    /// is the send's, so a replay or the second caller finds it and writes it
+    /// no more; a hold staff have since released is not placed again. The line
+    /// is written whether or not the policy places a hold. Returns whether
+    /// this call held the Case.
     /// </summary>
     private async Task<bool> HoldForRepairInvoiceOnceAsync(Guid sendOperationId, CancellationToken cancellationToken)
     {
@@ -102,57 +105,91 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
 
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
         await AcquireWorkflowMutationLockAsync(context, heldCaseId, cancellationToken);
-        var operationKey = $"repair-invoice-hold:{sendOperationId:N}";
-        if (await context.CaseWorkflowEvents.AsNoTracking().AnyAsync(
-                item => item.CaseId == heldCaseId && item.OperationKey == operationKey,
-                cancellationToken))
+        var holdKey = $"repair-invoice-hold:{sendOperationId:N}";
+        var sentKey = $"initial-report-sent:{sendOperationId:N}";
+        var recordedKeys = await context.CaseWorkflowEvents.AsNoTracking()
+            .Where(item => item.CaseId == heldCaseId
+                && (item.OperationKey == holdKey || item.OperationKey == sentKey))
+            .Select(item => item.OperationKey)
+            .ToListAsync(cancellationToken);
+        var workflow = await WorkflowQuery(context, tracking: true)
+            .SingleOrDefaultAsync(item => item.CaseId == heldCaseId, cancellationToken);
+        if (workflow is null)
         {
             return false;
         }
 
-        var workflow = await WorkflowQuery(context, tracking: true)
-            .SingleOrDefaultAsync(item => item.CaseId == heldCaseId, cancellationToken);
-        if (workflow is null
-            || !GarageAuthorisationPolicy.HoldsForRepairInvoice(
+        var records = !recordedKeys.Contains(sentKey)
+            && send.State is StaffMailState.Submitted or StaffMailState.Sent;
+        var holds = !recordedKeys.Contains(holdKey)
+            && GarageAuthorisationPolicy.HoldsForRepairInvoice(
                 send.Purpose,
                 send.State,
                 initialReport: true,
                 StateOf(workflow),
                 workflow.ArchivedAtUtc is not null,
-                await CaseGarage.ReadAsync(context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken)))
+                await CaseGarage.ReadAsync(context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken));
+        if (!records && !holds)
         {
             return false;
         }
 
         var now = timeProvider.GetUtcNow();
-        var beforeJson = JsonSerializer.Serialize(HistoryValue(workflow));
-        var beforeVersion = workflow.Version;
-        PlaceHold(workflow, now, reviewOn: null, GarageAuthorisationPolicy.AwaitingRepairInvoice);
-        workflow.HoldAwaitsRepairInvoice = true;
-        workflow.StateEnteredAtUtc = now;
-        CaseMutationGuard.Advance(workflow);
         // The Automation Actor holds no staff roles, so only a staff send reads them.
         IReadOnlyCollection<StaffRole> roles = send.ActorKind == ActorKind.Staff
             ? await EfStaffMailSendStore.PreparedRolesAsync(context, sendOperationId, cancellationToken)
             : [];
-        AddEvent(
-            context,
-            workflow,
-            send.ActorKind,
-            send.ActorSubjectId,
-            roles,
-            operationKey,
-            GarageAuthorisationPolicy.AwaitingRepairInvoice,
-            Hash($"{CaseHeldEventType}|{heldCaseId:D}|{sendOperationId:N}"),
-            CaseHeldEventType,
-            beforeVersion,
-            workflow.Version,
-            now,
-            beforeJson,
-            JsonSerializer.Serialize(HistoryValue(workflow)));
+        if (records)
+        {
+            var unsentJson = JsonSerializer.Serialize(HistoryValue(workflow));
+            var unsentVersion = workflow.Version;
+            CaseMutationGuard.Advance(workflow);
+            AddEvent(
+                context,
+                workflow,
+                send.ActorKind,
+                send.ActorSubjectId,
+                roles,
+                sentKey,
+                GarageAuthorisationPolicy.InitialReportSentReason,
+                Hash($"{GarageAuthorisationPolicy.InitialReportSentEventType}|{heldCaseId:D}|{sendOperationId:N}"),
+                GarageAuthorisationPolicy.InitialReportSentEventType,
+                unsentVersion,
+                workflow.Version,
+                // History lists newest first: the send's line precedes the hold.
+                now.AddTicks(-1),
+                unsentJson,
+                JsonSerializer.Serialize(HistoryValue(workflow)));
+        }
+
+        if (holds)
+        {
+            var beforeJson = JsonSerializer.Serialize(HistoryValue(workflow));
+            var beforeVersion = workflow.Version;
+            PlaceHold(workflow, now, reviewOn: null, GarageAuthorisationPolicy.AwaitingRepairInvoice);
+            workflow.HoldAwaitsRepairInvoice = true;
+            workflow.StateEnteredAtUtc = now;
+            CaseMutationGuard.Advance(workflow);
+            AddEvent(
+                context,
+                workflow,
+                send.ActorKind,
+                send.ActorSubjectId,
+                roles,
+                holdKey,
+                GarageAuthorisationPolicy.AwaitingRepairInvoice,
+                Hash($"{CaseHeldEventType}|{heldCaseId:D}|{sendOperationId:N}"),
+                CaseHeldEventType,
+                beforeVersion,
+                workflow.Version,
+                now,
+                beforeJson,
+                JsonSerializer.Serialize(HistoryValue(workflow)));
+        }
+
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return true;
+        return holds;
     }
 
     public async Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken)
