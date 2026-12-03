@@ -1301,11 +1301,20 @@ internal sealed class EfDocumentCustodyStore(
         {
             filled[fieldName] = (null, value);
         }
-        // The report's date is the Audit's Inspection date.
-        if (await FillReportInspectionDateAsync(context, workId, version, markedReading, cancellationToken)
-            is { } inspected)
+        // The report's date is the Audit's Inspection date. A generated report
+        // prints it, so one made before this date no longer stands.
+        var inspected = await FillReportInspectionDateAsync(
+            context, workId, version, markedReading, cancellationToken);
+        if (inspected is { } dated)
         {
-            filled[CaseDataFieldNames.InspectionDate] = inspected;
+            filled[CaseDataFieldNames.InspectionDate] = dated;
+            await EfCaseReportGenerationStore.MarkWorkStaleAsync(
+                context,
+                workflow.CaseId,
+                workId,
+                CaseReportStaleReasons.AssessmentFactsChanged,
+                now,
+                cancellationToken);
         }
         // A Mark by staff or the Automation Actor is made under the lease and
         // ends it; a recognition is system work and leaves whoever is editing
@@ -1322,7 +1331,8 @@ internal sealed class EfDocumentCustodyStore(
             workflow.CaseId,
             occurrence.Id,
             version.FileName,
-            workflow.Version);
+            workflow.Version,
+            inspected?.Before);
         CaseMutationHistory.Add(
             context,
             workflow,

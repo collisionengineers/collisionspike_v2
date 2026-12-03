@@ -500,13 +500,20 @@ internal static class CaseDataSnapshotFactory
         InstructionReviewField[] fields = draftDate is null
             ? []
             : EfIntakeReceiptStore.DeserializeFields(receipt.FieldsJson);
-        var typed = CaseDataPolicy.InspectionDateTypedByAPerson(
-            draftDate,
-            fields.Where(field => field.ToCaseDataFieldName() == CaseDataFieldNames.InspectionDate)
-                .SelectMany(field => field.Candidates)
-                .ToArray());
+        var candidates = fields
+            .Where(field => field.ToCaseDataFieldName() == CaseDataFieldNames.InspectionDate)
+            .SelectMany(field => field.Candidates)
+            .ToArray();
+        var typed = CaseDataPolicy.InspectionDateTypedByAPerson(draftDate, candidates);
         if (typed is not null || !CaseDataPolicy.TakesReceivedInspectionDate(caseType))
         {
+            // A standalone Audit takes the date the instruction gives, never
+            // the day received that stands in where it gives none.
+            if (typed is null && CaseDataPolicy.IsDefaultedInspectionDate(draftDate, candidates))
+            {
+                return;
+            }
+
             AddExtractedValue(snapshot, receipt, fields, CaseDataFieldNames.InspectionDate, CaseDataCodes.Date, Date(draftDate));
             return;
         }

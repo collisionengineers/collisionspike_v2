@@ -180,6 +180,30 @@ public sealed class OriginalReportPrefillAcceptanceTests
     }
 
     /// <summary>
+    /// An instruction that gives no date has the day received stand in for it
+    /// (QDOS); a standalone Audit takes no Inspection date from that.
+    /// </summary>
+    [Fact]
+    public async Task AStandaloneAuditNeverTakesTheDayReceivedThatStandsInForADate()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        await AllocationTestData.SeedPrincipalAsync(factory.Services, "PREFILL");
+        var receipt = await AllocationTestData.StoreDefinitiveReceiptAsync(
+            factory.Services, CaseType.Audit, "PREFILL", defaultedInspectionDate: new DateOnly(2031, 5, 6));
+        var evidenceId = await AllocationTestData.SeedAutomaticAuditEvidenceAsync(factory.Services, receipt.Id);
+
+        var caseId = await AcceptCompleteAuditAsync(
+            factory,
+            receipt,
+            evidenceId,
+            new(SeededReportHash, "Davies & Gray", null, null, null, false));
+
+        await using var context = await (await factory.DatabaseAsync).CreateContextAsync();
+        Assert.False(await context.CaseDataFields.AnyAsync(
+            item => item.WorkId == caseId && item.FieldName == CaseDataFieldNames.InspectionDate));
+    }
+
+    /// <summary>
     /// A standalone Audit accepted with its instruction and images complete,
     /// seeded from <paramref name="reading"/>, so only its mileage decides
     /// whether it is created in Review.

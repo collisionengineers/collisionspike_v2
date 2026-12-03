@@ -125,18 +125,34 @@ public static class CaseDataPolicy
         IReadOnlyCollection<InstructionFieldCandidate> candidates)
     {
         ArgumentNullException.ThrowIfNull(candidates);
-        if (draftDate is not { } date)
-        {
-            return null;
-        }
+        return draftDate is { } date && GivenOnlyBy(date, candidates, IntakeEvidenceSource.StaffCorrection)
+            ? date
+            : null;
+    }
 
+    /// <summary>
+    /// Whether the draft's Inspection date is only extraction's stand-in for a
+    /// date the instruction does not give, the day it was received. A
+    /// standalone Audit never takes that day.
+    /// </summary>
+    public static bool IsDefaultedInspectionDate(
+        DateOnly? draftDate,
+        IReadOnlyCollection<InstructionFieldCandidate> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(candidates);
+        return draftDate is { } date && GivenOnlyBy(date, candidates, IntakeEvidenceSource.SystemDefault);
+    }
+
+    private static bool GivenOnlyBy(
+        DateOnly date,
+        IReadOnlyCollection<InstructionFieldCandidate> candidates,
+        IntakeEvidenceSource only)
+    {
         var givenBy = candidates
             .Where(candidate => InstructionFieldEngine.ParseDate(candidate.Value) == date)
             .Select(candidate => candidate.Source)
             .ToArray();
-        return givenBy.Length > 0 && Array.TrueForAll(givenBy, source => source == IntakeEvidenceSource.StaffCorrection)
-            ? date
-            : null;
+        return givenBy.Length > 0 && Array.TrueForAll(givenBy, source => source == only);
     }
 
     /// <summary>

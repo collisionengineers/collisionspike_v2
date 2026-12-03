@@ -524,9 +524,11 @@ public sealed class DocumentCustodyDurabilityTests
 
     /// <summary>
     /// A recognition that lands behind an editor whose lease lapsed fills the
-    /// empty mileage from the report. Their save, prepared before the
-    /// fill, posts the mileage box empty as the page showed it: that is not
-    /// staff emptying it, so the fill stands and no clear is recorded (docs/product/case-workspace.md, system work keeps the session).
+    /// empty mileage from the report and puts its date in place of the
+    /// Inspection date, staling the generated report that printed the old one.
+    /// Their save, prepared before the fill, posts the mileage box empty and
+    /// the old date as the page showed them: neither is staff's answer, so the
+    /// fills stand (docs/product/case-workspace.md, system work keeps the session).
     /// </summary>
     [Fact]
     public async Task ASaveBehindAnOriginalReportFillKeepsTheFill()
@@ -538,6 +540,24 @@ public sealed class DocumentCustodyDurabilityTests
                 localArtifactRootFactory: _ => root);
             var caseId = await SeedCaseAsync(database, "audit");
             await SeedCompleteButForMileageAsync(database, caseId, instructionMileage: null);
+            await using (var context = await database.CreateContextAsync())
+            {
+                context.CaseDataFields.Add(new()
+                {
+                    WorkId = caseId,
+                    FieldName = CaseDataFieldNames.InspectionDate,
+                    ValueKind = CaseDataCodes.Fact,
+                    ValueType = CaseDataCodes.Date,
+                    Value = "2026-03-01",
+                    SourceKind = CaseDataCodes.IntakeEvidence,
+                    SourceIdentity = "instruction-fixture",
+                    SourceLabel = "instructions.pdf",
+                    PolicyKey = "qdos_instruction",
+                    PolicyVersion = 1
+                });
+                await context.SaveChangesAsync();
+            }
+            var generationId = await SeedCurrentGenerationAsync(database, caseId);
             var receiptId = Guid.NewGuid();
             var assetId = Guid.NewGuid();
             var report = await SeedCurrentDocumentAsync(
@@ -575,10 +595,13 @@ public sealed class DocumentCustodyDurabilityTests
                 new SaveCaseWorkspaceRequest(
                     caseId, lease.Version, editor, $"report-fill-behind-save:{Guid.NewGuid():N}", null, lease.Token)
                 {
-                    Vehicle = new("AB12CDE", null, null, null, null)
+                    Vehicle = new("AB12CDE", null, null, null, null),
+                    Inspection = new(
+                        null, null, null, null, new DateOnly(2026, 3, 1), null, null, null, null, null, null)
                 },
                 CancellationToken.None);
 
+            Assert.Equal(new DateOnly(2026, 3, 9), saved.Data.Inspection.InspectionDate.Fact?.Value);
             Assert.False(saved.Data.Vehicle.Mileage.Cleared);
             Assert.Equal(28136L, saved.Data.Vehicle.Mileage.Fact?.Value);
             await using var verification = await database.CreateContextAsync();
@@ -587,7 +610,14 @@ public sealed class DocumentCustodyDurabilityTests
             Assert.Equal(versionId.ToString("D"), (await verification.CaseDataFields.SingleAsync(item =>
                 item.WorkId == caseId
                 && item.FieldName == CaseDataFieldNames.VehicleMileage
+                && item.FieldName == CaseDataFieldNames.VehicleMileage
                 && item.ValueKind == CaseDataCodes.Fact)).SourceIdentity);
+            Assert.Equal(
+                nameof(CaseReportGenerationState.Stale),
+                await verification.Set<CaseReportGenerationEntity>()
+                    .Where(item => item.Id == generationId)
+                    .Select(item => item.State)
+                    .SingleAsync());
         }
         finally
         {

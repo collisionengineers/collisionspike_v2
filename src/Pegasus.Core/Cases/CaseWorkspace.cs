@@ -1003,7 +1003,8 @@ public static class CaseWorkspacePolicy
     public static CaseEditableData KeepSystemCaseDataFills(
         CaseEditableData requested,
         CaseEditableData persisted,
-        IReadOnlySet<string> filledFieldNames)
+        IReadOnlySet<string> filledFieldNames,
+        DateOnly? replacedInspectionDate = null)
     {
         ArgumentNullException.ThrowIfNull(requested);
         ArgumentNullException.ThrowIfNull(persisted);
@@ -1049,8 +1050,12 @@ public static class CaseWorkspacePolicy
         {
             kept = kept with { IncidentDate = persisted.IncidentDate };
         }
-        // An original report's date filled a standalone Audit's.
-        if (Kept(CaseDataFieldNames.InspectionDate, kept.InspectionDate))
+        // An original report's date filled a standalone Audit's. It may have
+        // replaced a date, so the page still showing that one posts it: that
+        // is not staff's answer either.
+        if (Kept(CaseDataFieldNames.InspectionDate, kept.InspectionDate)
+            || (filledFieldNames.Contains(CaseDataFieldNames.InspectionDate)
+                && kept.InspectionDate == replacedInspectionDate))
         {
             kept = kept with { InspectionDate = persisted.InspectionDate };
         }

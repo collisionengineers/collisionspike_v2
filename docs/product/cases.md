@@ -146,8 +146,9 @@ The date the report says the damage was assessed, held per work.
 - A standalone Audit's is the date of its original report, never the Received
   date. Where that report is read
   ([Original report](case-workspace.md#original-report)) its date replaces the
-  instruction's; until then the date stays as the instruction gave it, or
-  blank. A Garage authorisation & invoice Audit has no original report.
+  instruction's; until then it is the date the instruction states, or blank
+  where it states none. A Garage authorisation & invoice Audit has no original
+  report.
 - A different date a person types while creating the Case stands instead.
 - Staff may change or clear it afterwards; nothing writes over what they set.
 - A Correct principal replacement copies the original's, and Create audit

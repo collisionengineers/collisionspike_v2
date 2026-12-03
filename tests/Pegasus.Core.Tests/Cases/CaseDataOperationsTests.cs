@@ -331,6 +331,32 @@ public sealed class CaseDataOperationsTests
     public void OnlyAStandaloneAuditDoesNotTakeTheReceivedDate(CaseType caseType, bool takes) =>
         Assert.Equal(takes, CaseDataPolicy.TakesReceivedInspectionDate(caseType));
 
+    [Theory]
+    [InlineData(IntakeEvidenceSource.SystemDefault, true)]
+    [InlineData(IntakeEvidenceSource.DocumentContent, false)]
+    [InlineData(IntakeEvidenceSource.StaffCorrection, false)]
+    public void ADateOnlyExtractionStoodInIsADefault(IntakeEvidenceSource source, bool defaulted)
+    {
+        var date = new DateOnly(2031, 5, 6);
+
+        Assert.Equal(defaulted, CaseDataPolicy.IsDefaultedInspectionDate(date, [new("2031-05-06", source, "label")]));
+    }
+
+    /// <summary>A report's date replaced the one the page showed: posting that one back is not staff's answer.</summary>
+    [Theory]
+    [InlineData(1, 9)]
+    [InlineData(2, 2)]
+    public void ASaveBehindAReplacedInspectionDateKeepsTheFill(int postedDay, int keptDay)
+    {
+        var kept = CaseWorkspacePolicy.KeepSystemCaseDataFills(
+            new CaseEditableData(InspectionDate: new DateOnly(2026, 3, postedDay)),
+            new CaseEditableData(InspectionDate: new DateOnly(2026, 3, 9)),
+            new HashSet<string>(StringComparer.Ordinal) { CaseDataFieldNames.InspectionDate },
+            new DateOnly(2026, 3, 1));
+
+        Assert.Equal(new DateOnly(2026, 3, keptDay), kept.InspectionDate);
+    }
+
     [Fact]
     public void ADifferentInspectionDateAPersonTypedStands()
     {

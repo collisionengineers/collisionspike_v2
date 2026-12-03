@@ -147,11 +147,13 @@ public sealed class EfCaseWorkspaceStore(
         {
             // System work filled the work since the page read it: a box the
             // page showed empty before the fill is not one staff emptied.
+            var (filledNames, replacedInspectionDate) = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
+                context, request.CaseId, request.ExpectedVersion, snapshot.Fields, cancellationToken);
             data = CaseWorkspacePolicy.KeepSystemCaseDataFills(
                 data,
                 beforeData,
-                await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
-                    context, request.CaseId, request.ExpectedVersion, snapshot.Fields, cancellationToken));
+                filledNames,
+                replacedInspectionDate);
         }
         if (data.ClaimSourceId != beforeData.ClaimSourceId)
         {
