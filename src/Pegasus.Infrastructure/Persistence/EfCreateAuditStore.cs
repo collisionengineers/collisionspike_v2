@@ -137,13 +137,24 @@ public sealed class EfCreateAuditStore(
             caseEntity.AuditReference
         });
 
+        // The Inspection's outcome decides which of its decisions the Audit
+        // makes again.
+        var inspectionOutcome = await context.CaseAssessmentFields.AsNoTracking()
+            .Where(item => item.WorkId == primary.Id && item.FieldPath == AssessmentVocabulary.Outcome)
+            .Select(item => item.Value)
+            .SingleOrDefaultAsync(cancellationToken);
+        var resets = AuditPolicy.ResetsFor(inspectionOutcome);
+        var opened = AuditPolicy.OpenedFieldPaths(resets);
+
         var auditWork = new CaseWorkEntity
         {
             Id = Guid.NewGuid(),
             CaseId = caseEntity.Id,
             Case = caseEntity,
             Kind = CaseWorkKinds.Audit,
-            CreatedAtUtc = now
+            CreatedAtUtc = now,
+            HistoryCheckPreviousTotalLoss = !opened.Contains(AssessmentVocabulary.HistoryCheck)
+                && primary.HistoryCheckPreviousTotalLoss
         };
         context.CaseWorks.Add(auditWork);
 
@@ -159,17 +170,9 @@ public sealed class EfCreateAuditStore(
         CaseChaseState.Stop(workflow);
         caseEntity.AuditReference = auditReference;
 
-        // The Inspection's outcome decides which of its decisions the Audit
-        // makes again.
-        var inspectionOutcome = await context.CaseAssessmentFields.AsNoTracking()
-            .Where(item => item.WorkId == primary.Id && item.FieldPath == AssessmentVocabulary.Outcome)
-            .Select(item => item.Value)
-            .SingleOrDefaultAsync(cancellationToken);
-        var resets = AuditPolicy.ResetsFor(inspectionOutcome);
-
         await CopyDataAsync(context, primary.Id, auditWork.Id, cancellationToken);
         await CopyAssessmentFieldsAsync(
-            context, primary.Id, auditWork.Id, AuditPolicy.OpenedFieldPaths(resets), cancellationToken);
+            context, primary.Id, auditWork.Id, opened, cancellationToken);
         await CopySpecificationsAsync(context, primary.Id, auditWork.Id, resets.OpenRepairSpec, cancellationToken);
         var guideValuationIds = await CopyValuationsAsync(context, primary.Id, auditWork.Id, cancellationToken);
         if (!resets.OpenValuation)

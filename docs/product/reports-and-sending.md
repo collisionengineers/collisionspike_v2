@@ -87,6 +87,15 @@ Settlement (Contract Repair on a contract repair) and Salvage.
 - PAV commentary prints the PAV commentary text (up to 4,000
   characters), else the applied valuation's reason, never "Engineer's Value
   applied."; readiness accepts either.
+- When a valuation calculation is adopted against Brego or with a prior total
+  loss deduction, Pegasus automatically ticks PAV commentary and fills
+  `"Value based on Brego"` and/or `"10% deducted for previous total loss."` /
+  `"20% deducted for previous total loss."` (Brego first, then the deduction
+  on a second line when both apply), carrying the source tag Automatic, while
+  neither the switch nor the text has been set by staff or Automation; it
+  updates the wording (and unticks and clears it when neither applies) on
+  later adoptions while it still holds that fill, and leaves both alone once
+  staff or Automation write, empty or untick them.
 - Nature of Incident is one sentence per impact naming a severity and a
   location, in small letters ("The vehicle has suffered moderate
   collision/impact damage to the right rear."), one to a line in entry

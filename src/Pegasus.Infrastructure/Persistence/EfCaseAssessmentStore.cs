@@ -56,7 +56,11 @@ public sealed class EfCaseAssessmentStore(
             .Where(item => item.WorkId == workId)
             .ToArrayAsync(cancellationToken);
         var originReceivedAtUtc = await OriginReceivedAtUtcAsync(context, workId, cancellationToken);
-        return Map(workflow, fields, lines, caseDataFields, originReceivedAtUtc);
+        var historyCheckPreviousTotalLoss = await context.CaseWorks.AsNoTracking()
+            .Where(item => item.Id == workId)
+            .Select(item => item.HistoryCheckPreviousTotalLoss)
+            .SingleAsync(cancellationToken);
+        return Map(workflow, fields, lines, caseDataFields, originReceivedAtUtc, historyCheckPreviousTotalLoss);
     }
 
     public Task<CaseAssessmentProjection> SaveAsync(
@@ -104,6 +108,11 @@ public sealed class EfCaseAssessmentStore(
 
         // The save writes the current work, resolved after the guards.
         var workId = await CaseWorkScope.CurrentIdAsync(context, request.CaseId, cancellationToken);
+        if (request.HistoryCheckPreviousTotalLoss is { } historyCheckPreviousTotalLoss)
+        {
+            var work = await context.CaseWorks.SingleAsync(item => item.Id == workId, cancellationToken);
+            work.HistoryCheckPreviousTotalLoss = historyCheckPreviousTotalLoss;
+        }
         var fields = await context.CaseAssessmentFields
             .Where(item => item.WorkId == workId)
             .ToListAsync(cancellationToken);
@@ -195,7 +204,11 @@ public sealed class EfCaseAssessmentStore(
             .Where(item => item.WorkId == workId)
             .ToArrayAsync(cancellationToken);
         var originReceivedAtUtc = await OriginReceivedAtUtcAsync(context, workId, cancellationToken);
-        return Map(workflow, fields, lines, caseDataFields, originReceivedAtUtc);
+        var historyCheckPreviousTotalLoss = await context.CaseWorks.AsNoTracking()
+            .Where(item => item.Id == workId)
+            .Select(item => item.HistoryCheckPreviousTotalLoss)
+            .SingleAsync(cancellationToken);
+        return Map(workflow, fields, lines, caseDataFields, originReceivedAtUtc, historyCheckPreviousTotalLoss);
     }
 
     /// <summary>
@@ -235,7 +248,8 @@ public sealed class EfCaseAssessmentStore(
         IReadOnlyList<CaseAssessmentFieldEntity> fields,
         IReadOnlyList<CaseEstimateLineEntity> lines,
         IReadOnlyList<CaseDataFieldEntity> caseDataFields,
-        DateTimeOffset? originReceivedAtUtc) => new(
+        DateTimeOffset? originReceivedAtUtc,
+        bool historyCheckPreviousTotalLoss = false) => new(
         workflow.CaseId,
         workflow.Case.Reference,
         workflow.Version,
@@ -270,7 +284,10 @@ public sealed class EfCaseAssessmentStore(
                 item.PaintWorkUnits,
                 item.Quantity))
             .ToArray(),
-        MapCaseOwned(workflow.Case, caseDataFields, originReceivedAtUtc));
+        MapCaseOwned(workflow.Case, caseDataFields, originReceivedAtUtc))
+    {
+        HistoryCheckPreviousTotalLoss = historyCheckPreviousTotalLoss
+    };
 
     private static AssessmentCaseOwnedData MapCaseOwned(
         CaseEntity caseEntity,
@@ -345,6 +362,7 @@ public sealed class EfCaseAssessmentStore(
             request.OperationKey,
             request.Reason,
             request.EditLeaseToken,
+            request.HistoryCheckPreviousTotalLoss,
             Fields = request.Fields.OrderBy(pair => pair.Key, StringComparer.Ordinal)
         }, JsonOptions);
         return CaseOperationReplay.Hash(material);

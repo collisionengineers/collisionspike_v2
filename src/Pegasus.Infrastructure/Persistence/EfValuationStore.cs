@@ -45,7 +45,7 @@ public sealed class EfValuationStore(
     /// this card's calculation. When the card was chosen the same mismatch
     /// is refused instead.
     /// </summary>
-    internal static async Task<AppliedValuation?> AdoptAsync(
+    internal static async Task<(AppliedValuation Valuation, ValuationSource BasisSource)?> AdoptAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         Guid workId,
@@ -183,7 +183,7 @@ public sealed class EfValuationStore(
             JsonSerializer.Serialize(new { AppliedValuation = result }, SerializerOptions),
             ValuationCalculationPolicy.PolicyStamp,
             now);
-        return result;
+        return (result, Map(guideEntity).Details.Source);
     }
 
     /// <summary>The report's valuation dependencies once <paramref name="applied"/> stands.</summary>

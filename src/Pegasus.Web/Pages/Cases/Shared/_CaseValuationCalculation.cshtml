@@ -188,7 +188,9 @@
             <div class="fv" data-valuation-ptl-read>@(recordedPtl is null ? "None" : "−" + recordedPtl + " %")</div>
             @if (editable)
             {
-                var ptl = recordedPtl;
+                var ptl = Model.OpeningPriorTotalLossPercentage is { } openingPtl
+                    ? (openingPtl * 100m).ToString("0", CultureInfo.InvariantCulture)
+                    : null;
                 <div class="fi chk valuation-ptl-row">
                     <label class="choice"><input type="checkbox" id="f-valuation-ptl" checked="@(ptl is null ? null : "checked")" data-valuation-ptl-toggle /><span>@ValuationLabels.PreviousTotalLoss</span></label>
                     <span class="case-layout-switch valuation-ptl-switch" role="radiogroup" aria-label="@ValuationLabels.PreviousTotalLoss">

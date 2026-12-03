@@ -214,7 +214,11 @@ is refused.
 
 **What it writes.** The answer replaces whatever the text held, through the
 same save, lease, history and report staleness as a staff edit; staff may
-edit it afterwards. It never ticks Previous total loss: staff do.
+edit it afterwards. When Experian records at least one current write-off of
+any category, Pegasus also records that the latest check found a previous total
+loss so Valuation opens with Previous total loss pre-selected at −20 % while
+no valuation has been saved yet (applied only when staff or Automation save a
+valuation; a saved valuation is never changed behind staff's back).
 
 - Nothing to report: "We confirm having checked this vehicle on the Experian
   database and there is no record of any adverse history."

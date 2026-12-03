@@ -128,6 +128,7 @@ public static class AssessmentPolicy
         GlassVinFillPolicy.RecorderId,
         Intake.ThirdPartyReports.VehicleCaptureFill.RecorderId,
         PrincipalDefaultFeePolicy.RecorderId,
+        ValuationCommentaryFillPolicy.RecorderId,
     };
 
     public static void RequireOriginalReportScope(

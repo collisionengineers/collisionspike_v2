@@ -215,7 +215,15 @@ Every step rounds to whole pounds away from zero. A calculation whose
 deductions exceed the value has no figure and says so.
 
 - Ticking Previous total loss starts at −20 %; −10 % stays on offer.
-  Unticking clears the percentage.
+  Unticking clears the percentage. When Experian's latest vehicle history check
+  recorded at least one previous total loss (write-off of any category) and no
+  valuation has been saved on the work yet, editing Valuation opens with
+  Previous total loss pre-selected at −20 % (never recalculating or changing a
+  saved valuation behind staff's back; applied when staff or Automation save
+  the valuation, and surfaced to Automation on valuation list/get).
+- Adopting a Brego valuation or a prior total loss deduction automatically ticks
+  and fills PAV commentary unless staff or Automation have written, emptied or
+  unticked it ([reports-and-sending](reports-and-sending.md)).
 - **Value increases** are the presets an Administrator maintains
   ([administration](administration.md)) and two Other rows. A preset copies
   its label and suggested amount onto the Case, where the amount may be

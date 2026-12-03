@@ -216,10 +216,10 @@ public sealed record RunVehicleHistoryCheckRequest(
 /// <summary>
 /// Run Experian check: asks the connected provider about the
 /// current work's accepted registration and records the answer's wording as
-/// the work's Vehicle history, replacing what it held, through the
-/// same assessment save, guards and history as a staff edit. A vehicle
-/// Experian does not hold writes nothing; a write-off never ticks
-/// Previous total loss.
+/// the work's Vehicle history, together with whether any write-off was found so
+/// Valuation pre-selects Previous total loss while no valuation is saved, through
+/// the same assessment save, guards and history as a staff edit. A vehicle
+/// Experian does not hold writes nothing.
 /// </summary>
 public sealed class RunVehicleHistoryCheck(
     IEnumerable<IVehicleHistoryCheckProvider> providers,
@@ -294,7 +294,10 @@ public sealed class RunVehicleHistoryCheck(
                 new Dictionary<string, string?>(StringComparer.Ordinal)
                 {
                     [AssessmentVocabulary.HistoryCheck] = VehicleHistoryCheckNarrative.Compose(result),
-                }),
+                })
+            {
+                HistoryCheckPreviousTotalLoss = result.WriteOffs.Count > 0,
+            },
             cancellationToken);
         return VehicleHistoryCheckOutcome.Recorded;
     }

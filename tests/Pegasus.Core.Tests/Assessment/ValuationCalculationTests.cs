@@ -607,6 +607,65 @@ public sealed class ValuationCalculationTests
         Assert.Null(store.Removals[1].Reason);
     }
 
+    [Theory]
+    [InlineData(ValuationSource.Brego, null, "Value based on Brego")]
+    [InlineData(ValuationSource.Glasses, 0.10, "10% deducted for previous total loss.")]
+    [InlineData(ValuationSource.Glasses, 0.20, "20% deducted for previous total loss.")]
+    [InlineData(ValuationSource.Brego, 0.10, "Value based on Brego\n10% deducted for previous total loss.")]
+    [InlineData(ValuationSource.Brego, 0.20, "Value based on Brego\n20% deducted for previous total loss.")]
+    [InlineData(ValuationSource.Glasses, null, null)]
+    [InlineData(ValuationSource.Cazana, null, null)]
+    public void PavCommentaryTextFollowsTheAdoptedSourceAndDeduction(
+        ValuationSource basisSource,
+        double? priorTotalLoss,
+        string? expected)
+    {
+        var percentage = priorTotalLoss is { } value ? (decimal?)Convert.ToDecimal(value) : null;
+        Assert.Equal(expected, ValuationCommentaryFillPolicy.Compose(basisSource, percentage));
+    }
+
+    [Theory]
+    [InlineData(null, null, null, null, null, null, false, true)]
+    [InlineData(ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "true", ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "Value based on Brego", false, true)]
+    [InlineData(ActorKind.Staff, "staff-1", "false", ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "Value based on Brego", false, false)]
+    [InlineData(ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "true", ActorKind.Staff, "staff-1", "Engineer note", false, false)]
+    [InlineData(ActorKind.Automation, "mcp-1", "true", ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "Value based on Brego", false, false)]
+    [InlineData(ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, "true", null, null, null, false, false)]
+    [InlineData(null, null, null, null, null, null, true, false)]
+    public void PavCommentaryFillRespectsStaffUntickingEditingAndEmptying(
+        ActorKind? flagKind,
+        string? flagBy,
+        string? flagValue,
+        ActorKind? textKind,
+        string? textBy,
+        string? textValue,
+        bool textClearedByCaller,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            ValuationCommentaryFillPolicy.CanFill(
+                flagKind, flagBy, flagValue, textKind, textBy, textValue, textClearedByCaller));
+    }
+
+    [Theory]
+    [InlineData(true, false, false, 0.20)]
+    [InlineData(false, false, false, null)]
+    [InlineData(true, true, false, null)]
+    [InlineData(true, false, true, null)]
+    public void ExperianPreselectsTwentyPercentOnlyBeforeAValuationIsSaved(
+        bool historyCheckPreviousTotalLoss,
+        bool hasSavedValuation,
+        bool hasEngineerValue,
+        double? expectedPercentage)
+    {
+        var expected = expectedPercentage is { } value ? (decimal?)Convert.ToDecimal(value) : null;
+        Assert.Equal(
+            expected,
+            ValuationCalculationPolicy.PreselectedPriorTotalLossPercentage(
+                historyCheckPreviousTotalLoss, hasSavedValuation, hasEngineerValue));
+    }
+
     private static RemoveValuationPresetRequest RemoveRequest(ActionActor actor) => new(
         TowBarId,
         ExpectedVersion: 1,
