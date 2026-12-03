@@ -533,9 +533,9 @@ draft or staff note never does.
   Case it belongs to the report carried; a send of both links to both works.
   What a link does to the Case is in [cases](cases.md). An initial report's
   Sent item marks its send Sent and is not kept or linked as evidence.
-- A report sent from an approved mailbox outside Pegasus is detected when the
-  Sent item matches one Case reference and carries a report PDF: it is filed
-  and linked as Report sent evidence. Otherwise it waits unlinked for staff.
+- A report counts as sent only when sent through Pegasus; a report sent from
+  Outlook outside Pegasus is not detected as Report sent evidence. A Pegasus
+  report send whose Sent item cannot auto-link waits unlinked for staff.
 - Staff link, unlink and relink with a reason; history keeps every link, and
   a confirmed link survives Outlook moving the item. The Sent Items poll is
   [mailbox](mailbox.md)'s.

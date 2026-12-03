@@ -33,6 +33,22 @@ public sealed class CaseDataCompletenessPersistenceTests
     }
 
     [Fact]
+    public async Task AnAcceptedCaseTakesTheReceivedDateAsItsInspectionDateAndKeepsTheInstructionsAsDueBy()
+    {
+        // The instruction gives 20 May; the item was received on 6 May.
+        await using var harness = await CaseDataHarness.CreateAsync();
+
+        var data = await harness.GetRequiredDataAsync();
+
+        var inspectionDate = data.Inspection.InspectionDate.Fact;
+        Assert.Equal(new DateOnly(2031, 5, 6), inspectionDate?.Value);
+        Assert.Equal(data.Instruction.ReceivedDate, inspectionDate!.Value);
+        Assert.Equal(CaseDataSourceKind.CaseAcceptance, inspectionDate.Source.Kind);
+        Assert.Null(data.Inspection.InspectionDate.Confirmed);
+        Assert.Equal(new DateOnly(2031, 5, 20), data.Inspection.Deadline.Confirmed?.Value);
+    }
+
+    [Fact]
     public async Task TheWorkspaceSaveEvaluatesCompletenessAgainstThePersistedConfiguration()
     {
         await using var harness = await CaseDataHarness.CreateAsync();
@@ -318,7 +334,7 @@ public sealed class CaseDataCompletenessPersistenceTests
                 [new("alternative-a", IntakeEvidenceSource.PdfContent, "unused-a"),
                  new("alternative-b", IntakeEvidenceSource.PdfContent, "unused-b")], false, true)
         ]);
-        var field = Assert.Single(snapshot.Fields);
+        var field = Assert.Single(snapshot.Fields, item => item.FieldName != CaseDataFieldNames.InspectionDate);
         Assert.Equal(CaseDataFieldNames.ClaimantContactNumber, field.FieldName);
         Assert.Equal("selected", field.Value);
         Assert.Equal("PdfContent:selected-source", field.SourceLabel);
@@ -344,7 +360,7 @@ public sealed class CaseDataCompletenessPersistenceTests
                 [new("selected", IntakeEvidenceSource.PdfContent, "home")], false, false)
         ]);
 
-        var field = Assert.Single(snapshot.Fields);
+        var field = Assert.Single(snapshot.Fields, item => item.FieldName != CaseDataFieldNames.InspectionDate);
         Assert.Equal(CaseDataFieldNames.ClaimantContactNumber, field.FieldName);
         Assert.Equal("selected", field.Value);
         Assert.Equal("PdfContent:mobile", field.SourceLabel);

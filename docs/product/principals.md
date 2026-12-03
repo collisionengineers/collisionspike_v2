@@ -477,7 +477,8 @@ the same Case.
   registration; anything else is the description.
 - Claimant contact is Mobile, then Home.
 - With no inspection date in the letter, the draft takes the London date the
-  instruction was received.
+  instruction was received, which sets Due by. The Case's Inspection date is
+  [Cases](cases.md#inspection-date)'s for every Principal.
 - The letter's own date rows only end the value before them; they never
   become a field.
 

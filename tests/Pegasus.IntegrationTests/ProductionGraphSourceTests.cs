@@ -1481,6 +1481,31 @@ public sealed class ProductionGraphSourceTests
     }
 
     [Fact]
+    public async Task SentDeltaIgnoresCaseIdHeader()
+    {
+        var approvedMailboxId = Guid.NewGuid();
+        var mime = $"Message-Id: <outlook@example.test>\r\nX-Pegasus-Case-Id: {Guid.NewGuid():D}\r\nContent-Type: text/plain\r\n\r\nReport attached\r\n";
+        var handler = new DelegateHandler(request =>
+            request.RequestUri!.AbsolutePath.EndsWith("/$value", StringComparison.Ordinal)
+                ? Response(HttpStatusCode.OK, mime, "message/rfc822")
+                : Response(HttpStatusCode.OK,
+                    """{"value":[{"id":"immutable-outlook","parentFolderId":"sent-items","sentDateTime":"2026-09-06T10:00:00Z","conversationId":"conversation","internetMessageId":"<outlook@example.test>"}],"@odata.deltaLink":"https://graph.microsoft.com/v1.0/users/mailbox-id/mailFolders/sent-items/messages/delta?$deltatoken=final"}"""));
+        var options = Options();
+        var source = new GraphApprovedSentSource(
+            new GraphMailClient(new FixedCredential(), options.BaseUri, new HttpClient(handler)),
+            new KeptOriginals());
+        var lease = new ApprovedSentPollLease(
+            "mailbox-id", DefaultMailboxAddress, "sent-items", null, "lease",
+            approvedMailboxId, 3, new DateTimeOffset(2026, 9, 6, 9, 0, 0, TimeSpan.Zero));
+
+        var page = await source.ReadAsync(lease, 10, CancellationToken.None);
+
+        var provenance = Assert.Single(page.Items).Provenance!;
+        Assert.Empty(provenance.AuthoritativeCaseIdentities);
+        Assert.Null(provenance.StaffMailOperationId);
+    }
+
+    [Fact]
     public async Task SentDeltaAdvancesPastHistoricItemsWithoutReadingOrRetainingMime()
     {
         var mimeReads = 0;

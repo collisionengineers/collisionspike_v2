@@ -338,6 +338,10 @@ and it is read-only wherever Case facts are. Sending rules read it
   verdict (literal wording or the Principal API's declared verdict) when the
   report prints no outcome; when the two disagree a later report fills
   nothing.
+- The report's date is also the Audit's
+  [Inspection date](cases.md#inspection-date), tagged Extracted: the same
+  readings fill it, in place of a date the instruction or an earlier report
+  gave, never one staff typed, set or cleared.
 
 ### Inspection details
 

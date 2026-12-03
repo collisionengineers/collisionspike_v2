@@ -58,6 +58,9 @@ public sealed record PrintedOutcome(string? Value, SourceCandidateDisposition Di
 /// The mileage the report states is not a cell: it fills the Case's own
 /// mileage where the Case holds none, so a Case that waits only for its
 /// mileage moves to Review by itself.
+///
+/// The report's date is also the Audit's Inspection date
+/// (<see cref="InspectionDate"/>), in place of any date its instruction gave.
 /// </summary>
 public static class OriginalReportPrefillPolicy
 {
@@ -70,6 +73,10 @@ public static class OriginalReportPrefillPolicy
     /// <summary>The policy a Case mileage filled from the report records.</summary>
     public const string MileagePolicyKey = "original-report-mileage";
     public const int MileagePolicyVersion = 1;
+
+    /// <summary>The policy a Case Inspection date filled from the report records.</summary>
+    public const string InspectionDatePolicyKey = "original-report-inspection-date";
+    public const int InspectionDatePolicyVersion = 1;
 
     private static readonly Regex Whitespace = new(
         @"\s+", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
@@ -101,6 +108,18 @@ public static class OriginalReportPrefillPolicy
             ["repair"] = "repairable",
             ["total loss"] = "total_loss"
         };
+
+    /// <summary>
+    /// A standalone Audit's Inspection date: the date of its original report,
+    /// as the Original report date cell takes it; null when no reader gives one.
+    /// </summary>
+    public static DateOnly? InspectionDate(OriginalReportReading? reading) =>
+        InstructionFieldEngine.ParseDate(
+            Carried(AssessmentVocabulary.OriginalReportDate, reading?.ReportDate));
+
+    /// <summary>The report's date never replaces a date staff set, cleared or typed.</summary>
+    public static bool FillsInspectionDate(bool hasConfirmed, bool factIsStaffs) =>
+        !hasConfirmed && !factIsStaffs;
 
     /// <summary>A printed roadworthiness answer as its cell code, or null.</summary>
     public static string? RoadworthinessCode(string? printed) => Code(RoadworthinessWords, printed);
