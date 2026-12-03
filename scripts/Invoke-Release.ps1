@@ -850,7 +850,7 @@ function Assert-CandidateKeyVaultSecretGrants {
 
             $secretName = $ref.SecretName
             if (-not $secretErrors.ContainsKey($secretName)) {
-                $secretUrl = "https://management.azure.com$vaultId/secrets/$secretName?api-version=2023-07-01"
+                $secretUrl = "https://management.azure.com$vaultId/secrets/${secretName}?api-version=2023-07-01"
                 $secretJson = (& az rest --method get --url $secretUrl --output json) -join "`n"
                 if ($LASTEXITCODE -ne 0) {
                     $secretErrors[$secretName] = "secret '$secretName' is missing or unreadable in Key Vault '$keyVault'"

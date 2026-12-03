@@ -443,7 +443,7 @@ function Get-PegasusTemplateSecretReferences {
 
     $references = [System.Collections.Generic.List[object]]::new()
     $start = [regex]::Match($ModuleTemplateText, "(?m)^resource $([regex]::Escape($ResourceName))\b")
-    if (-not $start.Success) { return , $references.ToArray() }
+    if (-not $start.Success) { return $references.ToArray() }
     $rest = $ModuleTemplateText.Substring($start.Index + $start.Length)
     $next = [regex]::Match($rest, '(?m)^resource\s')
     $resourceText = if ($next.Success) { $rest.Substring(0, $next.Index) } else { $rest }

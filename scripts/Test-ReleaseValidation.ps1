@@ -1638,6 +1638,26 @@ try {
     Assert-True ($result.Output.Contains('1 dropped by candidate ignored')) $case 'did not note the ignored dropped reference.' $result.Diagnostic
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
+    # Retiring classifier.bicep while the classifier app still exists live ignores dropped classifier refs cleanly.
+    $classifierTemplatePath = Join-Path $fixture.Work 'infra/modules/classifier.bicep'
+    Set-Content -LiteralPath $classifierTemplatePath -Value '// retired' -Encoding ascii
+    & git -C $fixture.Work @($fixture.Git) commit --quiet -am 'infra: retire classifierApp resource'
+    & git -C $fixture.Work push --quiet origin dev
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to push the fixture commit that retires classifier.bicep.' }
+    $retiredClassifierSha = (& git -C $fixture.Work rev-parse HEAD).Trim()
+
+    $brokenClassifierRef = @(@{
+        name = 'ANTHROPIC_API_KEY'
+        properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'anthropic-api-key'; details = 'Denied.' }
+    })
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
+        -Estate (New-Estate -NewSha $retiredClassifierSha -ClassifierKeyVaultReferences $brokenClassifierRef) -MigrationHead $identity
+    $case = 'Preflight when classifier resource is absent from candidate template'
+    Assert-True ($result.ExitCode -eq 0) $case 'should pass without crashing on an empty template secret array.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-classifier-252ow37gij): 0 resolved; 1 dropped by candidate ignored.')) $case 'did not ignore the dropped classifier reference.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-classifier-252ow37gij / pegasus-prod-classifier-id-252ow37gij): 0 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not report 0 classifier secrets.' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns $writes
+
     # A completed release removes its worktree itself (Complete-Release).
     if (Test-Path -LiteralPath $worktree) { & git -C $fixture.Work worktree remove --force $worktree }
     # The last case ran a child pwsh that exited non-zero by design; the
