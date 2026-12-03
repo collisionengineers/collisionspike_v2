@@ -401,7 +401,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const listEligible = tool(
     "list_eligible_emails",
-    "Lists the e-mails this run may act on, headers only: each one is Unclassified or has no Case linked, and was decided only by the automatic pipeline. Each carries the Cases suggested for linking, when it can be linked. Read an e-mail with read_email before deciding it.",
+    "Lists the e-mails this run acts on as fallback when Pegasus's fixed pipeline rules left them Unclassified or with no Case linked, headers only (pipeline carries what the fixed rules found as context, including isReplyContext; suggestedCases lists matching Cases and their stages). Read every listed e-mail with read_email before deciding it.",
     {},
     async () => text([...batch.values()].map(header)),
     { annotations: { readOnlyHint: true, openWorldHint: false } });
@@ -480,7 +480,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const readCase = tool(
     "read_case",
-    "Read-only. Reads the Case a listed e-mail is linked to: its reference, type, Principal, stage, whether its report is sent, whether a query is open, and its registration, claimant and claim number. Read it before you decide a query, and whenever the Case's state matters to the type. Nothing else of the Case is returned, and no other Case can be read.",
+    "Read-only. Reads the Case a listed e-mail is linked to: its reference, type, Principal, stage (NotReady, Review, ReportPreparation = With Engineer, ReportSent = report sent and still editable, Held, or a Closed disposition), reportSent, hasOpenQuery (whether a Query record is currently open), and its registration, claimant and claim number. Read it before you decide a query or whenever the Case's stage matters. Nothing else of the Case is returned, and no other Case can be read.",
     { messageId: z.guid().describe("messageId from list_eligible_emails") },
     async (args) => {
       if (!batch.has(args.messageId)) {
@@ -507,11 +507,11 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const classify = tool(
     "classify_email",
-    "Gives one listed e-mail its mail category, with a one-sentence reason naming the evidence. new-instruction also needs workType (Inspection for Collision Engineers' own report—desktop or from images does not make it an Audit; Audit when asked to audit or review another firm's original report, attached or not, or a ULA garage repair audit; InspectionAndAudit for both). cancellation is refused until the e-mail is linked to the Case it cancels.",
+    "Gives one listed e-mail its mail category, with a one-sentence reason naming the evidence. correspondence means no category (Case correspondence when linked; unlinked waits in No Case Found — the default when nothing else fits). new-instruction is accepted new work for an instructed Case and also needs workType (Inspection for Collision Engineers' own report—asking for it at a desk or from images does not make it an Audit; Audit when asked to audit or review another firm's original report, attached or not, or a ULA garage repair audit; InspectionAndAudit for one Case holding an Inspection and its Audit). triage-request is an assessment request that is not a definitive instruction (opens a Triage Case t., never a report request and never a website enquiry). cancellation is explicit cancellation of a linked Pegasus Case (refused until linked). pre-pegasus-case is mail about a case still run in the old system with no Case in Pegasus.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails"),
-      category: z.enum([CorrespondenceCode, ...MailCategoryCodes]),
-      workType: z.enum(WorkTypes).optional().describe("Only with new-instruction. Inspection for own report (desktop or from images does not make it an Audit); Audit when asked to audit or review another firm's original report (attached or not) or a ULA garage repair audit; InspectionAndAudit for both."),
+      category: z.enum([CorrespondenceCode, ...MailCategoryCodes]).describe("correspondence (default when nothing else fits; Case correspondence when linked, No Case Found when not), new-instruction, triage-request, cancellation, or pre-pegasus-case"),
+      workType: z.enum(WorkTypes).optional().describe("Only with new-instruction. Inspection for Collision Engineers' own report (desktop or from images does not make it an Audit); Audit when asked to audit or review another firm's original report (attached or not) or a ULA garage repair audit; InspectionAndAudit for one Case holding both Inspection and Audit."),
       reason: z.string().min(1).max(450),
     },
     async (args) => {
@@ -971,7 +971,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const openTriage = tool(
     "open_triage",
-    "Opens the Triage for a listed e-mail classified triage-request that has no Case, as staff Open the Triage does on the received item, with the vehicle registration you read. source says where: subject, body (the fresh text, never the quoted history), attachment (with attachmentOrdinal, its extracted text) or photos (the registration read_photos returned as read). The registration must appear there as written; a plate is never read from a photograph by you. Pegasus refuses the Triage when the item cannot open one, and the e-mail then waits for staff.",
+    "Opens the Triage Case (t. reference, an assessment request that is not a definitive instruction, separate from any later instructed Case; reports never come from a Triage) for a listed e-mail classified triage-request that has no Case, as staff Open the Triage does on the received item, with the vehicle registration you read. source says where: subject, body (the fresh text, never the quoted history), attachment (with attachmentOrdinal, its extracted text) or photos (the registration read_photos returned as read). The registration must appear there as written; a plate is never read from a photograph by you. Pegasus refuses the Triage when the item cannot open one, and the e-mail then waits for staff.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails"),
       vehicleRegistration: z.string().min(2).max(20),
@@ -1075,7 +1075,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const leave = tool(
     "leave_email",
-    "Leaves a listed e-mail as it is, with a one-sentence reason, when you have read it and nothing is to change: an e-mail that already has a type and nothing to link or open. An Unclassified e-mail is given a type instead, correspondence when nothing else fits; it may be left only when both search_mailboxes and search_old_system_folders were unavailable for it, and it is then looked at again next run. Nothing is written to Pegasus.",
+    "Leaves a listed e-mail as it is, with a one-sentence reason, when you have read it and nothing is to change: an e-mail that already has a type and nothing to link or open. An Unclassified e-mail is given a type instead (correspondence when nothing else fits: Case correspondence if linked, No Case Found if unlinked); it may be left only when both search_mailboxes and search_old_system_folders were unavailable for it, and it is then looked at again next run. Nothing is written to Pegasus.",
     {
       messageId: z.guid().describe("messageId from list_eligible_emails"),
       reason: z.string().min(1).max(450),
@@ -1106,7 +1106,7 @@ export function createClassifierTools(options: ClassifierToolOptions) {
 
   const openQuery = tool(
     "open_query",
-    "Opens a query on a listed e-mail that is linked to a Case whose report is sent, when the fresh text is a question about or challenge to that report.",
+    "Opens a Query record (not a mail category and not a Case state) on a listed e-mail linked to a Case whose report is sent (ReportSent), when the fresh text is a question about, dispute (challenge) of, or amendment request for the delivered report or finding.",
     { messageId: z.guid().describe("messageId from list_eligible_emails") },
     async (args) => {
       const read = await reread(args.messageId);
