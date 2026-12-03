@@ -1,4 +1,4 @@
-﻿[CmdletBinding(DefaultParameterSetName = 'WebAndWorker')]
+[CmdletBinding(DefaultParameterSetName = 'WebAndWorker')]
 param(
     [Parameter(Mandatory, ParameterSetName = 'WebAndWorker')]
     [ValidatePattern('^https://')]
@@ -39,7 +39,10 @@ param(
     [switch] $WorkerOnly,
 
     [Parameter(ParameterSetName = 'WorkerOnly')]
-    [switch] $ActivationOnly
+    [switch] $ActivationOnly,
+
+    [ValidateRange(0, 60)]
+    [int] $KeyVaultPollSeconds = 10
 )
 
 Set-StrictMode -Version Latest
@@ -53,13 +56,20 @@ $classifierAppName = 'pegasus-prod-classifier-252ow37gij'
 
 function Assert-SiteKeyVaultReferencesResolved {
     param([Parameter(Mandatory)][string] $AppName)
-    $refs = @(Get-PegasusLiveKeyVaultReferences -SubscriptionId $SubscriptionId -ResourceGroupName $ResourceGroupName -AppName $AppName)
-    $unresolved = @($refs | Where-Object { $_.Status -cne 'Resolved' })
-    if ($unresolved.Count -gt 0) {
-        $details = @($unresolved | ForEach-Object { Format-PegasusKeyVaultReferenceIssue $_ })
-        throw "Key Vault reference smoke failed for ${AppName}: $($details -join '; ')."
+    $maxAttempts = 6
+    for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+        $refs = @(Get-PegasusLiveKeyVaultReferences -SubscriptionId $SubscriptionId -ResourceGroupName $ResourceGroupName -AppName $AppName)
+        $unresolved = @($refs | Where-Object { $_.Status -cne 'Resolved' })
+        if ($unresolved.Count -eq 0) {
+            Write-Output "Key Vault reference smoke passed ($AppName`: $($refs.Count) resolved)."
+            return
+        }
+        if ($attempt -eq $maxAttempts) {
+            $details = @($unresolved | ForEach-Object { Format-PegasusKeyVaultReferenceIssue $_ })
+            throw "Key Vault reference smoke failed for ${AppName}: $($details -join '; ')."
+        }
+        if ($KeyVaultPollSeconds -gt 0) { Start-Sleep -Seconds $KeyVaultPollSeconds }
     }
-    Write-Output "Key Vault reference smoke passed ($AppName`: $($refs.Count) resolved)."
 }
 
 $settingsJson = (& az functionapp config appsettings list `

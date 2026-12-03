@@ -516,7 +516,7 @@ function Get-PegasusTemplateSecretReferences {
         }
     }
 
-    return , $references.ToArray()
+    return $references.ToArray()
 }
 
 function Get-PegasusLiveKeyVaultReferences {
@@ -531,11 +531,10 @@ function Get-PegasusLiveKeyVaultReferences {
     )
 
     $url = "https://management.azure.com/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroupName/providers/Microsoft.Web/sites/$AppName/config/configreferences/appsettings?api-version=2023-12-01"
-    $output = @(& az rest --method get --url $url --output json 2>&1 | ForEach-Object { "$_" })
+    $json = (& az rest --method get --url $url --output json) -join "`n"
     if ($LASTEXITCODE -ne 0) {
-        throw "Unable to read Key Vault references from $ResourceGroupName/$AppName`:`n$($output -join "`n")"
+        throw "Unable to read Key Vault references from $ResourceGroupName/$AppName."
     }
-    $json = $output -join "`n"
     try {
         $parsed = $json | ConvertFrom-Json
     }
@@ -553,6 +552,11 @@ function Get-PegasusLiveKeyVaultReferences {
         $nameProp = $item.PSObject.Properties['name']
         $props = $item.PSObject.Properties['properties']
         $p = if ($null -ne $props) { $props.Value } else { $null }
+        $reference = if ($null -ne $p -and $null -ne $p.PSObject.Properties['reference']) { [string]$p.reference } else { '' }
+        $liveSecretUri = ''
+        if ($reference -match '(?i)@Microsoft\.KeyVault\(\s*SecretUri\s*=\s*([^;)\s]+)\s*;?\s*\)') {
+            $liveSecretUri = $Matches[1].Trim().TrimEnd('/')
+        }
         $results.Add([pscustomobject]@{
             AppName = $AppName
             SettingName = if ($null -ne $nameProp) { [string]$nameProp.Value } else { '' }
@@ -560,10 +564,11 @@ function Get-PegasusLiveKeyVaultReferences {
             VaultName = if ($null -ne $p -and $null -ne $p.PSObject.Properties['vaultName']) { [string]$p.vaultName } else { '' }
             SecretName = if ($null -ne $p -and $null -ne $p.PSObject.Properties['secretName']) { [string]$p.secretName } else { '' }
             Details = if ($null -ne $p -and $null -ne $p.PSObject.Properties['details']) { [string]$p.details } else { '' }
-            Reference = if ($null -ne $p -and $null -ne $p.PSObject.Properties['reference']) { [string]$p.reference } else { '' }
+            Reference = $reference
+            LiveSecretUri = $liveSecretUri
         })
     }
-    return , $results.ToArray()
+    return $results.ToArray()
 }
 
 function Format-PegasusKeyVaultReferenceIssue {
