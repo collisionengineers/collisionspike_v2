@@ -505,8 +505,11 @@ public sealed class EfApprovedMailboxStore(
     private static bool IdentityMatchesReplay(string? recorded, string? presented) =>
         presented is null || string.Equals(recorded, presented, StringComparison.Ordinal);
 
+    /// <summary>An id is fixed once saved; one never saved can still be filled.</summary>
     private static bool IsDifferentIdentity(string? current, string? requested) =>
-        requested is not null && !string.Equals(current, requested, StringComparison.Ordinal);
+        current is not null
+        && requested is not null
+        && !string.Equals(current, requested, StringComparison.Ordinal);
 
     private static MailboxSnapshot Snapshot(ApprovedMailboxEntity entity) => new(
         entity.Id,

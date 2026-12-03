@@ -402,6 +402,49 @@ public sealed class AdministrationPolicyPersistenceTests
     }
 
     [Fact]
+    public async Task ABoundMailboxWithoutASentFolderIdGainsItOnceAndKeepsIt()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        await database.ExecuteAsync(
+            """
+            UPDATE ApprovedMailboxes
+            SET MailboxIdentity = 'instructions-mailbox',
+                InboxFolderIdentity = 'instructions-inbox',
+                ActivatedAtUtc = '2000-01-01T00:00:00+00:00'
+            WHERE Address = 'instructions@collisionengineers.co.uk'
+            """);
+        await using var scope = database.CreateAsyncScope();
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        var list = scope.ServiceProvider.GetRequiredService<ListApprovedMailboxes>();
+        var command = scope.ServiceProvider.GetRequiredService<UpdateApprovedMailbox>();
+        var initial = Assert.Single(await list.ExecuteAsync(actor, default));
+        var request = new UpdateApprovedMailboxRequest(
+            initial.Id,
+            initial.Address,
+            [ApprovedMailboxRouteScope.Incoming, ApprovedMailboxRouteScope.Outgoing],
+            initial.Version,
+            actor,
+            "fill-sent-folder",
+            "instructions-mailbox",
+            "instructions-inbox",
+            "instructions-sent");
+
+        var filled = await command.ExecuteAsync(request, default);
+
+        Assert.Equal("instructions-sent", filled.SentFolderIdentity);
+        var refused = await Assert.ThrowsAsync<ApprovedMailboxUpdateException>(() =>
+            command.ExecuteAsync(
+                request with
+                {
+                    ExpectedVersion = filled.Version,
+                    OperationKey = "change-sent-folder",
+                    SentFolderIdentity = "another-sent"
+                },
+                default));
+        Assert.Equal(ApprovedMailboxUpdateError.MailboxIdentityImmutable, refused.Error);
+    }
+
+    [Fact]
     public async Task AnApprovedMailboxIdentityBelongsToOneMailbox()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();

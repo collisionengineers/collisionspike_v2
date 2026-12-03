@@ -2544,7 +2544,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
                 "mailbox-list-save",
                 approved.MailboxIdentity,
                 approved.InboxFolderIdentity,
-                approved.SentFolderIdentity),
+                "sent-items"),
             CancellationToken.None);
         Assert.False(Assert.Single(await queries.ListMailboxesAsync(CancellationToken.None)).IsPolled);
 
