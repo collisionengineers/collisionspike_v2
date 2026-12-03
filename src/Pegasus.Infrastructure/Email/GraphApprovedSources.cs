@@ -1412,13 +1412,6 @@ internal sealed partial class GraphApprovedSentSource(
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
             var replyChain = inReplyTo.FirstOrDefault() ?? messageId;
-            var caseIds = message.Headers
-                .Where(header => header.Field.Equals("X-Pegasus-Case-Id", StringComparison.OrdinalIgnoreCase))
-                .SelectMany(header => header.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-                .Select(value => Guid.TryParse(value, out var parsed) ? parsed : Guid.Empty)
-                .Where(value => value != Guid.Empty)
-                .Distinct()
-                .ToArray();
             var operationMarkers = HeaderValues(message, StaffMailCorrelationHeaders.OperationId);
             if (operationMarkers.Length > 1
                 || operationMarkers.Length == 1 && !Guid.TryParse(operationMarkers[0], out _))
@@ -1482,7 +1475,7 @@ internal sealed partial class GraphApprovedSentSource(
                     conversationId,
                     replyChain,
                     inReplyTo,
-                    caseIds,
+                    [],
                     sentAtUtc,
                     sourceHash,
                     operationId,
