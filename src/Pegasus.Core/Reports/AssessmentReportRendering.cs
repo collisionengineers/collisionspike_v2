@@ -642,7 +642,7 @@ public sealed record AssessmentReportSnapshot(
         if (Content.IncludeValuationCommentary && string.IsNullOrWhiteSpace(ValuationCommentary))
         {
             throw new ReportRenderRejectedException(
-                "Valuation commentary was selected for the report but none is recorded.");
+                "PAV commentary was selected for the report but none is recorded.");
         }
         if (Content.IncludeUnrelatedDamage && string.IsNullOrWhiteSpace(Damage.Unrelated))
         {

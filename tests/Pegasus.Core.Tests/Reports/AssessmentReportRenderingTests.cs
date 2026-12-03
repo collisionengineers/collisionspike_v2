@@ -346,9 +346,10 @@ public sealed class AssessmentReportRenderingTests
             ValuationCommentary = null,
         };
 
-        await Assert.ThrowsAsync<ReportRenderRejectedException>(
+        var exception = await Assert.ThrowsAsync<ReportRenderRejectedException>(
             () => new GenerateAssessmentReportDraft(renderer)
                 .ExecuteAsync(invalid, CaseReportArtifactKind.AssessmentReport));
+        Assert.Equal("PAV commentary was selected for the report but none is recorded.", exception.Message);
         Assert.Null(renderer.Received);
     }
 

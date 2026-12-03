@@ -257,7 +257,7 @@ the first that applies:
 - A control posted as an untouched Case reads it, over no recorded value,
   records nothing and is not named in the save's history line: the damage
   markers and impacts empty, Skip impacts off, and each report content
-  switch at its default (Disclose guide source, Valuation commentary and
+  switch at its default (Disclose guide source, PAV commentary and
   Include unrelated damage off; FAO The Court and Include statement of truth
   on). A switch staff change is recorded.
 - Emptying a box records that staff cleared it: it stays empty, and the
