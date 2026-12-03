@@ -180,7 +180,7 @@ checks actually performed.
 
 | Issue | What is owed |
 | --- | --- |
-| [#2384](https://github.com/collisionengineers/pegasus/issues/2384) | The Web identity granted Key Vault Secrets User on `glass-automation-username` and `glass-automation-password`, then a Web restart; until then the Automation's own Glass's sessions cannot sign in |
+| [#2384](https://github.com/collisionengineers/pegasus/issues/2384) | A release that carries the connector acting as the member of staff who approved it and the Key Vault reference gate, which takes the two `Glass__AutomationAccount__*` settings off the Web App; then `glass-automation-username` and `glass-automation-password` deleted from the vault. Until that release the connector's Glass's session tools fail on the unresolved reference |
 | [#2383](https://github.com/collisionengineers/pegasus/issues/2383) | Release 7.0.0's Query Store after window |
 | [#2382](https://github.com/collisionengineers/pegasus/issues/2382) | WhatsApp switched over to production, when the operator says |
 | [#1846](https://github.com/collisionengineers/pegasus/issues/1846) | A second alert recipient outside Exchange: `PEGASUS_ALERT_EMAIL_SECOND` is unset |
