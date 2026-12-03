@@ -921,7 +921,8 @@ public sealed class GetCasePageFrame(
                     ? ActorDisplayNames.Resolve(kind, note.Actor, names)
                     : ActorDisplayNames.UnknownStaff
             })],
-            TakeoverTask = frame.TakeoverTask
+            TakeoverTask = frame.TakeoverTask,
+            OldestOpenQuery = frame.OldestOpenQuery
         };
     }
 }
