@@ -3767,9 +3767,6 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasColumnType("nchar(64)")
                         .IsFixedLength();
 
-                    b.Property<long?>("ConnectorVersion")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("EditRequestAnswer")
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");

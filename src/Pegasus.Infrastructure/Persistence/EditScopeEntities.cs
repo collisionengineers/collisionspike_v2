@@ -26,12 +26,6 @@ internal sealed class EditScopeEntity
     public long Generation { get; set; }
     public DateTimeOffset ExpiresAtUtc { get; set; }
 
-    /// <summary>
-    /// The version the last write of the holder's connector left, while the scope stands, as a
-    /// Case lease keeps its own (<see cref="CaseWorkflowEntity.EditLeaseConnectorVersion"/>).
-    /// </summary>
-    public long? ConnectorVersion { get; set; }
-
     /// <summary>The scope the current write proved is being used through the holder's connector. Not stored.</summary>
     internal bool ProvenViaConnector { get; set; }
 

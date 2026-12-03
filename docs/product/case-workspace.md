@@ -621,7 +621,8 @@ Case ignores a `view` value.
   resumes the lease they hold or claims a free Case, is refused while someone
   else holds it, and asking waits for the colleague with no Take over anyway
   and no Automation takeover. A write through it keeps the lease, so one token
-  carries several, until it is ended or lapses. The person's own window, when
+  carries several, until it is ended or lapses, which ends the person's own window's
+  edit too. That window, when
   it read the Case before the connector's last write, is refused as changed
   and reloads. Stopping the automation client refuses the connector and leaves
   its person's leases alone.

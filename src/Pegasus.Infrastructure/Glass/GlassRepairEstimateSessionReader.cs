@@ -41,12 +41,20 @@ public interface IGlassRepairEstimateSessionReader
     /// <see cref="GetForCaseAsync"/>'s session, for the Case page, with the
     /// build whose list the staff member sees there
     /// (<see cref="GlassRepairEstimateSessionPolicy.ListedBuild"/>),
-    /// and the Case's newest session a connector runs, anyone's: one query, reading
-    /// their two newest sessions on the Case and that one. Null when there is
-    /// none of them.
+    /// and one session a connector runs on the Case: their own connector's while
+    /// it holds their login, else anyone's that holds a login, else the newest.
+    /// One query, reading their two newest sessions on the Case and that one.
+    /// Null when there is none of them.
     /// </summary>
     Task<GlassRepairEstimateCaseSession?> GetForCaseWithBuildAsync(
         Guid caseId, Guid pegasusUserId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether the session is on the Case and the staff member's own, or one a
+    /// connector runs there: whom the Case page's Close may name.
+    /// </summary>
+    Task<bool> IsOnCaseToCloseAsync(
+        Guid sessionId, Guid caseId, Guid pegasusUserId, CancellationToken cancellationToken);
 
     /// <summary>
     /// The newest session on the Case the staff member's connector runs, or
@@ -121,8 +129,8 @@ public sealed record GlassRepairEstimateSessionProgress(
 /// <summary>
 /// The staff member's newest Glass's session on a Case, if any, and the build
 /// whose list they see there, which may be the session's own or, while that
-/// session is a build's reopen, the build's; and the Case's newest
-/// session a connector runs, if any.
+/// session is a build's reopen, the build's; and the
+/// session a connector runs there that the page shows, if any.
 /// </summary>
 public sealed record GlassRepairEstimateCaseSession(
     GlassRepairEstimateSession? Session, GlassEstimateBuild? Build, GlassRepairEstimateSession? Automation = null);

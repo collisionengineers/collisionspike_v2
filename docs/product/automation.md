@@ -63,6 +63,8 @@ differences:
 - **AI jobs.** With the AI jobs scope it takes, progresses, completes, fails and
   releases jobs as an Automation client, held under its grant and recorded under
   the person.
+- **Market research.** Submitting market research is Pegasus Desktop's alone;
+  a connector completes the market research job instead.
 - **Stop.** Stopping the Automation client refuses it.
 - A grant that names no person issues no token (`invalid_grant`) and reaches no
   tool: the person approves the connector again.
@@ -294,8 +296,9 @@ there is none of is written as `null`, never left out.
   Case, a Triage Case or a Vehicle images record for multi-step work. A
   write by the Automation Actor or through a connector keeps the lease, so one
   token carries the whole piece of work. A connector's lease is its person's: a
-  begin resumes the lease they hold, and their own window, when it read the
-  record before the connector's last write, is refused as changed. Renew is a heartbeat with no version; a replayed begin
+  begin resumes the lease they hold, an end or a lapse ends their own window's
+  edit too, and that window, when it read the record before the connector's
+  last write, is refused as changed. Renew is a heartbeat with no version; a replayed begin
   returns the same token while the lease is live; an end on a released lease
   answers `released` false. Lease timing is
   [case-workspace](case-workspace.md)'s.

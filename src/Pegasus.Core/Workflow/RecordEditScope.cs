@@ -169,26 +169,6 @@ public static class EditScopeAuthority
     }
 
     /// <summary>
-    /// <see cref="RequireVersion"/> for a write under the scope, by the Case rule for a holder's
-    /// window their connector has written past (<see cref="CaseEditAuthority.RequireWriteVersion"/>).
-    /// </summary>
-    public static void RequireWriteVersion(
-        EditScopeKind scopeKind,
-        Guid recordId,
-        long currentVersion,
-        long expectedVersion,
-        ActionActor actor,
-        long? connectorVersion)
-    {
-        RequireVersion(scopeKind, recordId, currentVersion, expectedVersion);
-        if (CaseEditAuthority.IsBehindConnector(expectedVersion, actor, connectorVersion))
-        {
-            throw new EditScopeVersionConflictException(
-                scopeKind, recordId, expectedVersion, currentVersion);
-        }
-    }
-
-    /// <summary>
     /// What a claim on a record scope does, by the Case rules. A scope that is not held is claimed
     /// afresh. A live scope refuses every claim that does not ask to take it over, the holder's own
     /// one-off claim included, so a one-off command never ends the holder's open window. Asked, the

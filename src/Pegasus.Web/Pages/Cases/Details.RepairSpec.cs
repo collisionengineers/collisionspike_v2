@@ -635,8 +635,8 @@ public sealed partial class DetailsModel
     /// <summary>
     /// Only the enabled account's reference is asked here; the credential's
     /// secret is read by the launch alone. Three statements: the reference,
-    /// the Case's sessions (this staff member's two newest and the newest a
-    /// connector runs, in one), and, when neither holds the login here, who
+    /// the Case's sessions (this staff member's two newest and the one a
+    /// connector runs that shows, in one), and, when neither holds the login here, who
     /// holds it. A connector's session with a line costs one more, the name
     /// of the person it acts as.
     /// </summary>
@@ -664,7 +664,7 @@ public sealed partial class DetailsModel
         }
 
         // One query reads the session, for the build list the one before it,
-        // and the Case's newest connector session.
+        // and the connector session the Case shows.
         var reads = await glassSessions.GetForCaseWithBuildAsync(id, staffId, cancellationToken);
         var session = reads?.Session;
         var automation = reads?.Automation;
@@ -1616,11 +1616,10 @@ public sealed partial class DetailsModel
         {
             return NotFound();
         }
-        // The session posted is this staff member's own newest on the Case, or
-        // the Case's newest a connector runs, which any member of staff who
-        // can open the assessment may close.
-        var sessions = await glassSessions.GetForCaseWithBuildAsync(id, staffId, cancellationToken);
-        if (sessions?.Session?.Id != sessionId && sessions?.Automation?.Id != sessionId)
+        // The session posted is this staff member's own on the Case, or one a
+        // connector runs there, which any member of staff who can open the
+        // assessment may close.
+        if (!await glassSessions.IsOnCaseToCloseAsync(sessionId, id, staffId, cancellationToken))
         {
             return NotFound();
         }

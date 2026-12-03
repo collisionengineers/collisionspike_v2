@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
 using OpenIddict.Server;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Triage;
 using Pegasus.Core.Workflow;
 using Pegasus.Web.Authentication;
 using Pegasus.Web.Mcp;
@@ -771,7 +772,8 @@ public sealed class AutomationConnectorAuthorizationTests
         using (var stale = await PostMcpAsync(client, desktopToken, ToolCallPayload(
             3, "pegasus_document_add", AddDocument("person-stale", begun.CaseVersion))))
         {
-            _ = await ReadErrorTextAsync(stale);
+            Assert.Contains(
+                "the case changed since it was read", await ReadErrorTextAsync(stale), StringComparison.Ordinal);
         }
         Assert.Equal(after, await GetWorkflowVersionAsync(host, caseId));
 
@@ -787,6 +789,98 @@ public sealed class AutomationConnectorAuthorizationTests
         }
         Assert.Equal(0, await (await factory.DatabaseAsync).ScalarAsync<int>(
             $"SELECT COUNT(*) FROM CaseWorkflows WHERE CaseId = '{caseId:D}' AND EditLeaseHolder IS NOT NULL"));
+    }
+
+    /// <summary>
+    /// A Triage Case's scope is its person's the same way: the connector is
+    /// handed the scope they hold, which is nobody's takeover, its writes
+    /// leave the scope standing, and a write of theirs at the version they
+    /// read before is refused as changed.
+    /// </summary>
+    [Fact]
+    public async Task AConnectorResumesItsPersonsTriageScopeAndTheirOlderVersionIsRefused()
+    {
+        using var factory = new IntakeWebApplicationFactory("Development", true);
+        using var host = WithAutomationMcp(factory);
+        using var client = CreateConnector(host);
+        _ = await MailboxIntakeTestData.SubmitAndProcessAsync(host.Services, IntakeTestEvidence.CreateEmail(
+            "triage-request.eml",
+            "Triage Only Request\r\nClaimant Name: Triage Claimant\r\nClaim Number: TRIAGE-CONNECTOR\r\nVehicle Registration: AB12 CDE"));
+        var token = await ConnectorTokenAsync(host, client, AutomationMcp.IntakeScope);
+        Guid triageId;
+        long version;
+        using (var listed = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_triage_list", new { limit = 10 })))
+        {
+            var item = Assert.Single((await ReadStructuredContentAsync(listed)).GetProperty("items").EnumerateArray());
+            triageId = item.GetProperty("caseId").GetGuid();
+            version = item.GetProperty("version").GetInt64();
+        }
+
+        var person = ActionActor.Staff(DevelopmentOfflineIdentity.AdministratorId, [StaffRole.Administrator]);
+        string personsToken;
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var held = await scope.ServiceProvider.GetRequiredService<IEditScopeLeases>().ClaimAsync(
+                new(EditScopeKind.Triage, triageId, version, person, "browser-triage-scope"),
+                CancellationToken.None);
+            personsToken = held.Token;
+        }
+
+        using (var begun = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_edit_begin", new
+        {
+            recordKind = "Triage",
+            recordId = triageId,
+            expectedVersion = version,
+            operationKey = "mcp:connector-triage-begin"
+        })))
+        {
+            Assert.Equal(
+                personsToken, (await ReadStructuredContentAsync(begun)).GetProperty("editLeaseToken").GetString());
+        }
+
+        var current = version;
+        foreach (var note in new[] { "First from the connector.", "Second from the connector." })
+        {
+            using var noted = await PostMcpAsync(client, token, ToolCallPayload(3, "pegasus_triage_note_add", new
+            {
+                caseId = triageId,
+                expectedVersion = current,
+                note,
+                editLeaseToken = personsToken,
+                operationKey = "mcp:" + Guid.NewGuid().ToString("N")
+            }));
+            current = (await ReadStructuredContentAsync(noted))
+                .GetProperty("detail").GetProperty("record").GetProperty("version").GetInt64();
+        }
+        Assert.True(current > version, "The connector's notes must move the Triage version.");
+
+        using (var stale = await PostMcpAsync(client, token, ToolCallPayload(4, "pegasus_triage_note_add", new
+        {
+            caseId = triageId,
+            expectedVersion = version,
+            note = "From the version read before.",
+            editLeaseToken = personsToken,
+            operationKey = "mcp:connector-triage-stale"
+        })))
+        {
+            _ = await ReadErrorTextAsync(stale);
+        }
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            await Assert.ThrowsAsync<TriageVersionConflictException>(() =>
+                scope.ServiceProvider.GetRequiredService<AddTriageNote>().ExecuteAsync(
+                    new(triageId, version, person, "browser-triage-stale", "From the version read before.")
+                    {
+                        EditLeaseToken = personsToken
+                    },
+                    CancellationToken.None));
+        }
+
+        var database = await factory.DatabaseAsync;
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM TriageHistory WHERE TriageCaseId = '{triageId:D}' AND EventType = N'edit_lease_taken_over'"));
+        Assert.Equal(2, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM TriageHistory WHERE TriageCaseId = '{triageId:D}' AND ViaConnector = 1"));
     }
 
     /// <summary>

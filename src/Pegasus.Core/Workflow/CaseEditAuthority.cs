@@ -254,17 +254,11 @@ public static class CaseEditAuthority
         long? connectorVersion)
     {
         RequireVersionUnderLease(caseId, caseVersion, expectedVersion);
-        if (IsBehindConnector(expectedVersion, actor, connectorVersion))
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!actor.ViaConnector && expectedVersion < connectorVersion)
         {
             throw new CaseVersionConflictException(caseId, expectedVersion, caseVersion);
         }
-    }
-
-    /// <summary>Whether a write from the holder's own window read the record before their connector last changed it.</summary>
-    public static bool IsBehindConnector(long expectedVersion, ActionActor actor, long? connectorVersion)
-    {
-        ArgumentNullException.ThrowIfNull(actor);
-        return !actor.ViaConnector && expectedVersion < connectorVersion;
     }
 
     /// <summary>

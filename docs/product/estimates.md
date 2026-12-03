@@ -700,7 +700,9 @@ spec that records its Glass's estimate; only staff press **Use repair spec**.
 
 On its Case, while the session holds the login or once it has failed, the
 session line reads "Glass's session · Open · alex (connector), started 10:42",
-naming the person.
+naming the person. Several people's connectors may each hold a login on one
+Case: the line shows the reader's own connector's session first, then another
+that holds a login, then the newest, and closing one shows the next.
 Any member of staff who can open the Case's assessment may press **Close
 session** on it, with a reason; the dialog says "The connector is building
 this Glass's estimate. Closing ends its session without saving, and the Glass's

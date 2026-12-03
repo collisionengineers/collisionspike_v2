@@ -53,6 +53,8 @@ public sealed class GlassRepairEstimateCallbackWebTests
 
     /// <summary>The Glass's login of a colleague whose connector runs a session: a made-up username.</summary>
     internal const string ColleagueAccount = "glass-colleague-fixture";
+
+    private const string SecondColleagueAccount = "glass-second-colleague-fixture";
     private const string FixtureSecret = "glass-fixture-value-not-a-secret";
 
     /// <summary>A Glass's account key shaped like the one Stream A's store mints.</summary>
@@ -412,6 +414,91 @@ public sealed class GlassRepairEstimateCallbackWebTests
         Assert.Equal(GlassRepairEstimateSessionState.Cancelled, session.State);
         Assert.Equal(ActorKind.Automation, session.OwnerKind);
         Assert.DoesNotContain("handler=CloseGlass", await workspace.CaseHtmlAsync(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Each person's connector has its own login, so two may be live on one
+    /// Case. Neither is hidden behind the other or behind one that ended: a
+    /// third person closes the one shown, then the next.
+    /// </summary>
+    [Fact]
+    public async Task TwoColleaguesConnectorSessionsOnOneCaseAreEachShownAndClosed()
+    {
+        await using var workspace = await Workspace.CreateAsync();
+        var firstColleague = await workspace.SeedColleagueAsync("glass-first");
+        var secondColleague = await workspace.SeedColleagueAsync("glass-second");
+        var older = await workspace.SeedConnectorSessionAsync(
+            workspace.CaseId, GlassAccountKey.Of(ColleagueAccount), pegasusUserId: firstColleague);
+        var newer = await workspace.SeedConnectorSessionAsync(
+            workspace.CaseId,
+            GlassAccountKey.Of(SecondColleagueAccount),
+            pegasusUserId: secondColleague,
+            createdMinutesLater: 1);
+        _ = await workspace.SeedConnectorSessionAsync(
+            workspace.CaseId,
+            GlassAccountKey.Of(SecondColleagueAccount),
+            GlassRepairEstimateSessionState.Failed,
+            secondColleague,
+            createdMinutesLater: 2);
+        await workspace.ClaimLeaseAsync();
+
+        foreach (var (shown, person) in new[] { (newer, "glass-second"), (older, "glass-first") })
+        {
+            var html = await workspace.CaseHtmlAsync();
+            Assert.Contains(
+                HtmlEncoder.Default.Encode(
+                    Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.ConnectorStarted(person)),
+                html,
+                StringComparison.Ordinal);
+            var close = FormFor(html, "CloseGlass");
+            Assert.Equal(shown.ToString("D"), close["sessionId"]);
+            close["reason"] = "The connector stopped part-way.";
+            using var closed = await workspace.PostAsync("CloseGlass", close);
+            Assert.Equal(HttpStatusCode.Found, closed.StatusCode);
+        }
+
+        await using var scope = workspace.CreateScope();
+        var reader = scope.ServiceProvider.GetRequiredService<IGlassRepairEstimateSessionReader>();
+        Assert.Equal(
+            GlassRepairEstimateSessionState.Cancelled,
+            (await reader.GetAutomationForCaseAsync(workspace.CaseId, firstColleague, CancellationToken.None))?.State);
+        Assert.Null(await reader.FindLiveForAccountAsync(
+            GlassAccountKey.Of(SecondColleagueAccount), CancellationToken.None));
+    }
+
+    /// <summary>
+    /// The person whose connector holds their own login on the Case sees that
+    /// session, and no launch, though a colleague's connector started later;
+    /// a Close posted for the colleague's, which is not the one shown, stands.
+    /// </summary>
+    [Fact]
+    public async Task APersonsOwnLiveConnectorSessionIsShownBeforeAColleaguesNewerOne()
+    {
+        await using var workspace = await Workspace.CreateAsync();
+        var colleagueId = await workspace.SeedColleagueAsync("glass-colleague");
+        var own = await workspace.SeedConnectorSessionAsync(workspace.CaseId, GlassAccountKey.Of(FixtureAccount));
+        var colleagues = await workspace.SeedConnectorSessionAsync(
+            workspace.CaseId,
+            GlassAccountKey.Of(ColleagueAccount),
+            pegasusUserId: colleagueId,
+            createdMinutesLater: 1);
+        await workspace.ClaimLeaseAsync();
+
+        var html = await workspace.CaseHtmlAsync();
+
+        Assert.DoesNotContain("handler=LaunchGlass", html, StringComparison.Ordinal);
+        var close = FormFor(html, "CloseGlass");
+        Assert.Equal(own.ToString("D"), close["sessionId"]);
+
+        close["sessionId"] = colleagues.ToString("D");
+        close["reason"] = "The connector stopped part-way.";
+        using (var closed = await workspace.PostAsync("CloseGlass", close))
+        {
+            Assert.Equal(HttpStatusCode.Found, closed.StatusCode);
+        }
+
+        var session = Assert.Single(await workspace.SessionsAsync(), item => item.Id == colleagues);
+        Assert.Equal(GlassRepairEstimateSessionState.Cancelled, session.State);
     }
 
     /// <summary>
@@ -1886,7 +1973,8 @@ public sealed class GlassRepairEstimateCallbackWebTests
             Guid caseId,
             string accountKey,
             GlassRepairEstimateSessionState state = GlassRepairEstimateSessionState.Active,
-            Guid? pegasusUserId = null)
+            Guid? pegasusUserId = null,
+            int createdMinutesLater = 0)
         {
             var sessionId = Guid.NewGuid();
             await using var scope = factory.Services.CreateAsyncScope();
@@ -1901,7 +1989,7 @@ public sealed class GlassRepairEstimateCallbackWebTests
                         state,
                         Version: 0,
                         OperationKey: "mcp:" + Guid.NewGuid().ToString("N"),
-                        FixedUtcNow,
+                        FixedUtcNow.AddMinutes(createdMinutesLater),
                         ProviderVehicleId: null,
                         ProviderEstimateId: null,
                         FailureCode: null)
@@ -1913,6 +2001,8 @@ public sealed class GlassRepairEstimateCallbackWebTests
                 CancellationToken.None);
             return sessionId;
         }
+
+        public AsyncServiceScope CreateScope() => factory.Services.CreateAsyncScope();
 
         /// <summary>Another member of staff's account, so the page can name them.</summary>
         public Task<Guid> SeedColleagueAsync(string userName) =>

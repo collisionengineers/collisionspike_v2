@@ -126,7 +126,6 @@ public sealed class EfEditScopeStore(
         {
             token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
             scope.Generation = checked(scope.Generation + 1);
-            scope.ConnectorVersion = null;
         }
 
         scope.HolderKind = request.Actor.Kind.ToString();
@@ -348,7 +347,6 @@ public sealed class EfEditScopeStore(
         scope.TokenHash = Hash(token);
         scope.ClaimRequestHash = requestHash;
         scope.Generation = checked(scope.Generation + 1);
-        scope.ConnectorVersion = null;
         scope.ExpectedVersion = image.LifecycleVersion;
         scope.ExpiresAtUtc = now.Add(EditScopeAuthority.Duration);
         scope.EditRequestAnswer = CaseMutationGuard.AnswerCode(CaseEditRequestAnswer.Accepted);
@@ -547,8 +545,7 @@ public sealed class EfEditScopeStore(
         EditScopeAuthority.RequireVersion(scopeKind, recordId, currentVersion, expectedVersion);
         var scope = await FindForUpdateAsync(context, scopeKind, recordId, cancellationToken);
         Require(scope, scopeKind, recordId, actor, leaseToken, now);
-        EditScopeAuthority.RequireWriteVersion(
-            scopeKind, recordId, scope!.ExpectedVersion, expectedVersion, actor, scope.ConnectorVersion);
+        EditScopeAuthority.RequireVersion(scopeKind, recordId, scope!.ExpectedVersion, expectedVersion);
         scope.ProvenViaConnector = actor.ViaConnector;
     }
 
@@ -577,10 +574,6 @@ public sealed class EfEditScopeStore(
         }
 
         scope.ExpectedVersion = recordVersion;
-        if (scope.ProvenViaConnector)
-        {
-            scope.ConnectorVersion = recordVersion;
-        }
     }
 
     private static async Task<EditScopeEntity?> FindAsync(

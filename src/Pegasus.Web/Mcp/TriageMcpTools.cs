@@ -263,7 +263,7 @@ internal sealed class TriageMcpTools(
     }
 
     [McpServerTool(Name = "pegasus_triage_assign", Title = "Assign or unassign Triage", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Assign names the member of staff who owns the Triage, chosen from the enabled staff the Triage page offers; Unassign removes the assignee. The assignee is separate from the acting Automation actor, and neither takes a reason: each writes its own history text, as the staff actions do.")]
+    [Description("Assign names the member of staff who owns the Triage, chosen from the enabled staff the Triage page offers; Unassign removes the assignee. The assignee is separate from whom this connection acts as, and neither takes a reason: each writes its own history text, as the staff actions do.")]
     public Task<TriageDetailToolResult> AssignAsync(
         [Description(TriageIdDescription)] Guid caseId,
         [Description(VersionDescription)] long expectedVersion,
@@ -302,7 +302,7 @@ internal sealed class TriageMcpTools(
     }
 
     [McpServerTool(Name = "pegasus_triage_note_add", Title = "Add Triage note", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Adds a note to the Triage's permanent history, as a member of staff adds one: append-only, attributed to the Automation actor, never edited or replaced; a correction is another note. At most 500 characters.")]
+    [Description("Adds a note to the Triage's permanent history, as a member of staff adds one: append-only, recorded under whom this connection acts as, never edited or replaced; a correction is another note. At most 500 characters.")]
     public Task<TriageDetailToolResult> AddNoteAsync(
         [Description(TriageIdDescription)] Guid caseId,
         [Description(VersionDescription)] long expectedVersion,

@@ -151,8 +151,11 @@ public sealed class EfGlassRepairEstimateSessionStore(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var sessions = context.Set<GlassRepairEstimateSessionEntity>().AsNoTracking();
         // One statement: the same order as GetForCaseAsync, two rows (the
-        // newest session and the one made directly before it), and the
-        // Case's newest connector session, anyone's, beside them.
+        // newest session and the one made directly before it), and one of the
+        // Case's connector sessions beside them: the staff member's own while
+        // it holds their login, else another that holds its login, else the
+        // newest. Each person's connector has its own login, so several may be
+        // live on the Case, and closing the one shown shows the next.
         var own = sessions
             .Where(item => item.CaseId == caseId && item.UserId == pegasusUserId
                 && item.OwnerKind == GlassSessionOwner.Staff)
@@ -161,7 +164,8 @@ public sealed class EfGlassRepairEstimateSessionStore(
             .Take(2);
         var automation = sessions
             .Where(item => item.CaseId == caseId && item.OwnerKind == GlassSessionOwner.Automation)
-            .OrderByDescending(item => item.CreatedAtUtc)
+            .OrderByDescending(item => item.ActiveAccountKey == null ? 0 : item.UserId == pegasusUserId ? 2 : 1)
+            .ThenByDescending(item => item.CreatedAtUtc)
             .ThenByDescending(item => item.Id)
             .Take(1);
         var entities = await own.Concat(automation).ToListAsync(cancellationToken);
@@ -184,6 +188,18 @@ public sealed class EfGlassRepairEstimateSessionStore(
             .Select(ToSession)
             .FirstOrDefault();
         return new(newest, GlassRepairEstimateSessionPolicy.ListedBuild(newest, previous), automationSession);
+    }
+
+    public async Task<bool> IsOnCaseToCloseAsync(
+        Guid sessionId, Guid caseId, Guid pegasusUserId, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<GlassRepairEstimateSessionEntity>()
+            .AsNoTracking()
+            .AnyAsync(
+                item => item.Id == sessionId && item.CaseId == caseId
+                    && (item.OwnerKind == GlassSessionOwner.Automation || item.UserId == pegasusUserId),
+                cancellationToken);
     }
 
     /// <summary>
