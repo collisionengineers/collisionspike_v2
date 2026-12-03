@@ -544,12 +544,12 @@ public sealed class CaseReportDeliveryTests
 
     /// <summary>
     /// The chosen mailbox must be able to send (the one send-ready rule,
-    /// ApprovedMailbox.CanSend): Approved, identified, activated, Outgoing,
-    /// with a Sent folder and a Generation. Anything else fails closed and
+    /// ApprovedMailbox.CanSend): identified, activated, Outgoing, with a Sent
+    /// folder and a Generation. Anything else fails closed and
     /// nothing is sent.
     /// </summary>
     [Theory]
-    [InlineData("disabled")]
+    [InlineData("not outgoing")]
     [InlineData("unbound")]
     [InlineData("no sent folder")]
     [InlineData("generation zero")]
@@ -559,7 +559,7 @@ public sealed class CaseReportDeliveryTests
         var send = new RecordingSend();
         var mailbox = flaw switch
         {
-            "disabled" => Mailbox() with { State = ApprovedMailboxState.Disabled },
+            "not outgoing" => Mailbox(scopes: [ApprovedMailboxRouteScope.Incoming]),
             "unbound" => Mailbox() with { IdentityIsBound = false },
             "no sent folder" => Mailbox() with { SentFolderIdentity = null },
             "generation zero" => Mailbox(generation: 0),
@@ -1872,7 +1872,6 @@ public sealed class CaseReportDeliveryTests
         string address = ReportsMailbox) => new(
         id ?? MailboxId, address,
         scopes ?? [ApprovedMailboxRouteScope.Incoming, ApprovedMailboxRouteScope.Outgoing],
-        ApprovedMailboxState.Approved,
         "identity", "inbox", "sent", IdentityIsBound: true, ActivatedAtUtc: GeneratedAtUtc, version,
         Generation: generation);
 

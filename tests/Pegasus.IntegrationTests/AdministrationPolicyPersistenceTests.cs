@@ -79,11 +79,10 @@ public sealed class AdministrationPolicyPersistenceTests
             initial.Id,
             initial.Address,
             [ApprovedMailboxRouteScope.Incoming],
-            ApprovedMailboxState.Approved,
             initial.Version,
             actor,
             "approved-mailbox-update-1",
-            // Approving a row now requires the exact tenant identities its routes read.
+            // A save requires the exact tenant identities of the mailbox and its folders.
             "instructions-mailbox",
             "instructions-inbox",
             "instructions-sent");
@@ -94,7 +93,6 @@ public sealed class AdministrationPolicyPersistenceTests
         Assert.Equal(initial.Version + 1, updated.Version);
         Assert.Equal(updated.Id, replay.Id);
         Assert.Equal(updated.Address, replay.Address);
-        Assert.Equal(updated.State, replay.State);
         Assert.Equal(updated.Version, replay.Version);
         Assert.Equal(updated.RouteScopes, replay.RouteScopes);
         Assert.Equal("instructions-mailbox", updated.MailboxIdentity);
@@ -115,15 +113,16 @@ public sealed class AdministrationPolicyPersistenceTests
                 request with { OperationKey = "approved-mailbox-stale-1" },
                 default));
 
-        var disabled = await command.ExecuteAsync(
+        var unused = await command.ExecuteAsync(
             request with
             {
-                State = ApprovedMailboxState.Disabled,
+                RouteScopes = [],
                 ExpectedVersion = updated.Version,
-                OperationKey = "approved-mailbox-disable-1"
+                OperationKey = "approved-mailbox-untick-1"
             },
             default);
-        Assert.Equal(ApprovedMailboxState.Disabled, disabled.State);
+        Assert.Empty(unused.RouteScopes);
+        Assert.Equal(updated.ActivatedAtUtc, unused.ActivatedAtUtc);
         Assert.False(await policy.IsApprovedAsync(
             initial.Address,
             ApprovedMailboxRouteScope.Incoming,
@@ -133,14 +132,14 @@ public sealed class AdministrationPolicyPersistenceTests
             ApprovedMailboxRouteScope.Outgoing,
             default));
 
-        // Disabling preserves the bound identities; rebinding one is refused, because it
+        // Unticking preserves the bound identities; rebinding one is refused, because it
         // would orphan or alias this mailbox's cursor row.
-        Assert.Equal("instructions-mailbox", disabled.MailboxIdentity);
+        Assert.Equal("instructions-mailbox", unused.MailboxIdentity);
         var rebind = await Assert.ThrowsAsync<ApprovedMailboxUpdateException>(
             async () => await command.ExecuteAsync(
                 request with
                 {
-                    ExpectedVersion = disabled.Version,
+                    ExpectedVersion = unused.Version,
                     MailboxIdentity = "a-different-mailbox",
                     OperationKey = "approved-mailbox-rebind-1"
                 },
@@ -183,7 +182,6 @@ public sealed class AdministrationPolicyPersistenceTests
             initial.Id,
             initial.Address,
             routeScopes,
-            ApprovedMailboxState.Approved,
             expectedVersion,
             actor,
             operationKey,
@@ -249,6 +247,64 @@ public sealed class AdministrationPolicyPersistenceTests
         }
     }
 
+    /// <summary>
+    /// A mailbox registered with neither box ticked is read from the time
+    /// Receiving is ticked: the save binds the poll state it creates, so the
+    /// first claim keeps that boundary.
+    /// </summary>
+    [Fact]
+    public async Task ReceivingTickedLaterStartsTheInboxAtTheTimeItWasTicked()
+    {
+        var clock = new CaseWorkflowPersistenceTests.MutableTimeProvider(
+            new DateTimeOffset(2031, 5, 6, 9, 0, 0, TimeSpan.Zero));
+        await using var database = await LocalDbTestDatabase.CreateAsync(
+            configureServices: services =>
+            {
+                services.AddSingleton<TimeProvider>(clock);
+                services.AddScoped<IApprovedInboxPollStore, EfApprovedInboxPollStore>();
+            });
+        await using var scope = database.CreateAsyncScope();
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        var list = scope.ServiceProvider.GetRequiredService<ListApprovedMailboxes>();
+        var command = scope.ServiceProvider.GetRequiredService<UpdateApprovedMailbox>();
+        var initial = Assert.Single(await list.ExecuteAsync(actor, default));
+        var unused = await command.ExecuteAsync(
+            new(
+                initial.Id,
+                initial.Address,
+                [],
+                initial.Version,
+                actor,
+                "register-unused",
+                "instructions-mailbox",
+                "instructions-inbox",
+                "instructions-sent"),
+            default);
+
+        clock.Advance(TimeSpan.FromHours(4));
+        var tickedAtUtc = clock.GetUtcNow();
+        await command.ExecuteAsync(
+            new(
+                initial.Id,
+                initial.Address,
+                [ApprovedMailboxRouteScope.Incoming],
+                unused.Version,
+                actor,
+                "tick-receiving",
+                "instructions-mailbox",
+                "instructions-inbox",
+                "instructions-sent"),
+            default);
+
+        var mailboxes = scope.ServiceProvider.GetRequiredService<IApprovedIntakeMailboxes>();
+        var pollable = Assert.Single(await mailboxes.ListPollableAsync(default));
+        var lease = Assert.IsType<ApprovedInboxPollLease>(
+            await scope.ServiceProvider.GetRequiredService<IApprovedInboxPollStore>().ClaimAsync(
+                pollable, ApprovedInboxClaimKind.Sweep, clock.GetUtcNow(), TimeSpan.FromMinutes(1), default));
+
+        Assert.Equal(tickedAtUtc, lease.StartBoundaryUtc);
+    }
+
     [Fact]
     public async Task AnApprovedMailboxIdentityBelongsToOneMailbox()
     {
@@ -289,10 +345,10 @@ public sealed class AdministrationPolicyPersistenceTests
         await database.ExecuteAsync(
             """
             INSERT INTO ApprovedMailboxes
-                (Id, Address, AllowIncoming, AllowOutgoing, MailboxGeneration, State, Version)
+                (Id, Address, AllowIncoming, AllowOutgoing, MailboxGeneration, Version)
             VALUES
                 ('8b2b9a1c-4d20-4a0f-9a51-0d5a8e73c910',
-                 'second@collisionengineers.co.uk', 1, 0, 0, 'Approved', 1);
+                 'second@collisionengineers.co.uk', 1, 0, 0, 1);
             """);
         Assert.Equal(
             2,

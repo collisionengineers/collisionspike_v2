@@ -16,7 +16,21 @@ internal sealed class EfSentEvidencePollStore(
     // early and skipped it, and each mailbox was read every other minute.
     private static readonly TimeSpan CompletedPollDelay = TimeSpan.FromSeconds(30);
 
-    public async Task<ApprovedSentPollLease?> ClaimAsync(
+    public Task<ApprovedSentPollLease?> ClaimAsync(
+        DateTimeOffset nowUtc,
+        TimeSpan leaseDuration,
+        CancellationToken cancellationToken) =>
+        ClaimCoreAsync(null, nowUtc, leaseDuration, cancellationToken);
+
+    public Task<ApprovedSentPollLease?> ClaimMailboxAsync(
+        Guid approvedMailboxId,
+        DateTimeOffset nowUtc,
+        TimeSpan leaseDuration,
+        CancellationToken cancellationToken) =>
+        ClaimCoreAsync(approvedMailboxId, nowUtc, leaseDuration, cancellationToken);
+
+    private async Task<ApprovedSentPollLease?> ClaimCoreAsync(
+        Guid? approvedMailboxId,
         DateTimeOffset nowUtc,
         TimeSpan leaseDuration,
         CancellationToken cancellationToken)
@@ -27,10 +41,11 @@ internal sealed class EfSentEvidencePollStore(
         // Serializable: the claim chooses among every approved mailbox's poll
         // state and adds the missing ones; no one row covers them.
         await using var transaction = await context.Database.BeginSerializableAsync(cancellationToken);
-        var approvedState = Pegasus.Core.Identity.ApprovedMailboxState.Approved.ToString();
-        var mailboxes = await context.ApprovedMailboxes
-            .Where(item => item.State == approvedState
-                && item.AllowOutgoing
+        var outgoing = approvedMailboxId is { } onlyId
+            ? context.ApprovedMailboxes.Where(item => item.Id == onlyId)
+            : context.ApprovedMailboxes;
+        var mailboxes = await outgoing
+            .Where(item => item.AllowOutgoing
                 && item.MailboxIdentity != null
                 && item.SentFolderIdentity != null
                 && item.ActivatedAtUtc != null
@@ -43,6 +58,12 @@ internal sealed class EfSentEvidencePollStore(
             return null;
         }
         var mailboxIds = mailboxes.Select(value => value.MailboxIdentity!).ToArray();
+        if (approvedMailboxId is not null)
+        {
+            // Two wakes for one mailbox queue on its state row instead of
+            // deadlocking over it.
+            await LockStateAsync(context, mailboxIds[0], cancellationToken);
+        }
         var states = await context.ApprovedSentPollStates
             .Where(item => mailboxIds.Contains(item.MailboxId))
             .ToDictionaryAsync(item => item.MailboxId, StringComparer.Ordinal, cancellationToken);

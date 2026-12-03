@@ -1262,10 +1262,6 @@ public sealed class StartupWarmupTests
                 CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<int> RetireWithoutIncomingAsync(DateTimeOffset nowUtc,
-            CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
         public Task SaveAsync(ApprovedMailboxSubscription value,
             string? expectedPriorSubscriptionId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
@@ -1296,10 +1292,6 @@ public sealed class StartupWarmupTests
         public Task<IReadOnlyList<ApprovedMailboxSubscriptionMaintenanceCandidate>>
             ListMaintenanceCandidatesAsync(DateTimeOffset nowUtc,
                 CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<int> RetireWithoutIncomingAsync(DateTimeOffset nowUtc,
-            CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task SaveAsync(ApprovedMailboxSubscription value,

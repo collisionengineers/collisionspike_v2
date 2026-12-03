@@ -902,11 +902,6 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("State")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
                     b.Property<int>("Version")
                         .HasColumnType("int");
 
@@ -932,7 +927,6 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                             AllowIncoming = true,
                             AllowOutgoing = false,
                             MailboxGeneration = 1L,
-                            State = "Approved",
                             Version = 1
                         });
                 });

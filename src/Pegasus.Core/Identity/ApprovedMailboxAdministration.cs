@@ -6,8 +6,9 @@ namespace Pegasus.Core.Identity;
 /// <summary>
 /// What Pegasus may do with one approved mailbox. Incoming reads its Inbox into
 /// intake; Outgoing sends staff mail as it and reads its Sent Items as the evidence
-/// of what left. Which business route a message takes is decided per message by
-/// classification, never by the mailbox it arrived in.
+/// of what left. A mailbox with neither stays registered and subscribed, and
+/// Pegasus does nothing with it. Which business route a message takes is decided
+/// per message by classification, never by the mailbox it arrived in.
 /// </summary>
 public enum ApprovedMailboxRouteScope
 {
@@ -15,17 +16,10 @@ public enum ApprovedMailboxRouteScope
     Outgoing
 }
 
-public enum ApprovedMailboxState
-{
-    Approved,
-    Disabled
-}
-
 public sealed record ApprovedMailbox(
     Guid Id,
     string Address,
     IReadOnlyList<ApprovedMailboxRouteScope> RouteScopes,
-    ApprovedMailboxState State,
     string? MailboxIdentity,
     string? InboxFolderIdentity,
     string? SentFolderIdentity,
@@ -35,12 +29,11 @@ public sealed record ApprovedMailbox(
     long Generation = 0)
 {
     /// <summary>
-    /// The one send-ready rule: staff mail leaves only an Approved, activated,
-    /// identified Outgoing mailbox whose Sent Items Pegasus can read back.
+    /// The one send-ready rule: staff mail leaves only an activated, identified
+    /// Outgoing mailbox whose Sent Items Pegasus can read back.
     /// </summary>
     public bool CanSend =>
-        State == ApprovedMailboxState.Approved
-        && RouteScopes.Contains(ApprovedMailboxRouteScope.Outgoing)
+        RouteScopes.Contains(ApprovedMailboxRouteScope.Outgoing)
         && ActivatedAtUtc is not null
         && IdentityIsBound
         && SentFolderIdentity is not null
@@ -58,7 +51,6 @@ public sealed record UpdateApprovedMailboxRequest(
     Guid MailboxId,
     string Address,
     IReadOnlyCollection<ApprovedMailboxRouteScope> RouteScopes,
-    ApprovedMailboxState State,
     int ExpectedVersion,
     ActionActor Actor,
     string OperationKey,
@@ -68,8 +60,8 @@ public sealed record UpdateApprovedMailboxRequest(
 
 /// <summary>
 /// One mailbox the approved estate says inbound-intake polling may read, with the
-/// exact tenant identity the read needs. Only fully identified, Approved,
-/// inbound-intake rows are ever offered.
+/// exact tenant identity the read needs. Only fully identified, activated,
+/// Incoming rows are ever offered.
 /// </summary>
 public sealed record ApprovedIntakeMailbox(
     Guid ApprovedMailboxId,
@@ -198,17 +190,12 @@ public sealed class UpdateApprovedMailbox(IApprovedMailboxStore store)
                 nameof(request),
                 "The expected mailbox version cannot be negative.");
         }
-        if (!Enum.IsDefined(request.State))
-        {
-            throw new ArgumentException("Select a supported mailbox state.", nameof(request));
-        }
-
         ArgumentNullException.ThrowIfNull(request.RouteScopes);
         var routeScopes = request.RouteScopes.Distinct().OrderBy(scope => scope).ToArray();
-        if (routeScopes.Length == 0 || routeScopes.Any(scope => !Enum.IsDefined(scope)))
+        if (routeScopes.Any(scope => !Enum.IsDefined(scope)))
         {
             throw new ArgumentException(
-                "Select at least one supported mailbox route scope.",
+                "Select only supported mailbox route scopes.",
                 nameof(request));
         }
 
@@ -219,20 +206,12 @@ public sealed class UpdateApprovedMailbox(IApprovedMailboxStore store)
         var mailboxIdentity = NormalizeIdentity(request.MailboxIdentity, MaximumMailboxIdentityLength);
         var inboxFolderIdentity = NormalizeIdentity(request.InboxFolderIdentity, MaximumFolderIdentityLength);
         var sentFolderIdentity = NormalizeIdentity(request.SentFolderIdentity, MaximumFolderIdentityLength);
-        if (request.State == ApprovedMailboxState.Approved)
+        // Every registered mailbox is subscribed to, whatever it is used for, so
+        // none is saved without the identities that name it and its folders.
+        if (mailboxIdentity is null || inboxFolderIdentity is null || sentFolderIdentity is null)
         {
-            // Fail closed: an approved row that cannot be read is a silent no-op.
-            // An administrator awaiting the tenant grant saves the row Disabled.
-            var missing = mailboxIdentity is null
-                || (routeScopes.Contains(ApprovedMailboxRouteScope.Incoming)
-                    && inboxFolderIdentity is null)
-                || (routeScopes.Contains(ApprovedMailboxRouteScope.Outgoing)
-                    && sentFolderIdentity is null);
-            if (missing)
-            {
-                throw new ApprovedMailboxUpdateException(
-                    ApprovedMailboxUpdateError.MissingMailboxIdentity);
-            }
+            throw new ApprovedMailboxUpdateException(
+                ApprovedMailboxUpdateError.MissingMailboxIdentity);
         }
 
         return _store.UpdateAsync(
@@ -255,7 +234,7 @@ public sealed class UpdateApprovedMailbox(IApprovedMailboxStore store)
     /// A mailbox identity becomes the <c>ApprovedInboxPollStates</c> primary key, which
     /// is 100 characters; the folder identities mirror the 200-character Sent-state
     /// column. Both are exact tenant identifiers, so no whitespace and no control
-    /// characters are admitted. Blank means "not supplied yet".
+    /// characters are admitted. Blank means "not supplied".
     /// </summary>
     private const int MaximumMailboxIdentityLength = 100;
     private const int MaximumFolderIdentityLength = 200;

@@ -75,12 +75,12 @@ public sealed class SentReportInstructionTidyPersistenceTests
         var store = Store(database);
 
         await database.ExecuteAsync(
-            $"UPDATE ApprovedMailboxes SET State = 'Disabled' WHERE Id = '{estate.MailboxId:D}'");
+            $"UPDATE ApprovedMailboxes SET AllowIncoming = 0, AllowOutgoing = 0 WHERE Id = '{estate.MailboxId:D}'");
 
         Assert.Empty(await store.ListDueAsync(10, CancellationToken.None));
 
         await database.ExecuteAsync(
-            $"UPDATE ApprovedMailboxes SET State = 'Approved' WHERE Id = '{estate.MailboxId:D}'");
+            $"UPDATE ApprovedMailboxes SET AllowOutgoing = 1 WHERE Id = '{estate.MailboxId:D}'");
 
         Assert.Equal(operation.Id, Assert.Single(await store.ListDueAsync(10, CancellationToken.None)).OperationId);
     }
@@ -326,7 +326,6 @@ public sealed class SentReportInstructionTidyPersistenceTests
             AllowIncoming = true,
             AllowOutgoing = true,
             MailboxGeneration = 1,
-            State = "Approved",
             MailboxIdentity = "engineers-mailbox",
             InboxFolderIdentity = "inbox",
             SentFolderIdentity = "sent",

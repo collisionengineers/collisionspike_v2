@@ -223,16 +223,17 @@ What the links do is in [photo-capture](photo-capture.md).
 Mail settings manages the approved mailbox allowlist; what it means is in
 [mailbox](mailbox.md).
 
-- Each approved mailbox shows what it is **Used for** (Incoming, Outgoing
-  or both), its last check and its state (Approved or Disabled).
-  **Add mailbox** and **Settings** take the address, Used for and State;
-  Settings also shows activation, last success, freshness, last error and
-  subscription.
-- Saving a new or Disabled mailbox as Approved first checks the address
-  exists in the mail system and Pegasus can read its Inbox, refusing with
-  "The address could not be found in the mail system." or "Pegasus could
-  not verify read access to this mailbox. The change was not saved." A
-  Disabled save makes neither check.
+- Each approved mailbox shows what it is **Used for** (Receiving, Sending,
+  both, or None) and its last check. **Add mailbox** and **Settings** take
+  the address and the two boxes, **Receiving** and **Sending**; either, both
+  or neither may be ticked. Settings also shows activation, last success,
+  freshness, last error and subscription. A saved address cannot be changed,
+  and there is no remove.
+- Adding a mailbox, and saving one that has not been activated, first checks
+  the address exists in the mail system and Pegasus can read its Inbox,
+  refusing with "The address could not be found in the mail system." or
+  "Pegasus could not verify read access to this mailbox. The change was not
+  saved."
 - Last error shows the failure in words where words exist for it, otherwise
   the failure code made readable.
 

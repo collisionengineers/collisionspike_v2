@@ -2538,8 +2538,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
             new UpdateApprovedMailboxRequest(
                 approved.Id,
                 approved.Address,
-                [ApprovedMailboxRouteScope.Incoming],
-                ApprovedMailboxState.Disabled,
+                [],
                 approved.Version,
                 actor,
                 "mailbox-list-save",
@@ -2556,7 +2555,7 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
     }
 
     [Fact]
-    public async Task ADisabledMailboxKeepsItsMessagesAndReportsThatItIsNoLongerPolled()
+    public async Task AMailboxNoLongerReceivingKeepsItsMessagesAndReportsThatItIsNotPolled()
     {
         var database = await shared.FreshAsync();
         await SeedPollStateAsync(database);
@@ -2564,11 +2563,11 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
 
         await using (var context = await database.CreateContextAsync())
         {
-            // The seed already approves this address, so this is the
-            // administrator disabling a mailbox that has already collected mail.
+            // The seed already has this address receiving, so this is the
+            // administrator unticking a mailbox that has already collected mail.
             var mailbox = await context.ApprovedMailboxes
                 .SingleAsync(item => item.Address == MailboxAddress);
-            mailbox.State = ApprovedMailboxState.Disabled.ToString();
+            mailbox.AllowIncoming = false;
             mailbox.Version++;
             await context.SaveChangesAsync();
         }
@@ -3088,7 +3087,6 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
                 Id = approvedMailboxId,
                 Address = mailboxAddress,
                 AllowIncoming = true,
-                State = ApprovedMailboxState.Approved.ToString(),
                 MailboxIdentity = mailboxId,
                 InboxFolderIdentity = "inbox",
                 ActivatedAtUtc = ReceivedAtUtc.AddDays(-1),
@@ -3240,7 +3238,7 @@ public sealed class RetainedMailDatabase : IAsyncLifetime
 
         foreach (var template in approvedMailboxes.Where(item => live.All(row => row.Id != item.Id)))
         {
-            var restored = new ApprovedMailboxEntity { Address = template.Address, State = template.State };
+            var restored = new ApprovedMailboxEntity { Address = template.Address };
             context.ApprovedMailboxes.Add(restored);
             context.Entry(restored).CurrentValues.SetValues(template);
         }

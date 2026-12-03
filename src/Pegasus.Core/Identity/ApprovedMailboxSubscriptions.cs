@@ -16,12 +16,18 @@ public sealed record ApprovedMailboxSubscription(
     ApprovedMailboxSubscriptionLifecycleState LifecycleState,
     DateTimeOffset? LastMaintainedAtUtc,
     string? LastMaintenanceFailureCode,
-    long Generation = 0);
+    long Generation = 0)
+{
+    /// <summary>
+    /// The mailbox is used for nothing, so a new message wakes no work. Told
+    /// only by <see cref="IApprovedMailboxSubscriptionStore.GetActiveAsync"/>.
+    /// </summary>
+    public bool MailboxIsIdle { get; init; }
+}
 
 public sealed record ApprovedMailboxSubscriptionMaintenanceCandidate(
     Guid ApprovedMailboxId,
     string GraphMailboxId,
-    string InboxFolderIdentity,
     ApprovedMailboxSubscription? Subscription,
     long Generation = 0);
 
@@ -48,22 +54,14 @@ public interface IApprovedMailboxSubscriptionStore
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Only the approved mailboxes whose subscription is due a Graph write: it has
-    /// none, is not Active, belongs to an older mailbox generation, or is inside the
-    /// renewal window of its expiry. An empty list means nothing is to be written.
+    /// Only the activated mailboxes, whatever they are used for, whose
+    /// subscription is due a Graph write: it has none, is not Active, belongs to an
+    /// older mailbox generation, watches one folder instead of the whole mailbox,
+    /// or is inside the renewal window of its expiry. An empty list means nothing
+    /// is to be written.
     /// </summary>
     Task<IReadOnlyList<ApprovedMailboxSubscriptionMaintenanceCandidate>>
         ListMaintenanceCandidatesAsync(
-        DateTimeOffset nowUtc,
-        CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Retires to Removed the subscription row of every mailbox that takes no
-    /// Incoming mail, whatever its expiry says: only an Incoming mailbox keeps a
-    /// subscription, and nothing else would ever maintain such a row. A row already
-    /// Removed is left. Returns how many rows it retired.
-    /// </summary>
-    Task<int> RetireWithoutIncomingAsync(
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken);
 

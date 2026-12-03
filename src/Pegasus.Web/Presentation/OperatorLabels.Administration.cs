@@ -503,12 +503,12 @@ public static partial class OperatorLabels
     {
         public const string ApprovedMailboxes = "Approved mailboxes";
         public const string Mailbox = "Mailbox";
-        public const string State = "State";
         public const string Subscription = "Subscription";
         public const string AddMailbox = "Add mailbox";
         public const string SaveMailbox = "Save mailbox";
         public const string ApprovedAddress = "Approved address";
         public const string RouteScope = "Used for";
+        public const string UsedForNothing = "None";
         public const string NoApprovedMailboxes = "No approved mailboxes";
         public const string NotActivated = "Not activated";
         public const string NoSubscription = "None.";
@@ -529,8 +529,11 @@ public static partial class OperatorLabels
         public const string Fresh = "Fresh";
         public const string Stale = "Stale";
 
-        public static string MailboxState(ApprovedMailboxState state) =>
-            Humanise(state.ToString());
+        /// <summary>The Used for cell: the ticked boxes' words, or None.</summary>
+        public static string UsedFor(IReadOnlyList<ApprovedMailboxRouteScope> routeScopes) =>
+            routeScopes.Count == 0
+                ? UsedForNothing
+                : string.Join(", ", routeScopes.Select(OperatorLabels.RouteScope));
 
         /// <summary>The mailbox count the panel head shows under the title.</summary>
         public static string MailboxCount(int count) =>
@@ -543,8 +546,7 @@ public static partial class OperatorLabels
         {
             if (status is null)
             {
-                if (mailbox.State != ApprovedMailboxState.Approved
-                    || !mailbox.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming))
+                if (!mailbox.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming))
                 {
                     return NotPolled;
                 }

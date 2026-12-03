@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
 using Pegasus.Core.Operations;
 using Pegasus.Core.Workflow;
@@ -125,7 +124,7 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
                 mailbox.Address,
                 mailbox.MailboxIdentity,
                 mailbox.SentFolderIdentity,
-                mailbox.State,
+                InUse = mailbox.AllowIncoming || mailbox.AllowOutgoing,
                 mailbox.ActivatedAtUtc
             })
             .ToArrayAsync(cancellationToken);
@@ -136,7 +135,7 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
             {
                 forward.Original,
                 Mailbox = mailboxes.FirstOrDefault(mailbox => SameAddress(mailbox.Address, forward.ForwardingAddress)
-                    && IsWritable(mailbox.MailboxIdentity, mailbox.State, mailbox.ActivatedAtUtc))
+                    && IsWritable(mailbox.MailboxIdentity, mailbox.InUse, mailbox.ActivatedAtUtc))
             })
             .Where(item => item.Mailbox is not null)
             .Select(item => new UnretainedForwardOriginal(
@@ -189,7 +188,7 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
                     message.CanonicalInternetMessageIdentity,
                     mailbox.Address,
                     mailbox.MailboxIdentity,
-                    mailbox.State,
+                    mailbox.AllowIncoming || mailbox.AllowOutgoing,
                     mailbox.ActivatedAtUtc,
                     message.InternetMessageIdentity,
                     mailbox.SentFolderIdentity))
@@ -268,7 +267,7 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
                     message.CanonicalInternetMessageIdentity,
                     mailbox.Address,
                     mailbox.MailboxIdentity,
-                    mailbox.State,
+                    mailbox.AllowIncoming || mailbox.AllowOutgoing,
                     mailbox.ActivatedAtUtc,
                     message.InternetMessageIdentity,
                     mailbox.SentFolderIdentity))
@@ -295,18 +294,18 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
     }
 
     /// <summary>
-    /// A mailbox Pegasus may move a message in: Approved, identified and
-    /// activated. One an Administrator has withdrawn is never written to, nor
-    /// is one that is not enabled, as a production copy leaves every mailbox
-    /// on the test instance.
+    /// A mailbox Pegasus may move a message in: used for something, identified
+    /// and activated. One with neither box ticked is never written to, nor is
+    /// one that is not activated, as a production copy leaves every mailbox on
+    /// the test instance.
     /// </summary>
     private static bool IsWritable(MessageRow row) =>
-        IsWritable(row.MailboxIdentity, row.MailboxState, row.MailboxActivatedAtUtc);
+        IsWritable(row.MailboxIdentity, row.MailboxInUse, row.MailboxActivatedAtUtc);
 
-    private static bool IsWritable(string? mailboxIdentity, string mailboxState, DateTimeOffset? activatedAtUtc) =>
+    private static bool IsWritable(string? mailboxIdentity, bool inUse, DateTimeOffset? activatedAtUtc) =>
         mailboxIdentity is not null
         && activatedAtUtc is not null
-        && string.Equals(mailboxState, ApprovedMailboxState.Approved.ToString(), StringComparison.Ordinal);
+        && inUse;
 
     private static bool SameAddress(string? left, string? right) =>
         string.Equals(left?.Trim(), right?.Trim(), StringComparison.OrdinalIgnoreCase);
@@ -322,7 +321,7 @@ internal sealed class EfSentCaseCorrespondenceTidyStore(
         string? CanonicalInternetMessageIdentity,
         string MailboxAddress,
         string? MailboxIdentity,
-        string MailboxState,
+        bool MailboxInUse,
         DateTimeOffset? MailboxActivatedAtUtc,
         string? InternetMessageIdentity,
         string? SentFolderIdentity);

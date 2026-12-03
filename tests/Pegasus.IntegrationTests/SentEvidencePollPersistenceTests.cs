@@ -245,7 +245,6 @@ public sealed class SentEvidencePollPersistenceTests
             Id = Guid.NewGuid(),
             Address = "reports@collisionengineers.co.uk",
             AllowOutgoing = true,
-            State = ApprovedMailboxState.Approved.ToString(),
             MailboxIdentity = "mailbox-two",
             InboxFolderIdentity = "inbox-two",
             SentFolderIdentity = "sent-two",

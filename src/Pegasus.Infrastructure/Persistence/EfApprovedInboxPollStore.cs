@@ -28,15 +28,13 @@ internal sealed class EfApprovedInboxPollStore(
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
         await LockStateAsync(context, approvedMailboxId, cancellationToken);
 
-        // Re-assert approval inside the claiming transaction rather than before it, so a
-        // disable committed between listing and claiming cannot slip a poll through. A
-        // withdrawn mailbox yields no lease; it is not an error.
-        var approvedState = ApprovedMailboxState.Approved.ToString();
+        // Re-assert Incoming inside the claiming transaction rather than before it, so
+        // an untick committed between listing and claiming cannot slip a poll through.
+        // Such a mailbox yields no lease; it is not an error.
         var approvedMailbox = await context.Set<ApprovedMailboxEntity>()
             .SingleOrDefaultAsync(
                 item => item.Id == approvedMailboxId
                     && item.Address == mailboxAddress
-                    && item.State == approvedState
                     && item.AllowIncoming,
                 cancellationToken);
         if (approvedMailbox?.ActivatedAtUtc is not { } activatedAtUtc

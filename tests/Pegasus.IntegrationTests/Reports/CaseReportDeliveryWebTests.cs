@@ -2426,9 +2426,9 @@ public sealed partial class AssessmentReportDraftWebTests
     private static PrincipalReportSendingRules EveryCase(params ReportSendingAction[] actions) =>
         new([.. PrincipalReportSendingRules.Default.EveryCase, .. actions], []);
 
-    /// <summary>An Approved, activated and identified Outgoing mailbox: one that can send.</summary>
+    /// <summary>An activated and identified Outgoing mailbox: one that can send.</summary>
     private static ApprovedMailbox OutgoingMailbox(string address) => new(
-        Guid.NewGuid(), address, [ApprovedMailboxRouteScope.Outgoing], ApprovedMailboxState.Approved,
+        Guid.NewGuid(), address, [ApprovedMailboxRouteScope.Outgoing],
         "identity", "inbox", "sent", IdentityIsBound: true, ActivatedAtUtc: ReportFixtureAtUtc, Version: 1, Generation: 1);
 
     /// <summary>The Case page over a generation the page itself asks for and then reads back.</summary>

@@ -1124,7 +1124,6 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
                 AllowIncoming = true,
                 AllowOutgoing = true,
                 MailboxGeneration = 1,
-                State = "Approved",
                 MailboxIdentity = "engineers-mailbox",
                 InboxFolderIdentity = "inbox",
                 SentFolderIdentity = "sent",
@@ -1135,17 +1134,16 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
             {
                 Id = withdrawnMailboxId,
                 Address = "withdrawn@example.invalid",
-                AllowIncoming = true,
-                AllowOutgoing = true,
+                AllowIncoming = false,
+                AllowOutgoing = false,
                 MailboxGeneration = 1,
-                State = "Disabled",
                 MailboxIdentity = "withdrawn-mailbox",
                 InboxFolderIdentity = "inbox",
                 SentFolderIdentity = "sent",
                 ActivatedAtUtc = SentAtUtc.AddDays(-1),
                 Version = 1
             },
-            // Approved and identified, but not enabled: what a production copy
+            // Ticked and identified, but not activated: what a production copy
             // leaves on the test instance.
             new ApprovedMailboxEntity
             {
@@ -1154,7 +1152,6 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
                 AllowIncoming = true,
                 AllowOutgoing = true,
                 MailboxGeneration = 1,
-                State = "Approved",
                 MailboxIdentity = "deactivated-mailbox",
                 InboxFolderIdentity = "inbox",
                 SentFolderIdentity = "sent",
@@ -1169,7 +1166,6 @@ public sealed class SentCaseCorrespondenceTidyPersistenceTests
                 AllowIncoming = true,
                 AllowOutgoing = true,
                 MailboxGeneration = 1,
-                State = "Approved",
                 MailboxIdentity = "pegasustest-mailbox",
                 InboxFolderIdentity = "inbox",
                 SentFolderIdentity = "sent",

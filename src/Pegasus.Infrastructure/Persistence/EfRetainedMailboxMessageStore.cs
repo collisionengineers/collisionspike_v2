@@ -980,10 +980,9 @@ internal sealed class EfRetainedMailboxMessageStore(
                 group.Key.MailboxAddress
             })
             .ToListAsync(cancellationToken);
-        var approvedState = ApprovedMailboxState.Approved.ToString();
         var polled = await context.ApprovedMailboxes
             .AsNoTracking()
-            .Where(item => item.State == approvedState && item.AllowIncoming)
+            .Where(item => item.AllowIncoming)
             .Select(item => item.Address)
             .ToListAsync(cancellationToken);
         var polledAddresses = polled.ToHashSet(StringComparer.OrdinalIgnoreCase);

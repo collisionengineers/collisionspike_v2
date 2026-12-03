@@ -60,7 +60,8 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         Assert.Contains("<th scope=\"col\">Mailbox</th>", page, StringComparison.Ordinal);
         Assert.Contains("<th scope=\"col\">Used for</th>", page, StringComparison.Ordinal);
         Assert.Contains("<th scope=\"col\">Last checked</th>", page, StringComparison.Ordinal);
-        Assert.Contains("<th scope=\"col\">State</th>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<th scope=\"col\">State</th>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("MailboxForm.SelectedState", page, StringComparison.Ordinal);
         await using (var countScope = factory.Services.CreateAsyncScope())
         {
             var countFactory = countScope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
@@ -79,6 +80,8 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         Assert.Contains("<legend>Used for</legend>", page, StringComparison.Ordinal);
         Assert.Contains("value=\"Incoming\"", page, StringComparison.Ordinal);
         Assert.Contains("value=\"Outgoing\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span>Receiving</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<span>Sending</span>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("size limit", page, StringComparison.OrdinalIgnoreCase);
 
         var mailboxId = TestMailboxId.From("instructions").ToString("D");
@@ -110,7 +113,6 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
             ["MailboxForm.OperationKey"] = OperationKey(page),
             ["MailboxForm.Address"] = NewAddress,
             ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
             ["__RequestVerificationToken"] = AntiforgeryToken(page)
         });
 
@@ -145,7 +147,6 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
             ["MailboxForm.OperationKey"] = OperationKey(page),
             ["MailboxForm.Address"] = NewAddress,
             ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
             ["__RequestVerificationToken"] = AntiforgeryToken(page)
         });
 
@@ -157,7 +158,7 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
     }
 
     [Fact]
-    public async Task ReadAccessIsCheckedBeforeApprovalAndFailureDoesNotEnableTheMailbox()
+    public async Task ReadAccessIsCheckedBeforeAMailboxIsAddedAndFailureCreatesNoRow()
     {
         var resolver = new AccessResolver(new("resolved-mailbox-id", "resolved-inbox-id", "resolved-sent-id"), canRead: false);
         using var factory = new IntakeWebApplicationFactory(
@@ -172,7 +173,6 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
             ["MailboxForm.OperationKey"] = OperationKey(page),
             ["MailboxForm.Address"] = NewAddress,
             ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
             ["__RequestVerificationToken"] = AntiforgeryToken(page)
         });
 
@@ -183,36 +183,47 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
     }
 
     /// <summary>
-    /// A Disabled row saves before the tenant grant: the address and read-access
-    /// checks run only when the saved state is Approved.
+    /// A mailbox is subscribed to whatever is ticked, so one added with neither
+    /// box ticked is resolved, checked and activated like any other.
     /// </summary>
     [Fact]
-    public async Task ANewDisabledMailboxSavesWithoutResolvingItsAddress()
+    public async Task AMailboxAddedWithNeitherBoxTickedIsResolvedCheckedAndUsedForNothing()
     {
+        var resolver = new AccessResolver(
+            new("resolved-mailbox-id", "resolved-inbox-id", "resolved-sent-id"),
+            canRead: true);
         using var factory = new IntakeWebApplicationFactory(
-            "Development", true, approvedMailboxIdentityResolver: new StubResolver(resolution: null));
+            "Development", true, approvedMailboxIdentityResolver: resolver);
         using var client = IntakeWebDriver.CreateClient(factory);
 
-        var mailboxId = await AddDisabledMailboxAsync(client);
+        var page = await GetPageAsync(client);
+        var response = await PostAsync(client, new()
+        {
+            ["MailboxForm.MailboxId"] = NewMailboxId(page),
+            ["MailboxForm.ExpectedVersion"] = "0",
+            ["MailboxForm.OperationKey"] = OperationKey(page),
+            ["MailboxForm.Address"] = NewAddress,
+            ["__RequestVerificationToken"] = AntiforgeryToken(page)
+        });
 
+        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+        Assert.Equal(1, resolver.Resolutions);
+        Assert.Equal(1, resolver.AccessChecks);
         var stored = await StoredMailboxAsync(factory, NewAddress);
         Assert.NotNull(stored);
-        Assert.Equal(ApprovedMailboxState.Disabled.ToString(), stored.State);
-        Assert.Null(stored.MailboxIdentity);
-        Assert.Null(stored.ActivatedAtUtc);
-        Assert.Equal(0, stored.MailboxGeneration);
-        var page = await GetPageAsync(client);
-        var editing = BetweenTagsWhitespaceRegex().Replace(
-            await OpenMailboxEditAsync(client, mailboxId, 1, page),
-            "><");
+        Assert.False(stored.AllowIncoming);
+        Assert.False(stored.AllowOutgoing);
+        Assert.Equal("resolved-mailbox-id", stored.MailboxIdentity);
+        Assert.NotNull(stored.ActivatedAtUtc);
+        Assert.Equal(1, stored.MailboxGeneration);
         Assert.Contains(
-            $"<dt>{OperatorLabels.MailSettings.Activation}</dt><dd>{OperatorLabels.MailSettings.NotActivated}</dd>",
-            editing,
+            $"<td>{OperatorLabels.MailSettings.UsedForNothing}</td>",
+            await GetPageAsync(client),
             StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task ANewDisabledMailboxSavesWithoutCheckingReadAccess()
+    public async Task AMailboxNeverActivatedIsCheckedWhenSavedWithNeitherBoxTicked()
     {
         var resolver = new AccessResolver(
             new("resolved-mailbox-id", "resolved-inbox-id", "resolved-sent-id"),
@@ -220,108 +231,50 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         using var factory = new IntakeWebApplicationFactory(
             "Development", true, approvedMailboxIdentityResolver: resolver);
         using var client = IntakeWebDriver.CreateClient(factory);
+        var mailboxId = TestMailboxId.From("instructions").ToString("D");
+        const string address = "instructions@collisionengineers.co.uk";
 
-        await AddDisabledMailboxAsync(client);
+        async Task<HttpResponseMessage> SaveUntickedAsync()
+        {
+            var page = await GetPageAsync(client);
+            var version = MailboxVersion(page, mailboxId);
+            var editing = await OpenMailboxEditAsync(client, mailboxId, version, page);
+            return await PostAsync(client, new()
+            {
+                ["MailboxForm.MailboxId"] = mailboxId,
+                ["MailboxForm.ExpectedVersion"] =
+                    version.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
+                ["MailboxForm.Address"] = address,
+                ["__RequestVerificationToken"] = AntiforgeryToken(editing)
+            });
+        }
 
-        Assert.Equal(0, resolver.Resolutions);
-        Assert.Equal(0, resolver.AccessChecks);
-        var stored = await StoredMailboxAsync(factory, NewAddress);
+        using var refused = await SaveUntickedAsync();
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+        Assert.Contains(
+            "could not verify read access",
+            await refused.Content.ReadAsStringAsync(),
+            StringComparison.Ordinal);
+        Assert.Null((await StoredMailboxAsync(factory, address))!.ActivatedAtUtc);
+
+        resolver.CanRead = true;
+        using var saved = await SaveUntickedAsync();
+
+        Assert.Equal(HttpStatusCode.Found, saved.StatusCode);
+        var stored = await StoredMailboxAsync(factory, address);
         Assert.NotNull(stored);
-        Assert.Equal(ApprovedMailboxState.Disabled.ToString(), stored.State);
-        Assert.Null(stored.MailboxIdentity);
-        Assert.Null(stored.ActivatedAtUtc);
+        Assert.False(stored.AllowIncoming);
+        Assert.Equal("resolved-mailbox-id", stored.MailboxIdentity);
+        Assert.NotNull(stored.ActivatedAtUtc);
+        Assert.Equal(2, resolver.AccessChecks);
     }
 
     [Fact]
-    public async Task DisabledMailboxCanChangeCoordinatesThenReenableWithANewGeneration()
+    public async Task UntickingAndTickingAgainKeepsTheActivationWithoutAnotherCheck()
     {
-        var replacementAddress = "replacement@collisionengineers.co.uk";
-        var resolver = new SequencedResolver(
-            new("first-mailbox-id", "first-inbox-id", "first-sent-id"),
-            new("replacement-mailbox-id", "replacement-inbox-id", "replacement-sent-id"));
-        using var factory = new IntakeWebApplicationFactory(
-            "Development", true, approvedMailboxIdentityResolver: resolver);
-        using var client = IntakeWebDriver.CreateClient(factory);
-
-        var page = await GetPageAsync(client);
-        var mailboxId = NewMailboxId(page);
-        var created = await PostAsync(client, new()
-        {
-            ["MailboxForm.MailboxId"] = mailboxId,
-            ["MailboxForm.ExpectedVersion"] = "0",
-            ["MailboxForm.OperationKey"] = OperationKey(page),
-            ["MailboxForm.Address"] = NewAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
-            ["__RequestVerificationToken"] = AntiforgeryToken(page)
-        });
-        Assert.Equal(HttpStatusCode.Found, created.StatusCode);
-
-        var approved = await GetPageAsync(client);
-        var approvedEdit = await OpenMailboxEditAsync(client, mailboxId, 1, approved);
-        var disabled = await PostAsync(client, new()
-        {
-            ["MailboxForm.MailboxId"] = mailboxId,
-            ["MailboxForm.ExpectedVersion"] = "1",
-            ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
-            ["MailboxForm.Address"] = NewAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Disabled",
-            ["__RequestVerificationToken"] = AntiforgeryToken(approvedEdit)
-        });
-        Assert.Equal(HttpStatusCode.Found, disabled.StatusCode);
-
-        var disabledPage = await GetPageAsync(client);
-        var disabledEdit = await OpenMailboxEditAsync(client, mailboxId, 2, disabledPage);
-        var replaced = await PostAsync(client, new()
-        {
-            ["MailboxForm.MailboxId"] = mailboxId,
-            ["MailboxForm.ExpectedVersion"] = "2",
-            ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
-            ["MailboxForm.Address"] = replacementAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Disabled",
-            ["__RequestVerificationToken"] = AntiforgeryToken(disabledEdit)
-        });
-        Assert.Equal(HttpStatusCode.Found, replaced.StatusCode);
-        // Saved Disabled, the new address is not checked, and the old address's
-        // identities do not follow it.
-        Assert.Equal(1, resolver.Resolutions);
-        var awaitingCheck = await StoredMailboxAsync(factory, replacementAddress);
-        Assert.NotNull(awaitingCheck);
-        Assert.Null(awaitingCheck.MailboxIdentity);
-        Assert.Null(awaitingCheck.InboxFolderIdentity);
-        Assert.Null(awaitingCheck.SentFolderIdentity);
-
-        var replacement = await GetPageAsync(client);
-        var replacementEdit = await OpenMailboxEditAsync(client, mailboxId, 3, replacement);
-        var reenabled = await PostAsync(client, new()
-        {
-            ["MailboxForm.MailboxId"] = mailboxId,
-            ["MailboxForm.ExpectedVersion"] = "3",
-            ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
-            ["MailboxForm.Address"] = replacementAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
-            ["__RequestVerificationToken"] = AntiforgeryToken(replacementEdit)
-        });
-        Assert.Equal(HttpStatusCode.Found, reenabled.StatusCode);
-
-        var stored = await StoredMailboxAsync(factory, replacementAddress);
-        Assert.NotNull(stored);
-        Assert.Equal(Guid.Parse(mailboxId), stored.Id);
-        Assert.Equal("replacement-mailbox-id", stored.MailboxIdentity);
-        Assert.Equal(3, stored.MailboxGeneration);
-        Assert.Equal(ApprovedMailboxState.Approved.ToString(), stored.State);
-        Assert.Equal(2, resolver.Resolutions);
-    }
-
-    [Fact]
-    public async Task ApprovedMailboxCanBeDisabledThenReactivatedWithItsStoredIdentity()
-    {
-        var resolution = new ApprovedMailboxIdentityResolution(
-            "resolved-mailbox-id", "resolved-inbox-id", "resolved-sent-id");
-        var resolver = new AccessResolver(resolution,
+        var resolver = new AccessResolver(
+            new("resolved-mailbox-id", "resolved-inbox-id", "resolved-sent-id"),
             canRead: true);
         var timeProvider = new MutableTimeProvider(
             new(2031, 5, 6, 10, 30, 0, TimeSpan.Zero));
@@ -339,143 +292,45 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
             ["MailboxForm.OperationKey"] = OperationKey(page),
             ["MailboxForm.Address"] = NewAddress,
             ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
             ["__RequestVerificationToken"] = AntiforgeryToken(page)
         });
         Assert.Equal(HttpStatusCode.Found, created.StatusCode);
+        var originalActivation = (await StoredMailboxAsync(factory, NewAddress))!.ActivatedAtUtc;
 
-        DateTimeOffset originalActivation;
-        await using (var initialScope = factory.Services.CreateAsyncScope())
-        {
-            var initialContextFactory = initialScope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
-            await using var initialContext = await initialContextFactory.CreateDbContextAsync();
-            originalActivation = (await initialContext.ApprovedMailboxes.SingleAsync(item =>
-                item.Id == Guid.Parse(mailboxId))).ActivatedAtUtc!.Value;
-        }
-
-        var approved = await GetPageAsync(client);
-        var approvedEditing = await OpenMailboxEditAsync(client, mailboxId, 1, approved);
-        var disabled = await PostAsync(client, new()
+        var ticked = await GetPageAsync(client);
+        var tickedEditing = await OpenMailboxEditAsync(client, mailboxId, 1, ticked);
+        var unticked = await PostAsync(client, new()
         {
             ["MailboxForm.MailboxId"] = mailboxId,
             ["MailboxForm.ExpectedVersion"] = "1",
             ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
             ["MailboxForm.Address"] = NewAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Disabled",
-            ["__RequestVerificationToken"] = AntiforgeryToken(approvedEditing)
+            ["__RequestVerificationToken"] = AntiforgeryToken(tickedEditing)
         });
-        Assert.Equal(HttpStatusCode.Found, disabled.StatusCode);
+        Assert.Equal(HttpStatusCode.Found, unticked.StatusCode);
 
-        var reactivationTime = originalActivation.AddHours(1);
-        timeProvider.UtcNow = reactivationTime;
-        var disabledPage = await GetPageAsync(client);
-        var editing = await OpenMailboxEditAsync(client, mailboxId, 2, disabledPage);
-        var reenabled = await PostAsync(client, new()
+        timeProvider.UtcNow = timeProvider.UtcNow.AddHours(1);
+        var untickedPage = await GetPageAsync(client);
+        var editing = await OpenMailboxEditAsync(client, mailboxId, 2, untickedPage);
+        var tickedAgain = await PostAsync(client, new()
         {
             ["MailboxForm.MailboxId"] = mailboxId,
             ["MailboxForm.ExpectedVersion"] = "2",
             ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
-            ["MailboxForm.Address"] = NewAddress.ToUpperInvariant(),
+            ["MailboxForm.Address"] = NewAddress,
             ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
             ["__RequestVerificationToken"] = AntiforgeryToken(editing)
         });
-        Assert.Equal(HttpStatusCode.Found, reenabled.StatusCode);
-        Assert.Equal(1, resolver.Resolutions);
-        Assert.Equal(2, resolver.AccessChecks);
-        Assert.NotNull(resolver.LastCheckedMailbox);
-        Assert.Equal(resolution.MailboxIdentity, resolver.LastCheckedMailbox.MailboxIdentity);
-        Assert.Equal(resolution.InboxFolderIdentity, resolver.LastCheckedMailbox.InboxFolderIdentity);
-        Assert.Equal(resolution.SentFolderIdentity, resolver.LastCheckedMailbox.SentFolderIdentity);
+        Assert.Equal(HttpStatusCode.Found, tickedAgain.StatusCode);
 
-        await using var scope = factory.Services.CreateAsyncScope();
-        var contextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
-        await using var context = await contextFactory.CreateDbContextAsync();
-        var stored = await context.ApprovedMailboxes.SingleAsync(item =>
-            item.Id == Guid.Parse(mailboxId));
+        Assert.Equal(1, resolver.Resolutions);
+        Assert.Equal(1, resolver.AccessChecks);
+        var stored = await StoredMailboxAsync(factory, NewAddress);
+        Assert.NotNull(stored);
+        Assert.True(stored.AllowIncoming);
         Assert.Equal("resolved-mailbox-id", stored.MailboxIdentity);
-        Assert.Equal("resolved-inbox-id", stored.InboxFolderIdentity);
-        Assert.Equal("resolved-sent-id", stored.SentFolderIdentity);
-        Assert.Equal(ApprovedMailboxState.Approved.ToString(), stored.State);
-        Assert.Equal(3, stored.MailboxGeneration);
-        Assert.Equal(reactivationTime, stored.ActivatedAtUtc);
-        Assert.NotEqual(originalActivation, stored.ActivatedAtUtc);
-    }
-
-    [Fact]
-    public async Task DisabledBoundMailboxReactivationFailsClosedWhenReadAccessIsDenied()
-    {
-        var resolver = new AccessResolver(
-            new("resolved-mailbox-id", "resolved-inbox-id", "resolved-sent-id"),
-            canRead: true);
-        using var factory = new IntakeWebApplicationFactory(
-            "Development", true, approvedMailboxIdentityResolver: resolver);
-        using var client = IntakeWebDriver.CreateClient(factory);
-
-        var page = await GetPageAsync(client);
-        var mailboxId = NewMailboxId(page);
-        var created = await PostAsync(client, new()
-        {
-            ["MailboxForm.MailboxId"] = mailboxId,
-            ["MailboxForm.ExpectedVersion"] = "0",
-            ["MailboxForm.OperationKey"] = OperationKey(page),
-            ["MailboxForm.Address"] = NewAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
-            ["__RequestVerificationToken"] = AntiforgeryToken(page)
-        });
-        Assert.Equal(HttpStatusCode.Found, created.StatusCode);
-
-        var approved = await GetPageAsync(client);
-        var approvedEditing = await OpenMailboxEditAsync(client, mailboxId, 1, approved);
-        var disabling = await PostAsync(client, new()
-        {
-            ["MailboxForm.MailboxId"] = mailboxId,
-            ["MailboxForm.ExpectedVersion"] = "1",
-            ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
-            ["MailboxForm.Address"] = NewAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Disabled",
-            ["__RequestVerificationToken"] = AntiforgeryToken(approvedEditing)
-        });
-        Assert.Equal(HttpStatusCode.Found, disabling.StatusCode);
-
-        resolver.CanRead = false;
-        var disabled = await GetPageAsync(client);
-        var editing = await OpenMailboxEditAsync(client, mailboxId, 2, disabled);
-        var reenabled = await PostAsync(client, new()
-        {
-            ["MailboxForm.MailboxId"] = mailboxId,
-            ["MailboxForm.ExpectedVersion"] = "2",
-            ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
-            ["MailboxForm.Address"] = NewAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
-            ["__RequestVerificationToken"] = AntiforgeryToken(editing)
-        });
-
-        Assert.Equal(HttpStatusCode.OK, reenabled.StatusCode);
-        Assert.Equal(1, resolver.Resolutions);
-        Assert.Equal(2, resolver.AccessChecks);
-        Assert.NotNull(resolver.LastCheckedMailbox);
-        Assert.Equal("resolved-mailbox-id", resolver.LastCheckedMailbox.MailboxIdentity);
-        Assert.Equal("resolved-inbox-id", resolver.LastCheckedMailbox.InboxFolderIdentity);
-        Assert.Equal("resolved-sent-id", resolver.LastCheckedMailbox.SentFolderIdentity);
-        Assert.Contains(
-            "could not verify read access",
-            await reenabled.Content.ReadAsStringAsync(),
-            StringComparison.Ordinal);
-
-        await using var scope = factory.Services.CreateAsyncScope();
-        var contextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<PegasusDbContext>>();
-        await using var context = await contextFactory.CreateDbContextAsync();
-        var stored = await context.ApprovedMailboxes.SingleAsync(item =>
-            item.Id == Guid.Parse(mailboxId));
-        Assert.Equal(ApprovedMailboxState.Disabled.ToString(), stored.State);
-        // The refused re-enable left the row as the Disable saved it.
-        Assert.Equal(2, stored.MailboxGeneration);
-        Assert.Equal(2, stored.Version);
+        Assert.Equal(1, stored.MailboxGeneration);
+        Assert.Equal(originalActivation, stored.ActivatedAtUtc);
     }
 
     [Fact]
@@ -500,7 +355,6 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
             ["MailboxForm.OperationKey"] = OperationKey(page),
             ["MailboxForm.Address"] = NewAddress,
             ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
             ["__RequestVerificationToken"] = AntiforgeryToken(page)
         });
         Assert.Equal(HttpStatusCode.Found, created.StatusCode);
@@ -514,7 +368,6 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
             ["MailboxForm.OperationKey"] = Guid.NewGuid().ToString("N"),
             ["MailboxForm.Address"] = "a-different-address@collisionengineers.co.uk",
             ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Approved",
             ["__RequestVerificationToken"] = AntiforgeryToken(editing)
         });
 
@@ -632,7 +485,7 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
                 new(
                     mailboxId,
                     "subscription-id",
-                    "users/mailbox-id/mailFolders/inbox-id/messages",
+                    "users/mailbox-id/messages",
                     expiresAtUtc,
                     ApprovedMailboxSubscriptionLifecycleState.Missed,
                     activatedAtUtc.AddHours(6),
@@ -658,7 +511,7 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
             normalizedEditing,
             StringComparison.Ordinal);
         Assert.DoesNotContain("subscription-id", editing, StringComparison.Ordinal);
-        Assert.DoesNotContain("mailFolders", editing, StringComparison.Ordinal);
+        Assert.DoesNotContain("users/mailbox-id", editing, StringComparison.Ordinal);
         Assert.Contains("<dt>Last success</dt><dd>06 May 2031 11:20</dd>", normalizedEditing, StringComparison.Ordinal);
         Assert.Contains("<dt>Freshness</dt><dd>Fresh</dd>", normalizedEditing, StringComparison.Ordinal);
         Assert.Contains(
@@ -673,7 +526,7 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         Assert.DoesNotContain("<th>Latest evidence</th>", health, StringComparison.Ordinal);
         Assert.DoesNotContain("Recorded counts and processing times", health, StringComparison.Ordinal);
         Assert.DoesNotContain("Mailbox freshness", health, StringComparison.Ordinal);
-        Assert.Contains("<td>Incoming</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td>Receiving</td>", page, StringComparison.Ordinal);
     }
 
     /// <summary>Opening Settings loads the selected mailbox without changing it.</summary>
@@ -715,25 +568,6 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         await using var context = await contextFactory.CreateDbContextAsync();
         return await context.ApprovedMailboxes.AsNoTracking()
             .SingleOrDefaultAsync(item => item.Address == address);
-    }
-
-    /// <summary>Adds <see cref="NewAddress"/> as a Disabled Incoming row and returns its id.</summary>
-    private static async Task<string> AddDisabledMailboxAsync(HttpClient client)
-    {
-        var page = await GetPageAsync(client);
-        var mailboxId = NewMailboxId(page);
-        var response = await PostAsync(client, new()
-        {
-            ["MailboxForm.MailboxId"] = mailboxId,
-            ["MailboxForm.ExpectedVersion"] = "0",
-            ["MailboxForm.OperationKey"] = OperationKey(page),
-            ["MailboxForm.Address"] = NewAddress,
-            ["MailboxForm.SelectedRouteScopes"] = "Incoming",
-            ["MailboxForm.SelectedState"] = "Disabled",
-            ["__RequestVerificationToken"] = AntiforgeryToken(page)
-        });
-        Assert.Equal(HttpStatusCode.Found, response.StatusCode);
-        return mailboxId;
     }
 
     /// <summary>A refused post names its errors in one summary, in the dialog that was posted.</summary>
@@ -814,27 +648,6 @@ public sealed partial class ApprovedMailboxAdministrationWebTests
         public Task<ApprovedMailboxIdentityResolution?> ResolveAsync(
             string address,
             CancellationToken cancellationToken) => Task.FromResult(resolution);
-
-        public Task<bool> CanReadInboxAsync(
-            ApprovedMailboxIdentityResolution mailbox,
-            CancellationToken cancellationToken) => Task.FromResult(true);
-    }
-
-    private sealed class SequencedResolver(params ApprovedMailboxIdentityResolution[] resolutions)
-        : IResolveApprovedMailboxIdentity, ICheckApprovedMailboxAccess
-    {
-        private int _index;
-
-        public int Resolutions { get; private set; }
-
-        public Task<ApprovedMailboxIdentityResolution?> ResolveAsync(
-            string address,
-            CancellationToken cancellationToken)
-        {
-            Resolutions++;
-            return Task.FromResult<ApprovedMailboxIdentityResolution?>(
-                resolutions[Math.Min(_index++, resolutions.Length - 1)]);
-        }
 
         public Task<bool> CanReadInboxAsync(
             ApprovedMailboxIdentityResolution mailbox,

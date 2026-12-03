@@ -850,7 +850,7 @@ public sealed class ProductionGraphSourceTests
         Guid.Parse("22222222-2222-2222-2222-222222222222"), 1, null,
         continuation);
     [Fact]
-    public async Task ChangeSubscriptionCreatesExactInboxBasicNotification()
+    public async Task ChangeSubscriptionCreatesExactWholeMailboxBasicNotification()
     {
         HttpRequestMessage? observed = null;
         string? body = null;
@@ -865,7 +865,7 @@ public sealed class ProductionGraphSourceTests
             new FixedCredential(), Options(), new HttpClient(handler));
 
         var result = await adapter.MaintainAsync(
-            new(Guid.NewGuid(), "mailbox-id", "inbox-folder", null),
+            new(Guid.NewGuid(), "mailbox-id", null),
             new Uri("https://pegasus.example.test/hooks/microsoft-graph/mail"),
             "secret-state",
             new DateTimeOffset(2031, 5, 6, 10, 30, 0, TimeSpan.Zero),
@@ -876,7 +876,7 @@ public sealed class ProductionGraphSourceTests
         // A new subscription notifies with immutable ids, as every read here asks for.
         Assert.Equal("IdType=\"ImmutableId\"", string.Join(",", observed.Headers.GetValues("Prefer")));
         Assert.Contains("\"changeType\":\"created\"", body, StringComparison.Ordinal);
-        Assert.Contains("users/mailbox-id/mailFolders/inbox-folder/messages", body, StringComparison.Ordinal);
+        Assert.Contains("\"resource\":\"users/mailbox-id/messages\"", body, StringComparison.Ordinal);
         Assert.Contains("\"includeResourceData\":false", body, StringComparison.Ordinal);
         Assert.Equal("11111111-2222-3333-4444-555555555555", result.SubscriptionId);
     }
@@ -895,7 +895,7 @@ public sealed class ProductionGraphSourceTests
         var subscription = new ApprovedMailboxSubscription(
             mailboxId,
             "11111111-2222-3333-4444-555555555555",
-            "users/mailbox-id/mailFolders/inbox-folder/messages",
+            "users/mailbox-id/messages",
             new DateTimeOffset(2031, 5, 7, 10, 30, 0, TimeSpan.Zero),
             ApprovedMailboxSubscriptionLifecycleState.Active,
             null,
@@ -905,7 +905,7 @@ public sealed class ProductionGraphSourceTests
             new FixedCredential(), Options(), new HttpClient(handler));
 
         await adapter.MaintainAsync(
-            new(mailboxId, "mailbox-id", "inbox-folder", subscription, 1),
+            new(mailboxId, "mailbox-id", subscription, 1),
             new Uri("https://pegasus.example.test/hooks/microsoft-graph/mail"),
             "secret-state",
             new DateTimeOffset(2031, 5, 6, 10, 30, 0, TimeSpan.Zero),
