@@ -124,7 +124,7 @@ public sealed class EfCreateAuditStore(
             await EfCaseEngineerEligibility.ReadAsync(context, workflow.AssignedEngineerId!.Value, cancellationToken));
         var now = timeProvider.GetUtcNow();
         CaseMutationGuard.RequireLease(workflow, request.Actor, request.EditLeaseToken, now);
-        CaseMutationGuard.RequireVersionUnderLease(workflow, request.ExpectedVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, request.Actor, request.ExpectedVersion);
 
         var primary = works.SingleOrDefault(item => item.Kind == CaseWorkKinds.Primary)
             ?? throw new InvalidDataException($"Case '{request.CaseId}' has no primary work.");

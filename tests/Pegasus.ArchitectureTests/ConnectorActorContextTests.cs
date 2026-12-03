@@ -22,13 +22,12 @@ public sealed class ConnectorActorContextTests
     [Fact]
     public void TheAutomationActorKeepsItsLabels()
     {
-        var context = AutomationActorContext.ForAutomation("pegasus-automation", "grant-7", Scopes, "trace-1");
+        var context = AutomationActorContext.ForAutomation("pegasus-automation", Scopes, "trace-1");
 
         Assert.False(context.IsStaff);
         Assert.Equal(ActorKind.Automation, context.Actor.Kind);
-        Assert.Equal("grant-7", context.Actor.SubjectId);
-
-        // A staged upload is the client's, whichever grant staged it.
+        Assert.Equal("pegasus-automation", context.Actor.SubjectId);
+        Assert.False(context.Actor.ViaConnector);
         Assert.Equal("pegasus-automation", context.UploadOwner);
         Assert.Equal(ActorKind.Automation, context.UploadActor.Kind);
         Assert.Equal("pegasus-automation", context.UploadActor.SubjectId);
@@ -47,7 +46,7 @@ public sealed class ConnectorActorContextTests
     [InlineData(StaffRole.Administrator)]
     public void AMemberOfStaffIsTheActorAndWhatIsFiledKeepsItsAiMarkWhateverTheirRole(StaffRole role)
     {
-        var context = AutomationActorContext.ForStaff(StaffId, role, Scopes, "trace-2");
+        var context = AutomationActorContext.ForDesktop(StaffId, role, Scopes, "trace-2");
 
         Assert.True(context.IsStaff);
         Assert.Equal(ActorKind.Staff, context.Actor.Kind);
@@ -57,6 +56,7 @@ public sealed class ConnectorActorContextTests
         Assert.Equal($"staff:{StaffId:D}", context.UploadOwner);
         Assert.Equal($"staff:{StaffId:D}", context.IntakeSubmitter);
         Assert.Equal(AutomationClientRegistry.DesktopAggregateType, context.AuditArea);
+        Assert.False(context.Actor.ViaConnector);
 
         // Under their name, but marked AI.
         Assert.Equal(DocumentSource.Automation, context.DocumentSource);
@@ -70,6 +70,30 @@ public sealed class ConnectorActorContextTests
     }
 
     /// <summary>
+    /// Through a connector the actor is the same person with the same labels,
+    /// in the connector's own Action logs area, and it carries the grant it
+    /// was approved under.
+    /// </summary>
+    [Fact]
+    public void AConnectorsActorIsThePersonWithItsMark()
+    {
+        var context = AutomationActorContext.ForConnector(StaffId, StaffRole.Engineer, "grant:7", Scopes, "trace-5");
+
+        Assert.True(context.IsStaff);
+        Assert.Equal(ActorKind.Staff, context.Actor.Kind);
+        Assert.Equal(StaffId.ToString("D"), context.Actor.SubjectId);
+        Assert.Equal(StaffRole.Engineer, Assert.Single(context.Actor.Roles));
+        Assert.True(context.Actor.ViaConnector);
+        Assert.Equal("grant:7", context.Actor.ConnectorGrant);
+        Assert.Equal($"staff:{StaffId:D}", context.UploadOwner);
+        Assert.Equal($"staff:{StaffId:D}", context.IntakeSubmitter);
+        Assert.Equal(AutomationClientRegistry.ConnectorAggregateType, context.AuditArea);
+        Assert.Equal(DocumentSource.Automation, context.DocumentSource);
+        Assert.Equal(RepairSpecificationSourceRoute.AiDraft, context.EstimateRoute);
+        Assert.True(context.EstimateAwaitsUse);
+    }
+
+    /// <summary>
     /// No tool reaches a right only an Administrator holds, so the refusal is
     /// held here at its one translation: a member of staff reads the
     /// operator's sentence, and the Automation Actor the sentence
@@ -78,7 +102,7 @@ public sealed class ConnectorActorContextTests
     [Fact]
     public async Task ARefusedRightIsWordedForWhoeverTheCallIsMadeFor()
     {
-        var user = AutomationActorContext.ForStaff(StaffId, StaffRole.User, Scopes, "trace-3");
+        var user = AutomationActorContext.ForDesktop(StaffId, StaffRole.User, Scopes, "trace-3");
         Assert.False(StaffAuthorization.IsAuthorized(user.Actor, StaffAccessRight.ManageStaffAccounts));
         Assert.True(StaffAuthorization.IsAuthorized(user.Actor, StaffAccessRight.PerformCasework));
 
@@ -92,7 +116,7 @@ public sealed class ConnectorActorContextTests
                 }));
         Assert.Equal(Pegasus.Web.Presentation.OperatorLabels.DesktopSignIn.ActionNotAllowed, staffRefusal.Message);
 
-        var automation = AutomationActorContext.ForAutomation("pegasus-automation", "grant-7", Scopes, "trace-4");
+        var automation = AutomationActorContext.ForAutomation("pegasus-automation", Scopes, "trace-4");
         var automationRefusal = await Assert.ThrowsAsync<McpException>(() =>
             AutomationMcpErrors.ExecuteAsync<int>(
                 automation,

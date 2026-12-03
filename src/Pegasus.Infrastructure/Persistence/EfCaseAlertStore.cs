@@ -314,6 +314,7 @@ internal static class CaseRecordEvents
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             ActorSubjectId = actor.SubjectId,
             ActorRolesJson = JsonSerializer.Serialize(actor.Roles.OrderBy(role => role)),
             Reason = words,

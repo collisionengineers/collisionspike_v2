@@ -175,23 +175,6 @@ if (liveGuideValuation && !liveGlass)
 {
     throw new InvalidOperationException("Features:LiveGuideValuation requires Features:LiveGlass.");
 }
-// The Automation's own Glass's login is required wherever Glass's is
-// composed, so a host without it stops at start naming the key rather than
-// at the Automation's first start.
-if (liveGlass)
-{
-    foreach (var key in new[]
-    {
-        "Glass:AutomationAccount:Username",
-        "Glass:AutomationAccount:Password"
-    })
-    {
-        if (string.IsNullOrWhiteSpace(builder.Configuration[key]))
-        {
-            throw new InvalidOperationException($"{key} is required for Features:LiveGlass.");
-        }
-    }
-}
 if (!developmentOfflineProfile && !productionProfile)
 {
     throw new InvalidOperationException(
@@ -226,9 +209,6 @@ if (productionProfile)
         "Glass:EstimatorBaseUri",
         "Glass:CallbackBaseUri",
         "Glass:RepairProfileId",
-        // The Automation's own Glass's login, read on each of its acts.
-        "Glass:AutomationAccount:Username",
-        "Glass:AutomationAccount:Password",
         // Experian's endpoints, read on each call. The Glass's valuation,
         // Cazana, Brego and Experian logins are the database's.
         "Experian:BaseUri",
@@ -733,24 +713,26 @@ static Task AppendAutomationDeniedSecurityEventAsync(
 
     // A token that names a member of staff is never the Automation client's:
     // a call it made that the transport refused is recorded under
-    // that person, with the desktop reason the Automation activity read does
-    // not count.
+    // that person, with the connector's reason or, from Pegasus Desktop, the
+    // one the Automation activity read does not count.
     if (!tokenEndpoint
         && claimedSubject is { Length: > 0 }
-        && DesktopPrincipal.IsDesktop(context.User))
+        && StaffGrantPrincipal.NamesStaff(context.User))
     {
-        var desktopEvent = new SecurityEvent(
+        var staffEvent = new SecurityEvent(
             Guid.NewGuid(),
             SecurityEventType.Token,
             SecurityEventOutcome.Denied,
             claimedSubject,
             occurredAtUtc,
             context.TraceIdentifier,
-            AutomationMcp.DesktopAccessDenied);
+            StaffGrantPrincipal.ConnectorClient(context.User) is null
+                ? AutomationMcp.DesktopAccessDenied
+                : AutomationMcp.ConnectorAccessDenied);
         return writer.AppendAsync(
             Guid.TryParse(claimedSubject, out _)
-                ? desktopEvent.By(ActorKind.Staff, claimedSubject)
-                : desktopEvent,
+                ? staffEvent.By(ActorKind.Staff, claimedSubject)
+                : staffEvent,
             CancellationToken.None);
     }
 
@@ -921,8 +903,7 @@ builder.Services.AddPegasusReportRendering();
 if (productionProfile || liveGlass)
 {
     builder.Services.AddGlassRepairEstimates(
-        GlassRepairEstimateOptions.Create(key => builder.Configuration[key]),
-        _ => Pegasus.Infrastructure.Glass.GlassAutomationAccount.Create(key => builder.Configuration[key]));
+        GlassRepairEstimateOptions.Create(key => builder.Configuration[key]));
 }
 else
 {

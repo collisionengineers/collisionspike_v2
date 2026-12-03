@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Text.Json.Serialization;
 
 namespace Pegasus.Core.Identity;
 
@@ -47,6 +48,30 @@ public sealed class ActionActor
 
     public IReadOnlySet<StaffRole> Roles { get; }
 
+    /// <summary>
+    /// The connector grant a member of staff is acting through, or null when
+    /// they act in Pegasus itself or from Pegasus Desktop. The person is the
+    /// actor either way. Only a staff actor carries one, and it is never part
+    /// of a command's hash: the same person repeating an operation key repeats
+    /// the same command.
+    /// </summary>
+    [JsonIgnore]
+    public string? ConnectorGrant { get; private init; }
+
+    /// <summary>
+    /// The member of staff is acting through their connector: the mark history
+    /// carries beside their name.
+    /// </summary>
+    [JsonIgnore]
+    public bool ViaConnector => ConnectorGrant is not null;
+
+    /// <summary>
+    /// Who a claim on an AI job belongs to: the connector grant, or the actor
+    /// when no grant stands behind the call.
+    /// </summary>
+    [JsonIgnore]
+    public string ClaimHolder => ConnectorGrant ?? SubjectId;
+
     public bool IsInRole(StaffRole role) => Roles.Contains(role);
 
     public static ActionActor Staff(Guid staffId, IEnumerable<StaffRole> roles)
@@ -75,6 +100,17 @@ public sealed class ActionActor
             ActorKind.Staff,
             staffId.ToString("D"),
             new[] { assignedRoles[0] }.ToFrozenSet());
+    }
+
+    /// <summary>A member of staff acting through the connector they approved under this grant.</summary>
+    public static ActionActor StaffViaConnector(Guid staffId, IEnumerable<StaffRole> roles, string grantId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(grantId);
+        var actor = Staff(staffId, roles);
+        return new ActionActor(actor.Kind, actor.SubjectId, actor.Roles.ToFrozenSet())
+        {
+            ConnectorGrant = grantId.Trim()
+        };
     }
 
     public static ActionActor SystemWorker(string workerId) =>

@@ -151,6 +151,7 @@ internal static class CaseWorkflowModelConfiguration
             entity.Property(item => item.ActorSubjectId).HasMaxLength(200).IsRequired();
             entity.Property(item => item.ActorRolesJson).HasMaxLength(500).IsRequired();
             entity.Property(item => item.Reason).HasMaxLength(AddCaseNote.MaximumLength);
+            entity.Property(item => item.ViaConnector).HasDefaultValue(false);
             entity.HasIndex(item => new { item.CaseId, item.OperationKey }).IsUnique();
             // The Work Centre's Activity figures read sends to Engineer and
             // completions by event type and time from this index alone.

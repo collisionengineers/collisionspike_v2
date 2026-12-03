@@ -24,7 +24,6 @@ public sealed class GlassSessionHelpBoundaryTests
         typeof(GlassRepairEstimateGateway),
         typeof(IGlassRepairEstimateSessionStore),
         typeof(IPerUserExternalCredentialReader),
-        typeof(GlassAutomationAccountSource),
         typeof(IImportRawEstimate),
     ];
 

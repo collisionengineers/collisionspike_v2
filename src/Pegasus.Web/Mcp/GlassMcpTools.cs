@@ -25,7 +25,7 @@ internal sealed record GlassSessionToolItem(
 
 internal sealed record GlassAccountToolItem(
     [property: Description("No session holds the Glass's account.")] bool Free,
-    [property: Description("staff or automation, when a session holds the account.")] string? HeldBy,
+    [property: Description("staff or connector, when a session holds the account.")] string? HeldBy,
     Guid? CaseId,
     string? CaseReference);
 
@@ -267,7 +267,7 @@ internal sealed record GlassActToolItem(
 internal sealed record GlassSessionGetToolResult(
     Guid CaseId,
     GlassSessionToolItem? Session,
-    GlassAccountToolItem Account,
+    GlassAccountToolItem? Account,
     [property: Description(AutomationToolText.GlassReadEstimate)] GlassEstimateToolItem? Estimate,
     [property: Description(AutomationToolText.GlassReadPosition)] GlassPositionToolItem? Position,
     [property: Description(AutomationToolText.GlassReadCalculation)] GlassCalculationToolItem? Calculation,
@@ -316,10 +316,10 @@ internal sealed record GlassSessionActToolResult(
     string OperationKey);
 
 /// <summary>
-/// The Automation actor's own Glass's sessions (design 07 section 3; operator,
-/// 18 November 2026): it starts a session under the login the
-/// deployment holds for it, finishes it as a Draft repair spec, or closes it.
-/// Every tool finds the Automation's session by its Case. A refusal Pegasus
+/// A member of staff's Glass's sessions through their connector: it starts a
+/// session under that person's own Glass's login, finishes it as a Draft
+/// repair spec, or closes it. No other caller has these tools.
+/// Every tool finds the person's connector session by its Case. A refusal Pegasus
 /// makes before Glass's is asked is an error; what Glass's answered is the
 /// session's state and code. Work that asks Glass's runs as provider work
 /// keyed on the session, one piece at a time, and a call waits for it for up
@@ -358,7 +358,7 @@ internal sealed class GlassMcpTools(
 
     [McpServerTool(
         Name = "pegasus_glass_session_get",
-        Title = "Get the Automation's Glass's session",
+        Title = "Get the connector's Glass's session",
         ReadOnly = true,
         Destructive = false,
         Idempotent = true,
@@ -379,9 +379,10 @@ internal sealed class GlassMcpTools(
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
                 var wanted = ReadOf(read, positionId);
-                RequireAutomation(context);
+                RequireConnector(context);
                 RequireAvailable();
-                var candidates = await sessions.FindHelpableForCaseAsync(caseId, cancellationToken);
+                var candidates = await sessions.FindHelpableForCaseAsync(
+                    caseId, StaffId(context.Actor), cancellationToken);
                 var target = Found(candidates, sessionId);
                 var session = target.Session;
                 var code = target.Code;
@@ -455,7 +456,7 @@ internal sealed class GlassMcpTools(
 
     [McpServerTool(
         Name = "pegasus_glass_session_act",
-        Title = "Start, finish or close the Automation's Glass's session",
+        Title = "Start, finish or close the connector's Glass's session",
         ReadOnly = false,
         Destructive = false,
         Idempotent = true,
@@ -479,7 +480,7 @@ internal sealed class GlassMcpTools(
             async (context, key) =>
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
-                RequireAutomation(context);
+                RequireConnector(context);
                 RequireAvailable();
                 var session = action?.Trim() switch
                 {
@@ -502,7 +503,7 @@ internal sealed class GlassMcpTools(
 
     [McpServerTool(
         Name = "pegasus_glass_catalogue_search",
-        Title = "Search the Automation's open Glass's estimate",
+        Title = "Search the connector's open Glass's estimate",
         ReadOnly = true,
         Destructive = false,
         Idempotent = true,
@@ -527,7 +528,7 @@ internal sealed class GlassMcpTools(
             async context =>
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
-                RequireAutomation(context);
+                RequireConnector(context);
                 RequireAvailable();
                 var wantedRow = string.IsNullOrWhiteSpace(row) ? null : row.Trim();
                 var wantedTerm = wantedRow is null ? term?.Trim() ?? string.Empty : string.Empty;
@@ -565,7 +566,7 @@ internal sealed class GlassMcpTools(
                 }
 
                 var pageSize = CursorPaging.NormalizeLimit(limit);
-                var target = await FindAsync(caseId, sessionId, cancellationToken);
+                var target = await FindAsync(context.Actor, caseId, sessionId, cancellationToken);
                 var session = RequireActable(target);
                 if (session is not { State: GlassRepairEstimateSessionState.Active })
                 {
@@ -627,7 +628,7 @@ internal sealed class GlassMcpTools(
 
     [McpServerTool(
         Name = "pegasus_glass_position_act",
-        Title = "Add, change, remove or preview a position on the Automation's Glass's estimate",
+        Title = "Add, change, remove or preview a position on the connector's Glass's estimate",
         ReadOnly = false,
         Destructive = true,
         Idempotent = true,
@@ -655,7 +656,7 @@ internal sealed class GlassMcpTools(
             async (context, key) =>
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
-                RequireAutomation(context);
+                RequireConnector(context);
                 RequireAvailable();
                 if (action?.Trim() == "preview")
                 {
@@ -668,8 +669,9 @@ internal sealed class GlassMcpTools(
                     context.Actor, action, key, RequireValue(expectedSessionVersion, "expectedSessionVersion"),
                     kind, row, operation, side, positionId, inputs);
                 // The same key again answers the act as recorded and sends
-                // nothing, whichever of the Case's Automation sessions holds it.
-                if (await store.FindAutomationActSessionAsync(caseId, key, cancellationToken) is { } replayed
+                // nothing, whichever of the person's connector sessions on the Case holds it.
+                if (await store.FindAutomationActSessionAsync(
+                        caseId, StaffId(context.Actor), key, cancellationToken) is { } replayed
                     && GlassAutomationPositionPolicy.Find(replayed.Automation, key) is { } recorded)
                 {
                     return new GlassPositionActToolResult(caseId, Map(replayed), MapAct(recorded), key);
@@ -677,11 +679,11 @@ internal sealed class GlassMcpTools(
                 // So does a key recorded by a help act in an Engineer's session.
                 if (await helpStore.FindHelpActAsync(caseId, key, cancellationToken) is { } helped)
                 {
-                    var helpedIn = (await FindAsync(caseId, helped.SessionId, cancellationToken)).Session;
+                    var helpedIn = (await FindAsync(context.Actor, caseId, helped.SessionId, cancellationToken)).Session;
                     return new GlassPositionActToolResult(caseId, Map(helpedIn), MapAct(helped.Act), key);
                 }
 
-                var target = await FindAsync(caseId, sessionId, cancellationToken);
+                var target = await FindAsync(context.Actor, caseId, sessionId, cancellationToken);
                 var session = RequireActable(target);
                 if (target.IsStaff)
                 {
@@ -724,7 +726,8 @@ internal sealed class GlassMcpTools(
                     (work, workToken) => work.GetRequiredService<IGlassRepairEstimateGateway>()
                         .ContinueAutomationPositionAsync(new(context.Actor, id, key), workToken),
                     cancellationToken);
-                var after = await sessions.GetAutomationForCaseAsync(caseId, cancellationToken);
+                var after = await sessions.GetAutomationForCaseAsync(
+                    caseId, StaffId(context.Actor), cancellationToken);
                 var act = GlassAutomationPositionPolicy.Find(after?.Automation, key) ?? step.Act;
                 return new GlassPositionActToolResult(caseId, Map(after), MapAct(act), key);
             },
@@ -735,7 +738,7 @@ internal sealed class GlassMcpTools(
     private const int MaximumTermLength = 200;
 
     /// <summary>
-    /// preview: the dialog read as a form, in the Automation's own
+    /// preview: the dialog read as a form, in the connector's own
     /// session under the session's turn in the queue as a search is, or in an
     /// Engineer's through help. Nothing is posted and no act is recorded, so
     /// the operation key is not looked up and the session version is not
@@ -744,7 +747,7 @@ internal sealed class GlassMcpTools(
     private async Task<GlassPositionActToolResult> PreviewAsync(
         Guid caseId, GlassAutomationPositionRequest asked, Guid? sessionId, string key, CancellationToken cancellationToken)
     {
-        var target = await FindAsync(caseId, sessionId, cancellationToken);
+        var target = await FindAsync(asked.Actor, caseId, sessionId, cancellationToken);
         var session = RequireActable(target);
         GlassAutomationPreview previewed;
         if (target.IsStaff)
@@ -1244,16 +1247,16 @@ internal sealed class GlassMcpTools(
         ActionActor actor, Guid caseId, long expectedVersion, string key, string? editLeaseToken,
         CancellationToken cancellationToken)
     {
-        // Work already in hand for the Automation's session here is not
+        // Work already in hand for the connector's session here is not
         // overtaken: the session is answered as it stands.
-        var current = await sessions.GetAutomationForCaseAsync(caseId, cancellationToken);
+        var current = await sessions.GetAutomationForCaseAsync(caseId, StaffId(actor), cancellationToken);
         if (current is not null && queue.IsInFlight(current.Id))
         {
             return current;
         }
 
         var sessionId = AutomationMcpErrors.DeriveOperationGuid("glass-start", actor, key);
-        // The Automation's live session here is the one a start continues.
+        // The connector's live session here is the one a start continues.
         var live = current is not null
             && current.Id != sessionId
             && GlassRepairEstimateSessionPolicy.OccupiesAccount(current.State)
@@ -1298,7 +1301,7 @@ internal sealed class GlassMcpTools(
                     (work, workToken) => work.GetRequiredService<IGlassRepairEstimateGateway>()
                         .ContinueAutomationStartAsync(new(actor, id), workToken),
                     cancellationToken);
-                return await sessions.GetAutomationForCaseAsync(caseId, cancellationToken);
+                return await sessions.GetAutomationForCaseAsync(caseId, StaffId(actor), cancellationToken);
             },
             cancellationToken);
     }
@@ -1313,7 +1316,7 @@ internal sealed class GlassMcpTools(
         ActionActor actor, Guid caseId, long expectedVersion, long expectedSessionVersion, string key,
         string? editLeaseToken, CancellationToken cancellationToken)
     {
-        var session = await sessions.GetAutomationForCaseAsync(caseId, cancellationToken);
+        var session = await sessions.GetAutomationForCaseAsync(caseId, StaffId(actor), cancellationToken);
         if (session is not null
             && string.Equals(session.Automation?.FinishOperationKey, key, StringComparison.Ordinal)
             && session.State != GlassRepairEstimateSessionState.AwaitingImport)
@@ -1323,7 +1326,7 @@ internal sealed class GlassMcpTools(
         }
         if (session is null || !GlassRepairEstimateSessionPolicy.OccupiesAccount(session.State))
         {
-            await RefuseEngineersSessionAsync(caseId, cancellationToken);
+            await RefuseEngineersSessionAsync(actor, caseId, cancellationToken);
             throw new McpException(AutomationToolText.GlassNoSession);
         }
         if (queue.IsInFlight(session.Id))
@@ -1360,7 +1363,7 @@ internal sealed class GlassMcpTools(
                             : glass.ContinueAutomationFinishAsync(new(actor, id), workToken);
                     },
                     cancellationToken);
-                return await sessions.GetAutomationForCaseAsync(caseId, cancellationToken);
+                return await sessions.GetAutomationForCaseAsync(caseId, StaffId(actor), cancellationToken);
             },
             cancellationToken);
         if (finished is { State: GlassRepairEstimateSessionState.Active, FailureCode: GlassRepairEstimateSessionPolicy.AutomationEmptyFailureCode }
@@ -1382,10 +1385,10 @@ internal sealed class GlassMcpTools(
         ActionActor actor, Guid caseId, long expectedSessionVersion, string? reason,
         CancellationToken cancellationToken)
     {
-        var session = await sessions.GetAutomationForCaseAsync(caseId, cancellationToken);
+        var session = await sessions.GetAutomationForCaseAsync(caseId, StaffId(actor), cancellationToken);
         if (session is null || !GlassRepairEstimateSessionPolicy.OccupiesAccount(session.State))
         {
-            await RefuseEngineersSessionAsync(caseId, cancellationToken);
+            await RefuseEngineersSessionAsync(actor, caseId, cancellationToken);
             throw new McpException(AutomationToolText.GlassNoSession);
         }
         if (queue.IsInFlight(session.Id))
@@ -1463,10 +1466,10 @@ internal sealed class GlassMcpTools(
         ActionActor actor, GlassRepairEstimateSessionConflictException conflict, CancellationToken cancellationToken)
     {
         var holder = (await store.GetAsync(conflict.SessionId, cancellationToken))?.Session;
-        if (holder is null || !GlassRepairEstimateSessionPolicy.OccupiesAccount(holder.State))
+        if ((holder is null || !GlassRepairEstimateSessionPolicy.OccupiesAccount(holder.State))
+            && await LoginAsync(actor, cancellationToken) is { } login)
         {
-            holder = await sessions.FindLiveForAccountAsync(
-                services.GetRequiredService<GlassAutomationAccountSource>().Read().AccountKey, cancellationToken);
+            holder = await sessions.FindLiveForAccountAsync(login.NormalizedExternalAccountKey, cancellationToken);
         }
         if (holder is null)
         {
@@ -1475,23 +1478,33 @@ internal sealed class GlassMcpTools(
 
         var reference = await ReferenceAsync(actor, holder.CaseId, cancellationToken);
         return holder.OwnerKind == ActorKind.Automation
-            ? AutomationToolText.GlassAccountHeldByAutomation(reference)
+            ? AutomationToolText.GlassAccountHeldByConnector(reference)
             : AutomationToolText.GlassAccountHeldByStaff(reference);
     }
 
+    /// <summary>The person's enabled Glass's login, without its secret; null when they hold none.</summary>
+    private Task<PerUserExternalCredentialReference?> LoginAsync(ActionActor actor, CancellationToken cancellationToken) =>
+        services.GetRequiredService<IPerUserExternalCredentialReader>().GetEnabledReferenceAsync(
+            actor, ExternalCredentialProvider.GlassRepairEstimate, cancellationToken);
+
     /// <summary>
-    /// Whether the Automation's Glass's account is free, or which Case holds
-    /// it and whether staff or the Automation do. No member of staff is named.
+    /// Whether the person's Glass's account is free, or which Case holds
+    /// it and whether a Glass's window or a connector does; null when they
+    /// have no enabled Glass's login. No member of staff is named.
     /// </summary>
-    private async Task<GlassAccountToolItem> AccountAsync(ActionActor actor, CancellationToken cancellationToken)
+    private async Task<GlassAccountToolItem?> AccountAsync(ActionActor actor, CancellationToken cancellationToken)
     {
-        var account = services.GetRequiredService<GlassAutomationAccountSource>().Read();
-        var live = await sessions.FindLiveForAccountAsync(account.AccountKey, cancellationToken);
+        if (await LoginAsync(actor, cancellationToken) is not { } login)
+        {
+            return null;
+        }
+
+        var live = await sessions.FindLiveForAccountAsync(login.NormalizedExternalAccountKey, cancellationToken);
         return live is null
             ? new GlassAccountToolItem(true, null, null, null)
             : new GlassAccountToolItem(
                 false,
-                live.OwnerKind == ActorKind.Automation ? "automation" : "staff",
+                live.OwnerKind == ActorKind.Automation ? "connector" : "staff",
                 live.CaseId,
                 await ReferenceAsync(actor, live.CaseId, cancellationToken));
     }
@@ -1525,13 +1538,16 @@ internal sealed class GlassMcpTools(
     }
 
     private async Task<GlassSessionHelpTarget> FindAsync(
-        Guid caseId, Guid? sessionId, CancellationToken cancellationToken) =>
-        Found(await sessions.FindHelpableForCaseAsync(caseId, cancellationToken), sessionId);
+        ActionActor actor, Guid caseId, Guid? sessionId, CancellationToken cancellationToken) =>
+        Found(await sessions.FindHelpableForCaseAsync(caseId, StaffId(actor), cancellationToken), sessionId);
+
+    /// <summary>The person the connector acts as, whose sessions its tools act on.</summary>
+    private static Guid StaffId(ActionActor actor) => Guid.Parse(actor.SubjectId);
 
     /// <summary>
     /// The session an act runs in, or its refusal: none chosen, an Engineer's
     /// that may not be acted in, or one whose provider work runs. The
-    /// Automation's own is answered as it stands, for its own checks.
+    /// connector's own is answered as it stands, for its own checks.
     /// </summary>
     private GlassRepairEstimateSession RequireActable(GlassSessionHelpTarget target)
     {
@@ -1573,12 +1589,13 @@ internal sealed class GlassMcpTools(
     }
 
     /// <summary>
-    /// start, finish and close are the Automation's own session's: on a Case
+    /// start, finish and close are the connector's own session's: on a Case
     /// whose only session open to it is an Engineer's, they say so.
     /// </summary>
-    private async Task RefuseEngineersSessionAsync(Guid caseId, CancellationToken cancellationToken)
+    private async Task RefuseEngineersSessionAsync(
+        ActionActor actor, Guid caseId, CancellationToken cancellationToken)
     {
-        var candidates = await sessions.FindHelpableForCaseAsync(caseId, cancellationToken);
+        var candidates = await sessions.FindHelpableForCaseAsync(caseId, StaffId(actor), cancellationToken);
         if (candidates.Staff.Any(item => GlassSessionHelpPolicy.RefusalOf(item) is null))
         {
             throw new McpException(
@@ -1587,14 +1604,14 @@ internal sealed class GlassMcpTools(
     }
 
     /// <summary>
-    /// The Glass's tools are the Automation Actor's: a member of staff signed
-    /// in from Pegasus Desktop is refused them with the sentence every
-    /// Automation-only tool gives that caller, before anything is read or
-    /// settled.
+    /// The Glass's tools are a connector's, which signs in with its person's
+    /// own Glass's login. A member of staff signed in from Pegasus Desktop and
+    /// the Automation Actor, which has no login, are refused them before
+    /// anything is read or settled.
     /// </summary>
-    private static void RequireAutomation(AutomationActorContext context)
+    private static void RequireConnector(AutomationActorContext context)
     {
-        if (context.IsStaff)
+        if (!context.Actor.ViaConnector)
         {
             throw new McpException(OperatorLabels.DesktopSignIn.ActionNotAllowed);
         }
@@ -1629,7 +1646,7 @@ internal sealed class GlassMcpTools(
             session.CreatedAtUtc,
             queue.IsInFlight(session.Id),
             session.Automation?.DraftSpecificationId,
-            staff ? "staff" : "automation",
+            staff ? "staff" : "connector",
             staff ? Keys.IsHeld(session.Id) : null);
     }
 }

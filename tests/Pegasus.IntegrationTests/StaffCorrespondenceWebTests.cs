@@ -2173,6 +2173,8 @@ public sealed class StaffCorrespondenceWebTests
         Assert.Equal(forThisMessage, html.Contains($"data-ai-draft=\"{job.JobId:D}\"", StringComparison.Ordinal));
         Assert.Equal(forThisMessage, html.Contains("thank you for your e-mail of 13 October", StringComparison.Ordinal));
         Assert.Equal(forThisMessage, html.Contains("Edit before sending.", StringComparison.Ordinal));
+        // The connector's grant that wrote the draft is never shown.
+        Assert.DoesNotContain("draft-client", html, StringComparison.Ordinal);
         var hiddenJob = InputValue(html, "aiJob");
         Assert.Equal(forThisMessage ? job.JobId.ToString("D") : string.Empty, hiddenJob);
         var tick = Regex.Match(html, "<input[^>]*data-mark-query-done[^>]*>", RegexOptions.CultureInvariant);
@@ -2197,7 +2199,7 @@ public sealed class StaffCorrespondenceWebTests
             OperatorLabels.QueryResponseJobs.NotCompleted(AiJobConfirmRefusal.Cancelled), StringComparison.Ordinal));
     }
 
-    /// <summary>A Draft ready Query response job for the message on the Case, as the Automation Actor writes one.</summary>
+    /// <summary>A Draft ready Query response job for the message on the Case, as a connector writes one.</summary>
     private static async Task<AiJobRecord> SeedDraftReplyJobAsync(
         IntakeWebApplicationFactory factory, Guid caseId, Guid retainedMessageId, string text)
     {
@@ -2205,7 +2207,8 @@ public sealed class StaffCorrespondenceWebTests
         var store = scope.ServiceProvider.GetRequiredService<IAiJobStore>();
         // The lease is read against the host's clock, which the test host fixes.
         var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
-        var client = ActionActor.Automation("draft-client");
+        var client = ActionActor.StaffViaConnector(
+            DevelopmentOfflineIdentity.AdministratorId, [StaffRole.Administrator], "grant:draft-client");
         var queued = await store.CreateAsync(
             new NewAiJob(
                 AiJobKind.QueryResponse, AiJobSubjectKind.Case, caseId, "SC08AI",

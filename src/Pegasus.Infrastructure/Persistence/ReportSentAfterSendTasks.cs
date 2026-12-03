@@ -13,7 +13,8 @@ namespace Pegasus.Infrastructure.Persistence;
 /// The Pegasus report send a recorded Sent item belongs to: the operation, who
 /// sent it and what the send recorded (<see cref="ReportDispatchRecord"/>).
 /// </summary>
-internal sealed record ReportSendOfEvidence(Guid OperationId, string ActorSubjectId, string? ReportDispatchJson);
+internal sealed record ReportSendOfEvidence(
+    Guid OperationId, string ActorSubjectId, bool ViaConnector, string? ReportDispatchJson);
 
 /// <summary>
 /// The tasks Report sent creates. When a Pegasus report send is linked to its
@@ -43,7 +44,7 @@ internal static class ReportSentAfterSendTasks
                     && operation.Purpose == StaffMailPurpose.CaseReport
                     && generation.CaseId == caseId
                 select new ReportSendOfEvidence(
-                    operation.Id, operation.ActorSubjectId, operation.ReportDispatchJson))
+                    operation.Id, operation.ActorSubjectId, operation.ViaConnector, operation.ReportDispatchJson))
             .FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>
@@ -76,7 +77,7 @@ internal static class ReportSentAfterSendTasks
                     && operation.ObservedSentImmutableMessageId == immutableItemIdentity
                     && generation.CaseId == caseId
                 select new ReportSendOfEvidence(
-                    operation.Id, operation.ActorSubjectId, operation.ReportDispatchJson))
+                    operation.Id, operation.ActorSubjectId, operation.ViaConnector, operation.ReportDispatchJson))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -109,7 +110,7 @@ internal static class ReportSentAfterSendTasks
             return [];
         }
 
-        var actor = await SenderAsync(context, send, linkActor, cancellationToken);
+        var (actor, viaConnector) = await SenderAsync(context, send, linkActor, cancellationToken);
         var created = new List<CaseTaskRecord>();
         for (var index = 0; index < descriptions.Count; index++)
         {
@@ -133,6 +134,7 @@ internal static class ReportSentAfterSendTasks
                 context,
                 workflow,
                 actor,
+                viaConnector,
                 taskId,
                 description,
                 operationKey,
@@ -146,9 +148,10 @@ internal static class ReportSentAfterSendTasks
     /// <summary>
     /// The staff member who sent the report, with the role their prepared send recorded (the
     /// Worker does not read the staff role tables). When the send does not record exactly one
-    /// staff role, the tasks carry whoever recorded the link.
+    /// staff role, the tasks carry whoever recorded the link. The connector's mark goes with
+    /// whichever of the two it is.
     /// </summary>
-    private static async Task<ActionActor> SenderAsync(
+    private static async Task<(ActionActor Actor, bool ViaConnector)> SenderAsync(
         PegasusDbContext context,
         ReportSendOfEvidence send,
         ActionActor linkActor,
@@ -156,8 +159,8 @@ internal static class ReportSentAfterSendTasks
     {
         var roles = await EfStaffMailSendStore.PreparedRolesAsync(context, send.OperationId, cancellationToken);
         return roles.Count == 1 && Guid.TryParse(send.ActorSubjectId, out var staffId) && staffId != Guid.Empty
-            ? ActionActor.Staff(staffId, roles)
-            : linkActor;
+            ? (ActionActor.Staff(staffId, roles), send.ViaConnector)
+            : (linkActor, linkActor.ViaConnector);
     }
 
     /// <summary>

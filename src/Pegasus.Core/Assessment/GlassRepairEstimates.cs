@@ -267,43 +267,41 @@ public static class GlassRepairEstimateSessionPolicy
         OccupiesAccount(state) && state != GlassRepairEstimateSessionState.Importing;
 
     /// <summary>
-    /// The failure code of a finish refused because the Automation's estimate
+    /// The failure code of a finish refused because the connector's estimate
     /// holds no position: nothing is saved, and the session stays open so it
     /// can be built on or closed (design 07 section 3.2).
     /// </summary>
     public const string AutomationEmptyFailureCode = "glass.automation.empty";
 
     /// <summary>
-    /// Who may run a Glass's session at all: a member of staff, under their
-    /// own Glass's login, or the Automation actor, under the login the
-    /// deployment holds for it. Never the
-    /// system worker or a Principal. Whose session it is is
-    /// <see cref="RequireActor"/>'s.
+    /// Who may run a Glass's session at all: a member of staff, in the Glass's
+    /// window or through their connector, under their own Glass's login. Never
+    /// the Automation actor, the system worker or a Principal. Whose session
+    /// it is is <see cref="RequireActor"/>'s.
     /// </summary>
     public static void RequireSessionActor(ActionActor actor)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        if (actor.Kind is not (ActorKind.Staff or ActorKind.Automation))
+        if (actor.Kind != ActorKind.Staff)
         {
-            throw new InvalidOperationException("Only staff or the Automation can run a Glass's session.");
+            throw new InvalidOperationException("Only staff can run a Glass's session.");
         }
     }
 
     /// <summary>
     /// Whether the actor is the session's owner: the member of staff who
-    /// launched a staff session, or, for a session the Automation owns, any
-    /// Automation actor whatever its grant, because the grant is renewed
-    /// every fortnight and the session outlives it.
+    /// launched it, where they launched it. A session their connector started
+    /// is acted in through a connector of theirs, whatever its grant, and one
+    /// they started in the Glass's window only there.
     /// </summary>
     public static bool IsOwner(ActionActor actor, GlassRepairEstimateSession session)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(session);
-        return session.OwnerKind == ActorKind.Automation
-            ? actor.Kind == ActorKind.Automation
-            : actor.Kind == ActorKind.Staff
-                && Guid.TryParse(actor.SubjectId, out var staffId)
-                && staffId == session.PegasusUserId;
+        return actor.Kind == ActorKind.Staff
+            && Guid.TryParse(actor.SubjectId, out var staffId)
+            && staffId == session.PegasusUserId
+            && actor.ViaConnector == (session.OwnerKind == ActorKind.Automation);
     }
 
     /// <summary>The session's owner, or the refusal every act on another's session gets.</summary>
@@ -315,14 +313,14 @@ public static class GlassRepairEstimateSessionPolicy
                 GlassRepairEstimateSessionConflict.Callback,
                 session.Id,
                 session.OwnerKind == ActorKind.Automation
-                    ? "This Glass's session belongs to the Automation."
+                    ? "This Glass's session belongs to a connector."
                     : "This Glass's session belongs to another staff member.");
         }
     }
 
     /// <summary>
-    /// Who may close a session: its owner, or, for a session the Automation
-    /// owns, any member of staff, because no person holds it and it has no
+    /// Who may close a session: its owner, or, for a session a connector
+    /// runs, any member of staff, because no window holds it and it has no
     /// lifetime. The Case page asks first
     /// that they can open the Case's assessment. One predicate, so the rule
     /// can be narrowed in one place.
@@ -402,15 +400,14 @@ public sealed record GlassRepairEstimateSession(
     public GlassEstimateBuild? Build { get; init; }
 
     /// <summary>
-    /// Who runs the session: a member of staff (<see cref="PegasusUserId"/>),
-    /// or the Automation actor, whose session names no member of staff
-    /// (<see cref="Guid.Empty"/>) and signs in with the login the deployment
-    /// holds for it.
+    /// How <see cref="PegasusUserId"/>, whose Glass's login it signs in with,
+    /// runs the session: in the Glass's window (<see cref="ActorKind.Staff"/>),
+    /// or through their connector (<see cref="ActorKind.Automation"/>).
     /// </summary>
     public ActorKind OwnerKind { get; init; } = ActorKind.Staff;
 
     /// <summary>
-    /// What an Automation session has done that the Automation and the Case
+    /// What a connector's session has done that the connector and the Case
     /// page read without the protected state; null for a staff session.
     /// </summary>
     public GlassAutomationWork? Automation { get; init; }
@@ -700,12 +697,13 @@ public interface IGlassRepairEstimateSessionStore
         string normalizedExternalAccountKey, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The newest of the Case's Automation sessions whose acts hold one
-    /// recorded under the operation key, or null: a replayed key answers what
-    /// it recorded whichever session recorded it, and never sends twice.
+    /// The newest of the member of staff's connector sessions on the Case
+    /// whose acts hold one recorded under the operation key, or null: a
+    /// replayed key answers what it recorded whichever of them recorded it,
+    /// and never sends twice.
     /// </summary>
     Task<GlassRepairEstimateSession?> FindAutomationActSessionAsync(
-        Guid caseId, string operationKey, CancellationToken cancellationToken);
+        Guid caseId, Guid pegasusUserId, string operationKey, CancellationToken cancellationToken);
 
     /// <summary>
     /// Ends every other staff member's live session on a stock vehicle of

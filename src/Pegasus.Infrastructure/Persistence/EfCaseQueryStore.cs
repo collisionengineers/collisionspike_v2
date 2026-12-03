@@ -1761,6 +1761,7 @@ public sealed class EfCaseQueryStore(
         item.AfterVersion)
     {
         EntryId = item.Id,
+        ViaConnector = item.ViaConnector,
         Guidance = ReadGuidance(item).ToArray()
     };
 

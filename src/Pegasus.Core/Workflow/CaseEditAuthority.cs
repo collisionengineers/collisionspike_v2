@@ -223,7 +223,7 @@ public static class CaseEditAuthority
     }
 
     /// <summary>
-    /// The version rule for a write under a proven lease. Every staff write ends the lease it was
+    /// The version rule for a write under a proven lease. Every staff write made in Pegasus ends the lease it was
     /// made under or replaces its token, and a page receives a token only with the version it was
     /// issued at or a later one, so a presented token that still matches proves no staff write has
     /// landed since the page read its version: anything that moved the version since was system work, which never ends a
@@ -239,17 +239,41 @@ public static class CaseEditAuthority
     }
 
     /// <summary>
+    /// <see cref="RequireVersionUnderLease"/> for a write. A write through the holder's connector
+    /// keeps the lease and its token (<see cref="WriteEndsLease"/>), so the token alone no longer
+    /// proves nothing of theirs landed since their page read its version:
+    /// <paramref name="connectorVersion"/> is the version the last such write left, and a write
+    /// from the holder's own window that read an older one is refused as changed. The connector's
+    /// own next write is not: it made the change.
+    /// </summary>
+    public static void RequireWriteVersion(
+        Guid caseId,
+        long caseVersion,
+        long expectedVersion,
+        ActionActor actor,
+        long? connectorVersion)
+    {
+        RequireVersionUnderLease(caseId, caseVersion, expectedVersion);
+        ArgumentNullException.ThrowIfNull(actor);
+        if (!actor.ViaConnector && expectedVersion < connectorVersion)
+        {
+            throw new CaseVersionConflictException(caseId, expectedVersion, caseVersion);
+        }
+    }
+
+    /// <summary>
     /// Whether the lease a write was made under ends once the write is made. A staff lease ends,
-    /// so the holder's next write presents the lease claimed again after it. The Automation
-    /// Actor's lease stands until pegasus_edit_end releases it, so one token from
-    /// pegasus_edit_begin carries every write of its multi-step work (operator, 8 October 2026).
+    /// so the holder's next write presents the lease claimed again after it. A write through the
+    /// holder's connector (<paramref name="viaConnector"/>) and the Automation Actor's leave the
+    /// lease standing until pegasus_edit_end releases it or it lapses, so one token from
+    /// pegasus_edit_begin carries every write of multi-step work (operator, 8 October 2026).
     /// A write the staff member's session continues past keeps the lease too: a Glass's return
     /// landing its estimate under the staff member's own session
     /// (<paramref name="keepsLease"/>; operator, 6 October 2026). A write proves the lease first,
     /// so the retained holder is the writer.
     /// </summary>
-    public static bool WriteEndsLease(ActorKind? retainedLeaseHolderKind, bool keepsLease) =>
-        !keepsLease && retainedLeaseHolderKind != ActorKind.Automation;
+    public static bool WriteEndsLease(ActorKind? retainedLeaseHolderKind, bool keepsLease, bool viaConnector) =>
+        !keepsLease && !viaConnector && retainedLeaseHolderKind != ActorKind.Automation;
 
     /// <summary>
     /// Whether a write carries the holder's edit session on: the lease is kept and renewed and

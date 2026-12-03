@@ -343,7 +343,7 @@ internal sealed class CaseEditMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Adds a note to the case's timeline, as a member of staff adds one on the Case. A note is append-only and attributed to the Automation actor; it changes no case value and needs no version or edit lease. At most 2000 characters.")]
+    [Description("Adds a note to the case's timeline, as a member of staff adds one on the Case. A note is append-only and recorded under whom this connection acts as; it changes no case value and needs no version or edit lease. At most 2000 characters.")]
     public async Task<CaseNoteAddToolResult> AddNoteAsync(
         [Description(AutomationToolText.CaseId)] Guid caseId,
         [Description("Caller idempotency key prefixed 'mcp:'; replaying the same key adds the note once.")] string operationKey,

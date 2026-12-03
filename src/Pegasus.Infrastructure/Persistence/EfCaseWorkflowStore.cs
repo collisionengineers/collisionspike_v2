@@ -1493,7 +1493,7 @@ public sealed partial class EfCaseWorkflowStore(
         StaffAuthorization.Require(request.Actor, StaffAccessRight.PerformCasework);
         CaseMutationGuard.RequireMutable(workflow);
         CaseMutationGuard.RequireLease(workflow, request.Actor, request.EditLeaseToken, timeProvider.GetUtcNow());
-        CaseMutationGuard.RequireVersionUnderLease(workflow, request.ExpectedCaseVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, request.Actor, request.ExpectedCaseVersion);
         var due = workflow.DueWork
             ?? throw new InvalidOperationException("The case has no due work to chase.");
         if (due.State != nameof(CaseDueWorkState.Scheduled))
@@ -1514,6 +1514,7 @@ public sealed partial class EfCaseWorkflowStore(
             request.Actor.Kind,
             request.Actor.SubjectId,
             request.Actor.Roles,
+            request.Actor.ViaConnector,
             "manual_chase_recorded",
             timeProvider.GetUtcNow(),
             (await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken)).ChaseIntervalDays);
@@ -1544,6 +1545,7 @@ public sealed partial class EfCaseWorkflowStore(
         ActorKind actorKind,
         string actorSubjectId,
         IReadOnlyCollection<StaffRole> actorRoles,
+        bool viaConnector,
         string eventType,
         DateTimeOffset occurredAtUtc,
         int chaseIntervalDays)
@@ -1576,6 +1578,7 @@ public sealed partial class EfCaseWorkflowStore(
             actorKind,
             actorSubjectId,
             actorRoles,
+            viaConnector,
             operationKey.Trim(),
             ManualChaseHistoryDetail(channel, targetPartyOrAddress, outcome, note),
             requestHash,
@@ -1681,7 +1684,7 @@ public sealed partial class EfCaseWorkflowStore(
         }
         var now = timeProvider.GetUtcNow();
         CaseMutationGuard.RequireLease(workflow, request.Actor, request.EditLeaseToken, now);
-        CaseMutationGuard.RequireVersionUnderLease(workflow, request.ExpectedVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, request.Actor, request.ExpectedVersion);
         var beforeJson = JsonSerializer.Serialize(HistoryValue(workflow));
         var beforeVersion = workflow.Version;
         var beforeState = workflow.State;
@@ -2489,6 +2492,7 @@ public sealed partial class EfCaseWorkflowStore(
             actor.Kind,
             actor.SubjectId,
             actor.Roles,
+            actor.ViaConnector,
             operationKey,
             reason,
             requestHash,
@@ -2505,6 +2509,7 @@ public sealed partial class EfCaseWorkflowStore(
         ActorKind actorKind,
         string actorSubjectId,
         IReadOnlyCollection<StaffRole> actorRoles,
+        bool viaConnector,
         string operationKey,
         string reason,
         string requestHash,
@@ -2524,6 +2529,7 @@ public sealed partial class EfCaseWorkflowStore(
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actorKind.ToString(),
+            ViaConnector = viaConnector,
             ActorSubjectId = actorSubjectId,
             ActorRolesJson = RolesJson(actorRoles),
             Reason = reason,

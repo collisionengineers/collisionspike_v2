@@ -3647,9 +3647,8 @@ public sealed partial class GlassRepairEstimateGatewayTests
         /// <summary>
         /// The reference carries the canonical account key the credential
         /// store mints, never the account name: the one rule
-        /// (<see cref="GlassAccountKey"/>) the Automation's login takes its
-        /// key by too, so a staff login and the Automation's are one slot
-        /// only when they are the same login.
+        /// (<see cref="GlassAccountKey"/>) every login takes its key by, so
+        /// two people are one slot only when they share a login.
         /// </summary>
         public void Give(ActionActor actor, Guid userId, string account = Harness.Account, long generation = 1) =>
             held[actor.SubjectId] = new(
@@ -3903,10 +3902,12 @@ public sealed partial class GlassRepairEstimateGatewayTests
                     session.NormalizedExternalAccountKey == normalizedExternalAccountKey && Occupies(session.State)));
 
         public Task<GlassRepairEstimateSession?> FindAutomationActSessionAsync(
-            Guid caseId, string operationKey, CancellationToken cancellationToken) =>
+            Guid caseId, Guid pegasusUserId, string operationKey, CancellationToken cancellationToken) =>
             Task.FromResult(Sessions.Values
                 .Select(item => item.Session)
-                .Where(session => session.CaseId == caseId && session.OwnerKind == ActorKind.Automation)
+                .Where(session => session.CaseId == caseId
+                    && session.PegasusUserId == pegasusUserId
+                    && session.OwnerKind == ActorKind.Automation)
                 .OrderByDescending(session => session.CreatedAtUtc)
                 .FirstOrDefault(session => GlassAutomationPositionPolicy.Find(session.Automation, operationKey) is not null));
 
@@ -3989,8 +3990,8 @@ public sealed partial class GlassRepairEstimateGatewayTests
             inner.FindLiveForAccountAsync(normalizedExternalAccountKey, cancellationToken);
 
         public Task<GlassRepairEstimateSession?> FindAutomationActSessionAsync(
-            Guid caseId, string operationKey, CancellationToken cancellationToken) =>
-            inner.FindAutomationActSessionAsync(caseId, operationKey, cancellationToken);
+            Guid caseId, Guid pegasusUserId, string operationKey, CancellationToken cancellationToken) =>
+            inner.FindAutomationActSessionAsync(caseId, pegasusUserId, operationKey, cancellationToken);
 
         public Task SupersedeAsync(
             Guid caseId, string providerVehicleId, ActionActor actor, CancellationToken cancellationToken) =>
@@ -4030,24 +4031,13 @@ public sealed partial class GlassRepairEstimateGatewayTests
         public void Dispose() => oneWriter.Dispose();
     }
 
-    /// <summary>
-    /// The login the deployment holds for the Automation, read on
-    /// each act as the host reads it: a made-up username a test may change.
-    /// </summary>
-    private sealed class AutomationLoginDouble
-    {
-        public string Username { get; set; } = Harness.AutomationAccount;
-
-        public GlassAutomationAccountSource Source() => new(() => GlassAutomationAccount.Create(key =>
-            key == GlassAutomationAccount.UsernameKey ? Username : Harness.AutomationPassword));
-    }
-
     private sealed class Harness
     {
         internal const string Account = "a.engineer";
         internal const string Password = "not-a-real-password";
-        internal const string AutomationAccount = "automation.login";
-        internal const string AutomationPassword = "not-a-real-automation-password";
+        /// <summary>The Glass's login of the person the connector acts as.</summary>
+        internal const string ConnectorAccount = "connector.login";
+        internal static readonly Guid ConnectorUserId = Guid.Parse("7c1b7c7e-0d5e-4b53-9f3e-5d0e7d5f3a11");
         internal const long CaseVersion = 11;
         internal static readonly string LeaseToken = new('a', 64);
 
@@ -4066,11 +4056,9 @@ public sealed partial class GlassRepairEstimateGatewayTests
             IDataProtectionProvider protection,
             Guid caseId,
             Guid engineerId,
-            Guid otherEngineerId,
-            AutomationLoginDouble automationLogin)
+            Guid otherEngineerId)
         {
             Gateway = gateway;
-            AutomationLogin = automationLogin;
             Protection = protection;
             Sessions = store;
             Memory = memory;
@@ -4087,6 +4075,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
             OtherEngineer = ActionActor.Staff(otherEngineerId, [StaffRole.User]);
             Credentials.Give(Engineer, engineerId);
             Credentials.Give(OtherEngineer, otherEngineerId, account: "b.engineer");
+            Credentials.Give(Connector, ConnectorUserId, ConnectorAccount);
             // An import records the estimate on the spec it lands, as the
             // real import writes it in the spec's own transaction.
             Import.Landed = (request, specificationId) =>
@@ -4111,10 +4100,9 @@ public sealed partial class GlassRepairEstimateGatewayTests
 
         public CredentialDouble Credentials { get; }
 
-        public AutomationLoginDouble AutomationLogin { get; }
-
-        /// <summary>The Automation actor, under a grant id: any grant acts on its sessions.</summary>
-        public ActionActor Automation { get; } = ActionActor.Automation("automation-grant-1");
+        /// <summary>A member of staff through their connector, under one grant: any grant of theirs acts on its sessions.</summary>
+        public ActionActor Connector { get; } =
+            ActionActor.StaffViaConnector(ConnectorUserId, [StaffRole.User], "grant:connector-1");
 
         public CustodyDouble Custody { get; }
 
@@ -4189,7 +4177,6 @@ public sealed partial class GlassRepairEstimateGatewayTests
             };
             var caseAuthority = new CaseAuthorityDouble(new(Registration, MileageMiles, CaseAuthorityDouble.WorkId));
             var credentials = new CredentialDouble();
-            var automationLogin = new AutomationLoginDouble();
             var custody = new CustodyDouble();
             var import = new ImportDouble();
             var sessions = store ?? memory!;
@@ -4198,7 +4185,6 @@ public sealed partial class GlassRepairEstimateGatewayTests
                     sessions,
                     authority ?? caseAuthority,
                     credentials,
-                    automationLogin.Source(),
                     custody,
                     custody,
                     import,
@@ -4218,8 +4204,7 @@ public sealed partial class GlassRepairEstimateGatewayTests
                 protector,
                 caseId ?? Guid.NewGuid(),
                 engineerId ?? Guid.NewGuid(),
-                otherEngineerId ?? Guid.NewGuid(),
-                automationLogin);
+                otherEngineerId ?? Guid.NewGuid());
         }
 
         /// <summary>A launch's prepare half and then its provider work, run inline as the Web host's executor runs it.</summary>

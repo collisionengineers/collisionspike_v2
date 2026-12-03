@@ -379,6 +379,9 @@ public sealed record TriageHistoryEntry(
     /// to populate it never renders the raw subject id.
     /// </summary>
     public string ActorDisplayName { get; init; } = ActorDisplayNames.UnknownStaff;
+
+    /// <summary>The member of staff did it through their connector.</summary>
+    public bool ViaConnector { get; init; }
 }
 
 /// <summary>

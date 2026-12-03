@@ -96,7 +96,7 @@ internal sealed record CaseGetToolResult(
 /// records its work under it.
 /// </summary>
 internal sealed record SessionToolResult(
-    [property: Description("Staff for a member of staff signed in from Pegasus Desktop; Automation for the Automation Actor.")] string ActorKind,
+    [property: Description("Staff for a member of staff, through their connector or signed in from Pegasus Desktop; Automation for the Automation Actor.")] string ActorKind,
     [property: Description("The member of staff's identifier, as the assign actions and pegasus_vocabulary_get name staff; null for the Automation Actor.")] Guid? StaffId,
     [property: Description("The member of staff's Pegasus username; null for the Automation Actor.")] string? UserName,
     [property: Description("The member of staff's role: Administrator, Engineer or User; null for the Automation Actor.")] string? Role,
@@ -129,7 +129,7 @@ internal sealed class CaseMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Returns who this connection acts as: the actor kind, and for a member of staff signed in from Pegasus Desktop their staff identifier, username and role, with the scopes the token holds. Every other tool acts as this actor, with this actor's rights, and records its work under it. It reads nothing else and writes nothing.")]
+    [Description("Returns who this connection acts as: the actor kind, and for a member of staff, through their connector or signed in from Pegasus Desktop, their staff identifier, username and role, with the scopes the token holds. Every other tool acts as this actor, with this actor's rights, and records its work under it. It reads nothing else and writes nothing.")]
     public async Task<SessionToolResult> GetSessionAsync(CancellationToken cancellationToken = default)
     {
         var context = await resolver.RequireAsync("pegasus_session_get", cancellationToken);

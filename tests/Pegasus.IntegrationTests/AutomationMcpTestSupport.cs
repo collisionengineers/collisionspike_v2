@@ -13,6 +13,7 @@ using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
+using Pegasus.Web.Mcp;
 
 namespace Pegasus.IntegrationTests;
 
@@ -28,6 +29,8 @@ internal static partial class AutomationMcpTestSupport
     public const string ConnectorRedirectUri = "https://connector.example/api/mcp/auth_callback";
     public const string AllScopes =
         "automation.cases automation.intake automation.documents automation.assessment automation.mail";
+
+    public const string ConnectorState = "state-4c1c0d0f";
 
     // The one server, every tool at its path.
     public const string McpServer = "/mcp";
@@ -150,6 +153,85 @@ internal static partial class AutomationMcpTestSupport
 
     [GeneratedRegex(@"\svalue=""(?<v>[^""]*)""")]
     private static partial Regex ValueAttribute();
+
+    public static string ConnectorAuthorizeUrl(
+        string? challenge,
+        string scope,
+        string redirectUri = ConnectorRedirectUri)
+    {
+        var query = new List<string>
+        {
+            "response_type=code",
+            $"client_id={Uri.EscapeDataString(ClientId)}",
+            $"redirect_uri={Uri.EscapeDataString(redirectUri)}",
+            $"scope={Uri.EscapeDataString(scope)}",
+            $"state={ConnectorState}",
+            $"resource={Uri.EscapeDataString("http://localhost" + McpServer)}"
+        };
+        if (challenge is not null)
+        {
+            query.Add($"code_challenge={challenge}");
+            query.Add("code_challenge_method=S256");
+        }
+
+        return AutomationMcp.AuthorizationEndpointPath + "?" + string.Join('&', query);
+    }
+
+    // Only the consent panel's form: the shell has its own sign-out form with
+    // its own antiforgery token.
+    public static FormUrlEncodedContent ConsentForm(string html, IReadOnlyCollection<string>? tickedScopes = null) =>
+        RenderedForm(html, "aria-labelledby=\"connector-heading\"", "</section>", tickedScopes);
+
+    /// <summary>
+    /// The whole approval as a connector runs it, by the member of staff
+    /// signed in to <paramref name="browser"/>: the consent page, the code and
+    /// its exchange. Answers the token response.
+    /// </summary>
+    public static async Task<HttpResponseMessage> ApproveConnectorAsync(
+        HttpClient browser, HttpClient connector, string scope)
+    {
+        var (verifier, challenge) = Pkce();
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, scope));
+        var html = await consent.Content.ReadAsStringAsync();
+        Assert.True(consent.IsSuccessStatusCode, $"{(int)consent.StatusCode}: {html}");
+        using var approval = await browser.PostAsync(
+            AutomationMcp.AuthorizationEndpointPath + "?handler=Accept", ConsentForm(html));
+        Assert.True(
+            approval.Headers.Location is not null,
+            $"{(int)approval.StatusCode}: {await approval.Content.ReadAsStringAsync()}");
+        return await connector.PostAsync(
+            AutomationMcp.TokenEndpointPath,
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "authorization_code",
+                ["code"] = ParseQuery(approval.Headers.Location!)["code"]!,
+                ["code_verifier"] = verifier,
+                ["redirect_uri"] = ConnectorRedirectUri,
+                ["client_id"] = ClientId,
+                ["client_secret"] = ClientSecret
+            }));
+    }
+
+    /// <summary>The access and refresh tokens of an approved connector.</summary>
+    public static async Task<(string AccessToken, string RefreshToken)> ConnectorTokensAsync(
+        HttpClient browser, HttpClient connector, string scope)
+    {
+        using var exchanged = await ApproveConnectorAsync(browser, connector, scope);
+        var body = await exchanged.Content.ReadAsStringAsync();
+        Assert.True(exchanged.IsSuccessStatusCode, body);
+        using var tokens = JsonDocument.Parse(body);
+        return (
+            tokens.RootElement.GetProperty("access_token").GetString()!,
+            tokens.RootElement.GetProperty("refresh_token").GetString()!);
+    }
+
+    /// <summary>A connector's token approved by the host's own signed-in Administrator.</summary>
+    public static async Task<string> ConnectorTokenAsync(
+        WebApplicationFactory<Program> factory, HttpClient connector, string scope)
+    {
+        using var browser = CreateBrowser(factory);
+        return (await ConnectorTokensAsync(browser, connector, scope)).AccessToken;
+    }
 
     public static async Task<string> RequestTokenAsync(HttpClient client, string scope)
     {

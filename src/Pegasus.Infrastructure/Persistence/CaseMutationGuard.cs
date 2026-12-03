@@ -172,7 +172,7 @@ internal sealed class CaseMutationGuard
             {
                 RequireNotArchived(Workflow);
                 RequireLease(Workflow, actor, leaseToken ?? string.Empty, nowUtc);
-                RequireVersionUnderLease(Workflow, expectedVersion);
+                RequireWriteVersion(Workflow, actor, expectedVersion);
             }
             else
             {
@@ -182,10 +182,18 @@ internal sealed class CaseMutationGuard
             return;
         }
 
+        // No system completion moves a Triage version, so one the caller has not seen is a staff
+        // or connector write made under the same scope.
+        if (Triage!.Version != expectedVersion)
+        {
+            throw new EditScopeVersionConflictException(
+                EditScopeKind.Triage, Triage.CaseId, expectedVersion, Triage.Version);
+        }
+
         await EfEditScopeStore.RequireAsync(
             context,
             EditScopeKind.Triage,
-            Triage!.CaseId,
+            Triage.CaseId,
             Triage.Version,
             expectedVersion,
             actor,
@@ -197,8 +205,8 @@ internal sealed class CaseMutationGuard
     /// <summary>
     /// Completes a write: the workflow version advances and its lease ends, or
     /// the Triage version advances and its edit scope ends — the same
-    /// completion every Triage mutation makes. The Automation actor's lease or
-    /// scope stands until it is released.
+    /// completion every Triage mutation makes. A lease or scope a connector's
+    /// or the Automation actor's write is made under stands until it is released.
     /// </summary>
     public void CompleteStaffMutation(PegasusDbContext context)
     {
@@ -222,7 +230,7 @@ internal sealed class CaseMutationGuard
     {
         RequireOpen(workflow, actor);
         RequireLease(workflow, actor, editLeaseToken, nowUtc);
-        RequireVersionUnderLease(workflow, expectedCaseVersion);
+        RequireWriteVersion(workflow, actor, expectedCaseVersion);
     }
 
     /// <summary>
@@ -298,14 +306,25 @@ internal sealed class CaseMutationGuard
     }
 
     /// <summary>
-    /// The version rule for a write whose lease the same command proves: system work that moved
-    /// the version since the page read it does not refuse the holder
+    /// The version rule for a claim: only a version from the future is refused
     /// (<see cref="CaseEditAuthority.RequireVersionUnderLease"/>).
     /// </summary>
     public static void RequireVersionUnderLease(CaseWorkflowEntity workflow, long expectedVersion)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         CaseEditAuthority.RequireVersionUnderLease(workflow.CaseId, workflow.Version, expectedVersion);
+    }
+
+    /// <summary>
+    /// The version rule for a write whose lease the same command proves: system work that moved
+    /// the version since the page read it does not refuse the holder
+    /// (<see cref="CaseEditAuthority.RequireWriteVersion"/>).
+    /// </summary>
+    public static void RequireWriteVersion(CaseWorkflowEntity workflow, ActionActor actor, long expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(workflow);
+        CaseEditAuthority.RequireWriteVersion(
+            workflow.CaseId, workflow.Version, expectedVersion, actor, workflow.EditLeaseConnectorVersion);
     }
 
     public static void RequireLease(
@@ -327,6 +346,7 @@ internal sealed class CaseMutationGuard
             workflow.EditLeaseExpiresAtUtc,
             MatchesRetainedHash(workflow.EditLeaseTokenHash, editLeaseToken),
             nowUtc);
+        workflow.LeaseProvenViaConnector = actor.ViaConnector;
     }
 
     public static void RequireHeartbeat(
@@ -360,6 +380,7 @@ internal sealed class CaseMutationGuard
         workflow.EditLeaseHolderKind = null;
         workflow.EditLeaseOperationKey = null;
         workflow.EditLeaseExpiresAtUtc = null;
+        workflow.EditLeaseConnectorVersion = null;
     }
 
     /// <summary>
@@ -430,15 +451,20 @@ internal sealed class CaseMutationGuard
 
     /// <summary>
     /// Applies <see cref="CaseEditAuthority.WriteEndsLease"/> to the lease a write was made
-    /// under, once the write is made: a lease that ends is cleared from the retained row.
+    /// under, once the write is made: a lease that ends is cleared from the retained row, and one
+    /// a connector's write keeps records the version that write left.
     /// </summary>
     public static void EndWriteLease(CaseWorkflowEntity workflow, bool keepsLease = false)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         if (CaseEditAuthority.WriteEndsLease(
-                RetainedHolderKind(workflow.EditLeaseHolderKind), keepsLease))
+                RetainedHolderKind(workflow.EditLeaseHolderKind), keepsLease, workflow.LeaseProvenViaConnector))
         {
             ClearLease(workflow);
+        }
+        else if (workflow.LeaseProvenViaConnector)
+        {
+            workflow.EditLeaseConnectorVersion = workflow.Version;
         }
     }
 
@@ -482,6 +508,7 @@ internal sealed class CaseMutationGuard
         workflow.EditLeaseToken = token;
         workflow.EditLeaseTokenHash = CaseOperationReplay.Hash(token);
         workflow.EditLeaseExpiresAtUtc = expiresAtUtc;
+        workflow.EditLeaseConnectorVersion = null;
         return new CaseSessionLease(token, expiresAtUtc);
     }
 
@@ -687,6 +714,7 @@ internal static class CaseMutationHistory
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             ActorSubjectId = actor.SubjectId,
             ActorRolesJson = rolesJson,
             Reason = timelineReason,

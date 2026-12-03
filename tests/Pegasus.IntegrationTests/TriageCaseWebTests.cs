@@ -498,6 +498,26 @@ public sealed partial class TriageCaseWebTests
         Assert.Equal(TriageState.Completed, linkedTriage.Record.State);
         Assert.Equal(1, linkedTriage.Record.Version);
 
+        // A link posted at the version read before that one is refused as
+        // changed, though its scope is live and its own.
+        var staleReceiptId = await TriageQueuesWebTests.StoreMinimalReceiptAsync(services, "link-to-triage-stale.pdf");
+        var staleReceipt = await GetReceiptAsync(services, staleReceiptId);
+        var staleScope = await services.GetRequiredService<IEditScopeLeases>().ClaimAsync(
+            new(EditScopeKind.Triage, triage.CaseId, 1, actor, "link-stale-triage-edit"),
+            CancellationToken.None);
+        await Assert.ThrowsAsync<EditScopeVersionConflictException>(() => link.ExecuteAsync(
+            new LinkIntakeRequest(
+                staleReceiptId,
+                triage.CaseId,
+                staleReceipt.Version,
+                0,
+                staleScope.Token,
+                actor,
+                "link-stale-triage",
+                "Staff confirmed this material belongs with the Triage."),
+            CancellationToken.None));
+        Assert.Null((await GetReceiptAsync(services, staleReceiptId)).CurrentCaseId);
+
         var inspection = await CreateManualInspectionAsync(services, "link-cancelled-case");
         await using (var context = await services.GetRequiredService<IDbContextFactory<PegasusDbContext>>()
             .CreateDbContextAsync())

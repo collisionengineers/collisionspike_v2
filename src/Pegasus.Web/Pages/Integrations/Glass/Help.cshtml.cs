@@ -99,9 +99,7 @@ public sealed partial class HelpModel(
         {
             return StatusCode(StatusCodes.Status401Unauthorized);
         }
-        if (!TryGetActor(out var actor)
-            || actor.Kind != ActorKind.Staff
-            || !Guid.TryParse(actor.SubjectId, out var staffId))
+        if (!TryGetActor(out var actor) || actor.Kind != ActorKind.Staff)
         {
             return StatusCode(StatusCodes.Status403Forbidden);
         }
@@ -128,7 +126,7 @@ public sealed partial class HelpModel(
             return NotFound();
         }
         var session = read.Session;
-        if (staffId != session.PegasusUserId)
+        if (!GlassRepairEstimateSessionPolicy.IsOwner(actor, session))
         {
             return StatusCode(StatusCodes.Status403Forbidden);
         }

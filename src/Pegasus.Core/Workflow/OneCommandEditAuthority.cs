@@ -75,7 +75,7 @@ public sealed class OneCommandEditAuthority(CaseEditLeases caseLeases, IEditScop
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(releaseRefusal);
-        return CaseEditAuthority.WriteEndsLease(actor.Kind, keepsLease: false)
+        return CaseEditAuthority.WriteEndsLease(actor.Kind, keepsLease: false, actor.ViaConnector)
             && releaseRefusal is CaseEditLeaseExpiredException
                 or CaseEditLeaseConflictException
                 or EditScopeExpiredException

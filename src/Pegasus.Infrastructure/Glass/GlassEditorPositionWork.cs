@@ -63,7 +63,7 @@ internal sealed record GlassEditorReadDone(
 
 /// <summary>
 /// The work on an open estimate that reads Glass's editor's lists, previews
-/// a dialog, adds a position or removes one: shared by the Automation's own
+/// a dialog, adds a position or removes one: shared by the connector's own
 /// sessions (<c>GlassRepairEstimateGateway</c>) and its help in a member of
 /// staff's session (<see cref="GlassSessionHelp"/>), so both choose rows and
 /// post dialogs by the one rule. The rebuild of

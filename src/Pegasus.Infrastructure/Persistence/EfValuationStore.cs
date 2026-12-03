@@ -952,6 +952,7 @@ public sealed class EfValuationStore(
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             ActorSubjectId = actor.SubjectId,
             ActorRolesJson = roles,
             Reason = reason.Trim(),

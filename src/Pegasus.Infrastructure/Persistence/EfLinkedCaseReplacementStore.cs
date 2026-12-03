@@ -73,7 +73,7 @@ public sealed class EfLinkedCaseReplacementStore(
             .SingleOrDefaultAsync(item => item.CaseId == request.CaseId, cancellationToken)
             ?? throw new KeyNotFoundException($"Case '{request.CaseId}' was not found.");
         CaseMutationGuard.RequireMutable(original);
-        CaseMutationGuard.RequireVersionUnderLease(original, request.ExpectedVersion);
+        CaseMutationGuard.RequireWriteVersion(original, request.Actor, request.ExpectedVersion);
         CaseMutationGuard.RequireLease(original, request.Actor, request.EditLeaseToken, timeProvider.GetUtcNow());
         if (IsTerminal(original.State))
         {
@@ -450,6 +450,7 @@ public sealed class EfLinkedCaseReplacementStore(
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             ActorSubjectId = actor.SubjectId,
             ActorRolesJson = RolesJson(actor),
             Reason = reason,

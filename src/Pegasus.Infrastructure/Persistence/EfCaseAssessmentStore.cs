@@ -87,7 +87,7 @@ public sealed class EfCaseAssessmentStore(
             .ThenInclude(item => item.Principal)
             .SingleOrDefaultAsync(item => item.CaseId == request.CaseId, cancellationToken)
             ?? throw new KeyNotFoundException($"Case '{request.CaseId}' was not found.");
-        CaseMutationGuard.RequireVersionUnderLease(workflow, request.ExpectedVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, request.Actor, request.ExpectedVersion);
         AssessmentPolicy.RequireOriginalReportScope(
             request.Fields.Keys,
             CaseTypeCodes.Parse(workflow.Case.Type),

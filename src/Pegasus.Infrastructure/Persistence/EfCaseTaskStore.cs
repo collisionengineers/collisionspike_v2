@@ -196,7 +196,7 @@ public sealed class EfCaseTaskStore(
         }
 
         var workflow = await LoadWorkflowAsync(context, request.CaseId, cancellationToken);
-        CaseMutationGuard.RequireVersionUnderLease(workflow, request.ExpectedCaseVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, request.Actor, request.ExpectedCaseVersion);
         CaseMutationGuard.RequireMutable(workflow);
         CaseTaskRules.RequireNonTerminal(ParseLifecycleState(workflow.State));
         CaseMutationGuard.RequireLease(workflow, request.Actor, request.EditLeaseToken, timeProvider.GetUtcNow());
@@ -234,6 +234,7 @@ public sealed class EfCaseTaskStore(
             context,
             workflow,
             request.Actor,
+            request.Actor.ViaConnector,
             request.OperationKey.Trim(),
             request.Reason.Trim(),
             eventKind,
@@ -311,6 +312,7 @@ public sealed class EfCaseTaskStore(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         ActionActor actor,
+        bool viaConnector,
         Guid taskId,
         string description,
         string operationKey,
@@ -351,6 +353,7 @@ public sealed class EfCaseTaskStore(
             context,
             workflow,
             actor,
+            viaConnector,
             operationKey,
             reason,
             eventKind,
@@ -435,7 +438,7 @@ public sealed class EfCaseTaskStore(
         }
 
         var workflow = await LoadWorkflowAsync(context, request.CaseId, cancellationToken);
-        CaseMutationGuard.RequireVersionUnderLease(workflow, request.ExpectedCaseVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, request.Actor, request.ExpectedCaseVersion);
         CaseMutationGuard.RequireMutable(workflow);
         CaseTaskRules.RequireNonTerminal(ParseLifecycleState(workflow.State));
         CaseMutationGuard.RequireLease(workflow, request.Actor, request.EditLeaseToken, timeProvider.GetUtcNow());
@@ -470,6 +473,7 @@ public sealed class EfCaseTaskStore(
             context,
             workflow,
             request.Actor,
+            request.Actor.ViaConnector,
             request.OperationKey.Trim(),
             request.Reason.Trim(),
             eventKind,
@@ -553,6 +557,7 @@ public sealed class EfCaseTaskStore(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         ActionActor actor,
+        bool viaConnector,
         string operationKey,
         string reason,
         string eventKind,
@@ -572,6 +577,7 @@ public sealed class EfCaseTaskStore(
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = viaConnector,
             ActorSubjectId = actor.SubjectId,
             ActorRolesJson = JsonSerializer.Serialize(actor.Roles.OrderBy(role => role)),
             Reason = reason,

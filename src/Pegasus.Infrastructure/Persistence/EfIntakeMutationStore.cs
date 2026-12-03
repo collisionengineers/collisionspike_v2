@@ -401,7 +401,7 @@ internal sealed class EfIntakeMutationStore(
                 CaseMutationGuard.Advance(caseWorkflow);
                 CaseQueryLedger.AddQueryHistory(
                     context, caseWorkflow, workflowVersion, CaseQueryLedger.QueryReceivedEvent,
-                    ActorKind.SystemWorker, CaseQueryLedger.QueryCriteriaActor, "[]",
+                    ActorKind.SystemWorker, CaseQueryLedger.QueryCriteriaActor, "[]", false,
                     operationKey, requestHash, CaseQueryLedger.QueryCriteriaReason, occurredAtUtc, beforeStateJson);
             }
         }
@@ -905,6 +905,7 @@ internal sealed class EfIntakeMutationStore(
                 OperationKey = operationKey,
                 RequestHash = requestHash,
                 ActorKind = request.Actor.Kind.ToString(),
+                ViaConnector = request.Actor.ViaConnector,
                 ActorSubjectId = request.Actor.SubjectId,
                 ActorRolesJson = RolesJson(request.Actor),
                 Reason = reason,
@@ -1098,6 +1099,7 @@ internal sealed class EfIntakeMutationStore(
                     queryRaised ? ActorKind.SystemWorker : actor.Kind,
                     queryRaised ? CaseQueryLedger.QueryCriteriaActor : actor.SubjectId,
                     queryRaised ? "[]" : RolesJson(actor),
+                    !queryRaised && actor.ViaConnector,
                     operationKey, requestHash,
                     queryRaised ? CaseQueryLedger.QueryCriteriaReason : reason,
                     occurredAtUtc, beforeStateJson!);
@@ -1113,6 +1115,7 @@ internal sealed class EfIntakeMutationStore(
                     OperationKey = operationKey,
                     RequestHash = requestHash,
                     ActorKind = actor.Kind.ToString(),
+                    ViaConnector = actor.ViaConnector,
                     ActorSubjectId = actor.SubjectId,
                     ActorRolesJson = RolesJson(actor),
                     Reason = reason,

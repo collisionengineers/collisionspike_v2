@@ -85,7 +85,8 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
                 item.ContextId,
                 item.SecondContextId,
                 item.ActorKind,
-                item.ActorSubjectId
+                item.ActorSubjectId,
+                item.ViaConnector
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (send is null || send.Purpose != StaffMailPurpose.CaseReport)
@@ -150,6 +151,7 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
                 send.ActorKind,
                 send.ActorSubjectId,
                 roles,
+                send.ViaConnector,
                 sentKey,
                 GarageAuthorisationPolicy.InitialReportSentReason,
                 Hash($"{GarageAuthorisationPolicy.InitialReportSentEventType}|{heldCaseId:D}|{sendOperationId:N}"),
@@ -176,6 +178,7 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
                 send.ActorKind,
                 send.ActorSubjectId,
                 roles,
+                send.ViaConnector,
                 holdKey,
                 GarageAuthorisationPolicy.AwaitingRepairInvoice,
                 Hash($"{CaseHeldEventType}|{heldCaseId:D}|{sendOperationId:N}"),

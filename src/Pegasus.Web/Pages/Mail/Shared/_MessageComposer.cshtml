@@ -68,7 +68,7 @@
                the send completes the job. Staff edit it before sending. *@
             <div class="notice" role="status" data-ai-draft="@aiDraft.JobId">
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-sparkles")" /></svg>
-                <span><span class="src-tag src-tag--ai">AI</span> @OperatorLabels.QueryResponseJobs.DraftLine(aiDraft.DraftReadyAtUtc ?? aiDraft.CreatedAtUtc, aiDraft.TakenBy)</span>
+                <span><span class="src-tag src-tag--ai">AI</span> @OperatorLabels.QueryResponseJobs.DraftLine(aiDraft.DraftReadyAtUtc ?? aiDraft.CreatedAtUtc, Pegasus.Web.Mcp.StaffGrantPrincipal.IsConnectorGrant(aiDraft.TakenBy) ? null : aiDraft.TakenBy)</span>
             </div>
         }
     </text>;

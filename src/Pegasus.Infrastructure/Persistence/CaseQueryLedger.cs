@@ -266,7 +266,7 @@ internal static class CaseQueryLedger
         CaseMutationGuard.Advance(workflow);
         AddQueryHistory(
             context, workflow, beforeVersion, QueryResolvedEvent,
-            mail.ActorKind, mail.ActorSubjectId, "[]",
+            mail.ActorKind, mail.ActorSubjectId, "[]", mail.ViaConnector,
             $"query-reply:{mail.Id:N}", mail.PayloadHash, null, occurredAtUtc, beforeJson);
     }
 
@@ -369,7 +369,7 @@ internal static class CaseQueryLedger
         AddQueryHistory(
             context, workflow, beforeVersion, eventType,
             actor.Kind, actor.SubjectId, JsonSerializer.Serialize(actor.Roles.OrderBy(role => role)),
-            operationKey, requestHash, reason, occurredAtUtc, beforeJson);
+            actor.ViaConnector, operationKey, requestHash, reason, occurredAtUtc, beforeJson);
 
     internal static void AddQueryHistory(
         PegasusDbContext context,
@@ -379,6 +379,7 @@ internal static class CaseQueryLedger
         ActorKind actorKind,
         string actorSubjectId,
         string rolesJson,
+        bool viaConnector,
         string operationKey,
         string requestHash,
         string? reason,
@@ -395,6 +396,7 @@ internal static class CaseQueryLedger
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actorKind.ToString(),
+            ViaConnector = viaConnector,
             ActorSubjectId = actorSubjectId,
             ActorRolesJson = rolesJson,
             Reason = reason,

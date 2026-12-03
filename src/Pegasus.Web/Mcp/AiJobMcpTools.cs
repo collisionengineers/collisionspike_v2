@@ -104,7 +104,7 @@ internal sealed class AiJobMcpTools(
             {
                 AiJobKind? filter = string.IsNullOrWhiteSpace(kind) ? null : ParseKind(kind);
                 var page = await listOpen.ExecuteAsync(
-                    new(context.Actor, context.Actor.SubjectId, filter, continuation, pageSize == 0 ? null : pageSize),
+                    new(context.Actor, context.Actor.ClaimHolder, filter, continuation, pageSize == 0 ? null : pageSize),
                     cancellationToken);
                 var next = page.NextCursor;
                 return new AiJobToolList(page.Items.Select(Map).ToArray(), next, context.TraceIdentifier);
