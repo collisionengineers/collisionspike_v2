@@ -1834,6 +1834,16 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
 
         var dueBeforeHold = (await harness.Store.GetAsync(harness.NotReadyCaseId, default))!.DueWork!;
         var expectedRemaining = dueBeforeHold.NextChaseAtUtc!.Value - harness.TimeProvider.GetUtcNow();
+        // A hold staff place never carries the mark, even where the row still
+        // had one: closing a held Case leaves its hold columns.
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            await context.CaseWorkflows
+                .Where(item => item.CaseId == harness.NotReadyCaseId)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(item => item.HeldAtUtc, (DateTimeOffset?)harness.TimeProvider.GetUtcNow())
+                    .SetProperty(item => item.HoldAwaitsRepairInvoice, true));
+        }
         var chaseHoldLease = await harness.Store.ClaimAsync(
             new(harness.NotReadyCaseId, 0, actor, "claim-chase-hold"),
             default);
@@ -1848,6 +1858,7 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             default);
 
         Assert.Equal(CaseLifecycleState.Held, chaseHeld.State);
+        Assert.False(chaseHeld.HoldAwaitsRepairInvoice);
         Assert.Equal(CaseDueWorkState.Held, chaseHeld.DueWork?.State);
         Assert.Equal(expectedRemaining, chaseHeld.DueWork?.RemainingChaseInterval);
         Assert.Equal(harness.TimeProvider.GetUtcNow(), chaseHeld.DueWork?.HeldAtUtc);

@@ -1193,7 +1193,10 @@ public sealed class CaseReportGenerationTests
         var generation = store.Generation(
             CaseReportGenerationState.Confirmed,
             [store.Artifact(CaseReportArtifactKind.AssessmentReport, CaseReportArtifactStatus.Confirmed)],
-            initial);
+            initial) with
+        {
+            IsInitial = true,
+        };
 
         Assert.Null(GenerateCaseReport.FeeNoteTargetOf(CaseReportArtifactKind.AssessmentReport, generation));
         Assert.Null(GenerateCaseReport.PrincipalInvoiceTargetOf(CaseReportArtifactKind.AssessmentReport, generation));

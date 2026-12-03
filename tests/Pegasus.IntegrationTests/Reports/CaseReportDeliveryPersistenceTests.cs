@@ -381,6 +381,35 @@ public sealed class CaseReportDeliveryPersistenceTests
     }
 
     /// <summary>
+    /// An initial report's send makes no Previous job and is left out of the
+    /// work's accepted sends; the same send of any other report is both.
+    /// </summary>
+    [Fact]
+    public async Task AnInitialReportsSendIsNoPreviousJobAndNoAcceptedSend()
+    {
+        await using var harness = await Harness.CreateAsync(PreviousJobRules);
+        await harness.SeedRegistrationAsync(fact: "AB12 CDE", suggestion: "ZZ99 ZZZ");
+        var later = await harness.SeedOtherCaseAsync(2, "ab12cde");
+        await harness.SeedReportSendAsync(StaffMailState.Sent);
+
+        foreach (var initial in new[] { true, false })
+        {
+            await using (var context = await harness.Factory.CreateDbContextAsync())
+            {
+                var generation = await context.Set<CaseReportGenerationEntity>()
+                    .SingleAsync(item => item.CaseId == harness.CaseId);
+                generation.IsInitial = initial;
+                await context.SaveChangesAsync();
+            }
+            var history = await new EfCaseReportSendHistoryQueries(harness.Factory)
+                .GetAsync(harness.CaseId, CaseWorkSelector.Current, CancellationToken.None);
+
+            Assert.Equal(!initial, (await harness.FactsOfAsync(later)).PreviousJob);
+            Assert.Equal(initial ? 0 : 1, history.AcceptedCount);
+        }
+    }
+
+    /// <summary>
     /// The In hire fact reaches the dispatch facts as staff set it: true, false,
     /// or not told when the Case holds none or staff emptied the box.
     /// </summary>

@@ -244,11 +244,12 @@ public sealed class AssessmentReportProjectionTests
         Assert.False(UlaInvoiceCalculation.IsDue(initial));
         var realJson = System.Text.Json.JsonSerializer.Serialize(real, options);
         Assert.DoesNotContain("initialReport", realJson, StringComparison.Ordinal);
-        Assert.Equal(realJson, System.Text.Json.JsonSerializer.Serialize(real with { InitialReport = false }, options));
-        Assert.Contains(
-            "\"initialReport\":true",
-            System.Text.Json.JsonSerializer.Serialize(initial, options),
-            StringComparison.Ordinal);
+        var initialJson = System.Text.Json.JsonSerializer.Serialize(initial, options);
+        Assert.Contains("\"initialReport\":true", initialJson, StringComparison.Ordinal);
+        // The mark is the only thing it adds to the stored bytes.
+        Assert.Equal(
+            System.Text.Json.JsonSerializer.Serialize(initial with { InitialReport = false }, options),
+            initialJson.Replace(",\"initialReport\":true", string.Empty, StringComparison.Ordinal));
     }
 
     /// <summary>
