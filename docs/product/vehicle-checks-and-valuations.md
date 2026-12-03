@@ -79,9 +79,8 @@ staff have since changed is kept as an observation and fills nothing. A save
 that changes the registration removes Engine, Fuel, Colour, Tax expiry and
 MOT expiry and clears any Experian-recorded previous total loss pre-selection in
 the same transaction and marks a generated report stale; they return from the
-new registration's automatic lookup or from Look up DVLA &
-DVSA, and pre-selection returns from a fresh Experian check.
-MOT.
+new registration's automatic lookup or from Look up DVLA & MOT, and
+pre-selection returns from a fresh Experian check.
 
 **Every answer is kept.** Each lookup records an observation with its
 providers and versions, retrieval time, effective time, response identity,

@@ -2386,8 +2386,7 @@ public sealed class AutomationAssessmentIngressTests
             Assert.Equal(0.20m, content.GetProperty("suggestedPriorTotalLossPercentage").GetDecimal());
         }
 
-        var leaseToken = await BeginAutomationEditAsync(client, token, caseId);
-        var version = await GetWorkflowVersionAsync(mcpFactory, caseId);
+        var (version, leaseToken) = await BeginEditAsync(client, token, caseId, 0, 2);
         var month = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
         using (var saved = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_valuation_save", new

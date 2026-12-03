@@ -5185,6 +5185,9 @@
                 return;
             }
             panel.dataset.wordingBound = 'true';
+            // The settings (v45): each item's tick shows or hides its block,
+            // the statement's tick its two court declarations. FAO The Court
+            // has no block.
             function shownBy(key) {
                 return key === 'statement'
                     ? panel.querySelector('[data-sot-court]')
