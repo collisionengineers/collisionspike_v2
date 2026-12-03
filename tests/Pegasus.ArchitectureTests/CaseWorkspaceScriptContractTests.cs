@@ -62,6 +62,30 @@ public sealed class CaseWorkspaceScriptContractTests
     }
 
     /// <summary>
+    /// Scheduled Case tasks (v57 C2): choosing a stage reveals the take-over checkbox;
+    /// choosing Ordinary or Current stage hides it and clears any tick. Bound on load, on
+    /// change and whenever the lazy Tasks body mounts.
+    /// </summary>
+    [Fact]
+    public void TheTasksDialogRevealsTheStageTakeoverChoiceOnlyWhenAStageIsChosen()
+    {
+        var script = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", "case-workspace.js"));
+
+        var sync = FunctionBody(script, "function syncTaskWhen(select) {", "    ");
+        Assert.Contains("[data-task-stage-takeover]", sync, StringComparison.Ordinal);
+        Assert.Contains("indexOf('stage:') === 0", sync, StringComparison.Ordinal);
+        Assert.Contains("wrap.hidden = !isStage;", sync, StringComparison.Ordinal);
+        Assert.Contains("if (box && !isStage) { box.checked = false; }", sync, StringComparison.Ordinal);
+        Assert.Contains("root.querySelectorAll('[data-task-when]').forEach(syncTaskWhen);", script, StringComparison.Ordinal);
+        Assert.Contains("event.target.matches('[data-task-when]')", script, StringComparison.Ordinal);
+        // A Complete/Cancel/Assign press that waited on a commit must never fall through
+        // by action to a different task's form after the aside or dialog redraws.
+        var refind = FunctionBody(script, "function refind(form) {", "    ");
+        Assert.Contains("names(candidate, 'taskId')", refind, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The viewer scrolls itself into view when it opens (operator, 30 September
     /// 2026). Every way in, a tile, a preview or a card's crop, shows the viewer
     /// through <c>show</c>, so that one place holds the scroll and nothing calls

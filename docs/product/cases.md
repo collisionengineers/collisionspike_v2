@@ -583,11 +583,29 @@ destination is required; Core refuses a request without one.
 ## Case tasks
 
 A task has a description (no length limit), an optional enabled assignee
-and the states Open, Completed and Cancelled, worked in the Tasks dialog
-([case-workspace](case-workspace.md)). It has no due date or reminder. An
-open task blocks only Archive; Correct principal cancels the original's open
-tasks; after-send tasks start at [Report sent](#report-sent), after which
-the Next action lists the open tasks.
+and the states Scheduled, Open, Completed and Cancelled, worked in the Tasks
+dialog ([case-workspace](case-workspace.md)). It has no due date or reminder.
+An open task blocks only Archive; Correct principal cancels the original's
+Scheduled and open tasks; after-send tasks start at
+[Report sent](#report-sent), after which the Next action lists the open
+tasks.
+
+- **Scheduled.** A task can be added for a stage: Not ready, Review, With
+  Engineer or Report sent (Held and the closed states cannot be chosen). It
+  is Open at once when the Case is at that stage or past it (Not ready before
+  Review before With Engineer before Report sent); otherwise it is Scheduled
+  and opens in the save that moves the Case into that stage or beyond it. A
+  Scheduled task is not an open task: it blocks no Archive and is not
+  counted as outstanding work. It can be assigned or cancelled, not
+  completed. A task that was completed or cancelled is never reopened by a
+  later stage.
+- **Closing.** A Case that is closed, Principal-cancelled, rejected, created
+  in error or unlinked cancels its Scheduled tasks in the same save.
+- **Takes over Next action.** A task for the current stage, or a stage task
+  with the take-over choice, is the Case's Next action while it is open
+  (never on a Held Case, whose step stays). The system's opening and
+  cancelling of a Scheduled task is recorded in the action history, not in
+  the Case's version.
 
 ## Cancellation messages
 

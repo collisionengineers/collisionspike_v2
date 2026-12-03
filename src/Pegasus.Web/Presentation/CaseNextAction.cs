@@ -2,6 +2,7 @@ using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Reports;
+using Pegasus.Core.Tasks;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Web.Presentation;
@@ -29,7 +30,8 @@ public sealed record CaseNextActionStep(
     bool ListsOpenTasks = false,
     bool MarksGarageAuthorised = false,
     string? Notice = null,
-    string? HoldReason = null);
+    string? HoldReason = null,
+    CaseOpenTask? TakeoverTask = null);
 
 /// <summary>
 /// The one Next action of a Case: the Case page's aside states it and the
@@ -67,6 +69,7 @@ public static class CaseNextAction
     /// <param name="blockerSection">The section that clears a blocker on this Case, or null.</param>
     /// <param name="reportSent">Whether a send of the current work's report was accepted: Pegasus's own send record, which the Sent evidence follows.</param>
     /// <param name="hasOpenTasks">Whether the Case has an open task; read once the report is sent.</param>
+    /// <param name="takeoverTask">The open task that stands in for the computed step, where the Case has one (<see cref="CaseTaskSchedule.CanReplaceNextAction"/>); it is the step, whatever the Case's stage.</param>
     /// <param name="auditLimit">The rule of the Case's Claim Source, when it has one: where it withholds the Audit, Create audit is not the step and the step carries the rule's line.</param>
     /// <param name="nextReportIsInitial">
     /// Whether the report the Case would generate next is a Garage
@@ -85,7 +88,8 @@ public static class CaseNextAction
         bool reportSent,
         bool hasOpenTasks = false,
         CaseAuditLimit? auditLimit = null,
-        bool nextReportIsInitial = false)
+        bool nextReportIsInitial = false,
+        CaseOpenTask? takeoverTask = null)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         ArgumentNullException.ThrowIfNull(reportBlockers);
@@ -93,6 +97,12 @@ public static class CaseNextAction
         if (HasNoStep(workflow))
         {
             return null;
+        }
+        // An open task that takes over the Next action is the step, with Complete beside a link
+        // to the Tasks dialog; Release Hold stays the step of a Held Case.
+        if (takeoverTask is not null && CaseTaskSchedule.CanReplaceNextAction(workflow))
+        {
+            return new(takeoverTask.Description, "overview", TakeoverTask: takeoverTask);
         }
         if (BeforeTheReport(workflow, firstRequirement) is { } early)
         {

@@ -87,7 +87,8 @@ and the Actions menu.
   closed Case "Not recorded"; the Cases list's quick detail reads "Not
   assigned".
 
-The aside holds **Views** once an Inspection + Audit Case has its
+The aside holds **Pinned notes** first while a note is pinned
+([Notes](#notes)); **Views** once an Inspection + Audit Case has its
 Audit; **Linked cases** while a Triage Case is linked (its `t.` Case/PO,
 state and current finding); **Figures** (Repair cost inc VAT, Engineer's
 Value, Repair cost of value); **Original report** on the Audit view;
@@ -95,14 +96,21 @@ Value, Repair cost of value); **Original report** on the Audit view;
 
 ### Next action
 
-AI drafts ready on the Case come first, each with its action. Then one step,
-the first that applies:
+AI drafts ready on the Case come first, each with its action. Then one step.
+On the [Inspection view](#inspection-and-audit-views) it is the Inspection
+report's own, a Held Case included; otherwise the first that applies:
 
 1. Closed or archived: none, and no card unless something else shows.
-2. Review, or With Engineer with no Engineer: Assign Engineer, opening the
+2. An open task that takes over Next action, except on a Held Case, whose
+   step stays the hold: the task is the step in place of every step that
+   follows, its description with Complete (when tasks may change; returns to
+   the Case without opening the Tasks dialog) and a link to the Tasks dialog.
+   With several, the oldest is the step; on Report sent the open-tasks list
+   below omits the task already drawn as the step.
+3. Review, or With Engineer with no Engineer: Assign Engineer, opening the
    Actions menu's dialog, with Take beside it while Unassigned; named with
    no control where the menu does not offer it.
-3. Not ready: the first outstanding Case requirement, else the state's
+4. Not ready: the first outstanding Case requirement, else the state's
    own step. Held: the hold, whatever requirement is outstanding: the state
    chip's text with its review date ("Held · review on 24 Sep"), the reason
    the hold was placed with beneath it, and Release Hold, opening the
@@ -110,18 +118,18 @@ the first that applies:
    [repair invoice hold](cases.md#garage-authorisation--invoice-audits)
    also offers Upload after it, opening Upload for this Case as Add evidence
    does, where the Repair invoice that releases it is filed.
-4. An open query: Answer query, whose control is Reply (composer opened with
+5. An open query: Answer query, whose control is Reply (composer opened with
    Mark query done ticked) when the oldest open query came by e-mail and
    staff mail is available, else Mark done.
-5. Report not ready: its first blocker. On a Garage authorisation & invoice
+6. Report not ready: its first blocker. On a Garage authorisation & invoice
    Audit With Engineer with an Engineer, Authorise garage comes first, with
    one Mark done that posts at once with no dialog or reason (named without
    it while a colleague edits).
-6. Generate report until the report is stored; "Waiting for the report to
+7. Generate report until the report is stored; "Waiting for the report to
    be stored" while it files to Box. It reads Generate initial report while
    the report the Case would make next is an
    [initial report](reports-and-sending.md#the-initial-report).
-7. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
+8. Stored, not sent: on an Inspection + Audit Case with no Audit, Create
    audit with Send report beside it; otherwise Send report, which reads Send
    initial report while the stored report is one. While editing
    Send report opens its dialog; reading, it jumps to Report. Where the
@@ -129,7 +137,7 @@ the first that applies:
    Create audit is not the step: Send report is, with one line beneath it,
    "Audit not produced — {Claim Source} rule (no audit on Total loss)." or
    "(no audit on any Case).".
-8. Once a send is accepted (Pegasus's own send record, not the Sent poll):
+9. Once a send is accepted (Pegasus's own send record, not the Sent poll):
    none.
 
 - A requirement or blocker step shows what is missing, its source and why,
@@ -177,6 +185,7 @@ the first that applies:
 | Assign Engineer | Review, With Engineer | Eligible enabled staff (the viewer first, "Name (you)") or Unassigned |
 | Export case | Always; no lease ([documents](documents.md)) | |
 | Tasks | Always | |
+| Case alerts | Not closed or archived, and no colleague editing; no lease ([Case alerts](#case-alerts)) | Alert text |
 | Mark report sent | With Engineer with detected or linked Sent evidence; any state on the Inspection view | |
 | Log query | Report sent | Channel (E-mail, Phone, WhatsApp, Other), details |
 | Return to Review | With Engineer, Report sent | Reason |
@@ -436,6 +445,12 @@ and it is read-only wherever Case facts are. Sending rules read it
   page; script shows one, the `#` part remembers it, and without script both
   show.
 - Record chase is offered while a chase is scheduled and the lease is held.
+- A note can be pinned as it is added (**Pin to sidebar**), or pinned and
+  unpinned from its row in Notes, without a session. When a Case has pinned
+  notes, **Pinned notes** is the first card in the right sidebar, showing each
+  note's text, author, time and **Unpin**; when no note is pinned the card is
+  absent. A closed or archived Case takes no pin or unpin. History records
+  each, with the note's text.
 
 | History entry | Words |
 | --- | --- |
@@ -446,15 +461,50 @@ and it is read-only wherever Case facts are. Sending rules read it
 | Take over | "Edit lease taken over from {name}." ("from AI." for the Automation Actor) |
 | Hand-over | "Edit lease handed over to {name} at their request." |
 
+### Case alerts
+
+- Any member of staff raises, acknowledges or cancels an alert (up to 500
+  characters); none takes a lease. An active alert is owed to each person
+  until that person acknowledges it; the raiser counts as having done so.
+  Cancel removes it for everyone.
+- Opening a Case with an active alert the signed-in person has not
+  acknowledged opens the **Case alert** pop-up on page load (oldest first,
+  initial focus on the heading, amber banner, **Cancel alert** and
+  **Acknowledge**). Closing the pop-up dismisses it for this visit only;
+  in-place redraws, commits and catch-up polls do not reopen it.
+- **Actions → Case alerts** (carrying the active count `Case alerts (n)` when
+  non-zero) opens the lazy-loaded **Case alerts** dialog with the compose row,
+  the active alerts table (`Alert`, `Raised`, `Acknowledged` as "{n} of {m}
+  staff" over enabled staff accounts that can open Cases), and the past alerts
+  table (`Alert`, `State` with cancellation actor and time). No ribbon mark is
+  shown.
+- A closed or archived Case takes none of these and shows no pop-up. While a
+  colleague is editing, an alert can be acknowledged only (**Cancel alert** is
+  omitted from the pop-up and **Case alerts** is omitted from Actions).
+- History records raise, acknowledge and cancel, with the alert's text.
+
 ### Tasks
 
 - The Actions menu's Tasks dialog (each open task in Next action opens it
   too). Tasks belong to the Case, so both views show one list; a post
   returns with `?dialog=tasks`.
-- Open tasks first. An open task offers Complete, Cancel task and Assign
-  (enabled named staff); Add task adds one. Each records a fixed reason.
-  In a session they post under its lease; outside one each claims the lease
-  for one command.
+- Open tasks first, then Scheduled ones (amber for Open, navy for Scheduled,
+  green for Completed, neutral for Cancelled). Each row names the task (with
+  a **Next action** chip while Open or Scheduled and set to take over), its
+  **When**, its assignee and its state. An open task offers Complete, Cancel
+  task and Assign (enabled named staff); a Scheduled task offers Cancel task
+  and Assign only. Add task adds one. Each records a fixed reason. In a
+  session they post under its lease; outside one each claims the lease for
+  one command.
+- Add task asks When: **Ordinary task** (the default), **Current stage
+  (takes over Next action)**, or **When {Stage} is reached** for a stage the
+  Case moves through (Not ready, Review, With Engineer, Report sent). A stage
+  task also has **Take over Next action when stage is reached**, unticked by
+  default and revealed when a stage is chosen. A Scheduled row reads
+  "Scheduled task · {when}". The toast after adding a Scheduled task is
+  "Task scheduled.". The When select posts `ordinary`, `current` or
+  `stage:{Stage}` (the handler also accepts `stage` with a separate stage
+  name) and whether the task takes over.
 - Held, closed or archived Cases, and a Case a colleague is editing, show
   the list without actions. A task held by a disabled account reads
   Unassigned and has no option of its own.

@@ -121,6 +121,10 @@ public static class CaseTaskRules
             throw new ArgumentException("A task description is required.", nameof(request));
         }
         ValidateAssigneeId(request.AssigneeId, nameof(request));
+        if (request.ScheduledStage is { } stage && !CaseTaskSchedule.IsSchedulable(stage))
+        {
+            throw new ArgumentException("A task can be scheduled for a stage a Case moves through.", nameof(request));
+        }
     }
 
     public static void ValidateExisting(ExistingCaseTaskMutationRequest request)
@@ -151,6 +155,21 @@ public static class CaseTaskRules
                 $"Only an open case task can be {action}.");
         }
     }
+
+    /// <summary>
+    /// A task that is waiting for its stage can be assigned and cancelled, not completed: it is
+    /// not open work yet.
+    /// </summary>
+    public static void RequireOpenOrScheduled(CaseTaskRecord task, string action)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        if (task.State is not (CaseTaskState.Open or CaseTaskState.Scheduled))
+        {
+            throw new InvalidOperationException(
+                $"Only an open or scheduled case task can be {action}.");
+        }
+    }
+
     public static void RequireNonTerminal(CaseLifecycleState state)
     {
         if (!Enum.IsDefined(state))

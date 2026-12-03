@@ -13,6 +13,9 @@
     var requirements = Model.ReportNotReadyRequirements;
     var next = Model.NextAction(requirements);
     var openTasks = Model.OpenTasks;
+    var listedOpenTasks = next?.TakeoverTask is { } activeTakeover
+        ? openTasks.Where(task => task.Id != activeTakeover.Id).ToArray()
+        : openTasks;
     var drawsNextAction = next is not null
         || Model.AiDrafts.Count > 0
         || Model.Case!.CancellationMessageId is not null
@@ -55,6 +58,40 @@
    design 8, operator, 8 October 2026). Once Report sent is recorded,
    Next action also lists the Case's open tasks. *@
 <aside class="workspace-aside" aria-label="Case context" data-case-aside>
+    @* Pinned notes (v57 C1): first card in the sidebar when the Case has pinned notes. *@
+    @if (Model.PinnedNotes.Count > 0)
+    {
+        <section class="panel context-card" id="aside-pinned-notes" data-pinned-notes>
+            <div class="panel-head"><h2>@CaseWorkspaceLabels.PinnedNotes.Title</h2></div>
+            <div class="panel-body stack">
+                @foreach (var pinned in Model.PinnedNotes)
+                {
+                    <div class="pinned-note-item" data-pinned-note="@pinned.NoteId">
+                        <p class="pinned-note-text">@pinned.Text</p>
+                        <div class="pinned-note-foot">
+                            <span class="muted"><strong>@pinned.ActorDisplayName</strong> · @OperatorLabels.OfficeTime(pinned.PinnedAtUtc)</span>
+                            @if (Model.MayPinNotes)
+                            {
+                                <form method="post"
+                                      asp-page="/Cases/Details"
+                                      asp-page-handler="PinCaseNote"
+                                      asp-route-id="@workflow.CaseId"
+                                      id="unpin-aside-@pinned.NoteId"
+                                      class="inline-form">
+                                    <input type="hidden" name="noteId" value="@pinned.NoteId" />
+                                    <input type="hidden" name="pinned" value="false" />
+                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                                    <input type="hidden" name="view" value="@Model.ViewRoute" />
+                                    <input type="hidden" name="section" value="@Model.Section" />
+                                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-unpin-aside-note="@pinned.NoteId">@CaseWorkspaceLabels.PinnedNotes.Unpin</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
     @* Views (v29 option 4): once the Case has its Audit, its two views,
        each named by the reference its report carries; the current one
        plain, the other a link. The Audit row reads the Case's state
@@ -222,7 +259,36 @@
                    not offer the act the step is its words alone (issue 1025). *@
                 @if (next is { } nextRow)
                 {
-                    if (nextRow.Blocker is { } first)
+                    if (nextRow.TakeoverTask is { } takeover)
+                    {
+                        @* An open task that takes over Next action (v57 C2) stands in
+                           for the computed step, with Complete (when tasks may change)
+                           and a link to the Tasks dialog. *@
+                        <div class="next-step next-step--item" data-next-step data-next-scheduled-task="@takeover.Id">
+                            <strong data-next-label>@takeover.Description</strong>
+                            <div class="next-step-task-actions">
+                                @if (Model.TasksMayChange)
+                                {
+                                    <form id="case-next-task-complete-@takeover.Id.ToString("N")" method="post" asp-page="/Cases/Details" asp-page-handler="CompleteCaseTask" asp-route-id="@workflow.CaseId" data-complete-next-task="@takeover.Id">
+                                        <input type="hidden" name="id" value="@workflow.CaseId" />
+                                        <input type="hidden" name="taskId" value="@takeover.Id" />
+                                        <input type="hidden" name="expectedVersion" value="@workflow.Version" />
+                                        <input type="hidden" name="expectedTaskVersion" value="@takeover.Version" />
+                                        <input type="hidden" name="operationKey" value="@CaseMutationPageModel.NewOperationKey()" />
+                                        @if (!string.IsNullOrWhiteSpace(Model.RenderLeaseToken)) { <input type="hidden" name="editLeaseToken" value="@Model.RenderLeaseToken" /> }
+                                        <input type="hidden" name="view" value="@Model.ViewRoute" />
+                                        <input type="hidden" name="section" value="@Model.Section" />
+                                        <input type="hidden" name="fromDialog" value="false" />
+                                        <button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Completing">@CaseWorkspaceLabels.Tasks.Complete</button>
+                                    </form>
+                                }
+                                <a class="btn" asp-page="/Cases/Details" asp-route-id="@workflow.CaseId"
+                                   asp-route-section="@Model.Section" asp-route-view="@Model.ViewRoute" asp-route-dialog="tasks"
+                                   data-dialog-open="case-tasks-dialog">@CaseWorkspaceLabels.Tasks.Title</a>
+                            </div>
+                        </div>
+                    }
+                    else if (nextRow.Blocker is { } first)
                     {
                         var firstSection = Model.BlockerSectionKey(first);
                         var firstFocus = Model.BlockerEditFocus(first);
@@ -374,9 +440,11 @@
                             </div>
                         </div>
                     }
-                    else if (workflow.State == Pegasus.Core.Workflow.CaseLifecycleState.Held)
+                    else if (!Model.IsInspectionView && workflow.State == Pegasus.Core.Workflow.CaseLifecycleState.Held)
                     {
-                        @* A Held Case's step names the hold with its review date, as
+                        @* The hold is the Case's state, so the Inspection view of a
+                           Held Case draws the Inspection report's own step below.
+                           A Held Case's step names the hold with its review date, as
                            the ribbon's chip does, then the reason the hold was placed
                            with, and its control is Release Hold, the Actions menu's own
                            dialog (v36 item D, 9 October 2026). An outstanding requirement
@@ -429,17 +497,18 @@
                         </div>
                     }
                 }
-                @if (openTasks.Count > 0)
+                @if (listedOpenTasks.Count > 0)
                 {
                     @* Once Report sent is recorded the Case's open tasks follow
                        the step (operator, 6 October 2026), and while any is open
                        Archive is greyed: one row per open task, oldest first, each
                        row the link that opens the Tasks dialog, which owns them
-                       (v41 K3). *@
+                       (v41 K3). A task already drawn as the take-over step above
+                       is not repeated here. *@
                     <div class="sub-panel blockers" data-open-tasks>
                         <h3>@CaseWorkspaceLabels.Tasks.Title</h3>
                         <ul class="blocker-list">
-                            @foreach (var task in openTasks)
+                            @foreach (var task in listedOpenTasks)
                             {
                                 <li class="blocker" data-open-task="@task.Id">
                                     <a asp-page="/Cases/Details" asp-route-id="@workflow.CaseId"

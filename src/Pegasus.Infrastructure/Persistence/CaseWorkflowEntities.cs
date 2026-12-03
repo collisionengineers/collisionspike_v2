@@ -227,4 +227,48 @@ internal sealed class CaseTaskEntity : IApplicationManagedConcurrencyToken
     /// removed staff account keeps the tasks it created.
     /// </summary>
     public Guid? CreatedByStaffId { get; set; }
+
+    /// <summary>
+    /// The stage the task was scheduled for, a <c>CaseLifecycleState</c> name; null for a task
+    /// made for no stage. The task is Scheduled until the Case reaches it.
+    /// </summary>
+    public string? ScheduledStage { get; set; }
+
+    /// <summary>Whether the task, once open, is the Case's Next action in place of the computed step.</summary>
+    public bool TakesOverNextAction { get; set; }
+}
+
+/// <summary>
+/// A Case alert. The staff ids are not foreign keys: a removed staff account
+/// keeps the alerts it raised.
+/// </summary>
+internal sealed class CaseAlertEntity
+{
+    public Guid Id { get; set; }
+    public Guid CaseId { get; set; }
+    public required string Text { get; set; }
+    public Guid RaisedByStaffId { get; set; }
+    public DateTimeOffset RaisedAtUtc { get; set; }
+    public Guid? CancelledByStaffId { get; set; }
+    public DateTimeOffset? CancelledAtUtc { get; set; }
+}
+
+/// <summary>One member of staff's acknowledgement of one alert; the raiser's is written with it.</summary>
+internal sealed class CaseAlertAcknowledgementEntity
+{
+    public Guid AlertId { get; set; }
+    public Guid StaffId { get; set; }
+    public DateTimeOffset AcknowledgedAtUtc { get; set; }
+}
+
+/// <summary>
+/// A pinned Case note. A note is an append-only workflow event, so its pin is a
+/// row of its own, removed when the note is unpinned.
+/// </summary>
+internal sealed class CaseNotePinEntity
+{
+    public Guid NoteId { get; set; }
+    public Guid CaseId { get; set; }
+    public Guid PinnedByStaffId { get; set; }
+    public DateTimeOffset PinnedAtUtc { get; set; }
 }

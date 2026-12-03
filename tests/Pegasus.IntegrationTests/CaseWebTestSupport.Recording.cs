@@ -405,7 +405,16 @@ internal static partial class CaseWebTestSupport
             ThrowNextFailure();
             TaskCreations.Add(request);
             ConsumeLease();
-            return Task.FromResult(TaskRecord(request.TaskId, request.Description, request.AssigneeId, CaseTaskState.Open, 1));
+            var waits = request.ScheduledStage is { } scheduled
+                && !CaseTaskSchedule.IsReached(scheduled, State);
+            return Task.FromResult(TaskRecord(
+                request.TaskId,
+                request.Description,
+                request.AssigneeId,
+                waits ? CaseTaskState.Scheduled : CaseTaskState.Open,
+                1,
+                request.ScheduledStage,
+                request.TakesOverNextAction));
         }
 
         Task<CaseTaskRecord> IAssignCaseTask.ExecuteAsync(
@@ -458,8 +467,15 @@ internal static partial class CaseWebTestSupport
             return Task.FromResult(CreateWorkflow());
         }
 
-        private CaseTaskRecord TaskRecord(Guid taskId, string description, Guid? assigneeId, CaseTaskState state, long version) =>
-            new(taskId, CaseId, description, assigneeId, state, version, CaseVersion + 1);
+        private CaseTaskRecord TaskRecord(
+            Guid taskId,
+            string description,
+            Guid? assigneeId,
+            CaseTaskState state,
+            long version,
+            CaseLifecycleState? scheduledStage = null,
+            bool takesOverNextAction = false) =>
+            new(taskId, CaseId, description, assigneeId, state, version, CaseVersion + 1, scheduledStage, takesOverNextAction);
     }
 
     internal sealed partial class RecordingCaseDetailsStore

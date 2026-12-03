@@ -609,6 +609,53 @@ public sealed class CaseViewsWebTests
     }
 
     /// <summary>
+    /// A Held Case's hold is the Audit view's step only: the Inspection view
+    /// states the Inspection report's own step, unsent, as for any other
+    /// state.
+    /// </summary>
+    [Fact]
+    public async Task AHeldCasesInspectionViewStatesTheInspectionReportsStep()
+    {
+        var store = new RecordingCaseDetailsStore
+        {
+            State = CaseLifecycleState.Held,
+            SummaryCaseType = CaseType.InspectionAndAudit,
+            AssignedEngineerId = Guid.NewGuid(),
+            HoldReason = "Awaiting the claimant"
+        };
+        store.GiveAudit(InspectionSentAtUtc, inspectionSent: false);
+        var reports = new ReportsPerWork(store.CaseId) { Inspection = null };
+        using var host = new ReadingHost(store, services =>
+        {
+            Substitute<ICaseReportGenerationStore>(services, reports);
+            Substitute<ICaseReportSendHistoryQueries>(services, new SendsPerWork());
+            Substitute<ICaseReportSnapshotSource>(
+                services,
+                new AssessmentReportDraftWebTests.FakeProjectionSource(AssessmentReportDraftWebTests.ReadyInput(store.CaseId)));
+        });
+        var inspectionPath = $"/Cases/{store.CaseId:D}?view=inspection";
+
+        // No Inspection generation yet: Generate report, not the hold.
+        var next = NextAction(await host.ReadAsync(inspectionPath));
+        Assert.Contains($"<strong data-next-label>{CaseWorkspaceLabels.ReportDelivery.GenerateReport}</strong>", next, StringComparison.Ordinal);
+        Assert.Contains("view=inspection#section-report", next, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-next-held", next, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-next-release-hold", next, StringComparison.Ordinal);
+
+        // The Inspection report stored: its delivery is the step.
+        reports.Inspection = ReportsPerWork.Generation(store.CaseId, Reference, CaseWorkKind.Primary);
+        next = NextAction(await host.ReadAsync(inspectionPath));
+        Assert.Contains($"<strong data-next-label>{CaseWorkspaceLabels.ReportDelivery.SendReport}</strong>", next, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-next-held", next, StringComparison.Ordinal);
+
+        // The Audit view of the same Case keeps the hold.
+        var auditNext = NextAction(await host.ReadAsync($"/Cases/{store.CaseId:D}"));
+        Assert.Contains("data-next-held>", auditNext, StringComparison.Ordinal);
+        Assert.Contains("data-next-hold-reason>Awaiting the claimant</small>", auditNext, StringComparison.Ordinal);
+        Assert.Contains("data-next-release-hold", auditNext, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Once the Inspection report is stored and until it is sent, the Next
     /// action of an Inspection + Audit Case that has no Audit yet is Create
     /// audit with the Actions menu's own control (operator, 2 and 12 October
