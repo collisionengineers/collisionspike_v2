@@ -13,7 +13,7 @@ SET StartBoundaryUtc = CASE WHEN StartBoundaryUtc > @CutoffUtc
     LastCompletedAtUtc = NULL,
     LastFailureCode = NULL;
 
--- A mailbox may have been approved without ever being polled. Leave its scope
+-- A mailbox may have been activated without ever being polled. Leave its scope
 -- unbound: the normal claim path binds it without lowering this cutoff.
 INSERT dbo.ApprovedInboxPollStates
     (ApprovedMailboxId, MailboxAddress, ScopeFingerprint, Generation,
@@ -46,8 +46,7 @@ SELECT mailbox.MailboxIdentity, mailbox.Address, mailbox.SentFolderIdentity, '',
         THEN mailbox.ActivatedAtUtc ELSE @CutoffUtc END,
     @CutoffUtc
 FROM dbo.ApprovedMailboxes AS mailbox
-WHERE mailbox.State = 'Approved'
-    AND mailbox.AllowOutgoing = 1
+WHERE mailbox.AllowOutgoing = 1
     AND mailbox.MailboxIdentity IS NOT NULL
     AND mailbox.SentFolderIdentity IS NOT NULL
     AND mailbox.ActivatedAtUtc IS NOT NULL

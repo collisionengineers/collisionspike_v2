@@ -30,7 +30,7 @@ earlier dated record is one row in [operations history](operations-history.md).
 | Box | Custody under the local-test root `425169015650`; folder-name search only under the old-system folder `3220448509` |
 | Graph identity | The `CollisionSpike Graph Intake` registration, client id `5d37a155-2af8-4878-b96a-6faad5207137`, with its own secret `pegasus-test-instance (2026-11-03)`, which expires on 3 November 2027. Exchange RBAC grants it `Application Mail.Read`, `Mail.ReadWrite` and `Mail.Send` on scope `CollisionSpike-Intake-Prod`, whose filter is instructions@, desk@, engineers@, info@ and pegasustest@. Its other scope, `CS-Intake-EngDigital`, covers engineers@ and digital@ |
 | Azure roles | The registration's service principal (`e25ca6f2-3eb2-4ea8-9953-229efcfd8893`) holds `Cognitive Services User` on production's Document Intelligence account `pegasus-prod-ocr-252ow37gij`, for OCR, and `Storage Table Data Reader` on the live classifier's storage account `pegclass252ow37gij` |
-| Mailboxes | Its own `pegasustest@collisionengineers.co.uk`, Incoming and Outgoing, never approved on production. A production mailbox is used only while the operator enables it there |
+| Mailboxes | Its own `pegasustest@collisionengineers.co.uk`, Receiving and Sending, never approved on production. A production mailbox is used only while the operator enables it there |
 | Data | Staff use and production copies. Not disposable: Reset of its run needs `-Approve` on the operator's word |
 
 ## Mail

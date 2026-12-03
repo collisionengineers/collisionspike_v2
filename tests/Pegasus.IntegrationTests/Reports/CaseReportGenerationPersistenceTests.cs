@@ -4073,7 +4073,6 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
         Guid.NewGuid(),
         "reports@collisionengineers.example",
         [ApprovedMailboxRouteScope.Outgoing],
-        ApprovedMailboxState.Approved,
         "identity",
         "inbox",
         "sent",

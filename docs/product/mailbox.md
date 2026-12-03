@@ -12,7 +12,7 @@ the Worker alone polls mailboxes and moves mail.
 
 - An Administrator-managed allowlist of approved mailboxes, not deployment
   configuration, decides which mailboxes Pegasus reads. Each mailbox is
-  Incoming, Outgoing or both.
+  ticked for Receiving, Sending, both or neither.
 - Graph notifications only wake the Worker. A five-minute fallback poll
   recovers anything a notification missed.
 - A received message has one of four categories (New instruction, Triage
@@ -25,18 +25,24 @@ the Worker alone polls mailboxes and moves mail.
 ## Approved mailboxes
 
 Each approved mailbox is a database row whose Pegasus id keys all poll,
-receipt and activation state. Its address and Graph mailbox and folder ids
-are replaceable coordinates: they can change only while the mailbox is
-Disabled, and the Pegasus id never changes. Administrators manage the list
-on Mail settings ([administration](administration.md)).
+receipt and activation state. Its address and its Graph mailbox and folder
+ids are fixed once they are saved, and the Pegasus id never changes. A
+mailbox is not removed from the list. Administrators manage the list on Mail
+settings ([administration](administration.md)).
 
-- A mailbox is **Approved** or **Disabled**, and is used for **Incoming**,
-  **Outgoing** or both, and nothing else.
-- **Incoming**: Pegasus reads its Inbox into intake.
-- **Outgoing**: staff mail is sent as the mailbox and its Sent Items are read
-  as the evidence of what left ([reports-and-sending](reports-and-sending.md)).
-  A mailbox can send only while it is Approved, Outgoing, activated and
-  identified, with a known Sent Items folder.
+- A mailbox is used for **Receiving**, **Sending**, both or neither, and
+  nothing else. With neither it stays registered and subscribed, and Pegasus
+  does nothing with it: no message wakes work, neither timer reads it, it
+  sends nothing and no mail in it is moved. The mailbox search still reads
+  it.
+- The mailbox search reads every activated mailbox, whatever it is used for.
+  It adds nothing to the Inbox.
+- **Receiving** (an Incoming mailbox): Pegasus reads its Inbox into intake.
+- **Sending** (an Outgoing mailbox): staff mail is sent as the mailbox and its
+  Sent Items are read as the evidence of what left
+  ([reports-and-sending](reports-and-sending.md)). A mailbox can send only
+  while it is Outgoing, activated and identified, with a known Sent Items
+  folder.
 - A mailbox has no purpose. There is no per-mailbox instruction, Triage or
   query routing, and which mailbox received a message is never evidence for
   its classification. Every mailbox feeds the one classification below.
@@ -44,10 +50,10 @@ on Mail settings ([administration](administration.md)).
   tenant must admit the application to the mailbox separately; until it
   does, polling that mailbox fails and says so, and no other mailbox is
   affected.
-- A Disabled mailbox can be added or saved with blank identities and no
-  tenant check. Saving it Approved runs the address and read-access checks,
-  which store its mailbox identity and activation time. Until then the list
-  shows it "Not activated", not awaiting a first poll.
+- Adding a mailbox runs the address and read-access checks, whichever boxes
+  are ticked, and stores its identities and activation time. A row that has
+  not been activated runs them when it is next saved; until then an Incoming
+  one shows "Not activated", not awaiting a first poll.
 - The Inbox copy of a mailbox's own e-mail (staff put desk@ in To or Cc of
   desk@'s own reply, say) is dropped only when the mailbox is also Outgoing,
   because its Sent copy is the record, and each drop writes one log line. On an
@@ -74,21 +80,20 @@ passed to intake or allocated.
 
 | Event | Effect |
 | --- | --- |
-| Saved Approved for the first time | Activation time recorded; new generation; boundary is the activation time |
-| Saved Disabled | Polling stops at the next tick and notification work stops at claim time; generation moves on; nothing is deleted |
-| Approved again after Disabled | New activation time and generation: a fresh start, never the old cursor, so mail received while Disabled never becomes a backlog |
-| A Used-for route newly ticked on an Approved mailbox | That route alone starts fresh at the time of the edit |
-| A Used-for route left as it was | Keeps its cursor, boundary and activation; no mail is dropped |
+| Added | Activation time recorded; new generation; the boundary of each ticked use is the activation time |
+| A box newly ticked | That use alone starts fresh at the time of the edit, so mail from before it never becomes a backlog |
+| A box unticked | That use stops at the next tick and its notification work stops at claim time. Its last poll and any failure are cleared, so it does not read as stale or failed; nothing else is deleted |
+| A box left as it was | Keeps its cursor, boundary and activation; no mail is dropped |
 | Intake-data wipe | Boundary becomes the later of the current boundary and the wipe's cutoff |
 
-- Disabling keeps every retained message, receipt, asset, quarantined item
+- Unticking keeps every retained message, receipt, asset, quarantined item
   and Case association visible.
-- The global Worker switch, each function's switch and each mailbox's
-  Disabled state are separate. Stopping the Worker or a function leaves every
+- The global Worker switch, each function's switch and each mailbox's two
+  boxes are separate. Stopping the Worker or a function leaves every
   mailbox's activation unchanged and creates no backlog.
 - An authorised intake-data wipe records one receive-time cutoff in the
   mailbox poll states, in the same transaction that clears the data. It
-  changes no mailbox identity, approval, activation or subscription. Nothing
+  changes no mailbox identity, use, activation or subscription. Nothing
   lowers it: clearing occurrence identities, a cursor reset, an expired delta
   or an old queued notification never brings cleared mail back. Mail at or
   after the cutoff stays eligible, and an old e-mail forwarded again is a
@@ -97,11 +102,13 @@ passed to intake or allocated.
 
 ## Wake-up, polling and recovery
 
-Each enabled Incoming mailbox has one Microsoft Graph change-notification
-subscription. Its row, keyed by the approved mailbox, stores the
-subscription id, resource scope, expiry, lifecycle state and last
-maintenance result. The shared client-state secret is protected
-configuration: never stored on the row, logged, sent to a browser or queued.
+Each activated mailbox, whatever it is used for, has one Microsoft Graph
+change-notification subscription over all its messages, received and sent.
+Its row, keyed by the approved mailbox, stores the subscription id, resource
+scope, expiry, lifecycle state and last maintenance result. The shared
+client-state secret is protected configuration: never stored on the row,
+logged, sent to a browser or queued. Mail settings never shows a row past its
+expiry as Active; it reads "Expired" with the time.
 
 **The webhook** (`POST /hooks/microsoft-graph/mail` on the Web host) is a
 wake-up endpoint, not a mail reader.
@@ -115,6 +122,8 @@ wake-up endpoint, not a mail reader.
   closed: nothing is queued and the secret is never revealed. Each
   notification not queued writes one log line naming the subscription and the
   reason.
+- A new-message notification for a mailbox with neither box ticked is not
+  queued. Its lifecycle events are.
 - A matched notification queues only the subscription and mailbox ids and is
   acknowledged promptly. The endpoint never downloads, classifies, extracts,
   associates, allocates or changes a message.
@@ -128,6 +137,11 @@ intake call and the retry outcome.
 - A creation notification fetches and processes that exact message only,
   still under the start boundary. It does not scan the Inbox or move the
   cursor. A message is downloaded once however many notifications name it.
+  A message outside the Inbox, a sent one or a draft included, is not read
+  into intake.
+- A notification does not say which folder its message is in, so each one
+  also reads an Outgoing mailbox's Sent Items when that poll is due. A failed
+  read is logged and left to the Sent timer.
 - A notification for a message Graph cannot show yet is not a failure: the
   cursor stays and the message is still ahead of the next sweep. Nor is one
   for a message moved out of the Inbox since: the wake ends without reading
@@ -148,10 +162,10 @@ intake call and the retry outcome.
 
 - On every fifth minute it maintains subscriptions, then runs the fallback
   poll of every Incoming mailbox. Maintenance renews a subscription within
-  48 hours of expiry, records when each row was last maintained, writes
-  nothing when nothing is due, and retries a failed row on the next run with
-  no back-off. A maintenance failure shows per mailbox and leaves the
-  fallback poll running.
+  48 hours of expiry, replaces one that covers less than the whole mailbox,
+  records when each row was last maintained, writes nothing when nothing is
+  due, and retries a failed row on the next run with no back-off. A
+  maintenance failure shows per mailbox and leaves the fallback poll running.
 - The fallback poll moves the same cursor. It creates no second receipt and
   never bypasses the start boundary.
 - The tidies of [Moves to Deleted Items](#moves-to-deleted-items) run every
@@ -162,7 +176,8 @@ intake call and the retry outcome.
 - Up to three mailboxes are polled at once, Inbox and Sent polls alike, each
   under its own lease and cursor. Each mailbox has at most two concurrent
   message downloads, leaving Outlook's other two per-mailbox requests free.
-  A mailbox found not approved at claim time ends only its own claim loop.
+  A mailbox found no longer Incoming or Outgoing at claim time ends only its
+  own claim loop.
 - A poll cut off before it finishes (the Worker's 60-second budget, a Graph
   time-out or the Worker stopping) records a failure code and frees its
   lease at once. Mail settings and Service health show the general
@@ -449,7 +464,7 @@ and no staff action moves a chosen message.
 
 - Only the Worker moves mail. Web cannot, and a host without the Worker's
   mailbox access leaves mail where it is (`mailbox_not_permitted`).
-- A move runs only in a mailbox that is Approved and activated.
+- A move runs only in an activated mailbox with at least one box ticked.
 - Both tidies run on the Worker's every-minute timer, so mail moves one to
   two minutes after Send, once the Sent item is confirmed.
 - A move never changes anything in Pegasus: the retained copies, their links,
@@ -474,7 +489,7 @@ instruction tidy.
 
 - They are the Inbox-scope retained messages linked to the Case (with the
   request e-mail a Triage Case was opened from) that Pegasus held when the
-  send was prepared and that sit in an Approved, activated mailbox. A
+  send was prepared and that sit in a mailbox a move may run in. A
   dismissed message is among them. Mail arriving after the send stays.
 - A staff forward held in instructions@, or in the hosted test instance's
   own mailbox, takes its original with it, linked to the Case or not: the one
@@ -483,8 +498,7 @@ instruction tidy.
   linked to the Case.
 - Where Pegasus holds no copy of the original, the Worker finds it in the
   forwarding mailbox by that Message-ID, in whatever folder, and moves it,
-  provided that mailbox is Approved and activated. Its Sent Items copy is
-  left.
+  provided a move may run in that mailbox. Its Sent Items copy is left.
 - An original that stands linked to another Case is left as that Case's open
   work; it goes with a ticked send on that Case.
 - A forward sent as an attachment names no original, so it is moved alone.

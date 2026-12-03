@@ -239,8 +239,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   mailboxes, asking for immutable ids. **Why.** No personal mailbox access,
   and a moved message keeps its identity.
 - **Decision.** An approved mailbox is a SQL row whose stable id keys poll,
-  receipt and activation state; Graph ids are replaceable coordinates, and
-  the Worker only reads the row. **Why.** A Graph id or cursor is not a
+  receipt and activation state; Graph ids are coordinates, fixed once saved,
+  and the Worker only reads the row. **Why.** A Graph id or cursor is not a
   durable identity, and Administrators own which mailboxes are read.
 - **Decision.** The Worker owns delta cursors, polling and subscriptions; the
   Web webhook only records a wake, and a five-minute fallback poll recovers

@@ -451,6 +451,26 @@ public sealed class PollSentEvidenceTests
     }
 
     [Fact]
+    public async Task AWakeReadsTheOneMailboxItNamesAndNothingWhenItsPollIsNotClaimed()
+    {
+        var lease = Lease();
+        var pollStore = new RecordingPollStore(lease);
+        var source = new SequencedSource(new ApprovedSentPage([], "cursor-1", HasMore: false));
+        var useCase = CreateUseCase(pollStore, source, new ResponsePort(), new ReportPort());
+        var mailboxId = Guid.NewGuid();
+
+        var read = await useCase.ExecuteMailboxAsync(mailboxId, 5, 50, WorkerActor);
+        var unclaimed = await useCase.ExecuteMailboxAsync(mailboxId, 5, 50, WorkerActor);
+
+        Assert.Equal(1, read.PagesRead);
+        Assert.Equal(PollSentEvidenceResult.Empty, unclaimed);
+        Assert.Equal(1, source.CallCount);
+        Assert.Equal([mailboxId, mailboxId], pollStore.MailboxClaims.ToArray());
+        Assert.Equal(0, pollStore.ClaimCalls);
+        Assert.Single(pollStore.Completions);
+    }
+
+    [Fact]
     public async Task MaximumPagesBoundsOneInvocationAndLeavesBacklogDue()
     {
         var first = Item("occurrence-page-1", "page-1.sent.json", "cursor-page-1", [], []);
@@ -1279,6 +1299,7 @@ public sealed class PollSentEvidenceTests
         public List<(string Cursor, bool HasRemainingItems)> Completions { get; } = [];
         public List<(DateTimeOffset DueAtUtc, string FailureCode)> Releases { get; } = [];
         public int ClaimCalls { get; private set; }
+        public List<Guid> MailboxClaims { get; } = [];
         public int PeakConcurrentClaims { get; private set; }
 
         /// <summary>A claim yields before it answers, so a claim run beside another is seen.</summary>
@@ -1314,6 +1335,19 @@ public sealed class PollSentEvidenceTests
                 {
                     _claimsInFlight--;
                 }
+            }
+        }
+
+        public Task<ApprovedSentPollLease?> ClaimMailboxAsync(
+            Guid approvedMailboxId,
+            DateTimeOffset nowUtc,
+            TimeSpan leaseDuration,
+            CancellationToken cancellationToken)
+        {
+            lock (_sync)
+            {
+                MailboxClaims.Add(approvedMailboxId);
+                return Task.FromResult(_claims.Count == 0 ? null : _claims.Dequeue());
             }
         }
 

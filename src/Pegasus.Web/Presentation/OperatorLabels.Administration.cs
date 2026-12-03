@@ -503,12 +503,12 @@ public static partial class OperatorLabels
     {
         public const string ApprovedMailboxes = "Approved mailboxes";
         public const string Mailbox = "Mailbox";
-        public const string State = "State";
         public const string Subscription = "Subscription";
         public const string AddMailbox = "Add mailbox";
         public const string SaveMailbox = "Save mailbox";
         public const string ApprovedAddress = "Approved address";
         public const string RouteScope = "Used for";
+        public const string UsedForNothing = "None";
         public const string NoApprovedMailboxes = "No approved mailboxes";
         public const string NotActivated = "Not activated";
         public const string NoSubscription = "None.";
@@ -529,8 +529,11 @@ public static partial class OperatorLabels
         public const string Fresh = "Fresh";
         public const string Stale = "Stale";
 
-        public static string MailboxState(ApprovedMailboxState state) =>
-            Humanise(state.ToString());
+        /// <summary>The Used for cell: the ticked boxes' words, or None.</summary>
+        public static string UsedFor(IReadOnlyList<ApprovedMailboxRouteScope> routeScopes) =>
+            routeScopes.Count == 0
+                ? UsedForNothing
+                : string.Join(", ", routeScopes.Select(OperatorLabels.RouteScope));
 
         /// <summary>The mailbox count the panel head shows under the title.</summary>
         public static string MailboxCount(int count) =>
@@ -541,14 +544,13 @@ public static partial class OperatorLabels
             ApprovedMailbox mailbox,
             ApprovedMailboxPollStatus? status)
         {
+            if (!mailbox.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming))
+            {
+                return NotPolled;
+            }
+
             if (status is null)
             {
-                if (mailbox.State != ApprovedMailboxState.Approved
-                    || !mailbox.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming))
-                {
-                    return NotPolled;
-                }
-
                 // Polling starts from the recorded identity and activation the
                 // address check produced. Without them the estate never offers this
                 // mailbox, so "not yet polled" would promise a poll that cannot
@@ -574,15 +576,26 @@ public static partial class OperatorLabels
             var code => Humanise(code)
         };
 
-        public static string SubscriptionStatus(ApprovedMailboxSubscription? subscription)
+        public static string SubscriptionStatus(
+            ApprovedMailboxSubscription? subscription,
+            DateTimeOffset nowUtc)
         {
             if (subscription is null)
             {
                 return NoSubscription;
             }
 
-            var state = $"{Humanise(subscription.LifecycleState.ToString())}.";
-            var expires = $" Expires {OfficeTime(subscription.ExpiresAtUtc)}.";
+            // A row past its expiry is never shown Active, whatever it was last stored as.
+            var expired = subscription.ExpiresAtUtc <= nowUtc;
+            var activeAndExpired = expired
+                && subscription.LifecycleState == ApprovedMailboxSubscriptionLifecycleState.Active;
+            var state = activeAndExpired
+                ? string.Empty
+                : $"{Humanise(subscription.LifecycleState.ToString())}.";
+            var when = OfficeTime(subscription.ExpiresAtUtc);
+            var expires = expired
+                ? activeAndExpired ? $"Expired {when}." : $" Expired {when}."
+                : $" Expires {when}.";
             var failure = subscription.LastMaintenanceFailureCode is { } code
                 ? $" Last failure: {Humanise(code)}."
                 : string.Empty;

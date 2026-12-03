@@ -769,12 +769,12 @@ the test instance use, and the grants they hold, are in
    hold no directory permission, so the directory refuses the lookup and the
    address is resolved through the Exchange RBAC mail scope instead; the
    address is then its stored Graph identity, and a mailbox outside that scope
-   reads as not found. Under **Used for**, tick Incoming and, only after
+   reads as not found. Under **Used for**, tick Receiving and, only after
    `Test-ServicePrincipalAuthorization` for the Web identity on that mailbox
-   lists `Mail.ReadWrite` and `Mail.Send` as well as `Mail.Read`, Outgoing. A
+   lists `Mail.ReadWrite` and `Mail.Send` as well as `Mail.Read`, Sending. A
    staff send that fails at stage `CreateDraft` with `graph_rejected_403` in
    `StaffMailSendOperations` means those two grants are missing.
-4. Enable the mailbox. Pegasus records its own UTC start boundary and
+4. Save the mailbox. Pegasus records its own UTC start boundary and
    generation; earlier mail does not become a backlog. Check the capability
    state, last successful poll, last error, activation time and subscription
    expiry in Mailboxes; the freshness threshold is 15 minutes.
@@ -799,21 +799,22 @@ A Microsoft 365 administrator (the operator) runs the tenant steps; widening
 its scope to another mailbox widens it for every identity on that scope and is
 its own approval.
 
-### Disabling a mailbox
+### Stopping a mailbox
 
-Disable stops new mailbox work and keeps retained material. Re-enabling, or
-replacing a disabled target, checks access again, sets a new start boundary
-and advances the mailbox generation, so old workers and subscriptions cannot
-advance the new generation's cursor. Do not clear cursors by hand to
-manufacture a backfill. Opening or filtering retained mail in Pegasus changes
-no Outlook read state, folder, flag or category.
+Unticking both boxes under **Used for** stops Pegasus using the mailbox and
+keeps retained material; its subscription stays. Ticking a box again sets a
+new start boundary for that use, so mail that arrived meanwhile is not taken
+in. Do not clear cursors by hand to manufacture a backfill. Opening or
+filtering retained mail in Pegasus changes no Outlook read state, folder, flag
+or category.
 
-Re-enabling the same address with complete stored mailbox and folder
-identities uses them for the fresh Inbox access check, without a directory
-lookup; a new or changed address, or incomplete identities, needs address
-resolution. The Web identity needs Exchange read access for this check, and
-Worker polling proves only the Worker's access, so verify both identities
-against the intended scope before disabling a mailbox for a webhook refresh.
+A saved address and its mailbox and folder identities cannot be changed. A
+row that has not been activated, as every row of a production copy is, is
+checked for Inbox access when it is next saved: its stored identities are used
+without a directory lookup, and incomplete ones need address resolution. The
+Web identity needs Exchange read access for this check, and Worker polling
+proves only the Worker's access, so verify both identities against the
+intended scope.
 
 Global Worker containment, per-function activation and per-mailbox
 capabilities are independent controls. A destructive migration needs more than
@@ -1276,9 +1277,9 @@ page's freshness header, Administration > Mailboxes (Last success, Freshness,
 Last error) and Administration > Service health.
 
 During the outage: do nothing to the mailboxes. Inbound mail catches up by
-itself from the stored delta cursor when Exchange answers. Disabling and
-re-enabling a mailbox, or re-ticking its Used for, is not a fix: it sets a new
-start boundary ([Disabling a mailbox](#disabling-a-mailbox)), so the mail that
+itself from the stored delta cursor when Exchange answers. Unticking and
+re-ticking its Used for is not a fix: it sets a new start boundary
+([Stopping a mailbox](#stopping-a-mailbox)), so the mail that
 arrived meanwhile is never taken in. A staff send recorded `Unknown` may have
 gone out; sending it again from a fresh composer can duplicate it. A change
 subscription that lapses loses nothing: the five-minute sweep continues, and

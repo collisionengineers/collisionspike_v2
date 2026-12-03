@@ -92,6 +92,14 @@ internal static partial class GraphMailWebhook
                 continue;
             }
 
+            // A mailbox with neither box ticked keeps its subscription and its
+            // lifecycle events; its messages wake nothing.
+            if (wakeKind == MailboxWakeKind.Created && subscription.MailboxIsIdle)
+            {
+                LogIdle(logger, subscription.ApprovedMailboxId);
+                continue;
+            }
+
             if (!Guid.TryParse(subscription.SubscriptionId, out var subscriptionId))
             {
                 LogSkipped(logger, notification.SubscriptionId, "the subscription id is not a GUID");
@@ -168,6 +176,11 @@ internal static partial class GraphMailWebhook
         Level = LogLevel.Warning,
         Message = "Graph mail notification for subscription {SubscriptionId} was not queued: {Reason}.")]
     private static partial void LogNotQueued(ILogger logger, string subscriptionId, string reason);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Graph mail notification for mailbox {MailboxId} was not queued: the mailbox is used for nothing.")]
+    private static partial void LogIdle(ILogger logger, Guid mailboxId);
 
     // The endpoint is anonymous: only a well-formed subscription id reaches the log.
     private static void LogSkipped(ILogger logger, string? presentedSubscriptionId, string reason) =>

@@ -178,7 +178,6 @@ public sealed class ApprovedMailboxEstateIntegrationTests
 
         await using var database = await CreateDatabaseAsync(workspace);
         await database.ExecuteAsync(AddSecondMailboxSql(
-            state: "Approved",
             mailboxIdentity: SecondMailboxId,
             inboxFolderIdentity: SecondFolder));
 
@@ -242,7 +241,6 @@ public sealed class ApprovedMailboxEstateIntegrationTests
 
         await using var database = await CreateDatabaseAsync(workspace);
         await database.ExecuteAsync(AddSecondMailboxSql(
-            state: "Approved",
             mailboxIdentity: SecondMailboxId,
             inboxFolderIdentity: SecondFolder));
 
@@ -331,14 +329,13 @@ public sealed class ApprovedMailboxEstateIntegrationTests
     }
 
     [Fact]
-    public async Task DisablingAMailboxStopsPollingAndPreservesItsCursor()
+    public async Task UntickingReceivingStopsPollingAndPreservesItsCursor()
     {
         using var workspace = new MailboxWorkspace();
         workspace.WriteMessage(SecondFolder, "0001-before.eml");
 
         await using var database = await CreateDatabaseAsync(workspace);
         await database.ExecuteAsync(AddSecondMailboxSql(
-            state: "Approved",
             mailboxIdentity: SecondMailboxId,
             inboxFolderIdentity: SecondFolder));
 
@@ -348,13 +345,13 @@ public sealed class ApprovedMailboxEstateIntegrationTests
             Assert.Equal(1, await poll.ExecuteAsync(10, WorkerActor, CancellationToken.None));
         }
 
-        var cursorBeforeDisable = await SecondCursorAsync(database);
-        var receiptsBeforeDisable = await database.ScalarAsync<long>(
+        var cursorBeforeUntick = await SecondCursorAsync(database);
+        var receiptsBeforeUntick = await database.ScalarAsync<long>(
             "SELECT COUNT(*) FROM IntakeStagedReceipts");
 
-        // Disable, then post new mail that would otherwise be ingested.
+        // Untick, then post new mail that would otherwise be ingested.
         await database.ExecuteAsync(
-            $"UPDATE ApprovedMailboxes SET State = 'Disabled' WHERE Id = '{SecondMailboxRowId:D}';");
+            $"UPDATE ApprovedMailboxes SET AllowIncoming = 0 WHERE Id = '{SecondMailboxRowId:D}';");
         workspace.WriteMessage(SecondFolder, "0002-after.eml");
 
         await using (var scope = database.CreateAsyncScope())
@@ -364,36 +361,35 @@ public sealed class ApprovedMailboxEstateIntegrationTests
         }
 
         // Nothing new was ingested, and nothing already retained was touched: the cursor
-        // row survives byte-identical, so re-enabling resumes rather than replays.
+        // row survives byte-identical: the poll itself replays nothing.
         Assert.Equal(
-            receiptsBeforeDisable,
+            receiptsBeforeUntick,
             await database.ScalarAsync<long>("SELECT COUNT(*) FROM IntakeStagedReceipts"));
-        Assert.Equal(cursorBeforeDisable, await SecondCursorAsync(database));
+        Assert.Equal(cursorBeforeUntick, await SecondCursorAsync(database));
 
         await database.ExecuteAsync(
-            $"UPDATE ApprovedMailboxes SET State = 'Approved' WHERE Id = '{SecondMailboxRowId:D}';");
+            $"UPDATE ApprovedMailboxes SET AllowIncoming = 1 WHERE Id = '{SecondMailboxRowId:D}';");
 
         await using (var scope = database.CreateAsyncScope())
         {
             var poll = scope.ServiceProvider.GetRequiredService<PollApprovedInbox>();
-            // Only the message added while it was disabled: resumed, not re-ingested.
+            // The flag alone was changed, so the cycle resumes where it was.
             Assert.Equal(1, await poll.ExecuteAsync(10, WorkerActor, CancellationToken.None));
         }
 
         Assert.Equal(
-            receiptsBeforeDisable + 1,
+            receiptsBeforeUntick + 1,
             await database.ScalarAsync<long>("SELECT COUNT(*) FROM IntakeStagedReceipts"));
     }
 
     /// <summary>
-    /// Re-enabling is a fresh start, not a resumption: the stored cursor and start
-    /// boundary are replaced, so mail that arrived while the mailbox was disabled
-    /// never becomes a backlog, and the new generation makes the mailbox a
-    /// subscription-maintenance candidate again while its old subscription row
-    /// survives to be replaced.
+    /// Ticking Receiving again is a fresh start, not a resumption: the stored
+    /// cursor and start boundary are replaced, so mail that arrived while it was
+    /// unticked never becomes a backlog. The mailbox's subscription is not
+    /// touched: it covers the mailbox whatever is ticked.
     /// </summary>
     [Fact]
-    public async Task ReEnablingAMailboxStartsAFreshCycleAndNeedsANewSubscription()
+    public async Task TickingReceivingAgainStartsAFreshCycleAndKeepsTheSubscription()
     {
         using var workspace = new MailboxWorkspace();
         workspace.WriteMessage(
@@ -402,6 +398,8 @@ public sealed class ApprovedMailboxEstateIntegrationTests
             DateTime.UtcNow.AddMinutes(-2));
         await using var database = await CreateDatabaseAsync(workspace);
         var mailboxId = TestMailboxId.From("instructions");
+        await database.ExecuteAsync(
+            $"UPDATE ApprovedMailboxes SET SentFolderIdentity = 'sent-items' WHERE Id = '{mailboxId:D}';");
         await using var scope = database.CreateAsyncScope();
         var poll = scope.ServiceProvider.GetRequiredService<PollApprovedInbox>();
         Assert.Equal(1, await poll.ExecuteAsync(10, WorkerActor, CancellationToken.None));
@@ -414,7 +412,7 @@ public sealed class ApprovedMailboxEstateIntegrationTests
             new(
                 mailboxId,
                 "current-subscription",
-                "users/instructions/mailFolders/inbox/messages",
+                "users/instructions/messages",
                 nowUtc.AddDays(3),
                 ApprovedMailboxSubscriptionLifecycleState.Active,
                 nowUtc,
@@ -422,14 +420,11 @@ public sealed class ApprovedMailboxEstateIntegrationTests
                 1),
             null,
             CancellationToken.None);
-        Assert.Empty(await subscriptions.ListMaintenanceCandidatesAsync(
-            nowUtc,
-            CancellationToken.None));
 
         var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
         var command = scope.ServiceProvider.GetRequiredService<UpdateApprovedMailbox>();
         var mailboxes = scope.ServiceProvider.GetRequiredService<ListApprovedMailboxes>();
-        async Task SetStateAsync(ApprovedMailboxState state, string operationKey)
+        async Task TickAsync(ApprovedMailboxRouteScope[] routeScopes, string operationKey)
         {
             var current = (await mailboxes.ExecuteAsync(actor, CancellationToken.None))
                 .Single(item => item.Id == mailboxId);
@@ -437,8 +432,7 @@ public sealed class ApprovedMailboxEstateIntegrationTests
                 new(
                     current.Id,
                     current.Address,
-                    current.RouteScopes,
-                    state,
+                    routeScopes,
                     current.Version,
                     actor,
                     operationKey,
@@ -448,37 +442,29 @@ public sealed class ApprovedMailboxEstateIntegrationTests
                 CancellationToken.None);
         }
 
-        await SetStateAsync(ApprovedMailboxState.Disabled, "estate-disable");
-        workspace.WriteMessage(
-            DefaultFolder,
-            "0002-while-disabled.eml",
-            DateTime.UtcNow.AddMinutes(-1));
-        await SetStateAsync(ApprovedMailboxState.Approved, "estate-reenable");
-
-        // The cursor is gone and the boundary is the new activation, for the new
-        // generation: nothing resumes the cycle the disabled mailbox left behind.
-        Assert.Equal(0L, await AdvancedInboxCursorsAsync(database));
-        Assert.Equal(
-            1L,
-            await database.ScalarAsync<long>(
-                """
-                SELECT COUNT(*) FROM ApprovedInboxPollStates state
-                INNER JOIN ApprovedMailboxes mailbox ON mailbox.Id = state.ApprovedMailboxId
-                WHERE state.StartBoundaryUtc = mailbox.ActivatedAtUtc
-                  AND state.Generation = mailbox.MailboxGeneration;
-                """));
-
-        // The surviving subscription belongs to the old generation, so maintenance
-        // has to replace it before notifications can wake this mailbox again.
-        var candidate = Assert.Single(await subscriptions.ListMaintenanceCandidatesAsync(
+        await TickAsync([], "estate-untick");
+        // Unused, it is still subscribed and the webhook is told it is idle.
+        Assert.True((await subscriptions.GetActiveAsync(
+            "current-subscription", nowUtc, CancellationToken.None))!.MailboxIsIdle);
+        Assert.Empty(await subscriptions.ListMaintenanceCandidatesAsync(
             nowUtc,
             CancellationToken.None));
-        Assert.Equal("current-subscription", candidate.Subscription?.SubscriptionId);
-        Assert.Equal(1L, candidate.Subscription?.Generation);
-        Assert.NotEqual(candidate.Subscription!.Generation, candidate.Generation);
+        workspace.WriteMessage(
+            DefaultFolder,
+            "0002-while-unticked.eml",
+            DateTime.UtcNow.AddMinutes(-1));
+        var tickedAtUtc = DateTimeOffset.UtcNow;
+        await TickAsync([ApprovedMailboxRouteScope.Incoming], "estate-tick");
+
+        // The cursor is gone and the boundary is the time of the tick.
+        Assert.Equal(0L, await AdvancedInboxCursorsAsync(database));
+        Assert.True(await database.ScalarAsync<DateTimeOffset>(
+            "SELECT StartBoundaryUtc FROM ApprovedInboxPollStates") >= tickedAtUtc);
+        Assert.False((await subscriptions.GetActiveAsync(
+            "current-subscription", nowUtc, CancellationToken.None))!.MailboxIsIdle);
 
         // Both messages predate the new boundary, so neither is ingested a second
-        // time and the one that arrived while disabled is not a backlog.
+        // time and the one that arrived while unticked is not a backlog.
         await poll.ExecuteAsync(10, WorkerActor, CancellationToken.None);
         Assert.Equal(
             1L,
@@ -530,7 +516,7 @@ public sealed class ApprovedMailboxEstateIntegrationTests
         await database.ExecuteAsync(
             $"""
             UPDATE ApprovedMailboxes
-            SET AllowOutgoing = 1, State = 'Approved', MailboxIdentity = 'instructions',
+            SET AllowOutgoing = 1, MailboxIdentity = 'instructions',
                 SentFolderIdentity = 'sent-items', MailboxGeneration = 1,
                 ActivatedAtUtc = '2000-01-01T00:00:00+00:00'
             WHERE Id = '{mailboxId:D}';
@@ -685,6 +671,12 @@ public sealed class ApprovedMailboxEstateIntegrationTests
         {
             Assert.Single(await DueAfterAsync($"LifecycleState = '{state}', ExpiresAtUtc = {Hours(72)}"));
         }
+        // One over the Inbox folder alone does not cover the mailbox.
+        Assert.Single(await DueAfterAsync(
+            $"LifecycleState = 'Active', ExpiresAtUtc = {Hours(72)}, Resource = 'users/instructions/mailFolders/inbox/messages'"));
+        // A mailbox used for nothing is maintained all the same.
+        await database.ExecuteAsync("UPDATE ApprovedMailboxes SET AllowIncoming = 0, AllowOutgoing = 0;");
+        Assert.Single(await store.ListMaintenanceCandidatesAsync(nowUtc, CancellationToken.None));
 
         await database.ExecuteAsync("DELETE FROM ApprovedMailboxSubscriptions;");
         var unsubscribed = Assert.Single(await store.ListMaintenanceCandidatesAsync(
@@ -702,7 +694,7 @@ public sealed class ApprovedMailboxEstateIntegrationTests
         string? failureCode) => new(
             TestMailboxId.From("instructions"),
             subscriptionId,
-            "users/instructions/mailFolders/inbox/messages",
+            "users/instructions/messages",
             new DateTimeOffset(2026, 9, 8, 12, 0, 0, TimeSpan.Zero),
             ApprovedMailboxSubscriptionLifecycleState.Active,
             new DateTimeOffset(2026, 9, 6, 11, 0, 0, TimeSpan.Zero),
@@ -797,16 +789,15 @@ public sealed class ApprovedMailboxEstateIntegrationTests
     }
 
     private static string AddSecondMailboxSql(
-        string state,
         string? mailboxIdentity,
         string? inboxFolderIdentity) =>
         $"""
         INSERT INTO ApprovedMailboxes
-            (Id, Address, AllowIncoming, AllowOutgoing, State,
+            (Id, Address, AllowIncoming, AllowOutgoing,
              MailboxIdentity, InboxFolderIdentity, SentFolderIdentity, ActivatedAtUtc,
              MailboxGeneration, Version)
         VALUES
-            ('{SecondMailboxRowId:D}', '{SecondAddress}', 1, 0, '{state}',
+            ('{SecondMailboxRowId:D}', '{SecondAddress}', 1, 0,
              {Literal(mailboxIdentity)}, {Literal(inboxFolderIdentity)}, NULL,
              '2000-01-01T00:00:00+00:00', 1, 1);
         """;

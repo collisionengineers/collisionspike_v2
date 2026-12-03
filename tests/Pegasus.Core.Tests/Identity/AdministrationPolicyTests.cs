@@ -231,7 +231,6 @@ public sealed class AdministrationPolicyTests
                 Guid.NewGuid(),
                 "instructions@collisionengineers.co.uk",
                 [ApprovedMailboxRouteScope.Incoming],
-                ApprovedMailboxState.Approved,
                 1,
                 ActionActor.SystemWorker("mailbox-policy-test"),
                 "Attempted mailbox change",
@@ -254,7 +253,6 @@ public sealed class AdministrationPolicyTests
                 mailboxId,
                 "  Instructions@CollisionEngineers.co.uk  ",
                 [ApprovedMailboxRouteScope.Outgoing, ApprovedMailboxRouteScope.Incoming],
-                ApprovedMailboxState.Approved,
                 0,
                 actor,
                 "  mailbox-op  ",
@@ -283,7 +281,7 @@ public sealed class AdministrationPolicyTests
     [InlineData(null, "inbox-folder", "sent-folder")]
     [InlineData("mailbox-identity", null, "sent-folder")]
     [InlineData("mailbox-identity", "inbox-folder", null)]
-    public async Task ApprovedMailboxCannotBeApprovedWithoutTheIdentitiesItsRoutesNeed(
+    public async Task AMailboxIsNotSavedWithoutAllThreeIdentities(
         string? mailboxIdentity,
         string? inboxFolderIdentity,
         string? sentFolderIdentity)
@@ -297,7 +295,6 @@ public sealed class AdministrationPolicyTests
                     Guid.NewGuid(),
                     "instructions@collisionengineers.co.uk",
                     [ApprovedMailboxRouteScope.Incoming, ApprovedMailboxRouteScope.Outgoing],
-                    ApprovedMailboxState.Approved,
                     0,
                     ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]),
                     "mailbox-op",
@@ -311,7 +308,7 @@ public sealed class AdministrationPolicyTests
     }
 
     [Fact]
-    public async Task DisabledMailboxIsSavedWhileItsTenantIdentitiesAreStillAwaited()
+    public async Task AMailboxUsedForNothingIsSaved()
     {
         var store = new MailboxStore();
         var command = new UpdateApprovedMailbox(store);
@@ -320,16 +317,18 @@ public sealed class AdministrationPolicyTests
             new(
                 Guid.NewGuid(),
                 "later@collisionengineers.co.uk",
-                [ApprovedMailboxRouteScope.Incoming],
-                ApprovedMailboxState.Disabled,
+                [],
                 0,
                 ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]),
-                "mailbox-op"),
+                "mailbox-op",
+                "mailbox-identity",
+                "inbox-folder",
+                "sent-folder"),
             default);
 
-        Assert.Equal(ApprovedMailboxState.Disabled, saved.State);
-        Assert.Null(saved.MailboxIdentity);
-        Assert.False(saved.IdentityIsBound);
+        Assert.Empty(saved.RouteScopes);
+        Assert.Empty(Assert.IsType<UpdateApprovedMailboxRequest>(store.UpdateRequest).RouteScopes);
+        Assert.False(saved.CanSend);
     }
 
     [Theory]
@@ -346,7 +345,6 @@ public sealed class AdministrationPolicyTests
                     Guid.NewGuid(),
                     "instructions@collisionengineers.co.uk",
                     [ApprovedMailboxRouteScope.Incoming],
-                    ApprovedMailboxState.Approved,
                     0,
                     ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]),
                     "mailbox-op",
@@ -370,7 +368,6 @@ public sealed class AdministrationPolicyTests
                     Guid.NewGuid(),
                     "instructions@collisionengineers.co.uk",
                     [ApprovedMailboxRouteScope.Incoming],
-                    ApprovedMailboxState.Approved,
                     0,
                     ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]),
                     "mailbox-op",
@@ -393,7 +390,6 @@ public sealed class AdministrationPolicyTests
                 Guid.NewGuid(),
                 "not a mailbox",
                 [ApprovedMailboxRouteScope.Incoming],
-                ApprovedMailboxState.Approved,
                 0,
                 ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]),
                 "mailbox-op"),
@@ -403,14 +399,14 @@ public sealed class AdministrationPolicyTests
     }
 
     /// <summary>
-    /// The one send-ready rule (operator, 12 October 2026): only an Approved,
-    /// activated, identified Outgoing mailbox with its Sent Items and a
-    /// generation can send, and Sender names it only then.
+    /// The one send-ready rule (operator, 12 October 2026): only an activated,
+    /// identified Outgoing mailbox with its Sent Items and a generation can
+    /// send, and Sender names it only then.
     /// </summary>
     [Theory]
     [InlineData("ready", true)]
     [InlineData("incoming-only", false)]
-    [InlineData("disabled", false)]
+    [InlineData("used-for-nothing", false)]
     [InlineData("not-activated", false)]
     [InlineData("unbound", false)]
     [InlineData("no-sent-folder", false)]
@@ -421,7 +417,6 @@ public sealed class AdministrationPolicyTests
             Guid.NewGuid(),
             "desk@collisionengineers.co.uk",
             [ApprovedMailboxRouteScope.Incoming, ApprovedMailboxRouteScope.Outgoing],
-            ApprovedMailboxState.Approved,
             "desk-mailbox",
             "desk-inbox",
             "desk-sent",
@@ -432,7 +427,7 @@ public sealed class AdministrationPolicyTests
         var mailbox = shape switch
         {
             "incoming-only" => ready with { RouteScopes = [ApprovedMailboxRouteScope.Incoming] },
-            "disabled" => ready with { State = ApprovedMailboxState.Disabled },
+            "used-for-nothing" => ready with { RouteScopes = [] },
             "not-activated" => ready with { ActivatedAtUtc = null },
             "unbound" => ready with { IdentityIsBound = false },
             "no-sent-folder" => ready with { SentFolderIdentity = null },
@@ -490,12 +485,11 @@ public sealed class AdministrationPolicyTests
                 request.MailboxId,
                 request.Address,
                 request.RouteScopes.ToArray(),
-                request.State,
                 request.MailboxIdentity,
                 request.InboxFolderIdentity,
                 request.SentFolderIdentity,
                 request.MailboxIdentity is not null,
-                request.State == ApprovedMailboxState.Approved ? DateTimeOffset.UtcNow : null,
+                DateTimeOffset.UtcNow,
                 request.ExpectedVersion + 1));
         }
 

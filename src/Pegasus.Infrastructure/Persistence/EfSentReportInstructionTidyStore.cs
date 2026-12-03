@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Pegasus.Core.Identity;
 using Pegasus.Core.Operations;
 using Pegasus.Core.Workflow;
 
@@ -21,10 +20,9 @@ internal sealed class EfSentReportInstructionTidyStore(
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumItems, 1);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        // A mailbox an Administrator has withdrawn is never written to, nor is one
-        // that is not enabled, as a production copy leaves every mailbox on the
-        // test instance.
-        var approvedState = ApprovedMailboxState.Approved.ToString();
+        // A mailbox with neither box ticked is never written to, nor is one that
+        // is not activated, as a production copy leaves every mailbox on the test
+        // instance.
         var rows = await db.Set<StaffMailSendOperationEntity>().AsNoTracking()
             .Where(operation => operation.Purpose == StaffMailPurpose.CaseReport
                 && operation.State == StaffMailState.Sent
@@ -44,7 +42,7 @@ internal sealed class EfSentReportInstructionTidyStore(
                 (pair, mailbox) => new { pair.operation, pair.message, mailbox })
             .Where(trio => trio.mailbox.MailboxIdentity != null
                 && trio.mailbox.ActivatedAtUtc != null
-                && trio.mailbox.State == approvedState)
+                && (trio.mailbox.AllowIncoming || trio.mailbox.AllowOutgoing))
             .Join(
                 db.Set<CaseReportGenerationEntity>().AsNoTracking(),
                 trio => trio.operation.ContextId,

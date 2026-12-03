@@ -61,7 +61,6 @@ public sealed class MailboxesModel(
                     MailboxId = mailbox.Id,
                     Address = mailbox.Address,
                     SelectedRouteScopes = mailbox.RouteScopes.Select(item => item.ToString()).ToArray(),
-                    SelectedState = mailbox.State.ToString(),
                     ExpectedVersion = mailbox.Version,
                     OperationKey = NewOperationKey()
                 };
@@ -83,16 +82,6 @@ public sealed class MailboxesModel(
         var input = RequireMailboxForm();
         ValidateMailboxForm(input);
         var routeScopes = ParseRouteScopes(input.SelectedRouteScopes);
-        if (!Enum.TryParse<ApprovedMailboxState>(
-                input.SelectedState,
-                ignoreCase: false,
-                out var state)
-            || !Enum.IsDefined(state))
-        {
-            ModelState.AddModelError(
-                nameof(MailboxFormInput.SelectedState),
-                "Select a supported mailbox state.");
-        }
         if (input.MailboxId == Guid.Empty || !IsOperationKeyValid(input.OperationKey))
         {
             ModelState.AddModelError(string.Empty, "The form has expired. Retry the operation.");
@@ -103,13 +92,14 @@ public sealed class MailboxesModel(
             ? null
             : Mailboxes.SingleOrDefault(mailbox => mailbox.Id == input.MailboxId);
         ApprovedMailboxIdentityResolution? resolution = null;
-        // A Disabled row saves with no address check; the address and read-access
-        // checks run when the saved state is Approved.
-        var requiresIdentityCheck = state == ApprovedMailboxState.Approved
-            && (isNewMailbox || existingMailbox is { State: ApprovedMailboxState.Disabled });
-        // Approving needs the stored identities in the request. A Disabled save
-        // leaves them to the store, which drops them when the address changes.
-        var storedIdentities = state == ApprovedMailboxState.Approved ? existingMailbox : null;
+        // Every registered mailbox is subscribed to, so the address and read-access
+        // checks run when it is added and until it has been activated, whichever
+        // boxes are ticked.
+        var requiresIdentityCheck = isNewMailbox
+            || existingMailbox is { ActivatedAtUtc: null }
+                or { MailboxIdentity: null }
+                or { InboxFolderIdentity: null }
+                or { SentFolderIdentity: null };
         if (ModelState.IsValid && requiresIdentityCheck)
         {
             string normalizedAddress;
@@ -129,12 +119,10 @@ public sealed class MailboxesModel(
             {
                 resolution = existingMailbox is
                 {
-                    State: ApprovedMailboxState.Disabled,
                     MailboxIdentity: { } mailboxIdentity,
                     InboxFolderIdentity: { } inboxFolderIdentity,
                     SentFolderIdentity: { } sentFolderIdentity
                 }
-                    && state == ApprovedMailboxState.Approved
                     && string.Equals(
                         normalizedAddress,
                         existingMailbox.Address,
@@ -170,13 +158,12 @@ public sealed class MailboxesModel(
                         input.MailboxId,
                         input.Address,
                         routeScopes,
-                        state,
                         input.ExpectedVersion,
                         actor,
                         input.OperationKey,
-                        resolution?.MailboxIdentity ?? storedIdentities?.MailboxIdentity,
-                        resolution?.InboxFolderIdentity ?? storedIdentities?.InboxFolderIdentity,
-                        resolution?.SentFolderIdentity ?? storedIdentities?.SentFolderIdentity),
+                        resolution?.MailboxIdentity ?? existingMailbox?.MailboxIdentity,
+                        resolution?.InboxFolderIdentity ?? existingMailbox?.InboxFolderIdentity,
+                        resolution?.SentFolderIdentity ?? existingMailbox?.SentFolderIdentity),
                     cancellationToken);
                 TempData["AdministrationStatus"] =
                     $"The mailbox policy for {updated.Address} was saved.";
@@ -226,19 +213,15 @@ public sealed class MailboxesModel(
             ? input.SelectedRouteScopes.Contains(routeScope.ToString(), StringComparer.Ordinal)
             : mailbox.RouteScopes.Contains(routeScope);
 
-    public bool IsStateSelected(
-        ApprovedMailbox mailbox,
-        ApprovedMailboxState state) =>
-        MailboxForm is { ExpectedVersion: > 0 } input && input.MailboxId == mailbox.Id
-            ? input.SelectedState == state.ToString()
-            : mailbox.State == state;
-
     public string NewAddress =>
         MailboxForm is { ExpectedVersion: 0 } input ? input.Address : string.Empty;
 
+    /// <summary>The Inbox poll of a Receiving mailbox; any other has none to report.</summary>
     public ApprovedMailboxPollStatus? PollStatusForMailbox(ApprovedMailbox mailbox) =>
-        PollStatuses.SingleOrDefault(item =>
-            string.Equals(item.MailboxAddress, mailbox.Address, StringComparison.OrdinalIgnoreCase));
+        mailbox.RouteScopes.Contains(ApprovedMailboxRouteScope.Incoming)
+            ? PollStatuses.SingleOrDefault(item =>
+                string.Equals(item.MailboxAddress, mailbox.Address, StringComparison.OrdinalIgnoreCase))
+            : null;
 
     public string PollFreshnessFor(ApprovedMailboxPollStatus status) =>
         status.IsFresh(timeProvider.GetUtcNow())
@@ -248,11 +231,6 @@ public sealed class MailboxesModel(
     public bool IsNewRouteSelected(ApprovedMailboxRouteScope routeScope) =>
         MailboxForm is { ExpectedVersion: 0 } input
         && input.SelectedRouteScopes.Contains(routeScope.ToString(), StringComparer.Ordinal);
-
-    public bool IsNewStateSelected(ApprovedMailboxState state) =>
-        MailboxForm is { ExpectedVersion: 0 } input
-            ? input.SelectedState == state.ToString()
-            : state == ApprovedMailboxState.Approved;
 
     public string PollStatusFor(ApprovedMailbox mailbox)
     {
@@ -268,7 +246,8 @@ public sealed class MailboxesModel(
     {
         var subscription = Subscriptions.SingleOrDefault(item =>
             item.ApprovedMailboxId == mailbox.Id);
-        return Presentation.OperatorLabels.MailSettings.SubscriptionStatus(subscription);
+        return Presentation.OperatorLabels.MailSettings.SubscriptionStatus(
+            subscription, timeProvider.GetUtcNow());
     }
 
     private MailboxFormInput RequireMailboxForm()
@@ -328,13 +307,6 @@ public sealed class MailboxesModel(
 
             routeScopes.Add(routeScope);
         }
-        if (routeScopes.Count == 0)
-        {
-            ModelState.AddModelError(
-                nameof(MailboxFormInput.SelectedRouteScopes),
-                "Select at least one mailbox route scope.");
-        }
-
         return routeScopes;
     }
 
@@ -404,7 +376,7 @@ public sealed class MailboxesModel(
             ApprovedMailboxUpdateError.InvalidMailboxIdentity =>
                 "The resolved identity for this mailbox was not valid. Try again.",
             ApprovedMailboxUpdateError.MailboxIdentityImmutable =>
-                "This mailbox's address cannot be changed once saved. Disable it and add a new one.",
+                "This mailbox's address cannot be changed once saved.",
             ApprovedMailboxUpdateError.DuplicateMailboxIdentity =>
                 "That address already resolves to a mailbox approved under another row.",
             _ => "The approved-mailbox change was not accepted."
@@ -419,9 +391,6 @@ public sealed class MailboxesModel(
         public string Address { get; set; } = string.Empty;
 
         public string[] SelectedRouteScopes { get; set; } = [];
-
-        [Required]
-        public string SelectedState { get; set; } = ApprovedMailboxState.Approved.ToString();
 
         [Range(0, int.MaxValue)]
         public int ExpectedVersion { get; set; }

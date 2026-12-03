@@ -340,12 +340,16 @@ public sealed partial class UnifiedWorkFunction(
     IProcessQueuedIntake processQueuedIntake,
     IProcessQueuedExternalWork processQueuedExternalWork,
     PollApprovedInbox pollApprovedInbox,
+    PollSentEvidence pollSentEvidence,
     IApprovedMailboxSubscriptionStore mailboxSubscriptions,
     TimeProvider timeProvider,
     ILogger<UnifiedWorkFunction> logger)
 {
     private static readonly ActionActor MailboxWakeActor =
         ActionActor.SystemWorker("approved-inbox-notification");
+
+    private static readonly ActionActor SentWakeActor =
+        ActionActor.SystemWorker("approved-sent-notification");
 
     [Function(nameof(UnifiedWorkFunction))]
     public async Task RunAsync(
@@ -387,6 +391,7 @@ public sealed partial class UnifiedWorkFunction(
                     MailboxWakeActor,
                     cancellationToken);
             }
+            await PollSentAsync(approvedMailboxId, cancellationToken);
             if (wakeKind != MailboxWakeKind.Created)
             {
                 await mailboxSubscriptions.SaveAsync(
@@ -426,6 +431,34 @@ public sealed partial class UnifiedWorkFunction(
                 throw new InvalidDataException("The unified work message has an unsupported kind.");
         }
     }
+
+    /// <summary>
+    /// The subscription covers sent mail too, and a notification does not say
+    /// which it names, so a wake also reads an Outgoing mailbox's Sent Items.
+    /// A failure is on the mailbox's poll state and the Sent timer reads it
+    /// again, so it does not send the whole wake round the queue.
+    /// </summary>
+    private async Task PollSentAsync(Guid approvedMailboxId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await pollSentEvidence.ExecuteMailboxAsync(
+                approvedMailboxId,
+                maximumPages: 5,
+                maximumItemsPerPage: 50,
+                SentWakeActor,
+                cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogSentWakeFailed(logger, exception, approvedMailboxId);
+        }
+    }
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "The Sent Items read woken for mailbox {MailboxId} failed; the Sent timer reads it again.")]
+    private static partial void LogSentWakeFailed(ILogger logger, Exception exception, Guid mailboxId);
 
     [LoggerMessage(
         Level = LogLevel.Error,

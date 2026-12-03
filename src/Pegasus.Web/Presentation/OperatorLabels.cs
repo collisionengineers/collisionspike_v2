@@ -1023,7 +1023,12 @@ public static partial class OperatorLabels
     }
 
     /// <summary>What one approved mailbox is used for, as read on /Administration/Mailboxes.</summary>
-    public static string RouteScope(ApprovedMailboxRouteScope routeScope) => Humanise(routeScope.ToString());
+    public static string RouteScope(ApprovedMailboxRouteScope routeScope) => routeScope switch
+    {
+        ApprovedMailboxRouteScope.Incoming => "Receiving",
+        ApprovedMailboxRouteScope.Outgoing => "Sending",
+        _ => Humanise(routeScope.ToString())
+    };
 
     /// <summary>
     /// A stored chase reason for display. Maps the pre-release-15 wording

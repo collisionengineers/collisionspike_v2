@@ -1593,7 +1593,6 @@ public sealed class CaseReportDeliveryPersistenceTests
             id,
             address,
             [ApprovedMailboxRouteScope.Outgoing],
-            ApprovedMailboxState.Approved,
             "identity",
             "inbox",
             "sent",

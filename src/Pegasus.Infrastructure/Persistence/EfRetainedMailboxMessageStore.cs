@@ -980,10 +980,9 @@ internal sealed class EfRetainedMailboxMessageStore(
                 group.Key.MailboxAddress
             })
             .ToListAsync(cancellationToken);
-        var approvedState = ApprovedMailboxState.Approved.ToString();
         var polled = await context.ApprovedMailboxes
             .AsNoTracking()
-            .Where(item => item.State == approvedState && item.AllowIncoming)
+            .Where(item => item.AllowIncoming)
             .Select(item => item.Address)
             .ToListAsync(cancellationToken);
         var polledAddresses = polled.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -1000,8 +999,11 @@ internal sealed class EfRetainedMailboxMessageStore(
         CancellationToken cancellationToken)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        // Only a Receiving mailbox says how current the Inbox is.
         return await context.ApprovedInboxPollStates
             .AsNoTracking()
+            .Where(item => context.ApprovedMailboxes.Any(
+                mailbox => mailbox.Id == item.ApprovedMailboxId && mailbox.AllowIncoming))
             .Select(item => new MailPollHealth(
                 item.ApprovedMailboxId,
                 item.LastCompletedAtUtc,

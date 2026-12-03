@@ -1662,19 +1662,17 @@ public sealed class StaffCorrespondenceWebTests
 
     /// <summary>
     /// Reply leaves only the message's own mailbox, and only while it can
-    /// send: Approved, Outgoing, activated, identified, its Sent folder bound
-    /// and a positive generation.
+    /// send: Outgoing, activated, identified, its Sent folder bound and a
+    /// positive generation.
     /// </summary>
     [Theory]
-    [InlineData("absent", false, ApprovedMailboxState.Approved, true, "sent-items", 1)]
-    [InlineData("disabled", true, ApprovedMailboxState.Disabled, true, "sent-items", 1)]
-    [InlineData("incoming", true, ApprovedMailboxState.Approved, false, "sent-items", 1)]
-    [InlineData("no-sent", true, ApprovedMailboxState.Approved, true, null, 1)]
-    [InlineData("generation", true, ApprovedMailboxState.Approved, true, "sent-items", 0)]
+    [InlineData("absent", false, true, "sent-items", 1)]
+    [InlineData("incoming", true, false, "sent-items", 1)]
+    [InlineData("no-sent", true, true, null, 1)]
+    [InlineData("generation", true, true, "sent-items", 0)]
     public async Task RetainedReplyRequiresASendReadyOutgoingMailbox(
         string row,
         bool available,
-        ApprovedMailboxState state,
         bool outgoing,
         string? sentFolderIdentity,
         long generation)
@@ -1691,7 +1689,6 @@ public sealed class StaffCorrespondenceWebTests
             outgoing
                 ? [ApprovedMailboxRouteScope.Incoming, ApprovedMailboxRouteScope.Outgoing]
                 : [ApprovedMailboxRouteScope.Incoming],
-            state,
             "mailbox-identity", "inbox", sentFolderIdentity, true, NowUtc, 1, generation);
         using var configured = Configure(baseFactory, send);
         using var factory = configured.WithWebHostBuilder(builder =>

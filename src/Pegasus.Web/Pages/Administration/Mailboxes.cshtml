@@ -51,7 +51,6 @@
                                 <th scope="col">@OperatorLabels.MailSettings.Mailbox</th>
                                 <th scope="col">@OperatorLabels.MailSettings.RouteScope</th>
                                 <th scope="col">@OperatorLabels.MailSettings.LastChecked</th>
-                                <th scope="col">@OperatorLabels.MailSettings.State</th>
                                 <th scope="col"><span class="sr-only">@OperatorLabels.MailSettings.Settings</span></th>
                             </tr>
                         </thead>
@@ -60,9 +59,8 @@
                         {
                             <tr>
                                 <td><strong>@mailbox.Address</strong></td>
-                                <td>@string.Join(", ", mailbox.RouteScopes.Select(OperatorLabels.RouteScope))</td>
+                                <td>@OperatorLabels.MailSettings.UsedFor(mailbox.RouteScopes)</td>
                                 <td class="nowrap">@Model.PollStatusFor(mailbox)</td>
-                                <td><partial name="Shared/_StatusChip" model="@OperatorLabels.MailSettings.MailboxState(mailbox.State)" /></td>
                                 <td>
                                     <a class="btn btn--small" asp-page="./Mailboxes" asp-route-mailboxId="@mailbox.Id" asp-route-expectedVersion="@mailbox.Version">@OperatorLabels.MailSettings.Settings</a>
                                 </td>
@@ -87,7 +85,6 @@
                 <input type="hidden" name="MailboxForm.MailboxId" value="@Model.NewMailboxId" /><input type="hidden" name="MailboxForm.ExpectedVersion" value="0" /><input type="hidden" name="MailboxForm.OperationKey" value="@Model.NewMailboxOperationKey" />
                 <div class="field"><label class="req" for="new-mailbox-address">@OperatorLabels.MailSettings.ApprovedAddress</label><input id="new-mailbox-address" name="MailboxForm.Address" value="@Model.NewAddress" required maxlength="320" inputmode="email" /></div>
                 <fieldset class="stack fieldset-plain fieldset-plain--label"><legend>@OperatorLabels.MailSettings.RouteScope</legend><label class="choice"><input type="checkbox" name="MailboxForm.SelectedRouteScopes" value="Incoming" checked="@Model.IsNewRouteSelected(ApprovedMailboxRouteScope.Incoming)" /><span>@OperatorLabels.RouteScope(ApprovedMailboxRouteScope.Incoming)</span></label><label class="choice"><input type="checkbox" name="MailboxForm.SelectedRouteScopes" value="Outgoing" checked="@Model.IsNewRouteSelected(ApprovedMailboxRouteScope.Outgoing)" /><span>@OperatorLabels.RouteScope(ApprovedMailboxRouteScope.Outgoing)</span></label></fieldset>
-                <div class="field"><label for="new-mailbox-state">@OperatorLabels.MailSettings.State</label><select id="new-mailbox-state" name="MailboxForm.SelectedState"><option value="Approved" selected="@Model.IsNewStateSelected(ApprovedMailboxState.Approved)">@OperatorLabels.MailSettings.MailboxState(ApprovedMailboxState.Approved)</option><option value="Disabled" selected="@Model.IsNewStateSelected(ApprovedMailboxState.Disabled)">@OperatorLabels.MailSettings.MailboxState(ApprovedMailboxState.Disabled)</option></select></div>
             </div>
             <div class="dialog-foot"><button type="button" class="btn" data-dialog-close>@OperatorLabels.MailSettings.Cancel</button><button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Adding">@OperatorLabels.MailSettings.AddMailbox</button></div>
         </form>
@@ -97,7 +94,6 @@
 @foreach (var mailbox in Model.Mailboxes.Where(Model.IsEditingMailbox))
 {
     var addressId = $"mailbox-address-{mailbox.Id}";
-    var stateId = $"mailbox-state-{mailbox.Id}";
     var dialogId = $"mailbox-settings-{mailbox.Id}";
     <div class="dialog-backdrop" data-dialog="@dialogId" data-dialog-open-on-load="true">
         <section class="dialog dialog--contact" role="dialog" aria-modal="true" aria-labelledby="@dialogId-title">
@@ -106,9 +102,8 @@
                 <div class="dialog-body stack">
                     <partial name="Shared/_ErrorSummary" />
                     <input type="hidden" name="MailboxForm.MailboxId" value="@mailbox.Id" /><input type="hidden" name="MailboxForm.ExpectedVersion" value="@Model.ExpectedVersionFor(mailbox)" /><input type="hidden" name="MailboxForm.OperationKey" value="@Model.OperationKeyFor(mailbox)" />
-                    <div class="field"><label class="req" for="@addressId">@OperatorLabels.MailSettings.ApprovedAddress</label><input id="@addressId" name="MailboxForm.Address" value="@Model.AddressFor(mailbox)" required maxlength="320" inputmode="email" readonly="@(mailbox.IdentityIsBound && mailbox.State != ApprovedMailboxState.Disabled)" /></div>
+                    <div class="field"><label class="req" for="@addressId">@OperatorLabels.MailSettings.ApprovedAddress</label><input id="@addressId" name="MailboxForm.Address" value="@Model.AddressFor(mailbox)" required maxlength="320" inputmode="email" readonly="@mailbox.IdentityIsBound" /></div>
                     <fieldset class="stack fieldset-plain fieldset-plain--label"><legend>@OperatorLabels.MailSettings.RouteScope</legend><label class="choice"><input type="checkbox" name="MailboxForm.SelectedRouteScopes" value="Incoming" checked="@Model.IsRouteSelected(mailbox, ApprovedMailboxRouteScope.Incoming)" /><span>@OperatorLabels.RouteScope(ApprovedMailboxRouteScope.Incoming)</span></label><label class="choice"><input type="checkbox" name="MailboxForm.SelectedRouteScopes" value="Outgoing" checked="@Model.IsRouteSelected(mailbox, ApprovedMailboxRouteScope.Outgoing)" /><span>@OperatorLabels.RouteScope(ApprovedMailboxRouteScope.Outgoing)</span></label></fieldset>
-                    <div class="field"><label for="@stateId">@OperatorLabels.MailSettings.State</label><select id="@stateId" name="MailboxForm.SelectedState"><option value="Approved" selected="@Model.IsStateSelected(mailbox, ApprovedMailboxState.Approved)">@OperatorLabels.MailSettings.MailboxState(ApprovedMailboxState.Approved)</option><option value="Disabled" selected="@Model.IsStateSelected(mailbox, ApprovedMailboxState.Disabled)">@OperatorLabels.MailSettings.MailboxState(ApprovedMailboxState.Disabled)</option></select></div>
                     <section class="contact-section" aria-labelledby="@dialogId-access"><h3 id="@dialogId-access">@OperatorLabels.MailSettings.AccessAndPolling</h3><dl class="definition-list"><div class="definition"><dt>@OperatorLabels.MailSettings.Activation</dt><dd>@OperatorLabels.OfficeTime(mailbox.ActivatedAtUtc, OperatorLabels.MailSettings.NotActivated)</dd></div><div class="definition"><dt>@OperatorLabels.MailSettings.Subscription</dt><dd>@Model.SubscriptionStatusFor(mailbox)</dd></div>@if (Model.PollStatusForMailbox(mailbox) is { } poll) { <div class="definition"><dt>@OperatorLabels.MailSettings.LastSuccess</dt><dd>@OperatorLabels.OfficeTime(poll.LastCompletedAtUtc, OperatorLabels.MailSettings.NotYetPolled)</dd></div><div class="definition"><dt>@OperatorLabels.MailSettings.Freshness</dt><dd>@Model.PollFreshnessFor(poll)</dd></div><div class="definition"><dt>@OperatorLabels.MailSettings.LastErrorTerm</dt><dd>@OperatorLabels.MailSettings.LastError(poll.LastFailureCode)</dd></div> }</dl></section>
                 </div>
                 <div class="dialog-foot"><button type="reset" class="btn" data-dialog-close>@OperatorLabels.MailSettings.Cancel</button><button type="submit" class="btn btn--primary" formaction="@Url.Page(null, "Update")" data-busy-label="@OperatorLabels.Busy.Saving">@OperatorLabels.MailSettings.SaveMailbox</button></div>

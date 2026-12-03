@@ -62,10 +62,10 @@ Terms are defined in the [glossary](../../CONTEXT.md).
 ## What Pegasus connects to
 
 - Exchange Online mailboxes through Microsoft Graph. Pegasus reads
-  instructions only from the Inbox of a mailbox an Administrator approves as
-  Incoming, and sends staff mail as, and reads the Sent Items of, a mailbox
-  approved as Outgoing; see [mailbox](mailbox.md). Which mailboxes are
-  approved in production is recorded in [operations](../operations.md).
+  instructions only from the Inbox of a mailbox an Administrator has ticked
+  for Receiving, and sends staff mail as, and reads the Sent Items of, a
+  mailbox ticked for Sending; see [mailbox](mailbox.md). Which mailboxes are
+  registered in production is recorded in [operations](../operations.md).
 - Box, which holds every Case's files.
 - DVLA and DVSA for vehicle and MOT data.
 - Experian for the vehicle history check and CAP valuations.

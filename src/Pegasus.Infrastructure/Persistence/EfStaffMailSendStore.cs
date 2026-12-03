@@ -21,10 +21,8 @@ internal sealed class EfStaffMailSendStore(
         Guid mailboxId, CancellationToken cancellationToken)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var approved = ApprovedMailboxState.Approved.ToString();
         return await db.ApprovedMailboxes.AsNoTracking()
             .Where(value => value.Id == mailboxId
-                && value.State == approved
                 && value.AllowOutgoing
                 && value.ActivatedAtUtc != null
                 && value.MailboxIdentity != null

@@ -351,7 +351,7 @@ $intake = Invoke-Sqlcmd `
 SET NOCOUNT ON;
 SELECT
     (SELECT COUNT(*) FROM ApprovedMailboxes
-     WHERE State = N'Approved' AND AllowIncoming = 1 AND ActivatedAtUtc IS NULL) AS UnactivatedIntakeMailboxes,
+     WHERE AllowIncoming = 1 AND ActivatedAtUtc IS NULL) AS UnactivatedIntakeMailboxes,
     (SELECT COUNT(*) FROM ApprovedMailboxSubscriptions
      WHERE LifecycleState = N'Active' AND ExpiresAtUtc > SYSDATETIMEOFFSET()) AS ActiveSubscriptions,
     (SELECT MIN(ExpiresAtUtc) FROM ApprovedMailboxSubscriptions
@@ -360,7 +360,7 @@ SELECT
     SYSDATETIMEOFFSET() AS DatabaseNowUtc;
 '@
 if ([int]$intake.UnactivatedIntakeMailboxes -ne 0) {
-    throw "$($intake.UnactivatedIntakeMailboxes) approved intake mailbox(es) have no ActivatedAtUtc: inbound intake never started."
+    throw "$($intake.UnactivatedIntakeMailboxes) Incoming mailbox(es) have no ActivatedAtUtc: inbound intake never started."
 }
 if ([int]$intake.ActiveSubscriptions -eq 0) {
     throw 'No unexpired Active row exists in ApprovedMailboxSubscriptions: the Graph webhook has no subscription.'

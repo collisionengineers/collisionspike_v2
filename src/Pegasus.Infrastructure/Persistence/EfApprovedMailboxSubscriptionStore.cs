@@ -16,19 +16,21 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
         ArgumentException.ThrowIfNullOrWhiteSpace(subscriptionId);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var active = ApprovedMailboxSubscriptionLifecycleState.Active.ToString();
-        var approved = ApprovedMailboxState.Approved.ToString();
-        var entity = await context.ApprovedMailboxSubscriptions
+        var row = await context.ApprovedMailboxSubscriptions
             .AsNoTracking()
-            .SingleOrDefaultAsync(item =>
+            .Where(item =>
                 item.SubscriptionId == subscriptionId
                 && item.LifecycleState == active
                 && item.ExpiresAtUtc > nowUtc
-                && item.ApprovedMailbox.State == approved
-                && item.ApprovedMailbox.AllowIncoming
                 && item.ApprovedMailbox.ActivatedAtUtc != null
-                && item.Generation == item.ApprovedMailbox.MailboxGeneration,
-                cancellationToken);
-        return entity is null ? null : Map(entity);
+                && item.Generation == item.ApprovedMailbox.MailboxGeneration)
+            .Select(item => new
+            {
+                Subscription = item,
+                Idle = !item.ApprovedMailbox.AllowIncoming && !item.ApprovedMailbox.AllowOutgoing
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        return row is null ? null : Map(row.Subscription) with { MailboxIsIdle = row.Idle };
     }
 
     public async Task<IReadOnlyList<ApprovedMailboxSubscription>> ListAsync(
@@ -49,16 +51,10 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var active = ApprovedMailboxSubscriptionLifecycleState.Active.ToString();
-        var approved = ApprovedMailboxState.Approved.ToString();
         var renewBeforeUtc = nowUtc.Add(RenewalWindow);
         var candidates = await context.ApprovedMailboxes
             .AsNoTracking()
-            .Where(mailbox =>
-                mailbox.State == approved
-                && mailbox.AllowIncoming
-                && mailbox.ActivatedAtUtc != null
-                && mailbox.MailboxIdentity != null
-                && mailbox.InboxFolderIdentity != null)
+            .Where(mailbox => mailbox.ActivatedAtUtc != null && mailbox.MailboxIdentity != null)
             .GroupJoin(
                 context.ApprovedMailboxSubscriptions.AsNoTracking(),
                 mailbox => mailbox.Id,
@@ -67,6 +63,8 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
             .Where(item => item.subscription == null
                 || item.subscription.LifecycleState != active
                 || item.subscription.Generation != item.mailbox.MailboxGeneration
+                // One that watches a single folder does not cover the mailbox.
+                || item.subscription.Resource.Contains("/mailFolders/")
                 || item.subscription.ExpiresAtUtc <= renewBeforeUtc)
             .OrderBy(item => item.mailbox.Id)
             .ToListAsync(cancellationToken);
@@ -74,7 +72,6 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
             new ApprovedMailboxSubscriptionMaintenanceCandidate(
                 item.mailbox.Id,
                 item.mailbox.MailboxIdentity!,
-                item.mailbox.InboxFolderIdentity!,
                 item.subscription is null ? null : Map(item.subscription),
                 item.mailbox.MailboxGeneration))
             .ToArray();
@@ -90,7 +87,6 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
         await LockSubscriptionAsync(context, subscription.ApprovedMailboxId, cancellationToken);
-        var approved = ApprovedMailboxState.Approved.ToString();
         var mailbox = await context.ApprovedMailboxes.SingleOrDefaultAsync(
             item => item.Id == subscription.ApprovedMailboxId,
             cancellationToken);
@@ -98,8 +94,6 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
             item => item.ApprovedMailboxId == subscription.ApprovedMailboxId,
             cancellationToken);
         if (mailbox is null
-            || mailbox.State != approved
-            || !mailbox.AllowIncoming
             || mailbox.ActivatedAtUtc is null
             || mailbox.MailboxGeneration != subscription.Generation
             || !string.Equals(
@@ -150,7 +144,6 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
         await LockSubscriptionAsync(context, approvedMailboxId, cancellationToken);
-        var approved = ApprovedMailboxState.Approved.ToString();
         var mailbox = await context.ApprovedMailboxes.SingleOrDefaultAsync(
             item => item.Id == approvedMailboxId,
             cancellationToken);
@@ -158,8 +151,6 @@ internal sealed class EfApprovedMailboxSubscriptionStore(
             item => item.ApprovedMailboxId == approvedMailboxId,
             cancellationToken);
         if (mailbox is null
-            || mailbox.State != approved
-            || !mailbox.AllowIncoming
             || mailbox.ActivatedAtUtc is null
             || mailbox.MailboxGeneration != expectedGeneration
             || entity is null

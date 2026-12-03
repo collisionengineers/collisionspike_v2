@@ -570,12 +570,12 @@ after a refused send; any other send naming it is refused (Automation:
   Case's received e-mails to Deleted Items, recoverably, changing nothing in
   Pegasus. They are the Inbox-scope messages linked when the send was
   prepared (and a Triage's request e-mail), dismissed ones included, in a
-  mailbox still Approved and activated; our Sent items, uploaded `.eml` files
-  and later mail stay.
+  mailbox still activated with at least one use ticked; our Sent items,
+  uploaded `.eml` files and later mail stay.
 - A staff forward in instructions@ (or the test instance's mailbox) takes its
   original (named by its In-Reply-To, else its last References entry), found
-  in the forwarding mailbox by Message-ID wherever filed, if that mailbox is
-  Approved and activated; its Sent copy stays. Earlier thread messages go
+  in the forwarding mailbox by Message-ID wherever filed, if a move may run in
+  that mailbox; its Sent copy stays. Earlier thread messages go
   only if linked; an original linked to another Case stays; a forward sent
   as an attachment goes alone.
 - If the query was resolved before Send, the Inbox reply still goes without

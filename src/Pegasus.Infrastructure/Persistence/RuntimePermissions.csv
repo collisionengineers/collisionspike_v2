@@ -151,7 +151,9 @@ pegasus_web_runtime_role,G,INSERT,AiJobs
 pegasus_web_runtime_role,G,INSERT,AppliedValuationAdditions
 pegasus_web_runtime_role,G,INSERT,AppliedValuationCalculations
 pegasus_web_runtime_role,G,INSERT,AppliedValuationSnapshots
+pegasus_web_runtime_role,G,INSERT,ApprovedInboxPollStates
 pegasus_web_runtime_role,G,INSERT,ApprovedMailboxes
+pegasus_web_runtime_role,G,INSERT,ApprovedSentPollStates
 pegasus_web_runtime_role,G,INSERT,AspNetUserRoles
 pegasus_web_runtime_role,G,INSERT,AspNetUsers
 pegasus_web_runtime_role,G,INSERT,CaseAlertAcknowledgements
