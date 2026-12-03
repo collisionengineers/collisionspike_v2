@@ -132,6 +132,7 @@ public sealed partial class CaseCreateWebTests
         var form = await OpenManualCaseScreenAsync(client);
         var fields = KeyedFields();
         fields["InspectionDate"] = string.Empty;
+        fields["VehicleMileageUnit"] = "miles";
         using var response = await PostCreateAsync(client, form, fields);
         var caseId = AssertCaseRedirect(response);
 

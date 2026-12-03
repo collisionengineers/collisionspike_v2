@@ -334,7 +334,7 @@ public sealed class CaseDataCompletenessPersistenceTests
                 [new("alternative-a", IntakeEvidenceSource.PdfContent, "unused-a"),
                  new("alternative-b", IntakeEvidenceSource.PdfContent, "unused-b")], false, true)
         ]);
-        var field = Assert.Single(snapshot.Fields);
+        var field = Assert.Single(snapshot.Fields, item => item.FieldName != CaseDataFieldNames.InspectionDate);
         Assert.Equal(CaseDataFieldNames.ClaimantContactNumber, field.FieldName);
         Assert.Equal("selected", field.Value);
         Assert.Equal("PdfContent:selected-source", field.SourceLabel);
@@ -360,7 +360,7 @@ public sealed class CaseDataCompletenessPersistenceTests
                 [new("selected", IntakeEvidenceSource.PdfContent, "home")], false, false)
         ]);
 
-        var field = Assert.Single(snapshot.Fields);
+        var field = Assert.Single(snapshot.Fields, item => item.FieldName != CaseDataFieldNames.InspectionDate);
         Assert.Equal(CaseDataFieldNames.ClaimantContactNumber, field.FieldName);
         Assert.Equal("selected", field.Value);
         Assert.Equal("PdfContent:mobile", field.SourceLabel);

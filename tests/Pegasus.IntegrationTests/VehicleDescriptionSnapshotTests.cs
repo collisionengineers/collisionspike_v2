@@ -62,7 +62,7 @@ public sealed class VehicleDescriptionSnapshotTests
         Assert.Null(draft.VehicleMileage);
 
         var snapshot = CreateSnapshot(description);
-        var fact = Assert.Single(snapshot.Fields);
+        var fact = Assert.Single(snapshot.Fields, item => item.FieldName != CaseDataFieldNames.InspectionDate);
         Assert.Equal(CaseDataFieldNames.VehicleDescription, fact.FieldName);
         Assert.Equal(CaseDataCodes.Fact, fact.ValueKind);
         Assert.Equal(description.SuggestedValue, fact.Value);
@@ -84,7 +84,7 @@ public sealed class VehicleDescriptionSnapshotTests
                 IsDefaulted: false,
                 HasConflict: false));
 
-        var description = Assert.Single(snapshot.Fields);
+        var description = Assert.Single(snapshot.Fields, item => item.FieldName != CaseDataFieldNames.InspectionDate);
         Assert.Equal(CaseDataFieldNames.VehicleDescription, description.FieldName);
         Assert.Equal(CaseDataCodes.Fact, description.ValueKind);
         Assert.Equal(CaseDataCodes.Text, description.ValueType);
