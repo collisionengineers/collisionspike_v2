@@ -257,7 +257,7 @@ the first evaluation and reused on every replay.
 | BC | Letter saying "prepare a desktop report" (any case) | Inspection |
 | CW | E-mail saying "arrange a physical inspection", "arrange a desktop inspection" or "prepare a desktop report" (any case) | Inspection |
 | PHOUSE | Letter saying the engineers "will be doing a DESKTOP INSPECTION"; without it the letter waits for staff | Inspection |
-| PARKERS | Letter instructing to prepare a Desktop Report ("we write to instruct you to prepare a Desktop Report…") | Inspection |
+| PARKERS | Letter instructing to prepare a Desktop Report ("we write to instruct you to prepare a Desktop Report…") (any case) | Inspection |
 | PCH | "NEW INSTRUCTION (Connexus Audit Report)" beats the generic inspection footer | standalone Audit |
 | PCH | "CREDIT REPAIR" with "Inspection Request"; with an Audit request as well, the two compete and nothing is chosen | Inspection |
 | ULA | Every selected letter, by its signature alone; it has no original report | standalone Audit |

@@ -193,7 +193,7 @@ public sealed class ParkersInstructionExtractionPolicyTests
             ],
             RootEmail = new IntakeEmailSummary(
                 "handler@parkers-solicitors.co.uk", null, [], [], [], subject,
-                "Following up on our earlier email", [], null, null, "<earlier@parkers-solicitors.co.uk>")
+                "Following up on our earlier email", [], null, null, ["<earlier@parkers-solicitors.co.uk>"])
         };
         var (selection, _) = SelectAndExtract(read);
 

@@ -697,7 +697,7 @@ describe("new-instruction workType guidance and desktop inspection fixture (#238
     assert.match(SystemPrompt, /only the fallback/i);
     assert.match(SystemPrompt, /Case: a permanent record of Collision Engineers work/);
     assert.match(SystemPrompt, /NotReady .* Review .* ReportPreparation .* ReportSent .* Held .* Closed/);
-    assert.match(SystemPrompt, /InspectionAndAudit: one Case holding Collision Engineers' Inspection and, where one is needed, an Audit of it/);
+    assert.match(SystemPrompt, /InspectionAndAudit: it asks for both: one Case holding Collision Engineers' Inspection and/);
     assert.match(SystemPrompt, /Triage Case/i);
     assert.match(SystemPrompt, /Query: a record on a Case opened once the report is sent.*dispute.*amendment request.*neither a mail category nor a Case state/s);
     assert.match(SystemPrompt, /Reply context \(isReplyContext\)/);
