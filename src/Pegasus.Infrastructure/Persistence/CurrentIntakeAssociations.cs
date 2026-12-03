@@ -63,7 +63,7 @@ internal static class CurrentIntakeAssociations
     /// <summary>The same composable receipt set used by the Inbox and other consumers.</summary>
     internal static string ReceiptsHoldingNoCaseSql(bool hashJoins)
     {
-        // Local hash joins prevent the measured stale-statistics nested-loop scans (2.2-3.1 s / 457k reads).
+        // Inbox hash joins prevent its measured stale nested-loop scans (2.2-3.1 s / 457k reads).
         var left = hashJoins ? "LEFT OUTER HASH JOIN" : "LEFT OUTER JOIN";
         return $"""
             SELECT [r].*

@@ -1310,6 +1310,14 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
         Assert.Equal([0, 0, 0], await queries.CountManyAsync(Rail("horizon", "NO-SUCH", emptyPrincipal), CancellationToken.None));
         Assert.Equal([9, 4, 1], await queries.CountManyAsync(Rail("horizon", null, everyPrincipal), CancellationToken.None));
         Assert.Equal([9, 4, 1], await queries.CountManyAsync(Rail(null, null), CancellationToken.None));
+        Assert.Equal([6, 1, 0], await queries.CountManyAsync(
+            [new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS"),
+             new(null, MailFolderScope.Inbox, PrincipalCode: "QDOS", NoCaseFound: true),
+             new(null, MailFolderScope.Sent, PrincipalCode: "QDOS")], CancellationToken.None));
+        Assert.Equal([6, 1, 0], await queries.CountManyAsync(
+            [new(null, MailFolderScope.Inbox, "horizon", "QDOS") { SearchMatches = foundQdos },
+             new(null, MailFolderScope.Inbox, "horizon", "QDOS", NoCaseFound: true) { SearchMatches = foundQdos },
+             new(null, MailFolderScope.Sent, "horizon", "QDOS") { SearchMatches = foundQdos }], CancellationToken.None));
     }
 
     [Fact]

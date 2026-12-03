@@ -305,8 +305,8 @@ internal sealed class EfRetainedMailboxMessageStore(
         var body = (int)MailSearchMatchKind.MessageBody;
         var fileName = (int)MailSearchMatchKind.AttachmentFileName;
         var content = (int)MailSearchMatchKind.AttachmentContent;
-        // Document FORCESEEK prevents the measured full search scan (14.7k-22.1k reads including attachments).
-        // Attachment FORCESEEK prevents the attachment scan included in that same measured search.
+        // LOOP JOIN and document FORCESEEK prevent the measured full search scan (14.7k-22.1k reads including attachments).
+        // LOOP JOIN and attachment FORCESEEK prevent the attachment scan included in that same measured search.
         var hits = await context.Database.SqlQuery<RetainedMailSearchHit>($"""
             SELECT [p].[MessageId] AS [MessageId],
                 CASE WHEN [d].[AttachmentFileName] IS NULL THEN {body} ELSE {content} END AS [Kind],
@@ -337,7 +337,7 @@ internal sealed class EfRetainedMailboxMessageStore(
         {
             var sentJson = JsonSerializer.Serialize(sentIds);
             var sent = ToCode(MailFolderScope.Sent);
-            // FORCESEEK prevents the measured unfiltered scan of 13 MB of Sent bodies.
+            // LOOP JOIN and FORCESEEK prevent the measured unfiltered scan of 13 MB of Sent bodies.
             var sentHits = await context.Database.SqlQuery<RetainedMailSearchHit>($"""
                 SELECT [s].[Id] AS [MessageId],
                     CAST(NULL AS int) AS [Kind],
@@ -2009,26 +2009,31 @@ internal sealed class EfRetainedMailboxMessageStore(
         }
 
         // EF Core wraps FromSqlInterpolated in a derived table where OPTION (HASH JOIN) is invalid;
-        // local HASH JOIN hints prevent stale-statistics nested-loop scans of Cases and IntakeManualAssociations.
+        // local HASH JOIN hints prevent stale nested-loop scans (No Case Found: 2.4 s / 449k reads).
         var sql = new StringBuilder("SELECT [m].*\n");
         if (scope.SearchMatches is { } found)
         {
             var ids = AddParameter(JsonSerializer.Serialize(SearchMatchIds(found, scope.Folder)));
             sql.Append("FROM OPENJSON(").Append(ids).Append(") WITH ([Id] uniqueidentifier '$') AS [f]\n")
-                .Append("INNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [m] ON [m].[Id] = [f].[Id]");
+                .Append(scope.NoCaseFound
+                    ? "INNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [k] ON [k].[Id] = [f].[Id]"
+                    : "INNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [m] ON [m].[Id] = [f].[Id]");
             if (principalCode is not null)
             {
                 var principal = AddParameter(principalCode);
                 sql.Append("\nINNER HASH JOIN (\n    SELECT [r].[ExternalReceiptToken]\n    FROM (")
                     .Append(PrincipalReceiptIdsSql(principal, hashJoins: true))
-                    .Append(") AS [pr]\n    INNER HASH JOIN [dbo].[IntakeReceipts] AS [r]\n        ON [r].[Id] = [pr].[IntakeReceiptId] AND [r].[SourceChannel] = N'mailbox'\n) AS [pt] ON [pt].[ExternalReceiptToken] = [m].[ExternalReceiptToken]");
+                    .Append(") AS [pr]\n    INNER HASH JOIN [dbo].[IntakeReceipts] AS [r]\n        ON [r].[Id] = [pr].[IntakeReceiptId] AND [r].[SourceChannel] = N'mailbox'\n) AS [pt] ON [pt].[ExternalReceiptToken] = ")
+                    .Append(scope.NoCaseFound ? "[k].[ExternalReceiptToken]" : "[m].[ExternalReceiptToken]");
             }
             if (scope.NoCaseFound)
             {
                 var prePegasusCase = AddParameter(MailCategories.Code(MailCategory.PrePegasusCase));
+                // Hash the narrow ids and receipt tokens before reading the full message: 42 to 39 ms fresh for report + No Case Found.
                 sql.Append("\nINNER HASH JOIN (")
                     .Append(NoCaseFoundReceiptTokensSql(prePegasusCase, hashJoins: true))
-                    .Append(") AS [ncf] ON [ncf].[ExternalReceiptToken] = [m].[ExternalReceiptToken]");
+                    .Append(") AS [ncf] ON [ncf].[ExternalReceiptToken] = [k].[ExternalReceiptToken]")
+                    .Append("\nINNER HASH JOIN [dbo].[RetainedMailboxMessages] AS [m] ON [m].[Id] = [k].[Id]");
             }
         }
         else if (principalCode is not null)
