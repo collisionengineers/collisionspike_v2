@@ -288,6 +288,10 @@ report's own, a Held Case included; otherwise the first that applies:
   immutable Case reference on the ribbon), Incident date, Received, Due by,
   Sign-off Engineer, the mailbox and time a report was sent, and the derived
   Matter line (nature of incident, claimant, incident date).
+- Received is a date, with no time ([Received date](cases.md#received-date)).
+  Staff change it in the Case form; a Case always has one, so an emptied box
+  changes nothing. In the Inspection view of a Case that has its Audit it only
+  reads.
 - Due by shows staff's date, else the instruction's deadline. Overdue shows
   beside it only on an open Case (Not ready, Review, With Engineer, Held),
   from the persisted due instant under the Work Centre's rule, so it can

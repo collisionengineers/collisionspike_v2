@@ -215,20 +215,21 @@ public sealed class EfCaseAssessmentStore(
             .ToArrayAsync(cancellationToken);
     }
 
-    /// <summary>The origin receipt time <see cref="Map"/> takes, read off the work's snapshot.</summary>
+    /// <summary>The received time <see cref="Map"/> takes: staff's date, else the origin receipt's off the work's snapshot.</summary>
     private static Task<DateTimeOffset?> OriginReceivedAtUtcAsync(
         PegasusDbContext context,
         Guid workId,
         CancellationToken cancellationToken) =>
         context.CaseDataSnapshots.AsNoTracking()
             .Where(item => item.WorkId == workId)
-            .Select(item => item.OriginReceivedAtUtc)
+            .Select(item => item.Work.Case.CorrectedReceivedAtUtc ?? item.OriginReceivedAtUtc)
             .SingleOrDefaultAsync(cancellationToken);
 
     /// <summary>
-    /// <paramref name="originReceivedAtUtc"/> is the work's case data
-    /// snapshot's <c>OriginReceivedAtUtc</c>: when the Case's origin receipt
-    /// was received, or null for a manual Case, which has none.
+    /// <paramref name="originReceivedAtUtc"/> is the Case's
+    /// <c>CorrectedReceivedAtUtc</c>, else the work's case data snapshot's
+    /// <c>OriginReceivedAtUtc</c>: when the Case's origin receipt was received,
+    /// or null for a manual Case, which has none.
     /// </summary>
     internal static CaseAssessmentProjection Map(
         CaseWorkflowEntity workflow,

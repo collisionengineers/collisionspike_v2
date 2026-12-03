@@ -345,6 +345,7 @@ public sealed class CaseDetailsWebTests
             "vehicleMileageUnit",
             "accidentCircumstances",
             "incidentDate",
+            "receivedDate",
             "dueBy",
             "claimSourceContactName",
             "claimSourceContactTelephone",

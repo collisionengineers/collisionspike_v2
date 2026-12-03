@@ -230,7 +230,9 @@ public static class CaseReportFreshness
             || before.IncidentDate != after.IncidentDate
             || before.InspectionDate != after.InspectionDate
             || before.InspectionMode != after.InspectionMode
-            || before.InspectionAddress != after.InspectionAddress;
+            || before.InspectionAddress != after.InspectionAddress
+            // The report prints it as the date instructions were received.
+            || before.ReceivedDate != after.ReceivedDate;
     }
 
     private static bool PathsDiffer(

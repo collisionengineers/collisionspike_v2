@@ -409,7 +409,7 @@ public sealed class EfContactDirectoryAdministration(
             select new
             {
                 OrganizationId = principal.OrganizationId,
-                ReceivedAtUtc = snapshot.OriginReceivedAtUtc ?? @case.CreatedAtUtc,
+                ReceivedAtUtc = @case.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc ?? @case.CreatedAtUtc,
                 Reference = @case.Reference
             };
 
@@ -429,7 +429,7 @@ public sealed class EfContactDirectoryAdministration(
             select new
             {
                 OrganizationId = organization.Id,
-                ReceivedAtUtc = snapshot.OriginReceivedAtUtc ?? @case.CreatedAtUtc,
+                ReceivedAtUtc = @case.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc ?? @case.CreatedAtUtc,
                 Reference = @case.Reference
             };
 

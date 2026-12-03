@@ -1378,7 +1378,8 @@ public sealed class EfCaseQueryStore(
             ClaimNumber = confirmedClaimNumber != null ? (confirmedClaimNumber.Value == CaseDataFieldValues.ClearedValue ? null : confirmedClaimNumber.Value) : factClaimNumber != null ? factClaimNumber.Value : draft!.ClaimNumber,
             VehicleMake = confirmedMake != null ? (confirmedMake.Value == CaseDataFieldValues.ClearedValue ? null : confirmedMake.Value) : factMake != null ? factMake.Value : draft!.VehicleMake,
             VehicleModel = confirmedModel != null ? (confirmedModel.Value == CaseDataFieldValues.ClearedValue ? null : confirmedModel.Value) : factModel != null ? factModel.Value : draft!.VehicleModel,
-            ReceivedAtUtc = receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc,
+            ReceivedAtUtc = caseEntity.CorrectedReceivedAtUtc
+                ?? (receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc),
             Origin = receipt == null ? "manual" : receipt.SourceChannel,
             CreatedAtUtc = caseEntity.CreatedAtUtc,
             NextChaseAtUtc = workflow == null || workflow.DueWork == null ? null : workflow.DueWork!.NextChaseAtUtc,
@@ -1480,7 +1481,8 @@ public sealed class EfCaseQueryStore(
             ClaimNumber = confirmedClaimNumber != null ? (confirmedClaimNumber.Value == CaseDataFieldValues.ClearedValue ? null : confirmedClaimNumber.Value) : factClaimNumber != null ? factClaimNumber.Value : draft!.ClaimNumber,
             VehicleMake = confirmedMake != null ? (confirmedMake.Value == CaseDataFieldValues.ClearedValue ? null : confirmedMake.Value) : factMake != null ? factMake.Value : draft!.VehicleMake,
             VehicleModel = confirmedModel != null ? (confirmedModel.Value == CaseDataFieldValues.ClearedValue ? null : confirmedModel.Value) : factModel != null ? factModel.Value : draft!.VehicleModel,
-            ReceivedAtUtc = receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc,
+            ReceivedAtUtc = caseEntity.CorrectedReceivedAtUtc
+                ?? (receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc),
             Origin = receipt == null ? "manual" : receipt.SourceChannel,
             CreatedAtUtc = caseEntity.CreatedAtUtc,
             NextChaseAtUtc = workflow.DueWork == null ? null : workflow.DueWork!.NextChaseAtUtc,

@@ -129,9 +129,15 @@ public sealed class EfCaseWorkspaceStore(
         {
             DueBy = CaseDuePolicy.Resolve(
                 workflow.DueWork?.DueBy,
-                snapshot.Work.Case.AcceptedInspectionDeadline)
+                snapshot.Work.Case.AcceptedInspectionDeadline),
+            ReceivedDate = CaseDataPolicy.ReceivedDate(
+                snapshot.Work.Case.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc,
+                snapshot.Work.Case.CreatedAtUtc)
         };
-        var beforeReportData = EffectiveReportData(snapshot.Fields);
+        var beforeReportData = EffectiveReportData(snapshot.Fields) with
+        {
+            ReceivedDate = beforeData.ReceivedDate
+        };
         var registrationBefore = CaseDataFieldWriter.Registration(snapshot);
         var beforeMileageField = CaseDataFieldValues.CurrentField(
             snapshot.Fields,
@@ -152,6 +158,17 @@ public sealed class EfCaseWorkspaceStore(
                 beforeData,
                 await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
                     context, request.CaseId, request.ExpectedVersion, snapshot.Fields, cancellationToken));
+        }
+        // The Received date is the Case's, not a work's: like its due date it
+        // does not move from the Inspection view once the Audit exists.
+        if (!movesCase)
+        {
+            data = data with { ReceivedDate = beforeData.ReceivedDate };
+        }
+        else if (data.ReceivedDate is { } received && received != beforeData.ReceivedDate)
+        {
+            snapshot.Work.Case.CorrectedReceivedAtUtc = CaseDataPolicy.CorrectedReceivedAt(
+                received, snapshot.OriginReceivedAtUtc, snapshot.Work.Case.CreatedAtUtc);
         }
         if (data.ClaimSourceId != beforeData.ClaimSourceId)
         {
@@ -174,7 +191,10 @@ public sealed class EfCaseWorkspaceStore(
                         now));
             }
         }
-        var afterReportData = EffectiveReportData(snapshot.Fields);
+        var afterReportData = EffectiveReportData(snapshot.Fields) with
+        {
+            ReceivedDate = data.ReceivedDate
+        };
 
         if (movesCase && request.Inspection is not null)
         {
@@ -657,7 +677,7 @@ public sealed class EfCaseWorkspaceStore(
                 orderedFields,
                 lines,
                 snapshot.Fields.ToArray(),
-                snapshot.OriginReceivedAtUtc),
+                snapshot.Work.Case.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc),
             estimate is null ? null : EfRepairSpecificationStore.Map(estimate),
             wasReplay);
     }

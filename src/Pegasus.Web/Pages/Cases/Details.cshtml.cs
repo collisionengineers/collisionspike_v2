@@ -1486,6 +1486,7 @@ public sealed partial class DetailsModel(
         string? vehicleMileageUnit,
         string? accidentCircumstances,
         DateOnly? incidentDate,
+        DateOnly? receivedDate,
         DateOnly? dueBy,
         string? vatStatus,
         DateOnly? inspectionDate,
@@ -1674,7 +1675,7 @@ public sealed partial class DetailsModel(
                 var reportSubmitted = reportFields.Count > 0 || Posted(nameof(signOffEngineerId)) || Posted(nameof(reportDate));
                 var overviewSubmitted = new[] { nameof(claimantName), nameof(claimantContactNumber), nameof(claimantAddress),
                     nameof(claimNumber),
-                    nameof(incidentDate), nameof(dueBy), nameof(accidentCircumstances), nameof(vatStatus),
+                    nameof(incidentDate), nameof(receivedDate), nameof(dueBy), nameof(accidentCircumstances), nameof(vatStatus),
                     nameof(repairerName), nameof(repairerAddress), nameof(repairerDirectoryId),
                     nameof(principalNotes), nameof(claimSourceNotes), nameof(inHire), nameof(claimSourceId),
                     nameof(claimSourceContactName), nameof(claimSourceContactTelephone),
@@ -1803,7 +1804,8 @@ public sealed partial class DetailsModel(
                             dueBy,
                             current.Workflow.DueWork?.DueBy
                                 ?? Accepted(data.Inspection.Deadline)?.Value),
-                        Submitted(nameof(inHire), inHire, persisted?.InHire)),
+                        Submitted(nameof(inHire), inHire, persisted?.InHire),
+                        Submitted(nameof(receivedDate), receivedDate, (DateOnly?)data.Instruction.ReceivedDate)),
                     Inspection = !inspectionSubmitted ? null : new(treatment, address, persisted?.InspectionLocationProvenance,
                         Submitted(nameof(storageLocation), storageLocation, Accepted(data.Inspection.StorageLocation)?.Value),
                         Submitted(nameof(inspectionDate), inspectionDate, Accepted(data.Inspection.InspectionDate)?.Value),
@@ -2385,6 +2387,7 @@ public sealed partial class DetailsModel(
             "vehicleMileageUnit" => Accepted(data.Vehicle.MileageUnit)?.Value,
             "accidentCircumstances" => Accepted(data.Accident.Circumstances)?.Value,
             "incidentDate" => Accepted(data.Accident.IncidentDate)?.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            "receivedDate" => data.Instruction.ReceivedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "dueBy" => (Case?.Workflow.DueWork?.DueBy
                     ?? Accepted(data.Inspection.Deadline)?.Value)
                 ?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -2422,6 +2425,7 @@ public sealed partial class DetailsModel(
         "vehicleMileageUnit" => "Mileage unit",
         "accidentCircumstances" => "Accident circumstances",
         "incidentDate" => "Incident date",
+        "receivedDate" => FrameLabels.Received,
         "dueBy" => FrameLabels.Due,
         "vatStatus" => FrameLabels.VatStatus,
         "inHire" => FrameLabels.InHire,
