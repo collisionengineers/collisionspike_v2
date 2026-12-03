@@ -1859,6 +1859,10 @@ public sealed class EfCaseQueryStore(
             CaseType = CaseTypeCodes.Parse(entity.Case.Type),
             AuditWorkflow = PrincipalAuditWorkflowPolicy.Parse(entity.Case.AuditWorkflow),
             GarageAuthorisedAtUtc = entity.GarageAuthorisedAtUtc,
+            // The hold, which the ribbon's chip and the Next action state.
+            HeldAtUtc = entity.HeldAtUtc,
+            HoldReviewOn = entity.HoldReviewOn,
+            HoldReason = entity.HoldReason,
             HasOpenQuery = entity.HasOpenQuery
         };
         if (entity.ArchivedAtUtc is null)

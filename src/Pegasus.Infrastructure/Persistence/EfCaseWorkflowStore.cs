@@ -733,6 +733,7 @@ public sealed partial class EfCaseWorkflowStore(
             workflow.PreHoldState = workflow.State;
             workflow.HeldAtUtc = now;
             workflow.HoldReviewOn = request.ReviewOn;
+            workflow.HoldReason = request.Reason.Trim();
             var due = workflow.DueWork;
             if (workflow.State == nameof(CaseLifecycleState.NotReady))
             {
@@ -800,6 +801,7 @@ public sealed partial class EfCaseWorkflowStore(
             workflow.PreHoldState = null;
             workflow.HeldAtUtc = null;
             workflow.HoldReviewOn = null;
+            workflow.HoldReason = null;
             // Readiness is not applied to a held Case, so what was filed or
             // recorded while it was held is applied now: the Case moves on as
             // a Not ready Case would have. The release's own line shows the
@@ -2550,6 +2552,7 @@ public sealed partial class EfCaseWorkflowStore(
         GarageAuthorisedAtUtc = entity.GarageAuthorisedAtUtc,
         HeldAtUtc = entity.HeldAtUtc,
         HoldReviewOn = entity.HoldReviewOn,
+        HoldReason = entity.HoldReason,
         StateEnteredAtUtc = entity.StateEnteredAtUtc,
         HasOpenQuery = entity.HasOpenQuery
     };

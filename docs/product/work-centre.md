@@ -445,10 +445,12 @@ work**, the Engineer, the due and **Open full Case**.
 
 - Current work is the Case's Next action, the step the Case page's aside
   names, never the chase schedule's state; the row is omitted when no step
-  remains. In Not ready and Held it is the first outstanding requirement in
-  the aside's order: a failed document storage first, then a missing
-  original report (the quick detail reads an Audit's documents so it
-  matches the aside), then the configured requirements.
+  remains. In Held it is the reason the hold was placed with, whatever
+  requirement is outstanding, and "Held" where no reason is stored. In Not
+  ready it is the first outstanding requirement in the aside's order: a
+  failed document storage first, then a missing original report (the quick
+  detail reads an Audit's documents so it matches the aside), then the
+  configured requirements.
 - A garage Audit's "External estimate incomplete" or "Repair invoice
   incomplete" is named from any queue; Vehicle registration and Vehicle
   mileage are named only from the Not ready queue.

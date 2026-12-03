@@ -205,7 +205,9 @@ public sealed class CaseActionsMenuWebTests
     /// <summary>
     /// Place on Hold carries a reason and an optional Review on date no
     /// earlier than today; the posted date reaches the hold command, and a
-    /// held Case with a review date says so on the ribbon's state chip.
+    /// held Case with a review date says so on the ribbon's state chip. Its
+    /// Next action is the same chip text, the reason the hold was placed
+    /// with and Release Hold.
     /// </summary>
     [Fact]
     public async Task PlaceOnHoldPostsTheReviewDateAndTheRibbonReadsIt()
@@ -241,11 +243,18 @@ public sealed class CaseActionsMenuWebTests
 
         store.State = CaseLifecycleState.Held;
         store.HoldReviewOn = new DateOnly(2031, 9, 24);
+        store.HoldReason = "Awaiting repair invoice";
         var heldHtml = WebUtility.HtmlDecode(await workspace.GetWorkspaceAsync());
         Assert.Contains(
             $"{OperatorLabels.CaseStage(CaseLifecycleState.Held)} · review on 24 Sep",
             heldHtml,
             StringComparison.Ordinal);
+        Assert.Matches(
+            "<div class=\"next-step\" data-next-step data-next-held>\\s*"
+                + $"<strong data-next-label>{OperatorLabels.CaseStage(CaseLifecycleState.Held)} · review on 24 Sep</strong>\\s*"
+                + "<small data-next-hold-reason>Awaiting repair invoice</small>\\s*"
+                + "<button type=\"button\" class=\"btn next-step-go\" data-dialog-open=\"case-release-hold-dialog\" data-next-release-hold>",
+            heldHtml);
     }
 
     /// <summary>

@@ -16,6 +16,9 @@ namespace Pegasus.Web.Presentation;
 /// draws Send report beside it for a Case that needs no Audit (operator,
 /// 5 November 2026). <paramref name="Notice"/> is the one line under the
 /// step: the Claim Source rule that withheld Create audit.
+/// <paramref name="HoldReason"/> is a Held Case's reason the hold was placed
+/// with, when one is stored: the line under the step, and the Cases quick
+/// detail's Current work.
 /// </summary>
 public sealed record CaseNextActionStep(
     string Label,
@@ -25,7 +28,8 @@ public sealed record CaseNextActionStep(
     bool OpensAssignEngineer = false,
     bool ListsOpenTasks = false,
     bool MarksGarageAuthorised = false,
-    string? Notice = null);
+    string? Notice = null,
+    string? HoldReason = null);
 
 /// <summary>
 /// The one Next action of a Case: the Case page's aside states it and the
@@ -36,7 +40,9 @@ public sealed record CaseNextActionStep(
 public static class CaseNextAction
 {
     /// <summary>
-    /// The next permitted lifecycle action and the section it links to. In
+    /// The next permitted lifecycle action and the section it links to. A
+    /// Held Case's step is the hold itself, with the reason it was placed
+    /// with, whatever requirement is outstanding. In
     /// Review, and With Engineer while the Case has no Engineer (#1213), it is
     /// Assign Engineer, which opens the Actions menu's dialog (issue 1025). A
     /// Report sent Case with an open query resolves it (operator, 11 October.
@@ -54,7 +60,7 @@ public static class CaseNextAction
     /// </summary>
     /// <param name="caseType">The Case's type: Create audit follows the stored report of an Inspection + Audit Case.</param>
     /// <param name="works">The Case's works; null reads as the primary work alone.</param>
-    /// <param name="firstRequirement">The first outstanding requirement's words, if any.</param>
+    /// <param name="firstRequirement">The first outstanding requirement's words, if any; read in Not ready only.</param>
     /// <param name="reportBlockers">The report readiness items; empty when the report is ready or its readiness was not read.</param>
     /// <param name="blockerSection">The section that clears a blocker on this Case, or null.</param>
     /// <param name="reportSent">Whether a send of the current work's report was accepted: Pegasus's own send record, which the Sent evidence follows.</param>
@@ -142,13 +148,13 @@ public static class CaseNextAction
 
     /// <summary>
     /// Whether the Next action names the Case's first outstanding requirement:
-    /// in Not ready and Held; a caller that has not read the requirements
-    /// need not for any other state.
+    /// in Not ready only, since a Held Case's step is its hold; a caller that
+    /// has not read the requirements need not for any other state.
     /// </summary>
     public static bool ReadsTheRequirements(CaseWorkflowRecord workflow)
     {
         ArgumentNullException.ThrowIfNull(workflow);
-        return workflow.State is CaseLifecycleState.NotReady or CaseLifecycleState.Held;
+        return workflow.State == CaseLifecycleState.NotReady;
     }
 
     // A closed or archived Case has no step and reads no report.
@@ -164,6 +170,13 @@ public static class CaseNextAction
             || workflow is { State: CaseLifecycleState.ReportPreparation, AssignedEngineerId: null })
         {
             return new(CaseWorkspaceLabels.AssignEngineer, "overview", OpensAssignEngineer: true);
+        }
+        // A Held Case's step is the hold: its words are the state's own, and
+        // it carries the reason the hold was placed with. An outstanding
+        // requirement does not replace it.
+        if (workflow.State == CaseLifecycleState.Held)
+        {
+            return new(OperatorLabels.CaseStage(workflow.State), "overview", HoldReason: workflow.HoldReason);
         }
         if (ReadsTheRequirements(workflow))
         {

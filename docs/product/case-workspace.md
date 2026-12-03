@@ -102,8 +102,11 @@ the first that applies:
 2. Review, or With Engineer with no Engineer: Assign Engineer, opening the
    Actions menu's dialog, with Take beside it while Unassigned; named with
    no control where the menu does not offer it.
-3. Not ready or Held: the first outstanding Case requirement, else the
-   state's own step.
+3. Not ready: the first outstanding Case requirement, else the state's
+   own step. Held: the hold, whatever requirement is outstanding: the state
+   chip's text with its review date ("Held · review on 24 Sep"), the reason
+   the hold was placed with beneath it, and Release Hold, opening the
+   Actions menu's dialog (named without it while a colleague edits).
 4. An open query: Answer query, whose control is Reply (composer opened with
    Mark query done ticked) when the oldest open query came by e-mail and
    staff mail is available, else Mark done.
