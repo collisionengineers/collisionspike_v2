@@ -632,10 +632,12 @@ public sealed class AssessmentPolicyTests
     [InlineData(ActorKind.Automation, VehicleLookupFillPolicy.RecorderId, true)]
     [InlineData(ActorKind.Automation, GlassVinFillPolicy.RecorderId, true)]
     [InlineData(ActorKind.Automation, PrincipalDefaultFeePolicy.RecorderId, true)]
+    [InlineData(ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId, true)]
     [InlineData(ActorKind.Automation, "mcp-grant-7f3a", false)]
     [InlineData(ActorKind.Automation, null, false)]
     [InlineData(ActorKind.Staff, "staff", false)]
     [InlineData(ActorKind.Staff, VehicleLookupFillPolicy.RecorderId, false)]
+    [InlineData(ActorKind.Staff, ValuationCommentaryFillPolicy.RecorderId, false)]
     public void AFillLandsOnlyWhereNobodyRecordedAValueOnPurpose(
         ActorKind? recordedByKind, string? recordedBy, bool lands) =>
         Assert.Equal(lands, AssessmentPolicy.FillLands(recordedByKind, recordedBy));

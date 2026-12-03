@@ -377,8 +377,15 @@ and it is read-only wherever Case facts are. Sending rules read it
   (or Enter or Space on it) chooses it, and the next save records the
   calculation and writes Retail and Trade from it; there is no Use or Apply.
   A save is refused when the Engineer's Value does not match the chosen
-  card's figure. AI market research returns without the lease and never ends
-  the edit.
+  card's figure. Adopting Brego or a prior total loss deduction automatically
+  ticks and fills PAV commentary (source tag Automatic, updated or cleared when
+  later adoptions or Engineer's Value changes supersede it) while staff or
+  Automation have not edited, emptied or unticked it; an Experian write-off pre-selects −20 %
+  Previous total loss when no valuation has been saved yet and clears on a
+  registration change
+  ([findings-and-settlement](findings-and-settlement.md),
+  [reports-and-sending](reports-and-sending.md)). AI market research returns
+  without the lease and never ends the edit.
 - While editing, the unroadworthy reason shows the sentence's fixed opening
   greyed before the box; reading shows the whole sentence; a bank wording
   put into an empty box is not capitalised.

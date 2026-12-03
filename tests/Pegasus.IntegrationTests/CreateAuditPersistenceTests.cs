@@ -149,6 +149,48 @@ public sealed class CreateAuditPersistenceTests
             .AnyAsync(item => item.WorkId == harness.CaseId));
     }
 
+    [Fact]
+    public async Task ATotalLossInspectionLeavesOutAutoFilledPavCommentaryOnAuditWork()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.AddAssessmentFieldsAsync((AssessmentVocabulary.Outcome, "total_loss"));
+        await using (var context = await harness.ContextAsync())
+        {
+            var now = DateTimeOffset.UtcNow;
+            context.CaseAssessmentFields.AddRange(
+                new CaseAssessmentFieldEntity
+                {
+                    WorkId = harness.CaseId,
+                    FieldPath = AssessmentVocabulary.ReportValuationCommentary,
+                    Value = "true",
+                    RecordedByKind = nameof(ActorKind.Automation),
+                    RecordedBy = ValuationCommentaryFillPolicy.RecorderId,
+                    RecordedAtUtc = now
+                },
+                new CaseAssessmentFieldEntity
+                {
+                    WorkId = harness.CaseId,
+                    FieldPath = AssessmentVocabulary.ReportValuationCommentaryText,
+                    Value = "Value based on Brego",
+                    RecordedByKind = nameof(ActorKind.Automation),
+                    RecordedBy = ValuationCommentaryFillPolicy.RecorderId,
+                    RecordedAtUtc = now
+                });
+            await context.SaveChangesAsync();
+        }
+
+        var result = await harness.CreateAudit.ExecuteAsync(
+            await harness.RequestAsync("create-audit-total-loss-pav-fill"), default);
+
+        await using var verify = await harness.ContextAsync();
+        var auditFields = await verify.CaseAssessmentFields.AsNoTracking()
+            .Where(item => item.WorkId == result.AuditWorkId)
+            .Select(item => item.FieldPath)
+            .ToArrayAsync();
+        Assert.DoesNotContain(AssessmentVocabulary.ReportValuationCommentary, auditFields);
+        Assert.DoesNotContain(AssessmentVocabulary.ReportValuationCommentaryText, auditFields);
+    }
+
     /// <summary>
     /// A Repairable, Cash in lieu or Contract repair Inspection: the Audit gets every repair spec and none is
     /// Current, as an AI draft arrives; the valuation and the Inspection's

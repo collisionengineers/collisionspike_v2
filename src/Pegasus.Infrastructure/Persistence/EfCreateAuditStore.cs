@@ -143,7 +143,8 @@ public sealed class EfCreateAuditStore(
             CaseId = caseEntity.Id,
             Case = caseEntity,
             Kind = CaseWorkKinds.Audit,
-            CreatedAtUtc = now
+            CreatedAtUtc = now,
+            HistoryCheckPreviousTotalLoss = primary.HistoryCheckPreviousTotalLoss
         };
         context.CaseWorks.Add(auditWork);
 
@@ -166,10 +167,11 @@ public sealed class EfCreateAuditStore(
             .Select(item => item.Value)
             .SingleOrDefaultAsync(cancellationToken);
         var resets = AuditPolicy.ResetsFor(inspectionOutcome);
+        var opened = AuditPolicy.OpenedFieldPaths(resets);
 
         await CopyDataAsync(context, primary.Id, auditWork.Id, cancellationToken);
         await CopyAssessmentFieldsAsync(
-            context, primary.Id, auditWork.Id, AuditPolicy.OpenedFieldPaths(resets), cancellationToken);
+            context, primary.Id, auditWork.Id, opened, resets.OpenValuation, cancellationToken);
         await CopySpecificationsAsync(context, primary.Id, auditWork.Id, resets.OpenRepairSpec, cancellationToken);
         var guideValuationIds = await CopyValuationsAsync(context, primary.Id, auditWork.Id, cancellationToken);
         if (!resets.OpenValuation)
@@ -309,6 +311,7 @@ public sealed class EfCreateAuditStore(
         Guid sourceWorkId,
         Guid auditWorkId,
         IReadOnlySet<string> openedPaths,
+        bool skipValuationCommentaryFill,
         CancellationToken cancellationToken)
     {
         var fields = await context.CaseAssessmentFields.AsNoTracking()
@@ -316,6 +319,12 @@ public sealed class EfCreateAuditStore(
             .ToListAsync(cancellationToken);
         foreach (var field in fields.Where(item => !openedPaths.Contains(item.FieldPath)))
         {
+            if (skipValuationCommentaryFill
+                && IsValuationCommentaryFill(field))
+            {
+                continue;
+            }
+
             context.CaseAssessmentFields.Add(new CaseAssessmentFieldEntity
             {
                 WorkId = auditWorkId,
@@ -326,6 +335,12 @@ public sealed class EfCreateAuditStore(
                 RecordedAtUtc = field.RecordedAtUtc
             });
         }
+
+        static bool IsValuationCommentaryFill(CaseAssessmentFieldEntity field) =>
+            (field.FieldPath == AssessmentVocabulary.ReportValuationCommentary
+                || field.FieldPath == AssessmentVocabulary.ReportValuationCommentaryText)
+            && field.RecordedByKind == nameof(ActorKind.Automation)
+            && field.RecordedBy == ValuationCommentaryFillPolicy.RecorderId;
     }
 
     /// <summary>

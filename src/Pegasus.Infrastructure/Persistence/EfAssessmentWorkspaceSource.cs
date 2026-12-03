@@ -89,7 +89,8 @@ internal sealed class EfAssessmentWorkspaceSource(
             assessmentFields,
             currentEntity?.Lines ?? [],
             snapshot.Fields,
-            snapshot.OriginReceivedAtUtc);
+            snapshot.OriginReceivedAtUtc,
+            snapshot.Work.HistoryCheckPreviousTotalLoss);
         return new(
             new(
                 caseId,

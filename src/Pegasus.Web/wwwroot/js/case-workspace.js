@@ -3590,7 +3590,9 @@
                 var deduction = section.querySelector('#f-valuation-deduction');
                 var vat = section.querySelector('#f-valuation-vat');
                 var ptl = section.querySelector('[data-valuation-ptl]:checked');
-                var set = !!ptl || (!!vat && vat.checked) || (!!deduction && deduction.value !== '')
+                var ptlCleared = !!section.querySelector('[data-valuation-ptl-preselected="true"]')
+                    && !!ptlToggle && !ptlToggle.checked;
+                var set = !!ptl || ptlCleared || (!!vat && vat.checked) || (!!deduction && deduction.value !== '')
                     || !!section.querySelector('[data-preset-toggle]:checked');
                 var others = rows('[data-valuation-other]');
                 kept = {
@@ -5183,6 +5185,37 @@
                 return;
             }
             panel.dataset.wordingBound = 'true';
+            // The settings (v45): each item's tick shows or hides its block,
+            // the statement's tick its two court declarations. FAO The Court
+            // has no block.
+            function shownBy(key) {
+                return key === 'statement'
+                    ? panel.querySelector('[data-sot-court]')
+                    : panel.querySelector('[data-wording-block="' + key + '"]');
+            }
+            document.addEventListener('pegasus:carried-forward', function (event) {
+                if (!panel.isConnected || !event.target || !event.target.matches
+                    || !event.target.matches('[data-pav-commentary-state]')) {
+                    return;
+                }
+                var raw = String(event.target.value || '').replace(/\r\n/g, '\n');
+                var cut = raw.indexOf('\n');
+                if (cut < 0) { return; }
+                var isOn = raw.slice(0, cut) === '1';
+                var nextText = raw.slice(cut + 1);
+                var box = panel.querySelector('[data-report-switch="report.valuation_commentary"]');
+                var area = panel.querySelector('textarea[name="assessmentFields[report.valuation_commentary_text]"]');
+                if (box && box.checked === box.defaultChecked && (!area || area.value === area.defaultValue)) {
+                    box.checked = isOn;
+                    box.defaultChecked = isOn;
+                    var row = shownBy('commentary');
+                    if (row) { row.hidden = !box.checked; }
+                    if (area) {
+                        area.value = nextText;
+                        area.defaultValue = nextText;
+                    }
+                }
+            });
             var list = panel.querySelector('[data-wording-list]');
             var template = panel.querySelector('[data-wording-template]');
             var settings = panel.querySelector('[data-wording-settings]');
@@ -5278,14 +5311,6 @@
                 if (title) { title.focus(); title.select(); }
             });
 
-            // The settings (v45): each item's tick shows or hides its block,
-            // the statement's tick its two court declarations. FAO The Court
-            // has no block.
-            function shownBy(key) {
-                return key === 'statement'
-                    ? panel.querySelector('[data-sot-court]')
-                    : panel.querySelector('[data-wording-block="' + key + '"]');
-            }
             panel.addEventListener('change', function (event) {
                 var box = event.target.closest('input[type="checkbox"][data-wording-toggle]');
                 var shown = box ? shownBy(box.getAttribute('data-wording-toggle')) : null;

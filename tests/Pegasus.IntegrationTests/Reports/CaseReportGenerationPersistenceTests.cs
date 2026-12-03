@@ -3770,6 +3770,10 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
             Task.FromResult<IReadOnlyList<AppliedValuation>>(
                 requestedCaseId == caseId && fromCard ? [Valuation()] : []);
 
+        public Task<decimal?> SuggestedPriorTotalLossAsync(
+            Guid requestedCaseId, CaseWorkSelector work, CancellationToken cancellationToken) =>
+            Task.FromResult<decimal?>(null);
+
         // The signatory is also the Case's assigned Engineer, which a ready
         // report needs (#1213 ruling 3).
         private CaseReportReadinessInput Readiness(CaseAssessmentProjection current) => new(

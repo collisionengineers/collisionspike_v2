@@ -57,6 +57,10 @@ public sealed class SourceTagLabelTests
         Assert.Equal(
             new OperatorLabels.SourceTagWord("Automatic", ""),
             OperatorLabels.SourceTag(Recorded(ActorKind.Automation, AutomaticRequestPolicy.VehicleHistoryCheckActorId)));
+        // The PAV commentary auto-filled from Brego or previous total loss.
+        Assert.Equal(
+            new OperatorLabels.SourceTagWord("Automatic", ""),
+            OperatorLabels.SourceTag(Recorded(ActorKind.Automation, ValuationCommentaryFillPolicy.RecorderId)));
         Assert.Equal(
             new OperatorLabels.SourceTagWord("AI", "ai"),
             OperatorLabels.SourceTag(Recorded(ActorKind.Automation, "pegasus-automation")));

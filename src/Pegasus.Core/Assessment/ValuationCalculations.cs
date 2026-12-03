@@ -300,6 +300,15 @@ public interface IAppliedValuationStore
         Guid caseId,
         CaseWorkSelector work,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The prior total loss percentage Experian suggests on the selected work
+    /// (20 % while no valuation calculation or Engineer's Value is saved), or null.
+    /// </summary>
+    Task<decimal?> ReadSuggestedPriorTotalLossAsync(
+        Guid caseId,
+        CaseWorkSelector work,
+        CancellationToken cancellationToken);
 }
 
 public interface IPreviewValuationCalculation
@@ -312,6 +321,11 @@ public interface IPreviewValuationCalculation
 public interface IListAppliedValuations
 {
     Task<IReadOnlyList<AppliedValuation>> ExecuteAsync(
+        Guid caseId,
+        CaseWorkSelector work,
+        CancellationToken cancellationToken);
+
+    Task<decimal?> SuggestedPriorTotalLossAsync(
         Guid caseId,
         CaseWorkSelector work,
         CancellationToken cancellationToken);
@@ -344,6 +358,24 @@ public static class ValuationCalculationPolicy
     /// into one of these.
     /// </summary>
     public static readonly IReadOnlyList<decimal> PriorTotalLossPercentages = [0.10m, 0.20m];
+
+    /// <summary>
+    /// The prior-total-loss deduction pre-selected when Experian's latest
+    /// check recorded a write-off and the work has no saved valuation yet.
+    /// </summary>
+    public const decimal ExperianPriorTotalLossPercentage = 0.20m;
+
+    /// <summary>
+    /// The prior-total-loss percentage pre-selected on a work with no saved
+    /// valuation: 20 % when the latest Experian check found a write-off, else null.
+    /// </summary>
+    public static decimal? PreselectedPriorTotalLossPercentage(
+        bool historyCheckPreviousTotalLoss,
+        bool hasSavedValuation,
+        bool hasEngineerValue) =>
+        historyCheckPreviousTotalLoss && !hasSavedValuation && !hasEngineerValue
+            ? ExperianPriorTotalLossPercentage
+            : null;
 
     public static string PolicyStamp => $"{PolicyKey}/v{PolicyVersion}";
 
@@ -868,5 +900,95 @@ public sealed class ListAppliedValuations(IAppliedValuationStore store) : IListA
         }
 
         return store.ListAppliedAsync(caseId, work, cancellationToken);
+    }
+
+    public Task<decimal?> SuggestedPriorTotalLossAsync(
+        Guid caseId,
+        CaseWorkSelector work,
+        CancellationToken cancellationToken)
+    {
+        if (caseId == Guid.Empty)
+        {
+            throw new ArgumentException("A case identifier is required.", nameof(caseId));
+        }
+
+        return store.ReadSuggestedPriorTotalLossAsync(caseId, work, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Automatic PAV commentary written when a valuation is adopted against Brego
+/// or with a prior total loss deduction (operator, 3 December 2026). Follows
+/// <see cref="AssessmentPolicy.FillLands"/>: ticks and fills while neither
+/// switch nor text was set by staff or Automation, keeps the wording current as
+/// later adoptions change source or deduction (and removes it when neither
+/// applies), and leaves both alone once staff or Automation edit, empty or
+/// untick them.
+/// </summary>
+public static class ValuationCommentaryFillPolicy
+{
+    public const string RecorderId = "valuation-commentary-fill";
+    public const string BregoSentence = "Value based on Brego";
+    public const string PriorTotalLoss10Sentence = "10% deducted for previous total loss.";
+    public const string PriorTotalLoss20Sentence = "20% deducted for previous total loss.";
+
+    /// <summary>
+    /// Composes the commentary lines for an adopted valuation, or null when
+    /// neither Brego nor a prior total loss deduction applies.
+    /// </summary>
+    public static string? Compose(ValuationSource basisSource, decimal? priorTotalLossPercentage)
+    {
+        var brego = basisSource == ValuationSource.Brego ? BregoSentence : null;
+        var priorTotalLoss = priorTotalLossPercentage switch
+        {
+            0.10m => PriorTotalLoss10Sentence,
+            0.20m => PriorTotalLoss20Sentence,
+            null => null,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(priorTotalLossPercentage),
+                priorTotalLossPercentage,
+                "Prior total loss percentage must be 10%, 20% or null.")
+        };
+        return brego is not null && priorTotalLoss is not null
+            ? brego + "\n" + priorTotalLoss
+            : brego ?? priorTotalLoss;
+    }
+
+    /// <summary>
+    /// Whether automatic PAV commentary may land on the work's commentary switch
+    /// and text: fills when untouched, still auto-filled, or ticked with no
+    /// commentary text typed; blocked once staff or Automation untick it, type
+    /// commentary text, or clear commentary text while leaving the switch ticked.
+    /// </summary>
+    public static bool CanFill(
+        ActorKind? flagRecordedByKind,
+        string? flagRecordedBy,
+        string? flagValue,
+        ActorKind? textRecordedByKind,
+        string? textRecordedBy,
+        string? textValue,
+        bool textClearedByCaller)
+    {
+        var tickedWithoutText = string.Equals(flagValue, "true", StringComparison.Ordinal)
+            && !string.Equals(flagRecordedBy, RecorderId, StringComparison.Ordinal)
+            && textValue is null
+            && !textClearedByCaller;
+        if ((!AssessmentPolicy.FillLands(flagRecordedByKind, flagRecordedBy) && !tickedWithoutText)
+            || !AssessmentPolicy.FillLands(textRecordedByKind, textRecordedBy))
+        {
+            return false;
+        }
+
+        if (textClearedByCaller)
+        {
+            return false;
+        }
+
+        // Clearing an assessment text box removes its row; when a previously
+        // cleared switch remains ticked under RecorderId with no text, keep
+        // later fills off.
+        return !(string.Equals(flagValue, "true", StringComparison.Ordinal)
+            && string.Equals(flagRecordedBy, RecorderId, StringComparison.Ordinal)
+            && textValue is null);
     }
 }

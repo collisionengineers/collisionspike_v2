@@ -125,6 +125,7 @@ public sealed class VehicleHistoryCheckTests
         Assert.Equal(7, save.ExpectedVersion);
         var field = Assert.Single(save.Fields);
         Assert.Equal(AssessmentVocabulary.HistoryCheck, field.Key);
+        Assert.True(save.HistoryCheckPreviousTotalLoss);
         Assert.Equal(
             VehicleHistoryCheckNarrative.FoundLead
             + "\nAn entry exists on the MIAFTR register: Cat S Structural Damage - Not Stolen - loss dated 01/02/2020.",
@@ -139,9 +140,11 @@ public sealed class VehicleHistoryCheckTests
 
         await check.ExecuteAsync(Request(), default);
 
+        var save = Assert.Single(store.Saves);
+        Assert.False(save.HistoryCheckPreviousTotalLoss);
         Assert.Equal(
             VehicleHistoryCheckNarrative.FoundLead + "\n" + VehicleHistoryCheckNarrative.PlateChangeLine,
-            Assert.Single(Assert.Single(store.Saves).Fields).Value);
+            Assert.Single(save.Fields).Value);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Vehicle;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
 
@@ -595,4 +596,460 @@ public sealed partial class AssessmentPersistenceIntegrationTests
         };
     }
 
+    /// <summary>
+    /// Adopting a Brego card or a prior total loss deduction fills and ticks PAV
+    /// commentary automatically, keeps it updated or clears it while untouched,
+    /// and never overwrites once staff edit, untick or empty it.
+    /// </summary>
+    [Fact]
+    public async Task ValuationAdoptionFillsUpdatesClearsAndRespectsStaffOverridesOnPavCommentary()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var outcome = await harness.AcceptAsync("pav-fill-accept-case");
+        var caseId = outcome.Identity.CaseId;
+        var engineer = harness.EngineerActor;
+        var workspace = new EfCaseWorkspaceStore(harness.Factory, harness.Clock);
+        var assessments = new GetCaseAssessment(new EfCaseAssessmentStore(harness.Factory, harness.Clock));
+        long version = 0;
+
+        async Task<CaseEditLease> LeaseAsync(string key) =>
+            await harness.AcquireLeaseAsync(caseId, version, engineer, key);
+
+        var cardsLease = await LeaseAsync("pav-fill-cards-lease");
+        await workspace.SaveAsync(
+            new SaveCaseWorkspaceRequest(
+                caseId, cardsLease.Version, engineer, "pav-fill-cards", null, cardsLease.Token)
+            {
+                Valuation = new(
+                [
+                    new(ValuationSource.Brego, new DateOnly(2031, 5, 8), new TimeOnly(9, 0), 42000, 10000m, 8000m, new DateOnly(2031, 5, 1)),
+                    new(ValuationSource.Glasses, new DateOnly(2031, 5, 8), new TimeOnly(9, 5), 42000, 10000m, 8000m, new DateOnly(2031, 5, 1)),
+                ])
+            },
+            CancellationToken.None);
+        version++;
+
+        var guides = await harness.Valuations.ListForCaseAsync(caseId, CaseWorkSelector.Current, CancellationToken.None);
+        var brego = guides.Single(item => item.Details.Source == ValuationSource.Brego);
+        var glasses = guides.Single(item => item.Details.Source == ValuationSource.Glasses);
+
+        async Task AdoptAsync(
+            Guid guideId,
+            decimal? ptl,
+            string engineersValue,
+            string operationKey,
+            IReadOnlyDictionary<string, string?>? reportFields = null)
+        {
+            var lease = await LeaseAsync(operationKey + "-lease");
+            await workspace.SaveAsync(
+                new SaveCaseWorkspaceRequest(
+                    caseId, lease.Version, engineer, operationKey, null, lease.Token)
+                {
+                    Report = reportFields is null ? null : new CaseWorkspaceReport(reportFields, null, null),
+                    Valuation = new(
+                        [],
+                        new(guideId, CommercialVat: false, ptl, [], 0m),
+                        new Dictionary<string, string?>(StringComparer.Ordinal)
+                        {
+                            [AssessmentVocabulary.ValueEngineer] = engineersValue
+                        })
+                },
+                CancellationToken.None);
+            version++;
+        }
+
+        // 1. Brego alone ticks PAV commentary and writes "Value based on Brego".
+        await AdoptAsync(brego.ValuationId, null, "10000", "pav-fill-brego");
+        var afterBrego = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Equal("true", afterBrego.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, afterBrego.Field(AssessmentVocabulary.ReportValuationCommentary)?.RecordedBy);
+        Assert.Equal("Value based on Brego", afterBrego.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
+        Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, afterBrego.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
+
+        // 1a. A follow-up save posting the carried-forward fill keeps RecorderId provenance.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        var followUpLease = await LeaseAsync("pav-fill-followup-lease");
+        await workspace.SaveAsync(
+            new SaveCaseWorkspaceRequest(
+                caseId, followUpLease.Version, engineer, "pav-fill-followup", null, followUpLease.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "true",
+                        [AssessmentVocabulary.ReportValuationCommentaryText] = "Value based on Brego",
+                    },
+                    null,
+                    null)
+            },
+            CancellationToken.None);
+        version++;
+        var afterFollowUp = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, afterFollowUp.Field(AssessmentVocabulary.ReportValuationCommentary)?.RecordedBy);
+        Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, afterFollowUp.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
+
+        // 1b. Typing a different Engineer's Value via CaseWorkspace clears untouched auto-fill.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        var overrideLease = await LeaseAsync("pav-fill-override-lease");
+        await workspace.SaveAsync(
+            new SaveCaseWorkspaceRequest(
+                caseId, overrideLease.Version, engineer, "pav-fill-override", null, overrideLease.Token)
+            {
+                Valuation = new(
+                    [],
+                    null,
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ValueEngineer] = "9999"
+                    })
+            },
+            CancellationToken.None);
+        version++;
+        var afterOverride = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Null(afterOverride.Field(AssessmentVocabulary.ReportValuationCommentary));
+        Assert.Null(afterOverride.Field(AssessmentVocabulary.ReportValuationCommentaryText));
+
+        // 2. Adding 20% prior total loss writes both lines in order.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        await AdoptAsync(brego.ValuationId, 0.20m, "8000", "pav-fill-brego-ptl20");
+        var afterBrego20 = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Equal("true", afterBrego20.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Equal(
+            "Value based on Brego\n20% deducted for previous total loss.",
+            afterBrego20.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
+
+        // 2b. Overriding Engineer's Value via SaveAssessment (pegasus_assessment_update) also clears untouched auto-fill.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        var assessOverrideLease = await LeaseAsync("pav-fill-assess-override-lease");
+        var saveAssessment = new SaveAssessment(new EfCaseAssessmentStore(harness.Factory, harness.Clock));
+        await saveAssessment.ExecuteAsync(
+            new(
+                caseId,
+                assessOverrideLease.Version,
+                engineer,
+                "pav-fill-assess-override",
+                "Engineer typed custom figure.",
+                assessOverrideLease.Token,
+                new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    [AssessmentVocabulary.ValueEngineer] = "9500"
+                }),
+            CancellationToken.None);
+        version++;
+        var afterAssessOverride = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Null(afterAssessOverride.Field(AssessmentVocabulary.ReportValuationCommentary));
+        Assert.Null(afterAssessOverride.Field(AssessmentVocabulary.ReportValuationCommentaryText));
+
+        // 3. Switching to Glass's with 10% PTL updates the fill to 10% only.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        await AdoptAsync(glasses.ValuationId, 0.10m, "9000", "pav-fill-glasses-ptl10");
+        var afterGlasses10 = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Equal("true", afterGlasses10.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Equal(
+            "10% deducted for previous total loss.",
+            afterGlasses10.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
+
+        // 4. Switching to Glass's with no PTL removes both untouched fill rows.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        await AdoptAsync(glasses.ValuationId, null, "10000", "pav-fill-clear");
+        var afterClear = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Null(afterClear.Field(AssessmentVocabulary.ReportValuationCommentary));
+        Assert.Null(afterClear.Field(AssessmentVocabulary.ReportValuationCommentaryText));
+
+        // 5. Re-adopting Brego re-fills, then staff unticking blocks later fills.
+        harness.Advance(TimeSpan.FromMinutes(1));
+        await AdoptAsync(brego.ValuationId, null, "10000", "pav-fill-reapply");
+        harness.Advance(TimeSpan.FromMinutes(1));
+        var untickLease = await LeaseAsync("pav-fill-untick-lease");
+        await workspace.SaveAsync(
+            new SaveCaseWorkspaceRequest(
+                caseId, untickLease.Version, engineer, "pav-fill-untick", null, untickLease.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "false",
+                        [AssessmentVocabulary.ReportValuationCommentaryText] = null,
+                    },
+                    null,
+                    null)
+            },
+            CancellationToken.None);
+        version++;
+
+        harness.Advance(TimeSpan.FromMinutes(1));
+        await AdoptAsync(brego.ValuationId, 0.20m, "8000", "pav-fill-after-untick");
+        var afterUntick = Assert.IsType<CaseAssessmentProjection>(
+            await assessments.ExecuteAsync(caseId, CancellationToken.None));
+        Assert.Equal("false", afterUntick.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Null(afterUntick.Field(AssessmentVocabulary.ReportValuationCommentaryText));
+
+        // 6. Emptying the text while leaving the switch ticked also keeps later fills off.
+        await using var emptyCaseHarness = await Harness.CreateAsync();
+        var case2 = (await emptyCaseHarness.AcceptAsync("pav-empty-accept")).Identity.CaseId;
+        long v2 = 0;
+        var l1 = await emptyCaseHarness.AcquireLeaseAsync(case2, v2, engineer, "pav-empty-cards-lease");
+        await new EfCaseWorkspaceStore(emptyCaseHarness.Factory, emptyCaseHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case2, l1.Version, engineer, "pav-empty-cards", null, l1.Token)
+            {
+                Valuation = new([new(ValuationSource.Brego, new DateOnly(2031, 5, 8), new TimeOnly(9, 0), 42000, 10000m, 8000m, new DateOnly(2031, 5, 1))])
+            },
+            CancellationToken.None);
+        v2++;
+        var b2 = Assert.Single(await emptyCaseHarness.Valuations.ListForCaseAsync(case2, CaseWorkSelector.Current, CancellationToken.None));
+        var l2 = await emptyCaseHarness.AcquireLeaseAsync(case2, v2, engineer, "pav-empty-adopt1-lease");
+        await new EfCaseWorkspaceStore(emptyCaseHarness.Factory, emptyCaseHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case2, l2.Version, engineer, "pav-empty-adopt1", null, l2.Token)
+            {
+                Valuation = new([], new(b2.ValuationId, false, 0.20m, [], 0m), new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ValueEngineer] = "8000" })
+            },
+            CancellationToken.None);
+        v2++;
+
+        // Staff keep switch ticked and clear the text row.
+        var l3 = await emptyCaseHarness.AcquireLeaseAsync(case2, v2, engineer, "pav-empty-clear-text-lease");
+        await new EfCaseWorkspaceStore(emptyCaseHarness.Factory, emptyCaseHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case2, l3.Version, engineer, "pav-empty-clear-text", null, l3.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "true",
+                        [AssessmentVocabulary.ReportValuationCommentaryText] = null,
+                    },
+                    null,
+                    null)
+            },
+            CancellationToken.None);
+        v2++;
+
+        var l4 = await emptyCaseHarness.AcquireLeaseAsync(case2, v2, engineer, "pav-empty-adopt2-lease");
+        await new EfCaseWorkspaceStore(emptyCaseHarness.Factory, emptyCaseHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case2, l4.Version, engineer, "pav-empty-adopt2", null, l4.Token)
+            {
+                Valuation = new([], new(b2.ValuationId, false, 0.10m, [], 0m), new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ValueEngineer] = "9000" })
+            },
+            CancellationToken.None);
+        var case2Assessment = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(new EfCaseAssessmentStore(emptyCaseHarness.Factory, emptyCaseHarness.Clock))
+                .ExecuteAsync(case2, CancellationToken.None));
+        Assert.Equal("true", case2Assessment.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Null(case2Assessment.Field(AssessmentVocabulary.ReportValuationCommentaryText));
+
+        // 7. Staff-written commentary stays untouched across Brego/Glass's adoptions.
+        var l5 = await emptyCaseHarness.AcquireLeaseAsync(case2, v2 + 1, engineer, "pav-staff-text-lease");
+        await new EfCaseWorkspaceStore(emptyCaseHarness.Factory, emptyCaseHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case2, l5.Version, engineer, "pav-staff-text", null, l5.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "true",
+                        [AssessmentVocabulary.ReportValuationCommentaryText] = "Staff note stays.",
+                    },
+                    null,
+                    null),
+                Valuation = new([], new(b2.ValuationId, false, null, [], 0m), new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ValueEngineer] = "10000" })
+            },
+            CancellationToken.None);
+        var case2AfterStaff = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(new EfCaseAssessmentStore(emptyCaseHarness.Factory, emptyCaseHarness.Clock))
+                .ExecuteAsync(case2, CancellationToken.None));
+        Assert.Equal("Staff note stays.", case2AfterStaff.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
+        Assert.Equal(engineer.SubjectId, case2AfterStaff.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
+
+        // 8. Switch ticked by staff with no text typed still receives automatic fill.
+        await using var tickedEmptyHarness = await Harness.CreateAsync();
+        var case3 = (await tickedEmptyHarness.AcceptAsync("pav-ticked-empty-accept")).Identity.CaseId;
+        var t1 = await tickedEmptyHarness.AcquireLeaseAsync(case3, 0, engineer, "pav-ticked-empty-cards-lease");
+        await new EfCaseWorkspaceStore(tickedEmptyHarness.Factory, tickedEmptyHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case3, t1.Version, engineer, "pav-ticked-empty-cards", null, t1.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "true",
+                    },
+                    null,
+                    null),
+                Valuation = new([new(ValuationSource.Brego, new DateOnly(2031, 5, 8), new TimeOnly(9, 0), 42000, 10000m, 8000m, new DateOnly(2031, 5, 1))])
+            },
+            CancellationToken.None);
+        var b3 = Assert.Single(await tickedEmptyHarness.Valuations.ListForCaseAsync(case3, CaseWorkSelector.Current, CancellationToken.None));
+        var t2 = await tickedEmptyHarness.AcquireLeaseAsync(case3, 1, engineer, "pav-ticked-empty-adopt-lease");
+        await new EfCaseWorkspaceStore(tickedEmptyHarness.Factory, tickedEmptyHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case3, t2.Version, engineer, "pav-ticked-empty-adopt", null, t2.Token)
+            {
+                Valuation = new([], new(b3.ValuationId, false, null, [], 0m), new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ValueEngineer] = "10000" })
+            },
+            CancellationToken.None);
+        var case3After = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(new EfCaseAssessmentStore(tickedEmptyHarness.Factory, tickedEmptyHarness.Clock))
+                .ExecuteAsync(case3, CancellationToken.None));
+        Assert.Equal("true", case3After.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Equal("Value based on Brego", case3After.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.Value);
+        Assert.Equal(ValuationCommentaryFillPolicy.RecorderId, case3After.Field(AssessmentVocabulary.ReportValuationCommentaryText)?.RecordedBy);
+
+        // 9. Staff tick with no text survives saves that have nothing to fill (typed Engineer's Value or Glass's with no PTL).
+        await using var keepTickHarness = await Harness.CreateAsync();
+        var case4 = (await keepTickHarness.AcceptAsync("pav-keep-tick-accept")).Identity.CaseId;
+        var k1 = await keepTickHarness.AcquireLeaseAsync(case4, 0, engineer, "pav-keep-tick-cards-lease");
+        await new EfCaseWorkspaceStore(keepTickHarness.Factory, keepTickHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case4, k1.Version, engineer, "pav-keep-tick-cards", null, k1.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ReportValuationCommentary] = "true" },
+                    null,
+                    null),
+                Valuation = new([new(ValuationSource.Glasses, new DateOnly(2031, 5, 8), new TimeOnly(9, 0), 42000, 10000m, 8000m, new DateOnly(2031, 5, 1))])
+            },
+            CancellationToken.None);
+        var g4 = Assert.Single(await keepTickHarness.Valuations.ListForCaseAsync(case4, CaseWorkSelector.Current, CancellationToken.None));
+        var k2 = await keepTickHarness.AcquireLeaseAsync(case4, 1, engineer, "pav-keep-tick-glasses-lease");
+        await new EfCaseWorkspaceStore(keepTickHarness.Factory, keepTickHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case4, k2.Version, engineer, "pav-keep-tick-glasses", null, k2.Token)
+            {
+                Valuation = new([], new(g4.ValuationId, false, null, [], 0m), new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ValueEngineer] = "10000" })
+            },
+            CancellationToken.None);
+        var k3 = await keepTickHarness.AcquireLeaseAsync(case4, 2, engineer, "pav-keep-tick-override-lease");
+        await new EfCaseWorkspaceStore(keepTickHarness.Factory, keepTickHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case4, k3.Version, engineer, "pav-keep-tick-override", null, k3.Token)
+            {
+                Valuation = new([], null, new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ValueEngineer] = "9500" })
+            },
+            CancellationToken.None);
+        var case4After = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(new EfCaseAssessmentStore(keepTickHarness.Factory, keepTickHarness.Clock))
+                .ExecuteAsync(case4, CancellationToken.None));
+        Assert.Equal("true", case4After.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Equal(engineer.SubjectId, case4After.Field(AssessmentVocabulary.ReportValuationCommentary)?.RecordedBy);
+        Assert.Null(case4After.Field(AssessmentVocabulary.ReportValuationCommentaryText));
+
+        // 10. Clearing text staff typed while leaving switch ticked marks the switch so later Brego adoption stays empty.
+        await using var clearStaffTextHarness = await Harness.CreateAsync();
+        var case5 = (await clearStaffTextHarness.AcceptAsync("pav-clear-staff-accept")).Identity.CaseId;
+        var c1 = await clearStaffTextHarness.AcquireLeaseAsync(case5, 0, engineer, "pav-clear-staff-type-lease");
+        await new EfCaseWorkspaceStore(clearStaffTextHarness.Factory, clearStaffTextHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case5, c1.Version, engineer, "pav-clear-staff-type", null, c1.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "true",
+                        [AssessmentVocabulary.ReportValuationCommentaryText] = "Staff note.",
+                    },
+                    null,
+                    null),
+                Valuation = new([new(ValuationSource.Brego, new DateOnly(2031, 5, 8), new TimeOnly(9, 0), 42000, 10000m, 8000m, new DateOnly(2031, 5, 1))])
+            },
+            CancellationToken.None);
+        var b5 = Assert.Single(await clearStaffTextHarness.Valuations.ListForCaseAsync(case5, CaseWorkSelector.Current, CancellationToken.None));
+        var c2 = await clearStaffTextHarness.AcquireLeaseAsync(case5, 1, engineer, "pav-clear-staff-clear-lease");
+        await new EfCaseWorkspaceStore(clearStaffTextHarness.Factory, clearStaffTextHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case5, c2.Version, engineer, "pav-clear-staff-clear", null, c2.Token)
+            {
+                Report = new CaseWorkspaceReport(
+                    new Dictionary<string, string?>(StringComparer.Ordinal)
+                    {
+                        [AssessmentVocabulary.ReportValuationCommentary] = "true",
+                        [AssessmentVocabulary.ReportValuationCommentaryText] = null,
+                    },
+                    null,
+                    null)
+            },
+            CancellationToken.None);
+        var c3 = await clearStaffTextHarness.AcquireLeaseAsync(case5, 2, engineer, "pav-clear-staff-adopt-lease");
+        await new EfCaseWorkspaceStore(clearStaffTextHarness.Factory, clearStaffTextHarness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(case5, c3.Version, engineer, "pav-clear-staff-adopt", null, c3.Token)
+            {
+                Valuation = new([], new(b5.ValuationId, false, null, [], 0m), new Dictionary<string, string?>(StringComparer.Ordinal) { [AssessmentVocabulary.ValueEngineer] = "10000" })
+            },
+            CancellationToken.None);
+        var case5After = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(new EfCaseAssessmentStore(clearStaffTextHarness.Factory, clearStaffTextHarness.Clock))
+                .ExecuteAsync(case5, CancellationToken.None));
+        Assert.Equal("true", case5After.Field(AssessmentVocabulary.ReportValuationCommentary)?.Value);
+        Assert.Null(case5After.Field(AssessmentVocabulary.ReportValuationCommentaryText));
+    }
+
+    [Fact]
+    public async Task RunVehicleHistoryCheckPersistsWhetherTheLatestCheckFoundAPreviousTotalLoss()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var outcome = await harness.AcceptAsync("experian-ptl-accept");
+        var caseId = outcome.Identity.CaseId;
+        var assessments = new EfCaseAssessmentStore(harness.Factory, harness.Clock);
+        var caseData = new EfCaseDataStore(harness.Factory);
+
+        var lease1 = await harness.AcquireLeaseAsync(caseId, 0, harness.EngineerActor, "experian-ptl-lease-1");
+        var writeOffCheck = new RunVehicleHistoryCheck(
+            [new FixedHistoryCheckProvider(VehicleHistoryCheckResult.Found([new("CAT N", "NOT STOLEN", new DateOnly(2025, 1, 10))]))],
+            caseData,
+            new SaveAssessment(assessments));
+        await writeOffCheck.ExecuteAsync(
+            new(caseId, lease1.Version, harness.EngineerActor, "experian-ptl-1", lease1.Token, "AB12CDE"),
+            CancellationToken.None);
+
+        var afterWriteOff = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(assessments).ExecuteAsync(caseId, CancellationToken.None));
+        Assert.True(afterWriteOff.HistoryCheckPreviousTotalLoss);
+
+        // Real Case page source (EfAssessmentWorkspaceSource) also projects the flag.
+        var realWorkspace = Assert.IsType<AssessmentWorkspace>(
+            await new GetAssessmentWorkspace(new EfAssessmentWorkspaceSource(harness.Factory))
+                .ExecuteAsync(new(caseId, harness.EngineerActor), CancellationToken.None));
+        Assert.True(realWorkspace.Assessment.HistoryCheckPreviousTotalLoss);
+
+        // Changing the accepted registration clears the prior vehicle's write-off flag.
+        var regLease = await harness.AcquireLeaseAsync(caseId, afterWriteOff.CaseVersion, harness.EngineerActor, "experian-ptl-reg-lease");
+        await new EfCaseWorkspaceStore(harness.Factory, harness.Clock).SaveAsync(
+            new SaveCaseWorkspaceRequest(caseId, regLease.Version, harness.EngineerActor, "experian-ptl-reg", null, regLease.Token)
+            {
+                Vehicle = new(
+                    "CD34EFG",
+                    null,
+                    null,
+                    new(42_000, CaseOdometerUnit.Miles, null),
+                    new Dictionary<string, string?>(StringComparer.Ordinal))
+            },
+            CancellationToken.None);
+        var afterRegChange = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(assessments).ExecuteAsync(caseId, CancellationToken.None));
+        Assert.False(afterRegChange.HistoryCheckPreviousTotalLoss);
+
+        var lease2 = await harness.AcquireLeaseAsync(caseId, afterRegChange.CaseVersion, harness.EngineerActor, "experian-ptl-lease-2");
+        await writeOffCheck.ExecuteAsync(
+            new(caseId, lease2.Version, harness.EngineerActor, "experian-ptl-2", lease2.Token, "CD34EFG"),
+            CancellationToken.None);
+        var afterSecondWriteOff = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(assessments).ExecuteAsync(caseId, CancellationToken.None));
+        Assert.True(afterSecondWriteOff.HistoryCheckPreviousTotalLoss);
+
+        var lease3 = await harness.AcquireLeaseAsync(caseId, afterSecondWriteOff.CaseVersion, harness.EngineerActor, "experian-ptl-lease-3");
+        var cleanCheck = new RunVehicleHistoryCheck(
+            [new FixedHistoryCheckProvider(VehicleHistoryCheckResult.Found([]))],
+            caseData,
+            new SaveAssessment(assessments));
+        await cleanCheck.ExecuteAsync(
+            new(caseId, lease3.Version, harness.EngineerActor, "experian-ptl-3", lease3.Token, "CD34EFG"),
+            CancellationToken.None);
+
+        var afterClean = Assert.IsType<CaseAssessmentProjection>(
+            await new GetCaseAssessment(assessments).ExecuteAsync(caseId, CancellationToken.None));
+        Assert.False(afterClean.HistoryCheckPreviousTotalLoss);
+    }
+
+    private sealed class FixedHistoryCheckProvider(VehicleHistoryCheckResult result) : IVehicleHistoryCheckProvider
+    {
+        public Task<VehicleHistoryCheckResult> CheckAsync(string registration, CancellationToken cancellationToken) =>
+            Task.FromResult(result);
+    }
 }

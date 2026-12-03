@@ -318,7 +318,7 @@ public sealed class EfCaseWorkspaceStore(
                 now,
                 cancellationToken)
             : null;
-        var adopted = request.Valuation?.Adoption is { } adoption
+        var adoptionOutcome = request.Valuation?.Adoption is { } adoption
             ? await EfValuationStore.AdoptAsync(
                 context,
                 workflow,
@@ -338,6 +338,32 @@ public sealed class EfCaseWorkspaceStore(
                 now,
                 cancellationToken)
             : null;
+        ValuationCommentaryFillWriter.RecordClearedTextIfNeeded(
+            assessmentFields,
+            beforeAssessment,
+            afterAssessment,
+            now);
+        var adopted = adoptionOutcome?.Valuation;
+        if (adoptionOutcome is not null
+            || !string.Equals(
+                beforeAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
+                afterAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
+                StringComparison.Ordinal))
+        {
+            await ValuationCommentaryFillWriter.ReconcileAsync(
+                context,
+                workId,
+                assessmentFields,
+                adoptionOutcome is { } outcome
+                    ? (outcome.BasisSource, outcome.Valuation.Calculation.PriorTotalLossPercentage)
+                    : null,
+                beforeAssessment,
+                beforeFields,
+                afterFields,
+                afterAssessment,
+                now,
+                cancellationToken);
+        }
 
         var signOffEngineerProfiles = signOffProfiles
             ?? await EfStaffAccountQueries.ListSignOffEngineersAsync(context, cancellationToken);
@@ -668,7 +694,8 @@ public sealed class EfCaseWorkspaceStore(
                 orderedFields,
                 lines,
                 snapshot.Fields.ToArray(),
-                snapshot.OriginReceivedAtUtc),
+                snapshot.OriginReceivedAtUtc,
+                snapshot.Work.HistoryCheckPreviousTotalLoss),
             estimate is null ? null : EfRepairSpecificationStore.Map(estimate),
             wasReplay);
     }

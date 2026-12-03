@@ -55,8 +55,8 @@ public sealed class EfCaseAssessmentStore(
         var caseDataFields = await context.CaseDataFields.AsNoTracking()
             .Where(item => item.WorkId == workId)
             .ToArrayAsync(cancellationToken);
-        var originReceivedAtUtc = await OriginReceivedAtUtcAsync(context, workId, cancellationToken);
-        return Map(workflow, fields, lines, caseDataFields, originReceivedAtUtc);
+        var workContext = await WorkContextAsync(context, workId, cancellationToken);
+        return Map(workflow, fields, lines, caseDataFields, workContext.OriginReceivedAtUtc, workContext.HistoryCheckPreviousTotalLoss);
     }
 
     public Task<CaseAssessmentProjection> SaveAsync(
@@ -104,6 +104,11 @@ public sealed class EfCaseAssessmentStore(
 
         // The save writes the current work, resolved after the guards.
         var workId = await CaseWorkScope.CurrentIdAsync(context, request.CaseId, cancellationToken);
+        if (request.HistoryCheckPreviousTotalLoss is { } historyCheckPreviousTotalLoss)
+        {
+            var work = await context.CaseWorks.SingleAsync(item => item.Id == workId, cancellationToken);
+            work.HistoryCheckPreviousTotalLoss = historyCheckPreviousTotalLoss;
+        }
         var fields = await context.CaseAssessmentFields
             .Where(item => item.WorkId == workId)
             .ToListAsync(cancellationToken);
@@ -117,6 +122,32 @@ public sealed class EfCaseAssessmentStore(
             fieldsToWrite,
             request.Actor,
             now);
+        var afterAssessment = merged.ToDictionary(
+            item => item.Key,
+            item => (string?)item.Value,
+            StringComparer.Ordinal);
+        ValuationCommentaryFillWriter.RecordClearedTextIfNeeded(
+            fields,
+            beforeAssessment,
+            afterAssessment,
+            now);
+        if (!string.Equals(
+                beforeAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
+                afterAssessment.GetValueOrDefault(AssessmentVocabulary.ValueEngineer),
+                StringComparison.Ordinal))
+        {
+            await ValuationCommentaryFillWriter.ReconcileAsync(
+                context,
+                workId,
+                fields,
+                adopted: null,
+                beforeAssessment,
+                beforeFields,
+                afterFields,
+                afterAssessment,
+                now,
+                cancellationToken);
+        }
 
         var beforeVersion = workflow.Version;
         workflow.Version++;
@@ -140,10 +171,6 @@ public sealed class EfCaseAssessmentStore(
             $"{AssessmentPolicy.PolicyKey}/v{AssessmentPolicy.PolicyVersion}",
             now);
 
-        var afterAssessment = merged.ToDictionary(
-            item => item.Key,
-            item => (string?)item.Value,
-            StringComparer.Ordinal);
         var freshness = CaseReportFreshness.ClassifyAssessment(beforeAssessment, afterAssessment);
         if (freshness.IsStale)
         {
@@ -194,8 +221,8 @@ public sealed class EfCaseAssessmentStore(
         var caseDataFields = await context.CaseDataFields.AsNoTracking()
             .Where(item => item.WorkId == workId)
             .ToArrayAsync(cancellationToken);
-        var originReceivedAtUtc = await OriginReceivedAtUtcAsync(context, workId, cancellationToken);
-        return Map(workflow, fields, lines, caseDataFields, originReceivedAtUtc);
+        var workContext = await WorkContextAsync(context, workId, cancellationToken);
+        return Map(workflow, fields, lines, caseDataFields, workContext.OriginReceivedAtUtc, workContext.HistoryCheckPreviousTotalLoss);
     }
 
     /// <summary>
@@ -215,15 +242,22 @@ public sealed class EfCaseAssessmentStore(
             .ToArrayAsync(cancellationToken);
     }
 
-    /// <summary>The origin receipt time <see cref="Map"/> takes, read off the work's snapshot.</summary>
-    private static Task<DateTimeOffset?> OriginReceivedAtUtcAsync(
+    /// <summary>
+    /// The origin receipt time and latest Experian total-loss flag read together off the work's snapshot.
+    /// </summary>
+    private static async Task<(DateTimeOffset? OriginReceivedAtUtc, bool HistoryCheckPreviousTotalLoss)> WorkContextAsync(
         PegasusDbContext context,
         Guid workId,
-        CancellationToken cancellationToken) =>
-        context.CaseDataSnapshots.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        var row = await context.CaseDataSnapshots.AsNoTracking()
             .Where(item => item.WorkId == workId)
-            .Select(item => item.OriginReceivedAtUtc)
+            .Select(item => new { item.OriginReceivedAtUtc, item.Work.HistoryCheckPreviousTotalLoss })
             .SingleOrDefaultAsync(cancellationToken);
+        return row is null
+            ? (null, false)
+            : (row.OriginReceivedAtUtc, row.HistoryCheckPreviousTotalLoss);
+    }
 
     /// <summary>
     /// <paramref name="originReceivedAtUtc"/> is the work's case data
@@ -235,7 +269,8 @@ public sealed class EfCaseAssessmentStore(
         IReadOnlyList<CaseAssessmentFieldEntity> fields,
         IReadOnlyList<CaseEstimateLineEntity> lines,
         IReadOnlyList<CaseDataFieldEntity> caseDataFields,
-        DateTimeOffset? originReceivedAtUtc) => new(
+        DateTimeOffset? originReceivedAtUtc,
+        bool historyCheckPreviousTotalLoss) => new(
         workflow.CaseId,
         workflow.Case.Reference,
         workflow.Version,
@@ -270,7 +305,10 @@ public sealed class EfCaseAssessmentStore(
                 item.PaintWorkUnits,
                 item.Quantity))
             .ToArray(),
-        MapCaseOwned(workflow.Case, caseDataFields, originReceivedAtUtc));
+        MapCaseOwned(workflow.Case, caseDataFields, originReceivedAtUtc))
+    {
+        HistoryCheckPreviousTotalLoss = historyCheckPreviousTotalLoss
+    };
 
     private static AssessmentCaseOwnedData MapCaseOwned(
         CaseEntity caseEntity,
@@ -331,22 +369,39 @@ public sealed class EfCaseAssessmentStore(
 
     private static string RequestHash(SaveAssessmentRequest request)
     {
-        var material = JsonSerializer.Serialize(new
-        {
-            Command = "save_assessment",
-            request.CaseId,
-            request.ExpectedVersion,
-            ActorKind = request.Actor.Kind.ToString(),
-            request.Actor.SubjectId,
-            Roles = request.Actor.Roles
-                .OrderBy(role => role)
-                .Select(role => role.ToString())
-                .ToArray(),
-            request.OperationKey,
-            request.Reason,
-            request.EditLeaseToken,
-            Fields = request.Fields.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-        }, JsonOptions);
+        var roles = request.Actor.Roles
+            .OrderBy(role => role)
+            .Select(role => role.ToString())
+            .ToArray();
+        var fields = request.Fields.OrderBy(pair => pair.Key, StringComparer.Ordinal);
+        var material = request.HistoryCheckPreviousTotalLoss is { } previousTotalLoss
+            ? JsonSerializer.Serialize(new
+            {
+                Command = "save_assessment",
+                request.CaseId,
+                request.ExpectedVersion,
+                ActorKind = request.Actor.Kind.ToString(),
+                request.Actor.SubjectId,
+                Roles = roles,
+                request.OperationKey,
+                request.Reason,
+                request.EditLeaseToken,
+                Fields = fields,
+                HistoryCheckPreviousTotalLoss = previousTotalLoss
+            }, JsonOptions)
+            : JsonSerializer.Serialize(new
+            {
+                Command = "save_assessment",
+                request.CaseId,
+                request.ExpectedVersion,
+                ActorKind = request.Actor.Kind.ToString(),
+                request.Actor.SubjectId,
+                Roles = roles,
+                request.OperationKey,
+                request.Reason,
+                request.EditLeaseToken,
+                Fields = fields
+            }, JsonOptions);
         return CaseOperationReplay.Hash(material);
     }
 }

@@ -23,7 +23,8 @@ internal sealed record ValuationToolItem(
 internal sealed record ValuationListToolResult(
     Guid CaseId,
     IReadOnlyList<ValuationToolItem> Valuations,
-    string CorrelationId);
+    string CorrelationId,
+    [property: Description("Suggested prior total loss deduction (0.20) when the latest Experian check found a write-off and no valuation has been saved yet, else null.")] decimal? SuggestedPriorTotalLossPercentage = null);
 
 internal sealed record ValuationSaveToolResult(
     Guid CaseId,
@@ -40,7 +41,8 @@ internal sealed record ValuationGetToolResult(
     string? GuideMonth,
     long? CaseVersion,
     IReadOnlyList<ValuationToolItem> Valuations,
-    string OperationKey);
+    string OperationKey,
+    [property: Description("Suggested prior total loss deduction (0.20) when the latest Experian check found a write-off and no valuation has been saved yet, else null.")] decimal? SuggestedPriorTotalLossPercentage = null);
 
 internal sealed record GuideCardToolInput(
     [property: Description("The guide the figures come from: Glasses, Cazana, EngineersValue, Brego, SuperCap or Cap.")] string Source,
@@ -71,6 +73,7 @@ internal sealed record ValuationAdoptionToolInput(
 internal sealed class ValuationMcpTools(
     ISaveCaseWorkspace saveCaseWorkspace,
     IListCaseValuations listValuations,
+    IListAppliedValuations listAppliedValuations,
     IFetchGuideValuation fetchGuideValuation,
     TimeProvider timeProvider,
     AutomationMcpAuditor auditor,
@@ -84,7 +87,7 @@ internal sealed class ValuationMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Lists the valuation cards recorded on a case: each guide card, the Engineer's Value card and any AI market research card, with its figures and identifier.")]
+    [Description("Lists the valuation cards recorded on a case: each guide card, the Engineer's Value card and any AI market research card, with its figures and identifier, plus suggestedPriorTotalLossPercentage (0.20 when Experian found a write-off and no valuation has been saved yet).")]
     public async Task<ValuationListToolResult> ListValuationsAsync(
         [Description(AutomationToolText.CaseId)] Guid caseId,
         CancellationToken cancellationToken = default)
@@ -96,8 +99,10 @@ internal sealed class ValuationMcpTools(
             {
                 AutomationMcpErrors.RequireId(caseId, "case identifier");
                 var valuations = await listValuations.ExecuteAsync(caseId, CaseWorkSelector.Current, cancellationToken);
+                var suggestedPtl = await listAppliedValuations.SuggestedPriorTotalLossAsync(
+                    caseId, CaseWorkSelector.Current, cancellationToken);
                 return new ValuationListToolResult(
-                    caseId, valuations.Select(Map).ToArray(), context.TraceIdentifier);
+                    caseId, valuations.Select(Map).ToArray(), context.TraceIdentifier, suggestedPtl);
             },
             cancellationToken);
     }
@@ -110,7 +115,7 @@ internal sealed class ValuationMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Records valuation guide cards on a case and, optionally, the valuation calculation against a basis card, as the Valuation section's Save does. A card for the same source and guide month replaces the earlier one. A calculation writes the report's Retail and Trade values (assessment.values.retail, assessment.values.trade) from its basis card; nothing else writes them. The Engineer's Value (assessment.values.engineer) is written with pegasus_assessment_update. Needs the expected case version.")]
+    [Description("Records valuation guide cards on a case and, optionally, the valuation calculation against a basis card, as the Valuation section's Save does. A card for the same source and guide month replaces the earlier one. A calculation writes the report's Retail and Trade values (assessment.values.retail, assessment.values.trade) from its basis card and automatically ticks and fills PAV commentary for Brego or a prior total loss deduction unless staff or Automation already wrote or unticked it; nothing else writes them. The Engineer's Value (assessment.values.engineer) is written with pegasus_assessment_update. Needs the expected case version.")]
     public async Task<ValuationSaveToolResult> SaveValuationsAsync(
         [Description(AutomationToolText.CaseId)] Guid caseId,
         [Description(AutomationToolText.ExpectedCaseVersion)] long expectedVersion,
@@ -272,6 +277,8 @@ internal sealed class ValuationMcpTools(
                     },
                     cancellationToken);
                 var valuations = await listValuations.ExecuteAsync(caseId, CaseWorkSelector.Current, cancellationToken);
+                var suggestedPtl = await listAppliedValuations.SuggestedPriorTotalLossAsync(
+                    caseId, CaseWorkSelector.Current, cancellationToken);
                 return new ValuationGetToolResult(
                     caseId,
                     fetched.Outcome,
@@ -281,7 +288,8 @@ internal sealed class ValuationMcpTools(
                     fetched.Quote?.GuideMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture),
                     fetched.CaseVersion,
                     valuations.Select(Map).ToArray(),
-                    key);
+                    key,
+                    suggestedPtl);
             },
             cancellationToken);
     }
