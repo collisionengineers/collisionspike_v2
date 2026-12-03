@@ -91,6 +91,26 @@
                 </div>
             </form>
         </section>
+
+        @if (Model.WhatsAppConfigured)
+        {
+            var whatsAppHealthText = OperatorLabels.WhatsApp.HealthSummary(Model.WhatsAppBridgeState, Model.NowUtc);
+            var whatsAppHealthTone = OperatorLabels.WhatsApp.HealthTone(Model.WhatsAppBridgeState, Model.NowUtc);
+            <section class="panel" aria-labelledby="integrations-whatsapp-title" data-integrations-whatsapp>
+                <div class="panel-head">
+                    <h2 id="integrations-whatsapp-title">@OperatorLabels.WhatsApp.Title</h2>
+                    <span class="status @whatsAppHealthTone">@whatsAppHealthText</span>
+                </div>
+                <div class="panel-body">
+                    <div class="cluster">
+                        <a class="btn" asp-page="/WhatsApp/Index" data-integrations-whatsapp-open>
+                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
+                            <span>@OperatorLabels.Integrations.OpenWhatsApp</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+        }
     </div>
 </div>
 

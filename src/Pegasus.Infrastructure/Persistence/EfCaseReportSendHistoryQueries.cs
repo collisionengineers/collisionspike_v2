@@ -17,7 +17,8 @@ namespace Pegasus.Infrastructure.Persistence;
 /// the sends Graph accepted whose Sent item is not yet observed: the Next
 /// action follows it rather than waiting for the Sent poll (operator, 12
 /// October 2026), while the re-send suffix keeps to observed sends, so a
-/// replayed send keeps its name.
+/// replayed send keeps its name. A send of an initial report is counted in
+/// neither: it shows only in the Case's history and correspondence.
 /// </summary>
 internal sealed class EfCaseReportSendHistoryQueries(
     IDbContextFactory<PegasusDbContext> contextFactory) : ICaseReportSendHistoryQueries
@@ -42,6 +43,7 @@ internal sealed class EfCaseReportSendHistoryQueries(
             from generation in context.Set<CaseReportGenerationEntity>().AsNoTracking()
             where (generation.Id == send.ContextId || generation.Id == send.SecondContextId)
                 && generation.WorkId == workId
+                && !generation.IsInitial
                 && send.Purpose == StaffMailPurpose.CaseReport
                 && (send.State == StaffMailState.Submitted || send.State == StaffMailState.Sent)
             select new { send.State, send.ObservedSentAtUtc, send.RecipientsJson, generation.SnapshotJson };
@@ -84,15 +86,34 @@ internal sealed class EfCaseReportSendHistoryQueries(
     /// <summary>
     /// How many of the work's reports were observed sent, the count the
     /// re-send name follows: a report frozen after one is filed under its
-    /// Re-send name.
+    /// Re-send name. An initial report's sends are not counted, so the
+    /// report after it takes its first-send name.
     /// </summary>
     internal static Task<int> SentCountAsync(PegasusDbContext context, Guid workId, CancellationToken cancellationToken) =>
         (from send in context.Set<StaffMailSendOperationEntity>().AsNoTracking()
          from generation in context.Set<CaseReportGenerationEntity>().AsNoTracking()
          where (generation.Id == send.ContextId || generation.Id == send.SecondContextId)
              && generation.WorkId == workId
+             && !generation.IsInitial
              && send.Purpose == StaffMailPurpose.CaseReport
              && send.State == StaffMailState.Sent
          select send.Id)
             .CountAsync(cancellationToken);
+
+    /// <summary>
+    /// Whether a send of one of the Case's initial reports was accepted, as
+    /// the accepted count above reads a send: Submitted, or observed Sent.
+    /// The garage facts read it (<see cref="CaseGarageFacts.InitialReportSent"/>).
+    /// </summary>
+    internal static Task<bool> InitialReportSentAsync(
+        PegasusDbContext context, Guid caseId, CancellationToken cancellationToken) =>
+        (from send in context.Set<StaffMailSendOperationEntity>().AsNoTracking()
+         from generation in context.Set<CaseReportGenerationEntity>().AsNoTracking()
+         where (generation.Id == send.ContextId || generation.Id == send.SecondContextId)
+             && generation.CaseId == caseId
+             && generation.IsInitial
+             && send.Purpose == StaffMailPurpose.CaseReport
+             && (send.State == StaffMailState.Submitted || send.State == StaffMailState.Sent)
+         select send.Id)
+            .AnyAsync(cancellationToken);
 }

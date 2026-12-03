@@ -1048,6 +1048,52 @@ public sealed class ReportDispatchPolicyTests
     }
 
     /// <summary>
+    /// An initial report's send offers every CE estimate of the Case, drawn
+    /// ticked, beside what the Offer files offer unticked, and does not warn
+    /// of a separate fee note it cannot have. Any other send offers no CE
+    /// estimate. One the Estimate file already attaches is not offered again.
+    /// </summary>
+    [Fact]
+    public void AnInitialReportsSendOffersItsCeEstimatesTickedAndExpectsNoFeeNote()
+    {
+        var ceOffered = new OfferedCaseFile(
+            Guid.NewGuid(), DocumentSemanticRole.CeEstimate, EstimateAttachment("authorised figures.pdf"));
+        var facts = Facts(Rules()) with { OfferableFiles = [ExternalOffered, ceOffered, InvoiceOffered] };
+
+        var real = ReportDispatchPolicy.Plan(facts, Now);
+        var initial = ReportDispatchPolicy.Plan(facts with { InitialReport = true }, Now);
+
+        Assert.Empty(real.OfferedFiles);
+        Assert.Contains(ReportDispatchPolicy.NoSeparateFeeNoteWarning, real.Warnings);
+        Assert.Equal([ceOffered], initial.OfferedFiles);
+        Assert.DoesNotContain(ReportDispatchPolicy.NoSeparateFeeNoteWarning, initial.Warnings);
+        Assert.True(ReportDispatchPolicy.OffersTicked(ceOffered));
+        Assert.False(ReportDispatchPolicy.OffersTicked(ExternalOffered));
+        Assert.False(ReportDispatchPolicy.OffersTicked(InvoiceOffered));
+
+        var offering = ReportDispatchPolicy.Plan(
+            facts with
+            {
+                InitialReport = true,
+                Rules = Files(estimate: false, audatex: false, offerEstimates: true, offerInvoices: true)
+            },
+            Now);
+        Assert.Equal([ExternalOffered, ceOffered, InvoiceOffered], offering.OfferedFiles);
+
+        var recognised = new FiledEstimateAttachment(ceOffered.Attachment, "Glass's");
+        var attached = ReportDispatchPolicy.Plan(
+            facts with
+            {
+                InitialReport = true,
+                Rules = Files(estimate: true, audatex: false),
+                FiledEstimates = [recognised]
+            },
+            Now);
+        Assert.Equal([recognised], attached.FiledEstimates);
+        Assert.Empty(attached.OfferedFiles);
+    }
+
+    /// <summary>
     /// A file the Estimate file already attaches is not offered a second time;
     /// without it the file is offered.
     /// </summary>

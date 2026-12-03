@@ -43,10 +43,11 @@ inline in an e-mail body, or embedded in a PDF or Word document.
   PDF of two or more pages, and a picture placed in a Word document's header
   or footer. A picture in the body of a Word document is judged by its size.
 - Graphics that recur across many senders' documents but pass the size rule
-  (logos, a seal, report charts, signatures) are named in a fixed list of
-  known graphics and matched by an appearance fingerprint, so a re-encoded or
-  resized copy is still caught. A new entry needs operator approval and the
-  same corpus measurement as the others.
+  (logos, a seal, report charts, signatures, a rates guide pasted into an
+  e-mail's body) are named in a fixed list of known graphics and matched by
+  an appearance fingerprint, so a re-encoded or resized copy is still caught.
+  A new entry needs operator approval and the same corpus measurement as the
+  others.
 - Inside a vehicle-capture document a photograph must also be one of the
   document's designated photographs; no other image in it is one.
 - A full-page raster on a page with almost no text is judged by the scanned
@@ -249,8 +250,11 @@ filed by the Worker's minute step as one submission per burst, channel
 - A **burst** is one sender's images in a chat with no gap over 75 seconds
   (or one WhatsApp album), at most 20. A group's image with no author is its
   own burst. It settles once its last image is 90 seconds old and every
-  image's file has arrived; a file not sent within an hour is left out. Only
-  images received (not sent from the office PC) of JPEG or PNG type count.
+  image's file has arrived; an unstaged file waits up to an hour from the
+  message's time when the office PC has it cached, and never less than five
+  minutes from when Pegasus retained it, before being left out of that burst
+  (if that file arrives later, it is filed as a burst of its own). Only images
+  received (not sent from the office PC) of JPEG or PNG type count.
 - A burst whose messages all stand linked to a Case, with exactly one Case
   common to every message's links, files its images on that Case, as a
   member of staff's choice would, and reads no plate. A message linked to no

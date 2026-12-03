@@ -10,7 +10,8 @@ namespace Pegasus.Infrastructure.Persistence;
 /// <summary>
 /// The stored garage facts of a Case (<see cref="CaseGarageFacts"/>), read
 /// once for every owner that asks: the Review gate, the authorisation acts,
-/// the report blockers and the Worker's reconciliation. A Case that is not a
+/// the report blockers, the repair invoice hold and the Worker's
+/// reconciliation. A Case that is not a
 /// Garage authorisation and invoice Audit costs no read.
 /// </summary>
 internal static class CaseGarage
@@ -37,7 +38,7 @@ internal static class CaseGarage
 
     internal static bool Applies(CaseEntity caseEntity) => Applies(caseEntity.Type, caseEntity.AuditWorkflow);
 
-    private static bool Applies(string caseTypeCode, string auditWorkflowCode) =>
+    internal static bool Applies(string caseTypeCode, string auditWorkflowCode) =>
         GarageAuthorisationPolicy.Applies(
             CaseTypeCodes.Parse(caseTypeCode),
             PrincipalAuditWorkflowPolicy.Parse(auditWorkflowCode));
@@ -74,7 +75,8 @@ internal static class CaseGarage
             garageAuthorisedAtUtc is not null,
             GarageAuthorisationPolicy.IsWaived(outcome),
             await HasConfirmedAsync(db, caseId, DocumentSemanticRole.ExternalEstimate, cancellationToken),
-            await HasConfirmedAsync(db, caseId, DocumentSemanticRole.RepairInvoice, cancellationToken));
+            await HasConfirmedAsync(db, caseId, DocumentSemanticRole.RepairInvoice, cancellationToken),
+            await EfCaseReportSendHistoryQueries.InitialReportSentAsync(db, caseId, cancellationToken));
     }
 
     /// <summary>The same, for a caller that holds only the Case's id.</summary>
@@ -90,17 +92,6 @@ internal static class CaseGarage
             ? CaseGarageFacts.None
             : await ReadAsync(db, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
     }
-
-    /// <summary>
-    /// Whether a save recorded an Outcome that waives the garage's
-    /// authorisation and invoice where the Outcome before did not: the
-    /// assessment saves that end a waiting Case's wait in the same save.
-    /// </summary>
-    internal static bool RecordsWaivingOutcome(
-        IReadOnlyDictionary<string, string?> before,
-        IReadOnlyDictionary<string, string?> after) =>
-        GarageAuthorisationPolicy.IsWaived(after.GetValueOrDefault(AssessmentVocabulary.Outcome))
-        && !GarageAuthorisationPolicy.IsWaived(before.GetValueOrDefault(AssessmentVocabulary.Outcome));
 
     /// <summary>
     /// Whether the Case holds a filed document of <paramref name="role"/> that
@@ -121,21 +112,27 @@ internal static class CaseGarage
     /// <summary>
     /// The confirmed, current, kept occurrences of every type that Pegasus did
     /// not generate: the one definition the typed reads above and the report
-    /// send's offered files share.
+    /// send's offered External estimates and Repair invoices share.
     /// </summary>
     internal static IQueryable<DocumentOccurrenceEntity> Confirmed(PegasusDbContext db) =>
-        db.Set<DocumentOccurrenceEntity>().AsNoTracking()
-            .Where(occurrence => occurrence.Source != DocumentSource.Generated
-                && db.Set<DocumentVersionEntity>().Any(version =>
-                    version.Id == occurrence.VersionId
-                    && version.IsCurrent
-                    && !version.IsLogicallyRemoved
-                    && version.CustodyStatus == DocumentCustodyStatus.Confirmed));
+        Kept(db).Where(occurrence => occurrence.Source != DocumentSource.Generated);
 
     /// <summary>
-    /// The Not ready Garage authorisation and invoice Audits a stored fact may
-    /// now move on: one waiting for its repair invoice that has a confirmed
-    /// Repair invoice or a waiving Outcome, and one on its way into Review,
+    /// The confirmed, current, kept occurrences of every type, those Pegasus
+    /// filed itself included: a Glass's session's CE estimates are filed so.
+    /// </summary>
+    internal static IQueryable<DocumentOccurrenceEntity> Kept(PegasusDbContext db) =>
+        db.Set<DocumentOccurrenceEntity>().AsNoTracking()
+            .Where(occurrence => db.Set<DocumentVersionEntity>().Any(version =>
+                version.Id == occurrence.VersionId
+                && version.IsCurrent
+                && !version.IsLogicallyRemoved
+                && version.CustodyStatus == DocumentCustodyStatus.Confirmed));
+
+    /// <summary>
+    /// The Garage authorisation and invoice Audits a stored fact may now move
+    /// on: one Held on its automatic hold for the repair invoice that has a
+    /// confirmed Repair invoice, and one Not ready on its way into Review,
     /// with no Engineer, whose instruction and images are complete and whose
     /// External estimate is confirmed. A Case somebody is editing is left for
     /// the next run, so the session's version does not move under it. The
@@ -151,23 +148,20 @@ internal static class CaseGarage
     {
         var afterId = after ?? Guid.Empty;
         var notReady = nameof(CaseLifecycleState.NotReady);
+        var held = nameof(CaseLifecycleState.Held);
         var audit = CaseTypeCodes.ToCode(CaseType.Audit);
         var estimates = Confirmed(db, DocumentSemanticRole.ExternalEstimate);
         var invoices = Confirmed(db, DocumentSemanticRole.RepairInvoice);
         return await db.CaseWorkflows.AsNoTracking()
-            .Where(workflow => workflow.State == notReady
-                && workflow.ArchivedAtUtc == null
+            .Where(workflow => workflow.ArchivedAtUtc == null
                 && (after == null || workflow.CaseId.CompareTo(afterId) > 0)
                 && (workflow.EditLeaseExpiresAtUtc == null || workflow.EditLeaseExpiresAtUtc <= nowUtc)
                 && workflow.Case.Type == audit
                 && workflow.Case.AuditWorkflow == PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode
-                && ((workflow.GarageAuthorisedAtUtc != null
-                        && (invoices.Any(invoice => invoice.CaseId == workflow.CaseId)
-                            || db.CaseAssessmentFields.Any(field =>
-                                field.WorkId == workflow.CaseId
-                                && field.FieldPath == AssessmentVocabulary.Outcome
-                                && (field.Value == "total_loss" || field.Value == "cash_in_lieu"))))
-                    || (workflow.GarageAuthorisedAtUtc == null
+                && ((workflow.State == held
+                        && workflow.HoldAwaitsRepairInvoice
+                        && invoices.Any(invoice => invoice.CaseId == workflow.CaseId))
+                    || (workflow.State == notReady
                         && workflow.AssignedEngineerId == null
                         && workflow.Case.InstructionComplete
                         && workflow.Case.ImagesComplete

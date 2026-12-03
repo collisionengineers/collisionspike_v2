@@ -60,6 +60,55 @@ public sealed class WhatsAppIngestPersistenceTests
     }
 
     [Fact]
+    public async Task APictureAPlaceAPollAnEventAndAReceiversNameAreKeptAndAReplayOrALaterBatchWithoutThemClearsNone()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var store = StoreOf(database);
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
+        var picture = Message("m-picture", GroupJid, type: "image") with { InlineThumbnailBase64 = Convert.ToBase64String(jpeg) };
+        var batch = Batch(
+            messages:
+            [
+                picture,
+                Message("m-bad", GroupJid, type: "image") with { InlineThumbnailBase64 = "not base64!" },
+                Message("m-place", GroupJid, type: "location") with { LocationText = "Unit 4, Example Road", Latitude = 51.5, Longitude = -0.12 },
+                Message("m-poll", GroupJid, type: "poll_creation") with { PollName = "Which day?" },
+                Message("m-event", GroupJid, type: "event_creation") with { EventName = new string('e', 301) }
+            ],
+            receipts: [new("m-picture", MemberOne, "Member", At, null, null)]);
+
+        Assert.Equal(new WhatsAppApplyResult(5, 0), await store.ApplyBatchAsync(batch, OwnNumbers, At, CancellationToken.None));
+        Assert.Equal(
+            new WhatsAppApplyResult(0, 0),
+            await store.ApplyBatchAsync(batch, OwnNumbers, At.AddMinutes(1), CancellationToken.None));
+        await store.ApplyBatchAsync(
+            Batch(
+                messages:
+                [
+                    picture with { InlineThumbnailBase64 = null },
+                    Message("m-place", GroupJid, type: "location") with { Latitude = 91, Longitude = 0 },
+                    Message("m-poll", GroupJid, type: "poll_creation"),
+                    Message("m-event", GroupJid, type: "event_creation")
+                ],
+                receipts: [new("m-picture", MemberOne, null, At, At.AddMinutes(1), null)]),
+            OwnNumbers, At.AddMinutes(2), CancellationToken.None);
+
+        Assert.Equal(0, await database.ScalarAsync<int>("SELECT COUNT(*) FROM RetainedWhatsAppMessages WHERE Version <> 1"));
+        Assert.Equal(jpeg, await database.ScalarAsync<byte[]>(
+            "SELECT Thumbnail FROM RetainedWhatsAppMessages WHERE ProviderMessageId = N'm-picture'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM RetainedWhatsAppMessages WHERE ProviderMessageId = N'm-bad' AND Thumbnail IS NULL"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM RetainedWhatsAppMessages WHERE LocationText = N'Unit 4, Example Road' AND Latitude = 51.5 AND Longitude = -0.12"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM RetainedWhatsAppMessages WHERE PollName = N'Which day?'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM RetainedWhatsAppMessages WHERE ProviderMessageId = N'm-event' AND LEN(EventName) = 300"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM WhatsAppMessageReceipts WHERE ReceiverDisplayName = N'Member' AND ReadAtUtc IS NOT NULL"));
+    }
+
+    [Fact]
     public async Task ProviderIdsAndJidsAreComparedByteForByte()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
@@ -168,7 +217,7 @@ public sealed class WhatsAppIngestPersistenceTests
     }
 
     [Fact]
-    public async Task OnlyChatsWithAConfirmedLinkOrAnOverrideAreWantedAndRequestedFilesAreListed()
+    public async Task OnlyChatsWithAConfirmedLinkOrAnOverrideAreWantedAndNoFileIsAskedForWithoutACaseLink()
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
         var store = StoreOf(database);
@@ -191,10 +240,6 @@ public sealed class WhatsAppIngestPersistenceTests
         Assert.Equal(GroupJid, wanted[1]);
         Assert.Empty(instructions.RequestedMedia);
 
-        // Staff ask for one file: it is listed until it is staged.
-        await database.ExecuteAsync("UPDATE RetainedWhatsAppMessages SET MediaFetchRequested = 1 WHERE ProviderMessageId = N'img-1'");
-        var requested = Assert.Single((await store.GetInstructionsAsync(CancellationToken.None)).RequestedMedia);
-        Assert.Equal(new WhatsAppRequestedMedia("img-1", "aGFzaA=="), requested);
         var key = WhatsAppMediaKeys.KeyOf(new string('C', 64));
         Assert.True(await store.RecordStagedMediaAsync("img-1", key, new string('C', 64), At, CancellationToken.None));
         Assert.Empty((await store.GetInstructionsAsync(CancellationToken.None)).RequestedMedia);

@@ -358,6 +358,22 @@ public sealed class DecideWhatsAppChatContactLink(IWhatsAppContactLinks store, T
             timeProvider.GetUtcNow(),
             cancellationToken);
     }
+
+    /// <summary>The current version of every link row (including dismissed) for one chat, so relinking sends the right version.</summary>
+    public Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(
+        ActionActor actor,
+        Guid chatId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        StaffAuthorization.Require(actor, StaffAccessRight.ManageOrganizationsAndPrincipals);
+        if (chatId == Guid.Empty)
+        {
+            return Task.FromResult<IReadOnlyDictionary<Guid, long>>(new Dictionary<Guid, long>());
+        }
+
+        return store.ReadLinkVersionsAsync(chatId, cancellationToken);
+    }
 }
 
 /// <summary>
@@ -367,6 +383,8 @@ public sealed class DecideWhatsAppChatContactLink(IWhatsAppContactLinks store, T
 public interface IWhatsAppContactLinks
 {
     Task<WhatsAppLinkingInput> ReadLinkingInputAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(Guid chatId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Records the suggestions as <c>Suggested</c> links with their history,

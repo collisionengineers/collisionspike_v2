@@ -409,11 +409,31 @@
                     else if (workflow.State == Pegasus.Core.Workflow.CaseLifecycleState.Held)
                     {
                         @* A Held Case's step names the hold with its review date, as
-                           the ribbon's chip does, and its control is Release Hold, the
-                           Actions menu's own dialog (v36 item D, 9 October 2026). *@
+                           the ribbon's chip does, then the reason the hold was placed
+                           with, and its control is Release Hold, the Actions menu's own
+                           dialog (v36 item D, 9 October 2026). An outstanding requirement
+                           does not replace it. The automatic hold for the repairer's
+                           invoice also offers Upload, the Upload page Files' Add evidence
+                           opens, where the Repair invoice that releases it is filed. *@
                         <div class="next-step" data-next-step data-next-held>
                             <strong data-next-label>@Model.StateChipText</strong>
-                            @if (!Model.ColleagueIsEditing)
+                            @if (workflow.HoldReason is { } holdReason)
+                            {
+                                <small data-next-hold-reason>@holdReason</small>
+                            }
+                            @if (workflow.HoldAwaitsRepairInvoice)
+                            {
+                                @* Release Hold stays the step; Upload sits beside it as
+                                   Send report sits beside Create audit. *@
+                                <div class="next-row" data-next-held-upload>
+                                    @if (!Model.ColleagueIsEditing)
+                                    {
+                                        <button type="button" class="@StepButton" data-dialog-open="case-release-hold-dialog" data-next-release-hold>@Frame.ReleaseHold</button>
+                                    }
+                                    <a class="btn btn--small" asp-page="/Upload" asp-route-caseId="@workflow.CaseId" data-next-upload>@OperatorLabels.Upload.Title</a>
+                                </div>
+                            }
+                            else if (!Model.ColleagueIsEditing)
                             {
                                 <button type="button" class="@StepButton" data-dialog-open="case-release-hold-dialog" data-next-release-hold>@Frame.ReleaseHold</button>
                             }

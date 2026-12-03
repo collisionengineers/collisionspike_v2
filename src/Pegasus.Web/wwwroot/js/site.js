@@ -2466,18 +2466,18 @@
 })();
 
 // --- Delete case correspondence ----------------------------------------------
-// The tick is unticked each time its form opens, a refused send's redisplay
-// included. A dialog closed without sending keeps
-// its fields while the page lives, and the Send report dialog is carried
-// across the Case page's in-place updates, so a tick left on one would ride a
-// later send. The server never draws it ticked, and each open clears it.
+// The tick returns to the way the server drew it each time its form opens, a
+// refused send's redisplay included: ticked on Send report, unticked on the
+// reply composers. A dialog closed without sending keeps its fields while the
+// page lives, and the Send report dialog is carried across the Case page's
+// in-place updates, so a tick changed on one would ride a later send.
 (function () {
     'use strict';
     document.addEventListener('pegasus:dialog-open', function (event) {
         var dialog = event.target;
         if (!(dialog instanceof Element)) { return; }
         dialog.querySelectorAll('[data-delete-case-correspondence]').forEach(function (tick) {
-            tick.checked = false;
+            tick.checked = tick.defaultChecked;
         });
     });
 })();

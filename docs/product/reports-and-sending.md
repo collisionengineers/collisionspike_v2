@@ -129,9 +129,10 @@ takes the edit lease for that one generation (a colleague's live lease
 refuses it); in edit mode it saves first. The Automation Actor's
 `generate_report` runs the same command. In order it makes:
 
-1. the report, which always ends with its fee note in the same file;
+1. the report, which ends with its fee note in the same file (an
+   [initial report](#the-initial-report) has none);
 2. once the report is confirmed, the separate fee note from the same frozen
-   date and fee;
+   date and fee, except for an initial report;
 3. the ULA Invoice where due ([below](#the-ula-invoice));
 4. each companion the Principal's sending rules would require at send, the
    images document before the figure breakdown.
@@ -186,8 +187,9 @@ of the overall one, Total Disc their sum, and the Labour rate 0.00%.
 
 A Principal whose "Principal's own invoice" setting is ULA Invoice gets it
 after the fee note, from the same generation, on a Repairable or Contract
-repair outcome with a claim reference and something to bill. A failure
-leaves the report standing: "The ULA Invoice could not be generated."
+repair outcome with a claim reference and something to bill; an initial
+report has none. A failure leaves the report standing: "The ULA Invoice
+could not be generated."
 
 - It reproduces the draft invoice's layout, logo and footer banner as
   `ULA_Invoice_{claim reference}.pdf`; Invoice No and Ref print the claim
@@ -202,6 +204,31 @@ leaves the report standing: "The ULA Invoice could not be generated."
   VAT is not charged on every category, the row carries VAT in the report's
   share (report VAT ÷ report total), VAT % prints that rate, and the total
   carries the report's label, "VAT (20% — parts & paint only)".
+
+### The initial report
+
+A Garage authorisation & invoice Audit whose garage is authorised, with no
+confirmed Repair invoice, no waiving Outcome and no initial report sent,
+generates its **initial report**: the ordinary Audit report from the Current
+repair spec, frozen as any generation is, with no fee note page, no separate
+fee note and no ULA Invoice. Nothing on its face says initial. The next
+report after a Repair invoice is confirmed, or after an initial report has
+been sent, is the real report, which makes them.
+
+- **Not counted.** Its send shows only in the Case's history and
+  correspondence. It is not a report sent in any figure or list, it is not
+  Report sent evidence, it creates no after-send tasks and it is not a
+  Previous job. Reports sent, agreed fee, outcome, sender credit, turnaround
+  and the Report sent stage come from the real report, which is named and
+  counted as a first send.
+- **Staleness.** Changing a file's type to or from Repair invoice stales the
+  work's current generation; Undo garage authorisation stales it when it is
+  initial.
+- **History.** Each accepted send of it adds the line "Initial report
+  sent.", in the sender's name.
+- **The hold.** An accepted send of it holds the Case awaiting the repair
+  invoice, in the sender's name, until a confirmed Repair invoice releases
+  it ([cases](cases.md#garage-authorisation--invoice-audits)).
 
 ## Report readiness
 
@@ -240,10 +267,11 @@ switches' commentary and unrelated damage.
   Accounts.
 - A Garage authorisation & invoice Audit, unless Total loss or Cash in lieu,
   also waits for "Authorise garage" ("Case record · The garage has not been
-  authorised.", cleared by the Next action's Mark done) and "Repair invoice"
-  ("Case files · No Repair invoice is filed on the Case."); Not ready names
-  "External estimate incomplete" and "Repair invoice incomplete". They hold
-  Generate, not the preview.
+  authorised.", cleared by the Next action's Mark done). Once an initial
+  report has been sent, Generate is refused with "Repair invoice" ("Case
+  files · No Repair invoice is filed on the Case.") until one is filed. Not
+  ready names "External estimate incomplete". They hold Generate, not the
+  preview.
 - The agreed fee starts as the Principal's default fee
   ([principals](principals.md)). No blocker names a value for who recorded
   it (a lookup, an extraction or the Automation Actor).
@@ -285,18 +313,21 @@ A report's name is fixed at generation and names both the filed copy and the
 attachment.
 
 - **Standard name**: `{Case/PO} {REG} {Outcome} report.pdf`, one dot added
-  per earlier send of that work's report. The registration prints once: it
-  is dropped whenever the Case/PO already contains it, so a one-off reads
-  `AB12CDE-p Repairable report.pdf` (likewise its repeats and its `a.`
-  Audit).
+  per earlier send of that work's report; an initial report's send is not
+  one. The registration prints once: it is dropped whenever the Case/PO
+  already contains it, so a one-off reads `AB12CDE-p Repairable report.pdf`
+  (likewise its repeats and its `a.` Audit).
+- **Initial report**: `{Case/PO} {REG} {Outcome} initial report.pdf`, the
+  registration dropped likewise, never dotted.
 - **Principal's names** (Report generation settings): an Inspection and an
-  Audit name, each with First send and Re-send patterns using `{REG}`,
-  `{CASE REF}` (the report's Our Ref, `a.` and `-p` included) and
-  `{OUTCOME}` in any case. An empty token leaves nothing; an empty pattern,
-  or one whose tokens are all empty, gives the standard name. A report made
-  after its work was sent is filed under Re-send, and the attachment takes
-  Re-send whenever its work was sent before. PCH's Audit report takes the
-  standard name.
+  Audit name, each with First send and Re-send patterns, and the Audit an
+  Initial pattern for its initial report, using `{REG}`, `{CASE REF}` (the
+  report's Our Ref, `a.` and `-p` included) and `{OUTCOME}` in any case. An
+  empty token leaves nothing; an empty pattern, or one whose tokens are all
+  empty, gives the standard name (the standard initial name for Initial). A
+  report made after its work was sent is filed under Re-send, and the
+  attachment takes Re-send whenever its work was sent before. PCH's Audit
+  report takes the standard name.
 - Unfileable characters become `_`; a pattern that could pass 120 characters
   or uses another token is refused on save. The hint reads "Use {REG}, {CASE
   REF} and {OUTCOME}. Empty: the standard name.", the buttons' group
@@ -313,8 +344,10 @@ Subject, the covering message, Files and the Delete case correspondence tick.
 
 - **Files.** A row per document (tick, name opening a preview, Rename):
   each work's generated documents, then the filed estimates the rules
-  attach, then the offered Case files, unticked. Required companions are
-  ticked and fixed; the send is refused while one is not generated.
+  attach, then the offered Case files, unticked; an initial report's send
+  also offers each confirmed current CE estimate, ticked. Required
+  companions are ticked and fixed; the send is refused while one is not
+  generated.
 - **Choice.** No choice (Automation only) sends every confirmed document; any
   choice, an empty one included, sends the report plus exactly the chosen
   documents and the required companions.
@@ -394,10 +427,11 @@ numbered rules, each "If … Then …". Send from,
   companions. Audatex attaches recognised filed estimates read as Audatex,
   Estimate the rest; none filed warns "No recognised estimate is filed on
   this Case." The offered files list each confirmed current External
-  estimate or Repair invoice not already attached. A confirmed separate fee
-  note and ULA Invoice are offered ticked; Attach Separate fee note with no
-  fee note confirmed warns "This Principal expects the fee note as a separate
-  document and none is confirmed."
+  estimate or Repair invoice not already attached, and on an initial report
+  each CE estimate, Glass's files included. A confirmed separate fee note
+  and ULA Invoice are offered ticked; Attach Separate fee note with no fee
+  note confirmed warns "This Principal expects the fee note as a separate
+  document and none is confirmed.", except on an initial report.
 - **Hold** must be ticked Done or the send is refused. **Stop** refuses it
   unless staff with casework rights give a reason. Both are recorded.
 - **Add a Case task** becomes a Case task once the report is sent
@@ -497,7 +531,8 @@ draft or staff note never does.
   keeps Outlook's `sentDateTime` and who linked it, never the body.
 - The Sent item links to the Case named at send. On an Inspection + Audit
   Case it belongs to the report carried; a send of both links to both works.
-  What a link does to the Case is in [cases](cases.md).
+  What a link does to the Case is in [cases](cases.md). An initial report's
+  Sent item marks its send Sent and is not kept or linked as evidence.
 - A report sent from an approved mailbox outside Pegasus is detected when the
   Sent item matches one Case reference and carries a report PDF: it is filed
   and linked as Report sent evidence. Otherwise it waits unlinked for staff.
@@ -511,8 +546,9 @@ draft or staff note never does.
 
 Send report, a Reply or Reply all answering a query (where Mark query done
 is) and Reply with finding carry an optional **Delete case correspondence**
-tick, unticked on every open and after a refused send; any other send naming
-it is refused (Automation: `deleteCaseCorrespondence`).
+tick, ticked on Send report and unticked on the others, on every open and
+after a refused send; any other send naming it is refused (Automation:
+`deleteCaseCorrespondence`, off unless the caller sets it).
 
 - Once the Sent item is confirmed, the Worker's every-minute run moves the
   Case's received e-mails to Deleted Items, recoverably, changing nothing in

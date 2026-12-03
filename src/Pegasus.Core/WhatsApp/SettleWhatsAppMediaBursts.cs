@@ -61,8 +61,9 @@ public sealed record WhatsAppBurstSummary(int Bursts, int Images, int Receipts, 
 
 /// <summary>
 /// Images sent together in a chat whose files Pegasus wants are filed as one
-/// intake submission once the burst is quiet. A burst whose messages stand
-/// linked to one Case files there; any other is identified by what its
+/// intake submission once the burst is quiet. A burst whose messages all
+/// stand linked to one common Case files there; a burst with a message that
+/// has no link, or with no single common Case, is identified by what its
 /// photographs read, as a photo link's batch is: one registration registers
 /// Vehicle images (which pair with the one Case that carries it), none or
 /// conflicting readings become one Unidentified item. Nothing here creates a

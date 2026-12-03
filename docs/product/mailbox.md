@@ -466,10 +466,11 @@ not for a report sent without a retained instruction.
 
 **Delete case correspondence.** Send report, a reply that answers a query and
 a Triage Case's Reply with finding offer an optional **Delete case
-correspondence** tick, unticked each time a form opens, a refused send's
-redisplay included ([reports-and-sending](reports-and-sending.md)). Once a
-ticked send's Sent item is confirmed, the Worker moves the Case's received
-e-mails, after the instruction tidy.
+correspondence** tick, ticked on Send report and unticked on the other two,
+on every open and after a refused send's redisplay
+([reports-and-sending](reports-and-sending.md)). Once a ticked send's Sent
+item is confirmed, the Worker moves the Case's received e-mails, after the
+instruction tidy.
 
 - They are the Inbox-scope retained messages linked to the Case (with the
   request e-mail a Triage Case was opened from) that Pegasus held when the

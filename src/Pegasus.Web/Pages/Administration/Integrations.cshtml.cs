@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Identity;
+using Pegasus.Core.WhatsApp;
 using Pegasus.Web.Presentation;
+using Pegasus.Web.WhatsApp;
 
 namespace Pegasus.Web.Pages.Administration;
 
@@ -25,7 +27,10 @@ namespace Pegasus.Web.Pages.Administration;
 public sealed partial class IntegrationsModel(
     IAutomaticRequestControl automaticRequests,
     IIntegrationLoginAdministration logins,
-    ILogger<IntegrationsModel> logger) : AdministrationPageModel
+    WhatsAppBridgeSettings whatsApp,
+    TimeProvider clock,
+    ILogger<IntegrationsModel> logger,
+    IWhatsAppBridgeStates? bridgeStates = null) : AdministrationPageModel
 {
     /// <summary>The automatic request switches, in the panel's order.</summary>
     private static readonly AutomaticRequestKind[] AutomaticKinds =
@@ -83,6 +88,15 @@ public sealed partial class IntegrationsModel(
     /// and this host reads Brego's sign-in e-mail from the account's mailbox.
     /// </summary>
     public bool BregoRefreshOffered { get; private set; }
+
+    /// <summary>Whether this deployment composes WhatsApp and shows its panel.</summary>
+    public bool WhatsAppConfigured => whatsApp.IsConfigured;
+
+    /// <summary>The office PC reader's recorded state, read only where WhatsApp is configured.</summary>
+    public WhatsAppBridgeState? WhatsAppBridgeState { get; private set; }
+
+    /// <summary>The time this page rendered, for the WhatsApp reader's state summary.</summary>
+    public DateTimeOffset NowUtc { get; private set; }
 
     [TempData] public string? StatusMessage { get; set; }
     [TempData] public string? ErrorMessage { get; set; }
@@ -528,6 +542,12 @@ public sealed partial class IntegrationsModel(
         BregoPending = BregoLinkOffered
             ? await link!.ReadPendingAsync(actor, cancellationToken)
             : null;
+
+        if (whatsApp.IsConfigured)
+        {
+            NowUtc = clock.GetUtcNow();
+            WhatsAppBridgeState = bridgeStates is null ? null : await bridgeStates.GetAsync(cancellationToken);
+        }
     }
 
     /// <summary>

@@ -13,7 +13,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations;
 /// existing row keeps its values and passes both checks.
 /// </summary>
 [DbContext(typeof(PegasusDbContext))]
-[Migration("20261203170000_ScheduledCaseTasks")]
+[Migration("20261203210000_ScheduledCaseTasks")]
 public partial class ScheduledCaseTasks : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

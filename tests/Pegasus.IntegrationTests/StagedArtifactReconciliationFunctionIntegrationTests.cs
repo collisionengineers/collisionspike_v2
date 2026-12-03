@@ -545,6 +545,10 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
             Pegasus.Core.WhatsApp.WhatsAppAssociationPosition? after, int maximum, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>>([]);
 
+        public Task<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>> ListRetainedSinceAsync(
+            DateTimeOffset? sinceUtc, int maximum, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppAssociationPosition>>([]);
+
         public Task<Pegasus.Core.WhatsApp.WhatsAppAssociationEvidence?> ReadEvidenceAsync(
             Guid messageId, CancellationToken cancellationToken) => throw new InvalidOperationException();
 
@@ -570,6 +574,9 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
                 new HashSet<(Guid, Guid)>(),
                 new Dictionary<Guid, IReadOnlySet<Pegasus.Core.Cases.ContactRole>>(),
                 new Dictionary<Guid, IReadOnlySet<string>>()));
+
+        public Task<IReadOnlyDictionary<Guid, long>> ReadLinkVersionsAsync(Guid chatId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, long>>(new Dictionary<Guid, long>());
 
         public Task<int> AddSuggestionsAsync(
             IReadOnlyList<Pegasus.Core.WhatsApp.WhatsAppSuggestion> suggestions,
@@ -623,6 +630,9 @@ public sealed class StagedArtifactReconciliationFunctionIntegrationTests
     private sealed class EmptyGarageWaitStore : Pegasus.Core.Lifecycle.IGarageWaitStore
     {
         public Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<bool> HoldForRepairInvoiceAsync(Guid sendOperationId, CancellationToken cancellationToken) =>
+            Task.FromResult(false);
     }
 
     private sealed class NoOriginalReportRecognitionDeferrals : IOriginalReportRecognitionDeferrals

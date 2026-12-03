@@ -1,6 +1,7 @@
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Lifecycle;
+using Pegasus.Core.Operations;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Core.Tests.Lifecycle;
@@ -80,23 +81,17 @@ public sealed class GarageAuthorisationTests
         Assert.True(CaseCompletenessPolicy.VehicleGate(state, null, null, Garage()).IsOpen);
 
     /// <summary>
-    /// Once the garage is authorised the Case is Not ready for its repair
-    /// invoice alone: it passed the other gates on its way into
-    /// Review. A confirmed Repair invoice or a waiving Outcome ends the wait.
+    /// The garage's authorisation adds no Case requirement: the repairer's
+    /// invoice is waited for on hold, never in Not ready, so an authorised
+    /// Audit asks only what any Not ready Case asks.
     /// </summary>
     [Fact]
-    public void AnAuthorisedCaseWaitsForItsRepairInvoiceAlone()
+    public void AnAuthorisedCaseHasNoRepairInvoiceRequirement()
     {
-        var waiting = CaseCompletenessPolicy.VehicleGate(
-            CaseLifecycleState.NotReady, null, null, Garage(authorised: true));
-        Assert.Equal(
-            [CaseWorkflowConfiguration.RepairInvoiceRequirement],
-            Configuration.MissingRequirements(Complete, waiting));
-
-        Assert.True(CaseCompletenessPolicy.VehicleGate(
-            CaseLifecycleState.NotReady, null, null, Garage(authorised: true, repairInvoiceFiled: true)).IsOpen);
-        Assert.True(CaseCompletenessPolicy.VehicleGate(
-            CaseLifecycleState.NotReady, null, null, Garage(authorised: true, waived: true)).IsOpen);
+        var authorised = CaseCompletenessPolicy.VehicleGate(
+            CaseLifecycleState.NotReady, "AB12CDE", 41_500, Garage(authorised: true, externalEstimateFiled: true));
+        Assert.True(authorised.IsOpen);
+        Assert.Empty(Configuration.MissingRequirements(Complete, authorised));
     }
 
     /// <summary>
@@ -155,27 +150,104 @@ public sealed class GarageAuthorisationTests
     }
 
     /// <summary>
-    /// Marking the garage authorised leaves the Case waiting unless its
-    /// Repair invoice is already filed, and the wait ends on a confirmed
-    /// Repair invoice or a waiving Outcome.
+    /// An accepted send of the initial report holds a With Engineer garage
+    /// Audit for its repairer's invoice: never a refused or unfinished send,
+    /// another report or e-mail, a Case in another state or archived, one
+    /// whose Repair invoice is already filed, or any other Case.
+    /// </summary>
+    [Theory]
+    [InlineData("submitted", StaffMailPurpose.CaseReport, StaffMailState.Submitted, true, CaseLifecycleState.ReportPreparation, false, false, true)]
+    [InlineData("sent", StaffMailPurpose.CaseReport, StaffMailState.Sent, true, CaseLifecycleState.ReportPreparation, false, false, true)]
+    [InlineData("failed", StaffMailPurpose.CaseReport, StaffMailState.Failed, true, CaseLifecycleState.ReportPreparation, false, false, false)]
+    [InlineData("unknown", StaffMailPurpose.CaseReport, StaffMailState.Unknown, true, CaseLifecycleState.ReportPreparation, false, false, false)]
+    [InlineData("sending", StaffMailPurpose.CaseReport, StaffMailState.Sending, true, CaseLifecycleState.ReportPreparation, false, false, false)]
+    [InlineData("realReport", StaffMailPurpose.CaseReport, StaffMailState.Sent, false, CaseLifecycleState.ReportPreparation, false, false, false)]
+    [InlineData("correspondence", StaffMailPurpose.GeneralCorrespondence, StaffMailState.Sent, true, CaseLifecycleState.ReportPreparation, false, false, false)]
+    [InlineData("held", StaffMailPurpose.CaseReport, StaffMailState.Sent, true, CaseLifecycleState.Held, false, false, false)]
+    [InlineData("reportSent", StaffMailPurpose.CaseReport, StaffMailState.Sent, true, CaseLifecycleState.ReportSent, false, false, false)]
+    [InlineData("archived", StaffMailPurpose.CaseReport, StaffMailState.Sent, true, CaseLifecycleState.ReportPreparation, true, false, false)]
+    [InlineData("invoiceFiled", StaffMailPurpose.CaseReport, StaffMailState.Sent, true, CaseLifecycleState.ReportPreparation, false, true, false)]
+    public void AnAcceptedInitialSendHoldsTheCaseForItsInvoice(
+        string row,
+        StaffMailPurpose purpose,
+        StaffMailState sendState,
+        bool initialReport,
+        CaseLifecycleState state,
+        bool archived,
+        bool repairInvoiceFiled,
+        bool holds)
+    {
+        Assert.NotEmpty(row);
+        Assert.Equal(holds, GarageAuthorisationPolicy.HoldsForRepairInvoice(
+            purpose,
+            sendState,
+            initialReport,
+            state,
+            archived,
+            Garage(authorised: true, externalEstimateFiled: true, repairInvoiceFiled: repairInvoiceFiled)));
+    }
+
+    [Fact]
+    public void AnotherCaseIsNeverHeldForAnInvoice() =>
+        Assert.False(GarageAuthorisationPolicy.HoldsForRepairInvoice(
+            StaffMailPurpose.CaseReport,
+            StaffMailState.Sent,
+            initialReport: true,
+            CaseLifecycleState.ReportPreparation,
+            isArchived: false,
+            CaseGarageFacts.None));
+
+    /// <summary>
+    /// A confirmed Repair invoice releases the automatic hold alone: a hold
+    /// staff placed, a Case not held or one with no invoice is left as it is.
     /// </summary>
     [Fact]
-    public void TheWaitFollowsTheRepairInvoiceAndTheOutcome()
+    public void AConfirmedInvoiceReleasesTheAutomaticHoldAlone()
     {
-        Assert.True(GarageAuthorisationPolicy.WaitsAfterAuthorisation(Garage()));
-        Assert.False(GarageAuthorisationPolicy.WaitsAfterAuthorisation(Garage(repairInvoiceFiled: true)));
+        var filed = Garage(authorised: true, externalEstimateFiled: true, repairInvoiceFiled: true);
+        Assert.True(GarageAuthorisationPolicy.InvoiceReleasesHold(CaseLifecycleState.Held, true, filed));
 
-        Assert.False(GarageAuthorisationPolicy.WaitIsOver(CaseLifecycleState.NotReady, Garage(authorised: true)));
-        Assert.True(GarageAuthorisationPolicy.WaitIsOver(
-            CaseLifecycleState.NotReady, Garage(authorised: true, repairInvoiceFiled: true)));
-        Assert.True(GarageAuthorisationPolicy.WaitIsOver(
-            CaseLifecycleState.NotReady, Garage(authorised: true, waived: true)));
-        // A Case that is not waiting has no wait to end.
-        Assert.False(GarageAuthorisationPolicy.WaitIsOver(
-            CaseLifecycleState.NotReady, Garage(repairInvoiceFiled: true)));
-        Assert.False(GarageAuthorisationPolicy.WaitIsOver(
-            CaseLifecycleState.ReportPreparation, Garage(authorised: true, repairInvoiceFiled: true)));
-        Assert.False(GarageAuthorisationPolicy.WaitIsOver(CaseLifecycleState.NotReady, CaseGarageFacts.None));
+        Assert.False(GarageAuthorisationPolicy.InvoiceReleasesHold(CaseLifecycleState.Held, false, filed));
+        Assert.False(GarageAuthorisationPolicy.InvoiceReleasesHold(
+            CaseLifecycleState.Held, true, Garage(authorised: true, externalEstimateFiled: true)));
+        Assert.False(GarageAuthorisationPolicy.InvoiceReleasesHold(CaseLifecycleState.ReportPreparation, true, filed));
+        Assert.False(GarageAuthorisationPolicy.InvoiceReleasesHold(CaseLifecycleState.Held, true, CaseGarageFacts.None));
+    }
+
+    /// <summary>The hold is asked for by the send it follows, and the store decides.</summary>
+    [Fact]
+    public async Task TheHoldIsAskedForBySend()
+    {
+        var store = new RecordingWaitStore();
+        var sut = new PlaceRepairInvoiceHold(store);
+        var operationId = Guid.NewGuid();
+
+        Assert.True(await sut.ExecuteAsync(operationId, default));
+        Assert.Equal(operationId, Assert.Single(store.Holds));
+        await Assert.ThrowsAsync<ArgumentException>(() => sut.ExecuteAsync(Guid.Empty, default));
+        Assert.Single(store.Holds);
+    }
+
+    /// <summary>
+    /// The report an authorised garage Audit makes before its repair invoice
+    /// is its initial report, once: a filed Repair invoice, an initial report
+    /// already sent or a waiving Outcome makes the next one the real report,
+    /// and an unauthorised garage or any other Case makes none.
+    /// </summary>
+    [Fact]
+    public void TheInitialReportIsTheAuthorisedGarageAuditsReportBeforeItsInvoice()
+    {
+        Assert.True(GarageAuthorisationPolicy.MakesInitialReport(Garage(authorised: true)));
+        Assert.True(GarageAuthorisationPolicy.MakesInitialReport(Garage(authorised: true, externalEstimateFiled: true)));
+
+        Assert.False(GarageAuthorisationPolicy.MakesInitialReport(Garage()));
+        Assert.False(GarageAuthorisationPolicy.MakesInitialReport(Garage(authorised: true, repairInvoiceFiled: true)));
+        Assert.False(GarageAuthorisationPolicy.MakesInitialReport(Garage(authorised: true, waived: true)));
+        Assert.False(GarageAuthorisationPolicy.MakesInitialReport(
+            Garage(authorised: true) with { InitialReportSent = true }));
+        Assert.False(GarageAuthorisationPolicy.MakesInitialReport(CaseGarageFacts.None));
+        Assert.False(GarageAuthorisationPolicy.MakesInitialReport(
+            new CaseGarageFacts(false, true, false, true, false)));
     }
 
     /// <summary>Mark done takes no reason from staff: Core writes the one the history shows.</summary>
@@ -209,6 +281,19 @@ public sealed class GarageAuthorisationTests
         Assert.Equal("Marked on the wrong Case.", Assert.Single(store.Undos).Reason);
     }
 
+    private sealed class RecordingWaitStore : IGarageWaitStore
+    {
+        public List<Guid> Holds { get; } = [];
+
+        public Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<bool> HoldForRepairInvoiceAsync(Guid sendOperationId, CancellationToken cancellationToken)
+        {
+            Holds.Add(sendOperationId);
+            return Task.FromResult(true);
+        }
+    }
+
     private sealed class RecordingStore : IGarageAuthorisationStore
     {
         public List<AuthoriseGarageRequest> Authorisations { get; } = [];
@@ -218,7 +303,7 @@ public sealed class GarageAuthorisationTests
             AuthoriseGarageRequest request, CancellationToken cancellationToken)
         {
             Authorisations.Add(request);
-            return Task.FromResult(Workflow(CaseLifecycleState.NotReady));
+            return Task.FromResult(Workflow(CaseLifecycleState.ReportPreparation));
         }
 
         public Task<CaseWorkflowRecord> UndoGarageAuthorisationAsync(

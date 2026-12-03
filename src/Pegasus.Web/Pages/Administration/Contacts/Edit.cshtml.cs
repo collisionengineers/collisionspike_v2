@@ -8,8 +8,10 @@ using Microsoft.Extensions.Options;
 using Pegasus.Core.Intake;
 using Pegasus.Core.PhotoCapture;
 using Pegasus.Core.Reports;
+using Pegasus.Core.WhatsApp;
 using Pegasus.Web.PhotoCapture;
 using Pegasus.Web.Presentation;
+using Pegasus.Web.WhatsApp;
 
 namespace Pegasus.Web.Pages.Administration.Contacts;
 
@@ -28,6 +30,9 @@ public sealed class EditModel(
     IUpdatePrincipalReportSending updatePrincipalReportSending,
     IApprovedMailboxStore approvedMailboxes,
     IReplacePrincipal replacePrincipal,
+    WhatsAppBridgeSettings whatsAppBridge,
+    ReadWhatsAppChats readWhatsAppChats,
+    DecideWhatsAppChatContactLink decideWhatsAppLink,
     IStandingPhotoLinkStore? standingLinks = null,
     StandingPhotoLinkAdministration? standingLinkAdministration = null,
     IOptions<PhotoCaptureOptions>? photoCaptureOptions = null,
@@ -78,6 +83,17 @@ public sealed class EditModel(
             return OffersPhotoLinks ? [PrincipalTabs[0], photoLinks] : [];
         }
     }
+
+    /// <summary>
+    /// The contact's WhatsApp chats, the confirmed ones first; null where
+    /// WhatsApp is not configured, and off the Contact tab, the one tab that
+    /// draws them.
+    /// </summary>
+    public IReadOnlyList<WhatsAppContactChat>? WhatsAppChats { get; private set; }
+    // The WhatsApp panel's own notice and refusal: the Contact form's show in its panel.
+    [TempData] public string? WhatsAppStatus { get; set; }
+    [TempData] public string? WhatsAppError { get; set; }
+    public const string WhatsAppPanelId = "contact-whatsapp";
 
     public StandingPhotoLink? StandingLink { get; private set; }
     /// <summary>The link's saved addresses: those taken from the contact, read-only, then the tab's own.</summary>
@@ -165,6 +181,7 @@ public sealed class EditModel(
     [BindProperty] public string? InspectionReportNameResend { get; set; }
     [BindProperty] public string? AuditReportNameFirst { get; set; }
     [BindProperty] public string? AuditReportNameResend { get; set; }
+    [BindProperty] public string? AuditReportNameInitial { get; set; }
     [BindProperty] public string? ReportSettingsOperationKey { get; set; } = NewOperationKey();
     [BindProperty] public string? ReportSendingOperationKey { get; set; } = NewOperationKey();
     // The Principal's stored sending rules, as the Sending rules tab draws them.
@@ -210,6 +227,60 @@ public sealed class EditModel(
         await LoadPrincipalChoicesAsync(actor, cancellationToken);
         await LoadPhotoLinkAsync(cancellationToken);
         return Page();
+    }
+
+    public Task<IActionResult> OnPostConfirmWhatsAppChatAsync(Guid id, Guid chatId, long? linkVersion, string? whatsAppOperationKey, CancellationToken cancellationToken) =>
+        DecideWhatsAppChatAsync(id, chatId, WhatsAppLinkAction.Confirm, linkVersion, whatsAppOperationKey, OperatorLabels.WhatsApp.ContactLinkSaved, cancellationToken);
+    public Task<IActionResult> OnPostDismissWhatsAppChatAsync(Guid id, Guid chatId, long? linkVersion, string? whatsAppOperationKey, CancellationToken cancellationToken) =>
+        DecideWhatsAppChatAsync(id, chatId, WhatsAppLinkAction.Dismiss, linkVersion, whatsAppOperationKey, OperatorLabels.WhatsApp.ContactDismissed, cancellationToken);
+    public Task<IActionResult> OnPostUnlinkWhatsAppChatAsync(Guid id, Guid chatId, long? linkVersion, string? whatsAppOperationKey, CancellationToken cancellationToken) =>
+        DecideWhatsAppChatAsync(id, chatId, WhatsAppLinkAction.Unlink, linkVersion, whatsAppOperationKey, OperatorLabels.WhatsApp.ContactUnlinked, cancellationToken);
+
+    /// <summary>The chats Link a chat offers as its name is typed.</summary>
+    public async Task<IActionResult> OnGetWhatsAppChatOptionsAsync(Guid id, string? q, CancellationToken cancellationToken)
+    {
+        if (!whatsAppBridge.IsConfigured) return NotFound();
+        if (!TryGetActor(out var actor)) return Forbid();
+        if (id == Guid.Empty) return BadRequest();
+        var found = await readWhatsAppChats.FindForContactAsync(actor, id, q, cancellationToken);
+        return Partial("_WhatsAppChatOptions", new WhatsAppChatOptions(id, found));
+    }
+
+    // Every decision is Core's (DecideWhatsAppChatContactLink); the page comes
+    // back to the panel with its notice or its refusal.
+    private async Task<IActionResult> DecideWhatsAppChatAsync(
+        Guid id,
+        Guid chatId,
+        WhatsAppLinkAction action,
+        long? linkVersion,
+        string? operationKey,
+        string notice,
+        CancellationToken cancellationToken)
+    {
+        if (!whatsAppBridge.IsConfigured) return NotFound();
+        if (!TryGetActor(out var actor)) return Forbid();
+        if (id == Guid.Empty) return BadRequest();
+        var contact = await contacts.GetAsync(actor, id, cancellationToken);
+        if (contact is null) return NotFound();
+        if (!IsOperationKeyValid(operationKey))
+        {
+            WhatsAppError = OperatorLabels.Contacts.EditFormExpired;
+        }
+        else
+        {
+            try
+            {
+                await decideWhatsAppLink.ExecuteAsync(
+                    new WhatsAppLinkDecision(actor, chatId, id, action, linkVersion, null, operationKey!),
+                    cancellationToken);
+                WhatsAppStatus = notice;
+            }
+            catch (WhatsAppLinkException exception) { WhatsAppError = OperatorLabels.WhatsApp.ContactLinkErrorText(exception.Error, contact.Role.ToString()); }
+            catch (ArgumentException) { WhatsAppError = OperatorLabels.ActionNotApplied; }
+            catch (StaffAuthorizationException) { return Forbid(); }
+        }
+
+        return RedirectToPage(null, null, new { id }, WhatsAppPanelId);
     }
 
     public Task<IActionResult> OnPostCreatePhotoLinkAsync(Guid id, CancellationToken cancellationToken) => ChangePhotoLinkAsync(id, "create", cancellationToken);
@@ -427,6 +498,7 @@ public sealed class EditModel(
             nameof(InspectionReportNameResend),
             nameof(AuditReportNameFirst),
             nameof(AuditReportNameResend),
+            nameof(AuditReportNameInitial),
             nameof(PrincipalExpectedVersion),
             nameof(ExpectedVersion),
             nameof(ReportSettingsOperationKey));
@@ -446,7 +518,8 @@ public sealed class EditModel(
                         InspectionReportNameFirst,
                         InspectionReportNameResend,
                         AuditReportNameFirst,
-                        AuditReportNameResend),
+                        AuditReportNameResend,
+                        AuditReportNameInitial),
                     FeeNoteVatNumber,
                     AuditWorkflow,
                     PrincipalInvoice,
@@ -460,11 +533,11 @@ public sealed class EditModel(
             catch (ArgumentException) { ModelState.AddModelError(string.Empty, OperatorLabels.PrincipalAdministration.SettingsNotAccepted); }
             catch (StaffAuthorizationException) { return Forbid(); }
         }
-        var typed = (ReportImages, FeeNoteVatNumber, InspectionReportNameFirst, InspectionReportNameResend, AuditReportNameFirst, AuditReportNameResend);
+        var typed = (ReportImages, FeeNoteVatNumber, InspectionReportNameFirst, InspectionReportNameResend, AuditReportNameFirst, AuditReportNameResend, AuditReportNameInitial);
         var typedInvoice = (AuditWorkflow, PrincipalInvoice, InvoiceVatNumber, InvoicePaymentTerms);
         await PopulateAsync(actor, cancellationToken);
         // What was typed stays.
-        (ReportImages, FeeNoteVatNumber, InspectionReportNameFirst, InspectionReportNameResend, AuditReportNameFirst, AuditReportNameResend) = typed;
+        (ReportImages, FeeNoteVatNumber, InspectionReportNameFirst, InspectionReportNameResend, AuditReportNameFirst, AuditReportNameResend, AuditReportNameInitial) = typed;
         (AuditWorkflow, PrincipalInvoice, InvoiceVatNumber, InvoicePaymentTerms) = typedInvoice;
         return Page();
     }
@@ -710,7 +783,8 @@ public sealed class EditModel(
 
     // Each tab reads only the choices it draws (#1542): a Principal's Contact
     // tab the mailboxes a new message may leave from (the Outgoing ones that
-    // can send, as the report send form offers them), and the Sending rules
+    // can send, as the report send form offers them), any contact's Contact tab
+    // its WhatsApp chats where WhatsApp is configured, and the Sending rules
     // tab the contacts a rule may name, then the dialog its address opens.
     private async Task LoadTabChoicesAsync(ActionActor actor, CancellationToken cancellationToken)
     {
@@ -726,6 +800,10 @@ public sealed class EditModel(
         {
             ClaimSourceChoices = await contacts.ListByRoleAsync(actor, ContactRole.ClaimSource, cancellationToken);
             RepairerChoices = await contacts.ListByRoleAsync(actor, ContactRole.Repairer, cancellationToken);
+        }
+        if (CurrentTab == ContactTab && whatsAppBridge.IsConfigured)
+        {
+            WhatsAppChats = await readWhatsAppChats.ForContactAsync(actor, ContactId, cancellationToken);
         }
         ResolveSendingDialog();
     }
@@ -789,6 +867,7 @@ public sealed class EditModel(
         InspectionReportNameResend = Principal.ReportNames.InspectionResend;
         AuditReportNameFirst = Principal.ReportNames.AuditFirst;
         AuditReportNameResend = Principal.ReportNames.AuditResend;
+        AuditReportNameInitial = Principal.ReportNames.AuditInitial;
         CredentialVersion = Credential?.Version ?? 0;
         ReportSendingRules = Principal.ReportSending;
     }
@@ -838,3 +917,6 @@ public sealed class EditModel(
                 ? OperatorLabels.PrincipalAdministration.ContactChanged
                 : OperatorLabels.PrincipalAdministration.ErrorMessage(exception.Error);
 }
+
+/// <summary>The chats a contact's Link a chat offers.</summary>
+public sealed record WhatsAppChatOptions(Guid ContactId, IReadOnlyList<WhatsAppContactChat> Chats);

@@ -1,13 +1,11 @@
 <!DOCTYPE html>
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
-@inject Pegasus.Web.WhatsApp.WhatsAppBridgeSettings WhatsAppBridge
 @{
     // A capability that is not composed in this deployment is absent, never a
     // disabled nav span: a permanently inert item says the product is broken
     // rather than that this deployment does not carry the feature.
     var inboxEnabled = Pegasus.Web.Presentation.ShellRail.InboxEnabled(Environment, Configuration);
-    var whatsAppEnabled = WhatsAppBridge.IsConfigured;
     var photoCaptureEnabled = Pegasus.Web.Presentation.ShellRail.PhotoCaptureEnabled(Environment, Configuration);
     var isAdministrator = User.IsInRole(Pegasus.Core.Identity.StaffRoleNames.Administrator);
 
@@ -69,13 +67,6 @@
                         <span>@OperatorLabels.Nav.Inbox</span>
                     </a>
                 }
-                @if (whatsAppEnabled)
-                {
-                    <a class="nav-link" asp-page="/WhatsApp/Index" aria-current="@CurrentWhen("/WhatsApp")" data-nav-whatsapp>
-                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-message-square")" /></svg>
-                        <span>@OperatorLabels.Nav.WhatsApp</span>
-                    </a>
-                }
                 @if (inboxEnabled)
                 {
                     <a class="nav-link" asp-page="/Upload" aria-current="@CurrentWhen("/Upload")">
@@ -101,7 +92,7 @@
                 @if (isAdministrator)
                 {
                     <div class="nav-label">@OperatorLabels.Nav.Manage</div>
-                    <a class="nav-link" asp-page="/Administration/Index" aria-current="@CurrentWhen("/Administration")">
+                    <a class="nav-link" asp-page="/Administration/Index" aria-current="@CurrentWhen("/Administration", "/WhatsApp")">
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-settings")" /></svg>
                         <span>@OperatorLabels.Nav.Administration</span>
                     </a>

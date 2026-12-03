@@ -57,7 +57,10 @@ public sealed class CaseListPersistenceTests
             var first = Report(context, inspection, inspection, Received.AddDays(1), $"{{\"agreedFee\":180.00,\"costs\":{{\"totals\":{{\"printed\":{{\"gross\":900.10}}}}}},\"signatoryStaffId\":\"{signatory:D}\"}}");
             Report(context, inspection, inspection, Received.AddDays(3), "{\"agreedFee\":250.00,\"costs\":{\"totals\":{\"printed\":{\"gross\":1234.56}}}}");
             var auditReport = Report(context, inspectionAndAudit, auditWork, Received.AddDays(4), "{\"agreedFee\":95.00,\"costs\":{\"totals\":{\"printed\":{\"gross\":0}}}}");
+            // An initial report's send is no report sent: no first send, no fee.
+            var initialReport = Report(context, audit, audit, Received.AddDays(1), "{\"agreedFee\":60.00,\"costs\":{\"totals\":{\"printed\":{\"gross\":0}}}}", initial: true);
             context.Set<StaffMailSendOperationEntity>().AddRange(
+                Send(initialReport, sender, Received.AddDays(2)),
                 Send(first, sender, Received.AddDays(2)),
                 // The same report again, by someone else: a re-send.
                 Send(first, Guid.NewGuid(), Received.AddDays(5)),
@@ -118,6 +121,8 @@ public sealed class CaseListPersistenceTests
         var auditRecord = all.Single(record => record.CaseId == audit);
         Assert.Equal("Smith Assessors", auditRecord.Primary.Assessment[AssessmentVocabulary.OriginalReportAssessor]);
         Assert.Null(auditRecord.Primary.SentReportAgreedFee);
+        Assert.Null(auditRecord.Primary.FirstSentAtUtc);
+        Assert.Equal(0, auditRecord.Primary.Resends);
 
         var bothRecord = all.Single(record => record.CaseId == inspectionAndAudit);
         Assert.Equal("a.QDOS31003", bothRecord.AuditReference);
@@ -540,8 +545,13 @@ public sealed class CaseListPersistenceTests
         RecordedAtUtc = Received
     };
 
-    /// <summary>A confirmed assessment report: its artifact's hash matches a custody-confirmed version.</summary>
-    private static Guid Report(PegasusDbContext context, Guid caseId, Guid workId, DateTimeOffset generatedAtUtc, string snapshotJson)
+    /// <summary>
+    /// A confirmed assessment report, an initial report when
+    /// <paramref name="initial"/>: its artifact's hash matches a
+    /// custody-confirmed version.
+    /// </summary>
+    private static Guid Report(
+        PegasusDbContext context, Guid caseId, Guid workId, DateTimeOffset generatedAtUtc, string snapshotJson, bool initial = false)
     {
         var generation = Guid.NewGuid();
         var document = Guid.NewGuid();
@@ -552,7 +562,7 @@ public sealed class CaseListPersistenceTests
             {
                 Id = generation, CaseId = caseId, WorkId = workId, CaseVersion = 1, SnapshotHash = sha256,
                 SnapshotJson = snapshotJson, TemplateVersion = "test", RendererVersion = "test", State = "Confirmed",
-                GeneratedAtUtc = generatedAtUtc, Version = 1
+                GeneratedAtUtc = generatedAtUtc, Version = 1, IsInitial = initial
             },
             new CaseDocumentEntity { Id = document, CaseId = caseId, Ordinal = 100 + generatedAtUtc.Day, SourceOccurrenceIdentity = $"report:{generation:N}" },
             new DocumentVersionEntity

@@ -240,8 +240,7 @@ Worker run, with a history line by the system; one open for editing waits for
 the session to end, and one returned to Not ready after it had met its
 requirements is left there. A claim posted from a screen is never
 evidence; there is no staff act of reviewing and no line of its own. A Not
-ready Case that has an Engineer never moves to Review by itself (a garage
-Audit's wait has its own rules). Saving unchanged or unrelated data never
+ready Case that has an Engineer never moves to Review by itself. Saving unchanged or unrelated data never
 unlocks an action or resets readiness.
 
 **Naming what is missing.** Each unmet requirement is named on its own,
@@ -303,13 +302,22 @@ issuing Engineer is not automatically the signatory
   Case is due for a decision at the end of it, or else at the Held target
   ([work-centre](work-centre.md)). It reads, for example, "Held · review on
   24 Sep".
-- **Release Hold** (reason) returns the Case to its previous state. Holding
+- A hold keeps the reason it was placed with while it stands. The Case
+  page's Next action shows it under the hold
+  ([case-workspace](case-workspace.md#next-action)), and the Cases list's
+  quick detail reads it as the Case's Current work
+  ([work-centre](work-centre.md)).
+- **Release Hold** (reason) returns the Case to its previous state and
+  clears the hold's reason and review date. Holding
   Not ready keeps the remaining chase interval; release resumes it.
 - A release to Not ready re-checks readiness in the same act. An ordinary
   Case with everything met enters Review, shown by the release's own line
-  (after-state Review, no new sentence). A garage Audit whose wait has ended
-  returns to With Engineer in a line of its own after it, in the sweep's
-  words.
+  (after-state Review, no new sentence). A garage Audit whose External
+  estimate was filed while it was held enters Review in a line of its own
+  after it, in the sweep's words.
+- One hold is placed by Pegasus, not staff: the
+  [repair invoice hold](#garage-authorisation--invoice-audits) of a garage
+  Audit whose initial report was sent. Only it is released by a file.
 
 ## Report sent
 
@@ -433,33 +441,43 @@ stale.
    and no waiving Outcome, the Next action is **Authorise garage** with one
    button, **Mark done**: no dialog, no reason. The Engineer authorises the
    garage outside Pegasus. The history records who and when, with "Garage
-   authorised." The Case then waits Not ready, keeping its Engineer, with
-   **Repair invoice incomplete**, chased on the standard schedule as
-   "Awaiting repair invoice". If a confirmed Repair invoice is already filed
-   it stays With Engineer.
-3. **The repair invoice.** A confirmed Repair invoice returns the waiting
-   Case to With Engineer with its Engineer, whatever that account's state.
+   authorised." The Case stays With Engineer, and unless a confirmed Repair
+   invoice is already filed its next report is the
+   [initial report](reports-and-sending.md#the-initial-report).
+3. **The repair invoice hold.** A send of the initial report that is
+   accepted (Submitted or Sent) adds the History line "Initial report sent."
+   and then puts the With Engineer Case on hold, reason "Awaiting repair
+   invoice", both in the sender's name: no lease, no chase. The send does
+   this; if that fails, observing the Sent item in Sent Items does. A send
+   that fails adds neither, and one send is never recorded or held twice. The
+   Held step offers Release Hold and Upload
+   ([case-workspace](case-workspace.md#next-action)).
+4. **The repair invoice.** A confirmed Repair invoice releases that hold
+   back to With Engineer with its Engineer, whatever that account's state;
+   the next report is the real one. A hold staff placed is not released by
+   a file. Released by hand instead, the Case is With Engineer and Generate
+   is refused with "Repair invoice" until one is filed.
 
-**Moves.** Upload, Change type and the Outcome save move the Case in their
-own save. The Worker's one-minute sweep moves it for every other route (an
-e-mailed attachment, say) and for a file filed during someone's edit
+**Moves.** Upload, Change type and custody confirmation move the Case in
+their own act. The Worker's one-minute sweep moves it for every other route
+(an e-mailed attachment, say) and for a file filed during someone's edit
 session, once it ends. Each move is its own line: "A confirmed External
-estimate was filed.", "A confirmed Repair invoice was filed." or "The
-recorded Outcome needs no repair invoice."
+estimate was filed." into Review, or "A confirmed Repair invoice was filed."
+off the hold.
 
-**Total loss and Cash in lieu** waive Authorise garage and the invoice: a
-waiting Case returns to With Engineer in the save recording the Outcome,
-inside an edit session too; neither holds the report; no ULA Invoice is
-made. Repairable and Contract repair need both.
+**Total loss and Cash in lieu** waive Authorise garage and the invoice:
+neither holds the report and no ULA Invoice is made. A Case already on the
+repair invoice hold stays held until staff release it. Repairable and
+Contract repair need both.
 
 **Undo garage authorisation** (reason) runs once authorised, on a Case not
-Held, closed or archived. A waiting Case returns to With Engineer, keeping
-its Engineer while that account is enabled, else Unassigned; otherwise only
-the authorisation is taken back.
+Held, closed or archived. Only the authorisation is taken back: the Case
+keeps its state and Engineer, and a current initial report goes stale.
 
 **Fixed wording.** Report readiness lists "Authorise garage" with "Case
-record · The garage has not been authorised." and "Repair invoice" with
-"Case files · No Repair invoice is filed on the Case." until met or waived
+record · The garage has not been authorised." and, once an initial report
+has been sent, "Repair invoice" with "Case files · No Repair invoice is
+filed on the Case.", each until met or waived
 ([reports-and-sending](reports-and-sending.md)). Refusals: "Authorise
 garage is not offered on this Case." and "Undo garage authorisation is not
 offered on this Case." The mail classification evidence line for a ULA
@@ -614,13 +632,12 @@ writes their lines. A Case save's line names the fields changed
 | Not ready | Review | Every requirement met, no Engineer (automatic) |
 | Review, With Engineer | With Engineer | Assign Engineer or Take; from Review also the start-work command |
 | Not ready, Review, With Engineer | Held | Place on Hold |
-| Held | Previous state, or on from Not ready | Release Hold |
+| With Engineer (garage Audit) | Held, "Awaiting repair invoice" | Initial report's send accepted (automatic) |
+| Held | Previous state, or on from Not ready | Release Hold; for the repair invoice hold also a confirmed Repair invoice |
 | With Engineer | Report sent | Report Sent evidence linked |
 | Report sent | With Engineer | Return to Engineer |
 | With Engineer, Report sent | Review | Return to Review |
 | Not ready, Review, With Engineer, Report sent | With Engineer | Create audit (Inspection + Audit, once) |
-| With Engineer | Not ready, keeping the Engineer | Authorise garage, no confirmed Repair invoice |
-| Not ready, garage authorised | With Engineer | Repair invoice or waiving Outcome; Undo garage authorisation |
 | Not ready, Review, With Engineer, Held | Principal cancelled, Collision Engineers rejected | Close case |
 | Any open state | Created in error; Source email unlinked | Correct principal; unlinking the e-mail that created the Case |
 | Closed (not Created in error), not archived | Chosen stage | Return to work |

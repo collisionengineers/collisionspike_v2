@@ -699,32 +699,61 @@ public sealed class CasesIndexWebTests
     }
 
     /// <summary>
-    /// PERF-WEB-03: in Not ready and Held a Case's Current work is its first
+    /// PERF-WEB-03: in Not ready a Case's Current work is its first
     /// outstanding requirement, read from its frame's completeness facts, and
     /// the Case page's aside names the same step.
     /// </summary>
-    [Theory]
-    [InlineData("not_ready", CaseLifecycleState.NotReady, "QD21 NRY", "QUICK-DETAIL-01")]
-    [InlineData("held", CaseLifecycleState.Held, "QD21 HLD", "QUICK-DETAIL-02")]
-    public async Task TheQuickDetailNamesTheAsidesFirstRequirement(
-        string tab,
-        CaseLifecycleState state,
-        string registration,
-        string claimNumber)
+    [Fact]
+    public async Task TheQuickDetailNamesTheAsidesFirstRequirement()
     {
         using var factory = new IntakeWebApplicationFactory(
             "Development", true, recognitionEngine: new FakeVrmRecognitionEngine());
         using var client = IntakeWebDriver.CreateClient(factory);
-        var caseId = await SeedImagesIncompleteCaseAsync(factory, client, registration, claimNumber, state);
+        var caseId = await SeedImagesIncompleteCaseAsync(
+            factory, client, "QD21 NRY", "QUICK-DETAIL-01", CaseLifecycleState.NotReady);
         var step = Pegasus.Web.Presentation.OperatorLabels.RequirementIncomplete("Images");
 
         Assert.Matches(
             CurrentWork(step),
-            await IntakeWebDriver.GetHtmlAsync(client, $"/Cases?tab={tab}&selected={caseId:D}"));
+            await IntakeWebDriver.GetHtmlAsync(client, $"/Cases?tab=not_ready&selected={caseId:D}"));
         Assert.Contains(
             AsideStep(step),
             await IntakeWebDriver.GetHtmlAsync(client, $"/Cases/{caseId:D}"),
             StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A Held Case's Next action is its hold whatever requirement is
+    /// outstanding: the state chip's text, the reason the hold was placed
+    /// with and Release Hold; the quick detail's Current work reads the
+    /// same reason.
+    /// </summary>
+    [Fact]
+    public async Task AHeldCaseNamesItsHoldsReasonWhateverIsOutstanding()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development", true, recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var caseId = await SeedImagesIncompleteCaseAsync(
+            factory, client, "QD21 HLD", "QUICK-DETAIL-02", CaseLifecycleState.Held);
+
+        Assert.Matches(
+            CurrentWork(HeldCaseReason),
+            await IntakeWebDriver.GetHtmlAsync(client, $"/Cases?tab=held&selected={caseId:D}"));
+        var page = await IntakeWebDriver.GetHtmlAsync(client, $"/Cases/{caseId:D}");
+        var next = Regex.Match(
+            page,
+            "<div class=\"next-step\" data-next-step data-next-held>.*?</div>",
+            RegexOptions.Singleline).Value;
+        Assert.Contains(
+            AsideStep(Pegasus.Web.Presentation.OperatorLabels.CaseStage(CaseLifecycleState.Held)),
+            next,
+            StringComparison.Ordinal);
+        Assert.Contains($"<small data-next-hold-reason>{HeldCaseReason}</small>", next, StringComparison.Ordinal);
+        Assert.Contains("data-next-release-hold", next, StringComparison.Ordinal);
+        // The requirement stays in the Report not ready card, not in the step.
+        Assert.Contains("data-case-requirements", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-next-step data-case-requirement", page, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -1244,6 +1273,9 @@ public sealed class CasesIndexWebTests
             BaseAddress = new Uri("https://localhost")
         });
 
+    /// <summary>The reason a Case seeded Held was placed on hold with.</summary>
+    private const string HeldCaseReason = "Awaiting repair invoice";
+
     /// <summary>The quick detail's Current work fact reading <paramref name="step"/>.</summary>
     private static Regex CurrentWork(string step) =>
         new(@"<dt>Current work</dt>\s*<dd>" + Regex.Escape(step) + "</dd>");
@@ -1303,6 +1335,7 @@ public sealed class CasesIndexWebTests
         {
             workflow.PreHoldState = nameof(CaseLifecycleState.NotReady);
             workflow.HeldAtUtc = factory.Services.GetRequiredService<TimeProvider>().GetUtcNow();
+            workflow.HoldReason = HeldCaseReason;
         }
         await context.SaveChangesAsync();
         return caseId;

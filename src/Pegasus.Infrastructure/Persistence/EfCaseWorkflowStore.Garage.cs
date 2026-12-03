@@ -3,15 +3,16 @@ using Microsoft.EntityFrameworkCore;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Lifecycle;
+using Pegasus.Core.Operations;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// The garage authorisation milestone of a Garage authorisation and invoice
-/// Audit: the two
-/// staff acts, and the reconciliation that moves a waiting Case on when a file
-/// or an Outcome has ended its wait.
+/// Audit: the two staff acts, the automatic hold its initial report's send
+/// places, and the reconciliation that moves a Case on when a file has ended
+/// its wait.
 /// </summary>
 public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGarageWaitStore
 {
@@ -23,24 +24,11 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
     public Task<CaseWorkflowRecord> AuthoriseGarageAsync(
         AuthoriseGarageRequest request,
         CancellationToken cancellationToken) =>
-        MutateAsync(request, GarageAuthorisationPolicy.AuthorisedEventType, async (context, workflow, now) =>
+        MutateAsync(request, GarageAuthorisationPolicy.AuthorisedEventType, (context, workflow, now) =>
         {
-            var garage = await CaseGarage.ReadAsync(
-                context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
+            // The Case stays With Engineer: its next report is the initial one.
             workflow.GarageAuthorisedAtUtc = now;
-            if (GarageAuthorisationPolicy.WaitsAfterAuthorisation(garage))
-            {
-                // The Case keeps its Engineer and is chased for the invoice on
-                // the standard schedule.
-                workflow.State = nameof(CaseLifecycleState.NotReady);
-                await CaseDueWorkScheduler.ScheduleAsync(
-                    context,
-                    workflow,
-                    workflow.Case.AcceptedInspectionDeadline,
-                    now,
-                    cancellationToken,
-                    GarageAuthorisationPolicy.AwaitingRepairInvoice);
-            }
+            return Task.CompletedTask;
         },
         cancellationToken,
         refuseAsync: async (context, workflow, token) =>
@@ -55,20 +43,13 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
         MutateAsync(request, GarageAuthorisationPolicy.UndoneEventType, async (context, workflow, now) =>
         {
             workflow.GarageAuthorisedAtUtc = null;
-            if (workflow.State == nameof(CaseLifecycleState.NotReady))
-            {
-                // The Case was waiting for the invoice: it returns to With
-                // Engineer, keeping its Engineer, or Unassigned when it has
-                // none or the account is no longer enabled.
-                workflow.State = nameof(CaseLifecycleState.ReportPreparation);
-                CaseChaseState.Stop(workflow);
-                if (workflow.AssignedEngineerId is { } engineerId
-                    && await EfCaseEngineerEligibility.ReadAsync(context, engineerId, cancellationToken)
-                        is not { AccountExists: true, IsEnabled: true })
-                {
-                    workflow.AssignedEngineerId = null;
-                }
-            }
+            // An initial report was made because the garage was authorised.
+            await EfCaseReportGenerationStore.MarkInitialStaleAsync(
+                context,
+                workflow.CaseId,
+                Pegasus.Core.Reports.CaseReportStaleReasons.SourceDocumentsChanged,
+                now,
+                cancellationToken);
         },
         cancellationToken,
         refuseAsync: async (context, workflow, token) =>
@@ -76,6 +57,140 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
                 StateOf(workflow),
                 workflow.ArchivedAtUtc is not null,
                 await CaseGarage.ReadAsync(context, workflow.Case, workflow.GarageAuthorisedAtUtc, token)));
+
+    public Task<bool> HoldForRepairInvoiceAsync(Guid sendOperationId, CancellationToken cancellationToken) =>
+        StoreConcurrencyRetry.ExecuteAsync(
+            token => HoldForRepairInvoiceOnceAsync(sendOperationId, token), cancellationToken);
+
+    /// <summary>
+    /// The accepted initial send's History line, then the automatic hold,
+    /// under the Case's workflow lock in one save. Like the Sent evidence's
+    /// link they are the send's consequence, not an edit: they take no lease
+    /// and each advances the version under whoever is editing. Each event's
+    /// actor is the sender, as the send recorded them, and its operation key
+    /// is the send's, so a replay or the second caller finds it and writes it
+    /// no more; a hold staff have since released is not placed again. The line
+    /// is written whether or not the policy places a hold. Returns whether
+    /// this call held the Case.
+    /// </summary>
+    private async Task<bool> HoldForRepairInvoiceOnceAsync(Guid sendOperationId, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var send = await context.Set<StaffMailSendOperationEntity>().AsNoTracking()
+            .Where(item => item.Id == sendOperationId)
+            .Select(item => new
+            {
+                item.Purpose,
+                item.State,
+                item.ContextId,
+                item.SecondContextId,
+                item.ActorKind,
+                item.ActorSubjectId
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (send is null || send.Purpose != StaffMailPurpose.CaseReport)
+        {
+            return false;
+        }
+
+        // The initial report the send carried, and so its Case.
+        var caseId = await context.Set<CaseReportGenerationEntity>().AsNoTracking()
+            .Where(item => (item.Id == send.ContextId || item.Id == send.SecondContextId) && item.IsInitial)
+            .Select(item => (Guid?)item.CaseId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (caseId is not { } heldCaseId)
+        {
+            return false;
+        }
+
+        await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
+        await AcquireWorkflowMutationLockAsync(context, heldCaseId, cancellationToken);
+        var holdKey = $"repair-invoice-hold:{sendOperationId:N}";
+        var sentKey = $"initial-report-sent:{sendOperationId:N}";
+        var recordedKeys = await context.CaseWorkflowEvents.AsNoTracking()
+            .Where(item => item.CaseId == heldCaseId
+                && (item.OperationKey == holdKey || item.OperationKey == sentKey))
+            .Select(item => item.OperationKey)
+            .ToListAsync(cancellationToken);
+        var workflow = await WorkflowQuery(context, tracking: true)
+            .SingleOrDefaultAsync(item => item.CaseId == heldCaseId, cancellationToken);
+        if (workflow is null)
+        {
+            return false;
+        }
+
+        var records = !recordedKeys.Contains(sentKey)
+            && send.State is StaffMailState.Submitted or StaffMailState.Sent;
+        var holds = !recordedKeys.Contains(holdKey)
+            && GarageAuthorisationPolicy.HoldsForRepairInvoice(
+                send.Purpose,
+                send.State,
+                initialReport: true,
+                StateOf(workflow),
+                workflow.ArchivedAtUtc is not null,
+                await CaseGarage.ReadAsync(context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken));
+        if (!records && !holds)
+        {
+            return false;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        // The Automation Actor holds no staff roles, so only a staff send reads them.
+        IReadOnlyCollection<StaffRole> roles = send.ActorKind == ActorKind.Staff
+            ? await EfStaffMailSendStore.PreparedRolesAsync(context, sendOperationId, cancellationToken)
+            : [];
+        if (records)
+        {
+            var unsentJson = JsonSerializer.Serialize(HistoryValue(workflow));
+            var unsentVersion = workflow.Version;
+            CaseMutationGuard.Advance(workflow);
+            AddEvent(
+                context,
+                workflow,
+                send.ActorKind,
+                send.ActorSubjectId,
+                roles,
+                sentKey,
+                GarageAuthorisationPolicy.InitialReportSentReason,
+                Hash($"{GarageAuthorisationPolicy.InitialReportSentEventType}|{heldCaseId:D}|{sendOperationId:N}"),
+                GarageAuthorisationPolicy.InitialReportSentEventType,
+                unsentVersion,
+                workflow.Version,
+                // History lists newest first: the send's line precedes the hold.
+                now.AddTicks(-1),
+                unsentJson,
+                JsonSerializer.Serialize(HistoryValue(workflow)));
+        }
+
+        if (holds)
+        {
+            var beforeJson = JsonSerializer.Serialize(HistoryValue(workflow));
+            var beforeVersion = workflow.Version;
+            PlaceHold(workflow, now, reviewOn: null, GarageAuthorisationPolicy.AwaitingRepairInvoice);
+            workflow.HoldAwaitsRepairInvoice = true;
+            workflow.StateEnteredAtUtc = now;
+            CaseMutationGuard.Advance(workflow);
+            AddEvent(
+                context,
+                workflow,
+                send.ActorKind,
+                send.ActorSubjectId,
+                roles,
+                holdKey,
+                GarageAuthorisationPolicy.AwaitingRepairInvoice,
+                Hash($"{CaseHeldEventType}|{heldCaseId:D}|{sendOperationId:N}"),
+                CaseHeldEventType,
+                beforeVersion,
+                workflow.Version,
+                now,
+                beforeJson,
+                JsonSerializer.Serialize(HistoryValue(workflow)));
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return holds;
+    }
 
     public async Task<int> ReconcileAsync(int limit, CancellationToken cancellationToken)
     {
@@ -162,13 +277,16 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
     }
 
     /// <summary>
-    /// Moves a Not ready Garage authorisation and invoice Audit on when its
-    /// stored facts end its wait, and records the move as a line of its own in
-    /// the Case's history: the one decision the Worker's sweep and the staff
-    /// acts that file the fact share. The upload, Change type and the Outcome
-    /// save move the Case in the same save; the sweep moves it for every other
-    /// route a file or an Outcome arrives by. Facts are read from the database,
-    /// so the caller saves its own write first, inside the same transaction.
+    /// Moves a Garage authorisation and invoice Audit on when its stored facts
+    /// end its wait, and records the move as a line of its own in the Case's
+    /// history: the one decision the Worker's sweep and the staff acts that
+    /// file the fact share. A confirmed Repair invoice releases the automatic
+    /// hold and returns the Case to With Engineer; a confirmed External
+    /// estimate lets a complete Not ready Case with no Engineer into Review.
+    /// The upload and Change type move the Case in the same save; the sweep
+    /// moves it for every other route a file arrives by. Facts are read from
+    /// the database, so the caller saves its own write first, inside the same
+    /// transaction.
     /// </summary>
     /// <param name="workflow">The tracked workflow, with its Case, under the workflow lock.</param>
     /// <param name="actor">Who made the move: the member of staff whose act ended the wait, or the sweep.</param>
@@ -187,27 +305,45 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
         CancellationToken cancellationToken)
     {
         // Any other Case is not this owner's, and costs no read.
+        var awaitsInvoice = workflow.State == nameof(CaseLifecycleState.Held) && workflow.HoldAwaitsRepairInvoice;
         if (workflow.ArchivedAtUtc is not null
-            || workflow.State != nameof(CaseLifecycleState.NotReady)
+            || !(awaitsInvoice || workflow.State == nameof(CaseLifecycleState.NotReady))
             || !CaseGarage.Applies(workflow.Case))
         {
             return false;
         }
 
         var beforeJson = JsonSerializer.Serialize(HistoryValue(workflow));
-        var move = await MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken);
-        if (move.Kind == NotReadyMove.None)
+        string eventType;
+        string reason;
+        if (awaitsInvoice)
+        {
+            var garage = await CaseGarage.ReadAsync(
+                context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
+            if (!GarageAuthorisationPolicy.InvoiceReleasesHold(
+                    CaseLifecycleState.Held, workflow.HoldAwaitsRepairInvoice, garage))
+            {
+                return false;
+            }
+
+            // The hold is lifted as Release Hold lifts it, back to With
+            // Engineer with its Engineer.
+            LiftHold(workflow, now);
+            (eventType, reason) = (
+                GarageAuthorisationPolicy.ReturnedEventType,
+                GarageAuthorisationPolicy.RepairInvoiceFiledReason);
+        }
+        else if (await MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken))
+        {
+            (eventType, reason) = (
+                GarageAuthorisationPolicy.RequirementsCompletedEventType,
+                GarageAuthorisationPolicy.ExternalEstimateFiledReason);
+        }
+        else
         {
             return false;
         }
 
-        var (eventType, reason) = move.Kind == NotReadyMove.ReturnedToEngineer
-            ? (GarageAuthorisationPolicy.ReturnedEventType,
-                move.Garage.RepairInvoiceFiled
-                    ? GarageAuthorisationPolicy.RepairInvoiceFiledReason
-                    : GarageAuthorisationPolicy.OutcomeWaivedReason)
-            : (GarageAuthorisationPolicy.RequirementsCompletedEventType,
-                GarageAuthorisationPolicy.ExternalEstimateFiledReason);
         workflow.StateEnteredAtUtc = now;
         long beforeVersion;
         if (sharedFromVersion is { } shared)
@@ -237,58 +373,33 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
         return true;
     }
 
-    private enum NotReadyMove
-    {
-        None,
-        ReturnedToEngineer,
-        IntoReview
-    }
-
     /// <summary>
     /// Applies a Not ready Case's stored facts to its state, writing no
-    /// history: a garage wait that is over returns the Case to With Engineer,
-    /// and a Case with no Engineer that lacks nothing enters
-    /// Review (on a garage Audit). Readiness is asked before
-    /// anything is written, so a Case still missing its mileage, say, keeps
-    /// its chase as it stands.
+    /// history: a Case with no Engineer that lacks nothing enters Review.
+    /// Readiness is asked before anything is written, so a Case still missing
+    /// its mileage, say, keeps its chase as it stands.
     /// </summary>
-    private static async Task<(NotReadyMove Kind, CaseGarageFacts Garage)> MoveOnFromNotReadyAsync(
+    /// <returns>Whether the Case entered Review.</returns>
+    private static async Task<bool> MoveOnFromNotReadyAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var garage = await CaseGarage.ReadAsync(
-            context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
-        if (GarageAuthorisationPolicy.WaitIsOver(CaseLifecycleState.NotReady, garage))
-        {
-            // The Case returns with its Engineer whatever the state of that
-            // account: the sweep's role cannot read staff accounts, and a With
-            // Engineer Case keeps a disabled Engineer too. The chase to stop is
-            // the Case's stored one, which not every caller has loaded.
-            var dueWork = context.Entry(workflow).Reference(item => item.DueWork);
-            if (!dueWork.IsLoaded)
-            {
-                await dueWork.LoadAsync(cancellationToken);
-            }
-
-            workflow.State = nameof(CaseLifecycleState.ReportPreparation);
-            CaseChaseState.Stop(workflow);
-            return (NotReadyMove.ReturnedToEngineer, garage);
-        }
-
         if (workflow.AssignedEngineerId is not null)
         {
-            return (NotReadyMove.None, garage);
+            return false;
         }
 
         var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
             .SingleOrDefaultAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
         if (snapshot is null)
         {
-            return (NotReadyMove.None, garage);
+            return false;
         }
 
+        var garage = await CaseGarage.ReadAsync(
+            context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
         var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
         var ready = CaseCompletenessPolicy.Evaluate(
             new CaseCompleteness(workflow.Case.InstructionComplete, workflow.Case.ImagesComplete),
@@ -296,13 +407,11 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
             CaseInstructionCompleteness.VehicleGate(snapshot, CaseLifecycleState.NotReady, garage));
         if (!ready.SatisfiesPolicy)
         {
-            return (NotReadyMove.None, garage);
+            return false;
         }
 
         await CaseInstructionCompleteness.ApplyReadinessAsync(
             context, workflow, snapshot, now, cancellationToken);
-        return workflow.State == nameof(CaseLifecycleState.Review)
-            ? (NotReadyMove.IntoReview, garage)
-            : (NotReadyMove.None, garage);
+        return workflow.State == nameof(CaseLifecycleState.Review);
     }
 }

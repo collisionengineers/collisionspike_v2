@@ -58,6 +58,13 @@ namespace Pegasus.Core.Reports;
 /// is frozen the same way, so an invoice made later from the generation
 /// prints what stood when the report was generated.
 /// </para>
+/// <para>
+/// <see cref="InitialReport"/> is whether the report is a Garage
+/// authorisation and invoice Audit's initial report
+/// (<see cref="Pegasus.Core.Lifecycle.GarageAuthorisationPolicy.MakesInitialReport"/>),
+/// loaded with the rest; such a report carries no
+/// <see cref="PrincipalInvoice"/>.
+/// </para>
 /// </remarks>
 public sealed record AssessmentReportProjectionInput(
     CaseAssessmentProjection Assessment,
@@ -74,7 +81,8 @@ public sealed record AssessmentReportProjectionInput(
     bool SignOffEngineersOffered = false,
     bool IncludeVehicleImages = true,
     string? VatNumber = null,
-    UlaInvoiceSnapshot? PrincipalInvoice = null);
+    UlaInvoiceSnapshot? PrincipalInvoice = null,
+    bool InitialReport = false);
 
 /// <summary>
 /// Either a snapshot ready to render, or the enumerated reasons it is not —
@@ -236,7 +244,10 @@ public static class AssessmentReportProjection
             Wording: input.Wording,
             IncludeVehicleImages: input.IncludeVehicleImages,
             VatNumber: AssessmentReportContract.NormalizeVatNumber(input.VatNumber),
-            PrincipalInvoice: input.PrincipalInvoice);
+            // An initial report has no invoice: the invoice comes with the
+            // report after the repairer's invoice.
+            PrincipalInvoice: input.InitialReport ? null : input.PrincipalInvoice,
+            InitialReport: input.InitialReport);
 
         return new(snapshot, []);
     }

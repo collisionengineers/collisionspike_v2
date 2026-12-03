@@ -41,7 +41,7 @@ Search and the command palette are how staff get back to a record.
 - No rail item carries a count, Photo capture included.
 - The current route is marked by more than colour. The Unidentified and
   Vehicle images record pages mark Cases; the Send a photo link page marks
-  Photo capture.
+  Photo capture; `/WhatsApp` marks Administration.
 - A capability a deployment does not compose is absent, never drawn
   disabled.
 - The rail foot holds **Collapse** (folds the rail to icons; remembered per
@@ -188,7 +188,7 @@ Europe/London, both to the instant of the read. All are office-wide.
 | --- | --- |
 | New cases | Cases created in the window, Triage Cases excluded, as the New cases tab counts them; links to that tab when it is shown |
 | Sent to Engineer | Cases whose first entry into With Engineer falls in the window; a later return is not counted |
-| Reports sent | Reports whose first Pegasus send falls in the window, each once: an Inspection + Audit Case's two reports count two even when one e-mail carried both. A re-send is not counted and there is no Re-send figure. Management Reports counts the same sends ([administration](administration.md)) |
+| Reports sent | Reports whose first Pegasus send falls in the window, each once: an Inspection + Audit Case's two reports count two even when one e-mail carried both. A re-send is not counted and there is no Re-send figure, and an initial report's send is not counted. Management Reports counts the same sends ([administration](administration.md)) |
 | E-mails received | Mailbox receipts; uploads and other channels are not counted |
 
 Each card reads on its own. A failed read shows the card's unavailable
@@ -399,8 +399,8 @@ meaning are owned by [cases](cases.md).
   "Document storage failed"; else "Original report missing" on an Audit
   without its report; else the requirements the configuration names as
   missing (Instructions, Vehicle registration, Vehicle mileage, Images, and
-  on a Garage authorisation & invoice Audit External estimate or, once
-  authorised, Repair invoice), two joined as in "Instructions and images".
+  on a Garage authorisation & invoice Audit External estimate), two joined
+  as in "Instructions and images".
   "Review pending" is left for a Case lacking none of them, one staff
   reopened to Not ready.
 - **Unassigned Images** has a Show choice. **Identified** (the default)
@@ -445,13 +445,16 @@ work**, the Engineer, the due and **Open full Case**.
 
 - Current work is the Case's Next action, the step the Case page's aside
   names, never the chase schedule's state; the row is omitted when no step
-  remains. In Not ready and Held it is the first outstanding requirement in
-  the aside's order: a failed document storage first, then a missing
-  original report (the quick detail reads an Audit's documents so it
-  matches the aside), then the configured requirements.
-- A garage Audit's "External estimate incomplete" or "Repair invoice
-  incomplete" is named from any queue; Vehicle registration and Vehicle
-  mileage are named only from the Not ready queue.
+  remains. In Held it is the reason the hold was placed with, whatever
+  requirement is outstanding, and "Held" where no reason is stored. In Not
+  ready it is the first outstanding requirement in the aside's order: a
+  failed document storage first, then a missing original report (the quick
+  detail reads an Audit's documents so it matches the aside), then the
+  configured requirements.
+- A garage Audit's "External estimate incomplete" is named from any queue;
+  Vehicle registration and Vehicle mileage are named only from the Not ready
+  queue. A garage Audit on its repair invoice hold reads as any Held Case,
+  with the hold's reason "Awaiting repair invoice".
 - A Case's due is one instant wherever it shows (list, quick detail,
   Search): its chase due instant, dated by the day it falls due.
 - An Identified record's quick detail offers Add to an existing case; a

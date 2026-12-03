@@ -13,7 +13,7 @@ public static partial class OperatorLabels
     public static class WhatsApp
     {
         public const string Title = "WhatsApp";
-        public const string Eyebrow = "Messages";
+        public const string BackToIntegrations = "Back to Integrations";
         public const string TabLabel = "WhatsApp";
         public const string OpenInWhatsApp = "Open in WhatsApp";
         public const string ChatList = "Chat list";
@@ -23,7 +23,22 @@ public static partial class OperatorLabels
         public const string Category = "Category";
         public const string SearchPlaceholder = "Search chats, phones or plates";
         public const string SelectChat = "Select a chat to view messages.";
+        public const string NoChatsYet = "No chats yet.";
         public const string NoMatchingChats = "No chats match the current filters.";
+        public const string SelectMessages = "Select";
+        public const string Manage = "Manage";
+        public const string GroupChat = "Group chat";
+        public const string DirectChat = "Direct chat";
+        public const string PendingAdminConfirmation = "Pending Administrator confirmation";
+        public const string LinkedContact = "Linked contact";
+        public const string NoContactLinked = "No contact linked.";
+        public const string SelectMessagesHint = "Select messages to link to a Case";
+        public const string Query = "Query";
+        public const string SystemNotice = "System notice";
+        public const string Poll = "Poll";
+        public const string Event = "Event";
+        public const string Sticker = "Sticker";
+        public const string UnsupportedMessage = "Unsupported message";
         public const string NoMessagesKept = "No messages kept for this chat.";
         public const string NoLinkedMessages = "No WhatsApp messages linked to this Case.";
         public const string NoContactChats = "None of this Case's contacts have a linked WhatsApp chat.";
@@ -36,6 +51,33 @@ public static partial class OperatorLabels
         public const string Unlink = "Unlink";
         public const string LinkedToThisCase = "Linked to this Case.";
         public const string UnlinkedFromThisCase = "Unlinked from this Case.";
+        public const string Confirm = "Confirm";
+        public const string Dismiss = "Dismiss";
+        public const string EditNote = "Edit note";
+        public const string AddContactLink = "Add contact link";
+        public const string LinkToContactTitle = "Link to contact";
+        public const string SaveLink = "Save link";
+        public const string ContactSearchPlaceholder = "Contact name or type";
+        public const string SaveNote = "Save note";
+        public const string ContactNoteLabel = "How this chat relates to the contact";
+        public const string FileCollection = "File collection";
+        public const string FileCollectionFollow = "Follow setting";
+        public const string FileCollectionOn = "On";
+        public const string FileCollectionOff = "Off";
+        public const string Save = "Save";
+        public const string FileToCase = "File to Case";
+        public const string RecordChase = "Record chase";
+        public const string OpenQuery = "Open query";
+        public const string ContactLinkSaved = "Contact link saved.";
+        public const string ContactDismissed = "Suggested link dismissed.";
+        public const string ContactUnlinked = "Contact link removed.";
+        public const string ContactNoteSaved = "Note updated.";
+        public const string FileCollectionSaved = "File collection updated.";
+        public const string FiledToCaseImages = "Filed to Case Images.";
+        public const string FiledToCaseDocuments = "Filed to Case Documents.";
+        public const string ChaseRecordedNotice = "Chase recorded.";
+        public const string QueryOpenedNotice = "Query opened.";
+        public const string EditLeaseRequiredNotice = "Start editing the Case to perform this action.";
         public const string Clear = "Clear";
         public const string Receipts = "Receipts";
         public const string MessageReceipts = "Message receipts";
@@ -70,6 +112,13 @@ public static partial class OperatorLabels
         public const string DesktopClosed = "WhatsApp Desktop closed";
         public const string ConnectionStale = "WhatsApp connection stale";
 
+        // A contact's own page (Administration › Contacts).
+        public const string Chat = "Chat";
+        public const string LastActivity = "Last activity";
+        public const string Confirmed = "Confirmed";
+        public const string LinkChat = "Link a chat";
+        public const string NoChatsLinkedToContact = "No WhatsApp chats linked to this contact.";
+
         public static string LinkedToCaseTab(int count) =>
             string.Create(CultureInfo.InvariantCulture, $"Linked to Case ({count})");
 
@@ -81,14 +130,88 @@ public static partial class OperatorLabels
 
         public static string LinkedTo(string caseReference) => $"Linked to {caseReference}.";
 
-        public static string RetentionLine(int days) =>
-            days == 1
-                ? "Messages with no Case link kept 1 day"
-                : string.Create(CultureInfo.InvariantCulture, $"Messages with no Case link kept {days} days");
+        public static string UnlinkExistingRoleFirst(string? role) =>
+            string.IsNullOrWhiteSpace(role)
+                ? "A contact of that role is already linked to this chat."
+                : $"Unlink existing {ContactRoleLabel(role)} first.";
 
-        public static string RetentionCutoff(DateTimeOffset cutoffUtc) =>
-            $"{OfficeDate(cutoffUtc)} — retention cut-off";
+        public static string AlbumPhotosCount(int count) =>
+            string.Create(CultureInfo.InvariantCulture, $"{count} photos");
 
+        public static string ChatListTime(DateTimeOffset atUtc, DateTimeOffset nowUtc) =>
+            string.Equals(OfficeDate(atUtc), OfficeDate(nowUtc), StringComparison.Ordinal)
+                ? OfficeClock(atUtc)
+                : OfficeDate(atUtc);
+
+        public static string SenderDisplayName(
+            bool fromMe,
+            bool isCollisionEngineersSender,
+            string? senderName,
+            string? senderPhone,
+            string fallbackChatName)
+        {
+            if (fromMe)
+            {
+                return "Collision Engineers";
+            }
+
+            if (!string.IsNullOrWhiteSpace(senderName)
+                && !(isCollisionEngineersSender && string.Equals(senderName.Trim(), "Me", StringComparison.OrdinalIgnoreCase)))
+            {
+                return senderName;
+            }
+
+            if (isCollisionEngineersSender)
+            {
+                return "Collision Engineers";
+            }
+
+            return !string.IsNullOrWhiteSpace(senderPhone) ? senderPhone : fallbackChatName;
+        }
+
+        public static bool IsSystemNoticeType(string? messageType) =>
+            string.Equals(messageType, "gp2", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "e2e_notification", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "notification", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "notification_template", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(messageType, "protocol", StringComparison.OrdinalIgnoreCase);
+
+        public static string FormatCoordinates(double? latitude, double? longitude) =>
+            latitude is { } lat && longitude is { } lon
+                ? string.Create(CultureInfo.InvariantCulture, $"{lat:0.#####}, {lon:0.#####}")
+                : string.Empty;
+
+        public static string UncachedMediaLabel(
+            bool isVideo,
+            bool linkAsksForFile,
+            bool cachedOnOfficePc,
+            bool hasConfirmedContact,
+            bool? autoIngestOverride) =>
+            isVideo
+                ? NotCollectedVideo
+                : linkAsksForFile
+                    ? WaitingForUpload
+                    : !cachedOnOfficePc
+                        ? NotOnOfficePc
+                        : !hasConfirmedContact
+                            ? NotCollectedNoContact
+                            : autoIngestOverride == false
+                                ? NotCollectedOff
+                                : NotCollected;
+
+        public static string FallbackMessageTypeLabel(string? messageType) =>
+            (messageType ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "call_log" => VoiceCall,
+                "location" or "live_location" => LocationShared,
+                "vcard" => ContactCard,
+                "audio" or "ptt" => AudioNotCollected,
+                "poll_creation" => Poll,
+                "event_creation" => Event,
+                "sticker" => Sticker,
+                _ when IsSystemNoticeType(messageType) => SystemNotice,
+                _ => UnsupportedMessage
+            };
         public static string ShowingChatsRange(int skip, int shown, int total)
         {
             if (shown == 0 || total == 0)
@@ -104,8 +227,11 @@ public static partial class OperatorLabels
         public static string MembersCount(int count) =>
             count == 1 ? "1 member" : string.Create(CultureInfo.InvariantCulture, $"{count} members");
 
+        /// <summary>A chat marked unread on the office PC without an unread message reads -1.</summary>
         public static string UnreadOnWhatsApp(int count) =>
-            string.Create(CultureInfo.InvariantCulture, $"{count} unread on WhatsApp");
+            count < 0
+                ? "Marked unread on WhatsApp"
+                : string.Create(CultureInfo.InvariantCulture, $"{count} unread on WhatsApp");
 
         public static string UnlinkedFrom(string caseReference) => $"Unlinked from {caseReference}";
         public static string UnlinkFrom(string caseReference) => $"Unlink from {caseReference}";
@@ -137,7 +263,7 @@ public static partial class OperatorLabels
 
         public static string CategoryLabel(string? category) => category switch
         {
-            null or "" => "Business (default)",
+            null or "" => "Business",
             WhatsAppAuditCategories.Business => "Business",
             WhatsAppAuditCategories.CeInternal => "CE internal",
             WhatsAppAuditCategories.Private => "Private",
@@ -271,6 +397,26 @@ public static partial class OperatorLabels
             WhatsAppCaseLinkError.CaseNotLinkable => "An archived Case cannot have WhatsApp messages linked to it.",
             WhatsAppCaseLinkError.MessageNotFound => "One or more selected messages could not be found.",
             WhatsAppCaseLinkError.LinkNotFound => "The message is not linked to this Case.",
+            WhatsAppCaseLinkError.NoFileToFile => "This message has no kept file to file to the Case.",
+            WhatsAppCaseLinkError.NotAnImage => "Only image files can be filed in Images.",
+            WhatsAppCaseLinkError.AlreadyRecorded => "That action has already been recorded for this message.",
+            _ => ActionNotApplied
+        };
+
+        public static string ConfirmedContact(string? role, string? name) =>
+            string.IsNullOrWhiteSpace(name)
+                ? ContactLinkSaved
+                : $"Confirmed {ContactRoleLabel(role)}: {name}.";
+
+        public static string ContactLinkErrorText(WhatsAppLinkError error, string? role = null) => error switch
+        {
+            WhatsAppLinkError.ChatNotFound => "The chat could not be found.",
+            WhatsAppLinkError.ContactNotFound => "The contact could not be found.",
+            WhatsAppLinkError.LinkNotFound => "That contact link could not be found.",
+            WhatsAppLinkError.StaleVersion => "Another change was saved first. Refresh and try again.",
+            WhatsAppLinkError.InvalidTransition => "That contact link cannot be changed in its current state.",
+            WhatsAppLinkError.RoleAlreadyLinked => UnlinkExistingRoleFirst(role),
+            WhatsAppLinkError.OperationConflict => "That change has already been submitted with different details.",
             _ => ActionNotApplied
         };
 

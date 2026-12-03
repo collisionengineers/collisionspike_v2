@@ -73,8 +73,8 @@
 .next-step>*+.next-step-go,.next-step>*+form,.next-step>*+.menu-gated{margin-top:6px}
 .next-step form,.next-step .menu-gated{display:block}
 /* An Unassigned Case (v41 K9): Assign Engineer takes the row's room and Take keeps its own width beside it. */
-.next-step>*+[data-next-damage-images]{margin-top:6px}
-[data-next-assign] .next-step-go,[data-next-audit-or-send] .next-step-go,[data-next-damage-images] .next-step-go{flex:1 1 auto;width:auto}
+.next-step>*+[data-next-damage-images],.next-step>*+[data-next-held-upload]{margin-top:6px}
+[data-next-assign] .next-step-go,[data-next-audit-or-send] .next-step-go,[data-next-damage-images] .next-step-go,[data-next-held-upload] .next-step-go{flex:1 1 auto;width:auto}
 [data-next-audit-or-send]>.menu-gated{display:flex;flex:1 1 auto}
 [data-next-assign] form{flex:none;margin:0}
 /* An open task that takes over Next action (v57 C2): Complete takes the row beside Tasks. */

@@ -6,7 +6,7 @@ namespace Pegasus.Core.Reports;
 /// <summary>
 /// What a Principal's reports are called, filed and sent: one name for an
 /// Inspection report and one for an Audit report, each for a first send and
-/// for a re-send. A name is text with the tokens <c>{REG}</c>, <c>{CASE
+/// for a re-send, and one for an Audit's initial report. A name is text with the tokens <c>{REG}</c>, <c>{CASE
 /// REF}</c> and <c>{OUTCOME}</c>, in any letter case. An empty name is the
 /// standard name
 /// (<see cref="CaseReportDeliveryNaming"/>).
@@ -17,15 +17,18 @@ namespace Pegasus.Core.Reports;
 /// standalone Audit's report and to the Audit report of an Inspection + Audit
 /// Case (<see cref="CaseWorkPolicy.IsAuditReport"/>). A report generated after
 /// its work was already sent is filed under its Re-send name; an attachment
-/// takes its Re-send name whenever its work was sent before.
+/// takes its Re-send name whenever its work was sent before. An initial
+/// report (<see cref="AssessmentReportSnapshot.InitialReport"/>) takes the
+/// Initial name, whatever was sent before: it is always an Audit report.
 /// </remarks>
 public sealed record PrincipalReportNames(
     string? InspectionFirst,
     string? InspectionResend,
     string? AuditFirst,
-    string? AuditResend)
+    string? AuditResend,
+    string? AuditInitial = null)
 {
-    public static PrincipalReportNames None { get; } = new(null, null, null, null);
+    public static PrincipalReportNames None { get; } = new(null, null, null, null, null);
 
     /// <summary>The tokens a name may use, as the Report generation tab offers them.</summary>
     public static IReadOnlyList<string> Tokens { get; } = [Registration, CaseReference, Outcome];
@@ -54,8 +57,9 @@ public sealed record PrincipalReportNames(
     private static readonly Regex TokenPattern = new(@"\{([^{}]*)\}", RegexOptions.CultureInvariant);
 
     /// <summary>The name this report takes, or null for the standard name.</summary>
-    public string? For(bool auditReport, bool resend) => (auditReport, resend) switch
+    public string? For(bool auditReport, bool resend, bool initial = false) => (auditReport, resend) switch
     {
+        (true, _) when initial => AuditInitial,
         (false, false) => InspectionFirst,
         (false, true) => InspectionResend,
         (true, false) => AuditFirst,
@@ -63,8 +67,8 @@ public sealed record PrincipalReportNames(
     };
 
     /// <summary>The name this work's report takes, or null for the standard name.</summary>
-    public string? For(CaseType? caseType, CaseWorkKind workKind, int sentCount) =>
-        For(CaseWorkPolicy.IsAuditReport(caseType ?? CaseType.Inspection, workKind), sentCount > 0);
+    public string? For(CaseType? caseType, CaseWorkKind workKind, int sentCount, bool initial = false) =>
+        For(CaseWorkPolicy.IsAuditReport(caseType ?? CaseType.Inspection, workKind), sentCount > 0, initial);
 
     /// <summary>
     /// The one shape stored names take: trimmed, empty as none, every token
@@ -80,7 +84,8 @@ public sealed record PrincipalReportNames(
             Name(names.InspectionFirst, auditReport: false),
             Name(names.InspectionResend, auditReport: false),
             Name(names.AuditFirst, auditReport: true),
-            Name(names.AuditResend, auditReport: true));
+            Name(names.AuditResend, auditReport: true),
+            Name(names.AuditInitial, auditReport: true));
     }
 
     /// <summary>

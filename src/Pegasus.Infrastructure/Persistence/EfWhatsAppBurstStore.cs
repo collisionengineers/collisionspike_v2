@@ -23,7 +23,8 @@ internal sealed class EfWhatsAppBurstStore(IDbContextFactory<PegasusDbContext> c
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
         var chats = EfWhatsAppStore.EligibleChats(context, configuration.WhatsAppAutoIngestLinkedChatImages);
-        var giveUpBefore = nowUtc - WhatsAppBurstIntake.FileWait;
+        var cachedGiveUpBefore = nowUtc - WhatsAppBurstIntake.FileWait;
+        var retentionGiveUpBefore = nowUtc - WhatsAppBurstIntake.UncachedFileWait;
         var candidates = await (
                 from message in context.Set<RetainedWhatsAppMessageEntity>()
                 join chat in chats on message.ChatId equals chat.Id
@@ -34,9 +35,12 @@ internal sealed class EfWhatsAppBurstStore(IDbContextFactory<PegasusDbContext> c
                     && message.IntakeReceiptId == null
                     && (message.MimeType == "image/jpeg" || message.MimeType == "image/png")
                     && message.MessageType != "sticker"
-                    // A file that has not come is waited for; one that has waited
-                    // too long is left out rather than holding the others.
-                    && (message.StagedBlobKey != null || message.TimestampUtc > giveUpBefore)
+                    // An unstaged file waits up to an hour from the message's time
+                    // when the office PC has it cached, and never less than five
+                    // minutes from when Pegasus retained it, before settling without it.
+                    && (message.StagedBlobKey != null
+                        || message.RetainedAtUtc > retentionGiveUpBefore
+                        || (message.IsMediaLocallyCachedOnHost && message.TimestampUtc > cachedGiveUpBefore))
                 orderby message.TimestampUtc, message.Id
                 select new Candidate(
                     message.Id,

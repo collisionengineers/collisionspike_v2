@@ -301,12 +301,12 @@ public sealed class WhatsAppBridgeWebTests
             new
             {
                 providerMessageId = "txt-1", chatJid = GroupJid, fromMe = true, timestampUtc = At.AddMinutes(-5),
-                messageType = "chat", body = "Please send the photos"
+                messageType = "chat", body = "Please send the photos", aMemberOfALaterReader = "ignored"
             },
             new
             {
                 providerMessageId = "txt-2", chatJid = GroupJid, fromMe = false, timestampUtc = At.AddMinutes(-4),
-                messageType = "chat", body = "Will do"
+                messageType = "chat", body = "Will do", aMemberOfALaterReader = "ignored"
             }
         },
         receipts = new[]

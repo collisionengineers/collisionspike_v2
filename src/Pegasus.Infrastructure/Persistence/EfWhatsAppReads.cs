@@ -85,7 +85,14 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             }
         }
 
-        return contacts;
+        var ids = contacts.Select(contact => contact.OrganizationId).ToList();
+        var confirmed = await context.Set<WhatsAppChatContactLinkEntity>()
+            .AsNoTracking()
+            .Where(link => ids.Contains(link.OrganizationId) && link.State == WhatsAppLinkStates.Confirmed)
+            .Select(link => link.OrganizationId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return [.. contacts.Where(contact => confirmed.Contains(contact.OrganizationId))];
     }
 
     public async Task<IReadOnlyList<WhatsAppMessageRow>> ListFromContactAsync(
@@ -158,6 +165,16 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         return row is null ? null : new(row.StagedBlobKey!, row.MimeType, row.FileName);
     }
 
+    public async Task<byte[]?> FindThumbnailAsync(Guid messageId, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<RetainedWhatsAppMessageEntity>()
+            .AsNoTracking()
+            .Where(message => message.Id == messageId && message.RevokedAtUtc == null)
+            .Select(message => message.Thumbnail)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<WhatsAppChatPage> ListChatsAsync(
         WhatsAppChatQuery query,
         CancellationToken cancellationToken)
@@ -178,7 +195,8 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                     && message.RevokedAtUtc == null
                     && message.TriageDisposition == EfWhatsAppStore.UndecidedDisposition
                     && !links.Any(link => link.MessageId == message.Id))),
-            WhatsAppChatScope.Unread => chats.Where(chat => chat.UnreadCount > 0),
+            // A chat marked unread without an unread message reads -1.
+            WhatsAppChatScope.Unread => chats.Where(chat => chat.UnreadCount != 0),
             _ => chats
         };
         var organizations = context.Set<OrganizationEntity>();
@@ -216,11 +234,37 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
 
         if (query.Search is { } text)
         {
+            // A registration is read without its spaces and hyphens on both sides.
+            var plate = text.Replace(" ", string.Empty, StringComparison.Ordinal)
+                .Replace("-", string.Empty, StringComparison.Ordinal);
+            var phone = PhoneDigits(text);
+            var members = context.Set<WhatsAppGroupParticipantEntity>();
+            var identities = context.Set<WhatsAppIdentityMappingEntity>();
             chats = chats.Where(chat => chat.DisplayName.Contains(text)
                 || messages.Any(message => message.ChatId == chat.Id
                     && ((message.Body != null && message.Body.Contains(text))
                         || (message.Caption != null && message.Caption.Contains(text))
-                        || (message.FileName != null && message.FileName.Contains(text)))));
+                        || (message.FileName != null && message.FileName.Contains(text))
+                        || (plate != ""
+                            && ((message.FreshRegistrationsJson != null
+                                    && message.FreshRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(plate))
+                                || (message.QuotedRegistrationsJson != null
+                                    && message.QuotedRegistrationsJson.Replace(" ", "").Replace("-", "").Contains(plate))))))
+                || contactLinks.Any(link => link.ChatId == chat.Id
+                    && link.State != WhatsAppLinkStates.Dismissed
+                    && organizations.Any(organization => organization.Id == link.OrganizationId
+                        && organization.Name.Contains(text)))
+                || (phone != ""
+                    && ((chat.CounterpartyPhoneNormalized != null && chat.CounterpartyPhoneNormalized.Contains(phone))
+                        || members.Any(member => member.ChatId == chat.Id
+                            && member.PhoneNormalized != null
+                            && member.PhoneNormalized.Contains(phone))
+                        // A chat or member known by an @lid id has the number the reader mapped it to.
+                        || identities.Any(identity => identity.NormalizedUkPhone != null
+                            && identity.NormalizedUkPhone.Contains(phone)
+                            && (identity.LidJid == chat.ChatJid
+                                || members.Any(member => member.ChatId == chat.Id
+                                    && member.ParticipantJid == identity.LidJid))))));
         }
 
         var total = await chats.CountAsync(cancellationToken);
@@ -278,6 +322,81 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                 row.Last?.TimestampUtc,
                 contacts[row.Id].ToList()))
         ], total);
+    }
+
+    public async Task<IReadOnlyList<WhatsAppContactChat>> ListContactChatsAsync(
+        Guid organizationId,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await (
+                from link in context.Set<WhatsAppChatContactLinkEntity>()
+                join chat in context.Set<WhatsAppChatEntity>() on link.ChatId equals chat.Id
+                where link.OrganizationId == organizationId && link.State != WhatsAppLinkStates.Dismissed
+                select new WhatsAppContactChat(
+                    chat.Id,
+                    chat.DisplayName,
+                    chat.IsGroup,
+                    chat.MemberCount,
+                    chat.LastActivityUtc,
+                    link.State,
+                    link.EvidenceKind,
+                    link.EvidenceSummary,
+                    link.Version))
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. rows
+                .OrderBy(row => row.State == WhatsAppLinkStates.Confirmed ? -1 : WhatsAppLinkEvidence.Rank(row.EvidenceKind!, row.EvidenceSummary))
+                .ThenByDescending(row => row.LastActivityUtc)
+                .ThenBy(row => row.Name, StringComparer.OrdinalIgnoreCase)
+        ];
+    }
+
+    public async Task<IReadOnlyList<WhatsAppContactChat>> FindChatsForContactAsync(
+        Guid organizationId,
+        string text,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var own = context.Set<WhatsAppChatContactLinkEntity>().Where(link => link.OrganizationId == organizationId);
+        return await (
+                from chat in context.Set<WhatsAppChatEntity>()
+                join item in own on chat.Id equals item.ChatId into links
+                from link in links.DefaultIfEmpty()
+                where chat.DisplayName.Contains(text)
+                    && (link == null || link.State != WhatsAppLinkStates.Confirmed)
+                    && (chat.AuditSeedCategory == null
+                        || (chat.AuditSeedCategory != WhatsAppAuditCategories.Private
+                            && chat.AuditSeedCategory != WhatsAppAuditCategories.CeInternal))
+                orderby chat.LastActivityUtc descending, chat.Id
+                select new WhatsAppContactChat(
+                    chat.Id,
+                    chat.DisplayName,
+                    chat.IsGroup,
+                    chat.MemberCount,
+                    chat.LastActivityUtc,
+                    link == null ? null : link.State,
+                    link == null ? null : link.EvidenceKind,
+                    link == null ? null : link.EvidenceSummary,
+                    link == null ? (long?)null : link.Version))
+            .AsNoTracking()
+            .Take(WhatsAppContactChat.MaximumFound)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountConfirmedChatsAsync(
+        IReadOnlyList<Guid> organizationIds,
+        CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<WhatsAppChatContactLinkEntity>()
+            .AsNoTracking()
+            .Where(link => link.State == WhatsAppLinkStates.Confirmed && organizationIds.Contains(link.OrganizationId))
+            .GroupBy(link => link.OrganizationId)
+            .Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.Key, item => item.Count, cancellationToken);
     }
 
     public async Task<WhatsAppChatHeader?> ReadChatAsync(Guid chatId, CancellationToken cancellationToken)
@@ -493,6 +612,22 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         .ThenBy(item => item.Chip.ContactName, StringComparer.OrdinalIgnoreCase)
         .ToLookup(item => item.ChatId, item => item.Chip);
 
+    /// <summary>
+    /// The digits a phone number is looked for by, without the country code
+    /// or the leading 0 a stored number may or may not carry; empty when the
+    /// text is not a phone number.
+    /// </summary>
+    private static string PhoneDigits(string text)
+    {
+        if (!text.All(character => char.IsAsciiDigit(character) || character is ' ' or '+' or '-' or '(' or ')' or '.'))
+        {
+            return string.Empty;
+        }
+
+        var digits = WhatsAppIngestPolicy.NormalizePhone(text);
+        return digits.StartsWith("44", StringComparison.Ordinal) ? digits[2..] : digits;
+    }
+
     private static string? Clip(string? text) =>
         text is { Length: > LastMessageTextLength } ? text[..LastMessageTextLength] : text;
 
@@ -521,7 +656,50 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
                     || message.TimestampUtc < beforeAt
                     || (message.TimestampUtc == beforeAt && message.Id.CompareTo(beforeId) < 0)
                 orderby message.TimestampUtc descending, message.Id descending
-                select new { Message = message, chat.DisplayName, chat.IsGroup })
+                select new
+                {
+                    // What a row shows, without the picture's bytes: they are read one at a time when opened.
+                    Message = new RetainedWhatsAppMessageEntity
+                    {
+                        Id = message.Id,
+                        ChatId = message.ChatId,
+                        ProviderMessageId = message.ProviderMessageId,
+                        FromMe = message.FromMe,
+                        IsCollisionEngineersSender = message.IsCollisionEngineersSender,
+                        SenderDisplayName = message.SenderDisplayName,
+                        SenderPhoneNormalized = message.SenderPhoneNormalized,
+                        TimestampUtc = message.TimestampUtc,
+                        MessageType = message.MessageType,
+                        Body = message.Body,
+                        Caption = message.Caption,
+                        FileName = message.FileName,
+                        MimeType = message.MimeType,
+                        FileSize = message.FileSize,
+                        FileHash = message.FileHash,
+                        IsMediaLocallyCachedOnHost = message.IsMediaLocallyCachedOnHost,
+                        StagedBlobKey = message.StagedBlobKey,
+                        LocationText = message.LocationText,
+                        Latitude = message.Latitude,
+                        Longitude = message.Longitude,
+                        PollName = message.PollName,
+                        EventName = message.EventName,
+                        QuotedStanzaId = message.QuotedStanzaId,
+                        QuotedBody = message.QuotedBody,
+                        ReactionsJson = message.ReactionsJson,
+                        FreshRegistrationsJson = message.FreshRegistrationsJson,
+                        QuotedRegistrationsJson = message.QuotedRegistrationsJson,
+                        RevokedAtUtc = message.RevokedAtUtc,
+                        LatestEditTimestampUtc = message.LatestEditTimestampUtc,
+                        AckStatus = message.AckStatus,
+                        TriageDisposition = message.TriageDisposition
+                    },
+                    HasThumbnail = message.Thumbnail != null,
+                    chat.DisplayName,
+                    chat.IsGroup,
+                    chat.AutoIngestImagesOverride,
+                    Confirmed = context.Set<WhatsAppChatContactLinkEntity>()
+                        .Any(link => link.ChatId == chat.Id && link.State == WhatsAppLinkStates.Confirmed)
+                })
             .Take(page.Take)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
@@ -579,17 +757,29 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
         [
             .. rows
                 .Select(row => RowOf(
-                    row.Message, row.DisplayName, row.IsGroup, chips[row.Message.Id].ToList(), ended[row.Message.Id].ToList()))
+                    row.Message,
+                    row.HasThumbnail,
+                    row.DisplayName,
+                    row.IsGroup,
+                    chips[row.Message.Id].ToList(),
+                    ended[row.Message.Id].ToList(),
+                    row.Confirmed,
+                    row.AutoIngestImagesOverride))
         ];
     }
 
     private static WhatsAppMessageRow RowOf(
         RetainedWhatsAppMessageEntity message,
+        bool hasThumbnail,
         string chatName,
         bool chatIsGroup,
-        IReadOnlyList<WhatsAppCaseChip> cases,
-        IReadOnlyList<WhatsAppEndedLink> endedLinks) =>
-        new(
+        List<WhatsAppCaseChip> cases,
+        IReadOnlyList<WhatsAppEndedLink> endedLinks,
+        bool chatHasConfirmedContact,
+        bool? chatCollectsFiles)
+    {
+        var revoked = message.RevokedAtUtc is not null;
+        return new(
             message.Id,
             message.ProviderMessageId,
             message.ChatId,
@@ -609,8 +799,8 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             message.FileHash is not null || message.FileName is not null,
             message.StagedBlobKey is not null,
             message.IsMediaLocallyCachedOnHost,
-            message.MediaFetchRequested,
-            message.RevokedAtUtc is not null,
+            cases.Count > 0 && EfWhatsAppStore.LinkAsksForFile(message),
+            revoked,
             message.LatestEditTimestampUtc,
             message.AckStatus,
             message.QuotedBody,
@@ -619,7 +809,18 @@ internal sealed class EfWhatsAppReads(IDbContextFactory<PegasusDbContext> contex
             ListOf(message.QuotedRegistrationsJson),
             ReactionsOf(message.ReactionsJson),
             cases,
-            endedLinks);
+            endedLinks,
+            chatHasConfirmedContact,
+            chatCollectsFiles)
+        {
+            HasThumbnail = !revoked && hasThumbnail,
+            LocationText = revoked ? null : message.LocationText,
+            Latitude = revoked ? null : message.Latitude,
+            Longitude = revoked ? null : message.Longitude,
+            PollName = revoked ? null : message.PollName,
+            EventName = revoked ? null : message.EventName
+        };
+    }
 
     private static readonly JsonSerializerOptions ReactionJson = new(JsonSerializerDefaults.Web);
 

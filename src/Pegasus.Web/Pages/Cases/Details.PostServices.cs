@@ -5,6 +5,7 @@ using Pegasus.Core.Documents;
 using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Reports;
 using Pegasus.Core.Tasks;
+using Pegasus.Core.WhatsApp;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Web.Pages.Cases;
@@ -46,4 +47,7 @@ public sealed partial class DetailsModel
     private IAssignCaseQuery assignCaseQuery => field ??= PostService<IAssignCaseQuery>();
     private IStartMarketResearch startMarketResearch => field ??= PostService<IStartMarketResearch>();
     private IPreviewValuationCalculation previewValuation => field ??= PostService<IPreviewValuationCalculation>();
+    private FileWhatsAppMediaToCase fileWhatsAppMediaToCase => field ??= PostService<FileWhatsAppMediaToCase>();
+    private RecordWhatsAppCaseChase recordWhatsAppCaseChase => field ??= PostService<RecordWhatsAppCaseChase>();
+    private OpenWhatsAppCaseQuery openWhatsAppCaseQuery => field ??= PostService<OpenWhatsAppCaseQuery>();
 }

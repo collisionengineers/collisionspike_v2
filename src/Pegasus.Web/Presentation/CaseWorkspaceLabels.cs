@@ -419,6 +419,9 @@ public static class CaseWorkspaceLabels
         public const string More = "More";
         public const string PreviewDraft = "Preview draft";
         public const string NotReady = "Report not ready";
+
+        /// <summary>The preview card's heading for an initial report's generation.</summary>
+        public const string InitialReport = "Initial report";
         public const string NoGeneration = "No generation yet.";
         public const string Generated = "Generated";
         public const string DraftSuffix = " (draft).pdf";
@@ -1278,6 +1281,19 @@ public static class CaseWorkspaceLabels
     public static class ReportDelivery
     {
         public const string GenerateReport = "Generate report";
+
+        /// <summary>
+        /// Generate report and Send report on a Garage authorisation and
+        /// invoice Audit while the report is its initial report.
+        /// </summary>
+        public const string GenerateInitialReport = "Generate initial report";
+        public const string SendInitialReport = "Send initial report";
+
+        /// <summary>Generate report's words for the report the Case would generate next.</summary>
+        public static string Generate(bool initial) => initial ? GenerateInitialReport : GenerateReport;
+
+        /// <summary>Send report's words for the report it sends.</summary>
+        public static string Send(bool initial) => initial ? SendInitialReport : SendReport;
         public const string ReportGenerated = "The report was generated.";
         public const string ReportNotGenerated = "The report could not be generated.";
         public const string FeeNoteNotGenerated = "The fee note could not be generated.";
