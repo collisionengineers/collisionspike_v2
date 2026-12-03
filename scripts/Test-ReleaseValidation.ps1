@@ -1502,33 +1502,33 @@ try {
     Assert-NoCall -Result $result -Case $case -Patterns $writes
 
     # A provisioning release replacing a broken SecretUri with the candidate's repaired URI passes live check.
+    # Complete-Release earlier retained release-1.1.0's azd-env.sha256 matching .env, so alter .env briefly to trigger provision.
     $repairedWebRefs = @(
         @{ name = 'Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-client-secret'; reference = '@Microsoft.KeyVault(SecretUri=https://pegasusprodkv252ow37g.vault.azure.net/secrets/box-client-secret-secret-uri/version-one)'; details = '' } },
         @{ name = 'GitHub__ProblemReports__Token'; properties = @{ status = 'SecretNotFound'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'problem-report-token'; reference = '@Microsoft.KeyVault(SecretUri=https://pegasusprodkv252ow37g.vault.azure.net/secrets/problem-report-token/disabled-old-version)'; details = 'Secret version disabled.' } }
     )
-    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
-        -Estate (New-Estate -NewSha $proposalSha -WebKeyVaultReferences $repairedWebRefs) -MigrationHead $identity
-    $case = 'Preflight on a provisioning candidate replacing an unresolved SecretUri'
-    Assert-True ($result.ExitCode -eq 0) $case 'should pass when provision replaces the broken URI.' $result.Diagnostic
-    Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-web-252ow37gij): 1 resolved; 1 replaced by the candidate.')) $case 'did not note the replaced reference.' $result.Diagnostic
-    Assert-NoCall -Result $result -Case $case -Patterns $writes
-
-    # When no provision will run, neither replaced nor dropped settings bypass an unresolved live reference.
-    $retainedFolder = Join-Path $fixture.Work 'artifacts/releases/release-1.0.0-aaaaaaaa'
-    New-Item -ItemType Directory -Force -Path $retainedFolder | Out-Null
-    $workEnvHash = (Get-FileHash -LiteralPath (Join-Path $fixture.Work '.azure/pegasus-prod/.env') -Algorithm SHA256).Hash
-    Set-Content -LiteralPath (Join-Path $retainedFolder 'azd-env.sha256') -Value $workEnvHash -Encoding ascii
+    $workEnvPath = Join-Path $fixture.Work '.azure/pegasus-prod/.env'
+    $savedWorkEnv = Get-Content -Raw -LiteralPath $workEnvPath
+    Set-Content -LiteralPath $workEnvPath -Value ($savedWorkEnv + "`n# trigger provision`n") -Encoding ascii -NoNewline
     try {
         $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
             -Estate (New-Estate -NewSha $proposalSha -WebKeyVaultReferences $repairedWebRefs) -MigrationHead $identity
-        $case = 'Preflight when no provision runs does not allow a replaced broken reference'
-        Assert-True ($result.ExitCode -ne 0) $case 'should refuse without a provision to apply the replacement.' $result.Diagnostic
-        Assert-True ($result.Output.Contains('GitHub__ProblemReports__Token') -and $result.Output.Contains('SecretNotFound')) $case 'did not refuse the unresolved reference.' $result.Diagnostic
-        Assert-True (-not $result.Output.Contains('replaced by the candidate')) $case 'treated the reference as replaced without provisioning.' $result.Diagnostic
+        $case = 'Preflight on a provisioning candidate replacing an unresolved SecretUri'
+        Assert-True ($result.ExitCode -eq 0) $case 'should pass when provision replaces the broken URI.' $result.Diagnostic
+        Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-web-252ow37gij): 1 resolved; 1 replaced by the candidate.')) $case 'did not note the replaced reference.' $result.Diagnostic
+        Assert-NoCall -Result $result -Case $case -Patterns $writes
     }
     finally {
-        Remove-Item -LiteralPath (Join-Path $fixture.Work 'artifacts') -Recurse -Force -ErrorAction SilentlyContinue
+        Set-Content -LiteralPath $workEnvPath -Value $savedWorkEnv -Encoding ascii -NoNewline
     }
+
+    # With .env matching the retained release's hash and no infra change, no provision runs, so replaced references are refused.
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
+        -Estate (New-Estate -NewSha $proposalSha -WebKeyVaultReferences $repairedWebRefs) -MigrationHead $identity
+    $case = 'Preflight when no provision runs does not allow a replaced broken reference'
+    Assert-True ($result.ExitCode -ne 0) $case 'should refuse without a provision to apply the replacement.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('GitHub__ProblemReports__Token') -and $result.Output.Contains('SecretNotFound')) $case 'did not refuse the unresolved reference.' $result.Diagnostic
+    Assert-True (-not $result.Output.Contains('replaced by the candidate')) $case 'treated the reference as replaced without provisioning.' $result.Diagnostic
 
     $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') `
         -Estate (New-Estate -NewSha $proposalSha -MissingSecretGrants @('pegasus-prod-web-id-252ow37gij/glass-automation-username')) -MigrationHead $identity
