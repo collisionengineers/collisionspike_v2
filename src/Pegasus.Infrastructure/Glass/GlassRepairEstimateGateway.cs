@@ -87,7 +87,6 @@ public sealed partial class GlassRepairEstimateGateway(
     IGlassRepairEstimateSessionStore store,
     IGlassRepairEstimateCaseAuthority caseAuthority,
     IPerUserExternalCredentialReader credentials,
-    GlassAutomationAccountSource automationAccount,
     ICaseArtifactCustody custody,
     ICaseArtifactCustodyStatus custodyStatus,
     IImportRawEstimate import,
@@ -142,7 +141,7 @@ public sealed partial class GlassRepairEstimateGateway(
 
     /// <summary>
     /// The editor's lists, a position's add and remove, and every stage's
-    /// log line, shared with the Automation's help in a member of staff's
+    /// log line, shared with the connector's help in a member of staff's
     /// session (<see cref="GlassSessionHelp"/>).
     /// </summary>
     private GlassEditorPositionWork Positions => positionWork ??= new(logger);
@@ -945,12 +944,12 @@ public sealed partial class GlassRepairEstimateGateway(
         store.CloseAsync(request, cancellationToken);
 
     /// <summary>
-    /// The Automation's start, prepare half. A new
+    /// The connector's start, prepare half. A new
     /// session always starts a new estimate on a new stock vehicle: a spec
-    /// already on the Case is never reopened. The Automation's own session
+    /// already on the Case is never reopened. The connector's own session
     /// still live on the same Case is continued instead, as a member of
-    /// staff's press continues theirs; the account held by anyone else is
-    /// refused before Glass's is asked, naming the session in the way.
+    /// staff's press continues theirs; the account held by any other session,
+    /// the person's own in the Glass's window included, is refused before Glass's is asked, naming the session in the way.
     /// </summary>
     public async Task<GlassRepairEstimateStep> PrepareAutomationLaunchAsync(
         GlassRepairEstimateLaunchRequest request, CancellationToken cancellationToken)
@@ -961,7 +960,7 @@ public sealed partial class GlassRepairEstimateGateway(
         {
             throw new ArgumentException("A launch names the id its new session takes.", nameof(request));
         }
-        RequireAutomation(request.Actor);
+        RequireConnector(request.Actor);
 
         var facts = await caseAuthority.RequireEditAuthorityAsync(
             request.Actor, request.CaseId, request.ExpectedCaseVersion, request.LeaseToken, cancellationToken);
@@ -970,7 +969,8 @@ public sealed partial class GlassRepairEstimateGateway(
         if (await store.FindLiveForAccountAsync(login.AccountKey, cancellationToken) is { } live
             && !string.Equals(live.OperationKey, operationKey, StringComparison.Ordinal))
         {
-            if (live.OwnerKind == ActorKind.Automation && live.CaseId == request.CaseId)
+            if (live.CaseId == request.CaseId
+                && GlassRepairEstimateSessionPolicy.IsOwner(request.Actor, live))
             {
                 return await PrepareAutomationContinueAsync(request, facts, live.Id, cancellationToken);
             }
@@ -993,9 +993,8 @@ public sealed partial class GlassRepairEstimateGateway(
         var prepared = new GlassRepairEstimateSession(
             request.SessionId,
             request.CaseId,
-            // An Automation session names no member of staff.
-            Guid.Empty,
-            CredentialGeneration: 0,
+            login.UserId,
+            login.Generation,
             login.AccountKey,
             GlassRepairEstimateSessionState.Prepared,
             Version: 0,
@@ -1016,7 +1015,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// The Automation's own live session on the Case, taken up again by a
+    /// The connector's own live session on the Case, taken up again by a
     /// new start: the proved Case authority replaces the protected import
     /// authority and the vehicle must be unchanged, as a resume's are. A
     /// session not yet started runs its launch; an open or uncertain one is
@@ -1068,7 +1067,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// The Automation's start, provider work: the launch stages on a new
+    /// The connector's start, provider work: the launch stages on a new
     /// stock vehicle, or the reopen of the estimate the session already
     /// started under its own callback, then the editor opened from the launch
     /// address and kept in the protected state with the pace of its last
@@ -1081,7 +1080,7 @@ public sealed partial class GlassRepairEstimateGateway(
         GlassRepairEstimateContinueRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        RequireAutomation(request.Actor);
+        RequireConnector(request.Actor);
         var material = await store.GetAsync(request.SessionId, cancellationToken)
             ?? throw new KeyNotFoundException($"There is no Glass's session {request.SessionId}.");
         var session = material.Session;
@@ -1137,7 +1136,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// The Automation's finish, prepare half. A held estimate (the Case
+    /// The connector's finish, prepare half. A held estimate (the Case
     /// moved on, or a member of staff held it, when the return landed) is
     /// claimed for its import under the authority just proved, as a resume
     /// claims it. Otherwise the session must be open with its editor: the
@@ -1152,7 +1151,7 @@ public sealed partial class GlassRepairEstimateGateway(
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.OperationKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.LeaseToken);
-        RequireAutomation(request.Actor);
+        RequireConnector(request.Actor);
         var operationKey = request.OperationKey.Trim();
         var material = await store.GetAsync(request.SessionId, cancellationToken)
             ?? throw new KeyNotFoundException($"There is no Glass's session {request.SessionId}.");
@@ -1178,7 +1177,7 @@ public sealed partial class GlassRepairEstimateGateway(
         if (!held && (session.State != GlassRepairEstimateSessionState.Active || provider.Editor is null))
         {
             throw new GlassRepairEstimateRefusalException(
-                "The Automation's Glass's session has no open estimate to finish.");
+                "The connector's Glass's session has no open estimate to finish.");
         }
 
         var facts = await caseAuthority.RequireEditAuthorityAsync(
@@ -1210,19 +1209,19 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// The Automation's finish, provider work: the
+    /// The connector's finish, provider work: the
     /// estimate is read first, and with no position nothing is saved: the
     /// session is open again with <see cref="GlassRepairEstimateSessionPolicy.AutomationEmptyFailureCode"/>,
     /// to be built on or closed. A read Glass's does not answer leaves it open
     /// with the code. Otherwise Save and Exit, and the editor's own way home
     /// is taken as the session's return and imported in the same work, as a
-    /// build's is: the Automation's import lands as a Draft.
+    /// build's is: the connector's import lands as a Draft.
     /// </summary>
     public async Task<GlassRepairEstimateSession> ContinueAutomationFinishAsync(
         GlassRepairEstimateContinueRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        RequireAutomation(request.Actor);
+        RequireConnector(request.Actor);
         var material = await store.GetAsync(request.SessionId, cancellationToken)
             ?? throw new KeyNotFoundException($"There is no Glass's session {request.SessionId}.");
         var session = material.Session;
@@ -1294,7 +1293,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// One read of the Automation's open estimate with one request (design
+    /// One read of the connector's open estimate with one request (design
     /// 07 section 3.1): its positions and Glass's running totals, one
     /// position's figures, or Glass's calculation. Null when the session's
     /// editor is not open. Nothing changes at Glass's; the editor's cookies
@@ -1307,7 +1306,7 @@ public sealed partial class GlassRepairEstimateGateway(
         ActionActor actor, Guid sessionId, GlassAutomationRead read, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(read);
-        RequireAutomation(actor);
+        RequireConnector(actor);
         var material = await store.GetAsync(sessionId, cancellationToken)
             ?? throw new KeyNotFoundException($"There is no Glass's session {sessionId}.");
         var session = material.Session;
@@ -1336,7 +1335,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// The Automation's catalogue search of its open estimate (design 07
+    /// The connector's catalogue search of its open estimate (design 07
     /// section 3.3): the special list's "Free positions parts" group, the
     /// part list, or both, asked for once each and matched against each
     /// row's description, part code or part number, ignoring case. A part is
@@ -1356,7 +1355,7 @@ public sealed partial class GlassRepairEstimateGateway(
             ArgumentException.ThrowIfNullOrWhiteSpace(query.Term);
         }
 
-        RequireAutomation(query.Actor);
+        RequireConnector(query.Actor);
         var material = await store.GetAsync(query.SessionId, cancellationToken)
             ?? throw new KeyNotFoundException($"There is no Glass's session {query.SessionId}.");
         var session = material.Session;
@@ -1379,7 +1378,7 @@ public sealed partial class GlassRepairEstimateGateway(
     }
 
     /// <summary>
-    /// A preview in the Automation's open estimate: the dialog an add
+    /// A preview in the connector's open estimate: the dialog an add
     /// of the request's row and inputs would post, chosen as the add chooses
     /// it, or a position on the estimate's dialog, read as a form. Nothing is
     /// posted, no equipment answer is stored and no act is recorded; the
@@ -1397,7 +1396,7 @@ public sealed partial class GlassRepairEstimateGateway(
         }
 
         var draft = GlassAutomationPositionPolicy.Draft(request, timeProvider.GetUtcNow());
-        RequireAutomation(request.Actor);
+        RequireConnector(request.Actor);
         var material = await store.GetAsync(request.SessionId, cancellationToken)
             ?? throw new KeyNotFoundException($"There is no Glass's session {request.SessionId}.");
         var session = material.Session;
@@ -1420,10 +1419,10 @@ public sealed partial class GlassRepairEstimateGateway(
 
     /// <summary>
     /// A position act's prepare half: the act is
-    /// claimed, Pending, under the session version the Automation read and
+    /// claimed, Pending, under the session version the connector read and
     /// before Glass's is asked anything. The same operation key again
     /// answers the act as recorded and owes nothing, whatever the version
-    /// and whichever of the Case's Automation sessions recorded it.
+    /// and whichever of their connector's sessions on the Case recorded it.
     /// Every kind and operation is claimed and owed, with the inputs
     /// <see cref="GlassAutomationPositionPolicy.InputRefused"/> allows. Null
     /// when the session's editor is not open. A remove or a change may name
@@ -1439,7 +1438,7 @@ public sealed partial class GlassRepairEstimateGateway(
             throw new ArgumentException("A preview is not an act.", nameof(request));
         }
 
-        RequireAutomation(request.Actor);
+        RequireConnector(request.Actor);
         var operationKey = request.OperationKey.Trim();
         var material = await store.GetAsync(request.SessionId, cancellationToken)
             ?? throw new KeyNotFoundException($"There is no Glass's session {request.SessionId}.");
@@ -1450,7 +1449,8 @@ public sealed partial class GlassRepairEstimateGateway(
             return new(session, recorded, Owed: false);
         }
         // A key an earlier session of the Case recorded answers that act.
-        if (await store.FindAutomationActSessionAsync(session.CaseId, operationKey, cancellationToken) is { } earlier
+        if (await store.FindAutomationActSessionAsync(
+                session.CaseId, session.PegasusUserId, operationKey, cancellationToken) is { } earlier
             && GlassAutomationPositionPolicy.Find(earlier.Automation, operationKey) is { } recordedEarlier)
         {
             return new(earlier, recordedEarlier, Owed: false);
@@ -1488,7 +1488,7 @@ public sealed partial class GlassRepairEstimateGateway(
     /// position the estimate holds. Before an add is posted, the code its
     /// position will carry is recorded, so a lost answer is settled by the
     /// next read. The dialog is posted as Glass's serves it, with the button,
-    /// operation and answers the Automation gave, nothing typed.
+    /// operation and answers the connector gave, nothing typed.
     /// The outcome, the served figures and the editor's cookies and
     /// pace are recorded. An act no longer Pending, or a session whose editor
     /// is closed, is answered as it stands.
@@ -1497,7 +1497,7 @@ public sealed partial class GlassRepairEstimateGateway(
         GlassAutomationPositionContinueRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        RequireAutomation(request.Actor);
+        RequireConnector(request.Actor);
         var material = await store.GetAsync(request.SessionId, cancellationToken)
             ?? throw new KeyNotFoundException($"There is no Glass's session {request.SessionId}.");
         var session = material.Session;
@@ -2484,6 +2484,9 @@ public sealed partial class GlassRepairEstimateGateway(
                     // never ends it: their page catches up on the import as on
                     // any system write (operator, 6 October 2026).
                     KeepsLease = true,
+                    // A connector's estimate is a proposal, as everything its
+                    // assistant drafts is: a Draft until staff use it.
+                    AwaitsUse = session.OwnerKind == ActorKind.Automation,
                     GlassEstimate = link,
                     EstimateId = specification,
                 },
@@ -2496,9 +2499,8 @@ public sealed partial class GlassRepairEstimateGateway(
             {
                 session = session with { Build = built with { BuiltSpecificationId = imported.EstimateId } };
             }
-            // The Automation's finish lands as a Draft (an Automation import is
-            // never put in use), and its session names it for the Automation
-            // and the Case page.
+            // A connector's finish lands as a Draft, and its session names it
+            // for the connector and the Case page.
             if (session.OwnerKind == ActorKind.Automation)
             {
                 session = session with
@@ -2676,46 +2678,25 @@ public sealed partial class GlassRepairEstimateGateway(
         };
 
     /// <summary>
-    /// The one seam a session's Glass's login is read through (design 07
-    /// section 1): a member of staff's own enabled credential, or, for the
-    /// Automation, the login the deployment holds for it. Pegasus never reads
-    /// a staff member's stored login for the Automation. With a session, the
-    /// login must be the one it was launched with: the credential generation
-    /// for staff, the account key for the Automation, whose deployment login
-    /// has no generation.
+    /// The one seam a session's Glass's login is read through: the member of
+    /// staff's own enabled credential, in the Glass's window and through their
+    /// connector alike. With a session, the login must be the one it was
+    /// launched with, by its credential generation.
     /// </summary>
     private async Task<GlassLogin> AccountForAsync(
         ActionActor actor, GlassRepairEstimateSession? session, CancellationToken cancellationToken)
     {
-        GlassLogin login;
-        if (actor.Kind == ActorKind.Automation)
-        {
-            var account = automationAccount.Read();
-            login = new(Guid.Empty, account.Username, account.Password, account.AccountKey, Generation: 0);
-        }
-        else
-        {
-            var credential = await credentials.GetEnabledAsync(
-                actor, ExternalCredentialProvider.GlassRepairEstimate, cancellationToken)
-                ?? throw new GlassRepairEstimateRefusalException(
-                    "The signed-in staff member has no enabled Glass's account, so no estimate can be started.");
-            login = new(
-                credential.Reference.PegasusUserId,
-                credential.Username,
-                credential.Password,
-                credential.Reference.NormalizedExternalAccountKey,
-                credential.Reference.CredentialGeneration);
-        }
-
-        if (session is null)
-        {
-            return login;
-        }
-
-        var launchedWith = session.OwnerKind == ActorKind.Automation
-            ? string.Equals(login.AccountKey, session.NormalizedExternalAccountKey, StringComparison.Ordinal)
-            : login.Generation == session.CredentialGeneration;
-        return launchedWith
+        var credential = await credentials.GetEnabledAsync(
+            actor, ExternalCredentialProvider.GlassRepairEstimate, cancellationToken)
+            ?? throw new GlassRepairEstimateRefusalException(
+                "The signed-in staff member has no enabled Glass's account, so no estimate can be started.");
+        var login = new GlassLogin(
+            credential.Reference.PegasusUserId,
+            credential.Username,
+            credential.Password,
+            credential.Reference.NormalizedExternalAccountKey,
+            credential.Reference.CredentialGeneration);
+        return session is null || login.Generation == session.CredentialGeneration
             ? login
             : throw new GlassRepairEstimateRefusalException(
                 "This Glass's session requires the account credentials it was launched with.");
@@ -2723,8 +2704,7 @@ public sealed partial class GlassRepairEstimateGateway(
 
     /// <summary>
     /// Whether the actor still holds the login the session was launched with;
-    /// a credential replaced or turned off, or a deployment login changed,
-    /// does not.
+    /// a credential replaced or turned off does not.
     /// </summary>
     private async Task<bool> HoldsLaunchAccountAsync(
         ActionActor actor, GlassRepairEstimateSession session, CancellationToken cancellationToken)
@@ -2743,18 +2723,18 @@ public sealed partial class GlassRepairEstimateGateway(
     private static void RequireStaff(ActionActor actor)
     {
         GlassRepairEstimateSessionPolicy.RequireSessionActor(actor);
-        if (actor.Kind != ActorKind.Staff)
+        if (actor.ViaConnector)
         {
-            throw new InvalidOperationException("The Automation starts its own Glass's sessions with its own start.");
+            throw new InvalidOperationException("A connector starts its own Glass's sessions with its own start.");
         }
     }
 
-    private static void RequireAutomation(ActionActor actor)
+    private static void RequireConnector(ActionActor actor)
     {
         GlassRepairEstimateSessionPolicy.RequireSessionActor(actor);
-        if (actor.Kind != ActorKind.Automation)
+        if (!actor.ViaConnector)
         {
-            throw new InvalidOperationException("Only the Automation acts on its own Glass's session here.");
+            throw new InvalidOperationException("Only a connector acts on its own Glass's session here.");
         }
     }
 
@@ -3083,7 +3063,7 @@ public sealed partial class GlassRepairEstimateGateway(
         public string? ReturnQuery { get; set; }
 
         /// <summary>
-        /// The Automation's open editor, kept between its calls (design 07
+        /// The connector's open editor, kept between its calls (design 07
         /// section 2): the editor's address, <c>url0</c>, session key and
         /// cookies. Absent from state protected before it existed, and from
         /// every staff session, which reads as none.
@@ -3123,9 +3103,9 @@ public sealed partial class GlassRepairEstimateGateway(
 
     /// <summary>
     /// The Glass's login a session signs in with, read through
-    /// <see cref="AccountForAsync"/>: the member of staff it belongs to
-    /// (none for the Automation), the username and password, the account key
-    /// and the credential generation (none for the Automation). Prints nothing.
+    /// <see cref="AccountForAsync"/>: the member of staff it belongs to, the
+    /// username and password, the account key and the credential generation.
+    /// Prints nothing.
     /// </summary>
     private sealed record GlassLogin(Guid UserId, string Username, string Password, string AccountKey, long Generation)
     {

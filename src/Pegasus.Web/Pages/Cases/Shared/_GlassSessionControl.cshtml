@@ -7,11 +7,11 @@
 @{
     var caseId = Model.CurrentWorkflow!.CaseId;
     var glassSession = Model.GlassSession;
-    // The line shows this staff member's own session, or the Automation's on
+    // The line shows this staff member's own session, or a connector's on
     // this Case; the host's id and version stay their own session's.
     var lineSession = Model.GlassLineSession;
     var showGlassLine = lineSession is not null;
-    var byAutomation = lineSession?.OwnerKind == Pegasus.Core.Identity.ActorKind.Automation;
+    var byConnector = lineSession?.OwnerKind == Pegasus.Core.Identity.ActorKind.Automation;
     var tone = lineSession?.State switch
     {
         GlassRepairEstimateSessionState.Failed => "status--red",
@@ -22,13 +22,13 @@
 <div data-glass-controls="session" data-glass-id="@glassSession?.Id" data-glass-version="@glassSession?.Version"
      data-glass-state="@glassSession?.State" hidden="@(Model.GlassSessionElsewhere is null && !showGlassLine)">
     @* The Glass's session line: only while this staff member's session, or
-       the Automation's on this Case, holds the account or has failed, or
+       a connector's on this Case, holds the account or has failed, or
        while the account is held from another Case (v26 § Glass's). *@
     @if (Model.GlassSessionElsewhere is { } elsewhere)
     {
         <div class="glass-session" data-glass-session="elsewhere" data-glass-elsewhere="@elsewhere.Session.CaseId">
             <span class="status status--blue">@GlassLabels.Launch session · @GlassLabels.StateLabel(elsewhere.Session.State)</span>
-            <span class="muted grow">@(elsewhere.Session.OwnerKind == Pegasus.Core.Identity.ActorKind.Automation ? GlassLabels.HeldByAutomation : EstimateLabels.HeldFromAnotherCase)</span>
+            <span class="muted grow">@(elsewhere.Session.OwnerKind == Pegasus.Core.Identity.ActorKind.Automation ? GlassLabels.HeldByConnector : EstimateLabels.HeldFromAnotherCase)</span>
             <a class="btn btn--small" asp-page="/Cases/Details" asp-route-id="@elsewhere.Session.CaseId" asp-route-section="estimate">
                 <span>@GlassLabels.OpenOn @elsewhere.CaseReference</span>
                 <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-arrow-right")" /></svg>
@@ -37,9 +37,9 @@
     }
     else if (showGlassLine && lineSession is not null)
     {
-        <div class="glass-session" data-glass-session="@lineSession.State.ToString().ToLowerInvariant()" data-glass-owner="@(byAutomation ? "automation" : "staff")">
+        <div class="glass-session" data-glass-session="@lineSession.State.ToString().ToLowerInvariant()" data-glass-owner="@(byConnector ? "connector" : "staff")">
             <span class="status @tone">@GlassLabels.Launch session · @GlassLabels.StateLabel(lineSession.State)</span>
-            <span class="muted grow">@(byAutomation ? GlassLabels.AutomationStarted : EstimateLabels.Started) @OperatorLabels.OfficeClock(lineSession.CreatedAtUtc)</span>
+            <span class="muted grow">@(byConnector ? GlassLabels.ConnectorStarted(Model.GlassConnectorUserName) : EstimateLabels.Started) @OperatorLabels.OfficeClock(lineSession.CreatedAtUtc)</span>
             @if (Model.GlassBuildOpenedEmptyCode is { } emptyCode)
             {
                 @* A build that saved nothing and gave its member of staff an
@@ -86,7 +86,7 @@
                         <input type="hidden" name="view" value="@Model.ViewRoute" />
                         <input type="hidden" name="externalSessionClosed" value="true" />
                         <div class="dialog-body stack">
-                            <p class="consequence">@(byAutomation ? GlassLabels.AutomationClosePrompt : GlassLabels.ClosePrompt)</p>
+                            <p class="consequence">@(byConnector ? GlassLabels.ConnectorClosePrompt : GlassLabels.ClosePrompt)</p>
                             <div class="field">
                                 <label class="req" for="glass-close-reason">@GlassLabels.CloseReason</label>
                                 <input type="text" id="glass-close-reason" name="reason" maxlength="2000" required data-dialog-initial-focus />

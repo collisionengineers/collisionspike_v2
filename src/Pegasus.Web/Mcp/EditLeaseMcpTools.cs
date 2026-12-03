@@ -50,9 +50,11 @@ internal sealed record EditLeaseReleaseToolResult(
 /// given no token holds the lease for that one command (<see.
 /// cref="Pegasus.Web.Presentation.OneCommandEdit"/>).
 /// <para>
-/// For a member of staff signed in from Pegasus Desktop the staff rules of
-/// docs/product/case-workspace.md apply instead: the call resumes a lease that person already holds,
-/// and a write made under a staff lease ends it, so a token carries one write.
+/// For a member of staff, through their connector or signed in from Pegasus
+/// Desktop, the staff rules of docs/product/case-workspace.md apply to holding
+/// and taking over: the call resumes a lease that person already holds. A
+/// connector's writes leave it standing, so its token carries them all; a
+/// write from Pegasus Desktop ends it, so a token carries one.
 /// </para>
 /// </summary>
 [McpServerToolType]
@@ -121,7 +123,9 @@ internal sealed class EditLeaseMcpTools(
                     : await editScopes.ClaimAsync(
                         new(ScopeKind(kind), recordId, expectedVersion, context.Actor, normalizedKey)
                         {
-                            TakeOver = takeOver
+                            // A connector resumes the scope its person already holds, as it does a Case lease.
+                            TakeOver = takeOver || (context.Actor.ViaConnector
+                                && await HoldsScopeAsync(ScopeKind(kind), recordId, context.Actor, cancellationToken))
                         },
                         cancellationToken);
                 return new EditLeaseToolResult(
@@ -237,6 +241,14 @@ internal sealed class EditLeaseMcpTools(
             }),
             cancellationToken);
     }
+
+    private async Task<bool> HoldsScopeAsync(
+        EditScopeKind scopeKind,
+        Guid recordId,
+        ActionActor actor,
+        CancellationToken cancellationToken) =>
+        await editScopes.GetActiveAsync(scopeKind, recordId, actor, cancellationToken) is { } held
+            && EditScopeAuthority.IsHolder(held.HolderKind, held.Holder, actor);
 
     /// <summary>
     /// Asks the member of staff holding the Case lease to hand it over and waits for the answer

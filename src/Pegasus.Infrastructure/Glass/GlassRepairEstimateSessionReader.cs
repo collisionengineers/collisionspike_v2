@@ -30,8 +30,8 @@ namespace Pegasus.Infrastructure.Glass;
 public interface IGlassRepairEstimateSessionReader
 {
     /// <summary>
-    /// The staff member's own newest session for a Case, or null when they have
-    /// none. Scoped to the one Pegasus user on purpose: a session runs inside
+    /// The staff member's own newest session for a Case in the Glass's window,
+    /// or null when they have none. Scoped to the one Pegasus user on purpose: a session runs inside
     /// another staff member's external account and is not theirs to see or resume.
     /// </summary>
     Task<GlassRepairEstimateSession?> GetForCaseAsync(
@@ -41,7 +41,7 @@ public interface IGlassRepairEstimateSessionReader
     /// <see cref="GetForCaseAsync"/>'s session, for the Case page, with the
     /// build whose list the staff member sees there
     /// (<see cref="GlassRepairEstimateSessionPolicy.ListedBuild"/>),
-    /// and the Case's newest session the Automation owns: one query, reading
+    /// and the Case's newest session a connector runs, anyone's: one query, reading
     /// their two newest sessions on the Case and that one. Null when there is
     /// none of them.
     /// </summary>
@@ -49,21 +49,20 @@ public interface IGlassRepairEstimateSessionReader
         Guid caseId, Guid pegasusUserId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The Case's newest session the Automation owns, or null when it has
-    /// none: what the Automation's own tools act on, and what staff may close
-    /// from the Case.
+    /// The newest session on the Case the staff member's connector runs, or
+    /// null when it has none: what their connector's own tools act on.
     /// </summary>
     Task<GlassRepairEstimateSession?> GetAutomationForCaseAsync(
-        Guid caseId, CancellationToken cancellationToken);
+        Guid caseId, Guid pegasusUserId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The sessions of a Case the Automation's Glass's tools choose from
-    /// (<see cref="GlassSessionHelpPolicy.Find"/>): its newest Automation
-    /// session, and the staff sessions that are <c>Active</c>. One query on
-    /// the Case.
+    /// The sessions of a Case a connector's Glass's tools choose from
+    /// (<see cref="GlassSessionHelpPolicy.Find"/>): the newest one the staff
+    /// member's connector runs, and the sessions in a Glass's window that are
+    /// <c>Active</c>. One query on the Case.
     /// </summary>
     Task<GlassSessionHelpCandidates> FindHelpableForCaseAsync(
-        Guid caseId, CancellationToken cancellationToken);
+        Guid caseId, Guid pegasusUserId, CancellationToken cancellationToken);
 
     /// <summary>
     /// The session a one-use correlation names, found by the fingerprint the
@@ -84,8 +83,9 @@ public interface IGlassRepairEstimateSessionReader
         string normalizedExternalAccountKey, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The session with this id when it belongs to the staff member, or null.
-    /// Another staff member's session answers null, so the Glass's window
+    /// The session with this id when the staff member runs it in the Glass's
+    /// window, or null. Another staff member's session, and one a connector
+    /// runs, answers null, so the Glass's window
     /// that watches a session cannot tell it from one that does not exist.
     /// </summary>
     Task<GlassRepairEstimateSession?> GetOwnAsync(
@@ -122,7 +122,7 @@ public sealed record GlassRepairEstimateSessionProgress(
 /// The staff member's newest Glass's session on a Case, if any, and the build
 /// whose list they see there, which may be the session's own or, while that
 /// session is a build's reopen, the build's; and the Case's newest
-/// session the Automation owns, if any.
+/// session a connector runs, if any.
 /// </summary>
 public sealed record GlassRepairEstimateCaseSession(
     GlassRepairEstimateSession? Session, GlassEstimateBuild? Build, GlassRepairEstimateSession? Automation = null);

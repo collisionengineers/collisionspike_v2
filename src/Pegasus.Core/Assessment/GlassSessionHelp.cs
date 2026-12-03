@@ -60,7 +60,7 @@ public static class GlassSessionHelpPolicy
     /// <summary>The session's Glass's window has not handed its key to Pegasus: the helper is missing or the window is closed.</summary>
     public const string NoWindowCode = "glass.help.no_window";
 
-    /// <summary>Starting, finishing and closing are the Automation's own session's only; a member of staff's is theirs.</summary>
+    /// <summary>Starting, finishing and closing are the connector's own session's only; a member of staff's is theirs.</summary>
     public const string NotAutomationSessionCode = "glass.help.not_automation_session";
 
     /// <summary>
@@ -79,9 +79,9 @@ public static class GlassSessionHelpPolicy
     /// 08 section 5). Named by <paramref name="sessionId"/>: the Automation's
     /// own, or a member of staff's with <see cref="RefusalOf"/>'s code;
     /// <see cref="NoSessionCode"/> for any other id. Not named: the one
-    /// session open to it, which is the Automation's own live session or a
+    /// session open to it, which is the connector's own live session or a
     /// member of staff's <c>Active</c> session; <see cref="SeveralCode"/>
-    /// when there is more than one. With none, the Automation's own ended
+    /// when there is more than one. With none, the connector's own ended
     /// session, shown as it stands; otherwise <see cref="NoSessionCode"/>.
     /// </summary>
     public static GlassSessionHelpTarget Find(GlassSessionHelpCandidates candidates, Guid? sessionId)

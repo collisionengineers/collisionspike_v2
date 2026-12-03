@@ -1,10 +1,10 @@
 # Automation
 
 Automation is how programs work in Pegasus. One MCP server, the Automation
-MCP, serves two kinds of caller: the Automation Actor, which outside AI
-clients (a claude.ai connector, the mail classifier agent, scripted callers)
-act as, and a member of staff signed in from Pegasus Desktop, who acts as
-themselves. Staff hand work to outside agents through **Send to AI**, which
+MCP, serves two kinds of caller: the Automation Actor, which programs with no
+person behind them (the mail classifier agent, scripted callers) act as, and a
+member of staff, who acts as themselves through a connector they approved (such
+as claude.ai) or signed in from Pegasus Desktop. Staff hand work to outside agents through **Send to AI**, which
 puts a job on the AI job list. Any enabled member of staff consents to
 connectors; Administrators stop the Automation client and switch Send to AI
 on and off.
@@ -15,15 +15,18 @@ on and off.
   same lease, version, operation-key and history guards. Automation adds no
   business rules of its own.
 - The Automation Actor does any casework a member of staff can, sending
-  included, except putting an estimate in use. It runs Glass's sessions of
-  its own under its own scope and helps in a member of staff's open one
-  ([Glass's sessions](#glasss-sessions)). It has no management authority.
+  included, except putting an estimate in use and Glass's sessions. It has no
+  management authority.
+- A connector acts as the member of staff who approved it, with their own
+  role, under their own name, and what it does is marked **Connector**. It
+  runs Glass's sessions under that person's own Glass's login and helps in an
+  open one ([Glass's sessions](#glasss-sessions)).
 - A member of staff signed in from Pegasus Desktop acts as themselves, with
-  their own role, under their own name; what the assistant files stays
-  marked AI.
+  their own role, under their own name. What an assistant files, through a
+  connector or from Pegasus Desktop, stays marked AI.
 - Pegasus never runs AI work and never applies an AI result on its own.
-- Stopping the Automation client refuses every Automation call at once and
-  releases every lease Automation holds.
+- Stopping the Automation client refuses every call from the Automation Actor
+  and from a connector at once, and releases every lease Automation holds.
 
 ## The Automation Actor
 
@@ -33,15 +36,36 @@ on and off.
 - It holds the casework right only: no Administrator, configuration,
   credential, cloud, release or deletion authority. No tool reaches a
   `Manage*` right.
-- One Automation client registration issues its tokens: by client
-  credentials for scripted callers such as the classifier agent, and by
-  authorization code with PKCE and refresh tokens for an outside connector,
-  offered only where exact redirect URIs are configured.
-- Each connector grant has its own durable identity; history keeps the
-  grant, the shared client id and the approving member of staff apart. Every
-  token names the Automation Actor, never the person who consented.
+- One Automation client registration issues its tokens by client credentials,
+  for scripted callers such as the classifier agent. The same registration
+  issues a connector's tokens, which name a person and are not the Automation
+  Actor's ([Connectors](#connectors)).
 - Its calls are recorded in the Action logs area **Automation**; a lease
   it held is named in a take-over's history as AI.
+
+## Connectors
+
+An outside connector uses the authorization code with PKCE and refresh tokens,
+offered only where exact redirect URIs are configured. It acts as the member of
+staff who approved it, as Pegasus Desktop does
+([Acting as the member of staff](#acting-as-the-member-of-staff)), with these
+differences:
+
+- **Marked Connector.** Each entry it makes in a Case's Notes and History, and
+  in a Triage Case's history, shows the **Connector** tag beside the person's
+  name. Its calls are recorded under the person in the Action logs area
+  **Connector**.
+- **The scopes ticked at consent** are all it may use.
+- **One edit lease** carries several of its writes
+  ([Calling conventions](#calling-conventions)).
+- **Glass's.** It runs Glass's sessions under the person's own Glass's login
+  and helps in an open one.
+- **AI jobs.** With the AI jobs scope it takes, progresses, completes, fails and
+  releases jobs as an Automation client, held under its grant and recorded under
+  the person.
+- **Stop.** Stopping the Automation client refuses it.
+- A grant that names no person issues no token (`invalid_grant`) and reaches no
+  tool: the person approves the connector again.
 
 ## The server, scopes and consent
 
@@ -68,7 +92,7 @@ on and off.
 | `automation.mail` | Mail | "List, read and search retained mail and the approved mailboxes; correct a message's classification; link, unlink, dismiss and restore messages; open a query on a message." |
 | `automation.jobs` | AI jobs | "List, create, take, progress, complete, fail, release, cancel and confirm AI jobs." |
 | `automation.send` | Sending | "Send a generated report to the Principal; send e-mail: chaser, reply, forward and the Triage reply; send a photo link by e-mail or text." |
-| `automation.glass` | Glass's | "Start, build, save and close Glass's estimates under the Automation's Glass's login; a saved estimate lands as a Draft repair spec." |
+| `automation.glass` | Glass's | "Start, build, save and close Glass's estimates under your Glass's login; a saved estimate lands as a Draft repair spec." |
 | `automation.whatsapp` | WhatsApp | "Read the WhatsApp chats and messages Pegasus keeps and download their files; link messages to Cases, file their files on a Case, record a chase and open a query from a message; mark chatter that needs no Case. It cannot send a WhatsApp message." |
 
 The edit lease tools take the scope of the record they hold: Cases for a
@@ -77,7 +101,9 @@ client's one identifier fact reads "Client identifier".
 
 **Consent.** For the Automation client, `/authorize` is a consent page any
 enabled member of staff of any role may answer, for every scope. An account
-with no staff role is refused.
+with no staff role is refused. The page says "The connector will act in Pegasus
+as you within the scopes ticked below. Everything it does is recorded under
+your name and marked Connector." and names the account under "Acts as".
 
 1. An unregistered redirect URI, a missing PKCE challenge or a stopped
    client is refused before consent.
@@ -88,8 +114,11 @@ with no staff role is refused.
 
 **Tokens.** Access tokens last 10 minutes. A connector's refresh token
 lasts 14 days from consent and does not slide, so a connector re-consents
-at least fortnightly. Disabling the account that consented does not end its
-connector, which lasts until its grant lapses. A restart or a new replica
+at least fortnightly. Every refresh and every call re-reads the account that
+approved it, as a Pegasus Desktop call does, so a disable, password reset, role
+change or Administrator's sign-out ends the connector at the next call. A
+refused call is recorded as `automation_connector_access_denied` under the
+person. A restart or a new replica
 keeps valid tokens valid, and an expired or wrong-audience token fails before
 any tool runs.
 
@@ -102,14 +131,16 @@ the Automation client's kill switch and the emergency control.
   one security event, `automation_client_disabled`, on `/mcp`, the content
   routes and `/connect/token`. A token request Pegasus cannot attribute to a
   client is recorded as `automation_token_rejected`.
+- Stop refuses every connector and leaves alone the leases its person holds,
+  which are theirs.
 - Stop releases every Case lease and Triage or Vehicle images scope
   Automation holds. Stop's own history entry records what it released; no
   record gains history of its own. Switch, release and history commit
   together or not at all.
 - A send in flight when the client stops fails as
   `staff_send_authorization_lost`: the kill switch is the Automation
-  Actor's current-sender check, read wherever a staff send re-reads the
-  staff account.
+  Actor's and a connector's current-sender check, read wherever a staff send
+  re-reads the staff account.
 - Nothing revokes an issued token early; tokens lapse at their own expiry.
 - Stop does not end a Pegasus Desktop sign-in.
 
@@ -150,7 +181,7 @@ and other Case work.
   refused token request as `desktop_token_rejected`; neither counts as
   Automation activity.
 
-**Acting as the member of staff.**
+### Acting as the member of staff
 
 - The call is made as the person, with the role the account holds now. They
   may do through the connector whatever that role allows in Pegasus,
@@ -172,8 +203,8 @@ and other Case work.
 - They are refused Take, Progress, Complete, Fail and Release on the AI job
   list and the market research job completion, which are for automated
   agents; they may create, cancel and confirm jobs. Only they may submit
-  market research ([below](#market-research-from-pegasus-desktop)); only the
-  Automation Actor records a classifier run.
+  market research ([below](#market-research-from-pegasus-desktop)), and only
+  the Automation Actor records a classifier run.
 - Their edit leases follow the staff rules
   ([case-workspace](case-workspace.md)). `pegasus_session_get` answers who
   a connection acts as and which scopes it holds.
@@ -186,17 +217,18 @@ and other Case work.
 ## Casework parity
 
 - Within casework the Automation Actor may do anything a member of staff
-  with the casework right can, through the same Core command, with one
-  exception: it never puts an estimate in use (**Use repair spec**). It runs
-  Glass's sessions of its own under the Glass's login the deployment holds for
-  it, which the server signs in with and the Actor never reads; no member of
-  staff's stored login is read for it. It acts in a member of staff's open
-  Glass's session, never saves or closes it and never reads that member of
-  staff's login. Its Glass's sessions have their own scope, so a grant can
-  hold casework without acting in Glass's. No tool exposes Glass's
-  credentials; Get valuation uses Pegasus's own valuation account and is not a
+  with the casework right can, through the same Core command, with two
+  exceptions: it never puts an estimate in use (**Use repair spec**), and it
+  runs no Glass's session, because it has no Glass's login. A member of staff
+  through a connector is held to the first exception too. Their connector runs
+  Glass's sessions under their own stored login, which the server signs in with
+  and no tool exposes; it acts in a member of staff's open Glass's window
+  session, never saves or closes it and never reads that member of staff's
+  login. Glass's has its own scope, so a grant can hold casework without acting
+  in Glass's. Get valuation uses Pegasus's own valuation account and is not a
   session.
-- Every staff casework act has a tool. A tool takes what the staff page
+- Every staff casework act has a tool, for a connector and for the Automation
+  Actor alike unless this document says otherwise. A tool takes what the staff page
   takes, passes the resolved actor (never actor data from the caller) and
   returns Core's refusal when Core refuses.
 - Where a page offers an act only in some situations, one Core rule says
@@ -260,15 +292,17 @@ there is none of is written as `null`, never left out.
   any lease is claimed.
 - `pegasus_edit_begin`, `pegasus_edit_renew` and `pegasus_edit_end` hold a
   Case, a Triage Case or a Vehicle images record for multi-step work. A
-  write under an Automation lease keeps the lease, so one token carries the
-  whole piece of work. Renew is a heartbeat with no version; a replayed begin
+  write by the Automation Actor or through a connector keeps the lease, so one
+  token carries the whole piece of work. A connector's lease is its person's: a
+  begin resumes the lease they hold, and their own window, when it read the
+  record before the connector's last write, is refused as changed. Renew is a heartbeat with no version; a replayed begin
   returns the same token while the lease is live; an end on a released lease
   answers `released` false. Lease timing is
   [case-workspace](case-workspace.md)'s.
 - On a Case a member of staff holds, `pegasus_edit_begin` with `takeOver`
   asks them to hand it over and waits inside the call for the lease or a
-  refusal (declined, no answer, already asked). The Automation Actor cannot
-  force a take-over. A Vehicle images record a member of staff holds is asked
+  refusal (declined, no answer, already asked). Neither the Automation Actor
+  nor a connector can force a take-over. A Vehicle images record a member of staff holds is asked
   for the same way ([case-workspace](case-workspace.md)). On a Triage Case,
   `takeOver` takes a staff scope at once, recorded in its history. Staff take over an
   Automation lease at once; the Automation Actor never takes over another
@@ -339,8 +373,9 @@ never send. EVA submission is not part of it.
   Submitted-is-not-Sent rule. An Unknown send is never resent; its key is
   replayed. An ambiguous provider answer returns the Unknown operation.
 - An Automation Actor send's operation, history and the Case's Notes line
-  name the Automation Actor, never a member of staff; a send from Pegasus
-  Desktop names the person.
+  name the Automation Actor, never a member of staff; a send through a
+  connector or from Pegasus Desktop names the person, and a connector's carries
+  its tag.
 - **Report send** ticks no hold and overrides no Stop of the Principal's
   report sending rules. Leaving `attach` out sends every confirmed document;
   any `attach` list, an empty one included, sends the report plus exactly
@@ -366,8 +401,8 @@ never send. EVA submission is not part of it.
 Ten tools under `automation.whatsapp` read and work the WhatsApp messages
 Pegasus keeps ([whatsapp](whatsapp.md)). Each is the Core use case the
 WhatsApp page and the Case page use, so the same rules, refusals and history
-apply; the Automation Actor and a member of staff signed in from Pegasus
-Desktop may call them. No tool sends a WhatsApp message, and a grant that
+apply; the Automation Actor, a connector and a member of staff signed in from
+Pegasus Desktop may call them. No tool sends a WhatsApp message, and a grant that
 holds casework holds no WhatsApp tool until WhatsApp is ticked at consent.
 
 | Tool | What it does |
@@ -387,21 +422,22 @@ holds casework holds no WhatsApp tool until WhatsApp is ticked at consent.
 
 Four tools under `automation.glass` run Glass's estimating, through the
 gateway staff sessions use ([estimates](estimates.md#glasss-estimating-sessions)).
-Only the Automation Actor calls them: a member of staff signed in from
-Pegasus Desktop is refused each with "Your account is not allowed to do
-this." On a host that does not compose Glass's each is refused with "Glass's
+Only a connector calls them: the Automation Actor's own token and a member of
+staff signed in from Pegasus Desktop are refused each with "Your account is not
+allowed to do this." On a host that does not compose Glass's each is refused with "Glass's
 is not available." Each takes the Case and finds the session on it.
 
-**The Automation's own sessions.** A session signs in with the Glass's login
-the deployment holds for the Automation. It names no member of staff, and any
-Automation grant acts in it, because a grant is renewed every fortnight and
-the session outlives it. A session the Automation owns has no lifetime. Staff
-see it on its Case, and any member of staff who can open the Case's assessment
-may close it with a reason.
+**A connector's own sessions.** A session signs in with the Glass's login of
+the person whose connector it is. Any connector of theirs acts in it, because a
+grant is renewed every fortnight and the session outlives it; it is not acted
+in from their Glass's window, nor is their window session through a connector
+as its owner. A connector's session has no lifetime. Staff see it on its Case,
+and any member of staff who can open the Case's assessment may close it with a
+reason.
 
 | Tool | What it does |
 | --- | --- |
-| `pegasus_glass_session_get` | The Automation's own session on a Case, or an Engineer's open session; whether the Glass's login is free or which Case holds it, by staff or by the Automation, naming no member of staff; and, with `read`, what Glass's shows a user. A session left waiting on work nothing runs is settled first. |
+| `pegasus_glass_session_get` | The connector's own session on a Case, or an Engineer's open session; whether the person's Glass's login is free or which Case holds it, by their window or by a connector, with nothing when they have no Glass's login; and, with `read`, what Glass's shows a user. A session left waiting on work nothing runs is settled first. |
 | `pegasus_glass_session_act` | One `action`: `start`, `finish` or `close`. |
 | `pegasus_glass_catalogue_search` | Read-only: the open session's part list and special operations, or with `list` one list a person opens; each row with the value an add takes it by. |
 | `pegasus_glass_position_act` | One `action`: `add`, `change`, `remove` or `preview`. |
@@ -409,15 +445,15 @@ may close it with a reason.
 - `start` makes a new Glass's estimate for the Case's vehicle, as a first
   press of **Glass's** does, and opens the estimate in Glass's editor, which
   stays open between calls. It never reopens a spec already on the Case. While
-  the Automation's own session on the Case still holds the login, `start`
+  the connector's own session on the Case still holds the login, `start`
   continues it. The same operation key names the same session.
-- A Glass's login holds one live session. While the Automation's login is held
+- A Glass's login holds one live session. While the person's login is held
   on another Case, `start` is refused before Glass's is asked, with "The
   Glass's account is in use by a member of staff on Case {reference}." or "The
-  Glass's account is in use by the Automation's session on Case {reference};
-  finish or close it first." It never ends a member of staff's session.
+  Glass's account is in use by a connector session on Case {reference};
+  finish or close it first." It never ends a window's session.
 - `finish` saves the estimate in Glass's and brings it back through the return
-  staff use. The import runs as the Actor, so the estimate lands as a Draft
+  staff use. The import runs through the connector, so the estimate lands as a Draft
   repair spec that records its Glass's estimate; only staff put it in use. An
   estimate with no position is not saved: `finish` is refused with "The
   estimate has no positions; close the session instead." and the session stays
@@ -426,17 +462,19 @@ may close it with a reason.
   answers the session as it stands.
 - `close` ends the session without saving, with a reason of 1 to 2,000
   characters. Nothing is sent to Glass's and no Case lease is taken. A `finish`
-  or `close` with no Automation session holding the login on the Case is
-  refused with "The Automation has no Glass's session open on this Case." A
+  or `close` with no connector session of the person's holding the login on the
+  Case is refused with "The connector has no Glass's session open on this Case."
+  A
   `close` while the session's work runs is refused, as the staff Close is.
 - `start` and `finish` take the Case version and hold the Case's edit lease for
   that one command, or use an `editLeaseToken`. `finish`, `close` and
   `pegasus_glass_position_act` take the session version, and a stale one is
   refused. The search and the position acts take no Case lease, so a member of
-  staff editing the Case does not stop the Actor's work in Glass's.
+  staff editing the Case does not stop the connector's work in
+  Glass's.
 - An act that asks Glass's runs as background work keyed on the session, one
   at a time, and the call waits for it for up to 45 seconds. A session still
-  working answers as it stands with `working` set, and the Actor reads it
+  working answers as it stands with `working` set, and the connector reads it
   again with `pegasus_glass_session_get`.
 
 **Reading an open estimate.** `pegasus_glass_session_get` with `read` asks
@@ -472,7 +510,7 @@ Glass's dialog serves it. Kind `special_operation` is a row opened by
 `part.php` (the dialog names it), with the description, price, hours and
 fields a person types there, the free part ***Special*** among them; kind
 `paint` is a special table, user defined paint or paint area row, through its
-`lack.php`, with its paint. What the Automation may give a dialog, as a person
+`lack.php`, with its paint. What the connector may give a dialog, as a person
 would, in its own session and in an Engineer's:
 
 - `inputs.operation` chooses any other operation the dialog offers, by Glass's
@@ -500,7 +538,7 @@ would, in its own session and in an Engineer's:
   full stop. A negative figure, one with more than two decimal places, hours or
   overlap hours above 1,000 and a price above 999999.99 are refused before
   anything is asked of Glass's. Hours above Glass's own, where Glass's has hours
-  of its own for the operation, need a reason: the Automation writes it in
+  of its own for the operation, need a reason: the connector writes it in
   `inputs.reason`, 1 to 150 characters, and Glass's keeps it on the position.
   Pegasus never writes one. An add above Glass's hours with no reason is refused
   with `glass.build.reason_required`, a reason given where the dialog asks for
@@ -552,7 +590,7 @@ would, in its own session and in an Engineer's:
   with no other side are refused with `glass.panel.refused` before anything is
   sent.
 - A part whose block in Glass's part list asks the equipment question is added
-  as Part with the Actor's answer. `inputs.equipment` names the option codes it
+  as Part with the connector's answer. `inputs.equipment` names the option codes it
   ticks, or none, and is the whole answer: an option the vehicle has that it
   does not name is unticked. The search gives each such part its question,
   built from the part list alone: Glass's own option names, which are ticked
@@ -571,13 +609,13 @@ would, in its own session and in an Engineer's:
   before it is posted as served. The act keeps the answer, the row pair and the
   stored values it changed, and says when the answer was stored though the add
   was then refused.
-- Every part a person can add by a click the Actor can add, decided as that
+- Every part a person can add by a click the connector can add, decided as that
   click decides it on the row it names: heads that ask nothing, heads shown on
   their drawing by equipment the vehicle has, parts whose rows have variants
   Glass's does not ask about, parts that offer no Replace (asked for with
   their remove-and-refit time row), and wheels (a wheel's question is its
   rims, and the answer names the wheel's own criteria). A part Glass's lists on
-  several drawings is added by the row the Actor names. An equipment answer is
+  several drawings is added by the row the connector names. An equipment answer is
   taken with any operation; the operation is chosen in the dialog. A variant
   row's own part number finds its head in the search, with the variant named.
   A head marked both left and right is one row serving both sides, and the side
@@ -585,7 +623,7 @@ would, in its own session and in an Engineer's:
   alone. A part the vehicle's equipment hides on its drawing, which a person
   cannot click either, is refused with `glass.build.equipment_hidden`, naming
   each stored value that hides it and the heads of the same drawing whose
-  question offers it. For the Actor `glass.build.equipment` means only that the
+  question offers it. For the connector `glass.build.equipment` means only that the
   row asks Glass's equipment question and no answer was given.
 
 Every input given is kept on the act, beside the figures Glass's served and the
@@ -624,26 +662,26 @@ whose answer is lost is `not_confirmed`, and the position's own read settles
 it. `remove` opens the dialog the editor's own list opens for the position
 before its Delete.
 
-**What the Automation never changes.** No setting of the estimate as a whole
+**What the connector never changes.** No setting of the estimate as a whole
 or of the Glass's account: not Preferences, not the paint settings, not the
 Overlap-time deductions. What it gives are the inputs of adding or changing
 one position.
 
 ### Help in an Engineer's open session
 
-The Automation helps in a member of staff's own open Glass's session; the
+The connector helps in a member of staff's own open Glass's session; the
 Engineer turns nothing on, and the Case page has no help control. No tool is
 added: `pegasus_glass_session_get`, `pegasus_glass_catalogue_search` and
-`pegasus_glass_position_act` find, by the Case, the Automation's own live
+`pegasus_glass_position_act` find, by the Case, the connector's own live
 session or an Engineer's `Active` session. With more than one, the call names
 one by `sessionId`, which `pegasus_glass_session_get` lists; no member of staff
-is named. The Automation acts once the Engineer's Glass's window has handed
+is named. The connector acts once the Engineer's Glass's window has handed
 its editor key to Pegasus through the Pegasus helper; until then, because the
 helper is missing or out of date or the window is closed, the tools refuse with
 `glass.help.no_window`. Once the session leaves `Active` the tools refuse and
 Pegasus forgets the key.
 
-- In an Engineer's session the Actor reads the estimate, searches the lists,
+- In an Engineer's session the connector reads the estimate, searches the lists,
   previews, adds and changes positions with the same inputs as in its own
   session, answers a part's equipment question as there, and removes any
   position of the estimate, because the Engineer asked for the help and
@@ -652,8 +690,8 @@ Pegasus forgets the key.
   handed over. `pegasus_glass_session_act` refuses an Engineer's session.
 - No Case lease is taken and the session's version does not move; the helped
   Engineer keeps the lease. One act runs at a time in the call, never as
-  background work, and each is a history row on the session as the
-  Automation's. The same operation key answers that row and sends nothing.
+  background work, and each is a history row on the session under the person,
+  with the connector's mark. The same operation key answers that row and sends nothing.
 - An add or a removal reads the estimate first and answers what it holds
   after. An add's own positions carry the code its dialog served; the rest came
   from the Engineer's window meanwhile (`alsoNew`). The Engineer's window is
@@ -664,7 +702,7 @@ Pegasus forgets the key.
   Engineer's window is connected.
 - The Engineer's own Save & Exit brings the estimate back as any return does.
 - Each refusal comes before anything is asked of Glass's and carries its code:
-  `glass.help.no_session` (with "The Automation has no Glass's session open
+  `glass.help.no_session` (with "The connector has no Glass's session open
   on this Case."), `glass.help.several`, `glass.help.not_active`,
   `glass.help.busy` (provider work or another act is running),
   `glass.help.no_window` and `glass.help.not_automation_session`.
@@ -687,8 +725,9 @@ as finished evidence.
 | Unidentified-queue pass | `pegasus_ai_job_create` only | None; Pegasus runs no timer | One resolution proposal per item | **Complete job** or confirm |
 | Market research | **AI market research** in the Valuation section | With Engineer or Report sent; one pending job per Case | Research files and one retail-only AI market research card | Completed by the client once filed, or by a Pegasus Desktop submission |
 
-Staff create jobs from those pages; the Automation Actor creates any kind
-with the same checks, so agents on automated runs hand work to each other.
+Staff create jobs from those pages; the Automation Actor and a connector create
+any kind with the same checks, so agents on automated runs hand work to each
+other.
 
 | State | Meaning |
 | --- | --- |
@@ -700,10 +739,10 @@ with the same checks, so agents on automated runs hand work to each other.
 | Cancelled | Stopped by an Administrator or the Automation Actor; a taken job's holder is refused at its next call |
 | Expired | Not taken within 24 hours of creation |
 
-- Only the Automation Actor takes a job, and only the client holding it
-  progresses, completes, fails or releases it; a client sees every queued
-  job and its own taken ones. Staff and the Automation Actor cancel and
-  confirm; confirm applies only to a Draft ready Query response or queue
+- Only an Automation client (the Automation Actor or a connector) takes a job,
+  and only the client holding it progresses, completes, fails or releases it; a
+  client sees every queued job and its own taken ones. Staff and the Automation
+  Actor cancel and confirm; confirm applies only to a Draft ready Query response or queue
   pass.
 - An Administrator stops a non-terminal job on Administration › Automation
   & AI, reason optional; the Automation Actor's cancel and fail need one.
@@ -711,8 +750,8 @@ with the same checks, so agents on automated runs hand work to each other.
 - Every transition carries an operation key and expected version. A stale,
   duplicate, expired or cancelled transition is an inert, recorded outcome,
   and stale work never overwrites a newer Case or evidence version. Client
-  transitions are attributed to the Automation Actor and the client name,
-  staff ones to the username.
+  transitions are attributed to the Automation Actor, a connector's to its
+  person, staff ones to the username.
 - The market research job completion files one findings document and one
   AI market research card and completes the client's taken job. It takes no
   edit lease or Case version, so it never disturbs the Engineer's editing,

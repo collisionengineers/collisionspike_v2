@@ -90,6 +90,7 @@ internal sealed class EfStaffMailSendStore(
             Id = operationId,
             ActorKind = command.Actor.Kind,
             ActorSubjectId = command.Actor.SubjectId,
+            ViaConnector = command.Actor.ViaConnector,
             MailboxId = command.ApprovedMailboxId,
             MailboxGeneration = command.ExpectedMailboxGeneration,
             OperationKey = command.OperationKey,
@@ -530,6 +531,7 @@ internal sealed class EfStaffMailSendStore(
             OperationKey = operationKey,
             RequestHash = mail.PayloadHash,
             ActorKind = mail.ActorKind.ToString(),
+            ViaConnector = mail.ViaConnector,
             ActorSubjectId = mail.ActorSubjectId,
             ActorRolesJson = roles ?? "[]",
             Reason = mail.Subject,
@@ -679,6 +681,7 @@ internal sealed class EfStaffMailSendStore(
             mail.ActorKind,
             mail.ActorSubjectId,
             roles,
+            mail.ViaConnector,
             eventType: "chaser_sent",
             occurredAtUtc: observedAtUtc,
             chaseIntervalDays: interval);

@@ -20,9 +20,9 @@ namespace Pegasus.Web.Pages.Connect;
 /// For the Automation client it is the consent for an external MCP
 /// connector, which any enabled member of staff of any role may answer: they
 /// see who is asking and for which scopes, each with a tick
-/// box ticked by default; approving issues a code for the Automation Actor
-/// principal — never for the staff member — holding the ticked scopes,
-/// and the decision is permanent history. Denying, or approving
+/// box ticked by default; approving issues a code for their own account,
+/// holding the ticked scopes, so what the connector then does is theirs, and
+/// the decision is permanent history. Denying, or approving
 /// with no scope ticked, returns <c>access_denied</c> to the connector.
 /// </para>
 /// <para>
@@ -43,17 +43,15 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             [AutomationMcp.MailScope] = "List, read and search retained mail and the approved mailboxes; correct a message's classification; link, unlink, dismiss and restore messages; open a query on a message.",
             [AutomationMcp.JobsScope] = "List, create, take, progress, complete, fail, release, cancel and confirm AI jobs.",
             [AutomationMcp.SendScope] = "Send a generated report to the Principal; send e-mail: chaser, reply, forward and the Triage reply; send a photo link by e-mail or text.",
-            [AutomationMcp.GlassScope] = "Start, build, save and close Glass's estimates under the Automation's Glass's login; a saved estimate lands as a Draft repair spec.",
+            [AutomationMcp.GlassScope] = "Start, build, save and close Glass's estimates under your Glass's login; a saved estimate lands as a Draft repair spec.",
             [AutomationMcp.WhatsAppScope] = "Read the WhatsApp chats and messages Pegasus keeps and download their files; link messages to Cases, file their files on a Case, record a chase and open a query from a message; mark chatter that needs no Case. It cannot send a WhatsApp message."
         };
 
     /// <summary>The request is Pegasus Desktop's sign-in, not a connector's consent.</summary>
     public bool IsDesktopSignIn { get; private set; }
 
-    /// <summary>The account Pegasus Desktop would act as: the name the shell shows.</summary>
+    /// <summary>The account the connector or Pegasus Desktop would act as: the name the shell shows.</summary>
     public string SignedInAs { get; private set; } = string.Empty;
-
-    public string ClientDisplayName { get; private set; } = string.Empty;
 
     public string ConnectorOrigin { get; private set; } = string.Empty;
 
@@ -82,7 +80,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
         }
         if (IsDesktopRequest(registry))
         {
-            if (await ReadDesktopAccountAsync(actor, cancellationToken) is null)
+            if (await ReadAccountAsync(actor, cancellationToken) is null)
             {
                 return Forbid();
             }
@@ -92,7 +90,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             RequestParameters = EchoedParameters(OpenIddictRequest());
             return Page();
         }
-        if (!StaffAuthorization.IsAuthorized(actor, StaffAccessRight.AccessStaffApplication))
+        if (await ReadAccountAsync(actor, cancellationToken) is null)
         {
             return Forbid();
         }
@@ -107,7 +105,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             return Refuse(Errors.UnauthorizedClient, "The Automation client registration is disabled.");
         }
 
-        ClientDisplayName = AutomationMcp.ClientDisplayName;
+        SignedInAs = User.Identity?.Name ?? string.Empty;
         ConnectorOrigin = RedirectUri(request).GetLeftPart(UriPartial.Authority);
         RequestedAccess = GrantedScopes(request)
             .Select(scope => new KeyValuePair<string, string>(scope, ScopeDescriptions.GetValueOrDefault(scope, scope)))
@@ -128,7 +126,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
         {
             return await AcceptDesktopSignInAsync(registry, actor, cancellationToken);
         }
-        if (!StaffAuthorization.IsAuthorized(actor, StaffAccessRight.AccessStaffApplication))
+        if (await ReadAccountAsync(actor, cancellationToken) is not { } account)
         {
             return Forbid();
         }
@@ -166,7 +164,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             return await DenyAsync(registry, actor, request, requested, cancellationToken);
         }
 
-        var grantId = $"grant:{Guid.NewGuid():N}";
+        var grantId = StaffGrantPrincipal.NewConnectorGrantId();
         await registry.RecordConnectorDecisionAsync(
             actor,
             grantId,
@@ -176,12 +174,15 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             OperationKey,
             cancellationToken);
 
-        // The code is issued for the Automation Actor, never the staff member;
-        // offline_access lets the connector refresh without a new consent
-        // until the refresh token expires or the client is disabled.
+        // The code is issued for the person who approved it, carrying the
+        // security stamp their account has now; offline_access lets the
+        // connector refresh without a new consent until the refresh token
+        // expires, the client is disabled or the account could not sign in.
         return SignIn(
-            AutomationPrincipal.Create(
+            StaffGrantPrincipal.ForConnector(
                 clientId,
+                account.StaffId,
+                account.SecurityStamp,
                 grantId,
                 [.. scopes, Scopes.OfflineAccess]),
             OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
@@ -253,12 +254,12 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
         {
             return Refuse(Errors.InvalidRequest, "The consent form has expired. Retry the connection.");
         }
-        if (await ReadDesktopAccountAsync(actor, cancellationToken) is not { } account)
+        if (await ReadAccountAsync(actor, cancellationToken) is not { } account)
         {
             return Forbid();
         }
 
-        var grantId = DesktopPrincipal.NewGrantId();
+        var grantId = StaffGrantPrincipal.NewDesktopGrantId();
         await registry.RecordDesktopSignInAsync(
             actor,
             grantId,
@@ -267,7 +268,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
             OperationKey,
             cancellationToken);
         return SignIn(
-            DesktopPrincipal.Create(
+            StaffGrantPrincipal.ForDesktop(
                 account.StaffId,
                 account.SecurityStamp,
                 grantId,
@@ -288,7 +289,7 @@ public sealed class AuthorizeModel : AdministrationPageModel, Pegasus.Web.Presen
     /// it, or null when it could not sign in to Pegasus now: missing,
     /// disabled, holding no staff role or waiting on a password change.
     /// </summary>
-    private async Task<(Guid StaffId, string SecurityStamp)?> ReadDesktopAccountAsync(
+    private async Task<(Guid StaffId, string SecurityStamp)?> ReadAccountAsync(
         ActionActor actor,
         CancellationToken cancellationToken)
     {

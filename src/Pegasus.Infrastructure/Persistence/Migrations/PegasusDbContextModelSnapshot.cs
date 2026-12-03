@@ -3059,6 +3059,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<long?>("EditLeaseConnectorVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset?>("EditLeaseExpiresAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -3274,6 +3277,11 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ResultJson")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("ViaConnector")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.HasKey("Id");
 
@@ -3758,6 +3766,9 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nchar(64)")
                         .IsFixedLength();
+
+                    b.Property<long?>("ConnectorVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("EditRequestAnswer")
                         .HasMaxLength(16)
@@ -7855,6 +7866,11 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("ViaConnector")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.HasKey("Id");
 
                     b.HasIndex("Purpose", "State")
@@ -8305,6 +8321,11 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TriageCaseId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ViaConnector")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.HasKey("Id");
 

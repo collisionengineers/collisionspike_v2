@@ -7,11 +7,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using OpenIddict.Abstractions;
 using OpenIddict.Server;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Workflow;
 using Pegasus.Web.Authentication;
 using Pegasus.Web.Mcp;
 using Pegasus.Web.Pages.Connect;
+using Pegasus.Web.Presentation;
 using static Pegasus.IntegrationTests.AutomationMcpTestSupport;
 
 namespace Pegasus.IntegrationTests;
@@ -19,16 +22,14 @@ namespace Pegasus.IntegrationTests;
 /// <summary>
 /// The authorization-code + PKCE flow for external MCP connectors: a member
 /// of staff consents at <c>/authorize</c>, the connector exchanges the
-/// code (with its client secret and PKCE verifier) for tokens shaped exactly
-/// like client-credentials tokens, and refreshes without a new consent. The
+/// code (with its client secret and PKCE verifier) for tokens that act as
+/// that person, and refreshes without a new consent. The
 /// DevelopmentOffline host authenticates every browser request as the seeded
 /// Administrator, so the consent page is reached without a sign-in dance.
 /// </summary>
 [Trait("Category", "SqlServer")]
 public sealed class AutomationConnectorAuthorizationTests
 {
-    private const string State = "state-4c1c0d0f";
-
     /// <summary>
     /// Every scope the server lists has its consent sentence, so the
     /// consent page never shows a raw key; the Glass's scope's is the
@@ -41,7 +42,7 @@ public sealed class AutomationConnectorAuthorizationTests
             AutomationMcp.Scopes,
             scope => Assert.False(string.IsNullOrWhiteSpace(AuthorizeModel.ScopeDescriptions.GetValueOrDefault(scope))));
         Assert.Equal(
-            "Start, build, save and close Glass's estimates under the Automation's Glass's login; a saved estimate lands as a Draft repair spec.",
+            "Start, build, save and close Glass's estimates under your Glass's login; a saved estimate lands as a Draft repair spec.",
             AuthorizeModel.ScopeDescriptions[AutomationMcp.GlassScope]);
     }
 
@@ -82,7 +83,7 @@ public sealed class AutomationConnectorAuthorizationTests
     }
 
     [Fact]
-    public async Task SeparateConsentsRetainDistinctGrantAttribution()
+    public async Task SeparateConsentsAreRecordedUnderThePersonInTheConnectorsArea()
     {
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithAutomationMcp(factory);
@@ -92,7 +93,7 @@ public sealed class AutomationConnectorAuthorizationTests
         for (var index = 0; index < 2; index++)
         {
             var (verifier, challenge) = Pkce();
-            using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases"));
+            using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases"));
             var html = await consent.Content.ReadAsStringAsync();
             using var approval = await browser.PostAsync(AuthorizeHandlerUrl("Accept"), ConsentForm(html));
             Assert.Equal(HttpStatusCode.Redirect, approval.StatusCode);
@@ -123,22 +124,25 @@ public sealed class AutomationConnectorAuthorizationTests
               AND Outcome = N'Succeeded'
             """));
         Assert.Equal(2, await (await factory.DatabaseAsync).ScalarAsync<int>(
-            """
-            SELECT COUNT(DISTINCT ActorSubjectId) FROM ActionHistory
-            WHERE EventKind = N'pegasus_case_search'
-              AND ActorKind = N'Automation'
-              AND ActorSubjectId LIKE N'grant:%'
+            $"""
+            SELECT COUNT(*) FROM ActionHistory
+            WHERE AggregateType = N'{AutomationClientRegistry.ConnectorAggregateType}'
+              AND EventKind = N'pegasus_case_search'
+              AND ActorKind = N'Staff'
+              AND ActorSubjectId = N'{DevelopmentOfflineIdentity.AdministratorId:D}'
               AND Outcome = N'Succeeded'
             """));
+        Assert.Equal(0, await (await factory.DatabaseAsync).ScalarAsync<int>(
+            "SELECT COUNT(*) FROM ActionHistory WHERE ActorKind = N'Automation'"));
     }
 
     /// <summary>
-    /// A staged upload is the Automation client's, not one grant's: each
-    /// connector consents with its own grant, so a document staged under one
-    /// is begun again, and added, under another of the same client.
+    /// A staged upload is its person's, not one grant's: each connector
+    /// consents with its own grant, so a document staged under one is begun
+    /// again, and added, under another of the same person.
     /// </summary>
     [Fact]
-    public async Task AnUploadStagedUnderOneGrantIsUsedUnderAnotherOfTheSameClient()
+    public async Task AnUploadStagedUnderOneGrantIsUsedUnderAnotherOfTheSamePerson()
     {
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithAutomationMcp(factory);
@@ -150,7 +154,7 @@ public sealed class AutomationConnectorAuthorizationTests
         {
             var (verifier, challenge) = Pkce();
             using var consent = await browser.GetAsync(
-                AuthorizeUrl(challenge, "automation.documents"));
+                ConnectorAuthorizeUrl(challenge, "automation.documents"));
             var html = await consent.Content.ReadAsStringAsync();
             using var approval = await browser.PostAsync(AuthorizeHandlerUrl("Accept"), ConsentForm(html));
             var code = ParseQuery(approval.Headers.Location!)["code"]!;
@@ -210,10 +214,16 @@ public sealed class AutomationConnectorAuthorizationTests
         var (verifier, challenge) = Pkce();
 
         // Consent page: the Administrator sees the connector and the scopes.
-        using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases automation.documents"));
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases automation.documents"));
         var html = await consent.Content.ReadAsStringAsync();
         Assert.True(consent.StatusCode == HttpStatusCode.OK, $"{(int)consent.StatusCode}: {html}");
         Assert.Contains("connector.example", html, StringComparison.Ordinal);
+        Assert.Contains(
+            "The connector will act in Pegasus as you within the scopes ticked below. "
+            + "Everything it does is recorded under your name and marked Connector.",
+            html,
+            StringComparison.Ordinal);
+        Assert.Contains($"<dd>{DevelopmentOfflineIdentity.UserName}</dd>", html, StringComparison.Ordinal);
         // Each requested scope reads as its description alone (v41 S5), ticked.
         Assert.Contains($"<span>{AuthorizeModel.ScopeDescriptions[AutomationMcp.CasesScope]}</span>", html, StringComparison.Ordinal);
         Assert.Contains($"<span>{AuthorizeModel.ScopeDescriptions[AutomationMcp.DocumentsScope]}</span>", html, StringComparison.Ordinal);
@@ -225,7 +235,7 @@ public sealed class AutomationConnectorAuthorizationTests
         var location = approve.Headers.Location!;
         Assert.StartsWith(ConnectorRedirectUri, location.AbsoluteUri, StringComparison.Ordinal);
         var callback = ParseQuery(location);
-        Assert.Equal(State, callback["state"]);
+        Assert.Equal(ConnectorState, callback["state"]);
         Assert.False(string.IsNullOrEmpty(callback["code"]));
 
         // Exchange: code + verifier + client secret.
@@ -338,7 +348,7 @@ public sealed class AutomationConnectorAuthorizationTests
         using var connector = CreateConnector(mcpFactory);
         var (verifier, challenge) = Pkce();
 
-        using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases automation.send"));
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases automation.send"));
         var html = await consent.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, consent.StatusCode);
         // Each requested scope is a ticked box carrying the identifier as its
@@ -430,13 +440,13 @@ public sealed class AutomationConnectorAuthorizationTests
         using var browser = CreateBrowser(mcpFactory);
         var (_, challenge) = Pkce();
 
-        using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases"));
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases"));
         var html = await consent.Content.ReadAsStringAsync();
         using var approve = await browser.PostAsync(AuthorizeHandlerUrl("Accept"), ConsentForm(html, []));
         Assert.Equal(HttpStatusCode.Redirect, approve.StatusCode);
         var callback = ParseQuery(approve.Headers.Location!);
         Assert.Equal("access_denied", callback["error"]);
-        Assert.Equal(State, callback["state"]);
+        Assert.Equal(ConnectorState, callback["state"]);
         Assert.False(callback.ContainsKey("code"));
 
         Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
@@ -466,7 +476,7 @@ public sealed class AutomationConnectorAuthorizationTests
         using var connector = CreateConnector(mcpFactory);
 
         var (verifier, challenge) = Pkce();
-        using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases automation.documents"));
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases automation.documents"));
         var html = await consent.Content.ReadAsStringAsync();
         using var approve = await browser.PostAsync(AuthorizeHandlerUrl("Accept"), ConsentForm(html));
         using var exchange = await connector.PostAsync(
@@ -527,7 +537,7 @@ public sealed class AutomationConnectorAuthorizationTests
         using (var connector = CreateConnector(firstHost))
         {
             var (verifier, challenge) = Pkce();
-            using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases"));
+            using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases"));
             var html = await consent.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.OK, consent.StatusCode);
             using var approval = await browser.PostAsync(AuthorizeHandlerUrl("Accept"), ConsentForm(html));
@@ -599,13 +609,13 @@ public sealed class AutomationConnectorAuthorizationTests
         using var browser = CreateBrowser(mcpFactory);
         var (_, challenge) = Pkce();
 
-        using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases"));
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases"));
         var html = await consent.Content.ReadAsStringAsync();
         using var deny = await browser.PostAsync(AuthorizeHandlerUrl("Deny"), ConsentForm(html));
         Assert.Equal(HttpStatusCode.Redirect, deny.StatusCode);
         var callback = ParseQuery(deny.Headers.Location!);
         Assert.Equal("access_denied", callback["error"]);
-        Assert.Equal(State, callback["state"]);
+        Assert.Equal(ConnectorState, callback["state"]);
         Assert.False(callback.ContainsKey("code"));
 
         Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
@@ -624,7 +634,7 @@ public sealed class AutomationConnectorAuthorizationTests
         var (_, challenge) = Pkce();
 
         using (var wrongRedirect = await browser.GetAsync(
-            AuthorizeUrl(challenge, "automation.cases", redirectUri: "https://evil.example/callback")))
+            ConnectorAuthorizeUrl(challenge, "automation.cases", redirectUri: "https://evil.example/callback")))
         {
             // OpenIddict refuses to redirect to an unregistered URI: no consent
             // page, and no code ever leaves the server.
@@ -633,7 +643,7 @@ public sealed class AutomationConnectorAuthorizationTests
             Assert.DoesNotContain("Authorise the connector", body, StringComparison.Ordinal);
         }
 
-        using (var noPkce = await browser.GetAsync(AuthorizeUrl(challenge: null, "automation.cases")))
+        using (var noPkce = await browser.GetAsync(ConnectorAuthorizeUrl(challenge: null, "automation.cases")))
         {
             var body = await noPkce.Content.ReadAsStringAsync();
             Assert.DoesNotContain("Authorise the connector", body, StringComparison.Ordinal);
@@ -645,9 +655,329 @@ public sealed class AutomationConnectorAuthorizationTests
     }
 
     /// <summary>
+    /// The connector is the person: the session names them, and a note it adds
+    /// is theirs on the Case, carrying the connector's mark, which a note they
+    /// add from Pegasus Desktop does not.
+    /// </summary>
+    [Fact]
+    public async Task AConnectorsCallIsThePersonsAndItsCaseHistoryIsMarked()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var host = DesktopSignInTestSupport.WithDesktopSignIn(factory);
+        var caseId = await SeedAcceptedCaseAsync(host);
+        using var client = CreateConnector(host);
+        var staffId = await DesktopSignInTestSupport.CreateStaffAsync(host, "connector-engineer", StaffRole.Engineer);
+        using var browser = CreateBrowser(host);
+        await DesktopSignInTestSupport.SignInAsync(browser, "connector-engineer");
+        var (connectorToken, _) = await ConnectorTokensAsync(browser, client, AutomationMcp.CasesScope);
+        using var desktop = await DesktopSignInTestSupport.SignInFromDesktopAsync(browser, client);
+        var desktopToken = desktop.RootElement.GetProperty("access_token").GetString()!;
+
+        using (var session = await PostMcpAsync(client, connectorToken, ToolCallPayload(1, "pegasus_session_get", new { })))
+        {
+            var who = await ReadStructuredContentAsync(session);
+            Assert.Equal(nameof(ActorKind.Staff), who.GetProperty("actorKind").GetString());
+            Assert.Equal(staffId, who.GetProperty("staffId").GetGuid());
+            Assert.Equal("connector-engineer", who.GetProperty("userName").GetString());
+            Assert.Equal(nameof(StaffRole.Engineer), who.GetProperty("role").GetString());
+        }
+
+        foreach (var (token, note) in new[] { (connectorToken, "From the connector."), (desktopToken, "From the desktop.") })
+        {
+            using var noted = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_case_note_add", new
+            {
+                caseId,
+                operationKey = "mcp:" + Guid.NewGuid().ToString("N"),
+                note
+            }));
+            _ = await ReadStructuredContentAsync(noted);
+        }
+
+        var database = await factory.DatabaseAsync;
+        foreach (var (note, marked) in new[] { ("From the connector.", 1), ("From the desktop.", 0) })
+        {
+            Assert.Equal(1, await database.ScalarAsync<int>(
+                $"""
+                SELECT COUNT(*) FROM CaseWorkflowEvents
+                WHERE CaseId = '{caseId:D}'
+                  AND ActorKind = N'Staff'
+                  AND ActorSubjectId = N'{staffId:D}'
+                  AND Reason = N'{note}'
+                  AND ViaConnector = {marked}
+                """));
+        }
+
+        // The Notes tab shows the tag beside the person's name on that note alone.
+        using var page = await browser.GetAsync($"/Cases/{caseId:D}?section=notes");
+        var html = await page.Content.ReadAsStringAsync();
+        Assert.True(page.StatusCode == HttpStatusCode.OK, $"{(int)page.StatusCode}: {html}");
+        Assert.Contains("From the desktop.", html, StringComparison.Ordinal);
+        Assert.Equal(2, html.Split($">{OperatorLabels.Connector}<").Length);
+    }
+
+    /// <summary>
+    /// One pegasus_edit_begin carries several of the connector's writes: it
+    /// resumes the lease its person holds and no write ends it. The person's
+    /// own window, which read the Case before those writes, is refused as
+    /// changed, and pegasus_edit_end leaves the Case free.
+    /// </summary>
+    [Fact]
+    public async Task AConnectorsLeaseStandsAcrossItsWritesAndItsPersonsStalePageIsRefused()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var host = DesktopSignInTestSupport.WithDesktopSignIn(factory);
+        var caseId = await SeedAcceptedCaseAsync(host);
+        using var client = CreateConnector(host);
+        var staffId = await DesktopSignInTestSupport.CreateStaffAsync(host, "connector-editor", StaffRole.User);
+        using var browser = CreateBrowser(host);
+        await DesktopSignInTestSupport.SignInAsync(browser, "connector-editor");
+        var (connectorToken, _) = await ConnectorTokensAsync(
+            browser, client, $"{AutomationMcp.CasesScope} {AutomationMcp.DocumentsScope}");
+        using var desktop = await DesktopSignInTestSupport.SignInFromDesktopAsync(browser, client);
+        var desktopToken = desktop.RootElement.GetProperty("access_token").GetString()!;
+
+        string pageToken;
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var lease = await scope.ServiceProvider.GetRequiredService<CaseEditLeases>().ClaimAsync(
+                new(caseId, 0, ActionActor.Staff(staffId, [StaffRole.User]), "browser-edit-1"),
+                CancellationToken.None);
+            pageToken = lease.Token;
+        }
+
+        var begun = await BeginEditAsync(client, connectorToken, caseId, 0, rpcId: 1);
+        Assert.Equal(pageToken, begun.LeaseToken);
+
+        object AddDocument(string name, long version) => new
+        {
+            caseId,
+            fileName = name + ".txt",
+            mediaType = "text/plain",
+            contentBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(name)),
+            semanticRole = "Other",
+            expectedCaseVersion = version,
+            operationKey = "mcp:" + name,
+            editLeaseToken = begun.LeaseToken
+        };
+        foreach (var name in new[] { "connector-first", "connector-second" })
+        {
+            using var written = await PostMcpAsync(client, connectorToken, ToolCallPayload(
+                2, "pegasus_document_add", AddDocument(name, await GetWorkflowVersionAsync(host, caseId))));
+            Assert.False((await ReadStructuredContentAsync(written)).GetProperty("isReplay").GetBoolean());
+        }
+
+        var after = await GetWorkflowVersionAsync(host, caseId);
+        Assert.True(after > begun.CaseVersion, "The connector's writes must move the Case version.");
+        using (var stale = await PostMcpAsync(client, desktopToken, ToolCallPayload(
+            3, "pegasus_document_add", AddDocument("person-stale", begun.CaseVersion))))
+        {
+            _ = await ReadErrorTextAsync(stale);
+        }
+        Assert.Equal(after, await GetWorkflowVersionAsync(host, caseId));
+
+        using (var ended = await PostMcpAsync(client, connectorToken, ToolCallPayload(4, "pegasus_edit_end", new
+        {
+            recordKind = "Case",
+            recordId = caseId,
+            editLeaseToken = begun.LeaseToken,
+            operationKey = "mcp:connector-edit-end"
+        })))
+        {
+            _ = await ReadStructuredContentAsync(ended);
+        }
+        Assert.Equal(0, await (await factory.DatabaseAsync).ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflows WHERE CaseId = '{caseId:D}' AND EditLeaseHolder IS NOT NULL"));
+    }
+
+    /// <summary>
+    /// A connector takes an AI job as an Automation client: the job is held
+    /// under the grant, so another connector of the same person is refused it,
+    /// and what is recorded is the person's.
+    /// </summary>
+    [Fact]
+    public async Task AConnectorTakesAnAiJobUnderItsGrant()
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var host = WithAutomationMcp(factory);
+        using var client = CreateConnector(host);
+        var token = await ConnectorTokenAsync(host, client, AutomationMcp.JobsScope);
+        var otherToken = await ConnectorTokenAsync(host, client, AutomationMcp.JobsScope);
+        Guid jobId;
+        using (var created = await PostMcpAsync(client, token, ToolCallPayload(1, "pegasus_ai_job_create", new
+        {
+            kind = "UnidentifiedQueuePass",
+            instruction = "Work the open Unidentified items.",
+            operationKey = "mcp:connector-job-1"
+        })))
+        {
+            jobId = (await ReadStructuredContentAsync(created)).GetProperty("jobId").GetGuid();
+        }
+
+        long version;
+        using (var taken = await PostMcpAsync(client, token, ToolCallPayload(2, "pegasus_ai_job_transition", new
+        {
+            jobId,
+            expectedVersion = 0,
+            action = "Take",
+            operationKey = "mcp:connector-job-take"
+        })))
+        {
+            var job = await ReadStructuredContentAsync(taken);
+            Assert.Equal("Taken", job.GetProperty("state").GetString());
+            version = job.GetProperty("version").GetInt64();
+        }
+
+        using (var refused = await PostMcpAsync(client, otherToken, ToolCallPayload(3, "pegasus_ai_job_transition", new
+        {
+            jobId,
+            expectedVersion = version,
+            action = "Release",
+            operationKey = "mcp:connector-job-other-release"
+        })))
+        {
+            _ = await ReadErrorTextAsync(refused);
+        }
+
+        using (var released = await PostMcpAsync(client, token, ToolCallPayload(4, "pegasus_ai_job_transition", new
+        {
+            jobId,
+            expectedVersion = version,
+            action = "Release",
+            operationKey = "mcp:connector-job-release"
+        })))
+        {
+            Assert.Equal("Queued", (await ReadStructuredContentAsync(released)).GetProperty("state").GetString());
+        }
+        Assert.Equal(0, await (await factory.DatabaseAsync).ScalarAsync<int>(
+            "SELECT COUNT(*) FROM ActionHistory WHERE ActorKind = N'Automation'"));
+    }
+
+    /// <summary>
+    /// The grant is its person's account's: signing them out, disabling the
+    /// account and stopping the Automation client each refuse the next call,
+    /// and the first two refuse the next refresh too.
+    /// </summary>
+    [Theory]
+    [InlineData("signed-out")]
+    [InlineData("disabled")]
+    [InlineData("stopped")]
+    public async Task AConnectorIsRefusedAtTheNextCall(string ending)
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var host = DesktopSignInTestSupport.WithDesktopSignIn(factory);
+        using var client = CreateConnector(host);
+        var staffId = await DesktopSignInTestSupport.CreateStaffAsync(host, "connector-leaver", StaffRole.User);
+        using var browser = CreateBrowser(host);
+        await DesktopSignInTestSupport.SignInAsync(browser, "connector-leaver");
+        var (accessToken, refreshToken) = await ConnectorTokensAsync(browser, client, AutomationMcp.CasesScope);
+        using (var before = await PostMcpAsync(
+            client, accessToken, ToolCallPayload(1, "pegasus_case_search", new { query = "no-match" })))
+        {
+            _ = await ReadStructuredContentAsync(before);
+        }
+
+        var version = await DesktopSignInTestSupport.VersionAsync(host, staffId);
+        var operationKey = DesktopSignInTestSupport.OperationKey();
+        switch (ending)
+        {
+            case "disabled":
+                await DesktopSignInTestSupport.AdministerAsync<IDisableStaffAccount>(host, service => service.ExecuteAsync(
+                    new(DesktopSignInTestSupport.Administrator, staffId, "Left the company", operationKey, version),
+                    CancellationToken.None));
+                break;
+            case "signed-out":
+                await DesktopSignInTestSupport.AdministerAsync<IForceStaffLogout>(host, service => service.ExecuteAsync(
+                    new(DesktopSignInTestSupport.Administrator, staffId, "Lost laptop", operationKey, version),
+                    CancellationToken.None));
+                break;
+            default:
+                await DesktopSignInTestSupport.AdministerAsync<AutomationClientRegistry>(host, registry => registry.SetEnabledAsync(
+                    enabled: false,
+                    DesktopSignInTestSupport.Administrator,
+                    "Integration-test kill switch",
+                    operationKey,
+                    CancellationToken.None));
+                break;
+        }
+
+        var reason = ending == "stopped" ? "automation_client_disabled" : AutomationMcp.ConnectorAccessDenied;
+        using (var refused = await PostMcpAsync(
+            client, accessToken, ToolCallPayload(2, "pegasus_case_search", new { query = "no-match" })))
+        {
+            Assert.Contains(
+                ending == "stopped"
+                    ? "The Automation client registration is disabled."
+                    : "The automation authorization is not valid.",
+                await ReadErrorTextAsync(refused),
+                StringComparison.Ordinal);
+        }
+
+        // The refusal is recorded once, under the person.
+        Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
+            $"""
+            SELECT COUNT(*) FROM SecurityEvents
+            WHERE ReasonCode = N'{reason}'
+              AND Outcome = N'Denied'
+              AND ActorKind = N'Staff'
+              AND ActorSubjectId = N'{staffId:D}'
+            """));
+        using var refresh = await RefreshAsync(client, refreshToken, null);
+        Assert.False(refresh.IsSuccessStatusCode);
+    }
+
+    /// <summary>
+    /// A connector's grant that names no person, as the Automation client's
+    /// grants did before a connector acted as its person, issues no token and
+    /// reaches no tool: the person approves the connector again.
+    /// </summary>
+    [Theory]
+    [InlineData(OpenIddictServerEndpointType.Authorization)]
+    [InlineData(OpenIddictServerEndpointType.Token)]
+    public async Task AGrantThatNamesNoPersonIsRefused(OpenIddictServerEndpointType issuedAt)
+    {
+        using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
+        using var host = WithAutomationMcp(factory).WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddOpenIddict().AddServer(options =>
+                options.AddEventHandler<OpenIddictServerEvents.ProcessSignInContext>(handler =>
+                    handler.SetOrder(int.MinValue).UseInlineHandler(context =>
+                    {
+                        if (context.EndpointType == issuedAt && context.Principal is { } principal)
+                        {
+                            principal.RemoveClaims(AutomationMcp.StaffStampClaim);
+                            principal.RemoveClaims(AutomationMcp.ConnectorClientClaim);
+                            principal.SetClaim(OpenIddictConstants.Claims.Subject, ClientId);
+                        }
+
+                        return default;
+                    })))));
+        using var browser = CreateBrowser(host);
+        using var connector = CreateConnector(host);
+
+        using var exchanged = await ApproveConnectorAsync(browser, connector, AutomationMcp.CasesScope);
+        var body = await exchanged.Content.ReadAsStringAsync();
+        if (issuedAt == OpenIddictServerEndpointType.Authorization)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, exchanged.StatusCode);
+            Assert.Contains("invalid_grant", body, StringComparison.Ordinal);
+            return;
+        }
+
+        Assert.True(exchanged.IsSuccessStatusCode, body);
+        using var tokens = JsonDocument.Parse(body);
+        using var refused = await PostMcpAsync(
+            connector,
+            tokens.RootElement.GetProperty("access_token").GetString()!,
+            ToolCallPayload(1, "pegasus_case_search", new { query = "no-match" }));
+        Assert.Contains(
+            "The automation authorization is not valid.",
+            await ReadErrorTextAsync(refused),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Any member of staff, of any role, consents for the Automation client:
-    /// approving issues a code that exchanges for a token serving the ticked
-    /// scopes' tools, refusing sends the connector access_denied, and both
+    /// approving issues a code that exchanges for a token acting as them with
+    /// the ticked scopes' tools, refusing sends the connector access_denied, and both
     /// decisions are recorded under that person.
     /// </summary>
     [Theory]
@@ -663,12 +993,13 @@ public sealed class AutomationConnectorAuthorizationTests
         using var mcpFactory = WithAutomationMcp(factory);
         using var browser = CreateBrowser(mcpFactory);
         using var connector = CreateConnector(mcpFactory);
-        var staffId = Guid.NewGuid();
+        var staffId = await DesktopSignInTestSupport.CreateStaffAsync(
+            mcpFactory, "connector-" + role, Enum.Parse<StaffRole>(role));
         browser.DefaultRequestHeaders.Add("X-Test-Roles", role);
         browser.DefaultRequestHeaders.Add("X-Test-Subject", staffId.ToString("D"));
         var (verifier, challenge) = Pkce();
 
-        using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases"));
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases"));
         var html = await consent.Content.ReadAsStringAsync();
         Assert.True(consent.StatusCode == HttpStatusCode.OK, $"{(int)consent.StatusCode}: {html}");
         using var approve = await browser.PostAsync(AuthorizeHandlerUrl("Accept"), ConsentForm(html));
@@ -706,8 +1037,18 @@ public sealed class AutomationConnectorAuthorizationTests
             await ReadStructuredContentAsync(call);
         }
 
+        var subject = ActionActor.Staff(staffId, [Enum.Parse<StaffRole>(role)]).SubjectId;
+        Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
+            $"""
+            SELECT COUNT(*) FROM ActionHistory
+            WHERE AggregateType = N'{AutomationClientRegistry.ConnectorAggregateType}'
+              AND EventKind = N'pegasus_case_search'
+              AND ActorKind = N'Staff'
+              AND ActorSubjectId = N'{subject}'
+            """));
+
         var (_, secondChallenge) = Pkce();
-        using var secondConsent = await browser.GetAsync(AuthorizeUrl(secondChallenge, "automation.cases"));
+        using var secondConsent = await browser.GetAsync(ConnectorAuthorizeUrl(secondChallenge, "automation.cases"));
         var secondHtml = await secondConsent.Content.ReadAsStringAsync();
         using var deny = await browser.PostAsync(AuthorizeHandlerUrl("Deny"), ConsentForm(secondHtml));
         Assert.Equal(HttpStatusCode.Redirect, deny.StatusCode);
@@ -716,7 +1057,6 @@ public sealed class AutomationConnectorAuthorizationTests
         Assert.Equal("The connection was refused.", callback["error_description"]);
         Assert.False(callback.ContainsKey("code"));
 
-        var subject = ActionActor.Staff(staffId, [Enum.Parse<StaffRole>(role)]).SubjectId;
         foreach (var eventKind in new[] { "automation_connector_authorized", "automation_connector_denied" })
         {
             Assert.Equal(1, await (await factory.DatabaseAsync).ScalarAsync<int>(
@@ -742,11 +1082,11 @@ public sealed class AutomationConnectorAuthorizationTests
         var (_, challenge) = Pkce();
 
         // The Administrator's own page supplies the form the roleless account posts.
-        using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases"));
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases"));
         var html = await consent.Content.ReadAsStringAsync();
         Assert.True(consent.StatusCode == HttpStatusCode.OK, $"{(int)consent.StatusCode}: {html}");
 
-        using (var pageRequest = new HttpRequestMessage(HttpMethod.Get, AuthorizeUrl(challenge, "automation.cases")))
+        using (var pageRequest = new HttpRequestMessage(HttpMethod.Get, ConnectorAuthorizeUrl(challenge, "automation.cases")))
         {
             pageRequest.Headers.Add("X-Test-Roleless", "1");
             using var page = await browser.SendAsync(pageRequest);
@@ -791,7 +1131,7 @@ public sealed class AutomationConnectorAuthorizationTests
         browser.DefaultRequestHeaders.Add("X-Test-Roles", role);
         var (verifier, challenge) = Pkce();
 
-        using var consent = await browser.GetAsync(AuthorizeUrl(challenge, "automation.cases"));
+        using var consent = await browser.GetAsync(ConnectorAuthorizeUrl(challenge, "automation.cases"));
         var html = await consent.Content.ReadAsStringAsync();
         using var approve = await browser.PostAsync(AuthorizeHandlerUrl("Accept"), ConsentForm(html));
         var code = ParseQuery(approve.Headers.Location!)["code"]!;
@@ -823,7 +1163,7 @@ public sealed class AutomationConnectorAuthorizationTests
 
         // ...and a fresh authorization request never reaches the consent form.
         var (_, challenge2) = Pkce();
-        using var refused = await browser.GetAsync(AuthorizeUrl(challenge2, "automation.cases"));
+        using var refused = await browser.GetAsync(ConnectorAuthorizeUrl(challenge2, "automation.cases"));
         var refusedBody = await refused.Content.ReadAsStringAsync();
         Assert.DoesNotContain("Authorise the connector", refusedBody, StringComparison.Ordinal);
     }
@@ -861,29 +1201,6 @@ public sealed class AutomationConnectorAuthorizationTests
             X509KeyStorageFlags.EphemeralKeySet | X509KeyStorageFlags.Exportable);
     }
 
-    private static string AuthorizeUrl(
-        string? challenge,
-        string scope,
-        string redirectUri = ConnectorRedirectUri)
-    {
-        var query = new List<string>
-        {
-            "response_type=code",
-            $"client_id={Uri.EscapeDataString(ClientId)}",
-            $"redirect_uri={Uri.EscapeDataString(redirectUri)}",
-            $"scope={Uri.EscapeDataString(scope)}",
-            $"state={State}",
-            $"resource={Uri.EscapeDataString("http://localhost" + McpServer)}"
-        };
-        if (challenge is not null)
-        {
-            query.Add($"code_challenge={challenge}");
-            query.Add("code_challenge_method=S256");
-        }
-
-        return AutomationMcp.AuthorizationEndpointPath + "?" + string.Join('&', query);
-    }
-
     private static Task<HttpResponseMessage> RefreshAsync(HttpClient connector, string refreshToken, string? resource)
     {
         var form = new Dictionary<string, string>
@@ -903,9 +1220,4 @@ public sealed class AutomationConnectorAuthorizationTests
 
     private static string AuthorizeHandlerUrl(string handler) =>
         AutomationMcp.AuthorizationEndpointPath + "?handler=" + handler;
-
-    // Only the consent panel's form: the shell has its own sign-out form with
-    // its own antiforgery token.
-    private static FormUrlEncodedContent ConsentForm(string html, IReadOnlyCollection<string>? tickedScopes = null) =>
-        RenderedForm(html, "aria-labelledby=\"connector-heading\"", "</section>", tickedScopes);
 }

@@ -126,6 +126,7 @@ public sealed class EfEditScopeStore(
         {
             token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
             scope.Generation = checked(scope.Generation + 1);
+            scope.ConnectorVersion = null;
         }
 
         scope.HolderKind = request.Actor.Kind.ToString();
@@ -347,6 +348,7 @@ public sealed class EfEditScopeStore(
         scope.TokenHash = Hash(token);
         scope.ClaimRequestHash = requestHash;
         scope.Generation = checked(scope.Generation + 1);
+        scope.ConnectorVersion = null;
         scope.ExpectedVersion = image.LifecycleVersion;
         scope.ExpiresAtUtc = now.Add(EditScopeAuthority.Duration);
         scope.EditRequestAnswer = CaseMutationGuard.AnswerCode(CaseEditRequestAnswer.Accepted);
@@ -545,14 +547,16 @@ public sealed class EfEditScopeStore(
         EditScopeAuthority.RequireVersion(scopeKind, recordId, currentVersion, expectedVersion);
         var scope = await FindForUpdateAsync(context, scopeKind, recordId, cancellationToken);
         Require(scope, scopeKind, recordId, actor, leaseToken, now);
-        EditScopeAuthority.RequireVersion(scopeKind, recordId, scope!.ExpectedVersion, expectedVersion);
+        EditScopeAuthority.RequireWriteVersion(
+            scopeKind, recordId, scope!.ExpectedVersion, expectedVersion, actor, scope.ConnectorVersion);
+        scope.ProvenViaConnector = actor.ViaConnector;
     }
 
     /// <summary>
     /// The scope a write was made under, once the write is made at <paramref name="recordVersion"/>.
-    /// A staff scope ends. The Automation actor's scope stands at the new version until
-    /// pegasus_edit_end releases it, so one token carries its multi-step work (operator,
-    /// 8 October 2026).
+    /// A staff scope ends. A scope a connector's or the Automation actor's write was made under
+    /// stands at the new version until pegasus_edit_end releases it or it lapses, so one token
+    /// carries multi-step work (operator, 8 October 2026).
     /// </summary>
     internal static void Complete(
         PegasusDbContext context, EditScopeKind scopeKind, Guid recordId, long recordVersion)
@@ -565,13 +569,18 @@ public sealed class EfEditScopeStore(
             throw new InvalidOperationException("The edit scope was not loaded by its mutation transaction.");
         }
 
-        if (scope.HolderKind == nameof(ActorKind.Automation))
+        if (CaseEditAuthority.WriteEndsLease(
+                ParseHolderKind(scope.HolderKind), keepsLease: false, scope.ProvenViaConnector))
         {
-            scope.ExpectedVersion = recordVersion;
+            context.Remove(scope);
             return;
         }
 
-        context.Remove(scope);
+        scope.ExpectedVersion = recordVersion;
+        if (scope.ProvenViaConnector)
+        {
+            scope.ConnectorVersion = recordVersion;
+        }
     }
 
     private static async Task<EditScopeEntity?> FindAsync(
@@ -759,6 +768,7 @@ public sealed class EfEditScopeStore(
                 EventType = "edit_lease_taken_over",
                 Actor = request.Actor.SubjectId,
                 ActorKind = request.Actor.Kind.ToString(),
+                ViaConnector = request.Actor.ViaConnector,
                 Reason = reason,
                 OperationKey = request.OperationKey,
                 RequestHash = fingerprint,

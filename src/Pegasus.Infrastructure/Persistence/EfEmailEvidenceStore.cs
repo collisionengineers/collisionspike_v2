@@ -552,6 +552,7 @@ public sealed class EfEmailEvidenceStore(
             EventType = "triage_response_linked",
             Actor = actor.SubjectId,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             Reason = reason,
             OperationKey = operationKey,
             RequestHash = requestHash,

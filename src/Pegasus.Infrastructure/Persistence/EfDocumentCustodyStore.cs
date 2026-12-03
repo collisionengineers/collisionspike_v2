@@ -1481,6 +1481,7 @@ internal sealed class EfDocumentCustodyStore(
             OperationKey = command.OperationKey,
             RequestHash = command.OperationKey,
             ActorKind = command.Actor.Kind.ToString(),
+            ViaConnector = command.Actor.ViaConnector,
             ActorSubjectId = command.Actor.SubjectId,
             ActorRolesJson = JsonSerializer.Serialize(command.Actor.Roles.OrderBy(role => role)),
             Reason = command.Reason.Trim(),

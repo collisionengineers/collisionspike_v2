@@ -497,9 +497,10 @@ public sealed class LogsModel(
 
     private static bool IsCaseReference(ActionLogRow row) =>
         string.Equals(row.Area, "Case", StringComparison.OrdinalIgnoreCase)
-        // A connector call is recorded in the Automation Actor's area, or in
-        // Pegasus Desktop's when it was made for a member of staff.
+        // An MCP call is recorded in the Automation Actor's area, in the
+        // connector's or in Pegasus Desktop's, by who it was made for.
         || row.Area is Pegasus.Web.Mcp.AutomationMcpAuditor.AutomationAggregateType
+            or Pegasus.Web.Mcp.AutomationClientRegistry.ConnectorAggregateType
             or Pegasus.Web.Mcp.AutomationClientRegistry.DesktopAggregateType
         && row.Operation is
             "pegasus_case_get"

@@ -44,9 +44,10 @@
             fragment: NotesLabels.HashPrefix + tab);
     }
 
-    void Who(string name, bool automation)
+    void Who(CaseHistoryEntry entry)
     {
-        <span class="note-actor"><b>@name</b>@if (automation) { <text> @OperatorLabels.SourceTagWord.Ai.Render()</text> }</span>
+        var automation = entry.ActorKind == nameof(ActorKind.Automation);
+        <span class="note-actor"><b>@entry.ActorDisplayName</b>@if (automation) { <text> @OperatorLabels.SourceTagWord.Ai.Render()</text> }@if (entry.ViaConnector) { <text> @OperatorLabels.SourceTagWord.Connector.Render()</text> }</span>
     }
 
     // The one row of both tabs: the time, who, then the words. A note's words
@@ -54,7 +55,6 @@
     void Entry(CaseHistoryEntry entry)
     {
         var clock = OperatorLabels.OfficeClock(entry.OccurredAtUtc);
-        var automation = entry.ActorKind == nameof(ActorKind.Automation);
         if (entry.EventType == AddCaseNote.EventType)
         {
             var isPinned = Model.IsPinned(entry);
@@ -62,7 +62,7 @@
                 <span class="nw">@clock</span>
                 <div class="nb">
                     <div class="note-row-head">
-                        @{ Who(entry.ActorDisplayName, automation); }
+                        @{ Who(entry); }
                         @if (isPinned)
                         {
                             <span class="status status--navy status--plain" data-note-pinned-badge="@entry.EntryId">@CaseWorkspaceLabels.PinnedNotes.Pinned</span>
@@ -101,7 +101,7 @@
                 : NotesLabels.Words(OperatorLabels.HistoryEvent(entry.EventType), entry.Reason);
             <div class="note sys" data-history-event="@entry.EventType">
                 <span class="nw">@clock</span>
-                <div class="nb">@{ Who(entry.ActorDisplayName, automation); } — @words</div>
+                <div class="nb">@{ Who(entry); } — @words</div>
             </div>
         }
         foreach (var guidance in entry.Guidance)

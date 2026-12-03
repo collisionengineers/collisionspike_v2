@@ -584,7 +584,7 @@
                                     <div class="note-meta">
                                         <span>Date @OperatorLabels.OfficeDate(entry.OccurredAtUtc)</span>
                                         <span>Time @OperatorLabels.OfficeClock(entry.OccurredAtUtc)</span>
-                                        <span>ID @entry.ActorDisplayName</span>
+                                        <span>ID @(entry.ActorDisplayName)@if (entry.ViaConnector) { <text> @OperatorLabels.SourceTagWord.Connector.Render()</text> }</span>
                                     </div>
                                     <div>@TriageCaseView.EventLabel(entry.EventType): @entry.Reason</div>
                                 </div>

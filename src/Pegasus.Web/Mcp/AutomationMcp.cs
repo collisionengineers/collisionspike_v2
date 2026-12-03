@@ -6,8 +6,9 @@ namespace Pegasus.Web.Mcp;
 /// Fixed names for the Automation Actor MCP ingress: one named vendor-neutral Automation client, authenticated by
 /// client credentials or, for an external connector, by authorization code
 /// with PKCE, per-area scopes, and a dedicated rate-limit policy.
-/// The same authorization server also signs a member of staff in from
-/// Pegasus Desktop, where that is configured.
+/// A connector acts as the member of staff who approved it. The same
+/// authorization server also signs a member of staff in from Pegasus Desktop,
+/// where that is configured.
 /// </summary>
 public static class AutomationMcp
 {
@@ -73,8 +74,8 @@ public static class AutomationMcp
     public const string SendScope = "automation.send";
 
     /// <summary>
-    /// The Automation's own Glass's sessions: start, build, finish and close them under the login
-    /// the deployment holds for it. Its own scope with its own consent tick,
+    /// A member of staff's Glass's sessions through their connector: start, build, finish and close
+    /// them under their own Glass's login. Its own scope with its own consent tick,
     /// so a grant can hold casework without acting in Glass's.
     /// </summary>
     public const string GlassScope = "automation.glass";
@@ -88,9 +89,16 @@ public static class AutomationMcp
     public const string GrantIdentityClaim = "pegasus_automation_grant";
 
     /// <summary>
+    /// The client a member of staff approved as their connector. Only a
+    /// connector's code and tokens carry it, beside the person's id and stamp.
+    /// </summary>
+    public const string ConnectorClientClaim = "pegasus_connector_client";
+
+    /// <summary>
     /// The security stamp the member of staff's account had when they signed
-    /// in from Pegasus Desktop. Only a Pegasus Desktop token carries it, and
-    /// the token is refused once the account's stamp has moved.
+    /// in from Pegasus Desktop or approved their connector. Only a token that
+    /// names a member of staff carries it, and the token is refused once the
+    /// account's stamp has moved.
     /// Codes, access tokens and refresh tokens are all encrypted, so the stamp
     /// is never disclosed to the application.
     /// </summary>
@@ -107,10 +115,17 @@ public static class AutomationMcp
     public const string DesktopAccessDenied = "desktop_access_denied";
 
     /// <summary>
+    /// The security event reason of a connector token refused at a tool or
+    /// content route because the person it names could no longer sign in, or
+    /// refused by the transport.
+    /// </summary>
+    public const string ConnectorAccessDenied = "automation_connector_access_denied";
+
+    /// <summary>
     /// The <c>HttpContext.Items</c> key the actor resolver sets on a request
     /// it refuses and records itself: a stopped client, once
-    /// <c>automation_client_disabled</c> is written for it, and a
-    /// Pegasus Desktop token, once <c>desktop_access_denied</c> is. That
+    /// <c>automation_client_disabled</c> is written for it, and a token that
+    /// names a member of staff, once its own denial is. That
     /// refusal writes the resolver's event only, so the transport denial is
     /// not recorded again.
     /// </summary>

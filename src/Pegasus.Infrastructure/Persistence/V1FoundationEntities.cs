@@ -42,6 +42,10 @@ internal sealed class StaffMailSendOperationEntity : IApplicationManagedConcurre
     /// <summary>Who sent it: a member of staff or the Automation Actor.</summary>
     public Pegasus.Core.Identity.ActorKind ActorKind { get; set; }
     public required string ActorSubjectId { get; set; }
+
+    /// <summary>The member of staff sent it through their connector.</summary>
+    public bool ViaConnector { get; set; }
+
     public Guid MailboxId { get; set; }
     public long MailboxGeneration { get; set; }
     public required string OperationKey { get; set; }
@@ -242,9 +246,9 @@ internal sealed class GlassRepairEstimateSessionEntity : IApplicationManagedConc
     public string? ResultArtifactsJson { get; set; }
     // The rebuild of an outside repair spec this session runs, as JSON; null for an ordinary launch.
     public string? BuildJson { get; set; }
-    // Who runs the session: Staff (UserId names them) or Automation (UserId is empty).
+    // How the member of staff UserId names runs the session: Staff in the Glass's window, Automation through their connector.
     public string OwnerKind { get; set; } = GlassSessionOwner.Staff;
-    // What an Automation session has done, as JSON; null for a staff session.
+    // What a connector's session has done, as JSON; null for a session in the Glass's window.
     public string? AutomationJson { get; set; }
     public string? LastError { get; set; }
     public long Version { get; set; }

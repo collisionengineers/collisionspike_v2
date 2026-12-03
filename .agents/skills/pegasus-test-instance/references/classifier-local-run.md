@@ -132,8 +132,8 @@ With port 443 Funnelled and `AutomationMcp__RedirectUris` set,
 claude.ai reaches the MCP from Anthropic's cloud. Add a custom connector with
 URL `https://<host>.<tailnet>.ts.net/mcp`, client ID `pegasus-automation` and
 the instance's client secret; the connector's sign-in opens
-`/authorize`, where an Administrator signs in and approves the
-scopes. A run started before the line went in needs Stop and
+`/authorize`, where a member of staff signs in and approves the
+scopes; the connector then acts as them. A run started before the line went in needs Stop and
 `Start -RunId <id>` to pick it up.
 
 ## What to watch

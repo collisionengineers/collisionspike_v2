@@ -20,8 +20,8 @@ public sealed partial class OneCommandEdit(
     ILogger<OneCommandEdit> logger)
 {
     /// <summary>
-    /// The live Case lease a member of staff already holds, for a connector call made for that
-    /// person from Pegasus Desktop: the call resumes it, as the Case page does when its holder
+    /// The live Case lease a member of staff already holds, for a call made for that
+    /// person through their connector or from Pegasus Desktop: the call resumes it, as the Case page does when its holder
     /// opens the Case in a second tab (Coming back), where a one-off change made from
     /// elsewhere in Pegasus is refused. Null for the Automation Actor, which never resumes, and
     /// for a member of staff who holds no live lease on the Case. This is the one place that
@@ -161,7 +161,9 @@ public sealed partial class OneCommandEdit(
     /// caller that presents none gets the lease for that one command, claimed with a key derived
     /// from the command's so a replay replays the claim (operator, 1 October 2026). A member of
     /// staff who already holds the Case's lease runs the command under that lease
-    /// (<see cref="ResumeOwnCaseLeaseAsync"/>): the write ends it as every staff change does, and
+    /// (<see cref="ResumeOwnCaseLeaseAsync"/>): a write from Pegasus Desktop ends it as every staff
+    /// change does, one through their connector leaves it standing
+    /// (<see cref="CaseEditAuthority.WriteEndsLease"/>), and
     /// a refused command leaves it as it was, since it was never this command's to give back.
     /// </summary>
     public async Task<T> RunCaseAsync<T>(

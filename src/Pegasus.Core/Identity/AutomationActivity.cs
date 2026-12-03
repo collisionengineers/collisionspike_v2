@@ -8,6 +8,12 @@ namespace Pegasus.Core.Identity;
 public static class AutomationActivityConventions
 {
     public const string SecurityEventReasonPrefix = "automation_";
+
+    /// <summary>
+    /// The action-history area of a call a member of staff's connector made,
+    /// which is recorded under that person and is Automation client activity.
+    /// </summary>
+    public const string ConnectorAggregateType = "connector_mcp";
 }
 
 /// <summary>

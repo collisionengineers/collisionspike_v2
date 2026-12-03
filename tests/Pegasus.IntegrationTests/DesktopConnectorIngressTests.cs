@@ -266,7 +266,7 @@ public sealed class DesktopConnectorIngressTests
         })))
         {
             Assert.Contains(
-                "Only the Automation Actor takes, releases, progresses, completes or fails an AI job.",
+                "Only an Automation client takes, releases, progresses, completes or fails an AI job.",
                 await ReadErrorTextAsync(take),
                 StringComparison.Ordinal);
         }

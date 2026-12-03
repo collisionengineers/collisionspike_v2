@@ -665,21 +665,22 @@ public sealed class StaffMailSend(
 
     /// <summary>
     /// The sender is still current: a staff account still enabled with a
-    /// casework role, or the Automation client registration still enabled.
+    /// casework role, or the Automation client registration still enabled, or
+    /// both for a member of staff sending through their connector.
     /// Either refusal is an <see cref="UnauthorizedAccessException"/>, so a
     /// send already under way records <c>staff_send_authorization_lost</c>.
     /// </summary>
     private async Task RequireCurrentSenderAsync(ActionActor actor, CancellationToken cancellationToken)
     {
-        if (actor.Kind == ActorKind.Automation)
+        if ((actor.Kind == ActorKind.Automation || actor.ViaConnector)
+            && (automationIngress is null || !await automationIngress.IsEnabledAsync(cancellationToken)))
         {
-            if (automationIngress is null || !await automationIngress.IsEnabledAsync(cancellationToken))
-            {
-                throw new UnauthorizedAccessException("The Automation client registration is disabled.");
-            }
-            return;
+            throw new UnauthorizedAccessException("The Automation client registration is disabled.");
         }
-        await store.RequireCurrentStaffAsync(actor.SubjectId, cancellationToken);
+        if (actor.Kind == ActorKind.Staff)
+        {
+            await store.RequireCurrentStaffAsync(actor.SubjectId, cancellationToken);
+        }
     }
 
     private static string PayloadHash(StaffMailSendCommand command)

@@ -32,7 +32,7 @@
 
 <div class="notice" data-connector-notice>
     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-shield")" /></svg>
-    <span>The connector never receives staff rights; every action it takes runs as <strong>@Model.ClientDisplayName</strong> through the approved tool inventory, within the scopes below, and both the action and your decision are permanently recorded.</span>
+    <span>@OperatorLabels.Connector.ConsentSentence</span>
 </div>
 
 <section class="panel" aria-labelledby="connector-heading">
@@ -40,7 +40,7 @@
     <div class="panel-body">
         <dl class="detail-list">
             <div><dt>Connector</dt><dd>@Model.ConnectorOrigin</dd></div>
-            <div><dt>Acts as</dt><dd>@Model.ClientDisplayName</dd></div>
+            <div><dt>Acts as</dt><dd>@Model.SignedInAs</dd></div>
             <div>
                 <dt>Requested access</dt>
                 <dd>

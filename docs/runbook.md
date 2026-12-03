@@ -865,7 +865,9 @@ client secret. Each member then connects it, signs in to Pegasus at
 `/authorize` and ticks the scopes their grant may hold; unticked scopes are
 not granted. The grant lasts as long as its refresh token, so a member
 consents again after fourteen days.
-What the Automation Actor may do is in [automation](product/automation.md).
+The connector acts in Pegasus as that member, and disabling their account ends
+it at its next call. Stopping the Automation client stops every connector. What
+a connector may do is in [automation](product/automation.md#connectors).
 
 ### Pegasus Desktop sign-in on a host
 
@@ -1002,7 +1004,6 @@ pre-provision gate requires, before it prints the approval request.
 | `GITHUB_PROBLEM_REPORT_TOKEN_SECRET_URI`, `GITHUB_PROBLEM_REPORT_REPOSITORY` | Versioned secret URI of the fine-grained token that files problem reports, and the `owner/name` repository they go to. No default. |
 | `DVLA_API_KEY_SECRET_URI`; `DVSA_CLIENT_ID_SECRET_URI`, `DVSA_CLIENT_SECRET_SECRET_URI`, `DVSA_API_KEY_SECRET_URI`; `DVSA_TOKEN_URI`, `DVSA_SCOPE` | DVLA and DVSA secret URIs, and DVSA's approved token endpoint and scope. No default. |
 | `GLASS_MARKET_VALUE_ASSESSOR_BASE_URI`, `GLASS_ESTIMATOR_BASE_URI` | Glass's origins. Defaults `https://www.marketvalueassessor.jdpower.com/` and `https://repairestimate.autovistagroup.com/`. |
-| `GLASS_AUTOMATION_USERNAME_SECRET_URI`, `GLASS_AUTOMATION_PASSWORD_SECRET_URI` | Exact versioned secret URIs of `glass-automation-username` and `glass-automation-password`, the Glass's login the Automation's own Glass's sessions sign in with. They become the Web App settings `Glass__AutomationAccount__Username` and `Glass__AutomationAccount__Password`. No default. |
 | `GLASS_REPAIR_PROFILE_ID` | The numeric repair-estimate profile new estimates start against; `4063` for the current account. No default. |
 | `EXPERIAN_BASE_URI`, `EXPERIAN_TOKEN_URI` | Experian's API root and OAuth2 token endpoint, HTTPS on an `experian.com` host, as Experian supplies them. No default. |
 | `PEGASUS_PHOTO_LINK_TEXT_FROM` | The SMS-enabled UK mobile number, in E.164, bought by hand on the `pegasus-prod-acs-` Communication Services resource; photo-link texts are sent from it. Empty (the default) leaves texting unavailable. |
@@ -1021,27 +1022,13 @@ The Glass's valuation, Cazana Companion, Brego and two Experian accounts are
 integration logins held in the database, which an Administrator replaces on
 Administration > Integrations; none is a deployment input or a setting. Each
 staff member's own Glass's account is entered on that staff account's Glass's
-page, held protected per account, never in deployment configuration; Pegasus
-never reads one for the Automation.
+page, held protected per account, never in deployment configuration; their
+Glass's window and their connector's Glass's sessions both sign in with it.
 
-The Glass's login the Automation's own Glass's sessions sign in with is the one
-login that is a deployment setting: the release operator creates
-`glass-automation-username` and `glass-automation-password` in the deployment
-vault and grants the Web identity secret-read access at each secret's scope,
-and Bicep hands the Web App the two `Glass:AutomationAccount:*` settings as Key
-Vault references. The Web host lists both among its Production required
-settings, and requires them on any host with `Features:LiveGlass`, so a host
-without them stops at startup naming the key.
-
-The release that first carries `automation.glass` adds a scope an existing
-connector's grant does not hold: each member re-consents the claude.ai
-connector, ticking Glass's, before their connector can use the Glass's
-tools.
-
-The release that first carries `automation.whatsapp` does the same: each
-member re-consents the connector, ticking WhatsApp, before their connector
-can read or work the WhatsApp messages. A Pegasus Desktop sign-in holds every
-scope and needs nothing.
+A connector's grant holds the scopes ticked when it was approved. A scope a
+release adds reaches a connector once its member approves it again with that
+scope ticked; a Pegasus Desktop sign-in holds every scope and needs nothing. A
+grant that names no person is refused, and the member connects again.
 
 ## Linking the Brego valuation account
 
@@ -1636,13 +1623,10 @@ it stopped.
   in again: correct the credential before the next launch or Get valuation,
   because repeated failed sign-ins on a shared account risk a lockout. It is
   shown as the raw code. `glass.login.landing` is a signed-in redirect whose
-  landing page was not the stock list. When every Automation `start` fails at
-  `glass.login.rejected`, the password held in `glass-automation-password` is
-  stale: the secret is a copy and does not follow a change made at Glass's.
-  Store the current password as a new version of that secret and point
-  `GLASS_AUTOMATION_PASSWORD_SECRET_URI` at it, which takes a provision; both
-  are external writes that need the operator's authorization.
-- `glass.automation.empty` on an Automation session: a `finish` found no
+  landing page was not the stock list. A connector's `start` signs in with
+  its person's own Glass's account, so the credential to correct is the one on
+  that staff account's Glass's page.
+- `glass.automation.empty` on a connector's session: a `finish` found no
   position on the estimate. Nothing was saved and the session is still open, to
   be built on or closed.
 - `glass.start.ere_id` with `Unknown`: the provider answered the reopening
@@ -1718,21 +1702,21 @@ it stopped.
     operation has the name, the part number names different parts, or the
     part has more than one time row of the line's operation),
     `glass.build.equipment` (the part's row waits on an equipment answer;
-    for the Automation's add or preview, it gave none, and the act or the
+    for a connector's add or preview, it gave none, and the act or the
     preview carries the question), `glass.build.no_key` (a new part, or a Glass's export's repair or
     remove-and-refit line, with no Glass's part code or part number),
     `glass.build.stopped` (not sent after a line that was not confirmed). A
     part whose dialog served another side or another part, did not offer the
     line's operation, or would ask for a reason for more hours than Glass's
     own, is `glass.editor.refused`.
-    The Automation's equipment answer is refused, with nothing sent,
+    A connector's equipment answer is refused, with nothing sent,
     as `glass.build.equipment_unknown` (a code that is no option),
     `glass.build.equipment_greyed` (an option Glass's greys out),
     `glass.build.equipment_repeated` (a code named twice),
     `glass.build.equipment_same_group` (two options of one group),
     `glass.build.equipment_no_part` (it leads to no part or no time row)
     or `glass.build.equipment_not_asked` (the row asks nothing).
-    The Automation's add or preview of a part the vehicle's equipment hides
+    A connector's add or preview of a part the vehicle's equipment hides
     is refused, with nothing sent, as `glass.build.equipment_hidden`; its
     `hiddenBy` names the stored values that hide it. Its other adds are decided as a person's click on the row named
     decides them, so `glass.build.ambiguous_row` and the rebuild's
@@ -1745,7 +1729,7 @@ it stopped.
     nothing was saved and an empty estimate was opened; `glass.interrupted`
     there means the build stopped part-way and the session was continued as
     a launch.
-- Automation help in an Engineer's open session (it has no control on the
+- Connector help in an Engineer's open session (it has no control on the
   Case page) logs the same editor stages under the Engineer's session id, and "The
   Glass's helper handed over the editor key for session … with 2 load
   balancer cookies." when the window's key arrives. With 0 the helper found
@@ -1760,18 +1744,18 @@ it stopped.
   holds no key for the session: the Pegasus helper is missing or out of date
   (load it as its README says and compare its version), the window is
   closed, no poll has come for 30 seconds, or the host restarted and the
-  helper's next poll has not handed the key over yet. The Automation's tools
+  helper's next poll has not handed the key over yet. The connector's tools
   refuse, before anything is sent, with:
   - `glass.help.no_session`: no session on the Case is open to the
-    Automation; `glass.help.several`: more than one is open, and the call
+    connector; `glass.help.several`: more than one is open, and the call
     names one by `sessionId`.
   - `glass.help.not_active`: the session left `Active` while the call ran;
     its key is forgotten. `glass.help.busy`: the session's own
     work runs, or another help act holds it.
   - `glass.help.no_window`: no key is held, as above.
     `glass.help.not_automation_session`: start, finish and close are the
-    Automation's own session's only.
-  The Automation's read (`pegasus_glass_session_get` with `read`),
+    connector's own session's only.
+  A connector's read (`pegasus_glass_session_get` with `read`),
   in its own session or an Engineer's, logs one stage: `EditorRead` (the
   positions and Glass's totals), `EditorPosition` (one position's record)
   or `EditorCalculation` (the calculation report). A read Glass's does not
@@ -1783,7 +1767,7 @@ it stopped.
   An add or a removal that comes back `not_confirmed` carries the editor's
   code (`glass.editor.answer` when the answer was lost, or when Glass's
   answered but no new position carries the dialog's code). Read the
-  estimate before acting again; the Automation never removes a position to
+  estimate before acting again; the connector never removes a position to
   tidy up.
   A preview (`pegasus_glass_position_act` with `preview`) logs the
   list and map stages an add logs, then `EditorPreview` for the dialog; one

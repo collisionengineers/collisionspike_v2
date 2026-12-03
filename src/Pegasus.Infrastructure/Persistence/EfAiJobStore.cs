@@ -181,9 +181,9 @@ public sealed class EfAiJobStore(
         // release). Cancelling or confirming is not a client transition, so
         // another Automation client may cancel a held job as staff may.
         if (current == AiJobState.Taken
-            && transition.Actor.Kind == ActorKind.Automation
+            && AiJobPolicy.IsClient(transition.Actor)
             && transition.TargetState is not (AiJobState.Cancelled or AiJobState.Completed)
-            && !string.Equals(entity.TakenBy, transition.Actor.SubjectId, StringComparison.Ordinal))
+            && !string.Equals(entity.TakenBy, transition.Actor.ClaimHolder, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("The AI job is taken by another client.");
         }
@@ -202,7 +202,7 @@ public sealed class EfAiJobStore(
         switch (transition.TargetState)
         {
             case AiJobState.Taken when current == AiJobState.Queued:
-                entity.TakenBy = transition.Actor.SubjectId;
+                entity.TakenBy = transition.Actor.ClaimHolder;
                 entity.TakenAtUtc = now;
                 entity.LeaseExpiresAtUtc = transition.LeaseExpiresAtUtc;
                 entity.ProgressNote = null;

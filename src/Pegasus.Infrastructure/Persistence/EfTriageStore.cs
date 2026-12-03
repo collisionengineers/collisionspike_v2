@@ -1763,6 +1763,7 @@ public sealed class EfTriageStore(
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = request.Actor.Kind.ToString(),
+            ViaConnector = request.Actor.ViaConnector,
             ActorSubjectId = request.Actor.SubjectId,
             ActorRolesJson = actorRolesJson,
             Reason = request.Reason.Trim(),
@@ -1919,6 +1920,7 @@ public sealed class EfTriageStore(
             EventType = eventType,
             Actor = actor.SubjectId,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             Reason = reason,
             OperationKey = operationKey,
             RequestHash = requestHash,
@@ -2297,7 +2299,10 @@ public sealed class EfTriageStore(
         entity.AfterVersion,
         ParseState(entity.AfterState),
         entity.AfterAssigneeId,
-        entity.AfterLinkedInstructionCaseId);
+        entity.AfterLinkedInstructionCaseId)
+    {
+        ViaConnector = entity.ViaConnector
+    };
 
     internal static string ToCode(TriageState value) => value switch
     {

@@ -51,8 +51,8 @@ public sealed class GlassRepairEstimateCallbackWebTests
     internal const string OpeningRoute = "/Integrations/Glass/Opening/";
     private const string FixtureAccount = "glass-fixture-account";
 
-    /// <summary>The Automation's own Glass's login on this host: a made-up username.</summary>
-    internal const string AutomationAccount = "glass-automation-fixture";
+    /// <summary>The Glass's login of a colleague whose connector runs a session: a made-up username.</summary>
+    internal const string ColleagueAccount = "glass-colleague-fixture";
     private const string FixtureSecret = "glass-fixture-value-not-a-secret";
 
     /// <summary>A Glass's account key shaped like the one Stream A's store mints.</summary>
@@ -372,35 +372,37 @@ public sealed class GlassRepairEstimateCallbackWebTests
     }
 
     /// <summary>
-    /// A session the Automation owns shows on its Case with the existing
-    /// line and the Automation's words, and any member of staff who can open
+    /// A session a colleague's connector runs shows on its Case with the
+    /// existing line, naming them, and any member of staff who can open
     /// the assessment closes it with a reason. On another login, the
     /// staff member's own launch stays offered.
     /// </summary>
     [Fact]
-    public async Task TheAutomationsSessionShowsOnItsCaseAndStaffCloseItWithAReason()
+    public async Task AConnectorsSessionShowsOnItsCaseAndStaffCloseItWithAReason()
     {
         await using var workspace = await Workspace.CreateAsync();
-        var sessionId = await workspace.SeedAutomationSessionAsync(
-            workspace.CaseId, GlassAccountKey.Of(AutomationAccount));
+        var colleagueId = await workspace.SeedColleagueAsync("glass-colleague");
+        var sessionId = await workspace.SeedConnectorSessionAsync(
+            workspace.CaseId, GlassAccountKey.Of(ColleagueAccount), pegasusUserId: colleagueId);
         await workspace.ClaimLeaseAsync();
 
         var html = await workspace.CaseHtmlAsync();
 
-        Assert.Contains("data-glass-owner=\"automation\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-glass-owner=\"connector\"", html, StringComparison.Ordinal);
         Assert.Contains(
-            HtmlEncoder.Default.Encode(Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.AutomationStarted),
+            HtmlEncoder.Default.Encode(
+                Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.ConnectorStarted("glass-colleague")),
             html,
             StringComparison.Ordinal);
         Assert.Contains(
-            HtmlEncoder.Default.Encode(Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.AutomationClosePrompt),
+            HtmlEncoder.Default.Encode(Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.ConnectorClosePrompt),
             html,
             StringComparison.Ordinal);
         Assert.Contains("handler=LaunchGlass", html, StringComparison.Ordinal);
         var close = FormFor(html, "CloseGlass");
         Assert.Equal(sessionId.ToString("D"), close["sessionId"]);
 
-        close["reason"] = "The Automation stopped part-way.";
+        close["reason"] = "The connector stopped part-way.";
         using (var closed = await workspace.PostAsync("CloseGlass", close))
         {
             Assert.Equal(HttpStatusCode.Found, closed.StatusCode);
@@ -413,16 +415,16 @@ public sealed class GlassRepairEstimateCallbackWebTests
     }
 
     /// <summary>
-    /// While the Automation holds the staff member's own login, every other
+    /// While the staff member's connector holds their own login, every other
     /// Case they open names the Case it is open on and offers no launch, and
     /// its own Case offers its line and no launch.
     /// </summary>
     [Fact]
-    public async Task TheAutomationHoldingTheStaffLoginIsNamedAndNoLaunchIsOffered()
+    public async Task TheConnectorHoldingItsPersonsLoginIsNamedAndNoLaunchIsOffered()
     {
         await using var workspace = await Workspace.CreateAsync();
         var otherCaseId = await workspace.SeedOtherCaseAsync("GLAS31003");
-        await workspace.SeedAutomationSessionAsync(otherCaseId, GlassAccountKey.Of(FixtureAccount));
+        await workspace.SeedConnectorSessionAsync(otherCaseId, GlassAccountKey.Of(FixtureAccount));
         await workspace.ClaimLeaseAsync();
 
         var html = await workspace.CaseHtmlAsync();
@@ -430,41 +432,41 @@ public sealed class GlassRepairEstimateCallbackWebTests
         Assert.DoesNotContain("handler=LaunchGlass", html, StringComparison.Ordinal);
         Assert.Contains($"data-glass-elsewhere=\"{otherCaseId:D}\"", html, StringComparison.Ordinal);
         Assert.Contains(
-            HtmlEncoder.Default.Encode(Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.HeldByAutomation),
+            HtmlEncoder.Default.Encode(Pegasus.Web.Presentation.CaseWorkspaceLabels.GlassSession.HeldByConnector),
             html,
             StringComparison.Ordinal);
         Assert.Contains($"/Cases/{otherCaseId:D}?section=estimate", html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task TheAutomationHoldingTheStaffLoginOnThisCaseShowsItsLineAndNoLaunch()
+    public async Task TheConnectorHoldingItsPersonsLoginOnThisCaseShowsItsLineAndNoLaunch()
     {
         await using var workspace = await Workspace.CreateAsync();
-        await workspace.SeedAutomationSessionAsync(workspace.CaseId, GlassAccountKey.Of(FixtureAccount));
+        await workspace.SeedConnectorSessionAsync(workspace.CaseId, GlassAccountKey.Of(FixtureAccount));
         await workspace.ClaimLeaseAsync();
 
         var html = await workspace.CaseHtmlAsync();
 
         Assert.DoesNotContain("handler=LaunchGlass", html, StringComparison.Ordinal);
-        Assert.Contains("data-glass-owner=\"automation\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-glass-owner=\"connector\"", html, StringComparison.Ordinal);
         Assert.Contains("handler=CloseGlass", html, StringComparison.Ordinal);
     }
 
     /// <summary>
     /// The Case page with Glass's composed reads the session table at most
-    /// twice whatever the Automation holds (design 07 section 2): the Case's
-    /// sessions, the viewer's and the Automation's, in one statement, and who
+    /// twice whatever a connector holds: the Case's
+    /// sessions, the viewer's and the connector's, in one statement, and who
     /// holds the login. A ceiling, not a total.
     /// </summary>
     [Fact]
-    public async Task TheCasePageReadsTheSessionsAtMostTwiceWithAnAutomationSessionHeldElsewhere()
+    public async Task TheCasePageReadsTheSessionsAtMostTwiceWithAConnectorSessionHeldElsewhere()
     {
         var counter = new SqlStatementCounter();
         await using var workspace = await Workspace.CreateAsync(counter: counter);
         var otherCaseId = await workspace.SeedOtherCaseAsync("GLAS31003");
-        await workspace.SeedAutomationSessionAsync(otherCaseId, GlassAccountKey.Of(FixtureAccount));
-        await workspace.SeedAutomationSessionAsync(
-            workspace.CaseId, GlassAccountKey.Of(AutomationAccount), GlassRepairEstimateSessionState.Cancelled);
+        await workspace.SeedConnectorSessionAsync(otherCaseId, GlassAccountKey.Of(FixtureAccount));
+        await workspace.SeedConnectorSessionAsync(
+            workspace.CaseId, GlassAccountKey.Of(ColleagueAccount), GlassRepairEstimateSessionState.Cancelled);
         _ = await workspace.CaseHtmlAsync();
 
         counter.Reset();
@@ -1444,9 +1446,6 @@ public sealed class GlassRepairEstimateCallbackWebTests
                     ["Glass:ExportTimeoutSeconds"] = "5",
                     ["Glass:EditorPauseMilliseconds"] =
                         editorPauseMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    // The Automation's own login; made-up values.
-                    ["Glass:AutomationAccount:Username"] = AutomationAccount,
-                    ["Glass:AutomationAccount:Password"] = "automation-synthetic-password",
                 })
                 {
                     builder.UseSetting(key, value);
@@ -1875,14 +1874,16 @@ public sealed class GlassRepairEstimateCallbackWebTests
         }
 
         /// <summary>
-        /// A session the Automation owns on a Case: it names no member
-        /// of staff, and holds the login whose key it carries. Written through
-        /// the real store, so the row is the one the Automation's start writes.
+        /// A session a connector runs on a Case, for the viewer unless
+        /// another person is named: it holds the login whose key it carries.
+        /// Written through the real store, so the row is the one the
+        /// connector's start writes.
         /// </summary>
-        public async Task<Guid> SeedAutomationSessionAsync(
+        public async Task<Guid> SeedConnectorSessionAsync(
             Guid caseId,
             string accountKey,
-            GlassRepairEstimateSessionState state = GlassRepairEstimateSessionState.Active)
+            GlassRepairEstimateSessionState state = GlassRepairEstimateSessionState.Active,
+            Guid? pegasusUserId = null)
         {
             var sessionId = Guid.NewGuid();
             await using var scope = factory.Services.CreateAsyncScope();
@@ -1891,8 +1892,8 @@ public sealed class GlassRepairEstimateCallbackWebTests
                     new GlassRepairEstimateSession(
                         sessionId,
                         caseId,
-                        Guid.Empty,
-                        CredentialGeneration: 0,
+                        pegasusUserId ?? DevelopmentOfflineIdentity.AdministratorId,
+                        CredentialGeneration: 1,
                         accountKey,
                         state,
                         Version: 0,
@@ -1909,6 +1910,10 @@ public sealed class GlassRepairEstimateCallbackWebTests
                 CancellationToken.None);
             return sessionId;
         }
+
+        /// <summary>Another member of staff's account, so the page can name them.</summary>
+        public Task<Guid> SeedColleagueAsync(string userName) =>
+            DesktopSignInTestSupport.CreateStaffAsync(factory, userName, StaffRole.Engineer);
 
         /// <summary>Another Case on this host, for a session held elsewhere.</summary>
         public Task<Guid> SeedOtherCaseAsync(string reference) => SeedCaseAsync(factory.Services, reference);

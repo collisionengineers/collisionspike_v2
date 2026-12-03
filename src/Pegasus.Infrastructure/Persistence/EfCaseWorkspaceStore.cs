@@ -89,7 +89,7 @@ public sealed class EfCaseWorkspaceStore(
 
         var now = UtcNow();
         CaseMutationGuard.RequireLease(workflow, request.Actor, request.EditLeaseToken, now);
-        CaseMutationGuard.RequireVersionUnderLease(workflow, request.ExpectedVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, request.Actor, request.ExpectedVersion);
         AssessmentPolicy.RequireOriginalReportScope(
             CaseWorkspacePolicy.AssessmentFields(request).Keys,
             CaseTypeCodes.Parse(workflow.Case.Type),

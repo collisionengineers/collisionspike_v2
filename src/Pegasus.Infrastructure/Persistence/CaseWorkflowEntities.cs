@@ -49,6 +49,16 @@ internal sealed class CaseWorkflowEntity : IApplicationManagedConcurrencyToken
     public string? EditLeaseHolderKind { get; set; }
     public string? EditLeaseOperationKey { get; set; }
     public DateTimeOffset? EditLeaseExpiresAtUtc { get; set; }
+
+    /// <summary>
+    /// The version the last write of the holder's connector left, while the lease stands: a write
+    /// from the holder's own window that read an older one is refused
+    /// (<see cref="Pegasus.Core.Workflow.CaseEditAuthority.RequireWriteVersion"/>).
+    /// </summary>
+    public long? EditLeaseConnectorVersion { get; set; }
+
+    /// <summary>The lease the current write proved is being used through the holder's connector. Not stored.</summary>
+    internal bool LeaseProvenViaConnector { get; set; }
     // The one request to edit against the lease: who asked, which holder they
     // asked, and the answer; null answer while unanswered. Cleared by Done and by a claim that
     // changes the holder, never by the holder's own save, which ends and re-claims the lease.
@@ -99,6 +109,10 @@ internal sealed class CaseWorkflowEventEntity
     public required string OperationKey { get; set; }
     public required string RequestHash { get; set; }
     public required string ActorKind { get; set; }
+
+    /// <summary>The member of staff acted through their connector.</summary>
+    public bool ViaConnector { get; set; }
+
     public required string ActorSubjectId { get; set; }
     public required string ActorRolesJson { get; set; }
     public string? Reason { get; set; }

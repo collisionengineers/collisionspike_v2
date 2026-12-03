@@ -168,81 +168,117 @@ public sealed class GlassRepairEstimateSessionPolicyTests
                 "AB12 CDE", 33000, placeholder: false, vehicleRecorded: false, registration, mileage));
 
     /// <summary>
-    /// A session the Automation owns names no member of staff: any Automation
-    /// actor acts on it, whatever its grant, and no member of staff does; a
-    /// staff session stays its owner's alone (design 07 section 2).
+    /// A session a connector runs is its person's through a connector of
+    /// theirs, whatever its grant, and one in the Glass's window is its
+    /// person's there: neither is acted on the other way, by another person or
+    /// by the Automation actor. One that names no member of staff is nobody's.
     /// </summary>
     [Fact]
-    public void AnAutomationSessionIsTheAutomationsWhateverItsGrant()
+    public void ASessionIsItsPersonsWhereTheyRunIt()
     {
-        var automationSession = AutomationSession(GlassRepairEstimateSessionState.Active);
+        var connectorSession = ConnectorSession(GlassRepairEstimateSessionState.Active);
+        var windowSession = Session(GlassRepairEstimateSessionState.Active);
+        var connector = Connector(EngineerId, "grant:one");
 
-        GlassRepairEstimateSessionPolicy.RequireActor(ActionActor.Automation("grant-one"), automationSession);
-        GlassRepairEstimateSessionPolicy.RequireActor(ActionActor.Automation("grant-two"), automationSession);
-        Assert.Throws<GlassRepairEstimateSessionConflictException>(() =>
-            GlassRepairEstimateSessionPolicy.RequireActor(Engineer, automationSession));
-        Assert.Throws<GlassRepairEstimateSessionConflictException>(() =>
-            GlassRepairEstimateSessionPolicy.RequireActor(
-                ActionActor.Automation("grant-one"), Session(GlassRepairEstimateSessionState.Active)));
-        GlassRepairEstimateSessionPolicy.RequireActor(Engineer, Session(GlassRepairEstimateSessionState.Active));
+        GlassRepairEstimateSessionPolicy.RequireActor(connector, connectorSession);
+        GlassRepairEstimateSessionPolicy.RequireActor(Connector(EngineerId, "grant:two"), connectorSession);
+        GlassRepairEstimateSessionPolicy.RequireActor(Engineer, windowSession);
+
+        foreach (var (actor, session) in new[]
+        {
+            (Engineer, connectorSession),
+            (connector, windowSession),
+            (Connector(Guid.NewGuid(), "grant:one"), connectorSession),
+            (ActionActor.Automation("pegasus-automation"), connectorSession),
+            (ActionActor.Automation("pegasus-automation"), windowSession),
+            (connector, connectorSession with { PegasusUserId = Guid.Empty }),
+        })
+        {
+            Assert.Throws<GlassRepairEstimateSessionConflictException>(() =>
+                GlassRepairEstimateSessionPolicy.RequireActor(actor, session));
+        }
     }
 
     /// <summary>
-    /// Any member of staff may close a session the Automation owns, with a
-    /// reason; the Automation closes its own. A system worker and a
-    /// Principal close nothing.
+    /// Any member of staff may close a session a connector runs, with a
+    /// reason, one that names no member of staff included. The Automation
+    /// actor, a system worker and a Principal close nothing.
     /// </summary>
-    [Fact]
-    public void StaffAndTheAutomationMayCloseAnAutomationSessionWithAReason()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StaffMayCloseAConnectorsSessionWithAReason(bool namesItsPerson)
     {
-        var automationSession = AutomationSession(GlassRepairEstimateSessionState.Active);
+        var connectorSession = ConnectorSession(GlassRepairEstimateSessionState.Active);
+        if (!namesItsPerson)
+        {
+            connectorSession = connectorSession with { PegasusUserId = Guid.Empty };
+        }
         foreach (var actor in new[]
         {
             Engineer,
             ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]),
-            ActionActor.Automation("grant-one"),
+            Connector(EngineerId, "grant:one"),
         })
         {
-            Assert.True(GlassRepairEstimateSessionPolicy.MayClose(actor, automationSession));
+            Assert.True(GlassRepairEstimateSessionPolicy.MayClose(actor, connectorSession));
             GlassRepairEstimateSessionPolicy.ValidateClosure(
-                new(actor, automationSession.Id, 3, true, "The Automation stopped."), automationSession);
+                new(actor, connectorSession.Id, 3, true, "The connector stopped."), connectorSession);
             Assert.Throws<GlassRepairEstimateRefusalException>(() =>
                 GlassRepairEstimateSessionPolicy.ValidateClosure(
-                    new(actor, automationSession.Id, 3, true, " "), automationSession));
+                    new(actor, connectorSession.Id, 3, true, " "), connectorSession));
         }
 
-        foreach (var actor in new[] { ActionActor.SystemWorker("worker"), ActionActor.Principal(Guid.NewGuid()) })
+        foreach (var actor in new[]
         {
-            Assert.False(GlassRepairEstimateSessionPolicy.MayClose(actor, automationSession));
+            ActionActor.Automation("pegasus-automation"),
+            ActionActor.SystemWorker("worker"),
+            ActionActor.Principal(Guid.NewGuid()),
+        })
+        {
+            Assert.False(GlassRepairEstimateSessionPolicy.MayClose(actor, connectorSession));
             Assert.Throws<GlassRepairEstimateRefusalException>(() =>
                 GlassRepairEstimateSessionPolicy.ValidateClosure(
-                    new(actor, automationSession.Id, 3, true, "Closed."), automationSession));
+                    new(actor, connectorSession.Id, 3, true, "Closed."), connectorSession));
         }
     }
 
     /// <summary>
-    /// Staff and the Automation run Glass's sessions; the system worker and a
-    /// Principal never do. Use repair spec stays staff's alone, so the
-    /// Automation is refused it.
+    /// Staff run Glass's sessions, in the window and through their connector;
+    /// the Automation actor, the system worker and a Principal never do. Use
+    /// repair spec stays staff's alone in Pegasus itself, so the Automation
+    /// actor and a connector are refused it.
     /// </summary>
     [Fact]
-    public void OnlyStaffAndTheAutomationRunSessionsAndOnlyStaffPutASpecInUse()
+    public void OnlyStaffRunSessionsAndOnlyStaffInPegasusPutASpecInUse()
     {
         GlassRepairEstimateSessionPolicy.RequireSessionActor(Engineer);
-        GlassRepairEstimateSessionPolicy.RequireSessionActor(ActionActor.Automation("grant-one"));
-        Assert.Throws<InvalidOperationException>(() =>
-            GlassRepairEstimateSessionPolicy.RequireSessionActor(ActionActor.SystemWorker("worker")));
-        Assert.Throws<InvalidOperationException>(() =>
-            GlassRepairEstimateSessionPolicy.RequireSessionActor(ActionActor.Principal(Guid.NewGuid())));
+        GlassRepairEstimateSessionPolicy.RequireSessionActor(Connector(EngineerId, "grant:one"));
+        foreach (var actor in new[]
+        {
+            ActionActor.Automation("pegasus-automation"),
+            ActionActor.SystemWorker("worker"),
+            ActionActor.Principal(Guid.NewGuid()),
+        })
+        {
+            Assert.Throws<InvalidOperationException>(() =>
+                GlassRepairEstimateSessionPolicy.RequireSessionActor(actor));
+        }
 
         RepairSpecificationPolicy.RequireStaffAuthor(Engineer);
-        var refused = Assert.Throws<InvalidOperationException>(() =>
-            RepairSpecificationPolicy.RequireStaffAuthor(ActionActor.Automation("grant-one")));
-        Assert.Equal("Only authenticated staff can put a repair specification in use.", refused.Message);
+        foreach (var actor in new[] { ActionActor.Automation("pegasus-automation"), Connector(EngineerId, "grant:one") })
+        {
+            var refused = Assert.Throws<InvalidOperationException>(() =>
+                RepairSpecificationPolicy.RequireStaffAuthor(actor));
+            Assert.Equal("Only authenticated staff can put a repair specification in use.", refused.Message);
+        }
     }
 
-    private static GlassRepairEstimateSession AutomationSession(GlassRepairEstimateSessionState state) =>
-        Session(state) with { PegasusUserId = Guid.Empty, CredentialGeneration = 0, OwnerKind = ActorKind.Automation };
+    private static ActionActor Connector(Guid staffId, string grantId) =>
+        ActionActor.StaffViaConnector(staffId, [StaffRole.Engineer], grantId);
+
+    private static GlassRepairEstimateSession ConnectorSession(GlassRepairEstimateSessionState state) =>
+        Session(state) with { OwnerKind = ActorKind.Automation };
 
     private static GlassRepairEstimateSession Session(GlassRepairEstimateSessionState state) =>
         new(

@@ -292,11 +292,27 @@ public static partial class OperatorLabels
         public const string RefusedAction = "Refused sign-in from Pegasus Desktop";
 
         /// <summary>
-        /// What a member of staff signed in from Pegasus Desktop is told when
-        /// their account's role does not allow an action attempted through
-        /// the connector.
+        /// What a member of staff is told when their account's role does not
+        /// allow an action attempted from Pegasus Desktop or through their
+        /// connector.
         /// </summary>
         public const string ActionNotAllowed = "Your account is not allowed to do this.";
+    }
+
+    /// <summary>
+    /// What marks and names the work a member of staff's connector does: the
+    /// consent page, the tag beside their name and the Action logs area.
+    /// </summary>
+    public static class Connector
+    {
+        public const string ConsentSentence =
+            "The connector will act in Pegasus as you within the scopes ticked below. Everything it does is recorded under your name and marked Connector.";
+
+        /// <summary>The tag beside the person's name in Notes and History.</summary>
+        public const string Tag = "Connector";
+
+        /// <summary>The Action logs area of the connector's calls.</summary>
+        public const string ActionLogArea = "Connector";
     }
 
     /// <summary>The shell's own words (v26 shell): the rail foot and the bell.</summary>

@@ -193,6 +193,10 @@ public sealed record CaseHistoryEntry(
     /// <see cref="Guid.Empty"/>.
     /// </summary>
     public Guid EntryId { get; init; }
+
+    /// <summary>The member of staff did it through their connector.</summary>
+    public bool ViaConnector { get; init; }
+
     public IReadOnlyList<CaseGuidanceEntry> Guidance { get; init; } = [];
 }
 

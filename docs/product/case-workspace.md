@@ -2,8 +2,8 @@
 
 The Case page at `/Cases/{id}` is where staff read and work one Case: its
 facts, the Engineer's findings, the report, files, notes, tasks and queries.
-The Automation Actor and staff signed in from Pegasus Desktop change the
-same record through the same Core commands and the same edit lease. This doc
+The Automation Actor, and staff through a connector or signed in from Pegasus
+Desktop, change the same record through the same Core commands and the same edit lease. This doc
 says what the page does and how the edit lease guards every change.
 Lifecycle is in [cases](cases.md), findings in
 [findings-and-settlement](findings-and-settlement.md), estimates in
@@ -612,11 +612,19 @@ Case ignores a `view` value.
   holder's next heartbeat or save is refused, their typing stays to copy,
   and they reload to edit. No Administrator-only path exists.
 
-### The Automation Actor and Pegasus Desktop
+### The Automation Actor, connectors and Pegasus Desktop
 
 - The Automation Actor never resumes: each session claims and is refused
   while a lease is live unless it asks. A write without a token claims for
   one command; a write under its lease keeps it until released or lapsed.
+- A connector's lease is its person's and follows the staff rules: a call
+  resumes the lease they hold or claims a free Case, is refused while someone
+  else holds it, and asking waits for the colleague with no Take over anyway
+  and no Automation takeover. A write through it keeps the lease, so one token
+  carries several, until it is ended or lapses. The person's own window, when
+  it read the Case before the connector's last write, is refused as changed
+  and reloads. Stopping the automation client refuses the connector and leaves
+  its person's leases alone.
 - Staff signed in from Pegasus Desktop follow the staff rules: a call
   resumes their own lease or claims a free Case for one command, is refused
   while someone else holds it, and asking waits for the colleague with no
@@ -671,8 +679,8 @@ Case ignores a `view` value.
   hand-over in the record's history) and the requester's page resumes it. After
   45 seconds unanswered the requester's bar offers Take over anyway. Staff
   take an Automation-held scope at once; the Automation Actor asks and waits
-  and never forces; Pegasus Desktop staff ask and wait with no Take over
-  anyway.
+  and never forces; staff through a connector or Pegasus Desktop ask and wait
+  with no Take over anyway.
 - A vehicle-images record's Principal change, closure or staff merge checks
   holder, token and lifecycle version in its own transaction.
 - Disabling an account or revoking its sessions clears its scopes.

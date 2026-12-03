@@ -785,8 +785,6 @@ function Invoke-Migration {
         Glass__EstimatorBaseUri = $values['GLASS_ESTIMATOR_BASE_URI']
         Glass__CallbackBaseUri = $webOrigin
         Glass__RepairProfileId = $values['GLASS_REPAIR_PROFILE_ID']
-        Glass__AutomationAccount__Username = $placeholder
-        Glass__AutomationAccount__Password = $placeholder
         Experian__BaseUri = $placeholder
         Experian__TokenUri = $placeholder
         GitHub__ProblemReports__Token = $placeholder

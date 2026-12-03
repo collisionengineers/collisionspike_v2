@@ -1232,6 +1232,7 @@ public static partial class OperatorLabels
         // for what a member of staff then does from it.
         Pegasus.Web.Mcp.AutomationClientRegistry.DesktopAggregateType =>
             Pegasus.Web.Mcp.AutomationMcp.DesktopClientDisplayName,
+        Pegasus.Web.Mcp.AutomationClientRegistry.ConnectorAggregateType => Connector.ActionLogArea,
         "email_template" => EmailTemplates.ActionLogArea,
         "staff_account" => "Staff account",
         "Security" => "Security",
@@ -1388,6 +1389,7 @@ public static partial class OperatorLabels
         public static readonly SourceTagWord PhotoLink = new("Photo link", string.Empty);
         public static readonly SourceTagWord Triage = new("Triage", string.Empty);
         public static readonly SourceTagWord Ai = new("AI", "ai");
+        public static readonly SourceTagWord Connector = new(OperatorLabels.Connector.Tag, string.Empty);
 
         public string CssClass => Tone.Length == 0 ? "src-tag" : "src-tag src-tag--" + Tone;
 

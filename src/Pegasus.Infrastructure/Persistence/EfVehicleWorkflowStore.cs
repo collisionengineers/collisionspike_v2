@@ -72,7 +72,7 @@ internal sealed class EfVehicleWorkflowStore(
         }
 
         var workflow = await CaseMutationGuard.RequireMutableAsync(context, command.CaseId, cancellationToken);
-        CaseMutationGuard.RequireVersionUnderLease(workflow, command.ExpectedCaseVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, command.Actor, command.ExpectedCaseVersion);
         RequireVehicleDataWritable(workflow);
         CaseMutationGuard.RequireLease(workflow, command.Actor, command.EditLeaseToken, UtcNow());
 
@@ -718,6 +718,7 @@ internal sealed class EfVehicleWorkflowStore(
             OperationKey = operationKey,
             RequestHash = requestHash,
             ActorKind = actor.Kind.ToString(),
+            ViaConnector = actor.ViaConnector,
             ActorSubjectId = actor.SubjectId,
             ActorRolesJson = RolesJson(actor),
             Reason = reason,

@@ -4,8 +4,8 @@ The repair estimate on a Case: its repair specs (lines, labour rate, VAT and
 totals) and their versions, estimate imports, the Worker's reading of filed
 Audatex estimates, and estimating in Glass's from the Case page. Staff and
 Engineers work in the Case page's Repair Spec section; the Pegasus Desktop
-assistant only proposes drafts, and the Automation Actor's own Glass's
-sessions land as Drafts.
+assistant only proposes drafts, and a connector's own Glass's sessions land as
+Drafts.
 
 ## In short
 
@@ -23,11 +23,11 @@ sessions land as Drafts.
   first asks whether to import it, and the import lands as a new Glass's spec
   beside it.
 - A Glass's answer that was lost stays Unknown and holds the account until
-  the owning staff member closes the session with a reason; for a session the
-  Automation owns, any member of staff who can open the Case's assessment.
-- The Automation Actor runs Glass's sessions of its own, under a Glass's login
-  the deployment holds for it, and helps in an Engineer's open session. A
-  session it finishes lands as a Draft.
+  the owning staff member closes the session with a reason; for a connector's
+  session, any member of staff who can open the Case's assessment.
+- A connector runs Glass's sessions of its own, under the Glass's login of the
+  person it acts as, and helps in an Engineer's open session. A session it
+  finishes lands as a Draft.
 
 ## Repair specs
 
@@ -38,11 +38,11 @@ sessions land as Drafts.
 - A spec created by **New repair spec**, a staff import or a Glass's return
   is Current when it is created. The spec it replaces stays in the list.
 - An AI draft only proposes. It stays a Draft until a member of staff presses
-  **Use repair spec**, whoever it is recorded under: what the Pegasus Desktop
-  assistant types in or imports for a member of staff is recorded as theirs,
-  typed as an AI draft. Any import through MCP stays a Draft.
-- The Automation Actor may edit any live spec in place, the Current one
-  included, but never puts a spec in use.
+  **Use repair spec**, whoever it is recorded under: what a connector or the
+  Pegasus Desktop assistant types in or imports for a member of staff is
+  recorded as theirs, typed as an AI draft. Any import through MCP stays a Draft.
+- The Automation Actor and a connector may edit any live spec in place, the
+  Current one included, but never put a spec in use.
 - The Current spec stays editable while the Case is writable. Each change to
   it, including a scaling, restore or removal of scaling, marks a generated
   report stale.
@@ -358,8 +358,8 @@ Rules:
 ## Glass's estimating sessions
 
 A Glass's session is one member of staff's one visit to Glass's from a Case,
-under their own Glass's login; the Automation Actor's own sessions are
-[below](#the-automations-sessions). An estimate's lasting identity is its Glass's
+under their own Glass's login; a connector's own sessions are
+[below](#connector-sessions). An estimate's lasting identity is its Glass's
 stock vehicle, recorded on the spec its return landed with the estimate id
 and the vehicle facts it was proved against.
 
@@ -441,7 +441,7 @@ and listed:
   the vehicle's equipment (variants of the part, time rows by equipment, or a
   part shown only with some equipment), or the number is a variant's. The
   rebuild answers no equipment question and leaves off a part shown by
-  equipment even where the vehicle's criteria show it; only the Automation's
+  equipment even where the vehicle's criteria show it; only a connector's
   own add answers the question or adds such a part ([automation](automation.md#glasss-sessions));
 - as having no row, when Glass's part list has none with that code and side, or
   that number, or the row offers no Replace;
@@ -531,8 +531,8 @@ part of the build, so the list stays until the staff member's next press of
 - While work runs the session cannot be closed: Close is absent and a posted
   Close is refused with a reason. A second click of the same launch waits on
   the first click's work.
-- Only the owning staff member sees the window or its progress. A session the
-  Automation owns has no window. The estimator address is never in the page or
+- Only the owning staff member sees the window or its progress. A connector's
+  session has no window. The estimator address is never in the page or
   a progress answer.
 - The window, whenever it is on Pegasus, is a navless frame with one card
   titled "Glass's" that names the Case by its reference and registration. Its
@@ -673,8 +673,8 @@ a work time limit) is settled when the window next asks:
   offering a launch. A second launch on a held login is refused before
   Glass's is contacted.
 - The owning staff member can close any session that holds the account,
-  except one in the middle of an import, with a reason. A session the
-  Automation owns may be closed by any member of staff who can open the Case's
+  except one in the middle of an import, with a reason. A connector's
+  session may be closed by any member of staff who can open the Case's
   assessment. The small Close
   session button opens the dialog "Close Glass's session" with the prompt
   "Only close this once Glass's is closed and no estimate is open. The
@@ -690,37 +690,38 @@ a work time limit) is settled when the window next asks:
   closures are audited without credentials, callback tokens or document
   content.
 
-### The Automation's sessions
+### Connector sessions
 
-The Automation Actor runs Glass's sessions of its own through its tools
-([automation](automation.md#glasss-sessions)), under a Glass's login the
-deployment holds for it; Pegasus never reads a staff member's stored login for
-it. Its session starts a new estimate. A finished one lands as a Draft repair
+A connector runs Glass's sessions of its own through its tools
+([automation](automation.md#glasss-sessions)), under the stored Glass's login of
+the person it acts as. It holds that login as their own session does, and
+acts in none of their window's sessions as its owner. Its session starts a new estimate. A finished one lands as a Draft repair
 spec that records its Glass's estimate; only staff press **Use repair spec**.
 
 On its Case, while the session holds the login or once it has failed, the
-session line reads "Glass's session · Open · the Automation, started 10:42".
+session line reads "Glass's session · Open · alex (connector), started 10:42",
+naming the person.
 Any member of staff who can open the Case's assessment may press **Close
-session** on it, with a reason; the dialog says "The Automation is building
+session** on it, with a reason; the dialog says "The connector is building
 this Glass's estimate. Closing ends its session without saving, and the Glass's
 account is free again." Close is absent, and refused, while the session's work
-runs, as for staff. A member of staff whose own stored login the Automation's
-session holds sees, on every other Case, "The Glass's account is in use by the
-Automation" and "Open on {reference}" instead of a launch.
+runs, as for staff. The member of staff whose login the connector's session
+holds sees, on every other Case, "The Glass's account is in use by your
+connector session" and "Open on {reference}" instead of a launch.
 
-### Automation help in an Engineer's open session
+### Connector help in an Engineer's open session
 
-An Engineer's open (`Active`) session is open to the Automation, which acts in
+An Engineer's open (`Active`) session is open to a connector, which acts in
 it once the Engineer's Glass's window has handed its editor key to Pegasus; the
 Engineer turns nothing on, and the Case page shows nothing of the help, to the
 Engineer or to other staff. While the window has not handed the key over,
 because the Pegasus helper is missing or out of date or the window is closed,
-the Automation's tools refuse with `glass.help.no_window`. The Automation adds,
+the connector's tools refuse with `glass.help.no_window`. The connector adds,
 changes and removes positions there as it does in its own session
 ([automation](automation.md#help-in-an-engineers-open-session)); each act is a
-history row on the session as the Automation's. After an add or a removal the
+history row on the session under the person whose connector it is. After an add or a removal the
 helper reloads Glass's own selected list, which the Engineer sees. The
-Automation never saves, exits or closes the Engineer's session and never reads
+connector never saves, exits or closes the Engineer's session and never reads
 their Glass's login. The Engineer's own Save & Exit brings the estimate back as
 any return does: the spec is Current at once, the Save & Exit being the staff
 act that puts it in use. Once the session leaves `Active` the tools refuse and

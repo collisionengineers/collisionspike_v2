@@ -6,7 +6,7 @@ using static Pegasus.IntegrationTests.DesktopSignInTestSupport;
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
-/// The Glass's tools are the Automation Actor's: a member of staff signed in
+/// The Glass's tools are a connector's: a member of staff signed in
 /// from Pegasus Desktop is refused every one of them with the sentence the
 /// connector gives that caller, before anything is read, settled or sent.
 /// </summary>

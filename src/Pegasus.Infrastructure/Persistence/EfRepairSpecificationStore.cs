@@ -1290,7 +1290,7 @@ public sealed class EfRepairSpecificationStore(
                 "The assessment is read-only in the current case state.");
         }
         CaseMutationGuard.RequireLease(workflow, actor, lease, now);
-        CaseMutationGuard.RequireVersionUnderLease(workflow, expectedVersion);
+        CaseMutationGuard.RequireWriteVersion(workflow, actor, expectedVersion);
         CaseMutationGuard.Complete(workflow, keepLease);
     }
 

@@ -77,9 +77,6 @@ $secretNames = [ordered]@{
     Dvsa__ClientId = 'dvsa-client-id'
     Dvsa__ClientSecret = 'dvsa-client-secret'
     Dvsa__ApiKey = 'dvsa-api-key'
-    # The Glass's account the Automation's own repair-estimate sessions use.
-    Glass__AutomationAccount__Username = 'glass-automation-username'
-    Glass__AutomationAccount__Password = 'glass-automation-password'
 }
 if ($IncludeProblemReports) {
     $secretNames['GitHub__ProblemReports__Token'] = 'github-problem-report-token'
