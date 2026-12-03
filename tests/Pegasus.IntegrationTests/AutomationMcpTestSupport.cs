@@ -13,6 +13,7 @@ using Pegasus.Core.Identity;
 using Pegasus.Core.Intake;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
+using Pegasus.Web.Mcp;
 
 namespace Pegasus.IntegrationTests;
 
