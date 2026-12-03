@@ -730,7 +730,7 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
         var store = new EfCaseQueryStore(harness.Factory, harness.TimeProvider);
         var frame = Assert.IsType<CasePageFrameData>(
             await store.GetPageFrameAsync(harness.CaseId, CaseWorkSelector.Current, CancellationToken.None));
-        Assert.Equal(Pegasus.Core.LondonCalendar.StartOfDay(corrected), frame.Summary.ReceivedAtUtc);
+        Assert.Equal(Pegasus.Core.LondonCalendar.StartOfDay(corrected), frame.Frame.Summary.ReceivedAtUtc);
         await using (var context = await harness.Factory.CreateDbContextAsync())
         {
             var line = await context.CaseHistory.AsNoTracking()
