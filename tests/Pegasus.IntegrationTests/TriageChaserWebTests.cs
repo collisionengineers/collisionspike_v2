@@ -1336,7 +1336,6 @@ public sealed partial class QdosTriageIntegrationTests
                 {
                     Id = mailboxId,
                     Address = mailboxAddress,
-                    State = "Approved",
                     AllowIncoming = true,
                     AllowOutgoing = true,
                     MailboxIdentity = "sc08-sender",
@@ -1524,7 +1523,6 @@ public sealed partial class QdosTriageIntegrationTests
         {
             Id = id,
             Address = address,
-            State = "Approved",
             AllowIncoming = false,
             AllowOutgoing = true,
             MailboxIdentity = $"forwarder-{id:N}",
