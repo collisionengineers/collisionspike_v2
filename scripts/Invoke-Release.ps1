@@ -900,8 +900,8 @@ function Assert-CandidateKeyVaultSecretGrants {
                     'role', 'assignment', 'list', '--scope', $scope, '--assignee', $principalId,
                     '--query', "[?roleDefinitionName=='Key Vault Secrets User']", '--output', 'json')
                 try {
-                    $parsed = if ([string]::IsNullOrWhiteSpace($roleJson)) { @() } else { $roleJson | ConvertFrom-Json -NoEnumerate }
-                    $matchingAssignments = if ($null -eq $parsed) { @() } else { @($parsed | Where-Object { $null -ne $_ }) }
+                    $parsed = if ([string]::IsNullOrWhiteSpace($roleJson)) { $null } else { $roleJson | ConvertFrom-Json -NoEnumerate }
+                    $matchingAssignments = @(if ($null -ne $parsed) { $parsed | Where-Object { $null -ne $_ } })
                 }
                 catch {
                     throw "RBAC role assignment read-back at '$scope' was not valid JSON."
