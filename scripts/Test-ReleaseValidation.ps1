@@ -900,6 +900,26 @@ try {
     Assert-True ($result.ExitCode -eq 0) $case 'should pass once the reference resolves.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault reference smoke passed (pegasus-prod-worker-252ow37gij: 2 resolved).')) $case 'did not report 2 resolved references.' $result.Diagnostic
 
+    $workerAppSettingDuplicates = @{ value = @(
+        @{ name = 'Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-client-secret'; details = '' } },
+        @{ name = 'APPSETTING_Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-client-secret'; details = '' } },
+        @{ name = 'Dvla__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = '' } },
+        @{ name = 'APPSETTING_Dvla__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = '' } }
+    ) } | ConvertTo-Json -Depth 5 -Compress
+    $result = Invoke-WorkerSmoke -Settings (New-ExactSettings 'false') -ExpectedActivation 'approved-live-worker' -KeyVaultRefsJson $workerAppSettingDuplicates
+    $case = 'Worker smoke deduplicating APPSETTING_ Key Vault references'
+    Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Key Vault reference smoke passed (pegasus-prod-worker-252ow37gij: 2 resolved).')) $case 'counted APPSETTING_ duplicates separately.' $result.Diagnostic
+
+    $workerAppSettingDeniedDuplicates = @{ value = @(
+        @{ name = 'Dvla__ApiKey'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = 'Denied.' } },
+        @{ name = 'APPSETTING_Dvla__ApiKey'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = 'Denied.' } }
+    ) } | ConvertTo-Json -Depth 5 -Compress
+    $result = Invoke-WorkerSmoke -Settings (New-ExactSettings 'false') -ExpectedActivation 'approved-live-worker' -KeyVaultRefsJson $workerAppSettingDeniedDuplicates
+    $case = 'Worker smoke reporting a denied APPSETTING_ duplicate once'
+    Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
+    Assert-True (([regex]::Matches($result.Output, 'Dvla__ApiKey')).Count -eq 1 -and -not $result.Output.Contains('APPSETTING_')) $case 'reported APPSETTING_ prefix or duplicated the error.' $result.Diagnostic
+
     $result = Invoke-WorkerSmoke -Settings (New-ExactSettings 'true') -ExpectedActivation 'disabled' -ExpectedClassifierState 'Stopped'
     $case = 'Classifier absent'
     Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
@@ -1467,6 +1487,48 @@ try {
     Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-web-252ow37gij / pegasus-prod-web-id-252ow37gij): 10 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not check all Web template secret grants.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-worker-252ow37gij / pegasus-prod-worker-id-252ow37gij): 7 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not check all Worker template secret grants.' $result.Diagnostic
     Assert-True ($result.Output.Contains('Key Vault secret grants (pegasus-prod-classifier-252ow37gij / pegasus-prod-classifier-id-252ow37gij): 2 referenced secret(s) enabled with exact-scope Key Vault Secrets User.')) $case 'did not check all Classifier template secret grants.' $result.Diagnostic
+
+    $sevenResolvedWorkerWithDuplicates = @(
+        @{ name = 'Graph__ChangeNotificationClientState'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'graph-secret'; details = '' } },
+        @{ name = 'APPSETTING_Graph__ChangeNotificationClientState'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'graph-secret'; details = '' } },
+        @{ name = 'Box__ConfigJson'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-config'; details = '' } },
+        @{ name = 'APPSETTING_Box__ConfigJson'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-config'; details = '' } },
+        @{ name = 'Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-secret'; details = '' } },
+        @{ name = 'APPSETTING_Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-secret'; details = '' } },
+        @{ name = 'Dvla__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-secret'; details = '' } },
+        @{ name = 'APPSETTING_Dvla__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-secret'; details = '' } },
+        @{ name = 'Dvsa__ClientId'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvsa-client-id'; details = '' } },
+        @{ name = 'APPSETTING_Dvsa__ClientId'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvsa-client-id'; details = '' } },
+        @{ name = 'Dvsa__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvsa-client-secret'; details = '' } },
+        @{ name = 'APPSETTING_Dvsa__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvsa-client-secret'; details = '' } },
+        @{ name = 'Dvsa__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvsa-secret'; details = '' } },
+        @{ name = 'APPSETTING_Dvsa__ApiKey'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvsa-secret'; details = '' } }
+    )
+    $twoResolvedClassifierWithDuplicates = @(
+        @{ name = 'PEGASUS_CLIENT_SECRET'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'automation-mcp-client-secret'; details = '' } },
+        @{ name = 'APPSETTING_PEGASUS_CLIENT_SECRET'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'automation-mcp-client-secret'; details = '' } },
+        @{ name = 'ANTHROPIC_API_KEY'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'anthropic-api-key'; details = '' } },
+        @{ name = 'APPSETTING_ANTHROPIC_API_KEY'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'anthropic-api-key'; details = '' } }
+    )
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -MigrationHead $identity `
+        -Estate (New-Estate -NewSha $proposalSha -WorkerKeyVaultReferences $sevenResolvedWorkerWithDuplicates -ClassifierKeyVaultReferences $twoResolvedClassifierWithDuplicates)
+    $case = 'Preflight deduplicating Flex Consumption APPSETTING_ Key Vault references'
+    Assert-True ($result.ExitCode -eq 0) $case 'should pass.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-worker-252ow37gij): 7 resolved.')) $case 'did not report exact 7 Worker references.' $result.Diagnostic
+    Assert-True ($result.Output.Contains('Key Vault references (live pegasus-prod-classifier-252ow37gij): 2 resolved.')) $case 'did not report exact 2 Classifier references.' $result.Diagnostic
+    Assert-True (-not $result.Output.Contains('dropped by candidate ignored')) $case 'counted APPSETTING_ duplicates as dropped.' $result.Diagnostic
+
+    $deniedWorkerWithDuplicates = @(
+        @{ name = 'Dvla__ApiKey'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = 'Denied.' } },
+        @{ name = 'APPSETTING_Dvla__ApiKey'; properties = @{ status = 'AccessToKeyVaultDenied'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvla-api-key'; details = 'Denied.' } },
+        @{ name = 'APPSETTING_Dvsa__ApiKey'; properties = @{ status = 'SecretNotFound'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'dvsa-api-key'; details = 'Missing.' } }
+    )
+    $result = Invoke-ReleaseCase -WorkRoot $fixture.Work -Arguments @('-PreflightOnly') -MigrationHead $identity `
+        -Estate (New-Estate -NewSha $proposalSha -WorkerKeyVaultReferences $deniedWorkerWithDuplicates)
+    $case = 'Preflight reporting denied Flex Consumption APPSETTING_ references cleanly under unprefixed names'
+    Assert-True ($result.ExitCode -ne 0) $case 'should fail.' $result.Diagnostic
+    Assert-True (([regex]::Matches($result.Output, 'Dvla__ApiKey')).Count -eq 1 -and $result.Output.Contains('Dvsa__ApiKey') -and -not $result.Output.Contains('APPSETTING_')) $case 'reported APPSETTING_ prefix or duplicated an unresolved reference.' $result.Diagnostic
+    Assert-NoCall -Result $result -Case $case -Patterns $writes
 
     $mixedWebRefs = @(
         @{ name = 'Box__ClientSecret'; properties = @{ status = 'Resolved'; vaultName = 'pegasusprodkv252ow37g'; secretName = 'box-client-secret'; details = '' } },

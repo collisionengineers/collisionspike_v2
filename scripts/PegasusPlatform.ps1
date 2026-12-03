@@ -546,8 +546,16 @@ function Get-PegasusLiveKeyVaultReferences {
         @()
     }
     $results = [System.Collections.Generic.List[object]]::new()
+    $indexByName = [Collections.Generic.Dictionary[string, int]]::new([StringComparer]::Ordinal)
     foreach ($item in $rawItems) {
         $nameProp = $item.PSObject.Properties['name']
+        $rawName = if ($null -ne $nameProp) { [string]$nameProp.Value } else { '' }
+        # Flex Consumption Function Apps return each reference twice: once as
+        # `<name>` and once as `APPSETTING_<name>`. Normalise and deduplicate.
+        $settingName = if ($rawName.StartsWith('APPSETTING_', [StringComparison]::Ordinal)) {
+            $rawName.Substring('APPSETTING_'.Length)
+        }
+        else { $rawName }
         $props = $item.PSObject.Properties['properties']
         $p = if ($null -ne $props) { $props.Value } else { $null }
         $reference = if ($null -ne $p -and $null -ne $p.PSObject.Properties['reference']) { [string]$p.reference } else { '' }
@@ -555,16 +563,25 @@ function Get-PegasusLiveKeyVaultReferences {
         if ($reference -match '(?i)@Microsoft\.KeyVault\(\s*SecretUri\s*=\s*([^;)\s]+)\s*;?\s*\)') {
             $liveSecretUri = $Matches[1].Trim().TrimEnd('/')
         }
-        $results.Add([pscustomobject]@{
+        $entry = [pscustomobject]@{
             AppName = $AppName
-            SettingName = if ($null -ne $nameProp) { [string]$nameProp.Value } else { '' }
+            SettingName = $settingName
             Status = if ($null -ne $p -and $null -ne $p.PSObject.Properties['status']) { [string]$p.status } else { '' }
             VaultName = if ($null -ne $p -and $null -ne $p.PSObject.Properties['vaultName']) { [string]$p.vaultName } else { '' }
             SecretName = if ($null -ne $p -and $null -ne $p.PSObject.Properties['secretName']) { [string]$p.secretName } else { '' }
             Details = if ($null -ne $p -and $null -ne $p.PSObject.Properties['details']) { [string]$p.details } else { '' }
             Reference = $reference
             LiveSecretUri = $liveSecretUri
-        })
+        }
+        $existingIndex = 0
+        if ($indexByName.TryGetValue($settingName, [ref]$existingIndex)) {
+            if ($results[$existingIndex].Status -ceq 'Resolved' -and $entry.Status -cne 'Resolved') {
+                $results[$existingIndex] = $entry
+            }
+            continue
+        }
+        $indexByName[$settingName] = $results.Count
+        $results.Add($entry)
     }
     return $results.ToArray()
 }
