@@ -324,6 +324,13 @@ public sealed class CaseDataOperationsTests
         Assert.Null(CaseDataPolicy.InspectionDateTypedByAPerson(null, []));
     }
 
+    [Theory]
+    [InlineData(CaseType.Inspection, true)]
+    [InlineData(CaseType.InspectionAndAudit, true)]
+    [InlineData(CaseType.Audit, false)]
+    public void OnlyAStandaloneAuditDoesNotTakeTheReceivedDate(CaseType caseType, bool takes) =>
+        Assert.Equal(takes, CaseDataPolicy.TakesReceivedInspectionDate(caseType));
+
     [Fact]
     public void ADifferentInspectionDateAPersonTypedStands()
     {

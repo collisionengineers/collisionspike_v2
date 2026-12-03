@@ -140,9 +140,14 @@ data may be loaded) and invents no historical Cases from old mail.
 
 The date the report says the damage was assessed, held per work.
 
-- A new Case's Inspection date is the date it was received (its Received date,
-  Europe/London), for every Principal and by every route, in place of any date
-  its instruction gives.
+- A new Inspection or Inspection + Audit Case's Inspection date is the date it
+  was received (its Received date, Europe/London), for every Principal and by
+  every route, in place of any date its instruction gives.
+- A standalone Audit's is the date of its original report, never the Received
+  date. Where that report is read
+  ([Original report](case-workspace.md#original-report)) its date replaces the
+  instruction's; until then the date stays as the instruction gave it, or
+  blank. A Garage authorisation & invoice Audit has no original report.
 - A different date a person types while creating the Case stands instead.
 - Staff may change or clear it afterwards; nothing writes over what they set.
 - A Correct principal replacement copies the original's, and Create audit

@@ -1258,8 +1258,8 @@ internal sealed class EfDocumentCustodyStore(
     /// <summary>
     /// Records <paramref name="occurrence"/> as the Case's original report —
     /// the one body a staff Mark, a recognition and a change of type to Audit
-    /// report share: the role, the Original report cells and the empty Case
-    /// mileage filled from its own reading, the Case version and the history
+    /// report share: the role, the Original report cells, the empty Case
+    /// mileage and the Inspection date filled from its own reading, the Case version and the history
     /// line, which a change of type gives as the reason typed for it.
     /// </summary>
     private static async Task<OriginalReportRecorded> RecordOriginalReportAsync(
@@ -1300,6 +1300,12 @@ internal sealed class EfDocumentCustodyStore(
                      context, workflow, workId, version, markedReading, now, cancellationToken))
         {
             filled[fieldName] = (null, value);
+        }
+        // The report's date is the Audit's Inspection date.
+        if (await FillReportInspectionDateAsync(context, workId, version, markedReading, cancellationToken)
+            is { } inspected)
+        {
+            filled[CaseDataFieldNames.InspectionDate] = inspected;
         }
         // A Mark by staff or the Automation Actor is made under the lease and
         // ends it; a recognition is system work and leaves whoever is editing
@@ -1345,6 +1351,31 @@ internal sealed class EfDocumentCustodyStore(
             item.CaseId == workflow.CaseId
             && item.OperationKey == operationKey).ResultJson = JsonSerializer.Serialize(result);
         return result;
+    }
+
+    /// <summary>
+    /// Gives the work the recorded report's date as its Inspection date
+    /// (<see cref="OriginalReportPrefillWriter.FillInspectionDate"/>).
+    /// </summary>
+    private static async Task<(string? Before, string After)?> FillReportInspectionDateAsync(
+        PegasusDbContext context,
+        Guid workId,
+        DocumentVersionEntity version,
+        OriginalReportReading? reading,
+        CancellationToken cancellationToken)
+    {
+        if (OriginalReportPrefillPolicy.InspectionDate(reading) is null)
+        {
+            return null;
+        }
+
+        // Tracked, so the field the fill adds or changes is saved with the rest.
+        var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+            .SingleOrDefaultAsync(item => item.WorkId == workId, cancellationToken);
+        return snapshot is null
+            ? null
+            : OriginalReportPrefillWriter.FillInspectionDate(
+                snapshot, reading, version.Id.ToString("D"), version.FileName);
     }
 
     /// <summary>

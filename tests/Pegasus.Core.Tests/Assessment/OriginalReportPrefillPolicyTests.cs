@@ -159,6 +159,28 @@ public sealed class OriginalReportPrefillPolicyTests
         Assert.Empty(writes);
     }
 
+    /// <summary>A standalone Audit's Inspection date is the date its report prints.</summary>
+    [Theory]
+    [InlineData("2026-03-09", true)]
+    [InlineData("2026-13-45", false)]
+    [InlineData(null, false)]
+    public void TheReportsDateIsTheInspectionDate(string? printed, bool dated)
+    {
+        var date = OriginalReportPrefillPolicy.InspectionDate(
+            new(Sha256, "Connexus Vehicle Assessors", printed, null, null, false));
+
+        Assert.Equal(dated ? new DateOnly(2026, 3, 9) : (DateOnly?)null, date);
+        Assert.Null(OriginalReportPrefillPolicy.InspectionDate(null));
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void TheReportsDateNeverReplacesADateStaffSetClearedOrTyped(
+        bool hasConfirmed, bool factIsStaffs, bool fills) =>
+        Assert.Equal(fills, OriginalReportPrefillPolicy.FillsInspectionDate(hasConfirmed, factIsStaffs));
+
     [Fact]
     public void AValueTheVocabularyRefusesIsNotFilled()
     {

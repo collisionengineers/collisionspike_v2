@@ -104,12 +104,21 @@ public static class CaseDataPolicy
     public const int ReceivedInspectionDatePolicyVersion = 1;
 
     /// <summary>
-    /// A new Case's Inspection date is its <see cref="ReceivedDate"/>, for
-    /// every Principal and in place of any date its instruction gives, unless
-    /// a person typed a different one while creating it: that date, or null
-    /// when the Received date applies. <paramref name="candidates"/> are the
-    /// received item's recorded sources for the draft's inspection date. Due by
-    /// is a different date and stays the instruction's.
+    /// Whether a new Case of this type takes the Received date as its
+    /// Inspection date. A standalone Audit does not: it reviews a third party's
+    /// report, whose date is its Inspection date
+    /// (<see cref="Assessment.OriginalReportPrefillPolicy.InspectionDate"/>).
+    /// </summary>
+    public static bool TakesReceivedInspectionDate(CaseType caseType) => caseType != CaseType.Audit;
+
+    /// <summary>
+    /// The inspection date a person typed while creating a Case, where the
+    /// draft's date is theirs and not the instruction's; null otherwise. Where
+    /// the Case takes the <see cref="ReceivedDate"/>
+    /// (<see cref="TakesReceivedInspectionDate"/>) it does so for every
+    /// Principal, in place of any date but this one. <paramref name="candidates"/>
+    /// are the received item's recorded sources for the draft's inspection
+    /// date. Due by is a different date and stays the instruction's.
     /// </summary>
     public static DateOnly? InspectionDateTypedByAPerson(
         DateOnly? draftDate,

@@ -656,6 +656,7 @@ public sealed partial class CaseCreateWebTests
         var fields = KeyedFields();
         fields["CaseType"] = CaseType.Audit.ToString();
         fields["VehicleMileageUnit"] = "miles";
+        fields["InspectionDate"] = string.Empty;
         using var response = await PostCreateAsync(client, form, fields);
         var caseId = AssertCaseRedirect(response);
 
@@ -665,6 +666,9 @@ public sealed partial class CaseCreateWebTests
         Assert.Equal(CaseTypeCodes.ToCode(CaseType.Audit), created.Type);
         Assert.Equal($"a.{PrincipalCode}31001", created.Reference);
         Assert.Null(created.StandaloneAuditEvidenceId);
+        // A standalone Audit waits for its original report's date: never the Received date.
+        Assert.False(await context.CaseDataFields.AnyAsync(item =>
+            item.WorkId == caseId && item.FieldName == CaseDataFieldNames.InspectionDate));
 
         using var record = await client.GetAsync($"/Cases/{caseId:D}");
         Assert.Equal(HttpStatusCode.OK, record.StatusCode);

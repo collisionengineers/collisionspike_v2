@@ -633,10 +633,15 @@ public sealed class DocumentCustodyDurabilityTests
             Assert.Equal(versionId.ToString("D"), mileage.SourceIdentity);
             Assert.Equal("connexus-report.pdf", mileage.SourceLabel);
             Assert.Equal("miles", fields[CaseDataFieldNames.VehicleMileageUnit].Value);
+            // The report's date is the Audit's Inspection date.
+            var inspected = fields[CaseDataFieldNames.InspectionDate];
+            Assert.Equal("2026-03-09", inspected.Value);
+            Assert.Equal(OriginalReportPrefillPolicy.InspectionDatePolicyKey, inspected.PolicyKey);
             var history = await verification.ActionHistory
                 .SingleAsync(item => item.EventKind == "original_report_recorded");
             Assert.Contains("\"vehicle_mileage\":null", history.BeforeJson, StringComparison.Ordinal);
             Assert.Contains("\"vehicle_mileage\":\"28136\"", history.AfterJson, StringComparison.Ordinal);
+            Assert.Contains("\"inspection_date\":\"2026-03-09\"", history.AfterJson, StringComparison.Ordinal);
         }
         finally
         {

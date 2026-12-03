@@ -1049,6 +1049,11 @@ public static class CaseWorkspacePolicy
         {
             kept = kept with { IncidentDate = persisted.IncidentDate };
         }
+        // An original report's date filled a standalone Audit's.
+        if (Kept(CaseDataFieldNames.InspectionDate, kept.InspectionDate))
+        {
+            kept = kept with { InspectionDate = persisted.InspectionDate };
+        }
         // A WhatsApp chat's contact filled the party with its version, name
         // and contact details.
         if (Kept(CaseDataFieldNames.ClaimSourceId, kept.ClaimSourceId) && kept.ClaimSourceName is null)

@@ -189,7 +189,7 @@ internal static class CaseDataSnapshotFactory
 
         AddPrincipalFact(snapshot, receipt, request, acceptedAtUtc);
         AddInstructionSuggestions(snapshot, receipt);
-        AddInspectionDate(snapshot, receipt, acceptedAtUtc);
+        AddInspectionDate(snapshot, receipt, request.CaseType, acceptedAtUtc);
         AddClaimSource(snapshot, receipt, request, claimSource, acceptedAtUtc);
         AddRepairer(snapshot, receipt, request, repairer, acceptedAtUtc);
         AddResolvedInspection(
@@ -483,13 +483,17 @@ internal static class CaseDataSnapshotFactory
     }
 
     /// <summary>
-    /// The new Case's Inspection date (<see cref="CaseDataPolicy.InspectionDateTypedByAPerson"/>):
-    /// the date a person typed while creating it, with that provenance, else
-    /// the date the item was received.
+    /// The new Case's Inspection date: the date a person typed while creating
+    /// it (<see cref="CaseDataPolicy.InspectionDateTypedByAPerson"/>), else the
+    /// date the item was received. A standalone Audit
+    /// (<see cref="CaseDataPolicy.TakesReceivedInspectionDate"/>) takes the
+    /// draft's date here, which its original report's date then replaces where
+    /// one is read.
     /// </summary>
     private static void AddInspectionDate(
         CaseDataSnapshotEntity snapshot,
         IntakeReceiptEntity receipt,
+        CaseType caseType,
         DateTimeOffset acceptedAtUtc)
     {
         var draftDate = receipt.InstructionDraft?.InspectionDate;
@@ -501,9 +505,9 @@ internal static class CaseDataSnapshotFactory
             fields.Where(field => field.ToCaseDataFieldName() == CaseDataFieldNames.InspectionDate)
                 .SelectMany(field => field.Candidates)
                 .ToArray());
-        if (typed is not null)
+        if (typed is not null || !CaseDataPolicy.TakesReceivedInspectionDate(caseType))
         {
-            AddExtractedValue(snapshot, receipt, fields, CaseDataFieldNames.InspectionDate, CaseDataCodes.Date, Date(typed));
+            AddExtractedValue(snapshot, receipt, fields, CaseDataFieldNames.InspectionDate, CaseDataCodes.Date, Date(draftDate));
             return;
         }
 

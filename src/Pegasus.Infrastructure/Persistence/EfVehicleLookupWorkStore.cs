@@ -844,9 +844,9 @@ internal sealed class EfVehicleLookupWorkStore(
     /// (<see cref="CaseWorkspacePolicy.KeepSystemCaseDataFills"/>): a lookup's
     /// own facts, named by its observation among <paramref name="fields"/>; the
     /// fields a capture document, a photo link or a WhatsApp chat's contact named as filled; and the
-    /// mileage an original report filled when it was recorded, named by the
-    /// report's version among <paramref name="fields"/>
-    /// (<see cref="OriginalReportPrefillWriter.FillMileage"/>); and the mileage
+    /// mileage and Inspection date an original report filled when it was
+    /// recorded, named by the report's version among <paramref name="fields"/>
+    /// (<see cref="OriginalReportPrefillWriter"/>); and the mileage
     /// a filed estimate's reading named as filled.
     /// </summary>
     internal static async Task<IReadOnlySet<string>> FilledCaseDataSinceAsync(
@@ -901,7 +901,8 @@ internal sealed class EfVehicleLookupWorkStore(
                 .ToHashSet(StringComparer.Ordinal);
             filled.UnionWith(fields
                 .Where(field => field.ValueKind == CaseDataCodes.Fact
-                    && field.PolicyKey == OriginalReportPrefillPolicy.MileagePolicyKey
+                    && (field.PolicyKey == OriginalReportPrefillPolicy.MileagePolicyKey
+                        || field.PolicyKey == OriginalReportPrefillPolicy.InspectionDatePolicyKey)
                     && reportVersions.Contains(field.SourceIdentity))
                 .Select(field => field.FieldName));
         }

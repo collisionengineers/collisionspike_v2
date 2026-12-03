@@ -146,6 +146,40 @@ public sealed class OriginalReportPrefillAcceptanceTests
     }
 
     /// <summary>
+    /// A standalone Audit's Inspection date is its original report's date and
+    /// never the Received date: with none read, nothing is put in its place.
+    /// </summary>
+    [Theory]
+    [InlineData("2026-03-09")]
+    [InlineData(null)]
+    public async Task AStandaloneAuditTakesItsOriginalReportsDateAsItsInspectionDate(string? reportDate)
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        await AllocationTestData.SeedPrincipalAsync(factory.Services, "PREFILL");
+        var receipt = await AllocationTestData.StoreDefinitiveReceiptAsync(factory.Services, CaseType.Audit, "PREFILL");
+        var evidenceId = await AllocationTestData.SeedAutomaticAuditEvidenceAsync(factory.Services, receipt.Id);
+
+        var caseId = await AcceptCompleteAuditAsync(
+            factory,
+            receipt,
+            evidenceId,
+            new(SeededReportHash, "Connexus Vehicle Assessors", reportDate, null, null, false));
+
+        await using var context = await (await factory.DatabaseAsync).CreateContextAsync();
+        var dates = await context.CaseDataFields
+            .Where(item => item.WorkId == caseId && item.FieldName == CaseDataFieldNames.InspectionDate)
+            .ToListAsync();
+        Assert.DoesNotContain(dates, item => item.PolicyKey == CaseDataPolicy.ReceivedInspectionDatePolicyKey);
+        if (reportDate is not null)
+        {
+            var date = Assert.Single(dates);
+            Assert.Equal(reportDate, date.Value);
+            Assert.Equal(CaseDataCodes.IntakeEvidence, date.SourceKind);
+            Assert.Equal(OriginalReportPrefillPolicy.InspectionDatePolicyKey, date.PolicyKey);
+        }
+    }
+
+    /// <summary>
     /// A standalone Audit accepted with its instruction and images complete,
     /// seeded from <paramref name="reading"/>, so only its mileage decides
     /// whether it is created in Review.
