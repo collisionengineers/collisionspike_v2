@@ -137,7 +137,11 @@ public sealed class ParkersInstructionExtractionPolicyTests
             TransportEvidence =
             [
                 new(IntakeEvidenceSource.Sender, "staff@collisionengineers.co.uk"),
-                new(IntakeEvidenceSource.Subject, "FW: AB1-1_CD - Mr Ainsley Example - LOI")
+                new(IntakeEvidenceSource.Subject, "FW: AB1-1_CD - Mr Ainsley Example - LOI"),
+                // The source reader adds this from the staff forward's header.
+                new(IntakeEvidenceSource.Sender, "handler@parkers-solicitors.co.uk",
+                    IntakeSenderIdentityKind.InlineForwardedOriginal,
+                    "parkers-forward.msg, inline forwarded-message header")
             ]
         };
 
