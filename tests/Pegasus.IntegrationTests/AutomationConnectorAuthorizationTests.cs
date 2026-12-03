@@ -712,7 +712,7 @@ public sealed class AutomationConnectorAuthorizationTests
         var html = await page.Content.ReadAsStringAsync();
         Assert.True(page.StatusCode == HttpStatusCode.OK, $"{(int)page.StatusCode}: {html}");
         Assert.Contains("From the desktop.", html, StringComparison.Ordinal);
-        Assert.Equal(2, html.Split($">{OperatorLabels.Connector}<").Length);
+        Assert.Equal(2, html.Split($">{OperatorLabels.Connector.Tag}<").Length);
     }
 
     /// <summary>
