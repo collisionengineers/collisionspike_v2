@@ -2017,6 +2017,19 @@ public sealed class MailWorkspaceWebTests
         Assert.True(
             counter.CountContaining("OPENJSON", "[RetainedMailboxMessages]") == 0,
             counter.Describe());
+
+        // The filtered search has already been warmed; adding a matching row
+        // must not add any statements to the full request.
+        counter.Reset();
+        _ = await GetHtmlAsync(client, "/Inbox?search=inspect&principal=QDOS");
+        var oneMatchCommands = counter.Count;
+        await StoreSearchProjectionAsync(
+            factory, FirstMailboxId, FirstMailboxId + "-1", "Please inspect the vehicle.", principalCode: "QDOS");
+        counter.Reset();
+        html = await GetHtmlAsync(client, "/Inbox?search=inspect&principal=QDOS");
+        Assert.Contains("Message 0 from", html, StringComparison.Ordinal);
+        Assert.Contains("Message 1 from", html, StringComparison.Ordinal);
+        Assert.True(counter.Count == oneMatchCommands, counter.Describe());
     }
 
     [Fact]

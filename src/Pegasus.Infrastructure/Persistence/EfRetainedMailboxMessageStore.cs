@@ -279,11 +279,11 @@ internal sealed class EfRetainedMailboxMessageStore(
         var sent = ToCode(MailFolderScope.Sent);
         // OPTION (HASH JOIN) prevents stale-statistics nested-loop Cartesian scans of Cases
         // (measured 27.7 s / 28.8M reads for AX and 20.8 s / 22.2M reads for QDOS).
-        var sql = $"""
+        var sql = $$"""
             SELECT [r].[Id] AS [ReceiptId],
                 [m].[Id] AS [MessageId],
-                CASE WHEN [m].[FolderScope] = {{1}} THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS [IsSent]
-            FROM ({PrincipalReceiptIdsSql("{0}", hashJoins: false)}) AS [pr]
+                CASE WHEN [m].[FolderScope] = {1} THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END AS [IsSent]
+            FROM ({{PrincipalReceiptIdsSql("{0}", hashJoins: false)}}) AS [pr]
             INNER JOIN [dbo].[IntakeReceipts] AS [r]
                 ON [r].[Id] = [pr].[IntakeReceiptId] AND [r].[SourceChannel] = N'mailbox'
             INNER JOIN [dbo].[RetainedMailboxMessages] AS [m]
@@ -2120,30 +2120,10 @@ internal sealed class EfRetainedMailboxMessageStore(
         var left = hashJoins ? "LEFT OUTER HASH JOIN" : "LEFT OUTER JOIN";
         return $"""
             SELECT [r].[ExternalReceiptToken]
-            FROM [dbo].[IntakeReceipts] AS [r]
-            {left} [dbo].[IntakeManualAssociations] AS [ma]
-                ON [ma].[IntakeReceiptId] = [r].[Id]
-            {left} [dbo].[CaseIntakeLinks] AS [cil]
-                ON [cil].[IntakeReceiptId] = [r].[Id]
-            {left} (
-                SELECT [IntakeReceiptId], [CaseId]
-                FROM (
-                    SELECT [IntakeReceiptId], [CaseId],
-                        ROW_NUMBER() OVER (PARTITION BY [IntakeReceiptId] ORDER BY [AttemptNumber] DESC) AS [rn]
-                    FROM [dbo].[IntakeAllocationAttempts]
-                ) AS [aa]
-                WHERE [aa].[rn] = 1
-            ) AS [la]
-                ON [la].[IntakeReceiptId] = [r].[Id]
-            {left} [dbo].[Triage] AS [t]
-                ON [t].[OriginReceiptId] = [r].[Id]
+            FROM ({CurrentIntakeAssociations.ReceiptsHoldingNoCaseSql(hashJoins)}) AS [r]
             {left} [dbo].[IntakeMailClassificationDecisions] AS [mcd]
                 ON [mcd].[IntakeReceiptId] = [r].[Id]
             WHERE [r].[SourceChannel] = N'mailbox'
-                AND ([ma].[IntakeReceiptId] IS NULL OR [ma].[IsActive] = 0)
-                AND ([ma].[IntakeReceiptId] IS NOT NULL OR [cil].[IntakeReceiptId] IS NULL)
-                AND (([ma].[IntakeReceiptId] IS NOT NULL AND [ma].[IsActive] = 0) OR [la].[CaseId] IS NULL)
-                AND [t].[OriginReceiptId] IS NULL
                 AND ([mcd].[IntakeReceiptId] IS NULL
                     OR [mcd].[Outcome] <> N'classified'
                     OR [mcd].[Category] IS NULL
