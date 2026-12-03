@@ -41,9 +41,9 @@ _Avoid_: one-off Principal, no Principal
 
 **Received date**:
 The Europe/London date a Case was received: its instruction's receipt, or
-its creation when staff create it directly. It is the Case's only
-instruction date: the Case export's `Instruction Date` and the date the
-report says instructions were received.
+its creation when staff create it directly, unless staff set another on the
+Case. It is the Case's only instruction date: the Case export's
+`Instruction Date` and the date the report says instructions were received.
 _Avoid_: Instruction date (as a separate fact), processed date
 
 **Image intake**:

@@ -124,7 +124,7 @@ public sealed record CaseAccidentData(
 /// The instruction's own facts. <see cref="ReceivedDate"/> is the Case's
 /// Received date, which is its one instruction date (operator, 24 September
 /// 2026; <see cref="CaseDataPolicy.ReceivedDate"/>): nothing extracts, stores
-/// or edits a separate instruction date.
+/// or edits a separate instruction date, and staff may set the Received date.
 /// </summary>
 public sealed record CaseInstructionData(
     DateOnly ReceivedDate,
@@ -301,7 +301,10 @@ public sealed record CaseEditableData(
     string? ClaimSourceOverrideContactTelephone = null,
     string? ClaimSourceOverrideContactEmailAddress = null,
     // Appended for the Claim section: whether the vehicle is in hire (null: not told).
-    bool? InHire = null);
+    bool? InHire = null,
+    // The Case's own Received date, kept on the Case rather than its data
+    // rows. A Case always has one, so a save cannot empty it.
+    DateOnly? ReceivedDate = null);
 
 public interface ICaseDataQueries
 {

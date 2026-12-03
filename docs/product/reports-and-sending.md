@@ -309,7 +309,8 @@ An Audit report uses the Inspection report's template, wording and layout;
 only reference and provenance differ ([cases](cases.md) owns references).
 
 - Each report belongs to one work and is generated, staled and sent on its
-  own, with its own fee note and fee; image choices are shared.
+  own, with its own fee note and fee; image choices are shared. Both print the
+  Case's [Received date](cases.md#received-date), so changing it stales both.
 - Once the Audit exists, the Inspection report is generated and sent from
   the Inspection view on its own work, without changing the Case's state,
   while the Case is Not ready, Review, Report preparation or Report sent.

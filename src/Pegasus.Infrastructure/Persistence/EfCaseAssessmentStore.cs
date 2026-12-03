@@ -243,7 +243,8 @@ public sealed class EfCaseAssessmentStore(
     }
 
     /// <summary>
-    /// The origin receipt time and latest Experian total-loss flag read together off the work's snapshot.
+    /// The received time <see cref="Map"/> takes (staff's date, else the origin receipt's) and the latest
+    /// Experian total-loss flag, read together off the work's snapshot.
     /// </summary>
     private static async Task<(DateTimeOffset? OriginReceivedAtUtc, bool HistoryCheckPreviousTotalLoss)> WorkContextAsync(
         PegasusDbContext context,
@@ -252,7 +253,7 @@ public sealed class EfCaseAssessmentStore(
     {
         var row = await context.CaseDataSnapshots.AsNoTracking()
             .Where(item => item.WorkId == workId)
-            .Select(item => new { item.OriginReceivedAtUtc, item.Work.HistoryCheckPreviousTotalLoss })
+            .Select(item => new { OriginReceivedAtUtc = item.Work.Case.CorrectedReceivedAtUtc ?? item.OriginReceivedAtUtc, item.Work.HistoryCheckPreviousTotalLoss })
             .SingleOrDefaultAsync(cancellationToken);
         return row is null
             ? (null, false)
@@ -260,9 +261,10 @@ public sealed class EfCaseAssessmentStore(
     }
 
     /// <summary>
-    /// <paramref name="originReceivedAtUtc"/> is the work's case data
-    /// snapshot's <c>OriginReceivedAtUtc</c>: when the Case's origin receipt
-    /// was received, or null for a manual Case, which has none.
+    /// <paramref name="originReceivedAtUtc"/> is the Case's
+    /// <c>CorrectedReceivedAtUtc</c>, else the work's case data snapshot's
+    /// <c>OriginReceivedAtUtc</c>: when the Case's origin receipt was received,
+    /// or null for a manual Case, which has none.
     /// </summary>
     internal static CaseAssessmentProjection Map(
         CaseWorkflowEntity workflow,

@@ -708,6 +708,135 @@ public sealed class CaseWorkspacePersistenceTests(CaseWorkspaceDatabase database
             expectedReason: CaseReportStaleReasons.AssessmentFactsChanged);
     }
 
+    [Fact]
+    public async Task StaffSetTheReceivedDateAndEveryReaderOfItFollows()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        var initial = await harness.GetRequiredDataAsync();
+        var received = initial.Instruction.ReceivedDate;
+        var corrected = received.AddDays(-2);
+        var generationId = await SeedCurrentGenerationAsync(harness, initial.Version);
+        var lease = await harness.AcquireLeaseAsync(initial.Version, harness.StaffActor, "received-lease");
+
+        var saved = await harness.WorkspaceStore.SaveAsync(
+            Request(harness, initial.Version, lease.Token, "received-save") with
+            {
+                Overview = Overview("Jane Example") with { ReceivedDate = corrected },
+            },
+            CancellationToken.None);
+
+        Assert.Equal(corrected, saved.Data.Instruction.ReceivedDate);
+        Assert.Equal(corrected, (await harness.GetRequiredDataAsync()).Instruction.ReceivedDate);
+        var store = new EfCaseQueryStore(harness.Factory, harness.TimeProvider);
+        var frame = Assert.IsType<CasePageFrameData>(
+            await store.GetPageFrameAsync(harness.CaseId, CaseWorkSelector.Current, CancellationToken.None));
+        Assert.Equal(Pegasus.Core.LondonCalendar.StartOfDay(corrected), frame.Frame.Summary.ReceivedAtUtc);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var line = await context.CaseHistory.AsNoTracking()
+                .Where(item => item.CaseId == harness.CaseId && item.OperationKey == "received-save")
+                .Select(item => item.Reason)
+                .SingleAsync();
+            Assert.Contains("Received date", line, StringComparison.Ordinal);
+        }
+        await AssertGenerationStateAsync(
+            harness,
+            generationId,
+            CaseReportGenerationState.Stale,
+            expectedStaleEvents: 1,
+            expectedReason: CaseReportStaleReasons.AssessmentFactsChanged);
+
+        // The day it was in fact received stores nothing, so it keeps its time;
+        // a save that gives no date leaves the one there is.
+        var backLease = await harness.AcquireLeaseAsync(saved.Version, harness.StaffActor, "received-back-lease");
+        var back = await harness.WorkspaceStore.SaveAsync(
+            Request(harness, saved.Version, backLease.Token, "received-back-save") with
+            {
+                Overview = Overview("Jane Example") with { ReceivedDate = received },
+            },
+            CancellationToken.None);
+        var keptLease = await harness.AcquireLeaseAsync(back.Version, harness.StaffActor, "received-kept-lease");
+        var kept = await harness.WorkspaceStore.SaveAsync(
+            Request(harness, back.Version, keptLease.Token, "received-kept-save") with
+            {
+                Overview = Overview("Janet Example"),
+            },
+            CancellationToken.None);
+
+        Assert.Equal(received, kept.Data.Instruction.ReceivedDate);
+        await using var verification = await harness.Factory.CreateDbContextAsync();
+        Assert.Null(await verification.Cases.AsNoTracking()
+            .Where(item => item.Id == harness.CaseId)
+            .Select(item => item.CorrectedReceivedAtUtc)
+            .SingleAsync());
+    }
+
+    /// <summary>
+    /// Once the Audit exists the Audit's own save sets the Case's Received
+    /// date; the Inspection view's does not. Both works' reports print it, so
+    /// the change stales the Inspection's report as well as the Audit's.
+    /// </summary>
+    [Fact]
+    public async Task OnAnAuditedCaseOnlyTheCurrentWorksSaveSetsTheReceivedDate()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        var initial = await harness.GetRequiredDataAsync();
+        var corrected = initial.Instruction.ReceivedDate.AddDays(-2);
+        var auditWorkId = await Reports.CaseReportGenerationPersistenceTests.GiveAuditAsync(
+            harness.Factory, harness.CaseId, harness.TimeProvider.GetUtcNow());
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var primary = await context.CaseDataSnapshots.AsNoTracking()
+                .SingleAsync(item => item.WorkId == harness.CaseId);
+            context.CaseDataSnapshots.Add(new()
+            {
+                WorkId = auditWorkId,
+                OriginReceivedAtUtc = primary.OriginReceivedAtUtc,
+                CompletenessPolicyKey = primary.CompletenessPolicyKey,
+                CompletenessPolicyVersion = primary.CompletenessPolicyVersion,
+                CompletenessPolicySatisfied = primary.CompletenessPolicySatisfied,
+                AcceptedAtUtc = primary.AcceptedAtUtc
+            });
+            await context.SaveChangesAsync();
+        }
+
+        async Task<DateTimeOffset?> StoredAsync()
+        {
+            await using var context = await harness.Factory.CreateDbContextAsync();
+            return await context.Cases.AsNoTracking()
+                .Where(item => item.Id == harness.CaseId)
+                .Select(item => item.CorrectedReceivedAtUtc)
+                .SingleAsync();
+        }
+
+        var primaryLease = await harness.AcquireLeaseAsync(initial.Version, harness.StaffActor, "received-primary-lease");
+        var saved = await harness.WorkspaceStore.SaveAsync(
+            Request(harness, initial.Version, primaryLease.Token, "received-primary") with
+            {
+                Work = CaseWorkSelector.Primary,
+                Overview = Overview("Jane Example") with { ReceivedDate = corrected },
+            },
+            CancellationToken.None);
+        Assert.Null(await StoredAsync());
+
+        var inspectionGenerationId = await SeedCurrentGenerationAsync(harness, saved.Version);
+        var auditGenerationId = await SeedCurrentGenerationAsync(harness, saved.Version, auditWorkId);
+
+        var currentLease = await harness.AcquireLeaseAsync(saved.Version, harness.StaffActor, "received-current-lease");
+        await harness.WorkspaceStore.SaveAsync(
+            Request(harness, saved.Version, currentLease.Token, "received-current") with
+            {
+                Overview = Overview("Jane Example") with { ReceivedDate = corrected },
+            },
+            CancellationToken.None);
+        Assert.Equal(Pegasus.Core.LondonCalendar.StartOfDay(corrected), await StoredAsync());
+        await using var verification = await harness.Factory.CreateDbContextAsync();
+        var generations = await verification.Set<CaseReportGenerationEntity>()
+            .ToDictionaryAsync(item => item.Id, item => item.State);
+        Assert.Equal(nameof(CaseReportGenerationState.Stale), generations[inspectionGenerationId]);
+        Assert.Equal(nameof(CaseReportGenerationState.Stale), generations[auditGenerationId]);
+    }
+
     /// <summary>
     /// The default signatory the editor showed comes back with the save. It is
     /// no pick, so the Case records none and the default stays a default.

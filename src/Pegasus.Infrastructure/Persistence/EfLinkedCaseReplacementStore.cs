@@ -138,6 +138,7 @@ public sealed class EfLinkedCaseReplacementStore(
             InitialState = original.Case.InitialState,
             CustodyState = "pending",
             OriginIntakeReceiptId = original.Case.OriginIntakeReceiptId,
+            CorrectedReceivedAtUtc = original.Case.CorrectedReceivedAtUtc,
             StandaloneAuditAssessment = original.Case.StandaloneAuditAssessment,
             StandaloneAuditEvidenceId = original.Case.StandaloneAuditEvidenceId,
             AcceptedInspectionDeadline = original.Case.AcceptedInspectionDeadline,

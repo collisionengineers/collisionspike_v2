@@ -89,7 +89,7 @@ internal sealed class EfAssessmentWorkspaceSource(
             assessmentFields,
             currentEntity?.Lines ?? [],
             snapshot.Fields,
-            snapshot.OriginReceivedAtUtc,
+            snapshot.Work.Case.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc,
             snapshot.Work.HistoryCheckPreviousTotalLoss);
         return new(
             new(

@@ -1336,6 +1336,10 @@ internal sealed class CaseEntity : IApplicationManagedConcurrencyToken
     public bool InstructionComplete { get; set; }
     public bool ImagesComplete { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
+    // The Received date staff set, as the London start of that day; null
+    // while it is the origin receipt's, or the creation's
+    // (CaseDataPolicy.CorrectedReceivedAt).
+    public DateTimeOffset? CorrectedReceivedAtUtc { get; set; }
     public long Version { get; set; }
     public Guid ConcurrencyToken { get; set; }
     public string? CustodyRootRemoteId { get; set; }

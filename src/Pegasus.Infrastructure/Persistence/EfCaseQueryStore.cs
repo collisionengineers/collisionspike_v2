@@ -1378,7 +1378,11 @@ public sealed class EfCaseQueryStore(
             ClaimNumber = confirmedClaimNumber != null ? (confirmedClaimNumber.Value == CaseDataFieldValues.ClearedValue ? null : confirmedClaimNumber.Value) : factClaimNumber != null ? factClaimNumber.Value : draft!.ClaimNumber,
             VehicleMake = confirmedMake != null ? (confirmedMake.Value == CaseDataFieldValues.ClearedValue ? null : confirmedMake.Value) : factMake != null ? factMake.Value : draft!.VehicleMake,
             VehicleModel = confirmedModel != null ? (confirmedModel.Value == CaseDataFieldValues.ClearedValue ? null : confirmedModel.Value) : factModel != null ? factModel.Value : draft!.VehicleModel,
-            ReceivedAtUtc = receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc,
+            ReceivedAtUtc = caseEntity.CorrectedReceivedAtUtc
+                ?? (receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc),
+            ReceivedBeforeChangeAtUtc = caseEntity.CorrectedReceivedAtUtc == null
+                ? null
+                : receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc,
             Origin = receipt == null ? "manual" : receipt.SourceChannel,
             CreatedAtUtc = caseEntity.CreatedAtUtc,
             NextChaseAtUtc = workflow == null || workflow.DueWork == null ? null : workflow.DueWork!.NextChaseAtUtc,
@@ -1480,7 +1484,11 @@ public sealed class EfCaseQueryStore(
             ClaimNumber = confirmedClaimNumber != null ? (confirmedClaimNumber.Value == CaseDataFieldValues.ClearedValue ? null : confirmedClaimNumber.Value) : factClaimNumber != null ? factClaimNumber.Value : draft!.ClaimNumber,
             VehicleMake = confirmedMake != null ? (confirmedMake.Value == CaseDataFieldValues.ClearedValue ? null : confirmedMake.Value) : factMake != null ? factMake.Value : draft!.VehicleMake,
             VehicleModel = confirmedModel != null ? (confirmedModel.Value == CaseDataFieldValues.ClearedValue ? null : confirmedModel.Value) : factModel != null ? factModel.Value : draft!.VehicleModel,
-            ReceivedAtUtc = receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc,
+            ReceivedAtUtc = caseEntity.CorrectedReceivedAtUtc
+                ?? (receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc),
+            ReceivedBeforeChangeAtUtc = caseEntity.CorrectedReceivedAtUtc == null
+                ? null
+                : receipt == null ? caseEntity.CreatedAtUtc : receipt.ReceivedAtUtc,
             Origin = receipt == null ? "manual" : receipt.SourceChannel,
             CreatedAtUtc = caseEntity.CreatedAtUtc,
             NextChaseAtUtc = workflow.DueWork == null ? null : workflow.DueWork!.NextChaseAtUtc,
@@ -1787,6 +1795,7 @@ public sealed class EfCaseQueryStore(
     {
         InstructionComplete = item.InstructionComplete,
         ImagesComplete = item.ImagesComplete,
+        ReceivedBeforeChangeAtUtc = item.ReceivedBeforeChangeAtUtc,
         AuditWorkflow = PrincipalAuditWorkflowPolicy.Parse(item.AuditWorkflow),
         HoldReviewOn = item.HoldReviewOn,
         HeldAtUtc = item.HeldAtUtc,
@@ -2016,6 +2025,7 @@ public sealed class EfCaseQueryStore(
         public string? Claimant { get; init; }
         public string? ClaimNumber { get; init; }
         public DateTimeOffset ReceivedAtUtc { get; init; }
+        public DateTimeOffset? ReceivedBeforeChangeAtUtc { get; init; }
         public required string Origin { get; init; }
         public DateTimeOffset CreatedAtUtc { get; init; }
         public DateTimeOffset? NextChaseAtUtc { get; init; }

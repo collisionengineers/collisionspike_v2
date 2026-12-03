@@ -234,7 +234,8 @@ public sealed record CaseWorkspaceOverview(
     string? PrincipalNotes = null,
     string? ClaimSourceNotes = null,
     DateOnly? DueBy = null,
-    bool? InHire = null);
+    bool? InHire = null,
+    DateOnly? ReceivedDate = null);
 
 public sealed record CaseWorkspaceInspection(
     CaseReportAddressTreatment? AddressTreatment,
@@ -1209,6 +1210,8 @@ public static class CaseWorkspacePolicy
                 ClaimSourceContactEmailAddress = overview.ClaimSource?.ContactEmailAddress,
                 DueBy = overview.DueBy,
                 InHire = overview.InHire,
+                // Nothing given leaves the date: a Case is never without one.
+                ReceivedDate = overview.ReceivedDate ?? persisted.ReceivedDate,
                 ClaimSourceOverrideContactName = claimSourceChanged
                     ? null
                     : CaseWorkspaceClaimSource.SubmittedOverride(overview.ClaimSource?.OverrideContactName, overview.ClaimSource?.ContactName)

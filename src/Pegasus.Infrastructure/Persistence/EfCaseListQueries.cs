@@ -39,7 +39,7 @@ internal sealed class EfCaseListQueries(IDbContextFactory<PegasusDbContext> cont
                 @case.AuditReference,
                 @case.Principal.Code,
                 @case.Type,
-                snapshot == null ? null : snapshot.OriginReceivedAtUtc,
+                @case.CorrectedReceivedAtUtc ?? (snapshot == null ? null : snapshot.OriginReceivedAtUtc),
                 @case.CreatedAtUtc,
                 workflow == null ? null : workflow.State,
                 triage == null ? null : triage.State,
@@ -86,7 +86,7 @@ internal sealed class EfCaseListQueries(IDbContextFactory<PegasusDbContext> cont
                 row.AuditReference,
                 row.PrincipalCode,
                 type,
-                // CaseDataPolicy.ReceivedDate: the origin receipt, else the Case's creation.
+                // CaseDataPolicy.ReceivedDate: staff's date, else the origin receipt, else the Case's creation.
                 LondonCalendar.DateAt(row.OriginReceivedAtUtc ?? row.CreatedAtUtc),
                 row.WorkflowState is null ? null : Enum.Parse<CaseLifecycleState>(row.WorkflowState),
                 row.TriageState is null ? null : EfTriageStore.ParseState(row.TriageState),
@@ -114,10 +114,12 @@ internal sealed class EfCaseListQueries(IDbContextFactory<PegasusDbContext> cont
             var end = LondonCalendar.StartOfDay(to.AddDays(1));
             cases =
                 from @case in cases
-                let received = db.CaseDataSnapshots
-                    .Where(snapshot => snapshot.WorkId == @case.Id)
-                    .Select(snapshot => snapshot.OriginReceivedAtUtc)
-                    .FirstOrDefault() ?? @case.CreatedAtUtc
+                let received = @case.CorrectedReceivedAtUtc
+                    ?? db.CaseDataSnapshots
+                        .Where(snapshot => snapshot.WorkId == @case.Id)
+                        .Select(snapshot => snapshot.OriginReceivedAtUtc)
+                        .FirstOrDefault()
+                    ?? @case.CreatedAtUtc
                 where received >= start && received < end
                 select @case;
         }

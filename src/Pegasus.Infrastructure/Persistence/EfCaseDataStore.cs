@@ -165,7 +165,9 @@ public sealed class EfCaseDataStore(
             DateField(snapshot, CaseDataFieldNames.IncidentDate),
             TextField(snapshot, CaseDataFieldNames.AccidentCircumstances)),
         new(
-            CaseDataPolicy.ReceivedDate(snapshot.OriginReceivedAtUtc, snapshot.Work.Case.CreatedAtUtc),
+            CaseDataPolicy.ReceivedDate(
+                snapshot.Work.Case.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc,
+                snapshot.Work.Case.CreatedAtUtc),
             TextField(snapshot, CaseDataFieldNames.VatStatus)),
         new(
             DateField(snapshot, CaseDataFieldNames.InspectionDate),
