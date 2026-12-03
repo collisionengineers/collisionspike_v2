@@ -406,9 +406,11 @@
                             </div>
                         </div>
                     }
-                    else if (workflow.State == Pegasus.Core.Workflow.CaseLifecycleState.Held)
+                    else if (!Model.IsInspectionView && workflow.State == Pegasus.Core.Workflow.CaseLifecycleState.Held)
                     {
-                        @* A Held Case's step names the hold with its review date, as
+                        @* The hold is the Case's state, so the Inspection view of a
+                           Held Case draws the Inspection report's own step below.
+                           A Held Case's step names the hold with its review date, as
                            the ribbon's chip does, then the reason the hold was placed
                            with, and its control is Release Hold, the Actions menu's own
                            dialog (v36 item D, 9 October 2026). An outstanding requirement

@@ -95,8 +95,9 @@ Value, Repair cost of value); **Original report** on the Audit view;
 
 ### Next action
 
-AI drafts ready on the Case come first, each with its action. Then one step,
-the first that applies:
+AI drafts ready on the Case come first, each with its action. Then one step.
+On the [Inspection view](#inspection-and-audit-views) it is the Inspection
+report's own, a Held Case included; otherwise the first that applies:
 
 1. Closed or archived: none, and no card unless something else shows.
 2. An open task that takes over Next action, except on a Held Case, whose
