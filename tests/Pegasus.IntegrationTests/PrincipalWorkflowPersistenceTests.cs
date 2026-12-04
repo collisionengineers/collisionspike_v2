@@ -901,10 +901,13 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
     /// A pooled context remembers a Principal's revision for one command only.
     /// A command that read revision A and ended without saving, as a replay
     /// does, leaves nothing for the next command on the same pooled context:
-    /// once the Principal is returned to the standard, a stage move runs no rule.
+    /// once the Principal is returned to the standard, or its rule switched
+    /// off, a stage move runs no rule.
     /// </summary>
-    [Fact]
-    public async Task APooledContextForgetsAPrincipalsRevisionWhenItsCommandEnds()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APooledContextForgetsAPrincipalsRevisionWhenItsCommandEnds(bool toStandard)
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
         var code = await SeedPrincipalAsync(database, Workflow(rules: new PrincipalRule(
@@ -923,7 +926,18 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             Assert.NotNull(await CaseReviewGate.HeldWorkflowJsonAsync(replay, principalId, CancellationToken.None));
             first = replay.ContextId;
         }
-        await database.ExecuteAsync($"UPDATE Principals SET WorkflowJson = NULL WHERE Code = N'{code}'");
+        // The administrator returns the Principal to the standard, or keeps
+        // its workflow and switches the rule off.
+        var switchedOff = PrincipalWorkflow.ToStoredText(Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+            new PrincipalRule(
+                Guid.NewGuid(), false, PrincipalRuleEvent.ReviewReached, null, [],
+                [new(PrincipalRuleActionKind.AddCaseTask, Text: "Book the inspection")])));
+        await using (var admin = await database.CreateContextAsync())
+        {
+            await admin.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {(toStandard ? null : switchedOff)} WHERE Code = {code}");
+        }
 
         await using (var next = await factory.CreateDbContextAsync())
         {
@@ -970,7 +984,7 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
     }
 
     /// <summary>
-    /// A rule replaced an automatic In hire and Claim Source that the page
+    /// A rule replaced an automatic In hire, Claim Source and Repairer that the page
     /// showed. The page, saved with an unrelated edit, still posts the old
     /// values: the rule's stand, the chosen contact whole. A page read after
     /// the run may choose the old values again.
@@ -981,8 +995,10 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         await using var database = await LocalDbTestDatabase.CreateAsync();
         var alpha = Guid.NewGuid();
         var beta = Guid.NewGuid();
+        var oakwood = Guid.NewGuid();
+        var elm = Guid.NewGuid();
         await database.ExecuteAsync(
-            $"INSERT INTO Organizations (Role, Id, Name, Version) VALUES (N'claim_source', '{alpha:D}', N'Alpha Claims', 0), (N'claim_source', '{beta:D}', N'Beta Claims', 0)");
+            $"INSERT INTO Organizations (Role, Id, Name, Version) VALUES (N'claim_source', '{alpha:D}', N'Alpha Claims', 0), (N'claim_source', '{beta:D}', N'Beta Claims', 0), (N'repairer', '{oakwood:D}', N'Oakwood Repairs', 0), (N'repairer', '{elm:D}', N'Elm Garage', 3)");
         var code = await SeedPrincipalAsync(database, null);
         var caseId = await CreateAsync(database, code, CompleteInstruction());
         await using (var seed = await database.CreateContextAsync())
@@ -1004,7 +1020,10 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
                 Fact(CaseDataFieldNames.InHire, CaseDataCodes.Text, "true"),
                 Fact(CaseDataFieldNames.ClaimSourceId, CaseDataCodes.Text, alpha.ToString("D")),
                 Fact(CaseDataFieldNames.ClaimSourceVersion, CaseDataCodes.Integer, "0"),
-                Fact(CaseDataFieldNames.ClaimSourceName, CaseDataCodes.Text, "Alpha Claims"));
+                Fact(CaseDataFieldNames.ClaimSourceName, CaseDataCodes.Text, "Alpha Claims"),
+                Fact(CaseDataFieldNames.RepairerId, CaseDataCodes.Text, oakwood.ToString("D")),
+                Fact(CaseDataFieldNames.RepairerVersion, CaseDataCodes.Integer, "0"),
+                Fact(CaseDataFieldNames.RepairerName, CaseDataCodes.Text, "Oakwood Repairs"));
             await seed.SaveChangesAsync();
         }
         var editor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
@@ -1026,6 +1045,7 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
                         data.ClaimantName, "01234 567890", null, data.ClaimNumber, data.IncidentDate,
                         data.AccidentCircumstances, null, null,
                         new CaseWorkspaceClaimSource(alpha, 0, "Alpha Claims", null, null, null),
+                        new CaseWorkspaceRepairer(oakwood, 0, "Oakwood Repairs"),
                         InHire: true)
                 },
                 CancellationToken.None);
@@ -1045,7 +1065,8 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
                 Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
                 [
                     new(PrincipalRuleActionKind.SetInHire, Value: CaseInHire.No),
-                    new(PrincipalRuleActionKind.SetClaimSource, TargetId: beta)
+                    new(PrincipalRuleActionKind.SetClaimSource, TargetId: beta),
+                    new(PrincipalRuleActionKind.SetRepairer, TargetId: elm)
                 ])));
         await using (var setup = await database.CreateContextAsync())
         {
@@ -1065,18 +1086,24 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         var ruled = await DataAsync();
         Assert.False(ruled.InHire);
         Assert.Equal(beta, ruled.ClaimSourceId);
+        Assert.Equal(elm, ruled.RepairerId);
 
         await SaveShownAsync(stale, "save-shown-values");
         var kept = await DataAsync();
         Assert.False(kept.InHire);
         Assert.Equal(beta, kept.ClaimSourceId);
         Assert.Equal("Beta Claims", kept.ClaimSourceName);
+        Assert.Equal(elm, kept.RepairerId);
+        Assert.Equal(3, kept.RepairerVersion);
+        Assert.Equal("Elm Garage", kept.RepairerName);
         Assert.Equal("01234 567890", kept.ClaimantContactNumber);
 
         await SaveShownAsync(await ClaimAsync("claim-after-rule"), "save-chosen-again");
         var chosen = await DataAsync();
         Assert.True(chosen.InHire);
         Assert.Equal(alpha, chosen.ClaimSourceId);
+        Assert.Equal(oakwood, chosen.RepairerId);
+        Assert.Equal("Oakwood Repairs", chosen.RepairerName);
     }
 
     /// <summary>
