@@ -197,7 +197,12 @@ passes to a successor code.
   run on a Case that already passed its event or already holds its fact.
   Nothing a rule did is undone when a fact is corrected.
 - A rule never replaces a value a member of staff set or cleared, nor a
-  Received date or Due by already set, by staff or by a rule. A rule
+  Received date or Due by already set, by staff or by a rule. A Case page
+  opened before a rule ran and saved after keeps what the rule set, as it
+  keeps other system work's fills: a box the page showed empty, or a date
+  it showed before the rule changed it, is not staff's change; any other
+  date is refused until the page catches up. A rule's fill counts only for
+  the work it filled; the Received date and Due by are the Case's. A rule
   whose action the Case does not allow does nothing at all. Either way the
   Case's History records the rule's run by System. A rule's actions set off
   no further rules.
