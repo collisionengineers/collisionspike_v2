@@ -1101,6 +1101,59 @@ public static class CaseWorkspacePolicy
     }
 
     /// <summary>
+    /// A Principal's rule changed In hire, the Claim Source or the Repairer
+    /// since the page's version: <paramref name="replaced"/> is, for each, the
+    /// value the page showed before the first such change on this work (empty
+    /// for an empty box). A Save still posting that value did not change it,
+    /// so the rule's value stands, the chosen contact's version, name and
+    /// contact details with it; a value staff chose is theirs, as on any save.
+    /// </summary>
+    public static CaseEditableData KeepRuleChanges(
+        CaseEditableData requested,
+        CaseEditableData persisted,
+        IReadOnlyDictionary<string, string> replaced)
+    {
+        ArgumentNullException.ThrowIfNull(requested);
+        ArgumentNullException.ThrowIfNull(persisted);
+        ArgumentNullException.ThrowIfNull(replaced);
+        bool Unchanged(string fieldName, string posted) =>
+            replaced.TryGetValue(fieldName, out var before) && string.Equals(before, posted, StringComparison.Ordinal);
+        static string Id(Guid? id) => id?.ToString("D") ?? string.Empty;
+
+        var kept = requested;
+        if (Unchanged(CaseDataFieldNames.InHire, kept.InHire switch { true => "true", false => "false", null => string.Empty }))
+        {
+            kept = kept with { InHire = persisted.InHire };
+        }
+        // A name typed without a contact record is staff's own entry.
+        if (Unchanged(CaseDataFieldNames.ClaimSourceId, Id(kept.ClaimSourceId))
+            && (kept.ClaimSourceId is not null || kept.ClaimSourceName is null))
+        {
+            kept = kept with
+            {
+                ClaimSourceId = persisted.ClaimSourceId,
+                ClaimSourceVersion = persisted.ClaimSourceVersion,
+                ClaimSourceName = persisted.ClaimSourceName,
+                ClaimSourceContactName = persisted.ClaimSourceContactName,
+                ClaimSourceContactTelephone = persisted.ClaimSourceContactTelephone,
+                ClaimSourceContactEmailAddress = persisted.ClaimSourceContactEmailAddress
+            };
+        }
+        if (Unchanged(CaseDataFieldNames.RepairerId, Id(kept.RepairerId))
+            && (kept.RepairerId is not null || kept.RepairerName is null))
+        {
+            kept = kept with
+            {
+                RepairerId = persisted.RepairerId,
+                RepairerVersion = persisted.RepairerVersion,
+                RepairerName = persisted.RepairerName
+            };
+        }
+
+        return kept;
+    }
+
+    /// <summary>
     /// Every assessment path this save writes, normalized once. A path belongs
     /// to exactly one section, so the same path submitted twice fails closed
     /// instead of letting the section order decide.
