@@ -12,7 +12,7 @@ earlier dated record is one row in [operations history](operations-history.md).
 
 | Fact | Value |
 | --- | --- |
-| Release | `7.0.0`, tag `v7.0.0`, source `0bc39556cacdf3e5143cd4408b2998eed0be37a7`, which `main` holds |
+| Release | `8.0.0`, tag `v8.0.0`, source `cf712c1efc9a7986f3db509046702267ff7924c4`, which `main` holds |
 | Migration head | `20261203200000_LiveGarageAuditsMoveToTheInitialReportFlow` |
 | Estate | Live Cases, not a disposable estate: a wipe or a destructive migration destroys real work |
 | Azure target | Listed in the [release skill](../.agents/skills/pegasus-release/SKILL.md). The Web runs on one Linux B2 instance with Always On and the `/health/warm` start-up ping: the operator's chosen warm settings, not a minimum |
@@ -39,7 +39,7 @@ earlier dated record is one row in [operations history](operations-history.md).
 | --- | --- |
 | Production identities | The Worker identity `pegasus-prod-worker-id-252ow37gij` holds `Application Mail.Read` and `Mail.ReadWrite`, and the Web identity those two and `Mail.Send`, on the Exchange scope `Pegasus Production Instructions Mailbox`: instructions@, desk@, engineers@ and info@ |
 | digital@ | Neither production identity can read it. It is the Brego account's mailbox, so Brego's sign-in e-mail is read only on the test instance until the operator approves that Exchange change |
-| Approved on production | instructions@ is the intake, with the staff-forward route; desk@ and engineers@ are Outgoing only, so only their Sent Items are retained; info@ is Disabled |
+| Approved on production | instructions@ is the intake, with the staff-forward route; desk@, engineers@ and info@ are ticked for Sending only, so only their Sent Items are retained (read back after Release 8.0.0) |
 
 <a id="approved-box-integration-test-target"></a>
 <a id="approved-box-custody-root"></a>
@@ -145,21 +145,21 @@ Handlers: the 2.4.1 column is from the unsampled `AppServiceHTTPLogs`
 In the week every page and handler above is over its budget. The reading's
 per-request statement counts and Query Store comparison are in its history row.
 
-## Release 7.0.0 - 3 December 2026 (deployment live)
+## Release 8.0.0 - 4 December 2026 (deployment live)
 
-Release 7.0.0 deployed `dev` at the merge of #2377. The range is 56 pull requests on `dev`'s own line, #2170 to #2377 (414 commits), and covers: WhatsApp, which stays off in production because the Web carries no `WhatsApp:BridgeToken` (operator: "I do not want this online for the live deployment currently"; the switchover is #2382); Glass's Automation sessions and helper (#2170); the contacts directory migration (#2291); the initial report and automatic hold for garage Audits with the three live Cases converted (#2377); connector consent for any member of staff; Image Intake edit requests; the Claim Source Audit limit; the In hire fact; mail routes for MATT, NORTHONE, WIL, ALL, PARKERS and RC; the reviewed fixes of 2 December (#2322); and the docs rewrite. Destructive route; twelve migrations, four non-additive; the Web was down for about five minutes, from 11:50:44Z until its warm-up ended at 11:55:28Z. Approved by the operator: "run /pegasus-release and merge dev -> main. approval granted for the merge, and for the azure deploy.", window "Now".
+Release 8.0.0 deployed `dev` at the merge of #2412. The range is 14 pull requests on `dev`'s own line, #2349 to #2412 (135 commits), and covers: Case alerts and their check before a report (#2349, #2406); pinned notes (#2408); the Cases list's sorting, filters and row panel (#2409); scheduled Case tasks, the mailboxes' Receiving and Sending ticks, the corrected received date, the previous total loss flag and the claude.ai connector acting as the member of staff who approved it (#2403); the read-only Third party insurer (#2412); the Inspection date at receipt (#2387); and the release's Key Vault reference gate. Destructive route, approved by the operator ("release approved"; window: "Now"); the Web was down from 09:23:30Z to 09:28:57Z.
 
 | Observation | Value |
 | --- | --- |
-| Source | `0bc39556cacdf3e5143cd4408b2998eed0be37a7`, promoted from `5335d3d4ff674fb848800a6833f4947f496e86a0` after the smoke; `main` and the annotated tag `v7.0.0` read it back |
-| Packages | manifest `42A16FACD075ECAC187CB3AFC1AFBE9AB4EDC82B59432E912621DA258D01D71D`; `web.zip` `E0CFE979B8981DB9AE0248560BF9BD5AB4F9BDB5EDC8AA118CDC056590B6D538`; `worker.zip` `FF7C69E0DA62F70F0C4724E532F11474157636B5636A045615DB44222AAAFB85`; `classifier.zip` `FE38CB5F153FBC67A854E650AC3A85EB941192682D06974849E606D41563B049`; `efbundle` `106115039D8A46AE15B43E8D67DADFAF5EE04375EB7FBEB1A9642EB95639DBCE` |
-| Candidate CI | dev push run 47084823966 green; the preflight listed #2170 to #2377, each green. #2354's mirror push (run 46902147511, refused by GitLab on 2 December) was re-run and passed first; nothing was waived. Before the approval the bundle applied all twelve migrations to a scratch database with production's schema, directory tables and ULA Cases, since deleted |
-| Containment and restore | classifier, Worker and Web stopped and read back at 11:50:44Z; restore point 2026-12-03T11:51:00Z before SQL (earliestRestoreDate 2026-11-26T11:51:00Z) |
-| Migration | head `20261127120000_ClassifierRuns` to `20261203200000_LiveGarageAuditsMoveToTheInitialReportFlow`; non-additive: `GlassSessionOwner`, `AttributionAuditDirectory`, `RemoveWhatsAppFileRequests` and the live Case conversion. Read back: 404 contacts, 78 Principals (69 active), 498 links; three ULA Cases on the repair invoice hold, two sends marked initial, 16 pricing guide pictures removed |
-| Deployment | Web OneDeploy `cc1b0eae-a80e-4237-95f1-4f2bfa84e0a7`; Worker `e97ab3a9-4b1a-40d5-99a7-f94c04d9dc0a`; classifier `f16e0c8f-288e-4937-a641-3bb3cd2e5ddc`, `Running`; `azd provision --no-state` 99 s: the 14 integration login settings left the Web (the five logins are in `IntegrationLogins`), `Glass__AutomationAccount__*` arrived, and the stale-Inbox rule, the declared retention and three delete locks were created |
-| Smoke | passed at 11:58:37Z; `/diagnostics/version` reads `7.0.0` at the SHA. The test instance served the candidate. Live checks to 12:05Z: `/api/whatsapp/state` 404 and no WhatsApp row; a Glass's VIN fill, two valuations and a connector consent succeeded; the Inbox polled at 12:00Z and 12:05Z; no 5xx, exception or alert. The two `Glass__AutomationAccount__*` references read `AccessToKeyVaultDenied` (#2384) |
-| Evidence | `artifacts/releases/release-7.0.0-0bc39556` on `cemattypc-1`; Query Store before window `artifacts/performance/query-store-7.0.0-before-20261203T1113Z.tsv` |
-| Owed | the grants on the two Glass's Automation secrets (#2384); the Query Store after window (#2383); the retired login secrets and settings (#2177, #2163) |
+| Source | `cf712c1efc9a7986f3db509046702267ff7924c4`, promoted from `0bc39556cacdf3e5143cd4408b2998eed0be37a7` after the smoke; `main` and the annotated tag `v8.0.0` read it back |
+| Packages | manifest `789B2FC449AC6C19646781521B93329211C7D386EC294C40946C539A7984757A`; `web.zip` `4D07F78CDD315916415A0537C95D1AB6653AC54016AC392F12B8E61912FF24F1`; `worker.zip` `D2DC4BAF674858BBB488DF25A3DDF46F4074092BBD496D2CD0911D235A1A712B`; `classifier.zip` `26F3F0293F334ED3BEA8511A007FCFE34134C7A68B246EB52B42125CA6DE7925`; `efbundle` `C5FFDA77AB45A8883A59D59D417C61B6BF73E1125897ECBDB80AFBB76C74289D` |
+| Candidate CI | dev push run 47280488317 green; the preflight listed #2349 to #2412, each green; nothing was waived. No scratch-database rehearsal was run: the six migrations had run on the test instance and in CI, and the production rows the non-additive one touches were read first |
+| Containment and restore | classifier, Worker and Web stopped and read back at 09:23:30Z; restore point 2026-12-04T09:23:47Z before SQL (earliestRestoreDate 2026-11-27T09:23:47Z) |
+| Migration | head `20261203200000_LiveGarageAuditsMoveToTheInitialReportFlow` to `20261204040000_HistoryCheckPreviousTotalLoss`, six migrations; non-additive: `MailboxReceivingAndSending` drops `ApprovedMailboxes.State`. Read before: four mailboxes, all Approved, none Disabled, so no row was rewritten. Read back: the column is gone and the four keep their ticks |
+| Deployment | Web OneDeploy `5549f839-db1d-44f9-8424-43f0cb9f6824`; Worker `a926320c-fbd4-47f9-9fc9-15d137500e4f`; classifier `9220c94c-d1b5-4871-a044-aa0e30c7869f`, `Running`; `azd provision --no-state` 94 s: the two `Glass__AutomationAccount__*` settings left the Web. A claude.ai connector grant given before this release is refused until its member of staff reconnects it |
+| Smoke | passed at 09:31:41Z; `/diagnostics/version` reads `8.0.0` at the SHA. The test instance served the candidate. Live checks to 09:33Z: every Key Vault reference on the three apps `Resolved`; the Inbox polled at 09:30:05Z; the only error lines were the designed warm-up answers from 09:28:40Z to 09:28:56Z. No changed journey was walked on production |
+| Evidence | `artifacts/releases/release-8.0.0-cf712c1e` on `cemattypc-1`; Query Store before window `artifacts/performance/query-store-8.0.0-before-20261204T0920Z.tsv` (Release 7.0.0's 21 hours) |
+| Owed | the Query Store after window (#2417); the two Glass's Automation secrets deleted (#2384); Release 7.0.0's Query Store comparison (#2383) |
 
 ## Retained evidence and recovery basis
 
@@ -180,8 +180,9 @@ checks actually performed.
 
 | Issue | What is owed |
 | --- | --- |
-| [#2384](https://github.com/collisionengineers/pegasus/issues/2384) | A release that carries the connector acting as the member of staff who approved it and the Key Vault reference gate, which takes the two `Glass__AutomationAccount__*` settings off the Web App; then, once that release is verified and no rollback to 7.0.0 is wanted, `glass-automation-username` and `glass-automation-password` deleted from the vault and `GLASS_AUTOMATION_USERNAME_SECRET_URI` and `GLASS_AUTOMATION_PASSWORD_SECRET_URI` unset in the azd environment. Until that release the connector's Glass's session tools fail on the unresolved reference |
-| [#2383](https://github.com/collisionengineers/pegasus/issues/2383) | Release 7.0.0's Query Store after window |
+| [#2417](https://github.com/collisionengineers/pegasus/issues/2417) | Release 8.0.0's Query Store after window |
+| [#2384](https://github.com/collisionengineers/pegasus/issues/2384) | Release 8.0.0 took the two `Glass__AutomationAccount__*` settings off the Web App and carries the Key Vault reference gate; once it is verified and no rollback to 7.0.0 is wanted, the operator deletes `glass-automation-username` and `glass-automation-password` from the vault |
+| [#2383](https://github.com/collisionengineers/pegasus/issues/2383) | Release 7.0.0's Query Store comparison: its 21 hours of service are in Release 8.0.0's before window |
 | [#2382](https://github.com/collisionengineers/pegasus/issues/2382) | WhatsApp switched over to production, when the operator says |
 | [#1846](https://github.com/collisionengineers/pegasus/issues/1846) | A second alert recipient outside Exchange: `PEGASUS_ALERT_EMAIL_SECOND` is unset |
 | [#1732](https://github.com/collisionengineers/pegasus/issues/1732) | The production recovery drill, run once |
