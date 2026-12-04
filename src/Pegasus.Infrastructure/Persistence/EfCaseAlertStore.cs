@@ -27,20 +27,13 @@ internal sealed class EfCaseAlertStore(IDbContextFactory<PegasusDbContext> conte
             (context, workflow) =>
             {
                 RequireNoColleagueEditing(workflow, request.Actor, occurredAtUtc);
-                var alert = new CaseAlertEntity
+                context.CaseAlerts.Add(new()
                 {
                     Id = Guid.NewGuid(),
                     CaseId = request.CaseId,
                     Text = request.Text,
                     RaisedByStaffId = staffId,
                     RaisedAtUtc = occurredAtUtc
-                };
-                context.CaseAlerts.Add(alert);
-                context.CaseAlertAcknowledgements.Add(new()
-                {
-                    AlertId = alert.Id,
-                    StaffId = staffId,
-                    AcknowledgedAtUtc = occurredAtUtc
                 });
                 return Task.FromResult<string?>(request.Text);
             },

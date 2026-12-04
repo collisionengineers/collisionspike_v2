@@ -431,6 +431,104 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("open(item, trigger);", evidenceViewer, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Case alerts are shown again before the report is generated or sent
+    /// (operator, 4 December 2026). Generate asks once any change not yet sent
+    /// has landed and before its own post holds the queue; Send takes the press
+    /// before the composer's opener. The check never blocks: no alert, or a
+    /// read that fails, goes straight on, and any close but the go-on is going
+    /// back.
+    /// </summary>
+    [Fact]
+    public void GenerateAndSendReportAskAboutTheCasesAlertsFirst()
+    {
+        var root = RepositoryRoot.Find();
+        var script = File.ReadAllText(Path.Combine(
+            root, "src", "Pegasus.Web", "wwwroot", "js", "case-workspace.js"));
+
+        var check = FunctionBody(script, "function checkAlerts(words, invoker, goOn, goBack, opening) {", "    ");
+        Assert.Contains("fragmentPath + '?section=alert-check'", check, StringComparison.Ordinal);
+        Assert.Contains("dialog.pegasusLoad().then(function () {", check, StringComparison.Ordinal);
+        Assert.Contains("if (!go) { goOn(); return; }", check, StringComparison.Ordinal);
+        Assert.Contains("if (going) { goOn(); } else { goBack(); }", check, StringComparison.Ordinal);
+        Assert.Contains("dialog.addEventListener('pegasus:dialog-close', closed);", check, StringComparison.Ordinal);
+        Assert.Contains("dialog.pegasusOpen(invoker);", check, StringComparison.Ordinal);
+        // A read that fails or outlasts its limit goes straight on, and only the first answer counts.
+        Assert.Contains("if (answered) { return false; }", check, StringComparison.Ordinal);
+        Assert.Contains("var limit = window.setTimeout(function () {", check, StringComparison.Ordinal);
+        Assert.Contains("dialog.pegasusAbandonLoad();\n            goOn();\n        }, ALERT_READ_LIMIT_MS);", check.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("if (!decides()) { return; }", check, StringComparison.Ordinal);
+        Assert.Contains("if (decides()) { goOn(); }\n        });", check.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("var ALERT_READ_LIMIT_MS = 5000;", script, StringComparison.Ordinal);
+
+        var proceed = FunctionBody(script, "function proceed() {");
+        var queued = proceed.IndexOf("commitWaiters.push(", StringComparison.Ordinal);
+        var asked = proceed.IndexOf("checkAlerts(next.getAttribute('data-alert-check'), button,", StringComparison.Ordinal);
+        var held = proceed.IndexOf("submitting = true;", StringComparison.Ordinal);
+        Assert.True(queued >= 0 && asked > queued && held > asked, "Generate asks after the unsent change and before its own post.");
+
+        Assert.Contains("event.target.closest('[data-alert-check][data-dialog-open=\"case-send-report-dialog\"]')", script, StringComparison.Ordinal);
+        Assert.Contains("event.stopPropagation();\n        if (checkingAlerts) { return; }", script.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("current.pegasusOpen(opener);", script, StringComparison.Ordinal);
+
+        var site = File.ReadAllText(Path.Combine(root, "src", "Pegasus.Web", "wwwroot", "js", "site.js"));
+        // An abandoned read is cancelled, so it draws nothing and is not handed to a later press.
+        Assert.Contains("signal: abort.signal", site, StringComparison.Ordinal);
+        Assert.Contains("loadingAbort.abort();", site, StringComparison.Ordinal);
+        Assert.Contains("dialog.pegasusAbandonLoad = abandonLoad;", site, StringComparison.Ordinal);
+        Assert.Contains(
+            "dialog.dispatchEvent(new CustomEvent('pegasus:dialog-close', { bubbles: true }));",
+            FunctionBody(site, "function close() {", "            "),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Every button that opens the Send report composer, and the Generate
+    /// report form, carries the words the alert check's go-on button reads.
+    /// </summary>
+    [Fact]
+    public void EverySendReportOpenerAndGenerateReportCarryTheCheckWords()
+    {
+        var shared = Path.Combine(RepositoryRoot.Find(), "src", "Pegasus.Web", "Pages", "Cases", "Shared");
+        string[] partials = ["_CaseReport.cshtml", "_CaseAside.cshtml"];
+        var openers = partials
+            .SelectMany(name => File.ReadAllLines(Path.Combine(shared, name)))
+            .Where(line => line.Contains("data-dialog-open=\"case-send-report-dialog\"", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.Equal(3, openers.Length);
+        Assert.All(openers, line => Assert.Contains("data-alert-check=\"@", line, StringComparison.Ordinal));
+        Assert.Contains(
+            "data-alert-check=\"@ReportLabels.Generate(Model.NextReportIsInitial)\">",
+            File.ReadAllText(Path.Combine(shared, "_CaseReport.cshtml")),
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Tab is held in a dialog from either end of its controls and from focus
+    /// outside that list, such as the heading that took the initial focus. An
+    /// unlisted element in the middle has controls on both sides, so the browser
+    /// moves on from it as it would.
+    /// </summary>
+    [Fact]
+    public void ADialogHoldsTabFromItsEndsAndItsHeadingAndLeavesTheMiddleAlone()
+    {
+        var site = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", "site.js"));
+
+        var keys = FunctionBody(site, "function onKeydown(event) {", "            ");
+        Assert.Contains("if (active && items.indexOf(active) === -1) {", keys, StringComparison.Ordinal);
+        Assert.Contains(
+            "var side = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;",
+            keys,
+            StringComparison.Ordinal);
+        // Only where no listed control lies that way, so the middle is untouched.
+        Assert.Contains("if (!items.some(function (item) { return active.compareDocumentPosition(item) & side; })) {", keys, StringComparison.Ordinal);
+        Assert.Contains("(event.shiftKey ? last : first).focus();", keys, StringComparison.Ordinal);
+        Assert.Contains("} else if (event.shiftKey && document.activeElement === first) {", keys, StringComparison.Ordinal);
+        Assert.Contains("} else if (!event.shiftKey && document.activeElement === last) {", keys, StringComparison.Ordinal);
+    }
+
     private static string FunctionBody(string script, string signature, string indent = "        ")
     {
         var start = script.IndexOf(signature, StringComparison.Ordinal);
