@@ -150,7 +150,10 @@ public sealed class EfCaseDataStore(
             TextField(snapshot, CaseDataFieldNames.ClaimantName),
             TextField(snapshot, CaseDataFieldNames.ClaimantContactNumber),
             TextField(snapshot, CaseDataFieldNames.ClaimantAddress)),
-        new(TextField(snapshot, CaseDataFieldNames.ClaimNumber)),
+        new(TextField(snapshot, CaseDataFieldNames.ClaimNumber))
+        {
+            ThirdPartyInsurer = TextField(snapshot, CaseDataFieldNames.ThirdPartyInsurer)
+        },
         new CaseVehicleData(
             TextField(snapshot, CaseDataFieldNames.VehicleRegistration),
             TextField(snapshot, CaseDataFieldNames.VehicleMake),

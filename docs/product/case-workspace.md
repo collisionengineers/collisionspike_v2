@@ -325,6 +325,12 @@ told, Yes or No); it carries no source tag, a Case never set reads Not told,
 and it is read-only wherever Case facts are. Sending rules read it
 ([reports-and-sending](reports-and-sending.md)).
 
+**Third party insurer** is filled by intake alone, with a recognised
+insurer's name (Hastings is the one recognised) and the source tag of the
+instruction it came from. An insurer not recognised, or none, leaves it empty.
+Staff neither type nor change it, in or out of an edit session, and nothing
+else reads it: no report prints it and no workflow depends on it.
+
 ### Original report
 
 - Author, date, roadworthiness and repairable status of the original report,

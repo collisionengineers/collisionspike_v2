@@ -110,6 +110,46 @@ public sealed class CaseRecordFieldsWebTests
         Assert.False(Assert.Single(store.Saves).Overview!.InHire);
     }
 
+    /// <summary>
+    /// The third party insurer is filled by intake alone (operator, 4 December
+    /// 2026): a value in the Claim section in and out of edit mode, tagged as
+    /// extracted, with no control a save could post.
+    /// </summary>
+    [Fact]
+    public async Task ThirdPartyInsurerIsShownInClaimWithoutAControl()
+    {
+        var store = new RecordingCaseDetailsStore();
+        var data = (await store.GetAsync(store.CaseId, CaseWorkSelector.Current, CancellationToken.None))!;
+        store.DataOverride = data with
+        {
+            Claim = data.Claim with
+            {
+                ThirdPartyInsurer = new(
+                    new(
+                        ThirdPartyInsurers.Hastings,
+                        CaseDataValueKind.Fact,
+                        new(CaseDataSourceKind.IntakeEvidence, "receipt", "instruction", "policy", 1)),
+                    null,
+                    null)
+            }
+        };
+        var ports = new RecordGapPorts(store);
+        using var workspace = await EnterEditModeAsync(store, ports.Register);
+
+        var claim = Between(await workspace.GetWorkspaceAsync(), "id=\"section-claim\"", "id=\"section-settlement\"");
+
+        var cell = Regex.Match(
+            claim,
+            $"<div class=\"fc ro\" data-field=\"{CaseDataFieldNames.ThirdPartyInsurer}\">.*?</div></div>",
+            RegexOptions.Singleline).Value;
+        Assert.Contains(CaseWorkspaceLabels.Frame.ThirdPartyInsurer, cell, StringComparison.Ordinal);
+        Assert.Contains($"<div class=\"fv\">{ThirdPartyInsurers.Hastings}</div>", cell, StringComparison.Ordinal);
+        Assert.Contains("src-tag", cell, StringComparison.Ordinal);
+        Assert.DoesNotContain("<input", cell, StringComparison.Ordinal);
+        Assert.DoesNotContain("<select", cell, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"thirdPartyInsurer\"", claim, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string Between(string html, string from, string to)
     {
         var start = html.IndexOf(from, StringComparison.Ordinal);

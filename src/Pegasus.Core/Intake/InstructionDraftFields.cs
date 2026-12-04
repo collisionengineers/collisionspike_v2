@@ -81,7 +81,10 @@ public static class InstructionDraftFields
                 // own facts, and a name that is an active Repairer's links
                 // the Case to it (EstablishedIntakeRepairer).
                 KeyValuePair.Create("Repairer name", CaseDataFieldNames.RepairerName),
-                KeyValuePair.Create("Repairer address", CaseDataFieldNames.RepairerAddress)
+                KeyValuePair.Create("Repairer address", CaseDataFieldNames.RepairerAddress),
+                // No draft member carries it, so the review field is the source,
+                // and no staff correction states it.
+                KeyValuePair.Create("Third party insurer", CaseDataFieldNames.ThirdPartyInsurer)
             ])
             .ToDictionary(StringComparer.Ordinal);
 
