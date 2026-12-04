@@ -994,10 +994,11 @@ public static class CaseWorkspacePolicy
 
     /// <summary>
     /// <see cref="KeepSystemFills"/>' rule for the Inspection date an original
-    /// report filled since the page's version, which may have replaced a date:
-    /// a Save still showing <paramref name="replaced"/> keeps the fill, one
-    /// posting the filled date changes nothing, and any other is refused so
-    /// the page catches up first.
+    /// report or a Principal's rule filled since the page's version, which may
+    /// have replaced a date: a Save still showing <paramref name="replaced"/>
+    /// keeps the fill, one posting the filled date changes nothing, and any
+    /// other is refused so the page catches up first. A rule's Received date
+    /// and Due by are kept the same way.
     /// </summary>
     public static DateOnly? KeepFilledInspectionDate(
         Guid caseId,

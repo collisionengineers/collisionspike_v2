@@ -9,6 +9,7 @@ using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Reports;
+using Pegasus.Core.Tasks;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Infrastructure.Persistence;
@@ -54,6 +55,11 @@ internal static class PrincipalRuleRunner
             ? PrincipalRulePolicy.MatchIfAtCreation(setting, after)
             : PrincipalRulePolicy.MatchIf(setting, before, after))
         .Select(match => new Trigger(match, workId, PrincipalRulePolicy.IfKey(match.Rule.Id, caseId), after, "If"));
+
+    private static DateOnly? ParseDate(string? value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : null;
 
     /// <summary>Runs the rules that begin with <paramref name="when"/> for one work of the Case.</summary>
     internal static async Task RunWhenAsync(
@@ -517,7 +523,8 @@ internal static class PrincipalRuleRunner
             case PrincipalRuleActionKind.SetDueBy:
             {
                 var dueBy = action.Date ?? LondonCalendar.DateAt(now).AddDays(action.Days!.Value);
-                var before = workflow.DueWork?.DueBy;
+                // The Due by the Case showed: a form read before this run posts it.
+                var before = CaseDuePolicy.Resolve(workflow.DueWork?.DueBy, workflow.Case.AcceptedInspectionDeadline);
                 CaseDueWorkScheduler.ApplyStaffDueBy(
                     context, workflow, dueBy, workflow.Case.AcceptedInspectionDeadline, versionBeforeSave: null);
                 changed["due_by"] = (
@@ -826,6 +833,14 @@ internal static class PrincipalRuleRunner
                 Filled = changed
                     .Where(item => item.Key is AssessmentVocabulary.Outcome or AssessmentVocabulary.LegalStatus)
                     .ToDictionary(item => item.Key, item => item.Value.Before),
+                // The Case's dates it changed, each with the date shown before,
+                // which a form read before the run posts and does not mean.
+                ReceivedDate = changed.TryGetValue("received_date", out var received)
+                    ? new { Before = ParseDate(received.Before) }
+                    : null,
+                DueBy = changed.TryGetValue("due_by", out var due)
+                    ? new { Before = ParseDate(due.Before) }
+                    : null,
                 ReplacedInspectionDate = changed.TryGetValue(CaseDataFieldNames.InspectionDate, out var date)
                     && DateOnly.TryParseExact(date.Before, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var replaced)
                     ? replaced

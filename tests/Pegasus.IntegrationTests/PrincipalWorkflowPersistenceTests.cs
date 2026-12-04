@@ -777,6 +777,119 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             .ContainsKey(AssessmentVocabulary.Outcome));
     }
 
+    /// <summary>
+    /// A rule changed the Case's Received date and Due by while a member of
+    /// staff had the Overview open. Their form posting the dates it showed
+    /// keeps the rule's, any other date is refused as a version conflict so
+    /// the page catches up, and a form read after the run changes either date.
+    /// </summary>
+    [Fact]
+    public async Task AFormReadBeforeARuleChangedTheCaseDatesKeepsThemAndAnyOtherDateIsAConflict()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, null);
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        var shownReceived = new DateOnly(2026, 11, 20);
+        var ruleDueBy = new DateOnly(2026, 12, 28);
+        await database.ExecuteAsync(
+            $"UPDATE CaseDataSnapshots SET OriginReceivedAtUtc = '2026-11-20T09:00:00+00:00' WHERE WorkId = '{caseId:D}'");
+        var editor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        await using var scope = database.CreateAsyncScope();
+        var leases = scope.ServiceProvider.GetRequiredService<ILeaseCaseForEdit>();
+        var store = scope.ServiceProvider.GetRequiredService<ICaseWorkspaceStore>();
+
+        async Task<CaseEditLease> ClaimAsync(string key) => await leases.ClaimAsync(
+            new(caseId, await database.ScalarAsync<long>($"SELECT Version FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"), editor, key),
+            CancellationToken.None);
+
+        Task SaveAsync(CaseEditLease lease, string key, DateOnly? received, DateOnly? dueBy)
+        {
+            var data = CompleteInstruction();
+            return store.SaveAsync(
+                new SaveCaseWorkspaceRequest(caseId, lease.Version, editor, key, null, lease.Token)
+                {
+                    Overview = new(
+                        data.ClaimantName, "01234 567890", null, data.ClaimNumber, data.IncidentDate,
+                        data.AccidentCircumstances, null, null, null, DueBy: dueBy, ReceivedDate: received)
+                },
+                CancellationToken.None);
+        }
+
+        async Task<(DateOnly Received, DateOnly? DueBy)> DatesAsync()
+        {
+            await using var context = await database.CreateContextAsync();
+            var row = await context.Cases.AsNoTracking()
+                .Where(item => item.Id == caseId)
+                .Select(item => new { item.CorrectedReceivedAtUtc, item.CreatedAtUtc, item.AcceptedInspectionDeadline })
+                .SingleAsync();
+            var origin = await context.CaseDataSnapshots.AsNoTracking()
+                .Where(item => item.WorkId == caseId).Select(item => item.OriginReceivedAtUtc).SingleAsync();
+            var due = await context.CaseDueWork.AsNoTracking()
+                .Where(item => item.CaseId == caseId).Select(item => item.DueBy).SingleOrDefaultAsync();
+            return (CaseDataPolicy.ReceivedDate(row.CorrectedReceivedAtUtc ?? origin, row.CreatedAtUtc),
+                Pegasus.Core.Tasks.CaseDuePolicy.Resolve(due, row.AcceptedInspectionDeadline));
+        }
+
+        async Task AssertDatesAsync(DateOnly received, DateOnly? dueBy)
+        {
+            var dates = await DatesAsync();
+            Assert.Equal(received, dates.Received);
+            Assert.Equal(dueBy, dates.DueBy);
+        }
+
+        var shown = await DatesAsync();
+        Assert.Equal(shownReceived, shown.Received);
+        var stale = await ClaimAsync("claim-before-rule");
+        await using (var setup = await database.CreateContextAsync())
+        {
+            var changed = PrincipalWorkflow.ToStoredText(Workflow(
+                [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+                new PrincipalRule(
+                    Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+                    [
+                        new(PrincipalRuleActionKind.SetReceivedDateToday),
+                        new(PrincipalRuleActionKind.SetDueBy, Date: ruleDueBy)
+                    ])));
+            await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {changed} WHERE Code = {code}");
+        }
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == caseId);
+            var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                .SingleAsync(item => item.WorkId == caseId);
+            await CaseInstructionCompleteness.ApplyReadinessAsync(context, workflow, snapshot, FixedUtcNow, CancellationToken.None);
+            await context.SaveChangesAsync();
+        }
+        var today = Pegasus.Core.LondonCalendar.DateAt(DateTimeOffset.UtcNow);
+        await AssertDatesAsync(today, ruleDueBy);
+
+        // A third date on the old form is refused, and changes nothing.
+        await Assert.ThrowsAnyAsync<CaseVersionConflictException>(() =>
+            SaveAsync(stale, "stale-other-received", new DateOnly(2026, 11, 21), shown.DueBy));
+        await Assert.ThrowsAnyAsync<CaseVersionConflictException>(() =>
+            SaveAsync(stale, "stale-other-due-by", shownReceived, new DateOnly(2026, 12, 29)));
+        await AssertDatesAsync(today, ruleDueBy);
+
+        // The dates it showed, with an unrelated change: the rule's dates stand.
+        await SaveAsync(stale, "stale-shown-dates", shownReceived, shown.DueBy);
+        await AssertDatesAsync(today, ruleDueBy);
+        await using (var context = await database.CreateContextAsync())
+        {
+            Assert.Equal("01234 567890", CaseDataFieldWriter.ReadEditable(
+                await EfCaseDataStore.SnapshotQuery(context, tracking: false)
+                    .SingleAsync(item => item.WorkId == caseId)).ClaimantContactNumber);
+        }
+
+        // A form read after the run changes either.
+        await SaveAsync(await ClaimAsync("claim-after-rule"), "fresh-dates", new DateOnly(2026, 11, 22), new DateOnly(2026, 12, 30));
+        await AssertDatesAsync(new DateOnly(2026, 11, 22), new DateOnly(2026, 12, 30));
+        Assert.True(await database.ScalarAsync<bool>(
+            $"SELECT DueBySetByStaff FROM CaseDueWork WHERE CaseId = '{caseId:D}'"));
+    }
+
     private static int? SqlErrorNumber(Exception? error)
     {
         for (; error is not null; error = error.InnerException)

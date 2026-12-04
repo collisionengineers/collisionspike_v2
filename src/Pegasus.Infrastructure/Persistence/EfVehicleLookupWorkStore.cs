@@ -859,7 +859,7 @@ internal sealed class EfVehicleLookupWorkStore(
     /// date an original report first replaced since then. A Principal's rule
     /// names the work it filled, and counts only for that work's save.
     /// </summary>
-    internal static async Task<(IReadOnlySet<string> Names, DateOnly? ReplacedInspectionDate)> FilledCaseDataSinceAsync(
+    internal static async Task<FilledCaseData> FilledCaseDataSinceAsync(
         PegasusDbContext context,
         Guid caseId,
         Guid workId,
@@ -883,10 +883,15 @@ internal sealed class EfVehicleLookupWorkStore(
             .ToListAsync(cancellationToken);
         var filled = new HashSet<string>(StringComparer.Ordinal);
         DateOnly? replacedInspectionDate = null;
+        // The Case's own dates belong to no one work.
+        FilledDate? receivedDate = null;
+        FilledDate? dueBy = null;
         var reportOccurrenceIds = new List<Guid>();
         foreach (var json in outcomes)
         {
             var history = JsonSerializer.Deserialize<FilledCaseDataHistory>(json, JsonOptions);
+            receivedDate ??= history?.ReceivedDate;
+            dueBy ??= history?.DueBy;
             if (history?.WorkId is { } filledWork && filledWork != workId)
             {
                 continue;
@@ -928,7 +933,7 @@ internal sealed class EfVehicleLookupWorkStore(
                 .Select(field => field.FieldName));
         }
 
-        return (filled, replacedInspectionDate);
+        return new(filled, replacedInspectionDate, receivedDate, dueBy);
     }
 
     /// <summary>
@@ -957,5 +962,21 @@ internal sealed class EfVehicleLookupWorkStore(
         IReadOnlyList<string>? Facts,
         Guid? DocumentOccurrenceId,
         DateOnly? ReplacedInspectionDate,
-        Guid? WorkId = null);
+        Guid? WorkId = null,
+        FilledDate? ReceivedDate = null,
+        FilledDate? DueBy = null);
+
+    /// <summary>A Case date a Principal's rule changed, with the date shown before it.</summary>
+    internal sealed record FilledDate(DateOnly? Before);
+
+    /// <summary>
+    /// What system work filled since a page's version (<see cref="FilledCaseDataSinceAsync"/>):
+    /// the work's fields, the Inspection date it replaced, and a rule's
+    /// change of the Case's Received date or Due by.
+    /// </summary>
+    internal sealed record FilledCaseData(
+        IReadOnlySet<string> Names,
+        DateOnly? ReplacedInspectionDate,
+        FilledDate? ReceivedDate,
+        FilledDate? DueBy);
 }
