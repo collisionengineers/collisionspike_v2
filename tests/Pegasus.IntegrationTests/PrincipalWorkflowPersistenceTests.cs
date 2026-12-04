@@ -37,7 +37,8 @@ public sealed class PrincipalWorkflowPersistenceTests
         IncidentDate: new DateOnly(2026, 11, 30),
         InspectionAddress: "1 High Street, Leeds",
         InHire: inHire,
-        VehicleMileageUnit: "miles");
+        VehicleMileageUnit: "miles",
+        InspectionMode: CaseInspectionMode.PhysicalAddress);
 
     [Fact]
     public async Task ARuleOnCreationAddsItsTaskOnceWithItsOwnHistoryLine()
