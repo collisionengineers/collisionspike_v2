@@ -53,7 +53,7 @@ public sealed class PrincipalWorkflowTests
                     new(PrincipalRuleFact.ClaimSource, [ContactId]),
                     [[new(PrincipalRuleFact.CaseType, ["Inspection"])]],
                     [
-                        new(PrincipalRuleActionKind.AddCaseNote, Text: "Hackney job", Pin: true),
+                        new(PrincipalRuleActionKind.AddCaseTask, Text: "Hackney job"),
                         new(PrincipalRuleActionKind.SetDueBy, Days: 3),
                         new(PrincipalRuleActionKind.SetOutcome, Value: "repairable")
                     ])
@@ -69,7 +69,7 @@ public sealed class PrincipalWorkflowTests
         Assert.Null(read.SettingFor(PrincipalRequirement.Instructions));
         Assert.True(read.Rules[1].BeginsWithIf);
         Assert.False(read.Rules[1].On);
-        Assert.True(read.Rules[1].Then[0].Pin);
+        Assert.Equal("Hackney job", read.Rules[1].Then[0].Text);
     }
 
     [Fact]
@@ -199,6 +199,16 @@ public sealed class PrincipalWorkflowTests
     }
 
     [Fact]
+    public void AnAlertAndANoteAreNotAvailableUntilTheyCanBeRecordedAsTheRules()
+    {
+        PrincipalWorkflowRule For(PrincipalRuleAction action) =>
+            Refusal(With(When(PrincipalRuleEvent.CaseCreated, action)));
+
+        Assert.Equal(PrincipalWorkflowRule.ActionNotAvailable, For(new(PrincipalRuleActionKind.RaiseAlert, Text: "Look")));
+        Assert.Equal(PrincipalWorkflowRule.ActionNotAvailable, For(new(PrincipalRuleActionKind.AddCaseNote, Text: "Look")));
+    }
+
+    [Fact]
     public void TheGeneratedReportAllowsOnlyTheInspectionDate()
     {
         var task = new PrincipalRuleAction(PrincipalRuleActionKind.AddCaseTask, Text: "Check");
@@ -228,10 +238,10 @@ public sealed class PrincipalWorkflowTests
         Assert.Equal(PrincipalWorkflowRule.ValueRequired, For(new(PrincipalRuleActionKind.SetInHire)));
         Assert.Equal(PrincipalWorkflowRule.UnknownValue, For(new(PrincipalRuleActionKind.SetRoadworthiness, Value: "fine")));
         Assert.Equal(PrincipalWorkflowRule.TargetRequired, For(new(PrincipalRuleActionKind.AssignEngineer)));
-        Assert.Equal(PrincipalWorkflowRule.TextRequired, For(new(PrincipalRuleActionKind.RaiseAlert, Text: " ")));
+        Assert.Equal(PrincipalWorkflowRule.TextRequired, For(new(PrincipalRuleActionKind.PlaceOnHold, Text: " ")));
         Assert.Equal(
             PrincipalWorkflowRule.TextTooLong,
-            For(new(PrincipalRuleActionKind.RaiseAlert, Text: new string('a', PrincipalWorkflow.MaximumAlertLength + 1))));
+            For(new(PrincipalRuleActionKind.PlaceOnHold, Text: new string('a', PrincipalWorkflow.MaximumHoldReasonLength + 1))));
         Assert.Equal(PrincipalWorkflowRule.TextRequired, For(new(PrincipalRuleActionKind.PlaceOnHold)));
     }
 

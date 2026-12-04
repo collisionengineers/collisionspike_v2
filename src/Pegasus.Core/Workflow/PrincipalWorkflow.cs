@@ -174,7 +174,8 @@ public enum PrincipalWorkflowRule
     TextTooLong,
     DueByNeedsOneOfDateOrDays,
     DaysOutOfRange,
-    UnknownKind
+    UnknownKind,
+    ActionNotAvailable
 }
 
 /// <summary>
@@ -417,6 +418,10 @@ public sealed record PrincipalWorkflow(
         if (!Allows(when, action.Kind))
         {
             throw new PrincipalWorkflowException(PrincipalWorkflowRule.ActionNotForEvent, field, index);
+        }
+        if (!PrincipalRulePolicy.IsBuilt(action.Kind))
+        {
+            throw new PrincipalWorkflowException(PrincipalWorkflowRule.ActionNotAvailable, field, index);
         }
 
         return action.Kind switch
