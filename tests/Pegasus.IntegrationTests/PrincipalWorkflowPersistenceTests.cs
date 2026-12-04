@@ -251,6 +251,61 @@ public sealed class PrincipalWorkflowPersistenceTests
         }
     }
 
+    [Fact]
+    public async Task ARuleSetsTheClaimSourceWithTheRowsAChosenOneHas()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var claimSourceId = Guid.NewGuid();
+        await using (var context = await database.CreateContextAsync())
+        {
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO Organizations (Role, Id, Name, Version) VALUES (N'claim_source', {claimSourceId}, N'Hackney Brokers', {0L})");
+        }
+        var rule = new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.CaseCreated, null, [],
+            [new(PrincipalRuleActionKind.SetClaimSource, TargetId: claimSourceId)]);
+        var code = await SeedPrincipalAsync(database, Workflow(rules: rule));
+
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+
+        Assert.Equal(claimSourceId.ToString("D"), await database.ScalarAsync<string>(
+            $"SELECT Value FROM CaseDataFields WHERE WorkId = '{caseId:D}' AND FieldName = N'{CaseDataFieldNames.ClaimSourceId}' AND SourceKind = N'principal_setting'"));
+        Assert.Equal("Hackney Brokers", await database.ScalarAsync<string>(
+            $"SELECT Value FROM CaseDataFields WHERE WorkId = '{caseId:D}' AND FieldName = N'{CaseDataFieldNames.ClaimSourceName}' AND SourceKind = N'principal_setting'"));
+    }
+
+    [Fact]
+    public async Task ARuleHoldsTheCaseWithTheNativeHoldLine()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var rule = new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.CaseCreated, null, [],
+            [new(PrincipalRuleActionKind.PlaceOnHold, Text: "Waiting for the hire agreement")]);
+        var code = await SeedPrincipalAsync(database, Workflow(rules: rule));
+
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+
+        Assert.Equal(nameof(CaseLifecycleState.Held), await database.ScalarAsync<string>(
+            $"SELECT State FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = 'case_held'"));
+    }
+
+    [Fact]
+    public async Task ARuleSetsAnUnrecordedOutcomeAsARulesFill()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var rule = new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.CaseCreated, null, [],
+            [new(PrincipalRuleActionKind.SetOutcome, Value: "repairable")]);
+        var code = await SeedPrincipalAsync(database, Workflow(rules: rule));
+
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+
+        Assert.Equal("repairable", await database.ScalarAsync<string>(
+            $"SELECT Value FROM CaseAssessmentFields WHERE WorkId = '{caseId:D}' AND FieldPath = N'{Pegasus.Core.Assessment.AssessmentVocabulary.Outcome}' AND RecordedBy = N'{PrincipalRulePolicy.RecorderId}'"));
+    }
+
     private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string code, CaseEditableData data)
     {
         await using var scope = database.CreateAsyncScope();
