@@ -37,7 +37,10 @@ public sealed partial class QdosInstructionExtractionPolicy
     // v13 reads a `PL on` subject date as it reads an `RTA on` one, and a
     // plate-shaped subject `Vehicle:` value is the registration, not the
     // vehicle description (operator, 15 October 2026).
-    public const int Version = 13;
+    // v14 also reads the third party's insurer from the instruction letter:
+    // its "TP Representative Name:" row where that is a recognised insurer,
+    // and its Hastings Insurance note (operator, 4 December 2026).
+    public const int Version = 14;
     public const string SupportedPrincipalCode = "QDOS";
 
     public string PrincipalCode => SupportedPrincipalCode;
@@ -106,7 +109,14 @@ public sealed partial class QdosInstructionExtractionPolicy
 
     private const string ThirdPartyRole = "third-party";
 
+    private const string ThirdPartyRepresentativeField = "Third-party representative";
+
+    private const string ThirdPartyInsurerField = "Third party insurer";
+
     private const string LetterDateBoundary = "QDOS letter date boundary";
+
+    /// <summary>How QDOS names the instruction letter's file.</summary>
+    private const string InstructionLetterFileNameEnd = "_LtrtoEngineerIn.pdf";
 
     private static readonly InstructionFieldEngine.FieldDefinition[] BareFieldDefinitions =
     [
@@ -217,7 +227,7 @@ public sealed partial class QdosInstructionExtractionPolicy
             IsRequired: false,
             PartyRole: ThirdPartyRole),
         new(
-            "Third-party representative",
+            ThirdPartyRepresentativeField,
             ["TP Representative Name", "TP Representative", "Third Party Representative Name"],
             IsRequired: false,
             PartyRole: ThirdPartyRole),
@@ -292,10 +302,15 @@ public sealed partial class QdosInstructionExtractionPolicy
     /// role recorded with its candidates, and the two cannot drift.
     /// </summary>
     public IReadOnlyDictionary<string, InstructionFieldRole> FieldRoles { get; } =
-        FieldDefinitions.Where(definition => definition.Name != LetterDateBoundary).ToDictionary(
-            definition => definition.Name,
-            definition => new InstructionFieldRole(definition.PartyRole, definition.ReferenceRole),
-            StringComparer.Ordinal);
+        FieldDefinitions.Where(definition => definition.Name != LetterDateBoundary)
+            .Select(definition => KeyValuePair.Create(
+                definition.Name,
+                new InstructionFieldRole(definition.PartyRole, definition.ReferenceRole)))
+            // Derived from the representative row, not read by a definition.
+            .Append(KeyValuePair.Create(
+                ThirdPartyInsurerField,
+                new InstructionFieldRole(ThirdPartyRole, null)))
+            .ToDictionary(StringComparer.Ordinal);
 
     /// <summary>
     public InstructionExtractionResult Extract(
@@ -338,6 +353,7 @@ public sealed partial class QdosInstructionExtractionPolicy
         fields = [.. fields.Where(field => field.Name != LetterDateBoundary)];
         fields = DeriveVehicleRegistration(fields, out var derivedNames);
         missingFields = missingFields.Where(name => !derivedNames.Contains(name)).ToArray();
+        fields = DeriveThirdPartyInsurer(fields, readResult);
         evidence.AddRange(fieldEvidence);
         var draft = CreateInstructionDraft(fields, principalContext.PrincipalCode);
         if (readResult.RequiresOcr)
@@ -999,6 +1015,114 @@ public sealed partial class QdosInstructionExtractionPolicy
         derivedNames.Add("Vehicle registration");
         return updated;
     }
+
+    /// <summary>
+    /// The third party's insurer, from the places the QDOS instruction letter
+    /// names it, as a recognised name (<see cref="Cases.ThirdPartyInsurers"/>).
+    /// Only the current PDF named as that letter is read: where there is none,
+    /// no other document or e-mail text stands in for it. No row is added when
+    /// no insurer is read, so the field is never reported missing.
+    /// </summary>
+    private static IReadOnlyList<InstructionReviewField> DeriveThirdPartyInsurer(
+        IReadOnlyList<InstructionReviewField> fields,
+        IntakeSourceReadResult readResult)
+    {
+        IntakeContentFragment[] letter =
+        [
+            .. PrincipalMailRoutePolicy.CurrentInstructionContent(readResult)
+                .Where(fragment => fragment.Source == IntakeEvidenceSource.PdfContent
+                    && InstructionExtractionPolicySelector.DocumentIdentity(fragment.SourceLabel)
+                        .EndsWith(InstructionLetterFileNameEnd, StringComparison.OrdinalIgnoreCase))
+        ];
+        // Every place that names the insurer; another one is added here. The
+        // first one read is the value's recorded source.
+        InstructionFieldCandidate[] readings =
+        [
+            .. RepresentativeRowInsurer(fields, letter)
+                .Concat(HastingsNoteInsurer(letter))
+                .Take(1)
+        ];
+        if (readings is not [var first, ..])
+        {
+            return fields;
+        }
+
+        return
+        [
+            .. fields,
+            new InstructionReviewField(
+                ThirdPartyInsurerField,
+                first.Value,
+                readings,
+                IsDefaulted: false,
+                HasConflict: false)
+        ];
+    }
+
+    /// <summary>
+    /// The letter's "TP Representative Name:" row. The representative field as
+    /// already read decides whom the submission names, so only a known
+    /// insurer's whole name counts and two different representatives name none.
+    /// That field also takes other labels and any content, so the insurer is
+    /// kept only where the letter itself carries this row.
+    /// </summary>
+    private static IEnumerable<InstructionFieldCandidate> RepresentativeRowInsurer(
+        IReadOnlyList<InstructionReviewField> fields,
+        IReadOnlyList<IntakeContentFragment> letter)
+    {
+        var representative = fields.FirstOrDefault(field =>
+            field.Name == ThirdPartyRepresentativeField && !field.HasConflict);
+        if (Cases.ThirdPartyInsurers.Recognise(representative?.SuggestedValue) is not { } insurer)
+        {
+            yield break;
+        }
+
+        foreach (var fragment in letter)
+        {
+            foreach (var row in SplitLines(fragment.Text)
+                .Select(line => RepresentativeNameRowRegex().Match(line))
+                .Where(match => match.Success))
+            {
+                var printed = row.Groups["value"].Value.Trim();
+                if (Cases.ThirdPartyInsurers.Recognise(printed) == insurer)
+                {
+                    yield return new(
+                        insurer,
+                        fragment.Source,
+                        $"{fragment.SourceLabel}, TP Representative Name row",
+                        fragment.Locator,
+                        printed);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The note on the letter's first page, "Please note this is a Hastings
+    /// Insurance case.", whatever the representative row says. Only that
+    /// sentence is matched; the audit direction after it is not read.
+    /// </summary>
+    private static IEnumerable<InstructionFieldCandidate> HastingsNoteInsurer(
+        IReadOnlyList<IntakeContentFragment> letter) =>
+        from fragment in letter
+        where fragment.Locator?.Page == 1
+        let note = HastingsNoteRegex().Match(fragment.Text)
+        where note.Success
+        select new InstructionFieldCandidate(
+            Cases.ThirdPartyInsurers.Hastings,
+            fragment.Source,
+            $"{fragment.SourceLabel}, Hastings note",
+            fragment.Locator,
+            note.Value);
+
+    [GeneratedRegex(@"(?i)^TP Representative Name\s*:(?<value>.*)$", RegexOptions.CultureInvariant, 100)]
+    private static partial Regex RepresentativeNameRowRegex();
+
+    [GeneratedRegex(
+        @"(?i)\bPlease\s+note\s+this\s+is\s+a\s+Hastings\s+Insurance\s+case\s*\.",
+        RegexOptions.CultureInvariant,
+        100)]
+    private static partial Regex HastingsNoteRegex();
 
     private static InstructionDraft CreateInstructionDraft(
         IReadOnlyList<InstructionReviewField> fields,

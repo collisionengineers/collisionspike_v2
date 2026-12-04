@@ -61,4 +61,8 @@ public static class CaseDataFieldNames
     // Whether the claimant's vehicle is in hire: staff set it on the Case (yes
     // or no), and a Case where it is absent has not been told.
     public const string InHire = "in_hire";
+
+    // The third party's insurer, filled by intake from the instruction with a
+    // recognised name (ThirdPartyInsurers); staff neither type nor change it.
+    public const string ThirdPartyInsurer = "third_party_insurer";
 }

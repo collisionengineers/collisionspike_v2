@@ -465,6 +465,7 @@ internal static class CaseDataSnapshotFactory
         // it to the Contacts directory Repairer of that name.
         AddExtractedRepairerFact(snapshot, receipt, fields, CaseDataFieldNames.RepairerName);
         AddExtractedRepairerFact(snapshot, receipt, fields, CaseDataFieldNames.RepairerAddress);
+        AddThirdPartyInsurer(snapshot, receipt, fields);
 
         var mileageField = fields.SingleOrDefault(
             field => field.ToCaseDataFieldName() == CaseDataFieldNames.VehicleMileage);
@@ -717,6 +718,23 @@ internal static class CaseDataSnapshotFactory
             CaseDataCodes.Integer,
             contact.Version.ToString(CultureInfo.InvariantCulture));
         Confirm(CaseDataFieldNames.RepairerName, CaseDataCodes.Text, contact.Name);
+    }
+
+    /// <summary>
+    /// The third party insurer the instruction named, kept only where it is a
+    /// recognised name: the field is never free text.
+    /// </summary>
+    private static void AddThirdPartyInsurer(
+        CaseDataSnapshotEntity snapshot,
+        IntakeReceiptEntity receipt,
+        IReadOnlyList<InstructionReviewField> fields)
+    {
+        var field = fields.SingleOrDefault(
+            item => item.ToCaseDataFieldName() == CaseDataFieldNames.ThirdPartyInsurer);
+        if (field?.SuggestedValue is { } insurer && ThirdPartyInsurers.Recognised.Contains(insurer))
+        {
+            AddExtractedValue(snapshot, receipt, field, CaseDataFieldNames.ThirdPartyInsurer, CaseDataCodes.Text, insurer);
+        }
     }
 
     private static void AddExtractedRepairerFact(

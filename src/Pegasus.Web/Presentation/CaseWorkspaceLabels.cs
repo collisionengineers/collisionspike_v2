@@ -157,6 +157,7 @@ public static class CaseWorkspaceLabels
         public const string InHireYes = "Yes";
         public const string InHireNo = "No";
         public const string InHireNotTold = "Not told";
+        public const string ThirdPartyInsurer = "Third party insurer";
 
         /// <summary>What the In hire fact reads as, and its choice in a sending rule: unset is Not told.</summary>
         public static string InHireValue(string value) => value switch

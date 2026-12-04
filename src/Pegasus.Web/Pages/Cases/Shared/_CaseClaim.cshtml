@@ -23,6 +23,7 @@
     // Staff set whether the vehicle is in hire; a Case never told reads Not told.
     var inHire = data?.Workspace?.InHire;
     var inHireText = CaseWorkspaceLabels.Frame.InHireValue(Pegasus.Core.Cases.CaseInHire.Of(inHire));
+    var insurerValue = Pegasus.Web.Pages.Cases.DetailsModel.Accepted(data?.Claim.ThirdPartyInsurer);
     var claimantContact = claimantContactValue?.Value;
     var claimantAddress = claimantAddressValue?.Value;
     var vatStatus = vatStatusValue?.Value;
@@ -80,6 +81,9 @@
                             <option value="false" selected="@(inHire == false)">@Frame.InHireNo</option>
                         </select>
                     }</div>
+                @* Filled by intake alone (operator, 4 December 2026): a value
+                   in both modes, with no control and no save. *@
+                <div class="fc ro" data-field="@Pegasus.Core.Cases.CaseDataFieldNames.ThirdPartyInsurer"><span class="lbl">@Frame.ThirdPartyInsurer@(OperatorLabels.SourceTag(insurerValue?.Source)?.Render())</span><div class="@ValueClass(insurerValue?.Value)">@Value(insurerValue?.Value)</div></div>
             </div>
         </div>
     </div>

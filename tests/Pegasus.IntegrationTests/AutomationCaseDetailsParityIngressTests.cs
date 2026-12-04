@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -106,6 +107,8 @@ public sealed class AutomationCaseDetailsParityIngressTests
         var repairer = structured.GetProperty("repairer");
         Assert.Equal(linkedId, repairer.GetProperty("directoryOrganizationId").GetGuid());
         Assert.Equal("Typed Parity Repairer", repairer.GetProperty("name").GetString());
+        // Read where the Case is read; no instruction named one here, and no tool writes it.
+        Assert.Equal(JsonValueKind.Null, structured.GetProperty("thirdPartyInsurer").ValueKind);
         var holds = structured.GetProperty("holds");
         Assert.False(holds.GetProperty("documentStorageFailed").GetBoolean());
         Assert.False(holds.GetProperty("originalReportMissing").GetBoolean());

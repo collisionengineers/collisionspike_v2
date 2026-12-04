@@ -1439,6 +1439,156 @@ public sealed class QdosInstructionExtractionPolicyTests
         Assert.Empty(email.Candidates);
     }
 
+    /// <summary>
+    /// The third party insurer is read from the instruction letter's
+    /// representative row, as a recognised name, and from its Hastings note
+    /// (operator, 4 December 2026). Vehicles and
+    /// people are invented; the labels and the insurer's printed name are as
+    /// QDOS letters have them.
+    /// </summary>
+    [Theory]
+    [InlineData("TP Vehicle: EXAMPLE HATCHBACK\nTP Registration: AB12CDE\nTP Representative Name: Hastings Direct")]
+    [InlineData("Damage Area: Example damage\nPre-existing Damage: No\nTP Vehicle: SAMPLE SALOON\nTP Registration: CD34EFG\nTP Representative Name: Hastings Direct")]
+    [InlineData("TP Registration: EF56GHI\nTP Representative Name: Hastings Direct\nIf you need any further information please contact us.")]
+    [InlineData("TP Vehicle: TEST ESTATE\nTP Registration: JK78LMN\nTP Representative Name: Hastings Direct\nYours faithfully")]
+    [InlineData("Pre-existing Damage: No\nTP Representative Name:   hastings direct")]
+    public void TheRepresentativeRowFillsARecognisedThirdPartyInsurer(string letter)
+    {
+        var result = new QdosInstructionExtractionPolicy().Extract(
+            Readable(LetterPage(2, letter)),
+            ProcessedAtUtc,
+            QdosContext);
+
+        var insurer = Field(result, "Third party insurer");
+        Assert.Equal("Hastings", insurer.SuggestedValue);
+        Assert.False(insurer.HasConflict);
+        var candidate = Assert.Single(insurer.Candidates);
+        Assert.Equal("Hastings", candidate.Value);
+        Assert.Equal($"{LetterLabel}, page 2, TP Representative Name row", candidate.SourceLabel);
+    }
+
+    [Theory]
+    [InlineData("Please note this is a Hastings Insurance case. DO NOT produce an audit report.")]
+    [InlineData("Please note this is a Hastings Insurance case. DO NOT produce an audit\nreport.")]
+    [InlineData("Please note this is a Hastings\r\nInsurance case. DO NOT produce an audit\r\nreport.")]
+    [InlineData("please  note this is a HASTINGS insurance case .")]
+    [InlineData("Please note this is a Hastings Insurance case.\nTP Representative Name: Advantage Insurance Company LTD")]
+    public void TheHastingsNoteFillsTheThirdPartyInsurer(string letter)
+    {
+        var result = new QdosInstructionExtractionPolicy().Extract(
+            Readable(LetterPage(1, letter)),
+            ProcessedAtUtc,
+            QdosContext);
+
+        var insurer = Field(result, "Third party insurer");
+        Assert.Equal("Hastings", insurer.SuggestedValue);
+        Assert.False(insurer.HasConflict);
+        var candidate = Assert.Single(insurer.Candidates);
+        Assert.Equal($"{LetterLabel}, page 1, Hastings note", candidate.SourceLabel);
+    }
+
+    [Theory]
+    [InlineData("TP Representative Name: Advantage Insurance Company LTD")]
+    [InlineData("Please note this is a Right Choice Insurance Brokers case. If the vehicle is a total loss, DO NOT produce an audit report.")]
+    [InlineData("This is a Hastings Insurance case.")]
+    [InlineData("Claimant's insurer: Hastings Direct")]
+    [InlineData("Inspection address: 12 Hastings Road, Exampletown")]
+    [InlineData("Claimant: Alex Hastings")]
+    [InlineData("Solicitor: Hastings Legal\nPlease send correspondence to the solicitor.")]
+    [InlineData("TP Representative Name: Hastings Legal")]
+    [InlineData("TP Representative Name: Hastings Insurance")]
+    [InlineData("TP Representative Name: Example Insurance")]
+    [InlineData("TP Representative Name:\nYours faithfully")]
+    public void NothingElseFillsTheThirdPartyInsurer(string letter)
+    {
+        var result = new QdosInstructionExtractionPolicy().Extract(
+            Readable(LetterPage(1, letter)),
+            ProcessedAtUtc,
+            QdosContext);
+
+        Assert.DoesNotContain(result.Fields, field => field.Name == "Third party insurer");
+        Assert.DoesNotContain("Third party insurer", result.MissingFields);
+    }
+
+    [Fact]
+    public void TheHastingsNoteIsReadOnlyOnTheLettersFirstPage()
+    {
+        var result = new QdosInstructionExtractionPolicy().Extract(
+            Readable(LetterPage(2, HastingsNote)),
+            ProcessedAtUtc,
+            QdosContext);
+
+        Assert.DoesNotContain(result.Fields, field => field.Name == "Third party insurer");
+    }
+
+    /// <summary>
+    /// The representative field also takes two other labels; neither fills the
+    /// insurer.
+    /// </summary>
+    [Theory]
+    [InlineData("TP Representative: Hastings Direct")]
+    [InlineData("Third Party Representative Name: Hastings Direct")]
+    public void OnlyTheLettersOwnRepresentativeNameRowFillsTheInsurer(string letter)
+    {
+        var result = new QdosInstructionExtractionPolicy().Extract(
+            Readable(LetterPage(1, letter)),
+            ProcessedAtUtc,
+            QdosContext);
+
+        Assert.DoesNotContain(result.Fields, field => field.Name == "Third party insurer");
+    }
+
+    /// <summary>
+    /// Where no instruction letter is identified, every readable document and
+    /// the e-mail reach the reader; neither place fills the insurer from them,
+    /// nor from a letter inside an old attached e-mail.
+    /// </summary>
+    [Theory]
+    [InlineData(IntakeEvidenceSource.EmailBody, "message body")]
+    [InlineData(IntakeEvidenceSource.PdfContent, "attachment 1: instruction.pdf, page 1")]
+    [InlineData(IntakeEvidenceSource.PdfContent, "attachment 1: 100_1_LtrtoAuditEngin.pdf, page 1")]
+    [InlineData(IntakeEvidenceSource.DocumentContent, "attachment 1: 100_1_LtrtoEngineerIn.docx")]
+    [InlineData(IntakeEvidenceSource.PdfContent, "message, attached email 1, attachment 1: 100_1_LtrtoEngineerIn.pdf, page 1")]
+    public void NothingButTheInstructionLetterFillsTheInsurer(IntakeEvidenceSource source, string label)
+    {
+        foreach (var text in new[] { "TP Representative Name: Hastings Direct", HastingsNote })
+        {
+            var result = new QdosInstructionExtractionPolicy().Extract(
+                Readable(new IntakeContentFragment(source, label, text, IntakeSourceLocator.ForPage(1))),
+                ProcessedAtUtc,
+                QdosContext);
+
+            Assert.DoesNotContain(result.Fields, field => field.Name == "Third party insurer");
+        }
+    }
+
+    [Fact]
+    public void TheInsurersSourceIsTheLetterWhereTheEmailSaysItToo()
+    {
+        var result = new QdosInstructionExtractionPolicy().Extract(
+            Readable(
+                new IntakeContentFragment(IntakeEvidenceSource.EmailBody, "email body", "TP Representative Name: Hastings Direct"),
+                LetterPage(1, HastingsNote),
+                LetterPage(2, "TP Representative Name: Hastings Direct")),
+            ProcessedAtUtc,
+            QdosContext);
+
+        var candidate = Assert.Single(Field(result, "Third party insurer").Candidates);
+        Assert.Equal(IntakeEvidenceSource.PdfContent, candidate.Source);
+        Assert.Equal($"{LetterLabel}, page 2, TP Representative Name row", candidate.SourceLabel);
+        Assert.Equal("Hastings Direct", candidate.SourceValue);
+    }
+
+    private const string HastingsNote = "Please note this is a Hastings Insurance case. DO NOT produce an audit report.";
+
+    private const string LetterLabel = "attachment 1: 100_1_LtrtoEngineerIn.pdf";
+
+    private static IntakeContentFragment LetterPage(int page, string text) => new(
+        IntakeEvidenceSource.PdfContent,
+        $"{LetterLabel}, page {page}",
+        text,
+        IntakeSourceLocator.ForPage(page));
+
     private static InstructionReviewField Field(
         InstructionExtractionResult result,
         string name) =>
