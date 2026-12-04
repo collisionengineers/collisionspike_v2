@@ -50,14 +50,17 @@ public sealed record PrincipalRulePlan(
 /// What an action needs to know about the Case, as the store reads it under
 /// the Case's lock, to decide whether it may act. A refusal is a reason, never
 /// an exception. <see cref="PreHoldState"/> is the stage a hold returns to.
+/// The Received date and Due by keep no record of who set them, so one
+/// already set, by a person or a rule, stands (<see cref="ReceivedDateAlreadySet"/>,
+/// <see cref="DueByAlreadySet"/>).
 /// </summary>
 public sealed record PrincipalRuleCaseState(
     CaseLifecycleState State,
     bool Archived,
     bool InspectionDateSetByPerson,
-    bool ReceivedDateSetByPerson,
+    bool ReceivedDateAlreadySet,
     bool InHireSetByPerson,
-    bool DueBySetByPerson,
+    bool DueByAlreadySet,
     bool OutcomeRecordedOrTouchedByPerson,
     bool RoadworthinessRecordedOrTouchedByPerson,
     bool ClaimSourceSetByPerson,
@@ -240,6 +243,7 @@ public static class PrincipalRulePolicy
     // The reasons a History line gives. Placeholder words until the operator gives them.
     public const string ClosedReason = "The Case is closed or archived.";
     public const string SetByPersonReason = "A member of staff set or cleared this value.";
+    public const string AlreadySetReason = "This value was already set by a member of staff or an earlier rule.";
     public const string StandaloneAuditDateReason = "A standalone Audit's Inspection date is its original report's, and the rule does not name Audit.";
     public const string NotHeldByRuleReason = "The Case is not on a hold a rule placed.";
     public const string CannotHoldReason = "A case can be held only from Not ready, Review or With Engineer.";
@@ -254,9 +258,9 @@ public static class PrincipalRulePolicy
             PrincipalRuleActionKind.SetInspectionDateToday when state.InspectionDateSetByPerson => SetByPersonReason,
             PrincipalRuleActionKind.SetInspectionDateToday when facts.StandaloneAudit && !ConsentsToAudit(match) =>
                 StandaloneAuditDateReason,
-            PrincipalRuleActionKind.SetReceivedDateToday when state.ReceivedDateSetByPerson => SetByPersonReason,
+            PrincipalRuleActionKind.SetReceivedDateToday when state.ReceivedDateAlreadySet => AlreadySetReason,
             PrincipalRuleActionKind.SetInHire when state.InHireSetByPerson => SetByPersonReason,
-            PrincipalRuleActionKind.SetDueBy when state.DueBySetByPerson => SetByPersonReason,
+            PrincipalRuleActionKind.SetDueBy when state.DueByAlreadySet => AlreadySetReason,
             PrincipalRuleActionKind.SetOutcome when state.OutcomeRecordedOrTouchedByPerson => SetByPersonReason,
             PrincipalRuleActionKind.SetRoadworthiness when state.RoadworthinessRecordedOrTouchedByPerson => SetByPersonReason,
             PrincipalRuleActionKind.SetClaimSource when state.ClaimSourceSetByPerson => SetByPersonReason,

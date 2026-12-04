@@ -143,9 +143,11 @@ internal static class PrincipalRuleRunner
             var changed = new Dictionary<string, (string? Before, string? After)>(StringComparer.Ordinal);
             for (var index = 0; index < plan.Actions.Count; index++)
             {
+                var stage = workflow.State;
                 await ApplyActionAsync(
                     context, workflow, trigger.WorkId, trigger.Match.Rule, plan.Actions[index],
                     $"{trigger.Key}:{index.ToString(CultureInfo.InvariantCulture)}", changed, now, cancellationToken);
+                await OpenStageTasksAsync(context, workflow, stage, cancellationToken);
             }
 
             // A requirement a rule filled is judged at once, as any system
@@ -155,11 +157,22 @@ internal static class PrincipalRuleRunner
                 && !CaseGarage.Applies(workflow.Case))
             {
                 await EfCaseWorkflowStore.MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken);
+                await OpenStageTasksAsync(context, workflow, nameof(CaseLifecycleState.NotReady), cancellationToken);
             }
 
-            Record(context, workflow, trigger.Match.Rule, plan, trigger.Key, trigger.Name, changed, now);
+            Record(context, workflow, trigger, plan, changed, now);
         }
     }
+
+    /// <summary>
+    /// Every stage a rule moves the Case through opens the tasks waiting for
+    /// it, not only the one it ends in.
+    /// </summary>
+    private static Task OpenStageTasksAsync(
+        PegasusDbContext context, CaseWorkflowEntity workflow, string before, CancellationToken cancellationToken) =>
+        string.Equals(before, workflow.State, StringComparison.Ordinal)
+            ? Task.CompletedTask
+            : ScheduledCaseTaskOpener.OpenForAsync(context, workflow.CaseId, workflow.State, cancellationToken);
 
     /// <summary>
     /// The Case's facts as stored before a save, for one work: what an If
@@ -242,6 +255,12 @@ internal static class PrincipalRuleRunner
     {
         var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
             .SingleAsync(item => item.WorkId == workId, cancellationToken);
+        // In hire, the Claim Source and the Repairer are the Case's own, held
+        // on its primary work: an action on them is judged where it writes.
+        var primary = workId == workflow.CaseId
+            ? snapshot
+            : await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                .SingleAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
         await context.Entry(workflow).Reference(item => item.DueWork).LoadAsync(cancellationToken);
         var heldByRule = false;
         if (workflow.State == nameof(CaseLifecycleState.Held) && workflow.HeldAtUtc is { } heldAt)
@@ -265,20 +284,22 @@ internal static class PrincipalRuleRunner
             workflow.ArchivedAtUtc is not null,
             SetByPerson(snapshot, CaseDataFieldNames.InspectionDate),
             workflow.Case.CorrectedReceivedAtUtc is not null,
-            SetByPerson(snapshot, CaseDataFieldNames.InHire),
+            SetByPerson(primary, CaseDataFieldNames.InHire),
             workflow.DueWork?.DueBySetByStaff == true,
             await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.Outcome, cancellationToken),
             await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.LegalStatus, cancellationToken),
-            SetByPerson(snapshot, CaseDataFieldNames.ClaimSourceId),
-            SetByPerson(snapshot, CaseDataFieldNames.RepairerId),
+            SetByPerson(primary, CaseDataFieldNames.ClaimSourceId),
+            SetByPerson(primary, CaseDataFieldNames.RepairerId),
             heldByRule,
             Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var preHold) ? preHold : null);
     }
 
     /// <summary>
     /// Whether a finding holds any value, whoever recorded it, or a person's
-    /// save on the Case ever wrote it: a cleared finding leaves no row, so a
-    /// clear cannot be told from a value never set except by the History.
+    /// save on the Case ever changed it: a cleared finding leaves no row, so
+    /// a clear is told from a value never set only by the History, where a
+    /// save's fields before and after differ for the path. A save carries
+    /// every field of its work, so a field merely carried along is no touch.
     /// </summary>
     private static async Task<bool> RecordedOrTouchedAsync(
         PegasusDbContext context, Guid caseId, Guid workId, string path, CancellationToken cancellationToken)
@@ -290,14 +311,65 @@ internal static class PrincipalRuleRunner
 
         var aggregate = caseId.ToString("D");
         var quoted = $"\"{path}\"";
-        return await context.ActionHistory.AsNoTracking().AnyAsync(
-            item => item.AggregateType == "case"
+        var saves = await context.ActionHistory.AsNoTracking()
+            .Where(item => item.AggregateType == "case"
                 && item.AggregateId == aggregate
                 && (item.EventKind == "case_assessment_saved" || item.EventKind == EfCaseWorkspaceStore.EventType)
                 && (item.ActorKind == "Staff" || item.ActorKind == "Automation")
                 && ((item.BeforeJson != null && item.BeforeJson.Contains(quoted))
-                    || (item.AfterJson != null && item.AfterJson.Contains(quoted))),
-            cancellationToken);
+                    || (item.AfterJson != null && item.AfterJson.Contains(quoted))))
+            .Select(item => new { item.BeforeJson, item.AfterJson })
+            .ToListAsync(cancellationToken);
+        return saves.Any(save => !string.Equals(
+            FieldValue(save.BeforeJson, path), FieldValue(save.AfterJson, path), StringComparison.Ordinal));
+    }
+
+    /// <summary>A path's value in a save's recorded fields; null where the save had none.</summary>
+    private static string? FieldValue(string? json, string path)
+    {
+        if (json is null)
+        {
+            return null;
+        }
+
+        using var document = JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        foreach (var property in document.RootElement.EnumerateObject())
+        {
+            if (!string.Equals(property.Name, "fields", StringComparison.OrdinalIgnoreCase)
+                || property.Value.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var field in property.Value.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object))
+            {
+                string? fieldPath = null;
+                string? value = null;
+                foreach (var part in field.EnumerateObject())
+                {
+                    if (string.Equals(part.Name, "path", StringComparison.OrdinalIgnoreCase))
+                    {
+                        fieldPath = part.Value.ValueKind == JsonValueKind.String ? part.Value.GetString() : null;
+                    }
+                    else if (string.Equals(part.Name, "value", StringComparison.OrdinalIgnoreCase))
+                    {
+                        value = part.Value.ValueKind == JsonValueKind.String ? part.Value.GetString() : part.Value.GetRawText();
+                    }
+                }
+
+                if (string.Equals(fieldPath, path, StringComparison.Ordinal))
+                {
+                    return value;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -439,7 +511,7 @@ internal static class PrincipalRuleRunner
                     actionKey,
                     RuleTaskReason,
                     now);
-                changed["case_task"] = (null, task.Id.ToString("D"));
+                changed[$"case_task:{task.Id:D}"] = (null, task.Id.ToString("D"));
                 break;
             }
             case PrincipalRuleActionKind.PlaceOnHold:
@@ -481,8 +553,14 @@ internal static class PrincipalRuleRunner
                         before.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
                     // Every report prints it, the Inspection's and the Audit's.
-                    await EfCaseReportGenerationStore.MarkStaleAsync(
-                        context, workflow.CaseId, CaseReportStaleReasons.AssessmentFactsChanged, now, cancellationToken);
+                    foreach (var work in await context.CaseWorks.AsNoTracking()
+                                 .Where(item => item.CaseId == workflow.CaseId)
+                                 .Select(item => item.Id)
+                                 .ToListAsync(cancellationToken))
+                    {
+                        await EfCaseReportGenerationStore.MarkWorkStaleAsync(
+                            context, workflow.CaseId, work, CaseReportStaleReasons.AssessmentFactsChanged, now, cancellationToken);
+                    }
                 }
                 break;
             }
@@ -688,19 +766,26 @@ internal static class PrincipalRuleRunner
     private static void Record(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
-        PrincipalRule rule,
+        Trigger run,
         PrincipalRulePlan plan,
-        string runKey,
-        string trigger,
         IReadOnlyDictionary<string, (string? Before, string? After)> changed,
         DateTimeOffset now)
     {
+        var rule = run.Match.Rule;
+        var runKey = run.Key;
         var actor = Actor(rule.Id);
+        // The rule as it stood when it ran, so the line still explains the
+        // run after the rule is edited or removed.
+        using var asStored = JsonDocument.Parse(
+            PrincipalWorkflow.ToStoredText(new(PrincipalWorkflow.CurrentVersion, [], [rule]))!);
         var resultJson = JsonSerializer.Serialize(
             new
             {
                 RuleId = rule.Id,
-                Trigger = trigger,
+                Trigger = run.Name,
+                run.WorkId,
+                Rule = asStored.RootElement,
+                MatchedOn = run.Facts,
                 Applied = plan.Applies,
                 plan.RefusedBecause,
                 Facts = changed.Keys.Where(key => key is CaseDataFieldNames.InspectionDate or CaseDataFieldNames.InHire).ToArray(),

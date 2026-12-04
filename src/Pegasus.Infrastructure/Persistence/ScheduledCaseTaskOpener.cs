@@ -40,15 +40,28 @@ internal static class ScheduledCaseTaskOpener
             .ToArray();
         foreach (var (caseId, stateName) in moves)
         {
+            await OpenForAsync(context, caseId, stateName, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Opens (or, for a closing stage, cancels) the Case's waiting tasks for
+    /// one stage it has just entered: for a writer that moves a Case through
+    /// more than one stage before its save, so each stage it passed opens its tasks.
+    /// </summary>
+    internal static async Task OpenForAsync(
+        PegasusDbContext context, Guid caseId, string stateName, CancellationToken cancellationToken)
+    {
+        {
             if (!Enum.TryParse<CaseLifecycleState>(stateName, out var state))
             {
-                continue;
+                return;
             }
 
             var closing = CaseLifecycleRules.IsTerminal(state);
             if (!closing && !CaseTaskSchedule.IsSchedulable(state))
             {
-                continue;
+                return;
             }
 
             var waiting = await context.CaseTasks

@@ -157,18 +157,28 @@ internal static class PrincipalRuleSaveHook
 
         var pending = new List<PendingCase>();
         var created = touched.Created.ToHashSet();
-        foreach (var caseId in caseIds.Where(id => principals.ContainsKey(id)).Order())
+        var ordered = caseIds.Where(principals.ContainsKey).Order().ToArray();
+        // Each Case's own lock, before anything is read of it: a competing
+        // writer waits, and reads what this one commits.
+        foreach (var caseId in ordered.Where(id => !created.Contains(id) && touched.Workflows.ContainsKey(principals[id])))
         {
-            if (!touched.Workflows.TryGetValue(principals[caseId], out var setting))
+            await EfCaseWorkflowStore.AcquireWorkflowMutationLockAsync(context, caseId, cancellationToken);
+        }
+
+        // The Principals' workflows read again, held until this save commits:
+        // a Principal's save lands wholly before this one or wholly after it.
+        var settings = await HeldWorkflowsAsync(
+            context, [.. ordered.Select(id => principals[id]).Distinct()], touched.Workflows, cancellationToken);
+        foreach (var caseId in ordered)
+        {
+            if (!settings.TryGetValue(principals[caseId], out var setting))
             {
                 continue;
             }
 
             var isNew = created.Contains(caseId);
-            if (!isNew)
+            if (!isNew && !touched.Workflows.ContainsKey(principals[caseId]))
             {
-                // The Case's own lock, before anything is read of it: a
-                // competing writer waits, and reads what this one commits.
                 await EfCaseWorkflowStore.AcquireWorkflowMutationLockAsync(context, caseId, cancellationToken);
             }
 
@@ -291,6 +301,40 @@ internal static class PrincipalRuleSaveHook
         {
             await PrincipalRuleRunner.ApplyAsync(context, workflow, setting, triggers, now, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// The workflows with a rule switched on of <paramref name="principalIds"/>,
+    /// read with a shared lock the save's transaction keeps, so no Principal
+    /// save commits between this read and this save's commit.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<Guid, PrincipalWorkflow>> HeldWorkflowsAsync(
+        PegasusDbContext context,
+        Guid[] principalIds,
+        IReadOnlyDictionary<Guid, PrincipalWorkflow> read,
+        CancellationToken cancellationToken)
+    {
+        if (!context.Database.IsSqlServer())
+        {
+            return read;
+        }
+
+        var held = new Dictionary<Guid, PrincipalWorkflow>();
+        foreach (var principalId in principalIds)
+        {
+            var stored = await context.Principals
+                .FromSqlInterpolated($"SELECT * FROM [Principals] WITH (HOLDLOCK) WHERE [Id] = {principalId}")
+                .AsNoTracking()
+                .Select(item => item.WorkflowJson)
+                .SingleOrDefaultAsync(cancellationToken);
+            var workflow = PrincipalWorkflow.FromStoredText(stored);
+            if (workflow.Rules.Any(rule => rule.On))
+            {
+                held[principalId] = workflow;
+            }
+        }
+
+        return held;
     }
 
     private static bool IsStage(PrincipalRuleEvent when) => when is PrincipalRuleEvent.NotReadyReached

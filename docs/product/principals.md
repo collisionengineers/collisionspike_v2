@@ -192,7 +192,8 @@ passes to a successor code.
   not again if the fact changes and comes back. A rule added later does not
   run on a Case that already passed its event or already holds its fact.
   Nothing a rule did is undone when a fact is corrected.
-- A rule never replaces a value a member of staff set or cleared. A rule
+- A rule never replaces a value a member of staff set or cleared, nor a
+  Received date or Due by already set, by staff or by a rule. A rule
   whose action the Case does not allow does nothing at all. Either way the
   Case's History records the rule's run by System. A rule's actions set off
   no further rules.
