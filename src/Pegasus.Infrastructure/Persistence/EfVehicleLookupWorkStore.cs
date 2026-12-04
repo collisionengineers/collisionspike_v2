@@ -879,8 +879,38 @@ internal sealed class EfVehicleLookupWorkStore(
                     || item.EventType == Pegasus.Core.Workflow.PrincipalRulePolicy.RunEventType)
                 && item.ResultJson != null)
             .OrderBy(item => item.AfterVersion)
-            .Select(item => item.ResultJson!)
+            .Select(item => new { item.EventType, item.OperationKey, ResultJson = item.ResultJson! })
             .ToListAsync(cancellationToken);
+        // An original report's result names the date it replaced but not a
+        // fill of an empty one: its History line lists every field it wrote,
+        // the Inspection date among them, by the same operation key.
+        var reportKeys = outcomes
+            .Where(item => item.EventType == EfDocumentCustodyStore.OriginalReportRecordedEventKind)
+            .Select(item => item.OperationKey)
+            .ToList();
+        var datedReports = new HashSet<string>(StringComparer.Ordinal);
+        if (reportKeys.Count > 0)
+        {
+            var aggregateId = caseId.ToString("D");
+            foreach (var line in await context.ActionHistory.AsNoTracking()
+                         .Where(item => item.AggregateType == "case"
+                             && item.AggregateId == aggregateId
+                             && item.EventKind == EfDocumentCustodyStore.OriginalReportRecordedEventKind
+                             && reportKeys.Contains(item.CorrelationId)
+                             && item.AfterJson != null)
+                         .Select(item => new { item.CorrelationId, AfterJson = item.AfterJson! })
+                         .ToListAsync(cancellationToken))
+            {
+                using var after = JsonDocument.Parse(line.AfterJson);
+                if (after.RootElement.TryGetProperty("Fields", out var written)
+                    && written.ValueKind == JsonValueKind.Object
+                    && written.TryGetProperty(CaseDataFieldNames.InspectionDate, out _))
+                {
+                    datedReports.Add(line.CorrelationId);
+                }
+            }
+        }
+
         var filled = new HashSet<string>(StringComparer.Ordinal);
         DateOnly? replacedInspectionDate = null;
         // The Case's own dates belong to no one work.
@@ -892,9 +922,9 @@ internal sealed class EfVehicleLookupWorkStore(
         // What a rule replaced, as the page showed it, by field.
         var ruleReplaced = new Dictionary<string, string>(StringComparer.Ordinal);
         var reportOccurrenceIds = new List<Guid>();
-        foreach (var json in outcomes)
+        foreach (var outcome in outcomes)
         {
-            var history = JsonSerializer.Deserialize<FilledCaseDataHistory>(json, JsonOptions);
+            var history = JsonSerializer.Deserialize<FilledCaseDataHistory>(outcome.ResultJson, JsonOptions);
             receivedDate ??= history?.ReceivedDate;
             dueBy ??= history?.DueBy;
             if (history?.WorkId is { } filledWork && filledWork != workId)
@@ -919,7 +949,8 @@ internal sealed class EfVehicleLookupWorkStore(
 
             if (!inspectionDateFilled
                 && (history?.ReplacedInspectionDate is not null
-                    || history?.Facts?.Contains(CaseDataFieldNames.InspectionDate, StringComparer.Ordinal) == true))
+                    || history?.Facts?.Contains(CaseDataFieldNames.InspectionDate, StringComparer.Ordinal) == true
+                    || datedReports.Contains(outcome.OperationKey)))
             {
                 inspectionDateFilled = true;
                 replacedInspectionDate = history?.ReplacedInspectionDate;
