@@ -324,56 +324,81 @@ internal static class PrincipalRuleRunner
                     || (item.AfterJson != null && item.AfterJson.Contains(quoted))))
             .Select(item => new { item.BeforeJson, item.AfterJson })
             .ToListAsync(cancellationToken);
-        return saves.Any(save => !string.Equals(
-            FieldValue(save.BeforeJson, path), FieldValue(save.AfterJson, path), StringComparison.Ordinal));
+        return saves.Any(save => FieldValue(save.BeforeJson, path) is var before
+            && FieldValue(save.AfterJson, path) is var after
+            && (before.Written || after.Written)
+            && (before.Written != after.Written || !string.Equals(before.Value, after.Value, StringComparison.Ordinal)));
     }
 
-    /// <summary>A path's value in a save's recorded fields; null where the save had none.</summary>
-    private static string? FieldValue(string? json, string path)
+    /// <summary>
+    /// A path's value in a save's recorded fields, which name each path the
+    /// save wrote with its value, null for a clear; not written where the
+    /// save did not name the path.
+    /// </summary>
+    private static (bool Written, string? Value) FieldValue(string? json, string path)
     {
         if (json is null)
         {
-            return null;
+            return (false, null);
         }
 
         using var document = JsonDocument.Parse(json);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
-            return null;
+            return (false, null);
         }
 
         foreach (var property in document.RootElement.EnumerateObject())
         {
-            if (!string.Equals(property.Name, "fields", StringComparison.OrdinalIgnoreCase)
-                || property.Value.ValueKind != JsonValueKind.Array)
+            if (!string.Equals(property.Name, "fields", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            foreach (var field in property.Value.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object))
+            if (property.Value.ValueKind == JsonValueKind.Object)
             {
-                string? fieldPath = null;
-                string? value = null;
-                foreach (var part in field.EnumerateObject())
+                foreach (var field in property.Value.EnumerateObject())
                 {
-                    if (string.Equals(part.Name, "path", StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(field.Name, path, StringComparison.Ordinal))
                     {
-                        fieldPath = part.Value.ValueKind == JsonValueKind.String ? part.Value.GetString() : null;
-                    }
-                    else if (string.Equals(part.Name, "value", StringComparison.OrdinalIgnoreCase))
-                    {
-                        value = part.Value.ValueKind == JsonValueKind.String ? part.Value.GetString() : part.Value.GetRawText();
+                        return (true, Text(field.Value));
                     }
                 }
-
-                if (string.Equals(fieldPath, path, StringComparison.Ordinal))
+            }
+            else if (property.Value.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var field in property.Value.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object))
                 {
-                    return value;
+                    string? fieldPath = null;
+                    string? value = null;
+                    foreach (var part in field.EnumerateObject())
+                    {
+                        if (string.Equals(part.Name, "path", StringComparison.OrdinalIgnoreCase))
+                        {
+                            fieldPath = part.Value.ValueKind == JsonValueKind.String ? part.Value.GetString() : null;
+                        }
+                        else if (string.Equals(part.Name, "value", StringComparison.OrdinalIgnoreCase))
+                        {
+                            value = Text(part.Value);
+                        }
+                    }
+
+                    if (string.Equals(fieldPath, path, StringComparison.Ordinal))
+                    {
+                        return (true, value);
+                    }
                 }
             }
         }
 
-        return null;
+        return (false, null);
+
+        static string? Text(JsonElement value) => value.ValueKind switch
+        {
+            JsonValueKind.Null or JsonValueKind.Undefined => null,
+            JsonValueKind.String => value.GetString(),
+            _ => value.GetRawText()
+        };
     }
 
     /// <summary>

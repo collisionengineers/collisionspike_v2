@@ -352,6 +352,67 @@ public sealed class PrincipalWorkflowPersistenceTests
         }
     }
 
+    [Theory]
+    [InlineData("Staff")]
+    [InlineData("Automation")]
+    public async Task ARuleNeverFillsAnOutcomeAPersonCleared(string actorKind)
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var rule = new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+            [new(PrincipalRuleActionKind.SetOutcome, Value: "repairable")]);
+        var code = await SeedPrincipalAsync(database, Workflow(rules: rule));
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        var outcome = Pegasus.Core.Assessment.AssessmentVocabulary.Outcome;
+        var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        await using (var context = await database.CreateContextAsync())
+        {
+            // A save that recorded an Outcome, then one that cleared it, as
+            // the assessment save records them.
+            context.ActionHistory.AddRange(
+                History(caseId, actorKind,
+                    new Dictionary<string, object?> { [outcome] = null },
+                    new Dictionary<string, object?> { [outcome] = "total_loss" }, json),
+                History(caseId, actorKind,
+                    new Dictionary<string, object?> { [outcome] = "total_loss" },
+                    new Dictionary<string, object?> { [outcome] = null }, json));
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows.SingleAsync(item => item.CaseId == caseId);
+            workflow.State = nameof(CaseLifecycleState.Review);
+            await context.SaveChangesAsync();
+        }
+
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseAssessmentFields WHERE WorkId = '{caseId:D}' AND FieldPath = N'{outcome}'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = '{PrincipalRulePolicy.RunEventType}' AND Reason LIKE N'Rule not applied%'"));
+    }
+
+    private static ActionHistoryEntity History(
+        Guid caseId,
+        string actorKind,
+        Dictionary<string, object?> before,
+        Dictionary<string, object?> after,
+        System.Text.Json.JsonSerializerOptions json) => new()
+    {
+        Id = Guid.NewGuid(),
+        AggregateType = "case",
+        AggregateId = caseId.ToString("D"),
+        EventKind = "case_assessment_saved",
+        ActorKind = actorKind,
+        ActorSubjectId = Guid.NewGuid().ToString("D"),
+        ActorRolesJson = "[]",
+        OccurredAtUtc = FixedUtcNow,
+        Outcome = "Succeeded",
+        CorrelationId = Guid.NewGuid().ToString("N"),
+        BeforeJson = System.Text.Json.JsonSerializer.Serialize(new { Fields = before }, json),
+        AfterJson = System.Text.Json.JsonSerializer.Serialize(new { Fields = after }, json)
+    };
+
     private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string code, CaseEditableData data)
     {
         await using var scope = database.CreateAsyncScope();
