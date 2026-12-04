@@ -3057,6 +3057,35 @@ public sealed class MailWorkspaceWebTests
     }
 
     /// <summary>
+    /// A Case's Correspondence joins a send to the Sent item it observed on the exact
+    /// item id: an observed id that differs from a retained Sent item's only by
+    /// letter case is not that item, so the item is not listed (#2438). The same
+    /// seeding with the exact id lists it:
+    /// <see cref="ASentItemInACasesCorrespondenceReturnsToTheCase"/>.
+    /// </summary>
+    [Fact]
+    public async Task ASendWhoseObservedSentIdDiffersOnlyByCaseListsNoSentItem()
+    {
+        using var factory = new IntakeWebApplicationFactory(useIntegrationTestAuthentication: true);
+        _ = Assert.Single(await SeedAsync(factory, FirstMailboxId, FirstMailboxAddress, count: 1));
+        await StoreClassificationAsync(factory, FirstMailboxId, FirstMailboxId + "-0");
+        var caseId = (await AcceptReceiptAsync(
+            factory, await ReceiptIdAsync(factory, FirstMailboxId, FirstMailboxId + "-0"))).Identity.CaseId;
+        await SeedSentMessageAsync(
+            factory, FirstMailboxId, FirstMailboxAddress, "We can inspect the vehicle on Thursday at ten.");
+        var sentId = await MessageIdAsync(factory, FirstMailboxId, SentMessageIdentity);
+        // The send observed another item: its id is the retained one's in upper
+        // case.
+        await SeedCorrespondenceSendAsync(
+            factory, caseId, FirstMailboxId, SentMessageIdentity.ToUpperInvariant());
+        using var client = IntakeWebDriver.CreateClient(factory);
+
+        var casePage = await GetHtmlAsync(client, $"/Cases/{caseId:D}?section=files");
+
+        Assert.DoesNotContain($"data-mail-row=\"{sentId:D}\"", casePage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Opened from the Case it is linked to while the member of
     /// staff holds that Case's edit lease, the dialog offers neither Change nor
     /// Unlink for it; with no lease held it offers Unlink.

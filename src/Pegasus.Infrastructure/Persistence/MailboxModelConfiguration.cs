@@ -50,8 +50,13 @@ internal static class MailboxModelConfiguration
             entity.Property(item => item.MailboxAddress).HasMaxLength(320).IsRequired();
             entity.Property(item => item.FolderScope).HasMaxLength(40).IsRequired();
             entity.Property(item => item.FolderIdentity).HasMaxLength(500).IsRequired();
-            entity.Property(item => item.ImmutableMessageId).HasMaxLength(500).IsRequired();
-            entity.Property(item => item.ConversationIdentity).HasMaxLength(500);
+            entity.Property(item => item.ImmutableMessageId)
+                .HasMaxLength(500)
+                .IsRequired()
+                .UseCollation("Latin1_General_100_BIN2");
+            entity.Property(item => item.ConversationIdentity)
+                .HasMaxLength(500)
+                .UseCollation("Latin1_General_100_BIN2");
             entity.Property(item => item.InternetMessageIdentity).HasMaxLength(500);
             entity.Property(item => item.CanonicalInternetMessageIdentity)
                 .HasMaxLength(500)

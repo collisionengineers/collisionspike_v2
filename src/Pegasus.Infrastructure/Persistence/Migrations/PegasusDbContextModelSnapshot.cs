@@ -2697,7 +2697,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("ImmutableItemIdentity")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(500)")
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.Property<string>("InternetMessageIdentity")
                         .IsRequired()
@@ -7426,7 +7427,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ConversationIdentity")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(500)")
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.Property<DateTimeOffset?>("DismissedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -7456,7 +7458,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<string>("ImmutableMessageId")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(500)")
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.Property<string>("InReplyToIdentitiesJson")
                         .HasColumnType("nvarchar(max)");
@@ -7783,7 +7786,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("ObservedSentImmutableMessageId")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(500)")
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.Property<string>("OperationKey")
                         .IsRequired()

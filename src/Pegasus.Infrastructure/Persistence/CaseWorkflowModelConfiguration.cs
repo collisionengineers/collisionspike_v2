@@ -223,7 +223,10 @@ internal static class CaseWorkflowModelConfiguration
             entity.HasKey(item => item.Id);
             entity.Property(item => item.MailboxIdentity).HasMaxLength(320).IsRequired();
             entity.Property(item => item.SentFolderIdentity).HasMaxLength(200).IsRequired();
-            entity.Property(item => item.ImmutableItemIdentity).HasMaxLength(500).IsRequired();
+            entity.Property(item => item.ImmutableItemIdentity)
+                .HasMaxLength(500)
+                .IsRequired()
+                .UseCollation("Latin1_General_100_BIN2");
             entity.Property(item => item.InternetMessageIdentity).HasMaxLength(500).IsRequired();
             entity.Property(item => item.ConversationIdentity).HasMaxLength(500).IsRequired();
             entity.Property(item => item.ReplyChainIdentity).HasMaxLength(500).IsRequired();

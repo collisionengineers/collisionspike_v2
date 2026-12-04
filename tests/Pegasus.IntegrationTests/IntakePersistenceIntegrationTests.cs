@@ -62,6 +62,42 @@ public sealed class IntakePersistenceIntegrationTests
             "SELECT CASE WHEN CONVERT(sysname, DATABASEPROPERTYEX(DB_NAME(), 'Collation'))"
             + " COLLATE Latin1_General_CI_AS LIKE '%[_]CI[_]%' THEN 1 ELSE 0 END"));
 
+        // Graph item and conversation ids compare exactly, letter case included
+        // (#2438): two items in one mailbox can differ only by one letter's case,
+        // which the database's default collation above reads as one item. The
+        // columns take the binary collation its neighbour already had, and the
+        // default stays case-insensitive for accept recovery.
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'RetainedMailboxMessages')"
+            + " AND name = N'ImmutableMessageId' AND collation_name = N'Latin1_General_100_BIN2'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'RetainedMailboxMessages')"
+            + " AND name = N'ConversationIdentity' AND collation_name = N'Latin1_General_100_BIN2'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'CaseReportSentEvidence')"
+            + " AND name = N'ImmutableItemIdentity' AND collation_name = N'Latin1_General_100_BIN2'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(N'StaffMailSendOperations')"
+            + " AND name = N'ObservedSentImmutableMessageId' AND collation_name = N'Latin1_General_100_BIN2'"));
+        // The migration recreates the three indexes over those columns: each keeps
+        // the uniqueness and the filter production has, so a recreate that drops
+        // either fails here.
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID(N'RetainedMailboxMessages')"
+            + " AND name = N'IX_RetainedMailboxMessages_MailboxId_ImmutableMessageId'"
+            + " AND is_unique = 1 AND has_filter = 1"
+            + " AND filter_definition LIKE N'%MailboxId%IS NOT NULL%'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID(N'RetainedMailboxMessages')"
+            + " AND name = N'IX_RetainedMailboxMessages_ConversationIdentity'"
+            + " AND is_unique = 0 AND has_filter = 0"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.indexes WHERE object_id = OBJECT_ID(N'CaseReportSentEvidence')"
+            + " AND name = N'IX_CaseReportSentEvidence_MailboxIdentity_ImmutableItemIdentity'"
+            + " AND is_unique = 1 AND has_filter = 1"
+            + " AND filter_definition LIKE N'%MailboxIdentity%IS NOT NULL%'"
+            + " AND filter_definition LIKE N'%ImmutableItemIdentity%IS NOT NULL%'"));
+
         Assert.Equal(1, await database.ScalarAsync<int>(
             "SELECT COUNT(*) FROM sys.tables WHERE name = N'CaseAssessmentFields'"));
         Assert.Equal(1, await database.ScalarAsync<int>(
