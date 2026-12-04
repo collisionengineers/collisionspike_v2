@@ -890,7 +890,7 @@ body.case-images-window{margin:0;background:var(--surface-2)}
     .case-record .is-jump-target{outline-color:Highlight}
 }
 /* v57 C1 · Case alerts and pinned notes */
-.alert-popup-text{margin:0;white-space:pre-wrap;line-height:1.45}
+.alert-popup-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
 /* v61 · every active alert again before Generate report and Send report. */
 .alert-check-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .alert-check-list .notice{display:block}

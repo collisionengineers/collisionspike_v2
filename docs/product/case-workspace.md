@@ -497,8 +497,8 @@ and it is read-only wherever Case facts are. Sending rules read it
     after a refused send is not asked about again.
   - Generate report is checked each time it is pressed, once any change not
     yet sent has been saved; **Go back** generates nothing.
-  - With no active alert, or when the alerts cannot be read, the press goes
-    straight on.
+  - With no active alert, or when the alerts cannot be read or are not
+    answered within five seconds, the press goes straight on.
   - Not checked: Generate Repair Spec, Generate images, Preview draft, Mark
     report sent, Send chaser and replies. Automation sees no check. The check
     is the page's own: without script, Generate report posts unasked.

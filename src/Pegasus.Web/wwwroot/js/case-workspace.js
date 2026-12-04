@@ -2305,10 +2305,12 @@
     // Case alerts are shown again before the report is generated or sent
     // (operator, 4 December 2026). The browser asks; the server records nothing
     // and refuses nothing. The alerts are read at the press, so one raised since
-    // the page was drawn is shown. With none to show, or a read that fails, the
-    // press goes straight on, because the check never blocks. Go back, and any
-    // other way the check closes, a redraw included, is going back. opening runs
-    // just before the check is shown, for a press that shows itself busy.
+    // the page was drawn is shown. With none to show, or a read that fails or
+    // outlasts its limit, the press goes straight on, because the check never
+    // blocks; an answer after the limit is ignored. Go back, and any other way
+    // the check closes, a redraw included, is going back. opening runs just
+    // before the check is shown, for a press that shows itself busy.
+    var ALERT_READ_LIMIT_MS = 5000;
     var checkingAlerts = false;
     function checkAlerts(words, invoker, goOn, goBack, opening) {
         var dialog = document.querySelector('[data-dialog="case-alert-check-dialog"]');
@@ -2316,8 +2318,18 @@
         if (checkingAlerts) { goBack(); return; }
         checkingAlerts = true;
         dialog.setAttribute('data-dialog-fragment', fragmentPath + '?section=alert-check');
-        dialog.pegasusLoad().then(function () {
+        var answered = false;
+        // The first of the answer, the failure and the limit decides the press.
+        function decides() {
+            if (answered) { return false; }
+            answered = true;
+            window.clearTimeout(limit);
             checkingAlerts = false;
+            return true;
+        }
+        var limit = window.setTimeout(function () { if (decides()) { goOn(); } }, ALERT_READ_LIMIT_MS);
+        dialog.pegasusLoad().then(function () {
+            if (!decides()) { return; }
             // The dialogs were drawn afresh while the alerts were read: ask again.
             if (!dialog.isConnected) { checkAlerts(words, invoker, goOn, goBack, opening); return; }
             var go = dialog.querySelector('[data-alert-check-go]');
@@ -2336,8 +2348,7 @@
             if (opening) { opening(); }
             dialog.pegasusOpen(invoker);
         }, function () {
-            checkingAlerts = false;
-            goOn();
+            if (decides()) { goOn(); }
         });
     }
     // Send report is checked before the e-mail is composed. The press is taken

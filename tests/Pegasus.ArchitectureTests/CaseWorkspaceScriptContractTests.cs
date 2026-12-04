@@ -453,7 +453,12 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("if (going) { goOn(); } else { goBack(); }", check, StringComparison.Ordinal);
         Assert.Contains("dialog.addEventListener('pegasus:dialog-close', closed);", check, StringComparison.Ordinal);
         Assert.Contains("dialog.pegasusOpen(invoker);", check, StringComparison.Ordinal);
-        Assert.Contains("        }, function () {\n            checkingAlerts = false;\n            goOn();", check.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        // A read that fails or outlasts its limit goes straight on, and only the first answer counts.
+        Assert.Contains("if (answered) { return false; }", check, StringComparison.Ordinal);
+        Assert.Contains("window.setTimeout(function () { if (decides()) { goOn(); } }, ALERT_READ_LIMIT_MS);", check, StringComparison.Ordinal);
+        Assert.Contains("if (!decides()) { return; }", check, StringComparison.Ordinal);
+        Assert.Contains("if (decides()) { goOn(); }\n        });", check.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("var ALERT_READ_LIMIT_MS = 5000;", script, StringComparison.Ordinal);
 
         var proceed = FunctionBody(script, "function proceed() {");
         var queued = proceed.IndexOf("commitWaiters.push(", StringComparison.Ordinal);

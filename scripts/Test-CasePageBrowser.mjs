@@ -1,6 +1,7 @@
 // Browser evidence for the Case page's own script: section jumps across lazy sections (issues 1496 and
 // 1497), report wording the Case refused (issues 1814 and 2043), wording blocks left as drawn (issue
-// 2042) and what the redraw after a save keeps (issue 2110). Runs the production case-workspace.js against
+// 2042), what the redraw after a save keeps (issue 2110) and the Case alert check before Generate report
+// and Send report (v61). Runs the production case-workspace.js against
 // a fixture Case page and scripted local answers in an isolated headless Chrome, Chromium or Edge
 // profile. On demand, not in CI; it makes no request beyond its own local server.
 // Usage: node scripts/Test-CasePageBrowser.mjs [absolute-path-to-browser]
@@ -26,6 +27,9 @@ await mkdir(output, { recursive: true });
 // The shared layout script first, as the layout loads it: the Case page's script reads its helpers.
 const siteScript = await readFile(join(root, 'src/Pegasus.Web/wwwroot/js/site.js'));
 const workspaceScript = await readFile(join(root, 'src/Pegasus.Web/wwwroot/js/case-workspace.js'));
+// The production stylesheets, linked only where a scenario measures layout (?styles=1).
+const siteStyles = await readFile(join(root, 'src/Pegasus.Web/wwwroot/css/site.css'));
+const workspaceStyles = await readFile(join(root, 'src/Pegasus.Web/wwwroot/css/case-workspace.css'));
 // The sentence a wording change is refused with on the page, read from its one owner.
 const wordingOwner = await readFile(join(root, 'src/Pegasus.Web/Presentation/ReportWordingEdits.cs'), 'utf8');
 const wordingRefusal = /const string Unavailable =\s*"([^"]+)";/.exec(wordingOwner)[1]
@@ -56,6 +60,14 @@ function fixture() {
     var editing = params.get('editing') === '1';
     var addressed = (params.get('section') || '').toLowerCase();
     var shortOnes = (params.get('short') || '').split(',');
+    // ?check=1 draws Generate report, both Send report openers and the dialogs they use. The alerts the
+    // check's read answers with: one, none (?alerts=0) or one unbroken 500-character value (?alerts=long).
+    var reportCheck = params.get('check') === '1';
+    window.standing = params.get('alerts') === '0' ? []
+        : params.get('alerts') === 'long' ? ['https://example.invalid/' + new Array(477).join('a')] : ['Hold the figures.'];
+    if (params.get('styles') === '1') {
+        document.write('<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/workspace.css">');
+    }
     var order = ['overview', 'claim', 'vehicle', 'valuation', 'estimate', 'settlement', 'report', 'files', 'notes'];
     var parentOf = { valuation: 'vehicle' };
     var lazy = editing ? { files: 1, notes: 1 } : { vehicle: 1, valuation: 1, files: 1, notes: 1 };
@@ -118,10 +130,36 @@ function fixture() {
                     : '')
                 + '</div>';
         }
+        if (key === 'report' && reportCheck) { inside = reportHead() + inside; }
         return '<section class="record-section panel' + (shortOnes.indexOf(key) >= 0 ? ' is-short' : '') + '"' + attributes(key)
             + (key === 'estimate' ? ' data-estimate-section' : '') + '>'
             + '<h2>' + key + '</h2>' + inside + '</section>'
             + (key === 'estimate' && editing ? deleteLinesDialog() : '');
+    }
+    // Generate report and the Report head's Send report as _CaseReport marks them.
+    function reportHead() {
+        return '<form method="post" action="/case?handler=GenerateReport" id="case-generate-report-form" data-generate-report data-alert-check="Generate report">'
+            + '<button type="submit" id="generate">Generate report</button></form>'
+            + '<button type="button" id="send-head" data-alert-check="Send report" data-dialog-open="case-send-report-dialog">Send report</button>';
+    }
+    // The check's empty shell (_CaseDialogs) and a composer with one field and Cancel.
+    function caseDialogs() {
+        if (!reportCheck) { return ''; }
+        return '<div class="dialog-backdrop" data-dialog="case-alert-check-dialog" hidden></div>'
+            + '<div class="dialog-backdrop" data-dialog="case-send-report-dialog" hidden><section class="dialog" role="dialog" aria-modal="true">'
+            + '<input id="composer-subject"><button type="button" data-dialog-close>Cancel</button></section></div>';
+    }
+    // The check's read as _CaseAlertCheck draws it: nothing with no alert standing.
+    function checkFragment() {
+        if (!standing.length) { return ''; }
+        return '<section class="dialog" role="dialog" aria-modal="true" aria-labelledby="case-alert-check-dialog-title"><div class="dialog-head">'
+            + '<h2 id="case-alert-check-dialog-title" tabindex="-1" data-dialog-initial-focus>Check the Case alerts</h2>'
+            + '<button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">x</button></div>'
+            + '<div class="dialog-body stack"><ul class="alert-check-list">' + standing.map(function (words) {
+                return '<li class="notice notice--warning"><p class="alert-popup-text">' + words + '</p>'
+                    + '<p class="alert-check-by">Raised by A Engineer · 01 Dec 2026 09:45</p></li>';
+            }).join('') + '</ul></div><div class="dialog-foot"><button type="button" class="btn" data-dialog-close id="go-back">Go back</button>'
+            + '<button type="button" class="btn btn--primary" data-alert-check-go></button></div></section>';
     }
     // One wording block as _CaseReport draws it: its controls named and ided by the slot the Case's order
     // gives it, the heading and sentence it was composed with on the row, the heading and the wording as
@@ -217,6 +255,7 @@ function fixture() {
             + '<a id="blocker-claim" href="/case?section=claim" data-section-jump="claim" data-section-field="claim-number">Claim number</a> '
             + '<a id="blocker-incident" href="/case?section=claim" data-section-jump="claim" data-section-field="incident-date">Incident date</a> '
             + '<a id="blocker-retail" href="/case?section=valuation" data-section-jump="valuation" data-section-field="retail-trade">Retail/Trade</a>'
+            + (reportCheck ? '<button type="button" id="send-next" data-alert-check="Send report" data-dialog-open="case-send-report-dialog">Report</button>' : '')
             + '<section class="panel report-not-ready" data-report-not-ready><div class="panel-body"><div class="tall">Outstanding</div></div></section>'
             + '<div class="tall"></div></div>';
     }
@@ -232,7 +271,7 @@ function fixture() {
                 return '<a href="/case?section=' + key + '" data-section-link="' + key + '" aria-current="' + (key === current ? 'true' : 'false') + '">' + key + '</a>';
             }).join(' ') + '</nav></div>'
             + '<div id="case-main">' + order.map(function (key) { return deferred(key) ? placeholder(key) : body(key); }).join('') + '</div>'
-            + aside() + '</article><div data-case-viewer-host></div><div data-case-dialogs></div><div class="toast-region" data-toast-region></div>';
+            + aside() + '</article><div data-case-viewer-host></div><div data-case-dialogs>' + caseDialogs() + '</div><div class="toast-region" data-toast-region></div>';
     }
     // What the server answers a commit with (_CaseCommitResult): the wrapper that confirms it,
     // the swap roots, the Save form and the Repair Spec's line identities the next commit carries
@@ -241,7 +280,7 @@ function fixture() {
         return '<div data-case-notices>' + (notice || '') + '</div>' + record(commit) + ribbon() + saveForm()
             + (editing ? '<input type="hidden" name="estimateLineIds" value="' + (commit ? state.identities : '') + '" form="case-edit-form" disabled data-carry-forward data-estimate-line-ids>'
                 + '<input type="hidden" name="estimateWritten" value="' + (writtenEstimate || '') + '" form="case-edit-form" disabled data-carry-forward data-estimate-written>' : '')
-            + aside() + '</article>' + (files ? body('files') : '') + '<div data-case-dialogs></div>';
+            + aside() + '</article>' + (files ? body('files') : '') + '<div data-case-dialogs>' + caseDialogs() + '</div>';
     }
     document.write(page());
     // Every answer is local. One held (holding[key]) waits for release(key): a section by its key, the
@@ -253,7 +292,7 @@ function fixture() {
         var section = /\\/Section\\?section=([a-z-]+)/.exec(url);
         if (section) {
             key = section[1]; entry.section = key; entry.lease = (options.headers || {})['X-Pegasus-Edit-Lease'] || '';
-            if (failing[key]) { status = 500; text = ''; } else { text = body(key); }
+            if (failing[key]) { status = 500; text = ''; } else { text = key === 'alert-check' ? checkFragment() : body(key); }
         } else if (url.indexOf('handler=ReleaseLease') >= 0) {
             key = 'release'; editing = false; text = page();
         } else if (url.indexOf('handler=Save') >= 0) {
@@ -393,6 +432,18 @@ function fixture() {
         });
     }
     function saved() { return trace.filter(function (entry) { return entry.save; }); }
+    // For each Tab pressed, whether the page itself held it (heard after the page's own listeners).
+    window.heldTabs = [];
+    window.addEventListener('keydown', function (event) { if (event.key === 'Tab') { heldTabs.push(event.defaultPrevented); } });
+    // A press as a person makes it: the control has focus when it is clicked.
+    function activate(selector) { var control = document.querySelector(selector); control.focus(); control.click(); }
+    function shown(name) { var dialog = document.querySelector('[data-dialog="' + name + '"]'); return !!dialog && !dialog.hidden; }
+    function posts() { return trace.filter(function (entry) { return entry.url && entry.url.indexOf('handler=GenerateReport') >= 0; }).length; }
+    function reads() { return trace.filter(function (entry) { return entry.section === 'alert-check'; }).length; }
+    function focused() {
+        var control = document.activeElement;
+        return control.id || (control.hasAttribute('data-alert-check-go') ? 'go-on' : control.className || control.tagName);
+    }
     function readingLine() { return document.querySelector('[data-sticky-block]').getBoundingClientRect().bottom; }
     // The section link the reading line stands in, worked out apart from the script under test.
     function under() {
@@ -430,9 +481,10 @@ function fixture() {
     </script><script src="/site.js"></script><script src="/workspace.js"></script><script>window.fixtureReady=true;</script></body></html>`;
 }
 
+const served = { '/workspace.js': workspaceScript, '/site.js': siteScript, '/site.css': siteStyles, '/workspace.css': workspaceStyles };
 const server = createServer((req, res) => {
-    res.setHeader('Content-Type', req.url.endsWith('.js') ? 'text/javascript' : 'text/html');
-    res.end(req.url === '/workspace.js' ? workspaceScript : req.url === '/site.js' ? siteScript : fixture());
+    res.setHeader('Content-Type', req.url.endsWith('.js') ? 'text/javascript' : req.url.endsWith('.css') ? 'text/css' : 'text/html');
+    res.end(served[req.url] || fixture());
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
@@ -1042,6 +1094,230 @@ try {
         assert.equal(seen.asDrawn, 'spec-e2', "The Repair Spec's tabs move as the page drew them");
         assert.equal(seen.redrawn.focused, 'spec-e2', "The Repair Spec's tabs drawn afresh move on the arrow keys");
         assert.deepEqual(seen.redrawn.tabindex, ['-1', '0'], 'Only the focused tab is in the Tab order');
+        return seen;
+    });
+
+    // The Case alert check (v61). The server's part, which alerts the read lists, is covered by
+    // CaseAlertsWebTests; these cover what the page does with the answer.
+    const checkShown = () => waitFor("shown('case-alert-check-dialog')");
+    const posted = count => waitFor(`posts() === ${count}`);
+    const checkAt = () => evaluate("({ check: shown('case-alert-check-dialog'), composer: shown('case-send-report-dialog'), posts: posts(), reads: reads(), focus: focused() })");
+    // A key as the keyboard sends it, so the browser's own focus movement happens unless the page stops it.
+    const tab = async shift => {
+        const event = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9, modifiers: shift ? 8 : 0 };
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', ...event });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+    };
+
+    await scenario('With no alert standing, Generate report posts and Send report opens the composer, unasked (v61)', async () => {
+        await open('check=1&editing=1&alerts=0');
+        await evaluate("mark('#section-report'); activate('#generate')");
+        await posted(1);
+        await waitFor("drawn('#section-report')");
+        await delay(300);
+        await evaluate("activate('#send-head')");
+        await waitFor("shown('case-send-report-dialog')");
+        const state = await checkAt();
+        assert.deepEqual([state.check, state.composer, state.posts, state.reads], [false, true, 1, 2]);
+        return state;
+    });
+
+    await scenario('Generate report shows the standing alerts; Go back and Escape post nothing and return focus; going on posts once (v61)', async seen => {
+        await open('check=1');
+        await evaluate("activate('#generate')");
+        await checkShown();
+        seen.asked = await checkAt();
+        seen.words = await evaluate("({ go: document.querySelector('[data-alert-check-go]').textContent, busy: !!document.querySelector('#generate[data-busy]') })");
+        await evaluate("press('#go-back')");
+        await delay(400);
+        seen.back = await checkAt();
+        await evaluate("activate('#generate')");
+        await checkShown();
+        await evaluate("pressKey('Escape')");
+        await delay(400);
+        seen.escaped = await checkAt();
+        await evaluate("activate('#generate')");
+        await checkShown();
+        await evaluate("press('[data-alert-check-go]')");
+        await posted(1);
+        await delay(600);
+        seen.on = await checkAt();
+
+        assert.equal(seen.asked.posts, 0, 'Nothing is posted while the check stands');
+        assert.equal(seen.asked.focus, 'case-alert-check-dialog-title');
+        assert.deepEqual(seen.words, { go: 'Generate report', busy: false });
+        assert.deepEqual([seen.back.check, seen.back.posts, seen.back.focus], [false, 0, 'generate']);
+        assert.deepEqual([seen.escaped.check, seen.escaped.posts, seen.escaped.focus], [false, 0, 'generate']);
+        assert.deepEqual([seen.on.check, seen.on.posts, seen.on.reads], [false, 1, 3]);
+        return seen;
+    });
+
+    await scenario('Send report from the Report head and from Next action waits for the check, and focus returns to the button pressed (v61)', async seen => {
+        await open('check=1&editing=1');
+        for (const opener of ['send-head', 'send-next']) {
+            const at = seen[opener] = {};
+            await evaluate(`activate('#${opener}')`);
+            await checkShown();
+            at.asked = await checkAt();
+            await evaluate("press('#go-back')");
+            await delay(300);
+            at.back = await checkAt();
+            await evaluate(`activate('#${opener}')`);
+            await checkShown();
+            await evaluate("press('[data-alert-check-go]')");
+            await waitFor("shown('case-send-report-dialog')");
+            at.on = await checkAt();
+            await evaluate("press('[data-dialog=\"case-send-report-dialog\"] [data-dialog-close]')");
+            await delay(300);
+            at.closed = await checkAt();
+
+            assert.deepEqual([at.asked.check, at.asked.composer], [true, false], 'The composer waits for the check');
+            assert.deepEqual([at.back.check, at.back.composer, at.back.focus], [false, false, opener]);
+            assert.deepEqual([at.on.check, at.on.composer, at.on.focus], [false, true, 'composer-subject']);
+            assert.deepEqual([at.closed.composer, at.closed.focus], [false, opener]);
+        }
+        return seen;
+    });
+
+    await scenario('Generate report asks only once an unsent change has landed, and posts after it (v61)', async seen => {
+        await open('check=1&editing=1');
+        await evaluate("holding.save = true; edit('CL-2'); activate('#generate')");
+        await delay(400);
+        seen.waiting = await checkAt();
+        await evaluate("release('save')");
+        await checkShown();
+        seen.asked = await checkAt();
+        await evaluate("press('[data-alert-check-go]')");
+        await posted(1);
+        seen.order = await evaluate("trace.filter(function (entry) { return entry.type === 'fetch'; }).map(function (entry) {"
+            + " return entry.save ? 'save' : entry.section === 'alert-check' ? 'check' : entry.url.indexOf('handler=GenerateReport') >= 0 ? 'generate' : null; }).filter(Boolean)");
+
+        assert.deepEqual([seen.waiting.check, seen.waiting.reads, seen.waiting.posts], [false, 0, 0]);
+        assert.equal(seen.asked.posts, 0);
+        assert.deepEqual(seen.order, ['save', 'check', 'generate']);
+        return seen;
+    });
+
+    await scenario('A redraw while the alerts are read asks again in the dialog drawn afresh (v61)', async seen => {
+        await open('check=1');
+        await evaluate("holding['alert-check'] = true; activate('#generate')");
+        await waitFor("(held['alert-check'] || []).length === 1");
+        await evaluate("mark('[data-case-ribbon-actions]'); press('[data-hold]')");
+        await waitFor("drawn('[data-case-ribbon-actions]')");
+        await delay(300);
+        await evaluate("release('alert-check')");
+        await checkShown();
+        seen.asked = await checkAt();
+        await evaluate("press('[data-alert-check-go]')");
+        await posted(1);
+        await delay(400);
+        seen.on = await checkAt();
+
+        assert.deepEqual([seen.asked.reads, seen.asked.posts], [2, 0]);
+        assert.deepEqual([seen.on.check, seen.on.posts], [false, 1]);
+        return seen;
+    });
+
+    await scenario('A second press while the alerts are read asks once and posts once (v61)', async seen => {
+        await open('check=1');
+        await evaluate("holding['alert-check'] = true; activate('#generate')");
+        await waitFor("(held['alert-check'] || []).length === 1");
+        await evaluate("press('#generate')");
+        await delay(200);
+        seen.pressed = await evaluate("({ busy: !!document.querySelector('#generate[data-busy]'), reads: reads(), posts: posts() })");
+        await evaluate("release('alert-check')");
+        await checkShown();
+        await evaluate("press('[data-alert-check-go]')");
+        await posted(1);
+        await delay(400);
+        seen.on = await checkAt();
+
+        assert.deepEqual(seen.pressed, { busy: true, reads: 1, posts: 0 });
+        assert.deepEqual([seen.on.posts, seen.on.reads], [1, 1]);
+        return seen;
+    });
+
+    await scenario('A read that fails goes straight on (v61)', async seen => {
+        await open('check=1');
+        await evaluate("failing['alert-check'] = true; activate('#generate')");
+        await posted(1);
+        seen.generate = await checkAt();
+        await open('check=1&editing=1');
+        await evaluate("failing['alert-check'] = true; activate('#send-head')");
+        await waitFor("shown('case-send-report-dialog')");
+        seen.send = await checkAt();
+
+        assert.deepEqual([seen.generate.check, seen.generate.posts], [false, 1]);
+        assert.deepEqual([seen.send.check, seen.send.composer], [false, true]);
+        return seen;
+    });
+
+    await scenario('A read that does not answer goes straight on after its limit, and the late answer changes nothing (v61)', async seen => {
+        await open('check=1');
+        await evaluate("holding['alert-check'] = true; activate('#generate')");
+        await delay(3000);
+        seen.before = await checkAt();
+        await delay(2500);
+        seen.after = await checkAt();
+        await evaluate("release('alert-check')");
+        await delay(400);
+        seen.late = await checkAt();
+        await open('check=1&editing=1');
+        await evaluate("holding['alert-check'] = true; activate('#send-head')");
+        await delay(5500);
+        seen.send = await checkAt();
+        await evaluate("release('alert-check')");
+        await delay(400);
+        seen.sendLate = await checkAt();
+
+        assert.deepEqual([seen.before.check, seen.before.posts], [false, 0]);
+        assert.deepEqual([seen.after.check, seen.after.posts], [false, 1]);
+        assert.deepEqual([seen.late.check, seen.late.posts], [false, 1]);
+        assert.deepEqual([seen.send.check, seen.send.composer], [false, true]);
+        assert.deepEqual([seen.sendLate.check, seen.sendLate.composer], [false, true]);
+        return seen;
+    });
+
+    await scenario('Tab and Shift+Tab stay inside the check from its heading, with real key presses (v61)', async seen => {
+        await open('check=1&editing=1');
+        await evaluate("activate('#send-head')");
+        await checkShown();
+        seen.start = await evaluate('focused()');
+        await tab(true);
+        seen.back = await evaluate('focused()');
+        await tab(false);
+        seen.wrapped = await evaluate('focused()');
+        await tab(true);
+        seen.wrappedBack = await evaluate('focused()');
+        await evaluate("document.getElementById('case-alert-check-dialog-title').focus()");
+        await tab(false);
+        seen.forward = await evaluate('focused()');
+
+        seen.held = await evaluate('heldTabs');
+
+        // Headless Chrome has no address bar for focus to leave to, so where focus ends up does not
+        // alone show the page kept it: Shift+Tab from the heading must be held by the page itself, and
+        // Tab from the heading left to the browser, which moves on to Close.
+        assert.deepEqual(seen, {
+            start: 'case-alert-check-dialog-title', back: 'go-on', wrapped: 'dialog-close',
+            wrappedBack: 'go-on', forward: 'dialog-close', held: [true, true, true, false]
+        });
+        return seen;
+    });
+
+    await scenario('A long unbroken alert wraps inside the check at 760px (v61)', async seen => {
+        await send('Emulation.setDeviceMetricsOverride', { width: 760, height: 1000, deviceScaleFactor: 1, mobile: false });
+        try {
+            await open('check=1&alerts=long&styles=1');
+            await evaluate("activate('#generate')");
+            await checkShown();
+            seen.box = await evaluate("(function () { var dialog = document.querySelector('[data-dialog=\"case-alert-check-dialog\"] .dialog');"
+                + " var words = dialog.querySelector('.alert-popup-text'); return { dialog: dialog.scrollWidth - dialog.clientWidth,"
+                + " words: words.scrollWidth - words.clientWidth, length: words.textContent.length, lines: words.getBoundingClientRect().height > 60 }; })()");
+        } finally {
+            await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+        }
+        assert.deepEqual(seen.box, { dialog: 0, words: 0, length: 500, lines: true });
         return seen;
     });
 
