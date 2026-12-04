@@ -14,12 +14,18 @@ namespace Pegasus.IntegrationTests;
 [Trait("Category", "SqlServer")]
 public sealed class ThirdPartyInsurerIntakeTests
 {
-    [Fact]
-    public async Task AnInsurerReadFromTheLetterIsStoredOnTheCaseAndReadByAutomation()
+    [Theory]
+    [InlineData("row", ", TP Representative Name row")]
+    [InlineData("note", ", Hastings note")]
+    public async Task AnInsurerReadFromTheLetterIsStoredOnTheCaseAndReadByAutomation(string anchor, string place)
     {
+        // The note wraps, as it does in the letters.
+        var printed = anchor == "row"
+            ? "TP Representative Name: Hastings Direct"
+            : "Please note this is a Hastings\nInsurance case. DO NOT produce an audit\nreport.";
         using var factory = new IntakeWebApplicationFactory(TimeProvider.System);
         using var mcpFactory = WithAutomationMcp(factory);
-        string[] thirdPartyRows = ["TP Vehicle: EXAMPLE HATCHBACK", "TP Registration: CD34 EFG", "TP Representative Name: Hastings Direct"];
+        string[] thirdPartyRows = ["TP Vehicle: EXAMPLE HATCHBACK", "TP Registration: CD34 EFG", printed];
         var letter = IntakeTestEvidence.CreateDefinitiveQdosInstructionDocument(
             claimantName: "Synthetic Person",
             claimNumber: "SYN-TPI-001",
@@ -30,7 +36,7 @@ public sealed class ThirdPartyInsurerIntakeTests
             IntakeTestEvidence.CreateEmail(
                 "instruction.eml",
                 "Please see the attached instruction.",
-                attachments: [("instruction.pdf", "application/pdf", letter)]));
+                attachments: [("100_1_LtrtoEngineerIn.pdf", "application/pdf", letter)]));
 
         Guid caseId;
         await using (var scope = mcpFactory.Services.CreateAsyncScope())
@@ -50,6 +56,7 @@ public sealed class ThirdPartyInsurerIntakeTests
             Assert.Equal(CaseDataSourceKind.IntakeEvidence, fact.Source.Kind);
             Assert.Equal(receipt.Id.ToString("D"), fact.Source.Identity);
             Assert.StartsWith("PdfContent:", fact.Source.Label, StringComparison.Ordinal);
+            Assert.EndsWith(place, fact.Source.Label, StringComparison.Ordinal);
         }
 
         using var client = mcpFactory.CreateClient();
