@@ -612,6 +612,50 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         Assert.Equal(1222, SqlErrorNumber(refused));
     }
 
+    /// <summary>
+    /// A command that loaded its Principal with no workflow, then judges the
+    /// Case after an Administrator gave the Principal requirements and a
+    /// rule, runs the rule of the revision its gate judged by: the Case is
+    /// admitted under the new requirements and the Review rule runs with it.
+    /// </summary>
+    [Fact]
+    public async Task AGateAndItsSavesRulesReadOneRevisionWhenThePrincipalChangesMidCommand()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, null);
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        Assert.Equal(nameof(CaseLifecycleState.NotReady), await database.ScalarAsync<string>(
+            $"SELECT State FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"));
+        var changed = PrincipalWorkflow.ToStoredText(Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+            new PrincipalRule(
+                Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+                [new(PrincipalRuleActionKind.AddCaseTask, Text: "Book the inspection")])));
+
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == caseId);
+            Assert.Null(workflow.Case.Principal.WorkflowJson);
+            await using (var admin = await database.CreateContextAsync())
+            {
+                Assert.Equal(1, await admin.Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE Principals SET WorkflowJson = {changed} WHERE Code = {code}"));
+            }
+
+            var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                .SingleAsync(item => item.WorkId == caseId);
+            await CaseInstructionCompleteness.ApplyReadinessAsync(context, workflow, snapshot, FixedUtcNow, CancellationToken.None);
+            await context.SaveChangesAsync();
+        }
+
+        Assert.Equal(nameof(CaseLifecycleState.Review), await database.ScalarAsync<string>(
+            $"SELECT State FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{caseId:D}' AND Description = N'Book the inspection'"));
+    }
+
     private static int? SqlErrorNumber(Exception? error)
     {
         for (; error is not null; error = error.InnerException)

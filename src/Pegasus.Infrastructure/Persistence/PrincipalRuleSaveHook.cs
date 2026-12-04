@@ -109,16 +109,22 @@ internal static class PrincipalRuleSaveHook
             && caseIds.Concat(workIds.Select(id => trackedWorks[id]))
                 .Select(id => trackedCases[id])
                 .All(trackedPrincipals.ContainsKey);
-        IEnumerable<(Guid Id, string? WorkflowJson)> stored = resolved
+        var stored = resolved
             ? trackedPrincipals
                 .Where(pair => pair.Value is not null)
-                .Select(pair => (pair.Key, pair.Value))
+                .ToDictionary(pair => pair.Key, pair => pair.Value)
             // Otherwise one read of the few Principals that carry a workflow.
             : (await context.Principals.AsNoTracking()
                     .Where(item => item.WorkflowJson != null)
                     .Select(item => new { item.Id, item.WorkflowJson })
                     .ToListAsync(cancellationToken))
-                .Select(row => (row.Id, row.WorkflowJson));
+                .ToDictionary(row => row.Id, row => row.WorkflowJson);
+        // A revision this command's Review gate judged by is the one its rules
+        // run by, whatever the context loaded earlier or reads now.
+        foreach (var (id, json) in context.HeldWorkflowJson)
+        {
+            stored[id] = json;
+        }
         var workflows = new Dictionary<Guid, PrincipalWorkflow>();
         foreach (var (id, json) in stored)
         {
