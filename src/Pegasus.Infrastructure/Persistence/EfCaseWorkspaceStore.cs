@@ -98,9 +98,11 @@ public sealed class EfCaseWorkspaceStore(
         // Read the persisted configuration under the same transaction as the
         // guarded Case so the readiness written below is never based on a
         // configuration snapshot from before this edit began.
-        var configuration = CaseReviewGate.For(
+        var configuration = await CaseReviewGate.ForSaveAsync(
+            context,
             await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken),
-            workflow.Case.Principal);
+            workflow.Case.Principal,
+            cancellationToken);
         if (!Enum.TryParse<CaseLifecycleState>(workflow.State, out var state)
             || !AssessmentPolicy.IsWritableState(state))
         {

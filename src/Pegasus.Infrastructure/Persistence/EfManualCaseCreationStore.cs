@@ -116,8 +116,11 @@ public sealed class EfManualCaseCreationStore(
                 ? request.Data with { InspectionAddress = Ext18InspectionAddressPolicy.ImageBasedAssessment }
                 : request.Data, request.IsPrivateCustomer),
             ImagesComplete: false);
-        var configuration = CaseReviewGate.For(
-            await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken), principal);
+        var configuration = await CaseReviewGate.ForSaveAsync(
+            context,
+            await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken),
+            principal,
+            cancellationToken);
         if (configuration.Principal is not null)
         {
             // Judged on the data the Case is created with: a blank Inspection

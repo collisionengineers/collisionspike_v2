@@ -164,6 +164,13 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
     /// </summary>
     internal HashSet<Guid> SpecificationsCurrentBeforeSave { get; } = [];
 
+    /// <summary>
+    /// The Principals' workflows this command's Review gate judged by, read
+    /// under a held shared lock or, for one loaded with none, as loaded: the
+    /// rules of the save that follows read the same revision.
+    /// </summary>
+    internal Dictionary<Guid, string?> HeldWorkflowJson { get; } = [];
+
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
@@ -184,6 +191,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
             finally
             {
                 SpecificationsCurrentBeforeSave.Clear();
+                HeldWorkflowJson.Clear();
             }
         }
 
@@ -228,6 +236,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         finally
         {
             SpecificationsCurrentBeforeSave.Clear();
+            HeldWorkflowJson.Clear();
             if (own is not null)
             {
                 await own.DisposeAsync();

@@ -29,16 +29,26 @@ internal static class CaseReviewGate
     /// A Principal's stored workflow, read with a shared lock the caller's
     /// transaction keeps: within one save, the Review gate and the rules read
     /// the same revision, and a Principal's save lands wholly before or after.
+    /// A second read in the same command is the first one's.
     /// </summary>
-    internal static Task<string?> HeldWorkflowJsonAsync(
-        PegasusDbContext context, Guid principalId, CancellationToken cancellationToken) =>
-        (context.Database.IsSqlServer()
+    internal static async Task<string?> HeldWorkflowJsonAsync(
+        PegasusDbContext context, Guid principalId, CancellationToken cancellationToken)
+    {
+        if (context.HeldWorkflowJson.TryGetValue(principalId, out var held))
+        {
+            return held;
+        }
+
+        var stored = await (context.Database.IsSqlServer()
                 ? context.Principals.FromSqlInterpolated(
                     $"SELECT * FROM [Principals] WITH (HOLDLOCK) WHERE [Id] = {principalId}")
                 : context.Principals.Where(item => item.Id == principalId))
             .AsNoTracking()
             .Select(item => item.WorkflowJson)
             .SingleOrDefaultAsync(cancellationToken);
+        context.HeldWorkflowJson[principalId] = stored;
+        return stored;
+    }
 
     /// <summary>The configuration for a Case, by its id, read in the caller's transaction.</summary>
     internal static async Task<CaseWorkflowConfiguration> ReadForCaseAsync(
@@ -51,12 +61,36 @@ internal static class CaseReviewGate
         return await ReadAsync(context, principalId, cancellationToken);
     }
 
-    /// <summary>The configuration for a Case of a Principal already loaded.</summary>
+    /// <summary>The configuration for a Case of a Principal already loaded, for a reader.</summary>
     internal static CaseWorkflowConfiguration For(CaseWorkflowConfiguration office, PrincipalEntity principal)
     {
         ArgumentNullException.ThrowIfNull(office);
         ArgumentNullException.ThrowIfNull(principal);
         return office.ForPrincipal(PrincipalWorkflow.FromStoredText(principal.WorkflowJson));
+    }
+
+    /// <summary>
+    /// The configuration a writer judges a Case of a Principal already loaded
+    /// by, and the revision its save's rules then read. A Principal loaded
+    /// with no workflow is judged by the standard and its save runs no rule;
+    /// one loaded with a workflow is read again under the held lock.
+    /// </summary>
+    internal static async Task<CaseWorkflowConfiguration> ForSaveAsync(
+        PegasusDbContext context,
+        CaseWorkflowConfiguration office,
+        PrincipalEntity principal,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(office);
+        ArgumentNullException.ThrowIfNull(principal);
+        if (principal.WorkflowJson is null)
+        {
+            context.HeldWorkflowJson.TryAdd(principal.Id, null);
+            return For(office, principal);
+        }
+
+        return office.ForPrincipal(PrincipalWorkflow.FromStoredText(
+            await HeldWorkflowJsonAsync(context, principal.Id, cancellationToken)));
     }
 
     /// <summary>

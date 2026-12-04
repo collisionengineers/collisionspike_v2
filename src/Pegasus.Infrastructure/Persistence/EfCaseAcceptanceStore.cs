@@ -225,7 +225,8 @@ public sealed class EfCaseAcceptanceStore(
         var custodyWorkId = Guid.NewGuid();
         // The command's office configuration with this Principal's own
         // requirements laid over it, read with the Principal in this transaction.
-        var workflowConfiguration = CaseReviewGate.For(request.WorkflowConfiguration, principal);
+        var workflowConfiguration = await CaseReviewGate.ForSaveAsync(
+            context, request.WorkflowConfiguration, principal, cancellationToken);
 
         var caseEntity = new CaseEntity
         {
