@@ -195,6 +195,7 @@ report's own, a Held Case included; otherwise the first that applies:
 | Archive | Closed, not archived; greyed "Complete or cancel every open task first." while a task is open | |
 | Unlink report evidence | With Engineer with Sent evidence recorded, as Core allows ([cases](cases.md)) | Reason |
 | Send chaser | Not closed or archived, staff mail available; no lease ([reports-and-sending](reports-and-sending.md)) | |
+| Record chase | While editing, with a chase scheduled ([cases](cases.md)); recording it ends the edit session | Recipient, channel, content, outcome |
 | Place on Hold / Release Hold | Not closed | Reason; optional Review on date |
 | Correct principal | Not closed, where the Case's origin allows | |
 | Create audit | Inspection + Audit Case; lands on the Audit view | Nothing |
@@ -459,13 +460,28 @@ and it is read-only wherever Case facts are. Sending rules read it
 - 50 entries a page, Newer and Older, no ceiling. Both lists are in the
   page; script shows one, the `#` part remembers it, and without script both
   show.
-- Record chase is offered while a chase is scheduled and the lease is held.
-- A note can be pinned as it is added (**Pin to sidebar**), or pinned and
-  unpinned from its row in Notes, without a session. When a Case has pinned
-  notes, **Pinned notes** is the first card in the right sidebar, showing each
-  note's text, author, time and **Unpin**; when no note is pinned the card is
-  absent. A closed or archived Case takes no pin or unpin. History records
-  each, with the note's text.
+- Notes has no Record chase button: it is an
+  [Actions menu](#actions-menu) item.
+- A note can be pinned as it is added (**Pin to sidebar**, beside Add Case
+  note), or pinned and unpinned by the pin at the end of its row, without a
+  session. The pin is filled while the note is pinned; its word, **Pin** or
+  **Unpin**, names it and shows when it is pointed at or focused. A pinned row
+  carries a navy bar and the word **Pinned**. A closed or archived Case takes
+  no pin or unpin. History records each, with the note's text.
+- While a note is pinned, **Pinned notes** is the first card in the right
+  sidebar, standing out by a navy edge and a pale navy heading (no amber and
+  no warning triangle, which are the alerts'), newest pinned first. Each note
+  is headed by its writer and when it was written, beside the pin that unpins
+  it. A note longer than five lines (three once the sidebar folds) is cut,
+  with **Show more** and **Show less**; without script it reads whole. A list
+  longer than the card scrolls inside it. At 1440px and narrower the card
+  takes the full width. With nothing pinned the card is absent.
+- A pin or unpin is said by a toast alone; a page without script shows the
+  notice. Unpinning offers **Undo** for eight seconds, longer while it has the
+  focus or the pointer; Undo pins the note again, so it goes to the top. For
+  one second after an unpin from the card another mouse press on a card pin
+  does nothing, so a double click cannot unpin two notes. A keyboard unpin
+  lands on Undo from the card, and stays on the row's pin in Notes.
 
 | History entry | Words |
 | --- | --- |

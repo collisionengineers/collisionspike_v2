@@ -195,6 +195,19 @@ public sealed partial class CaseAlertsWebTests
         Assert.Contains("Insurer asked for front-quarter photo", withPinHtml, StringComparison.Ordinal);
         Assert.Contains("id=\"unpin-aside-", withPinHtml, StringComparison.Ordinal);
         Assert.Contains("id=\"pin-note-", withPinHtml, StringComparison.Ordinal);
+        // v60: the pin is the button, named for what it does and described by its note,
+        // with what Undo needs; a long note is cut by script, so the page draws no cut.
+        var unpin = Regex.Match(withPinHtml, "<button[^>]*data-unpin-aside-note=\"[^\"]+\"[^>]*>");
+        Assert.True(unpin.Success, "The pinned card offers no pin.");
+        Assert.Contains("aria-label=\"Unpin\"", unpin.Value, StringComparison.Ordinal);
+        Assert.Contains("aria-describedby=\"pin-text-", unpin.Value, StringComparison.Ordinal);
+        Assert.Contains("data-pin-form=\"card\"", withPinHtml, StringComparison.Ordinal);
+        Assert.Contains("data-pin-form=\"row\"", withPinHtml, StringComparison.Ordinal);
+        Assert.Contains("data-undo-key=\"", withPinHtml, StringComparison.Ordinal);
+        Assert.Contains("data-undo-label=\"Undo\"", withPinHtml, StringComparison.Ordinal);
+        Assert.Contains("class=\"note is-pinned\"", withPinHtml, StringComparison.Ordinal);
+        Assert.Contains("data-more=\"Show more\"", withPinHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("is-clamped", withPinHtml, StringComparison.Ordinal);
 
         // Closed Case: no pop-up, no Pin/Unpin, no Pin to sidebar checkbox.
         await using (var scope = factory.Services.CreateAsyncScope())

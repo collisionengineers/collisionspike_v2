@@ -30,13 +30,13 @@ public sealed record SetCaseNotePinRequest(
     string OperationKey,
     bool Pinned);
 
-/// <summary>A pinned Case note as the sidebar shows it, its author named.</summary>
+/// <summary>A pinned Case note as the sidebar shows it: its author named, and when it was written.</summary>
 public sealed record CasePinnedNote(
     Guid NoteId,
     string Text,
     string Actor,
     string ActorKind,
-    DateTimeOffset PinnedAtUtc)
+    DateTimeOffset WrittenAtUtc)
 {
     public string ActorDisplayName { get; init; } = ActorDisplayNames.UnknownStaff;
 }

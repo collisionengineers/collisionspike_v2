@@ -1,7 +1,8 @@
 // Browser evidence for the Case page's own script: section jumps across lazy sections (issues 1496 and
 // 1497), report wording the Case refused (issues 1814 and 2043), wording blocks left as drawn (issue
-// 2042), what the redraw after a save keeps (issue 2110) and the Case alert check before Generate report
-// and Send report (v61). Runs the production case-workspace.js against
+// 2042), what the redraw after a save keeps (issue 2110), the Case alert check before Generate report
+// and Send report (v61), and pinned notes' pin, Undo and double-press guard with Record chase in Actions
+// (v60). Runs the production case-workspace.js against
 // a fixture Case page and scripted local answers in an isolated headless Chrome, Chromium or Edge
 // profile. On demand, not in CI; it makes no request beyond its own local server.
 // Usage: node scripts/Test-CasePageBrowser.mjs [absolute-path-to-browser]
@@ -114,6 +115,7 @@ function fixture() {
         if (key === 'valuation') { inside = '<div class="cell cell--top" data-field="retail-trade">Retail/Trade</div>' + (editing ? calculator() : ''); }
         if (key === 'settlement') { inside = '<a id="to-valuation" href="/case?section=valuation" data-section-jump="valuation">Valuation</a>'; }
         if (key === 'estimate' && editing) { inside = estimate(); }
+        if (key === 'notes' && pinning) { inside = noteRows(); }
         if (key === 'files' && editing) { inside = imageTile(); }
         if (key === 'report' && editing) {
             var blocks = {
@@ -142,10 +144,45 @@ function fixture() {
             + '<button type="submit" id="generate">Generate report</button></form>'
             + '<button type="button" id="send-head" data-alert-check="Send report" data-dialog-open="case-send-report-dialog">Send report</button>';
     }
+    // ?pins=1 pins three notes, newest pin first, the first of them long; ?chase=1 offers Record chase.
+    var pinning = params.get('pins') === '1', chasing = params.get('chase') === '1';
+    var noteTexts = { n1: new Array(30).join('The repairer found more damage to the boot floor. '), n2: 'Keys are with the garage.', n3: 'Ring after 4pm.' };
+    window.pinned = ['n1', 'n2', 'n3']; window.pinNotice = '';
+    function pinForm(kind, id, isPinned, button) {
+        return '<form method="post" action="/case?handler=PinCaseNote" id="' + (kind === 'card' ? 'unpin-aside-' : 'pin-note-') + id + '" class="'
+            + (kind === 'card' ? 'pin-form' : 'note-pin-form') + '" data-pin-form="' + kind + '" data-undo-key="undo-' + id + '" data-undo-label="Undo">'
+            + '<input type="hidden" name="__RequestVerificationToken" value="token"><input type="hidden" name="noteId" value="' + id + '">'
+            + '<input type="hidden" name="pinned" value="' + !isPinned + '"><input type="hidden" name="operationKey" value="press-' + id + '">'
+            + '<input type="hidden" name="section" value="notes"><button type="submit" data-busy-label="Working" class="pin-toggle' + (isPinned ? ' is-pinned' : '')
+            + '" aria-label="' + (isPinned ? 'Unpin' : 'Pin') + '" ' + button + '="' + id + '"><span class="pin-word" aria-hidden="true">'
+            + (isPinned ? 'Unpin' : 'Pin') + '</span><svg class="icon" aria-hidden="true"></svg></button></form>';
+    }
+    function pinnedCard() {
+        if (!pinning || !pinned.length) { return ''; }
+        return '<section class="panel context-card pins" id="aside-pinned-notes" data-pinned-notes><div class="panel-head"><h2>Pinned notes</h2></div>'
+            + '<div class="panel-body"><div class="pins-scroll" data-pins-scroll><ul class="pin-list">' + pinned.map(function (id) {
+                return '<li class="pin" data-pinned-note="' + id + '"><div class="pin-head"><span class="pin-who"><b>A Engineer</b></span>'
+                    + pinForm('card', id, true, 'data-unpin-aside-note') + '</div><p class="pin-text" id="pin-text-' + id + '" data-pin-text>' + noteTexts[id] + '</p>'
+                    + '<button type="button" class="pin-more" data-pin-more="' + id + '" data-more="Show more" data-less="Show less" hidden>Show more</button></li>';
+            }).join('') + '</ul></div></div></section>';
+    }
+    function noteRows() {
+        return '<div class="notes-timeline" data-case-history="notes">' + Object.keys(noteTexts).map(function (id) {
+            var isPinned = pinned.indexOf(id) >= 0;
+            return '<div class="note' + (isPinned ? ' is-pinned' : '') + '"><span class="nw">10:00</span><div class="nb"><div class="note-row-head"><b>A Engineer</b>'
+                + pinForm('row', id, isPinned, 'data-pin-note') + '</div><div class="note-text">' + noteTexts[id].slice(0, 40) + '</div></div></div>';
+        }).join('') + '</div>';
+    }
+    function chaseDialog() {
+        if (!chasing) { return ''; }
+        return '<div id="case-chase-dialog" class="dialog-backdrop" data-dialog="case-chase-dialog" hidden><section class="dialog" role="dialog" aria-modal="true">'
+            + '<form method="post" action="/case?handler=RecordManualChase"><input name="recipient" value="Claims team" data-dialog-initial-focus>'
+            + '<button type="submit" id="record">Record chase</button></form></section></div>';
+    }
     // The check's empty shell (_CaseDialogs) and a composer with one field and Cancel.
     function caseDialogs() {
-        if (!reportCheck) { return ''; }
-        return '<div class="dialog-backdrop" data-dialog="case-alert-check-dialog" hidden></div>'
+        if (!reportCheck) { return chaseDialog(); }
+        return chaseDialog() + '<div class="dialog-backdrop" data-dialog="case-alert-check-dialog" hidden></div>'
             + '<div class="dialog-backdrop" data-dialog="case-send-report-dialog" hidden><section class="dialog" role="dialog" aria-modal="true">'
             + '<input id="composer-subject"><button type="button" data-dialog-close>Cancel</button></section></div>';
     }
@@ -248,10 +285,12 @@ function fixture() {
             + (editing ? '<form method="post" action="/case?handler=ReleaseLease" id="case-finish-editing-form" data-case-done-form hidden></form>'
                 + '<button type="submit" form="case-finish-editing-form" data-case-done>Done</button>' : '')
             + '<details class="menu" data-menu data-case-actions><summary>Actions</summary><div class="menu-body">'
-            + '<form method="post" action="/case?handler=Hold"><button type="submit" data-hold>Place on Hold</button></form></div></details></div>';
+            + '<form method="post" action="/case?handler=Hold"><button type="submit" data-hold>Place on Hold</button></form>'
+            + (chasing ? '<button type="button" data-dialog-open="case-chase-dialog" data-record-chase>Record chase</button>' : '')
+            + '</div></details></div>';
     }
     function aside() {
-        return '<div data-case-aside>'
+        return '<div data-case-aside>' + pinnedCard()
             + '<a id="blocker-claim" href="/case?section=claim" data-section-jump="claim" data-section-field="claim-number">Claim number</a> '
             + '<a id="blocker-incident" href="/case?section=claim" data-section-jump="claim" data-section-field="incident-date">Incident date</a> '
             + '<a id="blocker-retail" href="/case?section=valuation" data-section-jump="valuation" data-section-field="retail-trade">Retail/Trade</a>'
@@ -265,7 +304,7 @@ function fixture() {
     }
     function page() {
         var current = parentOf[addressed] || addressed || 'overview';
-        return '<div data-case-notices></div>' + record()
+        return '<div data-case-notices>' + pinNotice + '</div>' + record()
             + '<div data-sticky-block>' + ribbon() + '<nav data-section-nav>'
             + order.filter(function (key) { return !parentOf[key]; }).map(function (key) {
                 return '<a href="/case?section=' + key + '" data-section-link="' + key + '" aria-current="' + (key === current ? 'true' : 'false') + '">' + key + '</a>';
@@ -293,6 +332,17 @@ function fixture() {
         if (section) {
             key = section[1]; entry.section = key; entry.lease = (options.headers || {})['X-Pegasus-Edit-Lease'] || '';
             if (failing[key]) { status = 500; text = ''; } else { text = key === 'alert-check' ? checkFragment() : body(key); }
+        } else if (url.indexOf('handler=PinCaseNote') >= 0) {
+            key = 'pin';
+            var noteId = options.body.get('noteId'), pin = options.body.get('pinned') === 'true';
+            entry.pin = noteId + (pin ? ' pinned' : ' unpinned') + ' ' + options.body.get('operationKey');
+            pinned = pinned.filter(function (id) { return id !== noteId; });
+            if (pin) { pinned.unshift(noteId); }
+            pinNotice = '<div class="notice notice--success" data-confirmation><span>' + (pin ? 'Note pinned to sidebar.' : 'Note unpinned.') + '</span></div>';
+            text = page(); pinNotice = '';
+            answered = location.origin + '/case?handler=PinCaseNote';
+        } else if (url.indexOf('handler=RecordManualChase') >= 0) {
+            key = 'chase'; entry.chase = options.body.get('recipient'); text = page();
         } else if (url.indexOf('handler=ReleaseLease') >= 0) {
             key = 'release'; editing = false; text = page();
         } else if (url.indexOf('handler=Save') >= 0) {
@@ -444,6 +494,25 @@ function fixture() {
     // A press as a person makes it: the control has focus when it is clicked.
     function activate(selector) { var control = document.querySelector(selector); control.focus(); control.click(); }
     function shown(name) { var dialog = document.querySelector('[data-dialog="' + name + '"]'); return !!dialog && !dialog.hidden; }
+    // The pinned card's notes, each toast as it reads, the pin posts made and where focus stands.
+    function pins() {
+        var notices = document.querySelector('[data-case-notices]');
+        return {
+            card: Array.prototype.map.call(document.querySelectorAll('[data-pinned-note]'), function (item) { return item.getAttribute('data-pinned-note'); }),
+            notice: notices.textContent.trim(),
+            toasts: Array.prototype.map.call(document.querySelectorAll('[data-toast-region] .toast'), function (item) {
+                return item.querySelector('strong').textContent + (item.classList.contains('toast--undo') ? ' [Undo]' : '');
+            }),
+            posts: trace.filter(function (entry) { return entry.pin; }).map(function (entry) { return entry.pin; }),
+            focus: (function (control) {
+                if (control.closest('.toast--undo')) { return 'undo'; }
+                return control.getAttribute('data-unpin-aside-note') ? 'card ' + control.getAttribute('data-unpin-aside-note')
+                    : control.getAttribute('data-pin-note') ? 'row ' + control.getAttribute('data-pin-note') : control.tagName;
+            })(document.activeElement)
+        };
+    }
+    // A mouse press, as a click event says it (detail 1); activate() and press() read as the keyboard.
+    function mouse(selector) { document.querySelector(selector).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); }
     function posts() { return trace.filter(function (entry) { return entry.url && entry.url.indexOf('handler=GenerateReport') >= 0; }).length; }
     function reads() { return trace.filter(function (entry) { return entry.section === 'alert-check'; }).length; }
     function focused() {
@@ -1348,6 +1417,154 @@ try {
             await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
         }
         assert.deepEqual(seen.box, { dialog: 0, words: 0, length: 500, lines: true });
+        return seen;
+    });
+
+    const pinsAt = () => evaluate('pins()');
+    const pinPosts = count => waitFor(`pins().posts.length === ${count} && !document.querySelector('[data-inplace-submitting]')`);
+    const enter = async () => {
+        await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+        await send('Input.dispatchKeyEvent', { type: 'char', key: 'Enter', text: '\r' });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    };
+
+    await scenario('Unpinning is said once by a toast with Undo, which pins the note again at the top (v60)', async seen => {
+        await open('pins=1&section=notes&styles=1');
+        await evaluate("mouse('[data-unpin-aside-note=\"n2\"]')");
+        await pinPosts(1);
+        seen.unpinned = await pinsAt();
+        await delay(1100);
+        await evaluate("mouse('[data-unpin-aside-note=\"n3\"]')");
+        await pinPosts(2);
+        seen.twice = await pinsAt();
+        await evaluate("mouse('.toast--undo button')");
+        await pinPosts(3);
+        seen.undone = await pinsAt();
+
+        assert.deepEqual([seen.unpinned.card, seen.unpinned.notice, seen.unpinned.toasts, seen.unpinned.focus],
+            [['n1', 'n3'], '', ['Note unpinned. [Undo]'], 'BODY']);
+        assert.deepEqual(seen.twice.toasts, ['Note unpinned. [Undo]', 'Note unpinned. [Undo]'], 'Each unpin keeps its own Undo');
+        assert.deepEqual([seen.undone.card, seen.undone.notice], [['n2', 'n1'], '']);
+        assert.deepEqual(seen.undone.posts, ['n2 unpinned press-n2', 'n3 unpinned press-n3', 'n2 pinned undo-n2']);
+        assert.ok(seen.undone.toasts.includes('Note pinned to sidebar.'));
+        return seen;
+    });
+
+    await scenario('A keyboard unpin lands on Undo and Undo back on the pin; a Notes row keeps its focus (v60)', async seen => {
+        await open('pins=1&section=notes&styles=1');
+        await evaluate("document.querySelector('[data-unpin-aside-note=\"n2\"]').focus()");
+        await enter();
+        await pinPosts(1);
+        seen.unpinned = await pinsAt();
+        await delay(8600);
+        seen.held = await pinsAt();
+        await enter();
+        await pinPosts(2);
+        seen.undone = await pinsAt();
+        await evaluate("document.querySelector('[data-pin-note=\"n3\"]').focus()");
+        await enter();
+        await pinPosts(3);
+        seen.row = await pinsAt();
+        await enter();
+        await pinPosts(4);
+        seen.rowAgain = await pinsAt();
+
+        assert.equal(seen.unpinned.focus, 'undo');
+        assert.deepEqual([seen.held.focus, seen.held.toasts], ['undo', ['Note unpinned. [Undo]']], 'Undo stays while it has the focus');
+        assert.deepEqual([seen.undone.focus, seen.undone.card[0]], ['card n2', 'n2']);
+        assert.deepEqual([seen.row.focus, seen.row.card.includes('n3')], ['row n3', false]);
+        assert.deepEqual([seen.rowAgain.focus, seen.rowAgain.card[0]], ['row n3', 'n3']);
+        return seen;
+    });
+
+    await scenario('A double click on a pin unpins one note, not the one that moves under the pointer (v60)', async seen => {
+        await open('pins=1&section=notes&styles=1');
+        const spot = await evaluate("(function () { var box = document.querySelector('[data-unpin-aside-note=\"n1\"]').getBoundingClientRect();"
+            + " return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; })()");
+        const click = async count => {
+            await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: spot.x, y: spot.y, button: 'left', clickCount: count });
+            await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: spot.x, y: spot.y, button: 'left', clickCount: count });
+        };
+        await click(1);
+        await pinPosts(1);
+        await click(2);
+        await delay(300);
+        seen.doubled = await pinsAt();
+        await delay(900);
+        await evaluate("mouse('[data-unpin-aside-note=\"n2\"]')");
+        await pinPosts(2);
+        seen.later = await pinsAt();
+
+        assert.deepEqual([seen.doubled.card, seen.doubled.posts.length], [['n2', 'n3'], 1]);
+        assert.deepEqual(seen.later.card, ['n3'], 'A press after the moment unpins as usual');
+        return seen;
+    });
+
+    await scenario('A long pinned note is cut with Show more, and a short one is not (v60)', async seen => {
+        await open('pins=1&section=notes&styles=1');
+        const state = "Array.prototype.map.call(document.querySelectorAll('[data-pin-more]'), function (more) {"
+            + " var text = more.parentElement.querySelector('[data-pin-text]');"
+            + " return [more.hidden, more.textContent, text.classList.contains('is-clamped'), text.getBoundingClientRect().height < 120]; })";
+        seen.cut = await evaluate(state);
+        await evaluate("press('[data-pin-more=\"n1\"]')");
+        seen.open = await evaluate(state);
+        // A redraw keeps what the reader opened.
+        await evaluate("mouse('[data-unpin-aside-note=\"n3\"]')");
+        await pinPosts(1);
+        seen.redrawn = await evaluate(state);
+
+        assert.deepEqual(seen.cut[0], [false, 'Show more', true, true]);
+        assert.deepEqual(seen.cut[1], [true, 'Show more', true, true]);
+        assert.deepEqual(seen.open[0], [false, 'Show less', false, false]);
+        assert.deepEqual(seen.redrawn[0], [false, 'Show less', false, false]);
+        return seen;
+    });
+
+    await scenario('Record chase opens from the Actions menu and posts in place (v60)', async seen => {
+        await open('chase=1&editing=1');
+        await evaluate("document.querySelector('[data-case-actions]').open = true; activate('[data-record-chase]')");
+        await waitFor("shown('case-chase-dialog')");
+        await evaluate("mark('[data-case-ribbon-actions]'); press('#record')");
+        await waitFor("drawn('[data-case-ribbon-actions]')");
+        seen.sent = await evaluate("({ chases: trace.filter(function (entry) { return entry.chase; }).map(function (entry) { return entry.chase; }),"
+            + " dialog: shown('case-chase-dialog') })");
+
+        assert.deepEqual(seen.sent, { chases: ['Claims team'], dialog: false });
+        return seen;
+    });
+
+    await scenario('A pin press waiting on a save never becomes its reverse when the row is drawn again (v60)', async seen => {
+        // The Notes rows are drawn again while the save is held, as another person's pin would leave them.
+        const press = async others => {
+            await open('pins=1&editing=1&section=notes');
+            await evaluate("holding.save = true; edit('CL-2')");
+            await waitFor('(held.save || []).length === 1');
+            await evaluate("mouse('[data-pin-note=\"n3\"]'); pinned = " + JSON.stringify(others)
+                + "; document.querySelector('#section-notes .notes-timeline').outerHTML = noteRows(); release('save')");
+            await waitFor("at().version === '2'");
+            await delay(600);
+            return evaluate("({ posts: pins().posts, busy: document.querySelectorAll('[data-pin-form] [data-busy]').length })");
+        };
+        seen.unchanged = await press(['n1', 'n2', 'n3']);
+        seen.unpinnedElsewhere = await press(['n1', 'n2']);
+
+        assert.deepEqual(seen.unchanged.posts.map(post => post.split(' ').slice(0, 2).join(' ')), ['n3 unpinned']);
+        assert.deepEqual(seen.unpinnedElsewhere, { posts: [], busy: 0 }, 'The redrawn row asks to pin, so the Unpin pressed posts nothing');
+        return seen;
+    });
+
+    // The Repair Spec shares the Undo toast. The 2110 scenario stops before its first Undo (issue 2407),
+    // so a removal and its Undo are shown here on their own.
+    await scenario('A removed Estimate line offers Undo, which puts it back (v28 P16)', async seen => {
+        await open('editing=1');
+        await evaluate("press('[data-estimate-grid-body] tr[data-estimate-line] button[name=\"removeLine\"]')");
+        seen.removed = await evaluate("({ lines: lines(), toast: (document.querySelector('.toast--undo strong') || {}).textContent,"
+            + " button: (document.querySelector('.toast--undo button') || {}).textContent })");
+        await evaluate("press('.toast--undo button')");
+        seen.undone = await evaluate("({ lines: lines(), toasts: document.querySelectorAll('.toast--undo').length })");
+
+        assert.deepEqual(seen.removed, { lines: ['Wing', 'Door'], toast: 'Line removed', button: 'Undo' });
+        assert.deepEqual(seen.undone, { lines: ['Bumper', 'Wing', 'Door'], toasts: 0 });
         return seen;
     });
 

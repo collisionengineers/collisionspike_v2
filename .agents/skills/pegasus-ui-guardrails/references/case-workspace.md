@@ -115,9 +115,11 @@ Important ownership decisions:
 - Decisions owns settlement decisions and settlement-only figures.
 - Report owns generation/preview/finality controls, report wording, report date, commentary and the Fee pane. Its head keeps the one **Not ready** label; the blocker list is the aside's Report not ready card (below).
 - Files owns Case images, documents, crop/tag/viewer tools, upload requests and correspondence/file surfaces. A document row may offer **Import as repair spec**, which runs Repair Spec's own import on that file.
-- Notes owns the Case timeline as two tabs, Notes and History, the Case note box above them and chase recording.
-  The box has **Pin to sidebar**; a Case note row carries a `Pinned` badge while pinned and **Pin** or
-  **Unpin**, without a session, absent on a closed or archived Case.
+- Notes owns the Case timeline as two tabs, Notes and History, and the Case note box above them.
+  The box has **Pin to sidebar** beside Add Case note; each Case note row ends in its pin button (filled while
+  pinned, its word **Pin** or **Unpin** shown on hover and focus), and a pinned row carries a navy bar and the
+  word `Pinned`; no pin on a closed or archived Case. Do not put a Record chase button back in Notes:
+  it is an Actions menu item.
 - Tasks is not a section: the Case's tasks are the
   Actions menu's Tasks dialog, a dense table (task, When, assignee, state chip; an Open or
   Scheduled task set to take over carries a **Next action** chip) with Complete,
@@ -193,6 +195,8 @@ offered while a colleague holds it. Typical entries include:
   link to the chaser composer (`/Cases/{id}/Chaser`), no dialog, no lease, no reason; the
   composer pre-fills From (read-only on a reply to the instruction email, else a choice of
   Outgoing mailbox), To, Subject and Message and staff edit them there;
+- Record chase, beside Send chaser, while the edit lease is held and a chase is scheduled: its dialog
+  (recipient, channel, content, outcome); recording it ends the edit session;
 - Case alerts, with the active count, on a Case neither closed nor archived while no colleague is
   editing: opens the Case alerts dialog (compose row, active alerts, past alerts), loaded when it
   opens and acting through its own posts, which return with `?dialog=alerts`; no lease, no reason;
@@ -369,8 +373,9 @@ Viewer controls must not overlap the image stage. Keep the crop toolbar coherent
 
 ## Aside
 
-The context aside contains the Pinned notes card (first, only while a note is pinned: each note's
-text, author, time and Unpin), the Views card (only once an Audit exists), the Linked cases card (only
+The context aside contains the Pinned notes card (first, only while a note is pinned: navy edge and pale
+navy heading, each note's writer and written time beside the filled pin that unpins it, then its text; never
+amber or a warning triangle), the Views card (only once an Audit exists), the Linked cases card (only
 while a Triage Case is linked), then Figures, the Original report card
 (only on the Audit view of an Inspection + Audit Case), Next action and Report
 not ready. The Original report card never reuses the standalone Audit section's

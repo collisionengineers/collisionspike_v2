@@ -1,11 +1,11 @@
 @*
-    Notes (v26, v53): the Case note form at the top, Record chase beside it,
+    Notes (v26, v53): the Case note form at the top,
     then two tabs drawn with one row. Notes is what was written about the
     Case; History is everything else Pegasus recorded. Each shows 50 entries
     at a time under a heading for each day. The tabs are the Files section's: every panel is in the
     page and the shell's tab script shows one. Tasks are the Actions menu's
-    Tasks dialog. A note takes no edit lease; a chase carries the
-    lease and is offered while a chase is scheduled.
+    Tasks dialog. A note takes no edit lease. A pinned note's row carries
+    the pin that unpins it (v60).
 *@
 @model Pegasus.Web.Pages.Cases.DetailsModel
 @using Pegasus.Core.Cases
@@ -16,12 +16,9 @@
 @{
     var section = Model.NotesSection;
     var workflow = section?.Frame.Workflow ?? Model.Case!.Workflow;
-    var leaseToken = Model.RenderLeaseToken;
-    var mayEdit = Model.CanEditCaseData;
     var notes = section?.Notes ?? CaseTimelinePage.Empty;
     var history = section?.History ?? CaseTimelinePage.Empty;
     var offersNote = workflow.Archive is null;
-    var offersChase = mayEdit && workflow.DueWork is { State: Pegasus.Core.Tasks.CaseDueWorkState.Scheduled };
 
     // A page of one tab keeps the other tab's page, and names its tab in the # part.
     string? PageHref(string tab, int page)
@@ -58,14 +55,15 @@
         if (entry.EventType == AddCaseNote.EventType)
         {
             var isPinned = Model.IsPinned(entry);
-            <div class="note" data-history-event="@entry.EventType" data-note-id="@entry.EntryId">
+            var pinWord = isPinned ? CaseWorkspaceLabels.PinnedNotes.Unpin : CaseWorkspaceLabels.PinnedNotes.Pin;
+            <div class="note @(isPinned ? "is-pinned" : null)" data-history-event="@entry.EventType" data-note-id="@entry.EntryId">
                 <span class="nw">@clock</span>
                 <div class="nb">
                     <div class="note-row-head">
                         @{ Who(entry); }
                         @if (isPinned)
                         {
-                            <span class="status status--navy status--plain" data-note-pinned-badge="@entry.EntryId">@CaseWorkspaceLabels.PinnedNotes.Pinned</span>
+                            <span class="note-pinned" data-note-pinned-badge="@entry.EntryId">@CaseWorkspaceLabels.PinnedNotes.Pinned</span>
                         }
                         @if (Model.MayPinNotes)
                         {
@@ -73,21 +71,25 @@
                             <!form method="post"
                                    action="@Url.Page("/Cases/Details", "PinCaseNote", new { id = workflow.CaseId })"
                                    id="pin-note-@entry.EntryId"
-                                   class="inline-form">
+                                   class="note-pin-form"
+                                   data-pin-form="row"
+                                   data-undo-key="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()"
+                                   data-undo-label="@CaseWorkspaceLabels.Estimate.Undo">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="noteId" value="@entry.EntryId" />
                                 <input type="hidden" name="pinned" value="@(isPinned ? "false" : "true")" />
                                 <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
                                 <input type="hidden" name="view" value="@Model.ViewRoute" />
                                 <input type="hidden" name="section" value="notes" />
-                                <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-pin-note="@entry.EntryId">
+                                <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="pin-toggle @(isPinned ? "is-pinned" : null)"
+                                        aria-label="@pinWord" aria-describedby="note-text-@entry.EntryId" data-pin-note="@entry.EntryId">
+                                    <span class="pin-word" aria-hidden="true">@pinWord</span>
                                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pin")" /></svg>
-                                    <span>@(isPinned ? CaseWorkspaceLabels.PinnedNotes.Unpin : CaseWorkspaceLabels.PinnedNotes.Pin)</span>
                                 </button>
                             </!form>
                         }
                     </div>
-                    <div class="note-text">@entry.Reason</div>
+                    <div class="note-text" id="note-text-@entry.EntryId">@entry.Reason</div>
                 </div>
             </div>
             return;
@@ -175,25 +177,18 @@
                 <label class="lbl" for="case-note">Case note</label>
                 <textarea id="case-note" name="note" rows="2" required
                           maxlength="@Pegasus.Core.Cases.AddCaseNote.MaximumLength"></textarea>
-                @if (Model.MayPinNotes)
-                {
-                    <label class="check">
-                        <input type="checkbox" name="pin" value="true" data-pin-to-sidebar-checkbox />
-                        <span>@CaseWorkspaceLabels.PinnedNotes.PinToSidebar</span>
-                    </label>
-                }
                 <div class="button-row">
                     @* A secondary button: Files' Add evidence is the one red primary on this screen (v36 item Q, 9 October 2026). *@
                     <button type="submit" data-busy-label="@OperatorLabels.Busy.Adding" class="btn">
                         <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-plus")" /></svg>
                         <span>Add Case note</span>
                     </button>
-                    @if (offersChase)
+                    @if (Model.MayPinNotes)
                     {
-                        <button type="button" class="btn" data-dialog-open="case-chase-dialog">
-                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-clock")" /></svg>
-                            <span>@CaseWorkspaceLabels.Chase.RecordChase</span>
-                        </button>
+                        <label class="check">
+                            <input type="checkbox" name="pin" value="true" data-pin-to-sidebar-checkbox />
+                            <span>@CaseWorkspaceLabels.PinnedNotes.PinToSidebar</span>
+                        </label>
                     }
                 </div>
             </form>
@@ -211,41 +206,3 @@
         </div>
     </div>
 </section>
-
-@if (offersChase)
-{
-    @* A recorded chase is an attributable manual assertion; it does not
-       send correspondence. *@
-    <div id="case-chase-dialog" class="dialog-backdrop" data-dialog="case-chase-dialog" hidden>
-        <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="case-chase-dialog-title">
-            <div class="dialog-head">
-                <h2 id="case-chase-dialog-title" tabindex="-1">@CaseWorkspaceLabels.Chase.RecordChase</h2>
-                <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
-                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
-                </button>
-            </div>
-            <form method="post" asp-page="/Cases/Tasks" asp-route-id="@workflow.CaseId" asp-page-handler="RecordManualChase">
-                <input type="hidden" name="id" value="@workflow.CaseId" />
-                <input type="hidden" name="expectedVersion" value="@workflow.Version" />
-                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
-                <input type="hidden" name="editLeaseToken" value="@leaseToken" />
-                <input type="hidden" name="view" value="@Model.ViewRoute" />
-                <div class="dialog-body stack">
-                    <div class="form-grid form-grid--2">
-                        <div class="field"><label class="req" for="chase-recipient">@CaseWorkspaceLabels.Chase.Recipient</label><input id="chase-recipient" name="recipient" required maxlength="500" data-dialog-initial-focus /></div>
-                        <div class="field"><label class="req" for="chase-channel">Channel</label><input id="chase-channel" name="channel" required maxlength="100" /></div>
-                        <div class="field"><label for="chase-content">@CaseWorkspaceLabels.Chase.Content</label><input id="chase-content" name="content" maxlength="1000" /></div>
-                        <div class="field"><label class="req" for="chase-outcome">Outcome</label><input id="chase-outcome" name="outcome" required maxlength="500" /></div>
-                    </div>
-                </div>
-                <div class="dialog-foot">
-                    <button type="button" class="btn" data-dialog-close>Cancel</button>
-                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Recording" class="btn btn--primary">
-                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
-                        <span>@CaseWorkspaceLabels.Chase.RecordChase</span>
-                    </button>
-                </div>
-            </form>
-        </section>
-    </div>
-}
