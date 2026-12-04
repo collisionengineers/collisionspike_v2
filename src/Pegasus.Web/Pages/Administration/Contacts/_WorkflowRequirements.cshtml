@@ -1,0 +1,70 @@
+@model Pegasus.Web.Pages.Administration.Contacts.EditModel
+@using Pegasus.Core.Workflow
+@using Pegasus.Web.Presentation
+@using Words = Pegasus.Web.Presentation.OperatorLabels.PrincipalRules
+@if (Model.Principal is { IsActive: true })
+{
+    var instructionsApply = Model.Applies(PrincipalRequirement.Instructions);
+    var imagesApply = Model.Applies(PrincipalRequirement.Images);
+    <section class="panel" aria-labelledby="principal-requirements-title">
+        <form method="post" asp-page-handler="SaveRequirements" asp-route-id="@Model.ContactId" asp-route-tab="@Pegasus.Web.Pages.Administration.Contacts.EditModel.ReportSendingTab" data-requirements-form>
+            <input type="hidden" name="ExpectedVersion" value="@Model.ExpectedVersion" />
+            <input type="hidden" name="PrincipalExpectedVersion" value="@Model.PrincipalExpectedVersion" />
+            <input type="hidden" name="WorkflowOperationKey" value="@Model.WorkflowOperationKey" />
+            <div class="panel-head">
+                <h2 id="principal-requirements-title">@OperatorLabels.WorkflowConfiguration.RequiredBeforeReview</h2>
+                <button type="submit" class="btn btn--small btn--primary" data-busy-label="@OperatorLabels.Busy.Saving">@OperatorLabels.PrincipalAdministration.Save</button>
+            </div>
+            <div class="panel-body stack">
+                @if (Model.RequirementsStatus is { } saved)
+                {
+                    <div class="notice notice--success" role="status"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-check-circle")" /></svg><span>@saved</span></div>
+                }
+                @if (Model.RefusedPanel == Pegasus.Web.Pages.Administration.Contacts.WorkflowPanel.Requirements)
+                {
+                    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+                }
+                <table class="table requirement-table">
+                    <thead>
+                        <tr><th scope="col">@Words.Requirement</th><th scope="col">@Words.Standard</th><th scope="col">@Words.Principal</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var requirement in Pegasus.Web.Pages.Administration.Contacts.EditModel.RequirementOrder)
+                        {
+                            var item = Pegasus.Web.Pages.Administration.Contacts.EditModel.IsInstructionItem(requirement);
+                            var chosen = Model.RequirementChoices.TryGetValue(requirement, out var setting) ? setting : (PrincipalRequirementSetting?)null;
+                            var name = Words.RequirementName(requirement);
+                            <tr class="@(item ? "requirement-item" : null) @(chosen is null ? null : "requirement-own")" data-requirement="@requirement" data-required-word="@Words.Required">
+                                <td>
+                                    @name
+                                    @if (requirement == PrincipalRequirement.Images)
+                                    {
+                                        <small class="muted" data-requirement-also hidden="@imagesApply">@Words.GenerateStillNeedsOverview</small>
+                                    }
+                                </td>
+                                <td>@(Model.StandardRequires(requirement) ? Words.Required : Words.NotRequired)</td>
+                                <td>
+                                    <select class="select" name="Requirement.@requirement" aria-label="@name" hidden="@(item && !instructionsApply)">
+                                        <option value="">@Words.FollowSetting</option>
+                                        @foreach (var choice in Pegasus.Web.Pages.Administration.Contacts.EditModel.Choices(requirement))
+                                        {
+                                            <option value="@choice" selected="@(chosen == choice)">@Words.Setting(choice)</option>
+                                        }
+                                    </select>
+                                    @if (item)
+                                    {
+                                        <span class="muted" data-requirement-off hidden="@instructionsApply">@Words.NotRequired</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var fixedName in new[] { CaseWorkflowConfiguration.VehicleRegistrationRequirement, CaseWorkflowConfiguration.VehicleMileageRequirement, Words.ExternalEstimateRow })
+                        {
+                            <tr data-requirement-fixed><td>@fixedName</td><td>@Words.Required</td><td></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    </section>
+}

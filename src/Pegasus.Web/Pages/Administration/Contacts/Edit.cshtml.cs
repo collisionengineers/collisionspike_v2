@@ -9,6 +9,7 @@ using Pegasus.Core.Intake;
 using Pegasus.Core.PhotoCapture;
 using Pegasus.Core.Reports;
 using Pegasus.Core.WhatsApp;
+using Pegasus.Core.Workflow;
 using Pegasus.Web.PhotoCapture;
 using Pegasus.Web.Presentation;
 using Pegasus.Web.WhatsApp;
@@ -17,7 +18,7 @@ namespace Pegasus.Web.Pages.Administration.Contacts;
 
 [Authorize(Policy = StaffRoleNames.Administrator)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class EditModel(
+public sealed partial class EditModel(
     IContactDirectoryQueries contacts,
     IContactDirectoryAdministration administration,
     IGetPrincipal getPrincipal,
@@ -28,6 +29,9 @@ public sealed class EditModel(
     IRevokePrincipalCredential revokeCredential,
     IUpdatePrincipalReportSettings updatePrincipalReportSettings,
     IUpdatePrincipalReportSending updatePrincipalReportSending,
+    IUpdatePrincipalWorkflow updatePrincipalWorkflow,
+    ICaseWorkflowConfiguration workflowConfiguration,
+    ICaseEngineerChoices engineerChoices,
     IApprovedMailboxStore approvedMailboxes,
     IReplacePrincipal replacePrincipal,
     WhatsAppBridgeSettings whatsAppBridge,
@@ -52,7 +56,7 @@ public sealed class EditModel(
     [
         (ContactTab, OperatorLabels.PrincipalAdministration.ContactTab),
         (ReportGenerationTab, OperatorLabels.PrincipalAdministration.ReportGeneration),
-        (ReportSendingTab, OperatorLabels.PrincipalAdministration.SendingRules),
+        (ReportSendingTab, OperatorLabels.PrincipalAdministration.Rules),
         (ApiTab, OperatorLabels.PrincipalAdministration.PrincipalApi)
     ];
     [BindProperty(SupportsGet = true)] public string? Tab { get; set; }
@@ -796,6 +800,7 @@ public sealed class EditModel(
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }
+        await LoadWorkflowAsync(actor, cancellationToken);
         if (Principal is { IsActive: true } && CurrentTab == ReportSendingTab)
         {
             ClaimSourceChoices = await contacts.ListByRoleAsync(actor, ContactRole.ClaimSource, cancellationToken);

@@ -60,10 +60,30 @@
             if (control) { control.focus(); }
         };
 
+        // A Principal's rule offers only what the beginning chosen allows: an
+        // action barred for it is hidden, and a row holding one takes the
+        // first it still offers.
+        var begin = form.querySelector('[data-rule-begin]');
+        var offer = function (root) {
+            if (!begin) { return; }
+            root.querySelectorAll('[data-rule-action]').forEach(function (row) {
+                var kinds = row.querySelector('[data-rule-choice]');
+                Array.prototype.forEach.call(kinds.options, function (option) {
+                    option.hidden = option.getAttribute('data-not-for') === begin.value;
+                });
+                if (kinds.options[kinds.selectedIndex].hidden) {
+                    var open = Array.prototype.find.call(kinds.options, function (option) { return !option.hidden; });
+                    if (open) { kinds.value = open.value; }
+                }
+                fit(row);
+            });
+        };
+
         prepare(form);
         form.addEventListener('change', function (event) {
             var row = event.target.closest('[data-rule-condition], [data-rule-action]');
             if (row && event.target.matches('[data-rule-choice]')) { fit(row); }
+            if (event.target === begin) { offer(form); }
         });
         form.addEventListener('click', function (event) {
             var button = event.target.closest('[data-rule-change]');
@@ -111,6 +131,7 @@
                 if (!actionFragment) { return; }
                 row = actionFragment.querySelector('[data-rule-action]');
                 button.closest('[data-rule-then]').insertBefore(actionFragment, buttonRow);
+                offer(form);
                 focusFirst(row);
                 return;
             }
@@ -128,6 +149,32 @@
             }
             var next = block && block.querySelector(':scope > .button-row [data-rule-change]');
             if (next) { next.focus(); }
+        });
+    });
+
+    // Required before Review: a choice tints its row; while Instructions is not
+    // required its items offer nothing; while Images is not required its row
+    // says what Generate report still needs. Without script the page shows the
+    // saved state and the server drops what does not apply.
+    document.querySelectorAll('[data-requirements-form]').forEach(function (form) {
+        var applies = function (requirement) {
+            var row = form.querySelector('[data-requirement="' + requirement + '"]');
+            var chosen = row.querySelector('select').value;
+            return chosen ? chosen === 'Required' : row.cells[1].textContent.trim() === row.getAttribute('data-required-word');
+        };
+        form.addEventListener('change', function (event) {
+            var row = event.target.closest('[data-requirement]');
+            if (!row) { return; }
+            row.classList.toggle('requirement-own', event.target.value !== '');
+            var requirement = row.getAttribute('data-requirement');
+            if (requirement === 'Instructions') {
+                var off = !applies(requirement);
+                form.querySelectorAll('.requirement-item select').forEach(function (select) { select.hidden = off; });
+                form.querySelectorAll('[data-requirement-off]').forEach(function (words) { words.hidden = !off; });
+            }
+            if (requirement === 'Images') {
+                form.querySelector('[data-requirement-also]').hidden = applies(requirement);
+            }
         });
     });
 
