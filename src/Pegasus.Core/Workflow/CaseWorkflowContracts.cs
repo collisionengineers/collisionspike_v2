@@ -86,6 +86,49 @@ public sealed record CaseWorkflowConfiguration(
     public bool RequireImages { get; init; } = true;
     public int ChaseIntervalDays { get; init; } = 7;
 
+    /// <summary>
+    /// A Principal's own requirements, when it has any
+    /// (<see cref="ForPrincipal"/>); null is the office's standard, and the
+    /// standard reads exactly as it always has.
+    /// </summary>
+    public PrincipalReviewRequirements? Principal { get; init; }
+
+    /// <summary>
+    /// The configuration a Case of a Principal with <paramref name="workflow"/>
+    /// is judged by: the office's, with the Principal's requirements laid over
+    /// it. A Principal with no requirements of its own gets this one unchanged,
+    /// policy identity included. One with requirements gets its own identity,
+    /// the office's key with a digest of those requirements alone, so a change
+    /// to its rules never reads as a change to readiness.
+    /// </summary>
+    public CaseWorkflowConfiguration ForPrincipal(PrincipalWorkflow workflow)
+    {
+        ArgumentNullException.ThrowIfNull(workflow);
+        if (workflow.Requirements.Count == 0)
+        {
+            return this;
+        }
+
+        var requirements = PrincipalReviewRequirements.From(workflow);
+        return this with
+        {
+            PolicyKey = $"{PolicyKey}+p:{requirements.Digest}",
+            RequireInstructions = workflow.SettingFor(PrincipalRequirement.Instructions) switch
+            {
+                PrincipalRequirementSetting.Required => true,
+                PrincipalRequirementSetting.NotRequired => false,
+                _ => RequireInstructions
+            },
+            RequireImages = workflow.SettingFor(PrincipalRequirement.Images) switch
+            {
+                PrincipalRequirementSetting.Required => true,
+                PrincipalRequirementSetting.NotRequired => false,
+                _ => RequireImages
+            },
+            Principal = requirements
+        };
+    }
+
     /// <summary>An Unidentified item is due this many days after it was received.</summary>
     public int UnidentifiedTargetDays { get; init; }
 
@@ -176,7 +219,7 @@ public sealed record CaseWorkflowConfiguration(
     {
         ArgumentNullException.ThrowIfNull(facts);
         List<string> missing = [];
-        if (RequireInstructions && !facts.InstructionComplete)
+        if (RequireInstructions && !InstructionsPass(facts))
         {
             missing.Add("Instructions");
         }
@@ -189,10 +232,40 @@ public sealed record CaseWorkflowConfiguration(
             if (!vehicleGate.MileageRecorded) missing.Add(VehicleMileageRequirement);
         }
         if (RequireImages && !facts.ImagesComplete) missing.Add("Images");
+        if (Principal is { } principal)
+        {
+            // An extra is judged on the Case's current facts: nothing is latched.
+            if (principal.RequireInspectionDate && facts.Current?.InspectionDateRecorded != true)
+            {
+                missing.Add(InspectionDateRequirement);
+            }
+            if (principal.RequireInHireTold && facts.Current?.InHireTold != true)
+            {
+                missing.Add(InHireRequirement);
+            }
+        }
         // Not configuration: it belongs to the Case's Audit workflow.
         if (!vehicleGate.ExternalEstimateFiled) missing.Add(ExternalEstimateRequirement);
         return missing;
     }
+
+    /// <summary>The requirement a Principal's required Inspection date names; the field's own label.</summary>
+    public const string InspectionDateRequirement = "Inspection date";
+
+    /// <summary>The requirement a Principal's required In hire names; the field's own label.</summary>
+    public const string InHireRequirement = "In hire";
+
+    /// <summary>
+    /// The instruction part of the gate. The standard reads the stored latch
+    /// alone. A Principal that relaxes items also passes a Case whose current
+    /// facts answer every item it still asks for; the latch itself is never
+    /// set to satisfy a waiver.
+    /// </summary>
+    private bool InstructionsPass(CaseCompleteness facts) =>
+        facts.InstructionComplete
+        || (Principal is { WaivedFields.Count: > 0 } principal
+            && facts.Current is { } current
+            && current.MissingInstructionFields.All(principal.WaivedFields.Contains));
 }
 
 public interface ICaseWorkflowConfiguration
