@@ -1315,6 +1315,19 @@ internal sealed class EfDocumentCustodyStore(
                 CaseReportStaleReasons.AssessmentFactsChanged,
                 now,
                 cancellationToken);
+            // A Principal that requires an Inspection date before Review may
+            // have been waiting for this one: re-check a Not ready Case once
+            // the date has landed. The standard never reads the date here.
+            if (workId == workflow.CaseId
+                && workflow.State == nameof(CaseLifecycleState.NotReady)
+                && (await CaseReviewGate.ReadAsync(context, workflow.Case.PrincipalId, cancellationToken))
+                    .Principal is { RequireInspectionDate: true })
+            {
+                var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                    .SingleAsync(item => item.WorkId == workId, cancellationToken);
+                await CaseInstructionCompleteness.ApplyReadinessAsync(
+                    context, workflow, snapshot, now, cancellationToken);
+            }
         }
         // A Mark by staff or the Automation Actor is made under the lease and
         // ends it; a recognition is system work and leaves whoever is editing
