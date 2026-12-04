@@ -154,7 +154,8 @@ off and seven-day blob soft delete; none has a lifecycle rule.
   credentials.
 - **Decision.** Alerts mail one action group: Web 5xx above one in five
   minutes, three failed readiness probes in 15 minutes and three failed
-  `PendingWorkRecoveryFunction` runs in 15 minutes, a stale Inbox (Sev1);
+  `PendingWorkRecoveryFunction` runs in 15 minutes, the Inbox poll failing
+  (Sev1);
   correlated exceptions, or one exception repeated three times, over 30
   minutes, three matching failures
   in 15 minutes and one chasing failure in an hour (Sev2, read every 15

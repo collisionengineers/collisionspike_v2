@@ -1797,6 +1797,67 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
         Assert.Equal(2L, await database.ScalarAsync<long>("SELECT COUNT(*) FROM RetainedMailboxMessages"));
     }
 
+    /// <summary>
+    /// Two Graph item ids in one mailbox can differ only by the case of one letter,
+    /// and the database used to read them as one item (#2438). Each twin carries its
+    /// own Message-ID and source hash, so neither is the other's redelivery, and both
+    /// are kept under their own exact ids.
+    /// </summary>
+    [Fact]
+    public async Task TwoInboxItemsWhoseIdsDifferOnlyByCaseAreBothRetained()
+    {
+        // One letter's case apart, as pairs of real ids in one mailbox have been.
+        const string retainedIdentity = "AAMkADwbvgQwAA";
+        const string twinIdentity = "AAMkADwbvgqwAA";
+        var database = await shared.FreshAsync();
+        await SeedPollStateAsync(database);
+        var retained = Message(
+            retainedIdentity,
+            subject: "FW: (EREF10) RTA on 03/12/2026",
+            internetMessageIdentity: "<rta-eref10@example.invalid>") with
+        {
+            SourceSha256 = new string('B', 64)
+        };
+        var twin = Message(
+            twinIdentity,
+            subject: "FW: New Instruction - David Oxley - RJP/81685",
+            internetMessageIdentity: "<rjp-81685@example.invalid>") with
+        {
+            SourceSha256 = new string('C', 64)
+        };
+
+        await RetainAsync(database, retained);
+        await RetainAsync(database, twin);
+
+        await using var context = await database.CreateContextAsync();
+        var stored = await context.RetainedMailboxMessages
+            .AsNoTracking()
+            .Select(item => item.ImmutableMessageId)
+            .ToListAsync();
+        string[] expected = [retainedIdentity, twinIdentity];
+        Assert.Equal(
+            expected.Order(StringComparer.Ordinal).ToArray(),
+            stored.Order(StringComparer.Ordinal).ToArray());
+
+        // Each item is the one the wake asks the mailbox about by its own exact id,
+        // and neither answers for its twin's id.
+        await using var scope = database.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<EfRetainedMailboxMessageStore>();
+        var mailbox = TestMailboxId.From(MailboxId);
+        var retainedRfc = MailboxMessageIdentity.CanonicalizeInternetMessageIdentity(
+            "<rta-eref10@example.invalid>");
+        var twinRfc = MailboxMessageIdentity.CanonicalizeInternetMessageIdentity(
+            "<rjp-81685@example.invalid>");
+        Assert.True(await store.HasRetainedMessageAsync(
+            mailbox, retainedIdentity, retainedRfc, CancellationToken.None));
+        Assert.True(await store.HasRetainedMessageAsync(
+            mailbox, twinIdentity, twinRfc, CancellationToken.None));
+        Assert.False(await store.HasRetainedMessageAsync(
+            mailbox, twinIdentity, retainedRfc, CancellationToken.None));
+        Assert.False(await store.HasRetainedMessageAsync(
+            mailbox, retainedIdentity, twinRfc, CancellationToken.None));
+    }
+
     [Fact]
     public async Task ContradictoryIdentityForAnImmutableItemFailsClosed()
     {
@@ -1869,6 +1930,51 @@ public sealed class RetainedMailPersistenceTests(RetainedMailDatabase shared)
                 Assert.Equal(MailFolderScope.Sent, second.Folder);
             });
         Assert.Null(detail.Conversation);
+    }
+
+    /// <summary>
+    /// Two conversation ids in one mailbox can differ only by the case of one letter,
+    /// and the database used to read them as one conversation (#2438). The thread is
+    /// the exact conversation of the message asked for, so each reads its own.
+    /// </summary>
+    [Fact]
+    public async Task TwoConversationIdsDifferingOnlyByCaseDoNotReadAsOneThread()
+    {
+        var database = await shared.FreshAsync();
+        await SeedPollStateAsync(database);
+        var first = Message(
+            "exact-thread-first",
+            subject: "The first instruction",
+            internetMessageIdentity: "<exact-thread-first@example.invalid>") with
+        {
+            SourceSha256 = new string('B', 64)
+        };
+        var second = Message(
+            "exact-thread-second",
+            subject: "The second instruction",
+            internetMessageIdentity: "<exact-thread-second@example.invalid>") with
+        {
+            SourceSha256 = new string('C', 64)
+        };
+        // The helper keeps every message in "conversation-1"; this one's differs
+        // from it by the case of its first letter only.
+        second = second with
+        {
+            Metadata = second.Metadata with { ConversationIdentity = "Conversation-1" }
+        };
+
+        await RetainAsync(database, first);
+        await RetainAsync(database, second);
+
+        await using var scope = database.CreateAsyncScope();
+        var queries = scope.ServiceProvider.GetRequiredService<IRetainedMailQueries>();
+        var firstDetail = Assert.IsType<RetainedMailDetail>(await queries.GetAsync(
+            await RetainedIdAsync(database, first), CancellationToken.None));
+        var secondDetail = Assert.IsType<RetainedMailDetail>(await queries.GetAsync(
+            await RetainedIdAsync(database, second), CancellationToken.None));
+
+        Assert.Equal("The first instruction", Assert.Single(firstDetail.Thread).Subject);
+        Assert.Equal("The second instruction", Assert.Single(secondDetail.Thread).Subject);
     }
 
     /// <summary>

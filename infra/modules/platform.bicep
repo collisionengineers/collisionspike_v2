@@ -933,14 +933,15 @@ resource webReadinessAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' =
   }
 }
 
-// A stale Inbox. The minute timer fails its run when the approved Inbox poll
-// fails, so three failed runs in 15 minutes is mail not being read.
+// The Inbox poll failing. The rule counts failed runs of the minute timer, three
+// in 15 minutes. A failed approved Inbox poll fails its run, and so does any
+// other job folded into that timer. It does not measure arriving mail.
 resource staleInboxAlert 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
   name: '${prefix}-stale-inbox'
   location: location
   tags: tags
   properties: {
-    displayName: 'Pegasus production stale Inbox'
+    displayName: 'Pegasus production Inbox poll failing'
     severity: 1
     enabled: true
     evaluationFrequency: 'PT15M'

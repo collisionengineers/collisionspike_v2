@@ -223,6 +223,10 @@ recipients, attachments and times are evidence, not identity.
 - A message with no Message-ID, or whose item, Message-ID and content
   contradict a retained message, fails closed. Pegasus never guesses or
   overwrites.
+- Two mailbox items are the same item only when their Graph ids match exactly,
+  letter case included. Unlike a source identity conflict, which is
+  quarantined, an Inbox message that contradicts its retained copy is not:
+  the poll fails and the Inbox poll alert fires.
 - A thread is evidence only: the conversation id, `In-Reply-To` and
   `References` help classify and correlate, but a thread never reaches into
   another mailbox or fetches an unretained item.

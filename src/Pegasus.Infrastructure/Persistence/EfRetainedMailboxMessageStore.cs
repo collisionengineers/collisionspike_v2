@@ -137,9 +137,9 @@ internal sealed class EfRetainedMailboxMessageStore(
         ArgumentException.ThrowIfNullOrWhiteSpace(canonicalInternetMessageIdentity);
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         // The canonical id is unique in the mailbox's Inbox, so this reads at most
-        // one row. The item id is compared here, exactly, as the wake compares it:
-        // the column takes the database's collation, which can ignore case, and
-        // Graph ids do not.
+        // one row. The item id is compared here, exactly, as the wake compares it.
+        // The column compares exactly too: two Graph ids can differ only by letter
+        // case.
         var inbox = ToCode(MailFolderScope.Inbox);
         var retainedImmutableMessageId = await context.RetainedMailboxMessages
             .AsNoTracking()

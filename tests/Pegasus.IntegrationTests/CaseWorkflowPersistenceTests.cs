@@ -882,6 +882,51 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
                 "report_sent_evidence_retained"));
     }
 
+    /// <summary>
+    /// Two Sent items in one mailbox can have item ids that differ only by the case
+    /// of one letter, which the database used to read as one item: the second was
+    /// refused as another evidence identity for the first (#2438).
+    /// </summary>
+    [Fact]
+    public async Task TwoSentItemsWhoseIdsDifferOnlyByCaseAreBothRecorded()
+    {
+        await using var harness = await WorkflowHarness.CreateIsolatedAsync();
+        var discoveredAtUtc = harness.TimeProvider.GetUtcNow().AddMinutes(-1);
+        var store = new RetainApprovedMailboxReportSentEvidence(harness.ReportSentEvidenceStore);
+        // One letter's case apart, as two engineers@ items logged on 6 November.
+        await store.ExecuteAsync(
+            SentEvidenceRequest("AAMkADuOpB-gAA", "retain-case-twin-retained", discoveredAtUtc),
+            default);
+        await store.ExecuteAsync(
+            SentEvidenceRequest("AAMkADuOpb-gAA", "retain-case-twin-other", discoveredAtUtc),
+            default);
+
+        var recorded = await harness.ReadReportEvidenceItemIdentitiesAsync();
+        string[] expected = ["AAMkADuOpB-gAA", "AAMkADuOpb-gAA"];
+        Assert.Equal(
+            expected.Order(StringComparer.Ordinal).ToArray(),
+            recorded.Order(StringComparer.Ordinal).ToArray());
+    }
+
+    private static RetainApprovedMailboxReportSentEvidenceRequest SentEvidenceRequest(
+        string immutableItemIdentity,
+        string operationKey,
+        DateTimeOffset discoveredAtUtc) => new(
+        Guid.NewGuid(),
+        WorkflowHarness.ApprovedMailboxAddress,
+        WorkflowHarness.ApprovedSentFolderIdentity,
+        immutableItemIdentity,
+        $"<{immutableItemIdentity}@example.invalid>",
+        $"conversation-{immutableItemIdentity}",
+        $"reply-chain-{immutableItemIdentity}",
+        $"source-occurrence-{immutableItemIdentity}",
+        new string('a', 64),
+        new string('b', 64),
+        discoveredAtUtc.AddMinutes(-1),
+        discoveredAtUtc,
+        ActionActor.SystemWorker("approved-mailbox-evidence-ingestion"),
+        operationKey);
+
     [Fact]
     public async Task ReportApprovalIsServerStampedAndSentEvidenceFollowsPreparationAndApproval()
     {
@@ -5251,6 +5296,16 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
             return await context.Database.SqlQuery<long>(
                     $"SELECT COUNT_BIG(*) AS [Value] FROM [ActionHistory] WHERE [AggregateType] = {aggregateType} AND [AggregateId] = {aggregateId} AND [EventKind] = {eventKind}")
                 .SingleAsync();
+        }
+
+        /// <summary>Every item id the report Sent evidence holds, for the case-only twin test.</summary>
+        public async Task<string[]> ReadReportEvidenceItemIdentitiesAsync()
+        {
+            await using var context = await factory.CreateDbContextAsync();
+            return await context.CaseReportSentEvidence
+                .AsNoTracking()
+                .Select(item => item.ImmutableItemIdentity)
+                .ToArrayAsync();
         }
 
         public async Task<Guid?> ReadReportEvidenceCaseIdAsync(Guid evidenceId)
