@@ -468,6 +468,12 @@ Registration, Claimant, Claim reference, Principal (a select), Case stage,
 Engineer (a select), Received from and to, and Origin, with Search and
 Clear.
 
+- **Case or reference**, which also takes the command palette's text, matches
+  part of a Case/PO, Audit reference, registration (ignoring spaces and
+  hyphens), claimant or claim reference, a whole Principal code or an
+  Engineer's account id. It does not match a Case's state or where the Case
+  came from. The Case pickers elsewhere and the Automation tools' free-text
+  Case search match the same way.
 - Case stage offers Not ready, Review, With Engineer, Report sent (no open
   query), Query (any open Case with an open query), Held and Closed.
 - Results are one table, 25 Cases a page: Case/PO with the claim reference

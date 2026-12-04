@@ -311,9 +311,7 @@ public sealed class EfCaseQueryStore(
                 || item.Claimant != null && item.Claimant.Contains(globalQuery)
                 || item.ClaimNumber != null && item.ClaimNumber.Contains(globalQuery)
                 || item.Principal == principalQuery
-                || item.State.Contains(globalQuery)
-                || hasEngineerQuery && item.EngineerId == engineerQuery
-                || item.Origin.Contains(globalQuery));
+                || hasEngineerQuery && item.EngineerId == engineerQuery);
         }
 
         if (filters.CaseReference is { } caseReference)
