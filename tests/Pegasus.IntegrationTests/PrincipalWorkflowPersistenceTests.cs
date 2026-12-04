@@ -656,6 +656,122 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{caseId:D}' AND Description = N'Book the inspection'"));
     }
 
+    /// <summary>
+    /// A form read before a rule filled In hire posts it blank, which is not
+    /// staff clearing it: the rule's No stands. A form read after the fill may
+    /// clear it.
+    /// </summary>
+    [Fact]
+    public async Task AFormReadBeforeARuleFilledInHireKeepsTheFillAndAFreshFormMayClearIt()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, null);
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        var editor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        await using var scope = database.CreateAsyncScope();
+        var leases = scope.ServiceProvider.GetRequiredService<ILeaseCaseForEdit>();
+        var store = scope.ServiceProvider.GetRequiredService<ICaseWorkspaceStore>();
+
+        async Task<CaseEditLease> ClaimAsync(string key) => await leases.ClaimAsync(
+            new(caseId, await database.ScalarAsync<long>($"SELECT Version FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"), editor, key),
+            CancellationToken.None);
+
+        async Task<bool?> InHireAsync()
+        {
+            await using var context = await database.CreateContextAsync();
+            return CaseDataFieldWriter.ReadEditable(await EfCaseDataStore.SnapshotQuery(context, tracking: false)
+                .SingleAsync(item => item.WorkId == caseId)).InHire;
+        }
+
+        async Task SaveAsync(CaseEditLease lease, string key)
+        {
+            await using var context = await database.CreateContextAsync();
+            var dueBy = await context.CaseDueWork.AsNoTracking()
+                .Where(item => item.CaseId == caseId).Select(item => item.DueBy).SingleOrDefaultAsync();
+            var data = CompleteInstruction();
+            await store.SaveAsync(
+                new SaveCaseWorkspaceRequest(caseId, lease.Version, editor, key, null, lease.Token)
+                {
+                    Overview = new(
+                        data.ClaimantName, "01234 567890", null, data.ClaimNumber, data.IncidentDate,
+                        data.AccidentCircumstances, null, null, null, DueBy: dueBy, InHire: null)
+                },
+                CancellationToken.None);
+        }
+
+        var stale = await ClaimAsync("claim-before-fill");
+        await using (var setup = await database.CreateContextAsync())
+        {
+            var changed = PrincipalWorkflow.ToStoredText(Workflow(
+                [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+                new PrincipalRule(
+                    Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+                    [new(PrincipalRuleActionKind.SetInHire, Value: CaseInHire.No)])));
+            await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {changed} WHERE Code = {code}");
+        }
+        // System work re-judges the Case; it moves to Review and the rule fills In hire.
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == caseId);
+            var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                .SingleAsync(item => item.WorkId == caseId);
+            await CaseInstructionCompleteness.ApplyReadinessAsync(context, workflow, snapshot, FixedUtcNow, CancellationToken.None);
+            await context.SaveChangesAsync();
+        }
+        Assert.False(await InHireAsync());
+
+        await SaveAsync(stale, "save-before-fill");
+        Assert.False(await InHireAsync());
+
+        await SaveAsync(await ClaimAsync("claim-after-fill"), "save-after-fill");
+        Assert.Null(await InHireAsync());
+    }
+
+    /// <summary>
+    /// A rule's fill counts against a form only for the work it filled: an
+    /// Inspection date a rule filled on one work leaves another work's save
+    /// to staff, and still guards the work it filled.
+    /// </summary>
+    [Fact]
+    public async Task ARulesFillIsReadOnlyForTheWorkItFilled()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, null);
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        var otherWork = Guid.NewGuid();
+        await using var context = await database.CreateContextAsync();
+        var version = await context.CaseWorkflows.Where(item => item.CaseId == caseId).Select(item => item.Version).SingleAsync();
+        context.CaseWorkflowEvents.Add(new()
+        {
+            Id = Guid.NewGuid(),
+            CaseId = caseId,
+            EventType = PrincipalRulePolicy.RunEventType,
+            OperationKey = $"rule-if:{Guid.NewGuid():N}:{caseId:N}",
+            RequestHash = new string('0', 64),
+            ActorKind = nameof(ActorKind.SystemWorker),
+            ActorSubjectId = "principal-rule",
+            ActorRolesJson = "[]",
+            OccurredAtUtc = FixedUtcNow,
+            BeforeVersion = version,
+            AfterVersion = version + 1,
+            ResultJson = $$"""{"workId":"{{otherWork:D}}","facts":["{{CaseDataFieldNames.InspectionDate}}"],"replacedInspectionDate":"2026-12-01"}"""
+        });
+        await context.SaveChangesAsync();
+
+        var forThisWork = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
+            context, caseId, caseId, version, [], CancellationToken.None);
+        var forItsWork = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
+            context, caseId, otherWork, version, [], CancellationToken.None);
+
+        Assert.Empty(forThisWork.Names);
+        Assert.Null(forThisWork.ReplacedInspectionDate);
+        Assert.Contains(CaseDataFieldNames.InspectionDate, forItsWork.Names);
+        Assert.Equal(new DateOnly(2026, 12, 1), forItsWork.ReplacedInspectionDate);
+    }
+
     private static int? SqlErrorNumber(Exception? error)
     {
         for (; error is not null; error = error.InnerException)

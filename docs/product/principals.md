@@ -187,7 +187,11 @@ passes to a successor code.
   in the order the rules are listed. A rule that fills an Inspection date
   or In hire the Principal requires moves a Not ready Case on at once. A
   When rule runs once for each
-  report (each work of an Inspection + Audit Case); an If rule once for each
+  report (each work of an Inspection + Audit Case): a stage is the work the
+  Case is on, so a With Engineer rule that ran for the Inspection runs again
+  when Create audit puts the Case back with its Engineer for the Audit, and
+  a Case that returns to a stage on the same work does not run it again. An
+  If rule runs once for each
   Case, whoever gave the Case the fact, a Case created with it included, and
   not again if the fact changes and comes back. A rule added later does not
   run on a Case that already passed its event or already holds its fact.

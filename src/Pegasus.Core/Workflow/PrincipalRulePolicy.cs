@@ -83,8 +83,12 @@ public static class PrincipalRulePolicy
     public const string RunEventType = "principal_rule_ran";
 
     /// <summary>
-    /// A When rule's run key: once per rule and work (a Case-wide event uses
-    /// the primary work, whose id is the Case's).
+    /// A When rule's run key: once per rule and work. Creation is the primary
+    /// work's (whose id is the Case's); a stage is the Case's current work's,
+    /// so once Create audit makes the Audit current a stage rule that ran for
+    /// the Inspection runs again for the Audit, and a re-entry of a stage on
+    /// the same work runs nothing; a repair specification or a report is its
+    /// own work's.
     /// </summary>
     public static string WhenKey(Guid ruleId, Guid workId) => $"rule-when:{ruleId:N}:{workId:N}";
 
