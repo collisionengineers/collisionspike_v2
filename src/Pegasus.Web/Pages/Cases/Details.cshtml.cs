@@ -511,6 +511,13 @@ public sealed partial class DetailsModel(
         && !CaseLifecycleRules.IsTerminal(workflow.State);
 
     /// <summary>
+    /// Record chase is offered while a chase is scheduled and the lease is held: the Actions
+    /// menu's item and its dialog (v60, operator, 4 December 2026).
+    /// </summary>
+    public bool OffersRecordChase => CanEditCaseData
+        && CurrentWorkflow!.DueWork is { State: Pegasus.Core.Tasks.CaseDueWorkState.Scheduled };
+
+    /// <summary>
     /// Case fields and Engineer sections are read-only while Held or closed;
     /// Held Cases keep the edit lease for Files and custody controls.
     /// </summary>

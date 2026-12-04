@@ -58,37 +58,55 @@
    design 8, operator, 8 October 2026). Once Report sent is recorded,
    Next action also lists the Case's open tasks. *@
 <aside class="workspace-aside" aria-label="Case context" data-case-aside>
-    @* Pinned notes (v57 C1): first card in the sidebar when the Case has pinned notes. *@
+    @* Pinned notes (v60 design 2, operator, 4 December 2026: "pin is the
+       button", standing out slightly at strength b): the first card in the
+       sidebar while a note is pinned. Each note is headed by its writer and
+       when it was written, beside the filled pin that unpins it. Script cuts a
+       long note short; without it the whole note reads. *@
     @if (Model.PinnedNotes.Count > 0)
     {
-        <section class="panel context-card" id="aside-pinned-notes" data-pinned-notes>
-            <div class="panel-head"><h2>@CaseWorkspaceLabels.PinnedNotes.Title</h2></div>
-            <div class="panel-body stack">
-                @foreach (var pinned in Model.PinnedNotes)
-                {
-                    <div class="pinned-note-item" data-pinned-note="@pinned.NoteId">
-                        <p class="pinned-note-text">@pinned.Text</p>
-                        <div class="pinned-note-foot">
-                            <span class="muted"><strong>@pinned.ActorDisplayName</strong> · @OperatorLabels.OfficeTime(pinned.PinnedAtUtc)</span>
-                            @if (Model.MayPinNotes)
-                            {
-                                <form method="post"
-                                      asp-page="/Cases/Details"
-                                      asp-page-handler="PinCaseNote"
-                                      asp-route-id="@workflow.CaseId"
-                                      id="unpin-aside-@pinned.NoteId"
-                                      class="inline-form">
-                                    <input type="hidden" name="noteId" value="@pinned.NoteId" />
-                                    <input type="hidden" name="pinned" value="false" />
-                                    <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
-                                    <input type="hidden" name="view" value="@Model.ViewRoute" />
-                                    <input type="hidden" name="section" value="@Model.Section" />
-                                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="btn btn--small" data-unpin-aside-note="@pinned.NoteId">@CaseWorkspaceLabels.PinnedNotes.Unpin</button>
-                                </form>
-                            }
-                        </div>
-                    </div>
-                }
+        <section class="panel context-card pins" id="aside-pinned-notes" data-pinned-notes>
+            <div class="panel-head"><h2><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pin")" /></svg><span>@CaseWorkspaceLabels.PinnedNotes.Title</span></h2></div>
+            <div class="panel-body">
+                <div class="pins-scroll" data-pins-scroll>
+                    <ul class="pin-list">
+                        @foreach (var pinned in Model.PinnedNotes)
+                        {
+                            <li class="pin" data-pinned-note="@pinned.NoteId">
+                                <div class="pin-head">
+                                    <span class="pin-who"><b>@pinned.ActorDisplayName</b><span class="pin-sep"> · </span><span>@OperatorLabels.OfficeTime(pinned.WrittenAtUtc)</span></span>
+                                    @if (Model.MayPinNotes)
+                                    {
+                                        <form method="post"
+                                              asp-page="/Cases/Details"
+                                              asp-page-handler="PinCaseNote"
+                                              asp-route-id="@workflow.CaseId"
+                                              id="unpin-aside-@pinned.NoteId"
+                                              class="pin-form"
+                                              data-pin-form="card"
+                                              data-undo-key="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()"
+                                              data-undo-label="@CaseWorkspaceLabels.Estimate.Undo">
+                                            <input type="hidden" name="noteId" value="@pinned.NoteId" />
+                                            <input type="hidden" name="pinned" value="false" />
+                                            <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                                            <input type="hidden" name="view" value="@Model.ViewRoute" />
+                                            <input type="hidden" name="section" value="@Model.Section" />
+                                            <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="pin-toggle is-pinned"
+                                                    aria-label="@CaseWorkspaceLabels.PinnedNotes.Unpin" title="@CaseWorkspaceLabels.PinnedNotes.Unpin"
+                                                    aria-describedby="pin-text-@pinned.NoteId" data-unpin-aside-note="@pinned.NoteId">
+                                                <span class="pin-word" aria-hidden="true">@CaseWorkspaceLabels.PinnedNotes.Unpin</span>
+                                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pin")" /></svg>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                                <p class="pin-text" id="pin-text-@pinned.NoteId" data-pin-text>@pinned.Text</p>
+                                <button type="button" class="pin-more" data-pin-more="@pinned.NoteId" data-more="@CaseWorkspaceLabels.PinnedNotes.ShowMore"
+                                        data-less="@CaseWorkspaceLabels.PinnedNotes.ShowLess" aria-controls="pin-text-@pinned.NoteId" aria-expanded="false" hidden>@CaseWorkspaceLabels.PinnedNotes.ShowMore</button>
+                            </li>
+                        }
+                    </ul>
+                </div>
             </div>
         </section>
     }

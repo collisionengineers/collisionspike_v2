@@ -398,6 +398,13 @@
                         <span>@Frame.SendChaser</span>
                     </a>
                 }
+                @if (Model.OffersRecordChase)
+                {
+                    <button type="button" class="btn" data-dialog-open="case-chase-dialog" data-case-record-chase>
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-clock")" /></svg>
+                        <span>@CaseWorkspaceLabels.Chase.RecordChase</span>
+                    </button>
+                }
                 @if (canSendPhotoLink)
                 {
                     @* Opens the composer as a dialog over the Case, and returns here

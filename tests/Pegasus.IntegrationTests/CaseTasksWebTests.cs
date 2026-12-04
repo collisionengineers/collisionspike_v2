@@ -210,7 +210,7 @@ public sealed class CaseTasksWebTests
     /// actor, and both writing actions post the handlers the case already has.
     /// </summary>
     [Fact]
-    public async Task NotesSectionOffersAddNoteAndRecordChaseAgainstTheExistingHandlers()
+    public async Task AddNoteStaysInNotesAndRecordChaseIsAnActionsItemAgainstTheExistingHandlers()
     {
         var store = new RecordingCaseDetailsStore();
         using var workspace = await EnterEditModeAsync(store, _ => { });
@@ -222,6 +222,15 @@ public sealed class CaseTasksWebTests
             $"/Cases/{store.CaseId:D}/Tasks?handler=RecordManualChase",
             html,
             StringComparison.Ordinal);
+
+        // The one opener is the Actions menu's item (v60): Notes has no button.
+        var actions = Regex.Match(
+            html,
+            "<details class=\"menu\" data-menu data-case-actions>.*?</details>",
+            RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        Assert.True(actions.Success, "The Actions menu is not rendered.");
+        Assert.Contains("data-dialog-open=\"case-chase-dialog\" data-case-record-chase", actions.Value, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(html, "data-dialog-open=\"case-chase-dialog\""));
     }
 
 
@@ -285,8 +294,8 @@ public sealed class CaseTasksWebTests
             InputValue(leasedHtml, "editLeaseToken"),
             InputValue(refreshedHtml, "editLeaseToken"));
         leasedHtml = refreshedHtml;
-        // The Record chase control lives on the Notes section and renders in
-        // edit context while a chase is scheduled.
+        // Record chase is the Actions menu's item and its dialog, offered while
+        // the lease is held and a chase is scheduled.
         Assert.Contains("Record chase", leasedHtml, StringComparison.Ordinal);
         Assert.Contains("name=\"recipient\"", leasedHtml, StringComparison.Ordinal);
         Assert.Contains("name=\"content\"", leasedHtml, StringComparison.Ordinal);
