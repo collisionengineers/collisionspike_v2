@@ -413,6 +413,50 @@ public sealed class PrincipalWorkflowPersistenceTests
         AfterJson = System.Text.Json.JsonSerializer.Serialize(new { Fields = after }, json)
     };
 
+    [Fact]
+    public async Task ACommandRunsTheRulesItsPrincipalHadWhenTheCommandReadIt()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, workflow: null);
+        var before = await CreateAsync(database, code, CompleteInstruction());
+        var after = await CreateAsync(database, code, CompleteInstruction());
+        var stored = PrincipalWorkflow.ToStoredText(Workflow(rules: new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+            [new(PrincipalRuleActionKind.AddCaseTask, Text: "Check the instruction")])));
+
+        // A command that read its Principal (no rules) before the rules were
+        // switched on is ordered before them, though it saves after.
+        await using (var early = await database.CreateContextAsync())
+        {
+            var workflow = await early.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == before);
+            await using (var admin = await database.CreateContextAsync())
+            {
+                await admin.Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE Principals SET WorkflowJson = {stored} WHERE Code = {code}");
+            }
+
+            workflow.State = nameof(CaseLifecycleState.Review);
+            await early.SaveChangesAsync();
+        }
+
+        // A command that reads it afterwards runs them.
+        await using (var late = await database.CreateContextAsync())
+        {
+            var workflow = await late.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == after);
+            workflow.State = nameof(CaseLifecycleState.Review);
+            await late.SaveChangesAsync();
+        }
+
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{before:D}'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{after:D}'"));
+    }
+
     private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string code, CaseEditableData data)
     {
         await using var scope = database.CreateAsyncScope();
