@@ -857,11 +857,14 @@ try {
         await evaluate("press('.toast--undo button'); release('save')");
         await delay(2500);
         seen.duringDeleteAllSave = await evaluate(`({ page: lines(), stored: ${stored}, saves: at().saves })`);
-        // Refused removal save: Undo keeps the line's original id so the next save preserves provenance.
+        // Refused removal save, Undo pressed before the catch up draws the Case's lines again: it keeps the
+        // line's original id so the next save preserves provenance.
         await open('editing=1');
-        await evaluate(`window.refuseNextSave = true; ${removeWing}`);
-        await waitFor('saved().length === 1');
+        await evaluate(`holding.page = true; window.refuseNextSave = true; ${removeWing}`);
+        await waitFor("saved().length === 1 && (held.page || []).length === 1");
         await evaluate("press('.toast--undo button')");
+        await delay(300);
+        await evaluate("release('page')");
         await delay(2500);
         seen.refusedRemoval = await evaluate(`({ saves: at().saves, secondPosted: saved()[1].postedLines })`);
         // Refused removal save, then the catch up draws the Case's lines again: Undo puts nothing back a second time.
