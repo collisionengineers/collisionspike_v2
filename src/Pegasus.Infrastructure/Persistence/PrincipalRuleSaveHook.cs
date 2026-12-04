@@ -283,12 +283,17 @@ internal static class PrincipalRuleSaveHook
                 }
             }
 
-            if (item.Stages.Count > 0
-                && await PrincipalRuleRunner.ReadFactsAsync(context, workflow, item.CaseId, cancellationToken) is { } caseFacts)
+            // A stage is the current work's: once an Audit exists the Case
+            // passes its stages again for it, and a stage rule runs again.
+            if (item.Stages.Count > 0)
             {
-                foreach (var stage in item.Stages)
+                var stageWork = await CaseWorkScope.CurrentIdAsync(context, item.CaseId, cancellationToken);
+                if (await PrincipalRuleRunner.ReadFactsAsync(context, workflow, stageWork, cancellationToken) is { } stageFacts)
                 {
-                    triggers.AddRange(PrincipalRuleRunner.WhenTriggers(item.Setting, stage, item.CaseId, caseFacts));
+                    foreach (var stage in item.Stages)
+                    {
+                        triggers.AddRange(PrincipalRuleRunner.WhenTriggers(item.Setting, stage, stageWork, stageFacts));
+                    }
                 }
             }
 
@@ -342,11 +347,7 @@ internal static class PrincipalRuleSaveHook
         var held = new Dictionary<Guid, PrincipalWorkflow>();
         foreach (var principalId in principalIds)
         {
-            var stored = await context.Principals
-                .FromSqlInterpolated($"SELECT * FROM [Principals] WITH (HOLDLOCK) WHERE [Id] = {principalId}")
-                .AsNoTracking()
-                .Select(item => item.WorkflowJson)
-                .SingleOrDefaultAsync(cancellationToken);
+            var stored = await CaseReviewGate.HeldWorkflowJsonAsync(context, principalId, cancellationToken);
             var workflow = PrincipalWorkflow.FromStoredText(stored);
             if (workflow.Rules.Any(rule => rule.On))
             {

@@ -21,12 +21,24 @@ internal static class CaseReviewGate
         PegasusDbContext context, Guid principalId, CancellationToken cancellationToken)
     {
         var office = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
-        var stored = await context.Principals.AsNoTracking()
-            .Where(item => item.Id == principalId)
+        return office.ForPrincipal(PrincipalWorkflow.FromStoredText(
+            await HeldWorkflowJsonAsync(context, principalId, cancellationToken)));
+    }
+
+    /// <summary>
+    /// A Principal's stored workflow, read with a shared lock the caller's
+    /// transaction keeps: within one save, the Review gate and the rules read
+    /// the same revision, and a Principal's save lands wholly before or after.
+    /// </summary>
+    internal static Task<string?> HeldWorkflowJsonAsync(
+        PegasusDbContext context, Guid principalId, CancellationToken cancellationToken) =>
+        (context.Database.IsSqlServer()
+                ? context.Principals.FromSqlInterpolated(
+                    $"SELECT * FROM [Principals] WITH (HOLDLOCK) WHERE [Id] = {principalId}")
+                : context.Principals.Where(item => item.Id == principalId))
+            .AsNoTracking()
             .Select(item => item.WorkflowJson)
             .SingleOrDefaultAsync(cancellationToken);
-        return office.ForPrincipal(PrincipalWorkflow.FromStoredText(stored));
-    }
 
     /// <summary>The configuration for a Case, by its id, read in the caller's transaction.</summary>
     internal static async Task<CaseWorkflowConfiguration> ReadForCaseAsync(

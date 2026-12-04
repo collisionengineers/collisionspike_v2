@@ -283,10 +283,11 @@ public interface ICaseWorkflowConfiguration
     Task<CaseWorkflowConfiguration> GetCurrentAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// The Cases among <paramref name="caseIds"/> admitted to Review under
-    /// their Principal's own requirements, as their recorded policy says:
-    /// they keep that admission after the Principal returns to the standard.
-    /// None where the reader knows of no Principal workflow.
+    /// The Cases among <paramref name="caseIds"/> that keep their admission
+    /// to Review whatever the office's switches say: those of a Principal
+    /// with requirements of its own now, and those admitted under such
+    /// requirements, as their recorded policy says, after the Principal
+    /// returned to the standard. None where the reader knows of no Principal workflow.
     /// </summary>
     Task<IReadOnlySet<Guid>> GetAdmittedUnderOwnRequirementsAsync(
         IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken) =>

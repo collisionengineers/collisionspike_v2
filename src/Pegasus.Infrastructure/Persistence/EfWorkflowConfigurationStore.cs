@@ -45,10 +45,20 @@ public sealed class EfWorkflowConfigurationStore(
 
         var ids = caseIds.ToArray();
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        // The Principals that have requirements of their own now: a Case of
+        // one in Review keeps its admission whatever the office's switches say.
+        var customised = (await context.Principals.AsNoTracking()
+                .Where(item => item.WorkflowJson != null)
+                .Select(item => new { item.Id, item.WorkflowJson })
+                .ToListAsync(cancellationToken))
+            .Where(row => PrincipalWorkflow.FromStoredText(row.WorkflowJson).Requirements.Count > 0)
+            .Select(row => row.Id)
+            .ToArray();
         // The primary work's id is the Case's.
         var admitted = await context.CaseDataSnapshots.AsNoTracking()
             .Where(item => ids.Contains(item.WorkId)
-                && item.CompletenessPolicyKey.Contains(CaseWorkflowConfiguration.PrincipalKeyMarker))
+                && (item.CompletenessPolicyKey.Contains(CaseWorkflowConfiguration.PrincipalKeyMarker)
+                    || customised.Contains(item.Work.Case.PrincipalId)))
             .Select(item => item.WorkId)
             .ToListAsync(cancellationToken);
         return admitted.ToHashSet();

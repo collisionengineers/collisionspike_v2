@@ -259,12 +259,9 @@ internal static class PrincipalRuleRunner
     {
         var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
             .SingleAsync(item => item.WorkId == workId, cancellationToken);
-        // In hire, the Claim Source and the Repairer are the Case's own, held
-        // on its primary work: an action on them is judged where it writes.
-        var primary = workId == workflow.CaseId
-            ? snapshot
-            : await EfCaseDataStore.SnapshotQuery(context, tracking: true)
-                .SingleAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
+        // Every work holds its own copy of the Case's data, which an action
+        // on the work reads, writes and is judged on.
+        var primary = snapshot;
         await context.Entry(workflow).Reference(item => item.DueWork).LoadAsync(cancellationToken);
         var heldByRule = false;
         if (workflow.State == nameof(CaseLifecycleState.Held) && workflow.HeldAtUtc is { } heldAt)
@@ -507,8 +504,9 @@ internal static class PrincipalRuleRunner
             }
             case PrincipalRuleActionKind.SetInHire:
             {
+                // The work's own copy of the Case's data, as staff on that work's page edit it.
                 var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
-                    .SingleAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
+                    .SingleAsync(item => item.WorkId == workId, cancellationToken);
                 var value = action.Value == CaseInHire.Yes ? "true" : action.Value == CaseInHire.No ? "false" : null;
                 if (value is not null
                     && WriteFact(snapshot, rule, CaseDataFieldNames.InHire, CaseDataCodes.Text, value) is { } before)
@@ -600,7 +598,7 @@ internal static class PrincipalRuleRunner
                 var organization = await context.Organizations.AsNoTracking()
                     .SingleAsync(item => item.Id == action.TargetId, cancellationToken);
                 var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
-                    .SingleAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
+                    .SingleAsync(item => item.WorkId == workId, cancellationToken);
                 var version = organization.Version.ToString(CultureInfo.InvariantCulture);
                 var idField = claimSource ? CaseDataFieldNames.ClaimSourceId : CaseDataFieldNames.RepairerId;
                 if (WriteFact(snapshot, rule, idField, CaseDataCodes.Text, organization.Id.ToString("D")) is { } before)
