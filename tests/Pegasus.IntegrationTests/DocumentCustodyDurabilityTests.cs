@@ -632,8 +632,8 @@ public sealed class DocumentCustodyDurabilityTests
 
     /// <summary>
     /// A recognition that lands behind an editor fills the Audit's empty
-    /// Inspection date and moves it to Review, where its Principal's rule puts
-    /// today's date in place of the report's. The report's result is stored
+    /// Inspection date and moves it to Review, where its Principal's rule,
+    /// naming Audit, puts today's date in place of the report's. The report's result is stored
     /// as before, with no more than the date it replaced; its History line
     /// shows it filled the empty box, so the editor's save, still posting the
     /// box empty as the page showed it, keeps the rule's date.
@@ -652,8 +652,11 @@ public sealed class DocumentCustodyDurabilityTests
                 PrincipalWorkflow.CurrentVersion,
                 [],
                 [
+                    // A standalone Audit's date is changed only by a rule
+                    // that names Audit.
                     new PrincipalRule(
-                        Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+                        Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null,
+                        [[new(PrincipalRuleFact.CaseType, [nameof(CaseType.Audit)])]],
                         [new(PrincipalRuleActionKind.SetInspectionDateToday)])
                 ]));
             await using (var context = await database.CreateContextAsync())
@@ -703,13 +706,10 @@ public sealed class DocumentCustodyDurabilityTests
                 Assert.Equal(
                     nameof(CaseLifecycleState.Review),
                     await context.CaseWorkflows.Where(item => item.CaseId == caseId).Select(item => item.State).SingleAsync());
-                Assert.Contains(
-                    "2026-03-09",
-                    await context.CaseWorkflowEvents
-                        .Where(item => item.CaseId == caseId && item.EventType == PrincipalRulePolicy.RunEventType)
-                        .Select(item => item.ResultJson)
-                        .SingleAsync(),
-                    StringComparison.Ordinal);
+                var run = await context.CaseWorkflowEvents
+                    .SingleAsync(item => item.CaseId == caseId && item.EventType == PrincipalRulePolicy.RunEventType);
+                Assert.Equal("Rule applied.", run.Reason);
+                Assert.Contains("2026-03-09", run.ResultJson, StringComparison.Ordinal);
                 ruled = await context.CaseDataFields
                     .Where(item => item.WorkId == caseId
                         && item.FieldName == CaseDataFieldNames.InspectionDate
