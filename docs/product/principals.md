@@ -197,7 +197,8 @@ passes to a successor code.
   run on a Case that already passed its event or already holds its fact.
   Nothing a rule did is undone when a fact is corrected.
 - A rule never replaces a value a member of staff set or cleared, nor a
-  Received date or Due by already set, by staff or by a rule. A Case page
+  Received date or Due by already set, by staff or by a rule. A Claim
+  Source or Repairer staff typed without a directory link is theirs too. A Case page
   opened before a rule ran and saved after keeps what the rule set, as it
   keeps other system work's fills: a box the page showed empty, or a date
   it showed before the rule changed it, is not staff's change; any other

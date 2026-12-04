@@ -1111,12 +1111,17 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
     }
 
     /// <summary>
-    /// An original report fills an empty Inspection date, then a rule on the
-    /// same work replaces it, while a page that showed it empty is open: the
-    /// page still posting the empty box did not change it.
+    /// An original report recorded in its result only the date it replaced:
+    /// its History line lists the fields it wrote. One that filled an empty
+    /// Inspection date, then a rule on the same work that replaced it, leave
+    /// a page that showed the box empty posting it unchanged. One that wrote
+    /// no date leaves the rule's fill the first, and the page showed the
+    /// date the rule replaced.
     /// </summary>
-    [Fact]
-    public async Task AReportsFillThenARulesLeaveAPagePostingTheEmptyInspectionDateToTheRule()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AReportsFillThenARulesLeaveAPagePostingTheEmptyInspectionDateToTheRule(bool reportFilledTheDate)
     {
         await using var database = await LocalDbTestDatabase.CreateAsync();
         var code = await SeedPrincipalAsync(database, null);
@@ -1138,20 +1143,46 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             AfterVersion = after,
             ResultJson = resultJson
         };
-        // As the original report's writer records a fill of an empty date.
+        // As the original report's writer records it: the result, and the
+        // History line with each field it wrote.
+        var report = Line(EfDocumentCustodyStore.OriginalReportRecordedEventKind, version + 1,
+            $$"""{"CaseId":"{{caseId:D}}","DocumentOccurrenceId":"{{Guid.NewGuid():D}}","FileName":"report.pdf","CaseVersion":{{version + 1}},"ReplacedInspectionDate":null}""");
+        var written = reportFilledTheDate
+            ? $$"""{"{{CaseDataFieldNames.InspectionDate}}":"2026-12-01","{{CaseDataFieldNames.VehicleMileage}}":"28136"}"""
+            : $$"""{"{{CaseDataFieldNames.VehicleMileage}}":"28136"}""";
         context.CaseWorkflowEvents.AddRange(
-            Line(EfDocumentCustodyStore.OriginalReportRecordedEventKind, version + 1,
-                $$"""{"CaseId":"{{caseId:D}}","DocumentOccurrenceId":"{{Guid.NewGuid():D}}","FileName":"report.pdf","CaseVersion":{{version + 1}},"ReplacedInspectionDate":null,"Facts":["{{CaseDataFieldNames.InspectionDate}}"]}"""),
+            report,
             Line(PrincipalRulePolicy.RunEventType, version + 2,
                 $$"""{"workId":"{{caseId:D}}","facts":["{{CaseDataFieldNames.InspectionDate}}"],"replacedInspectionDate":"2026-12-01"}"""));
+        context.ActionHistory.Add(new()
+        {
+            Id = Guid.NewGuid(),
+            AggregateType = "case",
+            AggregateId = caseId.ToString("D"),
+            EventKind = EfDocumentCustodyStore.OriginalReportRecordedEventKind,
+            ActorKind = nameof(ActorKind.SystemWorker),
+            ActorSubjectId = "fixture",
+            ActorRolesJson = "[]",
+            OccurredAtUtc = FixedUtcNow,
+            Outcome = "Succeeded",
+            CorrelationId = report.OperationKey,
+            AfterJson = $$"""{"Id":"{{Guid.NewGuid():D}}","SemanticRole":"AuditReport","Fields":{{written}}}"""
+        });
         await context.SaveChangesAsync();
 
         var filled = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
             context, caseId, caseId, version, [], CancellationToken.None);
 
-        Assert.Null(filled.ReplacedInspectionDate);
-        Assert.Equal(new DateOnly(2026, 12, 4), CaseWorkspacePolicy.KeepFilledInspectionDate(
-            caseId, version, version + 2, null, new DateOnly(2026, 12, 4), filled.ReplacedInspectionDate));
+        if (reportFilledTheDate)
+        {
+            Assert.Null(filled.ReplacedInspectionDate);
+            Assert.Equal(new DateOnly(2026, 12, 4), CaseWorkspacePolicy.KeepFilledInspectionDate(
+                caseId, version, version + 2, null, new DateOnly(2026, 12, 4), filled.ReplacedInspectionDate));
+        }
+        else
+        {
+            Assert.Equal(new DateOnly(2026, 12, 1), filled.ReplacedInspectionDate);
+        }
     }
 
     /// <summary>
@@ -1282,6 +1313,75 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         Assert.Equal("0222 222222", kept.ClaimSourceOverrideContactTelephone);
         Assert.Equal(1, await database.ScalarAsync<int>(
             $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{overridden:D}' AND EventType = N'{PrincipalRulePolicy.RunEventType}' AND Reason LIKE N'%{PrincipalRulePolicy.SetByPersonReason}%'"));
+    }
+
+    /// <summary>
+    /// A Repairer staff typed with no directory link is theirs: a rule that
+    /// would link another is not applied, and nor is any other of its
+    /// actions. The Case keeps the typed name and no link, and the History
+    /// records the rule as not applied.
+    /// </summary>
+    [Fact]
+    public async Task ARulesRepairerNeverReplacesARepairerStaffTypedWithoutALink()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var elm = Guid.NewGuid();
+        await database.ExecuteAsync(
+            $"INSERT INTO Organizations (Role, Id, Name, Version) VALUES (N'repairer', '{elm:D}', N'Elm Garage', 3)");
+        var code = await SeedPrincipalAsync(database, null);
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        var editor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        await using (var scope = database.CreateAsyncScope())
+        {
+            var lease = await scope.ServiceProvider.GetRequiredService<ILeaseCaseForEdit>().ClaimAsync(
+                new(caseId, await database.ScalarAsync<long>($"SELECT Version FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"), editor, "claim-typed-repairer"),
+                CancellationToken.None);
+            var data = CompleteInstruction();
+            await scope.ServiceProvider.GetRequiredService<ICaseWorkspaceStore>().SaveAsync(
+                new SaveCaseWorkspaceRequest(caseId, lease.Version, editor, "save-typed-repairer", null, lease.Token)
+                {
+                    Overview = new(
+                        data.ClaimantName, data.ClaimantContactNumber, null, data.ClaimNumber, data.IncidentDate,
+                        data.AccidentCircumstances, null, null,
+                        null,
+                        new CaseWorkspaceRepairer(null, null, "Oakwood Repairs"),
+                        InHire: data.InHire)
+                },
+                CancellationToken.None);
+        }
+        var changed = PrincipalWorkflow.ToStoredText(Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+            new PrincipalRule(
+                Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+                [
+                    new(PrincipalRuleActionKind.SetRepairer, TargetId: elm),
+                    new(PrincipalRuleActionKind.AddCaseTask, Text: "Book the garage")
+                ])));
+        await using (var setup = await database.CreateContextAsync())
+        {
+            await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {changed} WHERE Code = {code}");
+        }
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == caseId);
+            var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                .SingleAsync(item => item.WorkId == caseId);
+            await CaseInstructionCompleteness.ApplyReadinessAsync(context, workflow, snapshot, FixedUtcNow, CancellationToken.None);
+            await context.SaveChangesAsync();
+        }
+
+        await using var verification = await database.CreateContextAsync();
+        var kept = CaseDataFieldWriter.ReadEditable(await EfCaseDataStore.SnapshotQuery(verification, tracking: false)
+            .SingleAsync(item => item.WorkId == caseId));
+        Assert.Null(kept.RepairerId);
+        Assert.Equal("Oakwood Repairs", kept.RepairerName);
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{caseId:D}'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = N'{PrincipalRulePolicy.RunEventType}' AND Reason LIKE N'%{PrincipalRulePolicy.SetByPersonReason}%'"));
     }
 
     private static int? SqlErrorNumber(Exception? error)

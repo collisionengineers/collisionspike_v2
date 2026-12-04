@@ -295,15 +295,20 @@ internal static class PrincipalRuleRunner
             await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.Outcome, cancellationToken),
             await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.LegalStatus, cancellationToken),
             // The Claim Source and every detail that goes with it, the Case's own
-            // contact overrides included, are changed together or not at all.
+            // contact overrides included, are changed together or not at all:
+            // a name a person typed with no directory link is theirs too.
             SetByPerson(primary, CaseDataFieldNames.ClaimSourceId)
+                || SetByPerson(primary, CaseDataFieldNames.ClaimSourceVersion)
+                || SetByPerson(primary, CaseDataFieldNames.ClaimSourceName)
                 || SetByPerson(primary, CaseDataFieldNames.ClaimSourceContactName)
                 || SetByPerson(primary, CaseDataFieldNames.ClaimSourceContactTelephone)
                 || SetByPerson(primary, CaseDataFieldNames.ClaimSourceContactEmailAddress)
                 || primary.ClaimSourceOverrideContactName is not null
                 || primary.ClaimSourceOverrideContactTelephone is not null
                 || primary.ClaimSourceOverrideContactEmailAddress is not null,
-            SetByPerson(primary, CaseDataFieldNames.RepairerId),
+            SetByPerson(primary, CaseDataFieldNames.RepairerId)
+                || SetByPerson(primary, CaseDataFieldNames.RepairerVersion)
+                || SetByPerson(primary, CaseDataFieldNames.RepairerName),
             heldByRule,
             Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var preHold) ? preHold : null);
     }
