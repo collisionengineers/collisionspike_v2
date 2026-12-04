@@ -12,4 +12,21 @@ public static class ThirdPartyInsurers
 
     /// <summary>Every name the field can hold.</summary>
     public static IReadOnlyList<string> Recognised { get; } = [Hastings];
+
+    /// <summary>The names instructions print, each with the insurer it stands for.</summary>
+    private static readonly Dictionary<string, string> ByPrintedName =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Hastings"] = Hastings,
+            ["Hastings Direct"] = Hastings
+        };
+
+    /// <summary>
+    /// The insurer <paramref name="printed"/> names, or null. The whole value
+    /// must be a known name: a longer one that only contains it is not.
+    /// </summary>
+    public static string? Recognise(string? printed) => printed is null
+        ? null
+        : ByPrintedName.GetValueOrDefault(
+            string.Join(' ', printed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
 }

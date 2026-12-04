@@ -37,7 +37,10 @@ public sealed partial class QdosInstructionExtractionPolicy
     // v13 reads a `PL on` subject date as it reads an `RTA on` one, and a
     // plate-shaped subject `Vehicle:` value is the registration, not the
     // vehicle description (operator, 15 October 2026).
-    public const int Version = 13;
+    // v14 also reads the third party's insurer from the letter's
+    // "TP Representative Name:" row where it is a recognised one (operator,
+    // 4 December 2026).
+    public const int Version = 14;
     public const string SupportedPrincipalCode = "QDOS";
 
     public string PrincipalCode => SupportedPrincipalCode;
@@ -105,6 +108,10 @@ public sealed partial class QdosInstructionExtractionPolicy
     private const string RepairerRole = "repairer";
 
     private const string ThirdPartyRole = "third-party";
+
+    private const string ThirdPartyRepresentativeField = "Third-party representative";
+
+    private const string ThirdPartyInsurerField = "Third party insurer";
 
     private const string LetterDateBoundary = "QDOS letter date boundary";
 
@@ -217,7 +224,7 @@ public sealed partial class QdosInstructionExtractionPolicy
             IsRequired: false,
             PartyRole: ThirdPartyRole),
         new(
-            "Third-party representative",
+            ThirdPartyRepresentativeField,
             ["TP Representative Name", "TP Representative", "Third Party Representative Name"],
             IsRequired: false,
             PartyRole: ThirdPartyRole),
@@ -292,10 +299,15 @@ public sealed partial class QdosInstructionExtractionPolicy
     /// role recorded with its candidates, and the two cannot drift.
     /// </summary>
     public IReadOnlyDictionary<string, InstructionFieldRole> FieldRoles { get; } =
-        FieldDefinitions.Where(definition => definition.Name != LetterDateBoundary).ToDictionary(
-            definition => definition.Name,
-            definition => new InstructionFieldRole(definition.PartyRole, definition.ReferenceRole),
-            StringComparer.Ordinal);
+        FieldDefinitions.Where(definition => definition.Name != LetterDateBoundary)
+            .Select(definition => KeyValuePair.Create(
+                definition.Name,
+                new InstructionFieldRole(definition.PartyRole, definition.ReferenceRole)))
+            // Derived from the representative row, not read by a definition.
+            .Append(KeyValuePair.Create(
+                ThirdPartyInsurerField,
+                new InstructionFieldRole(ThirdPartyRole, null)))
+            .ToDictionary(StringComparer.Ordinal);
 
     /// <summary>
     public InstructionExtractionResult Extract(
@@ -338,6 +350,7 @@ public sealed partial class QdosInstructionExtractionPolicy
         fields = [.. fields.Where(field => field.Name != LetterDateBoundary)];
         fields = DeriveVehicleRegistration(fields, out var derivedNames);
         missingFields = missingFields.Where(name => !derivedNames.Contains(name)).ToArray();
+        fields = DeriveThirdPartyInsurer(fields);
         evidence.AddRange(fieldEvidence);
         var draft = CreateInstructionDraft(fields, principalContext.PrincipalCode);
         if (readResult.RequiresOcr)
@@ -998,6 +1011,35 @@ public sealed partial class QdosInstructionExtractionPolicy
         };
         derivedNames.Add("Vehicle registration");
         return updated;
+    }
+
+    /// <summary>
+    /// The third party's insurer, where the representative the letter names is
+    /// one Pegasus recognises (<see cref="Cases.ThirdPartyInsurers"/>). An
+    /// insurer written anywhere else in a letter is not read. No row is added
+    /// when none is recognised, so the field is never reported missing.
+    /// </summary>
+    private static IReadOnlyList<InstructionReviewField> DeriveThirdPartyInsurer(
+        IReadOnlyList<InstructionReviewField> fields)
+    {
+        var representative = fields.FirstOrDefault(field =>
+            field.Name == ThirdPartyRepresentativeField && !field.HasConflict);
+        if (representative is not { Candidates: [var origin, ..] }
+            || Cases.ThirdPartyInsurers.Recognise(representative.SuggestedValue) is not { } insurer)
+        {
+            return fields;
+        }
+
+        return
+        [
+            .. fields,
+            new InstructionReviewField(
+                ThirdPartyInsurerField,
+                insurer,
+                [origin with { Value = insurer, RawValue = origin.SourceValue }],
+                IsDefaulted: false,
+                HasConflict: false)
+        ];
     }
 
     private static InstructionDraft CreateInstructionDraft(
