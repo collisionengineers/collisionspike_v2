@@ -13,7 +13,7 @@ namespace Pegasus.IntegrationTests;
 /// and a Principal with no workflow is untouched (operator, 4 December 2026).
 /// </summary>
 [Trait("Category", "SqlServer")]
-public sealed class PrincipalWorkflowPersistenceTests
+public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static readonly DateTimeOffset FixedUtcNow = new(2026, 12, 4, 9, 0, 0, TimeSpan.Zero);
 
@@ -456,6 +456,59 @@ public sealed class PrincipalWorkflowPersistenceTests
             $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{before:D}'"));
         Assert.Equal(1, await database.ScalarAsync<int>(
             $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{after:D}'"));
+    }
+
+    [Fact]
+    public async Task AStageMoveCostsNoReadMoreWithNoRulesAndIsCountedWithTen()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var plain = await SeedPrincipalAsync(database, workflow: null);
+        var first = await CreateAsync(database, plain, CompleteInstruction());
+        var second = await CreateAsync(database, plain, CompleteInstruction());
+        var before = await StageMoveCommandsAsync(database, first);
+
+        var rules = Enumerable.Range(1, 10)
+            .Select(number => new PrincipalRule(
+                Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+                [new(PrincipalRuleActionKind.AddCaseTask, Text: $"Task {number}")]))
+            .ToArray();
+        var ruled = await SeedPrincipalAsync(database, Workflow(rules: rules));
+        var third = await CreateAsync(database, ruled, CompleteInstruction());
+        var afterRulesExist = await StageMoveCommandsAsync(database, second);
+        var withTen = await StageMoveCommandsAsync(database, third);
+
+        output.WriteLine($"Stage move, no Principal with rules: {before} SQL commands.");
+        output.WriteLine($"Stage move, its Principal with none, another with ten: {afterRulesExist}.");
+        output.WriteLine($"Stage move setting off ten rules: {withTen}.");
+        Assert.Equal(before, afterRulesExist);
+        Assert.Equal(10, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{third:D}'"));
+    }
+
+    /// <summary>The SQL commands one save moving a Case to Review sends, its Case and Principal loaded first.</summary>
+    private static async Task<int> StageMoveCommandsAsync(LocalDbTestDatabase database, Guid caseId)
+    {
+        string connectionString;
+        await using (var probe = await database.CreateContextAsync())
+        {
+            connectionString = probe.Database.GetConnectionString()
+                ?? throw new InvalidOperationException("The SQL fixture has no connection string.");
+        }
+
+        var counter = new SqlStatementCounter();
+        var factory = new Microsoft.EntityFrameworkCore.Infrastructure.PooledDbContextFactory<PegasusDbContext>(
+            new DbContextOptionsBuilder<PegasusDbContext>()
+                .UseSqlServer(connectionString)
+                .AddInterceptors(counter)
+                .Options);
+        await using var context = await factory.CreateDbContextAsync();
+        var workflow = await context.CaseWorkflows
+            .Include(item => item.Case).ThenInclude(item => item.Principal)
+            .SingleAsync(item => item.CaseId == caseId);
+        counter.Reset();
+        workflow.State = nameof(CaseLifecycleState.Review);
+        await context.SaveChangesAsync();
+        return counter.Count;
     }
 
     private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string code, CaseEditableData data)
