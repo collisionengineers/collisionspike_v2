@@ -295,7 +295,15 @@ internal static class PrincipalRuleRunner
             workflow.DueWork?.DueBySetByStaff == true,
             await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.Outcome, cancellationToken),
             await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.LegalStatus, cancellationToken),
-            SetByPerson(primary, CaseDataFieldNames.ClaimSourceId),
+            // The Claim Source and every detail that goes with it, the Case's own
+            // contact overrides included, are changed together or not at all.
+            SetByPerson(primary, CaseDataFieldNames.ClaimSourceId)
+                || SetByPerson(primary, CaseDataFieldNames.ClaimSourceContactName)
+                || SetByPerson(primary, CaseDataFieldNames.ClaimSourceContactTelephone)
+                || SetByPerson(primary, CaseDataFieldNames.ClaimSourceContactEmailAddress)
+                || primary.ClaimSourceOverrideContactName is not null
+                || primary.ClaimSourceOverrideContactTelephone is not null
+                || primary.ClaimSourceOverrideContactEmailAddress is not null,
             SetByPerson(primary, CaseDataFieldNames.RepairerId),
             heldByRule,
             Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var preHold) ? preHold : null,
@@ -677,14 +685,11 @@ internal static class PrincipalRuleRunner
                         CaseDataCodes.Text, organization.Name);
                     if (claimSource)
                     {
-                        if (!string.IsNullOrWhiteSpace(organization.Telephone))
-                        {
-                            WriteFact(snapshot, rule, CaseDataFieldNames.ClaimSourceContactTelephone, CaseDataCodes.Text, organization.Telephone);
-                        }
-                        if (!string.IsNullOrWhiteSpace(organization.Email))
-                        {
-                            WriteFact(snapshot, rule, CaseDataFieldNames.ClaimSourceContactEmailAddress, CaseDataCodes.Text, organization.Email);
-                        }
+                        // The new source's details replace the old one's whole:
+                        // a detail it has not got is cleared, never left over.
+                        ReplaceFact(context, snapshot, rule, CaseDataFieldNames.ClaimSourceContactName, null);
+                        ReplaceFact(context, snapshot, rule, CaseDataFieldNames.ClaimSourceContactTelephone, organization.Telephone);
+                        ReplaceFact(context, snapshot, rule, CaseDataFieldNames.ClaimSourceContactEmailAddress, organization.Email);
                     }
                 }
                 break;
@@ -799,6 +804,27 @@ internal static class PrincipalRuleRunner
     /// over a fact Pegasus filled, never over a person's value or clear.
     /// Returns the value before, or null when nothing changed.
     /// </summary>
+    /// <summary>
+    /// Writes a detail that goes with a contact a rule chose, or, when the
+    /// contact has none, removes the detail the work held (never one a person set).
+    /// </summary>
+    private static void ReplaceFact(
+        PegasusDbContext context, CaseDataSnapshotEntity snapshot, PrincipalRule rule, string fieldName, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            WriteFact(snapshot, rule, fieldName, CaseDataCodes.Text, value);
+            return;
+        }
+
+        if (!SetByPerson(snapshot, fieldName)
+            && snapshot.Fields.SingleOrDefault(item => item.FieldName == fieldName && item.ValueKind == CaseDataCodes.Fact) is { } fact)
+        {
+            snapshot.Fields.Remove(fact);
+            context.CaseDataFields.Remove(fact);
+        }
+    }
+
     private static string? WriteFact(
         CaseDataSnapshotEntity snapshot, PrincipalRule rule, string fieldName, string valueType, string value)
     {

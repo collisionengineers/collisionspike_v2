@@ -1196,6 +1196,96 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             caseId, version, version + 2, null, new DateOnly(2026, 12, 4), filled.ReplacedInspectionDate));
     }
 
+    /// <summary>
+    /// A rule's Claim Source replaces the old automatic one whole: a contact
+    /// name, telephone or e-mail the new source has not got is cleared, not
+    /// left on the new source. A Case whose Claim Source contact staff
+    /// overrode keeps its source, and the rule is not applied there.
+    /// </summary>
+    [Fact]
+    public async Task ARulesClaimSourceReplacesTheOldOnesDetailsAndNeverAStaffOverride()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var alpha = Guid.NewGuid();
+        var beta = Guid.NewGuid();
+        await database.ExecuteAsync(
+            $"INSERT INTO Organizations (Role, Id, Name, Version, Telephone, Email) VALUES (N'claim_source', '{alpha:D}', N'Alpha Claims', 0, N'0111 111111', N'alpha@example.test'), (N'claim_source', '{beta:D}', N'Beta Claims', 0, NULL, NULL)");
+        var code = await SeedPrincipalAsync(database, null);
+        var plain = await CreateAsync(database, code, CompleteInstruction());
+        var overridden = await CreateAsync(database, code, CompleteInstruction());
+        await using (var seed = await database.CreateContextAsync())
+        {
+            foreach (var caseId in new[] { plain, overridden })
+            {
+                CaseDataFieldEntity Fact(string name, string type, string value) => new()
+                {
+                    WorkId = caseId,
+                    FieldName = name,
+                    ValueKind = CaseDataCodes.Fact,
+                    ValueType = type,
+                    Value = value,
+                    SourceKind = CaseDataCodes.IntakeEvidence,
+                    SourceIdentity = "instruction-fixture",
+                    SourceLabel = "instruction.pdf",
+                    PolicyKey = "fixture",
+                    PolicyVersion = 1
+                };
+                seed.CaseDataFields.AddRange(
+                    Fact(CaseDataFieldNames.ClaimSourceId, CaseDataCodes.Text, alpha.ToString("D")),
+                    Fact(CaseDataFieldNames.ClaimSourceVersion, CaseDataCodes.Integer, "0"),
+                    Fact(CaseDataFieldNames.ClaimSourceName, CaseDataCodes.Text, "Alpha Claims"),
+                    Fact(CaseDataFieldNames.ClaimSourceContactName, CaseDataCodes.Text, "Ann Alpha"),
+                    Fact(CaseDataFieldNames.ClaimSourceContactTelephone, CaseDataCodes.Text, "0111 111111"),
+                    Fact(CaseDataFieldNames.ClaimSourceContactEmailAddress, CaseDataCodes.Text, "alpha@example.test"));
+            }
+            await seed.SaveChangesAsync();
+        }
+        await database.ExecuteAsync(
+            $"UPDATE CaseDataSnapshots SET ClaimSourceOverrideContactTelephone = N'0222 222222' WHERE WorkId = '{overridden:D}'");
+        var changed = PrincipalWorkflow.ToStoredText(Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+            new PrincipalRule(
+                Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+                [new(PrincipalRuleActionKind.SetClaimSource, TargetId: beta)])));
+        await using (var setup = await database.CreateContextAsync())
+        {
+            await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {changed} WHERE Code = {code}");
+        }
+
+        foreach (var caseId in new[] { plain, overridden })
+        {
+            await using var context = await database.CreateContextAsync();
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == caseId);
+            var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                .SingleAsync(item => item.WorkId == caseId);
+            await CaseInstructionCompleteness.ApplyReadinessAsync(context, workflow, snapshot, FixedUtcNow, CancellationToken.None);
+            await context.SaveChangesAsync();
+        }
+
+        async Task<CaseEditableData> DataAsync(Guid caseId)
+        {
+            await using var context = await database.CreateContextAsync();
+            return CaseDataFieldWriter.ReadEditable(await EfCaseDataStore.SnapshotQuery(context, tracking: false)
+                .SingleAsync(item => item.WorkId == caseId));
+        }
+
+        var replaced = await DataAsync(plain);
+        Assert.Equal(beta, replaced.ClaimSourceId);
+        Assert.Equal("Beta Claims", replaced.ClaimSourceName);
+        Assert.Null(replaced.ClaimSourceContactName);
+        Assert.Null(replaced.ClaimSourceContactTelephone);
+        Assert.Null(replaced.ClaimSourceContactEmailAddress);
+
+        var kept = await DataAsync(overridden);
+        Assert.Equal(alpha, kept.ClaimSourceId);
+        Assert.Equal("0222 222222", kept.ClaimSourceOverrideContactTelephone);
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{overridden:D}' AND EventType = N'{PrincipalRulePolicy.RunEventType}' AND Reason LIKE N'%{PrincipalRulePolicy.SetByPersonReason}%'"));
+    }
+
     private static int? SqlErrorNumber(Exception? error)
     {
         for (; error is not null; error = error.InnerException)
