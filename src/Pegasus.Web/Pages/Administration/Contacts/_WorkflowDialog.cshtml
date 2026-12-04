@@ -105,7 +105,7 @@
                 <div data-rule-value="AddCaseTask AddCaseNote RaiseAlert PlaceOnHold"><input type="text" name="@(name).Text" value="@Value("Text")" autocomplete="off" aria-label="@Words.Action(action.Kind)" data-rule-named /></div>
                 <div data-rule-value="AddCaseNote"><label class="choice"><input type="checkbox" name="@(name).Pin" value="true" checked="@action.Pin" /> <span>@Words.Pin</span></label></div>
                 <div class="cluster" data-rule-value="SetDueBy"><input type="date" name="@(name).Date" value="@action.Date" aria-label="@Words.Date" /><input type="number" name="@(name).Days" value="@action.Days" min="0" max="@PrincipalWorkflow.MaximumDueByDays" step="1" inputmode="numeric" aria-label="@Words.Days" placeholder="@Words.Days" /></div>
-                <div class="rule-no-value" data-rule-value="SetInspectionDateToday SetReceivedDateToday ReleaseHold ReturnToReview">&mdash;</div>
+                <div class="rule-no-value" data-rule-value="SetInspectionDateToday SetReceivedDateToday ReleaseHold ReturnToReview NotifyEngineer">&mdash;</div>
             </div>
             <button type="submit" class="icon-button" formaction="@draftAction" name="WorkflowDraftChange" value="remove-action:@row" aria-label="@Sending.RemoveAction" data-busy-label="@OperatorLabels.Busy.Removing" data-rule-change><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg></button>
         </div>
