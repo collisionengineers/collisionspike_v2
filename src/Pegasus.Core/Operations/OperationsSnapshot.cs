@@ -449,16 +449,25 @@ public sealed class GetOperationsSnapshot(
         var openTasks = await openTasksRead;
         var openQueries = await openQueriesRead;
 
+        // A Case in Review has passed the vehicle gate; one admitted under
+        // its Principal's own requirements (its recorded policy says so)
+        // keeps its admission, whatever the Principal's settings now. Only a
+        // Case the standard would not admit costs a read.
+        bool MeetsStandard(CaseSearchItem item) =>
+            CaseCompletenessPolicy.Evaluate(
+                new(item.InstructionComplete ?? false, item.ImagesComplete ?? false),
+                configuration,
+                CaseVehicleGate.Open).SatisfiesPolicy;
+        var falling = review.Where(item => item.EngineerId is null && !MeetsStandard(item)).Select(item => item.CaseId).ToArray();
+        var admitted = falling.Length == 0
+            ? new HashSet<Guid>()
+            : await workflowConfiguration.GetAdmittedUnderOwnRequirementsAsync(falling, cancellationToken);
         var reviewPartitions = review
             .Select(item => new
             {
                 Item = item,
                 IsReadyForEngineerAssignment = item.EngineerId is null
-                    // A Case in Review has passed the vehicle gate.
-                    && CaseCompletenessPolicy.Evaluate(
-                        new(item.InstructionComplete ?? false, item.ImagesComplete ?? false),
-                        configuration,
-                        CaseVehicleGate.Open).SatisfiesPolicy
+                    && (MeetsStandard(item) || admitted.Contains(item.CaseId))
             })
             .ToArray();
 

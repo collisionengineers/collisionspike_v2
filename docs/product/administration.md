@@ -108,7 +108,7 @@ their effects are in [principals](principals.md).
 ### A Contact's page
 
 The page shows the type read-only and only that type's sections. An active
-Principal has the tabs **Contact**, **Report generation**, **Sending rules**
+Principal has the tabs **Contact**, **Report generation**, **Rules**
 and **Principal API**, each its own address (`?tab=`) so each works without
 script; while photo capture is on, any Contact also has **Photo links**. A
 tab's save returns to that tab with its notice; **Save contact** returns to
@@ -147,10 +147,31 @@ the Contacts list.
   Pause or Resume, Replace link, Retire link), its saved addresses and its
   link defaults ([photo-capture](photo-capture.md)).
 
+### Rules
+
+The tab holds, in order, what the Principal needs before Review, its rules
+for a Case, and its sending rules. What the first two mean is in
+[principals](principals.md#workflow).
+
+- **Required before Review** lists each requirement with the office's
+  standard beside the Principal's choice, Follow setting by default.
+  Instructions and Images offer Required and Not required; each
+  instruction item offers Not required; the Inspection date and In hire
+  offer Required. Not requiring Images shows that Generate report still
+  needs its Overview image. Save saves the section.
+- **Rules for a Case** lists the numbered rules as When or If sentences,
+  with Move up, Move down, On or Off and Edit; each saves at once. **Add
+  rule** opens the rule dialog: **When or If**, then **Only if** groups
+  joined by or, each condition a fact, "is" or "is not" and its values,
+  then **Then**, one or more actions in order. A refused save keeps the
+  dialog open with its refusal and the typed values; the dialog works
+  without script, as the sending rules' does. An action this release
+  does not carry out is not offered.
+
 ### Sending rules
 
-The tab edits a Principal's report sending rules; what each fact and action
-means at send is in [reports-and-sending](reports-and-sending.md).
+The sending rules edit a Principal's report sending rules; what each fact
+and action means at send is in [reports-and-sending](reports-and-sending.md).
 
 - **Add rule** starts a rule. **On every Case** lists the actions every send
   takes, with Edit. **Rules** lists the numbered rules as If and Then

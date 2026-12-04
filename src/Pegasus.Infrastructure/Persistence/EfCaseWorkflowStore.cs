@@ -743,7 +743,7 @@ public sealed partial class EfCaseWorkflowStore(
     /// Place on Hold and the automatic hold for the repair invoice share. The
     /// caller has asked whether the Case may be held and records the event.
     /// </summary>
-    private static void PlaceHold(CaseWorkflowEntity workflow, DateTimeOffset now, DateOnly? reviewOn, string reason)
+    internal static void PlaceHold(CaseWorkflowEntity workflow, DateTimeOffset now, DateOnly? reviewOn, string reason)
     {
         workflow.PreHoldState = workflow.State;
         workflow.HeldAtUtc = now;
@@ -799,7 +799,7 @@ public sealed partial class EfCaseWorkflowStore(
     /// cleared: the one body Release Hold and a confirmed Repair invoice's
     /// release of the automatic hold share. Returns the state it returned to.
     /// </summary>
-    private static CaseLifecycleState LiftHold(CaseWorkflowEntity workflow, DateTimeOffset now)
+    internal static CaseLifecycleState LiftHold(CaseWorkflowEntity workflow, DateTimeOffset now)
     {
         if (!Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var previousState)
             || previousState is not (
@@ -860,14 +860,48 @@ public sealed partial class EfCaseWorkflowStore(
     /// facts inside this transaction. A caller cannot present its own answer,
     /// so a forged or merely stale posted boolean can no longer open Review.
     /// </summary>
-    private static async Task RequireReviewReadinessAsync(
+    internal static async Task RequireReviewReadinessAsync(
         PegasusDbContext context, CaseWorkflowEntity workflow, CancellationToken cancellationToken)
     {
-        var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
+        var configuration = await CaseReviewGate.ReadAsync(context, workflow.Case.PrincipalId, cancellationToken);
+        if (configuration.Principal is null)
+        {
+            var instructions = !configuration.RequireInstructions || workflow.Case.InstructionComplete;
+            var images = !configuration.RequireImages || workflow.Case.ImagesComplete;
+            // A Case admitted under its Principal's own requirements keeps
+            // that admission after the Principal returns to the standard.
+            if ((!instructions || !images)
+                && CaseReviewGate.KeepsAdmission(
+                    configuration,
+                    workflow.State,
+                    await context.CaseDataSnapshots.AsNoTracking()
+                        .Where(item => item.WorkId == workflow.CaseId)
+                        .Select(item => item.CompletenessPolicyKey)
+                        .SingleOrDefaultAsync(cancellationToken)))
+            {
+                return;
+            }
+
+            CaseLifecycleRules.RequireReviewReadiness(workflow.CaseId, instructions, images);
+            return;
+        }
+
+        // A Principal's own requirements: a Case already admitted to Review
+        // keeps its admission; any other entry is judged on the Case's facts,
+        // the vehicle gate having been passed on the way in.
+        if (workflow.State == nameof(CaseLifecycleState.Review))
+        {
+            return;
+        }
+
+        var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: false)
+            .SingleAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
+        var missing = configuration.MissingRequirements(
+            CaseReviewGate.Facts(snapshot, configuration), CaseVehicleGate.Open);
         CaseLifecycleRules.RequireReviewReadiness(
             workflow.CaseId,
-            !configuration.RequireInstructions || workflow.Case.InstructionComplete,
-            !configuration.RequireImages || workflow.Case.ImagesComplete);
+            !missing.Any(item => item != "Images"),
+            !missing.Contains("Images"));
     }
 
     private static async Task MarkReportStaleIfEffectiveSignatoryChangedAsync(
@@ -2473,7 +2507,7 @@ public sealed partial class EfCaseWorkflowStore(
         }
     }
 
-    private static void AddEvent(
+    internal static void AddEvent(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         ActionActor actor,

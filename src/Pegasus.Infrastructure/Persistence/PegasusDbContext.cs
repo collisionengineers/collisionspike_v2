@@ -155,14 +155,100 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
+    // Set while a save runs the rules it set off, so their own writes set off none.
+    private bool _runningPrincipalRules;
+
+    /// <summary>
+    /// The repair specifications that were Current before the save now being
+    /// prepared, noted where a writer clears the flag in SQL ahead of it.
+    /// </summary>
+    internal HashSet<Guid> SpecificationsCurrentBeforeSave { get; } = [];
+
+    /// <summary>
+    /// The Principals' workflows this command's Review gate judged by, read
+    /// under a held shared lock or, for one loaded with none, as loaded: the
+    /// rules of the save that follows read the same revision. Bound to one
+    /// lease of this context and one transaction.
+    /// </summary>
+    internal HeldWorkflowRevisions HeldWorkflowJson { get; } = new();
+
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
         // A save that moves a Case into a stage opens the tasks that were waiting for it.
         await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
-        PrepareChangesForSave();
-        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        // Whether the save touches a Case of a Principal with rules.
+        var touched = _runningPrincipalRules
+            ? null
+            : await PrincipalRuleSaveHook.TouchedAsync(this, cancellationToken);
+        if (touched is null)
+        {
+            PrepareChangesForSave();
+            try
+            {
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+            finally
+            {
+                SpecificationsCurrentBeforeSave.Clear();
+                HeldWorkflowJson.Clear();
+            }
+        }
+
+        // The Cases are locked and read, the save made and its rules run, in
+        // one transaction: the event and what its rules did commit together
+        // or not at all.
+        var own = Database.CurrentTransaction is null
+            ? await Database.BeginReadCommittedAsync(cancellationToken)
+            : null;
+        if (own is not null)
+        {
+            // What the command's gate read before this save began its own
+            // transaction is the revision the save's rules run by.
+            HeldWorkflowJson.Adopt(this);
+        }
+        try
+        {
+            var pending = await PrincipalRuleSaveHook.CollectAsync(this, touched, cancellationToken);
+            PrepareChangesForSave();
+            var count = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            if (pending.Count > 0)
+            {
+                _runningPrincipalRules = true;
+                try
+                {
+                    await PrincipalRuleSaveHook.RunAsync(this, pending, cancellationToken);
+                    if (ChangeTracker.HasChanges())
+                    {
+                        // A stage a rule moved the Case into opens its waiting tasks too.
+                        await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
+                        PrepareChangesForSave();
+                        count += await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+                    }
+                }
+                finally
+                {
+                    _runningPrincipalRules = false;
+                }
+            }
+
+            if (own is not null)
+            {
+                await own.CommitAsync(cancellationToken);
+            }
+
+            return count;
+        }
+        finally
+        {
+            SpecificationsCurrentBeforeSave.Clear();
+            HeldWorkflowJson.Clear();
+            if (own is not null)
+            {
+                await own.DisposeAsync();
+            }
+        }
     }
 
     // Every Case has its primary work, whose id is the Case id. The context
@@ -561,6 +647,8 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
                 .IsRequired()
                 .HasDefaultValue(EfOrganizationAdministration.DefaultReportSendingJson);
             entity.Property(item => item.SendFromMailbox).HasMaxLength(Pegasus.Core.Cases.ContactDirectoryPolicy.MaximumEmailLength);
+            // Null is the standard workflow: a Principal that changes nothing stores nothing.
+            entity.Property(item => item.WorkflowJson);
             // Every row is written with its value, so a Principal without
             // images keeps false; the default fills the rows that predate it.
             entity.Property(item => item.ReportImages)
@@ -1274,6 +1362,8 @@ internal sealed class PrincipalEntity
     public long? DefaultInspectionSourceVersion { get; set; }
     public decimal DefaultFee { get; set; } = Pegasus.Core.Cases.PrincipalDefaultFeePolicy.Standard;
     public string ReportSendingRulesJson { get; set; } = EfOrganizationAdministration.DefaultReportSendingJson;
+    // Its workflow (requirements and rules) apart from the standard; null is the standard.
+    public string? WorkflowJson { get; set; }
     // The Outgoing mailbox a report send starts on, and whether its
     // reports carry vehicle images; their own settings.
     public string? SendFromMailbox { get; set; }
@@ -1851,4 +1941,68 @@ internal sealed class IntakeEvaluationEntity
     public Guid ProcessedReceiptId { get; set; }
     public int Revision { get; set; }
     public DateTimeOffset EvaluatedAtUtc { get; set; }
+}
+
+/// <summary>
+/// The Principals' workflow revisions one command read (see
+/// <see cref="PegasusDbContext.HeldWorkflowJson"/>). A pooled context is
+/// leased to one command at a time, so what it remembers belongs to that
+/// lease and that transaction alone: a new lease or another transaction
+/// starts empty.
+/// </summary>
+internal sealed class HeldWorkflowRevisions
+{
+    private readonly Dictionary<Guid, string?> revisions = [];
+    private (DbContextId Context, Guid? Transaction)? owner;
+
+    public bool TryGet(DbContext context, Guid principalId, out string? json)
+    {
+        Sync(context);
+        return revisions.TryGetValue(principalId, out json);
+    }
+
+    public void Remember(DbContext context, Guid principalId, string? json)
+    {
+        Sync(context);
+        revisions[principalId] = json;
+    }
+
+    public void RememberIfFirst(DbContext context, Guid principalId, string? json)
+    {
+        Sync(context);
+        revisions.TryAdd(principalId, json);
+    }
+
+    public IReadOnlyDictionary<Guid, string?> Current(DbContext context)
+    {
+        Sync(context);
+        return revisions;
+    }
+
+    /// <summary>What was read before a save began its own transaction is that transaction's.</summary>
+    public void Adopt(DbContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (owner is { } held && held.Context == context.ContextId && held.Transaction is null)
+        {
+            owner = (context.ContextId, context.Database.CurrentTransaction?.TransactionId);
+        }
+    }
+
+    public void Clear()
+    {
+        revisions.Clear();
+        owner = null;
+    }
+
+    private void Sync(DbContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var current = (context.ContextId, context.Database.CurrentTransaction?.TransactionId);
+        if (owner != current)
+        {
+            revisions.Clear();
+            owner = current;
+        }
+    }
 }

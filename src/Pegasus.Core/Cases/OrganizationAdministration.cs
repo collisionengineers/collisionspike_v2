@@ -48,8 +48,13 @@ public sealed record PrincipalAdministrationSummary(
     string? InvoiceVatNumber = null,
     string? InvoicePaymentTerms = null,
     string? SendFromMailbox = null,
-    bool ReportImages = true)
+    bool ReportImages = true,
+    Pegasus.Core.Workflow.PrincipalWorkflow? Workflow = null)
 {
+    /// <summary>The Principal's workflow; the standard when none was named.</summary>
+    public Pegasus.Core.Workflow.PrincipalWorkflow Workflow { get; init; } =
+        Workflow ?? Pegasus.Core.Workflow.PrincipalWorkflow.Standard;
+
     /// <summary>The Principal's report sending rules; the defaults when none were named.</summary>
     public PrincipalReportSendingRules ReportSending { get; init; } =
         ReportSending ?? PrincipalReportSendingRules.Default;
@@ -97,6 +102,14 @@ public interface IOrganizationAdministrationStore
     /// </summary>
     Task<Principal> UpdatePrincipalReportSendingAsync(
         UpdatePrincipalReportSendingRequest request,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Replace the principal's workflow (requirements and rules) in place, as
+    /// its sending rules change in place.
+    /// </summary>
+    Task<Principal> UpdatePrincipalWorkflowAsync(
+        UpdatePrincipalWorkflowRequest request,
         CancellationToken cancellationToken);
 }
 
@@ -152,6 +165,20 @@ public sealed class UpdatePrincipalReportSending(IOrganizationAdministrationStor
         UpdatePrincipalReportSendingRequest request,
         CancellationToken cancellationToken) =>
         _store.UpdatePrincipalReportSendingAsync(
+            OrganizationAdministrationPolicy.Normalize(request),
+            cancellationToken);
+}
+
+public sealed class UpdatePrincipalWorkflow(IOrganizationAdministrationStore store)
+    : IUpdatePrincipalWorkflow
+{
+    private readonly IOrganizationAdministrationStore _store =
+        store ?? throw new ArgumentNullException(nameof(store));
+
+    public Task<Principal> ExecuteAsync(
+        UpdatePrincipalWorkflowRequest request,
+        CancellationToken cancellationToken) =>
+        _store.UpdatePrincipalWorkflowAsync(
             OrganizationAdministrationPolicy.Normalize(request),
             cancellationToken);
 }
@@ -220,7 +247,8 @@ public static class OrganizationAdministrationPolicy
                 AuditWorkflow: predecessor.AuditWorkflow,
                 PrincipalInvoice: predecessor.PrincipalInvoice,
                 InvoiceVatNumber: predecessor.InvoiceVatNumber,
-                InvoicePaymentTerms: predecessor.InvoicePaymentTerms));
+                InvoicePaymentTerms: predecessor.InvoicePaymentTerms,
+                Workflow: predecessor.Workflow));
     }
 
     public static void RequireUniquePrincipalCode(bool alreadyExists)
@@ -273,6 +301,55 @@ public static class OrganizationAdministrationPolicy
                 MaximumOperationKeyLength,
                 nameof(request.OperationKey)),
             Rules = PrincipalReportSendingRules.Normalize(request.Rules)
+        };
+    }
+
+    public static UpdatePrincipalWorkflowRequest Normalize(UpdatePrincipalWorkflowRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        RequireAdministrator(request.Actor);
+        RequireIdentifier(request.PrincipalId, nameof(request.PrincipalId));
+        RequireExpectedVersion(request.ExpectedVersion, nameof(request.ExpectedVersion));
+        RequireExpectedVersion(request.ExpectedContactVersion, nameof(request.ExpectedContactVersion));
+        return request with
+        {
+            OperationKey = NormalizeRequiredText(
+                request.OperationKey,
+                MaximumOperationKeyLength,
+                nameof(request.OperationKey)),
+            Workflow = Pegasus.Core.Workflow.PrincipalWorkflow.Normalize(request.Workflow)
+        };
+    }
+
+    /// <summary>
+    /// The workflow changes, and nothing else does. A replaced principal keeps
+    /// its workflow as it keeps its other settings.
+    /// </summary>
+    public static Principal PlanPrincipalWorkflowUpdate(
+        Principal current,
+        long expectedVersion,
+        Pegasus.Core.Workflow.PrincipalWorkflow workflow)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        RequireExpectedVersion(expectedVersion, nameof(expectedVersion));
+        if (current.Version != expectedVersion)
+        {
+            throw new OrganizationAdministrationException(
+                OrganizationAdministrationError.StaleVersion);
+        }
+        if (!current.IsActive)
+        {
+            throw new OrganizationAdministrationException(
+                OrganizationAdministrationError.PrincipalInactive);
+        }
+
+        var normalized = Pegasus.Core.Workflow.PrincipalWorkflow.Normalize(workflow);
+        return current with
+        {
+            Workflow = normalized,
+            Version = Equals(Pegasus.Core.Workflow.PrincipalWorkflow.Normalize(current.Workflow), normalized)
+                ? current.Version
+                : checked(current.Version + 1)
         };
     }
 

@@ -63,14 +63,20 @@ public sealed class EfCaseDataStore(
         // any other Case costs no read here.
         var garage = await CaseGarage.ReadAsync(
             context, row.Snapshot.Work.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
+        var effective = CaseReviewGate.For(EfWorkflowConfigurationStore.Map(configuration), row.Snapshot.Work.Case.Principal);
         return ApplyConfiguration(
             Map(row.Snapshot, workflow.Version, workflow.State),
-            EfWorkflowConfigurationStore.Map(configuration),
-            garage);
+            effective,
+            garage,
+            effective.Principal is null ? null : CaseReviewGate.CurrentFacts(row.Snapshot));
     }
 
+    /// <param name="current">The Case's current facts, which a Principal's own requirements read; null for the standard.</param>
     internal static CaseDataProjection ApplyConfiguration(
-        CaseDataProjection data, CaseWorkflowConfiguration configuration, CaseGarageFacts garage) =>
+        CaseDataProjection data,
+        CaseWorkflowConfiguration configuration,
+        CaseGarageFacts garage,
+        CaseRequirementFacts? current = null) =>
         data with
         {
             AiDraftTargetDays = configuration.AiDraftTargetDays,
@@ -79,7 +85,7 @@ public sealed class EfCaseDataStore(
                 // The accepted registration and mileage, as the stores' gate
                 // reads them.
                 Evaluation = CaseCompletenessPolicy.Evaluate(
-                    data.Completeness.Values,
+                    data.Completeness.Values with { Current = current },
                     configuration,
                     CaseCompletenessPolicy.VehicleGate(
                         data.State,
@@ -141,9 +147,7 @@ public sealed class EfCaseDataStore(
                 snapshot.CompletenessPolicyKey,
                 snapshot.CompletenessPolicyVersion))
         {
-            MissingInstructionItems = snapshot.Work.Case.InstructionComplete
-                ? []
-                : CaseInstructionCompleteness.Missing(snapshot)
+            MissingInstructionItems = CaseReviewGate.MissingInstructionItems(snapshot)
         },
         new(TextField(snapshot, CaseDataFieldNames.PrincipalCode)),
         new(

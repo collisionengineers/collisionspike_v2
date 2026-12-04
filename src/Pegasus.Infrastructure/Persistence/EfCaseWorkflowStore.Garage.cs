@@ -200,35 +200,35 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
         // A candidate its lock then leaves alone (its mileage is still
         // missing, say) is passed over, so it never keeps the Cases after it
         // from their turn: a run reads on, a bounded number of pages.
-        var moved = 0;
-        Guid? after = null;
-        for (var page = 0; page < GarageWaitPagesPerRun; page++)
-        {
-            IReadOnlyList<Guid> candidates;
-            await using (var context = await contextFactory.CreateDbContextAsync(cancellationToken))
-            {
-                candidates = await CaseGarage.CandidatesAsync(
-                    context, timeProvider.GetUtcNow(), after, limit, cancellationToken);
-            }
+        var (moved, _) = await CaseReviewGate.ReadOnAsync(
+            (after, until, token) => ReadGarageAsync(customised: false, after, until, limit, token),
+            ReconcileOnceAsync,
+            start: null,
+            GarageWaitPagesPerRun,
+            limit,
+            cancellationToken);
+        // A Principal's own requirements leave Cases that fail under the
+        // lock; those are read on from where the last run stopped.
+        var (customisedMoved, stopped) = await CaseReviewGate.ReadOnAsync(
+            (after, until, token) => ReadGarageAsync(customised: true, after, until, limit, token),
+            ReconcileOnceAsync,
+            GarageCursor.Value,
+            GarageWaitPagesPerRun,
+            limit,
+            cancellationToken);
+        GarageCursor.Value = stopped;
+        return moved + customisedMoved;
+    }
 
-            foreach (var caseId in candidates)
-            {
-                if (await StoreConcurrencyRetry.ExecuteAsync(
-                        token => ReconcileOnceAsync(caseId, token), cancellationToken))
-                {
-                    moved++;
-                }
-            }
+    /// <summary>Where the last run over the customised Principals' Garage audits stopped.</summary>
+    private static readonly CaseReviewGate.Cursor GarageCursor = new();
 
-            if (candidates.Count < limit)
-            {
-                break;
-            }
-
-            after = candidates[^1];
-        }
-
-        return moved;
+    private async Task<IReadOnlyList<Guid>> ReadGarageAsync(
+        bool customised, Guid? after, Guid? until, int limit, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await CaseGarage.CandidatesAsync(
+            context, timeProvider.GetUtcNow(), customised, after, until, limit, cancellationToken);
     }
 
     /// <summary>
@@ -383,7 +383,7 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
     /// its mileage, say, keeps its chase as it stands.
     /// </summary>
     /// <returns>Whether the Case entered Review.</returns>
-    private static async Task<bool> MoveOnFromNotReadyAsync(
+    internal static async Task<bool> MoveOnFromNotReadyAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         DateTimeOffset now,
@@ -403,9 +403,9 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
 
         var garage = await CaseGarage.ReadAsync(
             context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
-        var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
+        var configuration = await CaseReviewGate.ReadAsync(context, workflow.Case.PrincipalId, cancellationToken);
         var ready = CaseCompletenessPolicy.Evaluate(
-            new CaseCompleteness(workflow.Case.InstructionComplete, workflow.Case.ImagesComplete),
+            CaseReviewGate.Facts(snapshot, configuration),
             configuration,
             CaseInstructionCompleteness.VehicleGate(snapshot, CaseLifecycleState.NotReady, garage));
         if (!ready.SatisfiesPolicy)

@@ -2449,6 +2449,107 @@ public sealed class CustodyOutboxIntegrationTests
     }
 
     /// <summary>
+    /// Once acceptance and custody are done, an automatic Audit is in Review
+    /// or Not ready by its Principal's own requirements, and one admitted
+    /// records the policy it was admitted under: a waived requirement lets it
+    /// on, an added one holds it, and with neither the standard holds a Case
+    /// whose images are incomplete, as before.
+    /// </summary>
+    [Theory]
+    [InlineData("images-not-required", false, nameof(CaseLifecycleState.Review))]
+    [InlineData("in-hire-required", true, nameof(CaseLifecycleState.NotReady))]
+    [InlineData(null, false, nameof(CaseLifecycleState.NotReady))]
+    public async Task CustodyMovesAnAuditOnByItsPrincipalsOwnRequirements(
+        string? setting, bool imagesComplete, string expectedState)
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+
+        var fixtureId = Guid.NewGuid().ToString("N");
+        var instruction = IntakeTestEvidence.CreateDefinitiveQdosInstructionDocument(
+            claimantName: $"Custody Rules {fixtureId}", claimNumber: $"CR-{fixtureId}",
+            registration: "AB12CDE",
+            notificationTitle: "AUDIT REPORT NOTIFICATION",
+            additionalLines: ["Vehicle Mileage: 41200"]);
+        var report = IntakeTestEvidence.CreateDefinitiveQdosInstructionDocument(
+            notificationTitle: "ORIGINAL BODYSHOP REPORT",
+            additionalLines: ["Assessment outcome: Repairable"],
+            addSignatureLines: false);
+        var message = new MimeKit.MimeMessage();
+        message.From.Add(new MimeKit.MailboxAddress("Synthetic sender", "instructions@qdosassist.co.uk"));
+        message.To.Add(new MimeKit.MailboxAddress("Pegasus Intake", "intake@example.test"));
+        message.Subject = "QDOS audit instruction";
+        var builder = new MimeKit.BodyBuilder { TextBody = "Please see the attached audit instruction." };
+        builder.Attachments.Add(
+            "Bodyshopreport236503-V1.pdf", report, MimeKit.ContentType.Parse("application/pdf"));
+        builder.Attachments.Add(
+            "AuditReportNotification236503-V1.pdf", instruction, MimeKit.ContentType.Parse("application/pdf"));
+        message.Body = builder.ToMessageBody();
+        using var output = new MemoryStream();
+        message.WriteTo(output);
+
+        var receipt = await services.GetRequiredService<ProcessIntake>().ExecuteAsync(
+            new(
+                $"custody-rules-{fixtureId}.eml",
+                "message/rfc822",
+                output.ToArray(),
+                FixedUtcNow,
+                "custody-test",
+                new IntakeSourceIdentity(
+                    IntakeSourceChannel.ManualUpload,
+                    $"custody-rules:{Guid.NewGuid():N}")),
+            CancellationToken.None);
+        Assert.Equal(IntakeDecision.CaseCreated, receipt.Decision);
+
+        await SeedPrincipalAsync(services, QdosPrincipal.Code);
+        if (setting is not null)
+        {
+            PrincipalRequirementChoice[] requirements = setting == "images-not-required"
+                ? [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)]
+                : [new(PrincipalRequirement.InHireTold, PrincipalRequirementSetting.Required)];
+            var stored = PrincipalWorkflow.ToStoredText(
+                new PrincipalWorkflow(PrincipalWorkflow.CurrentVersion, requirements, []));
+            await using var setup = await services
+                .GetRequiredService<IDbContextFactory<PegasusDbContext>>()
+                .CreateDbContextAsync();
+            Assert.Equal(1, await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {stored} WHERE Code = {QdosPrincipal.Code} AND IsActive = 1"));
+        }
+
+        var evidence = Assert.IsType<StandaloneAuditEvidence>(
+            await services.GetRequiredService<IStandaloneAuditEvidenceQueries>()
+                .GetForReceiptAsync(receipt.Id, CancellationToken.None));
+        var outcome = await AcceptAsync(
+            services,
+            receipt.Id,
+            completeness: new(true, imagesComplete),
+            caseType: CaseType.Audit,
+            expectedVersion: evidence.ReceiptVersion,
+            standaloneAuditEvidenceId: evidence.Id);
+        await services.GetRequiredService<IProcessQueuedCustody>()
+            .ExecuteAsync(outcome.CustodyWorkId, CancellationToken.None);
+        Assert.Equal("completed", await ReadExternalWorkStateAsync(services, outcome.CustodyWorkId));
+
+        await using var context = await services
+            .GetRequiredService<IDbContextFactory<PegasusDbContext>>()
+            .CreateDbContextAsync();
+        var state = await context.CaseWorkflows.AsNoTracking()
+            .Where(item => item.CaseId == outcome.Identity.CaseId)
+            .Select(item => item.State)
+            .SingleAsync();
+        Assert.Equal(expectedState, state);
+        if (expectedState == nameof(CaseLifecycleState.Review))
+        {
+            var policyKey = await context.CaseDataSnapshots.AsNoTracking()
+                .Where(item => item.WorkId == outcome.Identity.CaseId)
+                .Select(item => item.CompletenessPolicyKey)
+                .SingleAsync();
+            Assert.Contains(CaseWorkflowConfiguration.PrincipalKeyMarker, policyKey, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
     /// An instruction's evidence photographs — embedded in its PDF
     /// documents — land beside the source as their own custody files after
     /// the attached documents, and every one is photograph-sized. Runs

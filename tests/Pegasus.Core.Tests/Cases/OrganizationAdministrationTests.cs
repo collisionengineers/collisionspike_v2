@@ -675,6 +675,25 @@ public sealed class OrganizationAdministrationTests
                 request.Rules));
         }
 
+        public List<UpdatePrincipalWorkflowRequest> WorkflowUpdates { get; } = [];
+
+        public Task<Principal> UpdatePrincipalWorkflowAsync(
+            UpdatePrincipalWorkflowRequest request,
+            CancellationToken cancellationToken)
+        {
+            WorkflowUpdates.Add(request);
+            return Task.FromResult(new Principal(
+                request.PrincipalId,
+                Guid.NewGuid(),
+                "QDOS",
+                Guid.NewGuid(),
+                null,
+                null,
+                true,
+                request.ExpectedVersion + 1,
+                Workflow: request.Workflow));
+        }
+
         public Task<Principal> ReplacePrincipalAsync(
             ReplacePrincipalRequest request,
             CancellationToken cancellationToken)

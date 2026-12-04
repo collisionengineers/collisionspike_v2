@@ -55,6 +55,7 @@ code. When a change takes effect is stated with each setting.
 | Notes on every Case | this doc |
 | Fee note VAT number | this doc |
 | Audit workflow | this doc |
+| Workflow: requirements and rules | this doc, [Workflow](#workflow) |
 | Accepted e-mail identities (shown read only; released code, not stored) | this doc, [Mail routes](#mail-routes) |
 | Send from, report sending rules, report names, "Report carries vehicle images", Principal's own invoice | [reports-and-sending](reports-and-sending.md) |
 | Principal API credential | [principal-api](principal-api.md) |
@@ -126,6 +127,90 @@ owns the rule.
   [findings-and-settlement](findings-and-settlement.md)'s.
 - ULA uses Garage authorisation & invoice with the ULA Invoice as its own
   invoice.
+
+## Workflow
+
+A Principal's workflow is its requirements and its rules, apart from the
+office's standard. A Principal with none follows the standard exactly. It
+is saved on its own, kept as permanent history like every setting, and
+passes to a successor code.
+
+### Requirements
+
+- What a Case of the Principal needs before it leaves Not ready, laid over
+  Workflow configuration's two switches ([cases](cases.md#readiness-not-ready-to-review)).
+  Instructions and Images each follow the office's standard unless the
+  Principal sets it to required or not required. Each ordinary instruction
+  item (claimant name, claim number, vehicle make, vehicle model, accident
+  circumstances, date of incident, inspection address) is required
+  whenever Instructions is, unless the Principal sets it to not required.
+- A Principal may also require an Inspection date and In hire (Yes or No)
+  before Review.
+- The registration and the mileage, a garage Audit's External estimate, and
+  everything Generate report or Send needs cannot be relaxed. Not requiring
+  images lets a Case reach Review; Generate still needs its Overview image.
+- Requirements are read when a Case's readiness is checked. Nothing is
+  remembered per Case about which item passed: a Case is judged on its
+  stored instruction and image facts and on its current data. Relaxing a
+  requirement lets the Principal's waiting Not ready Cases move on in the
+  next run that moves Cases on a relaxed requirement; requiring more, or
+  returning the Principal to the standard, never sends back a Case already
+  in Review. The Case's missing items, on the Cases list, its quick detail,
+  Search and the Case page, are the ones its Principal still asks for.
+
+### Rules
+
+- A rule begins with **When** an event happens (the Case is created; Not
+  ready, Review, With Engineer or Report sent is reached; the repair
+  specification is complete, when the Current spec first has lines and a
+  labour rate; the report is generated) or **If** a fact becomes true
+  (Claim Source, Repairer, Case type, Outcome, In hire, a previous total
+  loss found, images complete, garage authorised), may be limited by
+  **Only if** conditions, and does one or more actions, in order. A rule
+  can be turned off without removing it.
+- Actions: set the Inspection date or the Received date to today; set In
+  hire; set Due by to a date or a number of days from the event; set the
+  Claim Source or the Repairer to an active contact of that kind; set
+  Roadworthiness or the Outcome where nothing is recorded and no member of
+  staff or the Automation Actor ever recorded it (so no salvage value or
+  contract sum is set or cleared); add a Case task; place the Case on Hold
+  with a reason; release a hold a rule placed; assign an Engineer (in
+  Review or With Engineer); return the Case to Review (from With Engineer
+  or Report sent, when its requirements are met). On "the report is
+  generated" the only action is setting the Inspection date, which the
+  report is then made with. A rule's values show the source tag Rule; a
+  later fill may replace a finding a rule set, as it replaces any fill's.
+- No rule closes a Case, marks a report sent, sends an e-mail, a photo link
+  or a chaser, or sets the agreed fee or the salvage value.
+- A rule runs in the same save as its event. Every rule a save sets off is
+  found, on the Case as the save leaves it, before any acts; they then run
+  in the order the rules are listed. A rule that fills an Inspection date
+  or In hire the Principal requires moves a Not ready Case on at once. A
+  When rule runs once for each
+  report (each work of an Inspection + Audit Case): a stage is the work the
+  Case is on, so a With Engineer rule that ran for the Inspection runs again
+  when Create audit puts the Case back with its Engineer for the Audit, and
+  a Case that returns to a stage on the same work does not run it again. An
+  If rule runs once for each
+  Case, whoever gave the Case the fact, a Case created with it included, and
+  not again if the fact changes and comes back. A rule added later does not
+  run on a Case that already passed its event or already holds its fact.
+  Nothing a rule did is undone when a fact is corrected.
+- A rule never replaces a value a member of staff set or cleared, nor a
+  Received date or Due by already set, by staff or by a rule. A Claim
+  Source or Repairer staff typed without a directory link is theirs too. A Case page
+  opened before a rule ran and saved after keeps what the rule set, as it
+  keeps other system work's fills: a box the page showed empty, or a date
+  it showed before the rule changed it, is not staff's change; any other
+  date is refused until the page catches up. A rule's fill counts only for
+  the work it filled; the Received date and Due by are the Case's. A rule
+  whose action the Case does not allow does nothing at all. Either way the
+  Case's History records the rule's run by System. A rule's actions set off
+  no further rules.
+- A standalone Audit's Inspection date is changed by a rule only when the
+  part of the rule's Only if that matched says the Case type is Audit.
+- The sending rules are separate and unchanged
+  ([reports-and-sending](reports-and-sending.md)).
 
 ## Mail routes
 

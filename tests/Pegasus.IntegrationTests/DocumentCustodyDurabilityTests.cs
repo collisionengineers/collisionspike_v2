@@ -1,6 +1,7 @@
 using Pegasus.Core.Custody;
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Memory;
@@ -82,6 +83,8 @@ public sealed class DocumentCustodyDurabilityTests
                     .SingleAsync(value => value.EventType == "original_report_recorded");
                 Assert.Equal("Original report: audit-report.pdf", history.Reason);
                 Assert.Equal(command.OperationKey, history.OperationKey);
+                // The result as recorded, with no field it did not fill.
+                Assert.Equal(JsonSerializer.Serialize(recorded), history.ResultJson);
             }
 
             await using (var scope = database.CreateAsyncScope())
@@ -617,6 +620,122 @@ public sealed class DocumentCustodyDurabilityTests
                     .Where(item => item.Id == generationId)
                     .Select(item => item.State)
                     .SingleAsync());
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A recognition that lands behind an editor fills the Audit's empty
+    /// Inspection date and moves it to Review, where its Principal's rule,
+    /// naming Audit, puts today's date in place of the report's. The report's result is stored
+    /// as before, with no more than the date it replaced; its History line
+    /// shows it filled the empty box, so the editor's save, still posting the
+    /// box empty as the page showed it, keeps the rule's date.
+    /// </summary>
+    [Fact]
+    public async Task ASaveBehindAReportsDateFillAndARulesReplacementKeepsTheRulesDate()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "Pegasus.IntegrationTests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var database = await LocalDbTestDatabase.CreateAsync(
+                localArtifactRootFactory: _ => root);
+            var caseId = await SeedCaseAsync(database, "audit");
+            await SeedCompleteButForMileageAsync(database, caseId, instructionMileage: null);
+            var rule = PrincipalWorkflow.ToStoredText(new PrincipalWorkflow(
+                PrincipalWorkflow.CurrentVersion,
+                [],
+                [
+                    // A standalone Audit's date is changed only by a rule
+                    // that names Audit.
+                    new PrincipalRule(
+                        Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null,
+                        [[new(PrincipalRuleFact.CaseType, [nameof(CaseType.Audit)])]],
+                        [new(PrincipalRuleActionKind.SetInspectionDateToday)])
+                ]));
+            await using (var context = await database.CreateContextAsync())
+            {
+                Assert.Equal(1, await context.Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE Principals SET WorkflowJson = {rule} WHERE Id = (SELECT PrincipalId FROM Cases WHERE Id = {caseId})"));
+            }
+            var receiptId = Guid.NewGuid();
+            var assetId = Guid.NewGuid();
+            var report = await SeedCurrentDocumentAsync(
+                database, caseId, 0, "connexus-report.pdf",
+                AutomaticCaseEvidencePromotionOperationKey.For(caseId, receiptId, assetId),
+                DocumentSemanticRole.Correspondence);
+            var versionId = await VersionIdAsync(database, report);
+            var editor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Engineer]);
+            await using var scope = database.CreateAsyncScope();
+            var lease = await scope.ServiceProvider.GetRequiredService<ILeaseCaseForEdit>().ClaimAsync(
+                new(caseId, 0, editor, $"report-rule-behind-lease:{Guid.NewGuid():N}"),
+                CancellationToken.None);
+            await using (var context = await database.CreateContextAsync())
+            {
+                var workflow = await context.CaseWorkflows.SingleAsync(item => item.CaseId == caseId);
+                workflow.EditLeaseExpiresAtUtc = DateTimeOffset.UtcNow.AddMinutes(-1);
+                await context.SaveChangesAsync();
+            }
+
+            var recorded = await scope.ServiceProvider.GetRequiredService<IRecogniseOriginalReportStore>()
+                .RecordRecognisedAsync(
+                    new RecordRecognisedOriginalReport(
+                        caseId, receiptId, report, versionId,
+                        ActionActor.SystemWorker("intake-processing"),
+                        OriginalReportRecognitionOperationKey.For(receiptId)),
+                    new OriginalReportReading(
+                        new string('a', 64), "Connexus Vehicle Assessors", "2026-03-09", null, null, false, 28136, "miles"),
+                    CancellationToken.None);
+            Assert.NotNull(recorded);
+            Assert.Null(recorded.ReplacedInspectionDate);
+            string ruled;
+            await using (var context = await database.CreateContextAsync())
+            {
+                Assert.Equal(
+                    JsonSerializer.Serialize(recorded),
+                    await context.CaseWorkflowEvents
+                        .Where(item => item.CaseId == caseId && item.EventType == "original_report_recorded")
+                        .Select(item => item.ResultJson)
+                        .SingleAsync());
+                Assert.Equal(
+                    nameof(CaseLifecycleState.Review),
+                    await context.CaseWorkflows.Where(item => item.CaseId == caseId).Select(item => item.State).SingleAsync());
+                var run = await context.CaseWorkflowEvents
+                    .SingleAsync(item => item.CaseId == caseId && item.EventType == PrincipalRulePolicy.RunEventType);
+                Assert.Equal("Rule applied.", run.Reason);
+                Assert.Contains("2026-03-09", run.ResultJson, StringComparison.Ordinal);
+                ruled = await context.CaseDataFields
+                    .Where(item => item.WorkId == caseId
+                        && item.FieldName == CaseDataFieldNames.InspectionDate
+                        && item.ValueKind == CaseDataCodes.Fact)
+                    .Select(item => item.Value)
+                    .SingleAsync();
+                Assert.NotEqual("2026-03-09", ruled);
+            }
+
+            var saved = await scope.ServiceProvider.GetRequiredService<ICaseWorkspaceStore>().SaveAsync(
+                new SaveCaseWorkspaceRequest(
+                    caseId, lease.Version, editor, $"report-rule-behind-save:{Guid.NewGuid():N}", null, lease.Token)
+                {
+                    Vehicle = new("AB12CDE", null, null, null, null),
+                    Inspection = new(
+                        null, null, null, null, null, null, null, null, null, null, null)
+                },
+                CancellationToken.None);
+
+            Assert.Equal(
+                DateOnly.ParseExact(ruled, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                saved.Data.Inspection.InspectionDate.Fact?.Value);
+            Assert.False(saved.Data.Inspection.InspectionDate.Cleared);
+            await using var verification = await database.CreateContextAsync();
+            Assert.False(await verification.CaseDataFields.AnyAsync(item =>
+                item.WorkId == caseId && item.ValueKind == CaseDataCodes.Confirmed));
         }
         finally
         {

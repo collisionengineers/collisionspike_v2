@@ -1,0 +1,182 @@
+@model Pegasus.Web.Pages.Administration.Contacts.EditModel
+@using System.Globalization
+@using Pegasus.Core.Assessment
+@using Pegasus.Core.Cases
+@using Pegasus.Core.Workflow
+@using Pegasus.Web.Pages.Administration.Contacts
+@using Pegasus.Web.Presentation
+@using Words = Pegasus.Web.Presentation.OperatorLabels.PrincipalRules
+@using Sending = Pegasus.Web.Presentation.OperatorLabels.PrincipalAdministration
+@{
+    // A Rules dialog opens by address on the tab and closes back to it, as the
+    // sending rules' dialogs do, and shares their rows and script.
+    var outcomeCodes = AssessmentVocabulary.Definitions[AssessmentVocabulary.Outcome].Codes!;
+    var roadworthinessCodes = AssessmentVocabulary.Definitions[AssessmentVocabulary.LegalStatus].Codes!;
+    var principalCode = Model.Principal?.Code;
+    // A refused save shows at the top of the dialog body, with what was typed.
+    var refusals = ViewData.ModelState.Values.SelectMany(entry => entry.Errors).Select(error => error.ErrorMessage).Where(message => !string.IsNullOrWhiteSpace(message)).ToArray();
+
+    async Task CloseForm(string titleId, string title)
+    {
+        <div class="dialog-head"><h2 id="@titleId" tabindex="-1" data-dialog-initial-focus>@title</h2><form id="workflow-dialog-close" method="get" asp-page="Edit" asp-route-id="@Model.ContactId"><input type="hidden" name="tab" value="@EditModel.ReportSendingTab" /></form><button type="submit" form="workflow-dialog-close" class="dialog-close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg></button></div>
+    }
+    void FormFields()
+    {
+        <input type="hidden" name="ExpectedVersion" value="@Model.ExpectedVersion" /><input type="hidden" name="PrincipalExpectedVersion" value="@Model.PrincipalExpectedVersion" /><input type="hidden" name="WorkflowOperationKey" value="@Model.WorkflowOperationKey" />
+    }
+    // The contacts linked to this Principal first, then the others; a chosen
+    // contact that no longer exists stays chosen under its id.
+    async Task ContactSelect(string name, string label, IReadOnlyList<ContactChoice> choices, IReadOnlyList<string> chosen, bool several)
+    {
+        var linked = choices.Where(choice => choice.IsLinkedTo(principalCode)).ToArray();
+        var others = choices.Where(choice => !choice.IsLinkedTo(principalCode)).ToArray();
+        var gone = chosen.Where(id => id.Length > 0 && !choices.Any(choice => string.Equals(choice.OrganizationId.ToString("D"), id, StringComparison.OrdinalIgnoreCase))).ToArray();
+        <select class="select" name="@name" multiple="@several" size="@(several ? "5" : null)" aria-label="@label">
+            @if (linked.Length > 0) { <optgroup label="@Sending.LinkedTo(Model.Contact!.Name)">@foreach (var choice in linked) { var id = choice.OrganizationId.ToString("D"); <option value="@id" selected="@(chosen.Contains(id, StringComparer.OrdinalIgnoreCase))">@choice.Name</option> }</optgroup> }
+            @if (others.Length + gone.Length > 0) { <optgroup label="@Sending.OtherContacts">@foreach (var choice in others) { var id = choice.OrganizationId.ToString("D"); <option value="@id" selected="@(chosen.Contains(id, StringComparer.OrdinalIgnoreCase))">@choice.Name</option> }@foreach (var id in gone) { <option value="@id" selected="selected">@id</option> }</optgroup> }
+        </select>
+    }
+    // A condition fact's value controls: every one is drawn and the server
+    // reads the one that fits the fact; with script only that one shows.
+    async Task FactValues(string prefix, PrincipalRuleFact? current, IReadOnlyList<string> values, string holderPrefix)
+    {
+        IReadOnlyList<string> Chosen(PrincipalRuleFact fact) => current == fact ? values : [];
+        <div data-rule-value="@(holderPrefix)ClaimSource">@{ await ContactSelect($"{prefix}.ClaimSource", Words.Fact(PrincipalRuleFact.ClaimSource), Model.ClaimSourceChoices, Chosen(PrincipalRuleFact.ClaimSource), several: true); }</div>
+        <div data-rule-value="@(holderPrefix)Repairer">@{ await ContactSelect($"{prefix}.Repairer", Words.Fact(PrincipalRuleFact.Repairer), Model.RepairerChoices, Chosen(PrincipalRuleFact.Repairer), several: true); }</div>
+        <div class="rule-picks" data-rule-value="@(holderPrefix)Outcome">@foreach (var code in outcomeCodes) { <label class="choice"><input type="checkbox" name="@(prefix).Outcome" value="@code" checked="@(Chosen(PrincipalRuleFact.Outcome).Contains(code, StringComparer.Ordinal))" /> <span>@OperatorLabels.Humanise(code)</span></label> }</div>
+        <div class="rule-picks" data-rule-value="@(holderPrefix)CaseType">@foreach (var caseType in PrincipalWorkflow.CaseTypeValues) { <label class="choice"><input type="checkbox" name="@(prefix).CaseType" value="@caseType" checked="@(Chosen(PrincipalRuleFact.CaseType).Contains(caseType, StringComparer.Ordinal))" /> <span>@OperatorLabels.CaseTypeName(caseType)</span></label> }</div>
+        <div class="rule-picks" data-rule-value="@(holderPrefix)InHire">@foreach (var inHire in CaseInHire.Values) { <label class="choice"><input type="checkbox" name="@(prefix).InHire" value="@inHire" checked="@(Chosen(PrincipalRuleFact.InHire).Contains(inHire, StringComparer.Ordinal))" /> <span>@CaseWorkspaceLabels.Frame.InHireValue(inHire)</span></label> }</div>
+    }
+}
+@if (Model.WorkflowDialog == WorkflowDialog.Rule && Model.WorkflowDraft is { } draft)
+{
+    var editing = Model.WorkflowRuleIndex is { } index ? index + 1 : (int?)null;
+    var title = editing is { } shown ? Sending.RuleNumber(shown) : Sending.NewRule;
+    var ruleRoute = editing?.ToString(CultureInfo.InvariantCulture) ?? EditModel.NewRuleKey;
+    var draftAction = Url.Page(null, "WhenRuleDraft", new { id = Model.ContactId, tab = EditModel.ReportSendingTab, whenRule = ruleRoute });
+    var reportOnly = draft.Event == PrincipalRuleEvent.ReportGenerated;
+    var reportGenerated = WorkflowRuleDraft.WhenPrefix + PrincipalRuleEvent.ReportGenerated;
+
+    // One condition: fact, is / is not, its value, remove.
+    async Task ConditionRow(WorkflowConditionDraft condition, string group, string row)
+    {
+        var name = $"{WorkflowRuleDraft.ConditionPrefix}.{group}.{row}";
+        <div class="rule-row" data-rule-condition>
+            <select class="select" name="@(name).Fact" aria-label="@Sending.Condition" data-rule-choice>@foreach (var fact in Enum.GetValues<PrincipalRuleFact>().Where(PrincipalWorkflow.OnlyIfFacts.Contains)) { <option value="@fact" selected="@(condition.Fact == fact)">@Words.Fact(fact)</option> }</select>
+            <select class="select" name="@(name).Not" aria-label="@Sending.IsOrIsNot"><option value="false" selected="@(!condition.Not)">@Sending.Is</option><option value="true" selected="@condition.Not">@Sending.IsNot</option></select>
+            <div class="rule-value">@{ await FactValues(name, condition.Fact, condition.Values, string.Empty); }</div>
+            <button type="submit" class="icon-button" formaction="@draftAction" name="WorkflowDraftChange" value="remove-condition:@group:@row" aria-label="@Sending.RemoveCondition" data-busy-label="@OperatorLabels.Busy.Removing" data-rule-change><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg></button>
+        </div>
+    }
+    async Task ConditionGroup(IReadOnlyList<WorkflowConditionDraft> conditions, string group)
+    {
+        <div class="rule-group-card" data-rule-group="@group">
+            @for (var c = 0; c < conditions.Count; c++) { await ConditionRow(conditions[c], group, c.ToString(CultureInfo.InvariantCulture)); }
+            <div class="button-row"><button type="submit" class="btn btn--small" formaction="@draftAction" name="WorkflowDraftChange" value="and:@group" data-busy-label="@OperatorLabels.Busy.Adding" data-rule-change><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-plus")" /></svg><span>@Sending.And</span></button></div>
+        </div>
+    }
+    // One action: what it does, its value, remove.
+    async Task ActionRow(WorkflowActionDraft action, string row)
+    {
+        var name = $"{WorkflowRuleDraft.ActionPrefix}.{row}";
+        string Value(string field) => WorkflowRuleDraft.ValueField(action.Kind) == field ? action.Value : string.Empty;
+        // A kind the release no longer offers stays listed on the rule that holds it.
+        var kinds = EditModel.OfferedActions.Contains(action.Kind) ? EditModel.OfferedActions : [.. EditModel.OfferedActions, action.Kind];
+        <div class="rule-row rule-row--action rule-row--then" data-rule-action>
+            <select class="select" name="@(name).Kind" aria-label="@Sending.ActionField" data-rule-choice>
+                @foreach (var group in kinds.GroupBy(Words.ActionGroup))
+                {
+                    <optgroup label="@group.Key">
+                        @foreach (var kind in group)
+                        {
+                            var barred = !PrincipalWorkflow.Allows(PrincipalRuleEvent.ReportGenerated, kind);
+                            <option value="@kind" selected="@(action.Kind == kind)" data-not-for="@(barred ? reportGenerated : null)" hidden="@(reportOnly && barred)">@Words.Action(kind)</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+            <div class="rule-value">
+                <div data-rule-value="SetInHire"><select class="select" name="@(name).InHire" aria-label="@CaseWorkspaceLabels.Frame.InHire">@foreach (var inHire in PrincipalWorkflow.SettableInHire) { <option value="@inHire" selected="@(Value("InHire") == inHire)">@CaseWorkspaceLabels.Frame.InHireValue(inHire)</option> }</select></div>
+                <div data-rule-value="SetRoadworthiness"><select class="select" name="@(name).Roadworthiness" aria-label="Roadworthiness">@foreach (var code in roadworthinessCodes) { <option value="@code" selected="@(Value("Roadworthiness") == code)">@OperatorLabels.Humanise(code)</option> }</select></div>
+                <div data-rule-value="SetOutcome"><select class="select" name="@(name).Outcome" aria-label="@Words.Fact(PrincipalRuleFact.Outcome)">@foreach (var code in outcomeCodes) { <option value="@code" selected="@(Value("Outcome") == code)">@OperatorLabels.Humanise(code)</option> }</select></div>
+                <div data-rule-value="SetClaimSource">@{ await ContactSelect($"{name}.ClaimSource", Words.Fact(PrincipalRuleFact.ClaimSource), Model.ClaimSourceChoices, [Value("ClaimSource")], several: false); }</div>
+                <div data-rule-value="SetRepairer">@{ await ContactSelect($"{name}.Repairer", Words.Fact(PrincipalRuleFact.Repairer), Model.RepairerChoices, [Value("Repairer")], several: false); }</div>
+                <div data-rule-value="AssignEngineer"><select class="select" name="@(name).Engineer" aria-label="@Words.Engineer">@foreach (var choice in Model.WorkflowEngineers) { <option value="@choice.StaffId.ToString("D")" selected="@(Value("Engineer") == choice.StaffId.ToString("D"))">@choice.DisplayName</option> }</select></div>
+                <div data-rule-value="AddCaseTask AddCaseNote RaiseAlert PlaceOnHold"><input type="text" name="@(name).Text" value="@Value("Text")" autocomplete="off" aria-label="@Words.Action(action.Kind)" data-rule-named /></div>
+                <div data-rule-value="AddCaseNote"><label class="choice"><input type="checkbox" name="@(name).Pin" value="true" checked="@action.Pin" /> <span>@Words.Pin</span></label></div>
+                <div class="cluster" data-rule-value="SetDueBy"><input type="date" name="@(name).Date" value="@action.Date" aria-label="@Words.Date" /><input type="number" name="@(name).Days" value="@action.Days" min="0" max="@PrincipalWorkflow.MaximumDueByDays" step="1" inputmode="numeric" aria-label="@Words.Days" placeholder="@Words.Days" /></div>
+                <div class="rule-no-value" data-rule-value="SetInspectionDateToday SetReceivedDateToday ReleaseHold ReturnToReview">&mdash;</div>
+            </div>
+            <button type="submit" class="icon-button" formaction="@draftAction" name="WorkflowDraftChange" value="remove-action:@row" aria-label="@Sending.RemoveAction" data-busy-label="@OperatorLabels.Busy.Removing" data-rule-change><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg></button>
+        </div>
+    }
+
+    <div class="dialog-backdrop" data-dialog="workflow-rule-dialog" data-dialog-open-on-load="true" data-dialog-cancel-form="workflow-dialog-close">
+        <section class="dialog dialog--rule" role="dialog" aria-modal="true" aria-labelledby="workflow-rule-dialog-title">
+            @{ await CloseForm("workflow-rule-dialog-title", title); }
+            <form method="post" asp-page-handler="SaveWhenRule" asp-route-id="@Model.ContactId" asp-route-tab="@EditModel.ReportSendingTab" asp-route-whenRule="@ruleRoute" data-sending-rule-form>
+                @* The form's first submit button is the one Enter presses. *@
+                <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true" data-busy-label="@OperatorLabels.Busy.Saving">@Sending.SaveRule</button>
+                <div class="dialog-body stack">
+                    @if (refusals.Length > 0) { <div class="notice notice--danger" role="alert"><span>@string.Join(" ", refusals)</span></div> }
+                    @{ FormFields(); }
+                    <fieldset class="rule-fieldset">
+                        <legend>@Words.WhenOrIf</legend>
+                        @* One list for both: an If fact's values show beside it. *@
+                        <div class="rule-row rule-row--begin" data-rule-condition>
+                            <select class="select" name="@WorkflowRuleDraft.BeginsField" aria-label="@Words.WhenOrIf" data-rule-choice data-rule-begin>
+                                <optgroup label="@Words.When">@foreach (var ruleEvent in Enum.GetValues<PrincipalRuleEvent>()) { var key = WorkflowRuleDraft.WhenPrefix + ruleEvent; <option value="@key" selected="@(draft.Begins == key)">@Words.When @Words.Event(ruleEvent)</option> }</optgroup>
+                                <optgroup label="@Words.If">@foreach (var fact in Enum.GetValues<PrincipalRuleFact>()) { var key = WorkflowRuleDraft.IfPrefix + fact; <option value="@key" selected="@(draft.Begins == key)">@Words.If @Words.Fact(fact)</option> }</optgroup>
+                            </select>
+                            <div class="rule-value">@{ await FactValues(WorkflowRuleDraft.BeginsField, draft.Fact, draft.BeginValues, WorkflowRuleDraft.IfPrefix); }</div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="rule-fieldset" data-rule-then>
+                        <legend>@Sending.Then</legend>
+                        @for (var a = 0; a < draft.Then.Count; a++) { await ActionRow(draft.Then[a], a.ToString(CultureInfo.InvariantCulture)); }
+                        <div class="button-row"><button type="submit" class="btn btn--small" formaction="@draftAction" name="WorkflowDraftChange" value="action" data-busy-label="@OperatorLabels.Busy.Adding" data-rule-change data-rule-add-action><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-plus")" /></svg><span>@Sending.AddAction</span></button></div>
+                        <template data-rule-action-template>@{ await ActionRow(reportOnly ? new(PrincipalRuleActionKind.SetInspectionDateToday) : WorkflowRuleDraft.BlankAction, "__A__"); }</template>
+                    </fieldset>
+                    <fieldset class="rule-fieldset" data-rule-if>
+                        <legend>@Words.OnlyIf</legend>
+                        @for (var g = 0; g < draft.OnlyIf.Count; g++)
+                        {
+                            if (g > 0) { <div class="rule-or-divider" data-rule-or>@Sending.JoinOr</div> }
+                            await ConditionGroup(draft.OnlyIf[g], g.ToString(CultureInfo.InvariantCulture));
+                        }
+                        <div class="button-row"><button type="submit" class="btn btn--small" formaction="@draftAction" name="WorkflowDraftChange" value="or" data-busy-label="@OperatorLabels.Busy.Adding" data-rule-change data-rule-add-group><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-plus")" /></svg><span>@Sending.Or</span></button></div>
+                        <template data-rule-group-template><div class="rule-or-divider" data-rule-or>@Sending.JoinOr</div>@{ await ConditionGroup([WorkflowRuleDraft.BlankCondition], "__G__"); }</template>
+                        <template data-rule-condition-template>@{ await ConditionRow(WorkflowRuleDraft.BlankCondition, "__G__", "__C__"); }</template>
+                    </fieldset>
+                </div>
+                <div class="dialog-foot">
+                    @if (editing is { } removable)
+                    {
+                        <div class="left"><a class="btn btn--danger" asp-page="Edit" asp-route-id="@Model.ContactId" asp-route-tab="@EditModel.ReportSendingTab" asp-route-removeWhen="@removable">@Sending.RemoveRule</a></div>
+                    }
+                    <button type="submit" form="workflow-dialog-close" class="btn">Cancel</button>
+                    <button type="submit" class="btn btn--primary" data-busy-label="@OperatorLabels.Busy.Saving">@Sending.SaveRule</button>
+                </div>
+            </form>
+        </section>
+    </div>
+}
+else if (Model.WorkflowDialog == WorkflowDialog.Remove && Model.WorkflowRuleIndex is { } removing)
+{
+    // Remove rule asks first, showing the rule.
+    var number = removing + 1;
+    var rule = Model.Workflow.Rules[removing];
+    <div class="dialog-backdrop" data-dialog="workflow-remove-dialog" data-dialog-open-on-load="true" data-dialog-cancel-form="workflow-dialog-close">
+        <section class="dialog dialog--compact" role="dialog" aria-modal="true" aria-labelledby="workflow-remove-title">
+            @{ await CloseForm("workflow-remove-title", Sending.RemoveRuleNumber(number)); }
+            <form method="post" asp-page-handler="RemoveWhenRule" asp-route-id="@Model.ContactId" asp-route-tab="@EditModel.ReportSendingTab" asp-route-removeWhen="@number">
+                <div class="dialog-body stack">
+                    @if (refusals.Length > 0) { <div class="notice notice--danger" role="alert"><span>@string.Join(" ", refusals)</span></div> }
+                    @{ FormFields(); }
+                    <p class="rule-sentence"><b>@Model.RuleBeginning(rule)</b>@Model.RuleRest(rule)</p>
+                </div>
+                <div class="dialog-foot"><button type="submit" form="workflow-dialog-close" class="btn">Cancel</button><button type="submit" class="btn btn--danger" data-busy-label="@OperatorLabels.Busy.Removing">@Sending.RemoveRule</button></div>
+            </form>
+        </section>
+    </div>
+}

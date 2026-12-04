@@ -218,6 +218,9 @@
         }
         if (tab == EditModel.ReportSendingTab)
         {
+            @* Required before Review, then the rules (v62), above the sending rules. *@
+            <partial name="_WorkflowRequirements" model="Model" />
+            <partial name="_WorkflowRules" model="Model" />
             @* Sending rules (v55): what every Case's send
                does, then the numbered rules, each "If … Then …". Nothing happens on a send unless an
                action says so. Each rule is added, edited and removed in its own dialog, opened by
@@ -237,7 +240,7 @@
                 </div>
                 <div class="panel-body stack">
                     @* An open dialog shows its own refusal. *@
-                    @if (Model.Dialog == SendingDialog.None) { await PanelMessages(true); }
+                    @if (Model.Dialog == SendingDialog.None && Model.RefusedPanel == WorkflowPanel.None) { await PanelMessages(true); }
                     <section class="sending-block" aria-labelledby="every-case-title">
                         <div class="sending-block-head"><h3 id="every-case-title">@Sending.OnEveryCase</h3><a class="btn btn--small" asp-page="Edit" asp-route-id="@Model.ContactId" asp-route-tab="@EditModel.ReportSendingTab" asp-route-every="1">@Sending.Edit</a></div>
                         @if (everyRows.Count == 0)
@@ -641,6 +644,10 @@
             </section>
         </div>
     }
+}
+@if (tab == EditModel.ReportSendingTab && Model.WorkflowDialog != WorkflowDialog.None)
+{
+    <partial name="_WorkflowDialog" model="Model" />
 }
 @section Styles {
     @if (tab == EditModel.PhotoLinksTab)

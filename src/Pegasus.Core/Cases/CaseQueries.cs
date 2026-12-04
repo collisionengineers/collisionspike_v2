@@ -1229,7 +1229,24 @@ public interface ICaseDocumentQueries
 public sealed record NotReadyCaseBlockers(
     bool CustodyFailed,
     CaseVehicleGate VehicleGate,
-    bool OriginalReportMissing);
+    bool OriginalReportMissing)
+{
+    /// <summary>
+    /// The configuration the Case is judged by when its Principal has
+    /// requirements of its own; null when the office's standard applies.
+    /// </summary>
+    public Pegasus.Core.Workflow.CaseWorkflowConfiguration? Configuration { get; init; }
+
+    /// <summary>The Case's current facts, which only a Principal's own requirements read.</summary>
+    public Pegasus.Core.Workflow.CaseRequirementFacts? Current { get; init; }
+
+    /// <summary>
+    /// The configuration this Case is judged by: its Principal's own, else
+    /// <paramref name="office"/>.
+    /// </summary>
+    public Pegasus.Core.Workflow.CaseWorkflowConfiguration ConfigurationOr(
+        Pegasus.Core.Workflow.CaseWorkflowConfiguration office) => Configuration ?? office;
+}
 
 /// <summary>The Not ready queue's own read: every listed Case's <see cref="NotReadyCaseBlockers"/> in one query.</summary>
 public interface INotReadyCaseQueries

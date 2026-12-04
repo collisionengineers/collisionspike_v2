@@ -1,0 +1,61 @@
+@model Pegasus.Web.Pages.Administration.Contacts.EditModel
+@using Pegasus.Web.Presentation
+@using Tab = Pegasus.Web.Pages.Administration.Contacts.EditModel
+@using Words = Pegasus.Web.Presentation.OperatorLabels.PrincipalRules
+@using Sending = Pegasus.Web.Presentation.OperatorLabels.PrincipalAdministration
+@if (Model.Principal is { IsActive: true })
+{
+    var rules = Model.Workflow.Rules;
+    <section class="panel" aria-labelledby="principal-rules-title">
+        <div class="panel-head">
+            <h2 id="principal-rules-title">@Words.RulesForACase</h2>
+            <a class="btn btn--small btn--primary" asp-page="Edit" asp-route-id="@Model.ContactId" asp-route-tab="@Tab.ReportSendingTab" asp-route-whenRule="@Tab.NewRuleKey"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-plus")" /></svg><span>@Sending.AddRule</span></a>
+        </div>
+        <div class="panel-body stack">
+            @if (Model.RulesStatus is { } saved)
+            {
+                <div class="notice notice--success" role="status"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-check-circle")" /></svg><span>@saved</span></div>
+            }
+            @if (Model.RefusedPanel == Pegasus.Web.Pages.Administration.Contacts.WorkflowPanel.Rules && Model.WorkflowDialog == Pegasus.Web.Pages.Administration.Contacts.WorkflowDialog.None)
+            {
+                <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+            }
+            @if (rules.Count == 0)
+            {
+                <p class="empty" data-no-workflow-rules>@Words.NoRules</p>
+            }
+            else
+            {
+                <ol class="rule-list" data-workflow-rules>
+                    @for (var i = 0; i < rules.Count; i++)
+                    {
+                        var number = i + 1;
+                        var rule = rules[i];
+                        <li class="rule-card workflow-rule@(rule.On ? null : " is-off")" data-workflow-rule="@number">
+                            <span class="rule-number" aria-label="@Sending.RuleNumber(number)">@number</span>
+                            <div class="rule-card-body"><p class="rule-sentence"><b>@Model.RuleBeginning(rule)</b>@Model.RuleRest(rule)</p></div>
+                            <div class="rule-card-controls">
+                                <form method="post" asp-page-handler="MoveWhenRule" asp-route-id="@Model.ContactId" asp-route-tab="@Tab.ReportSendingTab" class="rule-card-move">
+                                    <input type="hidden" name="ExpectedVersion" value="@Model.ExpectedVersion" />
+                                    <input type="hidden" name="PrincipalExpectedVersion" value="@Model.PrincipalExpectedVersion" />
+                                    <input type="hidden" name="WorkflowOperationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                    <input type="hidden" name="WorkflowRuleNumber" value="@number" />
+                                    <button type="submit" class="icon-button" name="WorkflowMoveBy" value="-1" aria-label="@Sending.MoveRuleUp(number)" hidden="@(i == 0)" data-busy-label="@OperatorLabels.Busy.Saving"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-arrow-up")" /></svg></button>
+                                    <button type="submit" class="icon-button" name="WorkflowMoveBy" value="1" aria-label="@Sending.MoveRuleDown(number)" hidden="@(i == rules.Count - 1)" data-busy-label="@OperatorLabels.Busy.Saving"><svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-arrow-down")" /></svg></button>
+                                </form>
+                                <form method="post" asp-page-handler="ToggleWhenRule" asp-route-id="@Model.ContactId" asp-route-tab="@Tab.ReportSendingTab">
+                                    <input type="hidden" name="ExpectedVersion" value="@Model.ExpectedVersion" />
+                                    <input type="hidden" name="PrincipalExpectedVersion" value="@Model.PrincipalExpectedVersion" />
+                                    <input type="hidden" name="WorkflowOperationKey" value="@Pegasus.Web.Pages.StaffPageModel.NewOperationKey()" />
+                                    <input type="hidden" name="WorkflowRuleNumber" value="@number" />
+                                    <button type="submit" class="btn btn--small" aria-pressed="@(rule.On ? "true" : "false")" aria-label="@Sending.RuleNumber(number) @Words.On" data-busy-label="@OperatorLabels.Busy.Saving">@(rule.On ? Words.On : Words.Off)</button>
+                                </form>
+                                <a class="btn btn--small" asp-page="Edit" asp-route-id="@Model.ContactId" asp-route-tab="@Tab.ReportSendingTab" asp-route-whenRule="@number">@Sending.Edit</a>
+                            </div>
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+    </section>
+}

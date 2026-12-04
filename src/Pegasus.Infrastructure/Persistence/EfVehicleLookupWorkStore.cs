@@ -807,11 +807,13 @@ internal sealed class EfVehicleLookupWorkStore(
     /// (<see cref="EfVehicleCaptureFill"/>) and linked Triage findings
     /// (<see cref="TriageFindingFillWriter"/>) filled on the Case since
     /// <paramref name="sinceVersion"/>, each with its value before the first of
-    /// them: what a Save prepared at that version shows for those fields.
+    /// them: what a Save prepared at that version shows for those fields. A
+    /// Principal's rule's fills count too, only for the work it filled.
     /// </summary>
     internal static async Task<IReadOnlyDictionary<string, string?>> FilledSinceAsync(
         PegasusDbContext context,
         Guid caseId,
+        Guid workId,
         long sinceVersion,
         CancellationToken cancellationToken)
     {
@@ -821,7 +823,8 @@ internal sealed class EfVehicleLookupWorkStore(
                 && (item.EventType.StartsWith("vehicle_lookup_")
                     || item.EventType == GlassVinFillWriter.EventType
                     || item.EventType == EfVehicleCaptureFill.EventType
-                    || item.EventType == TriageFindingFillWriter.EventType)
+                    || item.EventType == TriageFindingFillWriter.EventType
+                    || item.EventType == Pegasus.Core.Workflow.PrincipalRulePolicy.RunEventType)
                 && item.ResultJson != null)
             .OrderBy(item => item.AfterVersion)
             .Select(item => item.ResultJson!)
@@ -830,6 +833,11 @@ internal sealed class EfVehicleLookupWorkStore(
         foreach (var json in outcomes)
         {
             var history = JsonSerializer.Deserialize<FilledHistory>(json, JsonOptions);
+            if (history?.WorkId is { } filledWork && filledWork != workId)
+            {
+                continue;
+            }
+
             foreach (var (path, before) in history?.Filled ?? new Dictionary<string, string?>())
             {
                 filledFrom.TryAdd(path, before);
@@ -848,11 +856,13 @@ internal sealed class EfVehicleLookupWorkStore(
     /// recorded, named by the report's version among <paramref name="fields"/>
     /// (<see cref="OriginalReportPrefillWriter"/>); and the mileage
     /// a filed estimate's reading named as filled. With them, the Inspection
-    /// date an original report first replaced since then.
+    /// date an original report first replaced since then. A Principal's rule
+    /// names the work it filled, and counts only for that work's save.
     /// </summary>
-    internal static async Task<(IReadOnlySet<string> Names, DateOnly? ReplacedInspectionDate)> FilledCaseDataSinceAsync(
+    internal static async Task<FilledCaseData> FilledCaseDataSinceAsync(
         PegasusDbContext context,
         Guid caseId,
+        Guid workId,
         long sinceVersion,
         IReadOnlyList<CaseDataFieldEntity> fields,
         CancellationToken cancellationToken)
@@ -865,17 +875,63 @@ internal sealed class EfVehicleLookupWorkStore(
                     || item.EventType == EfPhotoCaptureCaseWriter.FilledEventType
                     || item.EventType == EfWhatsAppPartyFillStore.EventType
                     || item.EventType == EfDocumentCustodyStore.OriginalReportRecordedEventKind
-                    || item.EventType == EfDocumentCustodyStore.EstimateReadEventKind)
+                    || item.EventType == EfDocumentCustodyStore.EstimateReadEventKind
+                    || item.EventType == Pegasus.Core.Workflow.PrincipalRulePolicy.RunEventType)
                 && item.ResultJson != null)
             .OrderBy(item => item.AfterVersion)
-            .Select(item => item.ResultJson!)
+            .Select(item => new { item.EventType, item.OperationKey, ResultJson = item.ResultJson! })
             .ToListAsync(cancellationToken);
+        // An original report's result names the date it replaced but not a
+        // fill of an empty one: its History line lists every field it wrote,
+        // the Inspection date among them, by the same operation key.
+        var reportKeys = outcomes
+            .Where(item => item.EventType == EfDocumentCustodyStore.OriginalReportRecordedEventKind)
+            .Select(item => item.OperationKey)
+            .ToList();
+        var datedReports = new HashSet<string>(StringComparer.Ordinal);
+        if (reportKeys.Count > 0)
+        {
+            var aggregateId = caseId.ToString("D");
+            foreach (var line in await context.ActionHistory.AsNoTracking()
+                         .Where(item => item.AggregateType == "case"
+                             && item.AggregateId == aggregateId
+                             && item.EventKind == EfDocumentCustodyStore.OriginalReportRecordedEventKind
+                             && reportKeys.Contains(item.CorrelationId)
+                             && item.AfterJson != null)
+                         .Select(item => new { item.CorrelationId, AfterJson = item.AfterJson! })
+                         .ToListAsync(cancellationToken))
+            {
+                using var after = JsonDocument.Parse(line.AfterJson);
+                if (after.RootElement.TryGetProperty("Fields", out var written)
+                    && written.ValueKind == JsonValueKind.Object
+                    && written.TryGetProperty(CaseDataFieldNames.InspectionDate, out _))
+                {
+                    datedReports.Add(line.CorrelationId);
+                }
+            }
+        }
+
         var filled = new HashSet<string>(StringComparer.Ordinal);
         DateOnly? replacedInspectionDate = null;
+        // The Case's own dates belong to no one work.
+        FilledDate? receivedDate = null;
+        FilledDate? dueBy = null;
+        // The first fill of the Inspection date since the page's version says
+        // what the page showed, even an empty box.
+        var inspectionDateFilled = false;
+        // What a rule replaced, as the page showed it, by field.
+        var ruleReplaced = new Dictionary<string, string>(StringComparer.Ordinal);
         var reportOccurrenceIds = new List<Guid>();
-        foreach (var json in outcomes)
+        foreach (var outcome in outcomes)
         {
-            var history = JsonSerializer.Deserialize<FilledCaseDataHistory>(json, JsonOptions);
+            var history = JsonSerializer.Deserialize<FilledCaseDataHistory>(outcome.ResultJson, JsonOptions);
+            receivedDate ??= history?.ReceivedDate;
+            dueBy ??= history?.DueBy;
+            if (history?.WorkId is { } filledWork && filledWork != workId)
+            {
+                continue;
+            }
+
             if (history?.ObservationId is { } observationId)
             {
                 var identity = observationId.ToString("D");
@@ -891,7 +947,22 @@ internal sealed class EfVehicleLookupWorkStore(
                 reportOccurrenceIds.Add(occurrenceId);
             }
 
-            replacedInspectionDate ??= history?.ReplacedInspectionDate;
+            if (!inspectionDateFilled
+                && (history?.ReplacedInspectionDate is not null
+                    || history?.Facts?.Contains(CaseDataFieldNames.InspectionDate, StringComparer.Ordinal) == true
+                    || datedReports.Contains(outcome.OperationKey)))
+            {
+                inspectionDateFilled = true;
+                replacedInspectionDate = history?.ReplacedInspectionDate;
+            }
+
+            foreach (var (field, change) in history?.Changed ?? new Dictionary<string, FilledChange>())
+            {
+                if (field is CaseDataFieldNames.InHire or CaseDataFieldNames.ClaimSourceId or CaseDataFieldNames.RepairerId)
+                {
+                    ruleReplaced.TryAdd(field, change.Before ?? string.Empty);
+                }
+            }
 
             filled.UnionWith(history?.Facts ?? []);
         }
@@ -912,7 +983,7 @@ internal sealed class EfVehicleLookupWorkStore(
                 .Select(field => field.FieldName));
         }
 
-        return (filled, replacedInspectionDate);
+        return new(filled, replacedInspectionDate, receivedDate, dueBy, ruleReplaced);
     }
 
     /// <summary>
@@ -928,7 +999,7 @@ internal sealed class EfVehicleLookupWorkStore(
         IReadOnlyDictionary<string, string?>? Filled = null);
 
     /// <summary>What <see cref="FilledSinceAsync"/> reads of a filling event's history.</summary>
-    private sealed record FilledHistory(IReadOnlyDictionary<string, string?>? Filled);
+    private sealed record FilledHistory(IReadOnlyDictionary<string, string?>? Filled, Guid? WorkId = null);
 
     /// <summary>
     /// What <see cref="FilledCaseDataSinceAsync"/> reads of a filling event's
@@ -940,5 +1011,27 @@ internal sealed class EfVehicleLookupWorkStore(
         Guid? ObservationId,
         IReadOnlyList<string>? Facts,
         Guid? DocumentOccurrenceId,
-        DateOnly? ReplacedInspectionDate);
+        DateOnly? ReplacedInspectionDate,
+        Guid? WorkId = null,
+        FilledDate? ReceivedDate = null,
+        FilledDate? DueBy = null,
+        IReadOnlyDictionary<string, FilledChange>? Changed = null);
+
+    /// <summary>One value a Principal's rule changed, as its History line records it.</summary>
+    internal sealed record FilledChange(string? Before, string? After);
+
+    /// <summary>A Case date a Principal's rule changed, with the date shown before it.</summary>
+    internal sealed record FilledDate(DateOnly? Before);
+
+    /// <summary>
+    /// What system work filled since a page's version (<see cref="FilledCaseDataSinceAsync"/>):
+    /// the work's fields, the Inspection date it replaced, and a rule's
+    /// change of the Case's Received date or Due by.
+    /// </summary>
+    internal sealed record FilledCaseData(
+        IReadOnlySet<string> Names,
+        DateOnly? ReplacedInspectionDate,
+        FilledDate? ReceivedDate,
+        FilledDate? DueBy,
+        IReadOnlyDictionary<string, string> RuleReplaced);
 }

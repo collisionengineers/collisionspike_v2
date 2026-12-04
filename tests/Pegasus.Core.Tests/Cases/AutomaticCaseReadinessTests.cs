@@ -39,8 +39,10 @@ public sealed class AutomaticCaseReadinessTests
         Assert.True(completeness.IsReadyForReview(CaseVehicleGate.Open));
         Assert.True(CaseCompletenessPolicy.Evaluate(
             completeness, Configuration, CaseVehicleGate.Open).SatisfiesPolicy);
+        // No staff confirmation: the two stored facts, and the current facts
+        // only a Principal's own requirements read.
         Assert.Equal(
-            ["ImagesComplete", "InstructionComplete"],
+            ["Current", "ImagesComplete", "InstructionComplete"],
             typeof(CaseCompleteness).GetProperties()
                 .Select(property => property.Name)
                 .Order(StringComparer.Ordinal));

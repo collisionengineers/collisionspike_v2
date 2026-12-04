@@ -884,18 +884,22 @@ public sealed class IndexModel(
                     summary.CaseType, summary.AuditWorkflow, frame.StandaloneAuditEvidenceId)
                 ? _caseDocuments.HasCurrentAuditReportAsync(caseId, cancellationToken)
                 : Task.FromResult(false);
-            var garageRead = listed is null
+            // A Case not listed on the Not ready queue reads its own blockers:
+            // the garage's gate, and its Principal's own requirements.
+            var blockersRead = listed is null
                 && workflow.State == CaseLifecycleState.NotReady
-                && Pegasus.Core.Lifecycle.GarageAuthorisationPolicy.Applies(summary.CaseType, summary.AuditWorkflow)
                 ? _notReadyCases.GetBlockersAsync([caseId], cancellationToken)
                 : null;
-            await Task.WhenAll(configurationRead, auditReportRead, garageRead ?? Task.CompletedTask);
-            CaseVehicleGate? garageGate = garageRead?.Result.GetValueOrDefault(caseId) is { } garageBlockers
-                ? garageBlockers.VehicleGate with { RegistrationRecorded = true, MileageRecorded = true }
+            await Task.WhenAll(configurationRead, auditReportRead, blockersRead ?? Task.CompletedTask);
+            var read = blockersRead?.Result.GetValueOrDefault(caseId);
+            CaseVehicleGate? garageGate = read is not null
+                && Pegasus.Core.Lifecycle.GarageAuthorisationPolicy.Applies(summary.CaseType, summary.AuditWorkflow)
+                ? read.VehicleGate with { RegistrationRecorded = true, MileageRecorded = true }
                 : null;
+            var blockers = listed ?? read;
             missingRequirements = CaseCompletenessPolicy.Evaluate(
-                new(summary.InstructionComplete ?? false, summary.ImagesComplete ?? false),
-                configurationRead.Result,
+                new(summary.InstructionComplete ?? false, summary.ImagesComplete ?? false) { Current = blockers?.Current },
+                blockers?.ConfigurationOr(configurationRead.Result) ?? configurationRead.Result,
                 listed?.VehicleGate ?? garageGate ?? CaseVehicleGate.Open).MissingRequirements;
             var originalReportMissing = listed?.OriginalReportMissing
                 ?? OriginalReportPolicy.IsMissing(
@@ -1066,8 +1070,8 @@ public sealed class IndexModel(
             return OperatorLabels.OriginalReportMissing;
         }
 
-        var missing = configuration.MissingRequirements(
-            new(item.InstructionComplete ?? false, item.ImagesComplete ?? false),
+        var missing = (blockers?.ConfigurationOr(configuration) ?? configuration).MissingRequirements(
+            new(item.InstructionComplete ?? false, item.ImagesComplete ?? false) { Current = blockers?.Current },
             blockers?.VehicleGate ?? CaseVehicleGate.Open);
         return missing.Count switch
         {

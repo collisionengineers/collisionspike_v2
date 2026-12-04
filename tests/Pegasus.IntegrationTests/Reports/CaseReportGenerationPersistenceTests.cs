@@ -726,6 +726,52 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
             field.WorkId == generation.WorkId && field.FieldPath == AssessmentVocabulary.ReportDate));
     }
 
+    /// <summary>
+    /// A Principal's rule on "the report is generated" sets the Inspection
+    /// date in the freeze's own transaction, and the report is frozen with
+    /// it; the same request again reuses the generation and runs no rule.
+    /// </summary>
+    [Fact]
+    public async Task AReportGeneratedRuleSetsTheInspectionDateTheReportIsFrozenWith()
+    {
+        await using var harness = await Harness.CreateAsync(database);
+        await using (var seed = await harness.Factory.CreateDbContextAsync())
+        {
+            seed.CaseDataSnapshots.Add(new CaseDataSnapshotEntity
+            {
+                WorkId = harness.CaseId,
+                OriginReceivedAtUtc = Harness.StartUtc,
+                CompletenessPolicyKey = "test",
+                CompletenessPolicyVersion = 1,
+                AcceptedAtUtc = Harness.StartUtc
+            });
+            await seed.SaveChangesAsync();
+        }
+        await harness.SetWorkflowAsync(new PrincipalWorkflow(
+            PrincipalWorkflow.CurrentVersion,
+            [],
+            [
+                new PrincipalRule(
+                    Guid.NewGuid(), true, PrincipalRuleEvent.ReportGenerated, null, [],
+                    [new(PrincipalRuleActionKind.SetInspectionDateToday)])
+            ]));
+
+        var first = await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(), CancellationToken.None);
+        var again = await harness.Generate(new RecordingCustody(harness), new RecordingRenderer(harness))
+            .ExecuteAsync(harness.Request(), CancellationToken.None);
+
+        var generation = Assert.IsType<CaseReportGenerationRecord>(first.Generation);
+        var today = Pegasus.Core.LondonCalendar.DateAt(Harness.StartUtc);
+        Assert.Equal(today, generation.Snapshot.Report.Assessed);
+        Assert.Equal(generation.Id, Assert.IsType<CaseReportGenerationRecord>(again.Generation).Id);
+        await using var context = await harness.Factory.CreateDbContextAsync();
+        Assert.Equal(1, await context.CaseWorkflowEvents.CountAsync(item =>
+            item.CaseId == harness.CaseId && item.EventType == PrincipalRulePolicy.RunEventType));
+        Assert.True(await context.CaseDataFields.AnyAsync(item =>
+            item.WorkId == harness.CaseId && item.FieldName == CaseDataFieldNames.InspectionDate));
+    }
+
     [Fact]
     public async Task FreezeCommitsBeforeRenderingAndConfirmationIsASecondTransaction()
     {
@@ -3229,6 +3275,20 @@ public sealed class CaseReportGenerationPersistenceTests(ReportGenerationDatabas
                     .SetProperty(item => item.Address, address)
                     .SetProperty(item => item.Postcode, postcode));
             return organization.Name;
+        }
+
+        /// <summary>Stores the Principal's own workflow, which every later save and freeze reads.</summary>
+        public async Task SetWorkflowAsync(PrincipalWorkflow workflow)
+        {
+            await using var context = await Factory.CreateDbContextAsync();
+            var principalId = await context.Cases
+                .Where(item => item.Id == CaseId)
+                .Select(item => item.PrincipalId)
+                .SingleAsync();
+            var stored = PrincipalWorkflow.ToStoredText(workflow);
+            await context.Set<PrincipalEntity>()
+                .Where(item => item.Id == principalId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.WorkflowJson, stored));
         }
 
         public async Task SetReportImagesRuleAsync(bool reportImages)

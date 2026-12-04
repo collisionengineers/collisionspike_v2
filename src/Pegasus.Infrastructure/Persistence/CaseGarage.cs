@@ -142,30 +142,52 @@ internal static class CaseGarage
     internal static async Task<IReadOnlyList<Guid>> CandidatesAsync(
         PegasusDbContext db,
         DateTimeOffset nowUtc,
+        bool customised,
         Guid? after,
+        Guid? until,
         int limit,
         CancellationToken cancellationToken)
     {
+        var switches = CaseReviewGate.Switches(await CaseReviewGate.ReadCustomisedAsync(
+            db, await EfWorkflowConfigurationStore.ReadAsync(db, cancellationToken), cancellationToken));
+        if (customised && switches.Customised.Count == 0)
+        {
+            return [];
+        }
+
         var afterId = after ?? Guid.Empty;
+        var untilId = until ?? Guid.Empty;
         var notReady = nameof(CaseLifecycleState.NotReady);
         var held = nameof(CaseLifecycleState.Held);
         var audit = CaseTypeCodes.ToCode(CaseType.Audit);
         var estimates = Confirmed(db, DocumentSemanticRole.ExternalEstimate);
         var invoices = Confirmed(db, DocumentSemanticRole.RepairInvoice);
-        return await db.CaseWorkflows.AsNoTracking()
+        var garageAudits = db.CaseWorkflows.AsNoTracking()
             .Where(workflow => workflow.ArchivedAtUtc == null
                 && (after == null || workflow.CaseId.CompareTo(afterId) > 0)
+                && (until == null || workflow.CaseId.CompareTo(untilId) <= 0)
                 && (workflow.EditLeaseExpiresAtUtc == null || workflow.EditLeaseExpiresAtUtc <= nowUtc)
                 && workflow.Case.Type == audit
-                && workflow.Case.AuditWorkflow == PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode
-                && ((workflow.State == held
-                        && workflow.HoldAwaitsRepairInvoice
-                        && invoices.Any(invoice => invoice.CaseId == workflow.CaseId))
-                    || (workflow.State == notReady
-                        && workflow.AssignedEngineerId == null
-                        && workflow.Case.InstructionComplete
-                        && workflow.Case.ImagesComplete
-                        && estimates.Any(estimate => estimate.CaseId == workflow.CaseId))))
+                && workflow.Case.AuditWorkflow == PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode);
+        // A customised Principal's Not ready Case may meet its own
+        // requirements without the standard's two flags; the standard's
+        // Cases, and every Case on a repair-invoice hold, are read as before.
+        var candidates = customised
+            ? CaseReviewGate.MayMeetOwnRequirements(db, garageAudits, switches)
+                .Where(workflow => workflow.State == notReady
+                    && workflow.AssignedEngineerId == null
+                    && estimates.Any(estimate => estimate.CaseId == workflow.CaseId))
+            : garageAudits.Where(workflow =>
+                (workflow.State == held
+                    && workflow.HoldAwaitsRepairInvoice
+                    && invoices.Any(invoice => invoice.CaseId == workflow.CaseId))
+                || (workflow.State == notReady
+                    && !switches.Customised.Contains(workflow.Case.PrincipalId)
+                    && workflow.AssignedEngineerId == null
+                    && workflow.Case.InstructionComplete
+                    && workflow.Case.ImagesComplete
+                    && estimates.Any(estimate => estimate.CaseId == workflow.CaseId)));
+        return await candidates
             .OrderBy(workflow => workflow.CaseId)
             .Select(workflow => workflow.CaseId)
             .Take(limit)

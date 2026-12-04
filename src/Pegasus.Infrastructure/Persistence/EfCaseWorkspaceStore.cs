@@ -66,7 +66,7 @@ public sealed class EfCaseWorkspaceStore(
         {
             // A replay has read neither the configuration nor the work yet.
             var replayWorkId = await CaseWorkScope.ResolveIdAsync(context, request.CaseId, request.Work, cancellationToken);
-            var replayConfiguration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
+            var replayConfiguration = await CaseReviewGate.ReadForCaseAsync(context, request.CaseId, cancellationToken);
             var replayed = await ProjectAsync(
                 context,
                 request.CaseId,
@@ -98,8 +98,10 @@ public sealed class EfCaseWorkspaceStore(
         // Read the persisted configuration under the same transaction as the
         // guarded Case so the readiness written below is never based on a
         // configuration snapshot from before this edit began.
-        var configuration = await EfWorkflowConfigurationStore.ReadAsync(
+        var configuration = await CaseReviewGate.ForSaveAsync(
             context,
+            await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken),
+            workflow.Case.Principal,
             cancellationToken);
         if (!Enum.TryParse<CaseLifecycleState>(workflow.State, out var state)
             || !AssessmentPolicy.IsWritableState(state))
@@ -153,8 +155,30 @@ public sealed class EfCaseWorkspaceStore(
         {
             // System work filled the work since the page read it: a box the
             // page showed empty before the fill is not one staff emptied.
-            var (filledNames, replacedInspectionDate) = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
-                context, request.CaseId, request.ExpectedVersion, snapshot.Fields, cancellationToken);
+            var (filledNames, replacedInspectionDate, ruleReceivedDate, ruleDueBy, ruleReplaced) = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
+                context, request.CaseId, workId, request.ExpectedVersion, snapshot.Fields, cancellationToken);
+            data = CaseWorkspacePolicy.KeepRuleChanges(data, beforeData, ruleReplaced);
+            // A rule changed the Case's Received date or Due by: the date the
+            // page showed is not a change, the current one is none either, and
+            // any other is refused so the page catches up first.
+            if (ruleReceivedDate is not null)
+            {
+                data = data with
+                {
+                    ReceivedDate = CaseWorkspacePolicy.KeepFilledInspectionDate(
+                        request.CaseId, request.ExpectedVersion, workflow.Version,
+                        data.ReceivedDate, beforeData.ReceivedDate, ruleReceivedDate.Before)
+                };
+            }
+            if (ruleDueBy is not null)
+            {
+                data = data with
+                {
+                    DueBy = CaseWorkspacePolicy.KeepFilledInspectionDate(
+                        request.CaseId, request.ExpectedVersion, workflow.Version,
+                        data.DueBy, beforeData.DueBy, ruleDueBy.Before)
+                };
+            }
             data = CaseWorkspacePolicy.KeepSystemCaseDataFills(data, beforeData, filledNames);
             if (filledNames.Contains(CaseDataFieldNames.InspectionDate))
             {
@@ -234,7 +258,7 @@ public sealed class EfCaseWorkspaceStore(
                 workflow.Version,
                 requestedFields,
                 await EfVehicleLookupWorkStore.FilledSinceAsync(
-                    context, request.CaseId, request.ExpectedVersion, cancellationToken),
+                    context, request.CaseId, workId, request.ExpectedVersion, cancellationToken),
                 assessmentFields.ToDictionary(
                     item => item.FieldPath, item => (string?)item.Value, StringComparer.Ordinal));
         }
@@ -419,16 +443,14 @@ public sealed class EfCaseWorkspaceStore(
         // Readiness is evaluated from the row that was just written,
         // never from anything the caller claimed, and never forced to false as
         // a side effect of editing an unrelated fact.
-        var afterCompleteness = Completeness(snapshot);
+        var afterCompleteness = CaseReviewGate.Facts(snapshot, configuration);
         var garage = await CaseGarage.ReadAsync(
             context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
         var evaluation = CaseCompletenessPolicy.Evaluate(
             afterCompleteness,
             configuration,
             CaseInstructionCompleteness.VehicleGate(snapshot, state, garage));
-        snapshot.CompletenessPolicyKey = evaluation.PolicyKey;
-        snapshot.CompletenessPolicyVersion = evaluation.PolicyVersion;
-        snapshot.CompletenessPolicySatisfied = evaluation.SatisfiesPolicy;
+        var keepsAdmission = CaseReviewGate.Record(snapshot, evaluation, configuration, workflow.State);
         if (movesCase
             && workflow.AssignedEngineerId is null
             && state is CaseLifecycleState.NotReady or CaseLifecycleState.Review)
@@ -443,7 +465,7 @@ public sealed class EfCaseWorkspaceStore(
                     workflow.StateEnteredAtUtc = now;
                 }
             }
-            else
+            else if (!keepsAdmission)
             {
                 if (state != CaseLifecycleState.NotReady)
                 {
@@ -723,7 +745,11 @@ public sealed class EfCaseWorkspaceStore(
             ? []
             : estimate.Lines.OrderBy(line => line.Position).ToArray();
         return new(
-            EfCaseDataStore.ApplyConfiguration(EfCaseDataStore.Map(snapshot, workflow), configuration, garage),
+            EfCaseDataStore.ApplyConfiguration(
+                EfCaseDataStore.Map(snapshot, workflow),
+                configuration,
+                garage,
+                configuration.Principal is null ? null : CaseReviewGate.CurrentFacts(snapshot)),
             EfCaseAssessmentStore.Map(
                 workflow,
                 orderedFields,

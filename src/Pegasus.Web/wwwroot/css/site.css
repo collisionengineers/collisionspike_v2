@@ -534,7 +534,13 @@ tbody tr:hover{background:#f3f6f7}
 .rule-picks{display:flex;flex-wrap:wrap;gap:2px 14px;min-height:var(--control);align-items:center}
 .rule-or-divider{display:flex;align-items:center;gap:10px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--amber)}
 .rule-or-divider::before,.rule-or-divider::after{content:"";flex:1;border-top:1px solid var(--line)}
+/* A Principal's Rules tab (v62): Required before Review, and rules read as sentences. */
+.requirement-table td{vertical-align:middle}.requirement-table select{width:auto;min-width:170px}.requirement-table td small{display:block}
+.requirement-table .requirement-item td:first-child{padding-left:28px}.requirement-table tr.requirement-own td{background:var(--navy-bg)}
+.rule-sentence{margin:0;line-height:1.7;overflow-wrap:anywhere}.workflow-rule.is-off .rule-sentence{color:var(--muted)}
+.rule-row--begin{grid-template-columns:260px minmax(0,1fr)}.rule-row--then{grid-template-columns:260px minmax(0,1fr) 32px}
 @media(max-width:900px){.every-case-list li{grid-template-columns:minmax(0,1fr);gap:2px}.rule-card{grid-template-columns:28px minmax(0,1fr)}.rule-card-controls{grid-column:2}.rule-row,.rule-row--action{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.rule-row--begin,.rule-row--then{grid-template-columns:minmax(0,1fr)}}
 .contact-section>legend{float:left;width:100%}
 .contact-section h3{margin-bottom:12px}
 .contact-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 16px}

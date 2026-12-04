@@ -62,6 +62,7 @@ public sealed class EfCaseQueryStore(
             .Select(item => new
             {
                 item.Id,
+                item.PrincipalId,
                 item.Type,
                 item.AuditWorkflow,
                 item.CustodyState,
@@ -94,6 +95,17 @@ public sealed class EfCaseQueryStore(
                         && !version.IsLogicallyRemoved))
             })
             .ToArrayAsync(cancellationToken);
+        // A Case of a Principal with requirements of its own is judged by
+        // them, on its current facts: the few such Cases' data in one read.
+        var customised = await CaseReviewGate.ReadCustomisedAsync(
+            context, await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken), cancellationToken);
+        var customisedIds = rows.Where(item => customised.ContainsKey(item.PrincipalId)).Select(item => item.Id).ToArray();
+        var current = customisedIds.Length == 0
+            ? new Dictionary<Guid, Pegasus.Core.Workflow.CaseRequirementFacts>()
+            : (await EfCaseDataStore.SnapshotQuery(context, tracking: false)
+                    .Where(snapshot => customisedIds.Contains(snapshot.WorkId))
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(snapshot => snapshot.WorkId, CaseReviewGate.CurrentFacts);
         return rows.ToDictionary(
             item => item.Id,
             item =>
@@ -117,7 +129,11 @@ public sealed class EfCaseQueryStore(
                         caseType,
                         auditWorkflow,
                         item.StandaloneAuditEvidenceId,
-                        item.HasCurrentAuditReport));
+                        item.HasCurrentAuditReport))
+                {
+                    Configuration = customised.GetValueOrDefault(item.PrincipalId),
+                    Current = current.GetValueOrDefault(item.Id)
+                };
             });
     }
 

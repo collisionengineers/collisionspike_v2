@@ -867,13 +867,25 @@ internal sealed class EfQueuedCustodyProcessor(
         var completeness = new CaseCompleteness(
             caseEntity.InstructionComplete,
             caseEntity.ImagesComplete);
-        if (authority.Workflow is { } workflow
-            && workflow.State == CaseLifecycleState.NotReady.ToString()
-            && completeness.IsReadyForReview(
+        // A Principal with requirements of its own is judged as every other
+        // reader judges it. Any other keeps this path's own raw rule
+        // unchanged, which the readiness rule in cases.md does not describe:
+        // the two are left as they are for the operator.
+        var reviewGate = await CaseReviewGate.ReadAsync(context, caseEntity.PrincipalId, cancellationToken);
+        if (authority.Workflow is { } workflow && workflow.State == CaseLifecycleState.NotReady.ToString())
+        {
+            if (reviewGate.Principal is not null)
+            {
+                // Through the readiness writer, which records the policy the
+                // Case was admitted under, its entry to Review and its chase stopped.
+                await EfCaseWorkflowStore.MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken);
+            }
+            else if (completeness.IsReadyForReview(
                 await CaseInstructionCompleteness.StoredVehicleGateAsync(
                     context, caseEntity.Id, workflow.State, cancellationToken)))
-        {
-            workflow.State = CaseLifecycleState.Review.ToString();
+            {
+                workflow.State = CaseLifecycleState.Review.ToString();
+            }
         }
         var recorded = new List<FiledRetainedContent>(retainedFiles.Count);
         await MoveUnfiledDocumentsOffRetainedNumbersAsync(
@@ -2041,5 +2053,4 @@ internal sealed class EfQueuedCustodyProcessor(
         string SourceHash,
         string SourceChannel,
         string ExternalReceiptToken);
-
 }

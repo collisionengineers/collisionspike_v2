@@ -102,6 +102,70 @@ public sealed class CreateAuditPersistenceTests
     }
 
     /// <summary>
+    /// A Principal's "With Engineer is reached" rule runs once per work: for
+    /// the Inspection when it goes to its Engineer, again for the Audit when
+    /// Create audit makes the Audit current and returns the Case to its
+    /// Engineer, and not again when the Case returns to With Engineer on the
+    /// same work (lead's ruling, 4 December 2026, waiting for the operator).
+    /// </summary>
+    [Fact]
+    public async Task AWithEngineerRuleRunsOnceForTheInspectionOnceForTheAuditAndNotOnReEntry()
+    {
+        await using var harness = await Harness.CreateAsync();
+        var stored = PrincipalWorkflow.ToStoredText(new PrincipalWorkflow(
+            PrincipalWorkflow.CurrentVersion,
+            [],
+            [
+                new PrincipalRule(
+                    Guid.NewGuid(), true, PrincipalRuleEvent.WithEngineerReached, null, [],
+                    [new(PrincipalRuleActionKind.AddCaseTask, Text: "Chase the garage")])
+            ]));
+        await using (var context = await harness.ContextAsync())
+        {
+            Assert.Equal(1, await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {stored} WHERE Id = (SELECT PrincipalId FROM Cases WHERE Id = {harness.CaseId})"));
+        }
+
+        async Task MoveToAsync(CaseLifecycleState state)
+        {
+            await using var context = await harness.ContextAsync();
+            var workflow = await context.CaseWorkflows.SingleAsync(item => item.CaseId == harness.CaseId);
+            workflow.State = state.ToString();
+            CaseMutationGuard.Advance(workflow);
+            await context.SaveChangesAsync();
+        }
+
+        async Task<int> TasksAsync()
+        {
+            await using var context = await harness.ContextAsync();
+            return await context.CaseTasks.CountAsync(item =>
+                item.CaseId == harness.CaseId && item.Description == "Chase the garage");
+        }
+
+        // The Inspection goes back to its Engineer, then its report is sent.
+        await MoveToAsync(CaseLifecycleState.ReportPreparation);
+        Assert.Equal(1, await TasksAsync());
+        await MoveToAsync(CaseLifecycleState.ReportSent);
+
+        var created = await harness.CreateAudit.ExecuteAsync(await harness.RequestAsync("create-audit-rule"), default);
+        Assert.Equal(2, await TasksAsync());
+
+        // The Audit leaves its Engineer and comes back: the same work, no new run.
+        await MoveToAsync(CaseLifecycleState.Review);
+        await MoveToAsync(CaseLifecycleState.ReportPreparation);
+        Assert.Equal(2, await TasksAsync());
+
+        await using var verification = await harness.ContextAsync();
+        var runs = await verification.CaseWorkflowEvents.AsNoTracking()
+            .Where(item => item.CaseId == harness.CaseId && item.EventType == PrincipalRulePolicy.RunEventType)
+            .Select(item => item.OperationKey)
+            .ToListAsync();
+        Assert.Equal(2, runs.Count);
+        Assert.Contains(runs, key => key.EndsWith($":{harness.CaseId:N}", StringComparison.Ordinal));
+        Assert.Contains(runs, key => key.EndsWith($":{created.AuditWorkId:N}", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// A Total loss Inspection: the Audit
     /// keeps every guide card with its values but has no valuation Selected,
     /// no Retail, Trade or Engineer's Value and no Salvage value; the Salvage

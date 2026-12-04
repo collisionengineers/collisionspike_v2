@@ -21,37 +21,39 @@ public sealed partial class EfCaseWorkflowStore : IRelaxedRequirementStore
     /// <summary>The pages of candidates one run reads.</summary>
     private const int RelaxedRequirementPagesPerRun = 4;
 
+    /// <summary>Where the last run over the customised Principals' Cases stopped.</summary>
+    private static readonly CaseReviewGate.Cursor RelaxedCursor = new();
+
     async Task<int> IRelaxedRequirementStore.MoveOnAsync(int limit, CancellationToken cancellationToken)
     {
-        var moved = 0;
-        Guid? after = null;
-        for (var page = 0; page < RelaxedRequirementPagesPerRun; page++)
-        {
-            IReadOnlyList<Guid> candidates;
-            await using (var context = await contextFactory.CreateDbContextAsync(cancellationToken))
-            {
-                candidates = await RelaxedRequirementCandidatesAsync(
-                    context, timeProvider.GetUtcNow(), after, limit, cancellationToken);
-            }
+        // The standard's Cases, from the beginning every run, as before.
+        var (moved, _) = await CaseReviewGate.ReadOnAsync(
+            (after, until, token) => ReadRelaxedAsync(customised: false, after, until, limit, token),
+            MoveOnRelaxedOnceAsync,
+            start: null,
+            RelaxedRequirementPagesPerRun,
+            limit,
+            cancellationToken);
+        // A Principal's own requirements leave Cases that fail under the lock
+        // (an item it still needs, an In hire not yet told): those are read
+        // on from where the last run stopped, so none waits behind them.
+        var (customisedMoved, stopped) = await CaseReviewGate.ReadOnAsync(
+            (after, until, token) => ReadRelaxedAsync(customised: true, after, until, limit, token),
+            MoveOnRelaxedOnceAsync,
+            RelaxedCursor.Value,
+            RelaxedRequirementPagesPerRun,
+            limit,
+            cancellationToken);
+        RelaxedCursor.Value = stopped;
+        return moved + customisedMoved;
+    }
 
-            foreach (var caseId in candidates)
-            {
-                if (await StoreConcurrencyRetry.ExecuteAsync(
-                        token => MoveOnRelaxedOnceAsync(caseId, token), cancellationToken))
-                {
-                    moved++;
-                }
-            }
-
-            if (candidates.Count < limit)
-            {
-                break;
-            }
-
-            after = candidates[^1];
-        }
-
-        return moved;
+    private async Task<IReadOnlyList<Guid>> ReadRelaxedAsync(
+        bool customised, Guid? after, Guid? until, int limit, CancellationToken cancellationToken)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await RelaxedRequirementCandidatesAsync(
+            context, timeProvider.GetUtcNow(), customised, after, until, limit, cancellationToken);
     }
 
     /// <summary>
@@ -67,24 +69,41 @@ public sealed partial class EfCaseWorkflowStore : IRelaxedRequirementStore
     private static async Task<IReadOnlyList<Guid>> RelaxedRequirementCandidatesAsync(
         PegasusDbContext context,
         DateTimeOffset nowUtc,
+        bool customised,
         Guid? after,
+        Guid? until,
         int limit,
         CancellationToken cancellationToken)
     {
         var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
         var (instructions, images) = (configuration.RequireInstructions, configuration.RequireImages);
+        // A Principal with requirements of its own is filtered by its own
+        // switches; the move itself is judged under the Case lock by the same
+        // configuration every other reader uses.
+        var switches = CaseReviewGate.Switches(await CaseReviewGate.ReadCustomisedAsync(context, configuration, cancellationToken));
+        if (customised && switches.Customised.Count == 0)
+        {
+            return [];
+        }
+
         var afterId = after ?? Guid.Empty;
+        var untilId = until ?? Guid.Empty;
         var notReady = nameof(CaseLifecycleState.NotReady);
         var audit = CaseTypeCodes.ToCode(CaseType.Audit);
         var estimates = CaseGarage.Confirmed(context, DocumentSemanticRole.ExternalEstimate);
-        return await context.CaseWorkflows.AsNoTracking()
+        var workflows = context.CaseWorkflows.AsNoTracking();
+        workflows = customised
+            ? CaseReviewGate.MayMeetOwnRequirements(context, workflows, switches)
+            : workflows.Where(workflow => !switches.Customised.Contains(workflow.Case.PrincipalId)
+                && (workflow.Case.InstructionComplete || !instructions)
+                && (workflow.Case.ImagesComplete || !images));
+        return await workflows
             .Where(workflow => workflow.State == notReady
                 && workflow.ArchivedAtUtc == null
                 && workflow.AssignedEngineerId == null
                 && (after == null || workflow.CaseId.CompareTo(afterId) > 0)
+                && (until == null || workflow.CaseId.CompareTo(untilId) <= 0)
                 && (workflow.EditLeaseExpiresAtUtc == null || workflow.EditLeaseExpiresAtUtc <= nowUtc)
-                && (workflow.Case.InstructionComplete || !instructions)
-                && (workflow.Case.ImagesComplete || !images)
                 && (workflow.Case.Type != audit
                     || workflow.Case.AuditWorkflow != PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode
                     || (!(workflow.Case.InstructionComplete && workflow.Case.ImagesComplete)

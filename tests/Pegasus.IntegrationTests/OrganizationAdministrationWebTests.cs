@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Reports;
+using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
 using Pegasus.Web.Authentication;
 using Pegasus.Web.Presentation;
@@ -281,9 +282,9 @@ public sealed partial class OrganizationAdministrationWebTests
 
     /// <summary>
     /// An active Principal's tabs (operator, 25 November 2026; v55 item A):
-    /// Contact, Report generation, Sending rules and Principal API, then Photo
-    /// links while capture is on. There is no Default inspection location tab;
-    /// Sending rules keeps the Report sending tab's address.
+    /// Contact, Report generation, Rules and Principal API, then Photo links
+    /// while capture is on. There is no Default inspection location tab; Rules
+    /// keeps the Report sending tab's address.
     /// </summary>
     [Fact]
     public async Task AnActivePrincipalHasTheFiveTabsInOrder()
@@ -297,10 +298,10 @@ public sealed partial class OrganizationAdministrationWebTests
             .Select(match => WebUtility.HtmlDecode(match.Groups["label"].Value))
             .ToArray();
         Assert.True(labels.Length >= 4, string.Join(", ", labels));
-        Assert.Equal(["Contact", "Report generation", "Sending rules", "Principal API"], labels[..4]);
+        Assert.Equal(["Contact", "Report generation", "Rules", "Principal API"], labels[..4]);
         Assert.True(labels.Length == 4 || labels[4..] is ["Photo links"], string.Join(", ", labels));
         Assert.Matches(
-            $"<a class=\"tab\"(?=[^>]*href=\"{Regex.Escape(path + "?tab=report-sending")}\")[^>]*>Sending rules</a>",
+            $"<a class=\"tab\"(?=[^>]*href=\"{Regex.Escape(path + "?tab=report-sending")}\")[^>]*>Rules</a>",
             html);
         Assert.DoesNotContain("default-inspection-location", html, StringComparison.Ordinal);
         Assert.DoesNotContain(">Report sending<", html, StringComparison.Ordinal);
@@ -932,6 +933,138 @@ public sealed partial class OrganizationAdministrationWebTests
         ["CredentialOperationKey"] = InputValue(html, "CredentialOperationKey"),
         ["CredentialVersion"] = InputValue(html, "CredentialVersion")
     };
+
+    /// <summary>
+    /// Required before Review sits above the sending rules: an instruction item
+    /// can only be dropped and an extra only asked for, and Save stores the
+    /// choices that differ from the standard.
+    /// </summary>
+    [Fact]
+    public async Task APrincipalsRequirementsAreOfferedAndSaved()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var (principalId, path, _) = await SendingRulesPrincipalAsync(factory, "WFREQ");
+
+        var html = await EditContactAsync(client, path, "report-sending");
+
+        Assert.Contains(">Required before Review</h2>", html, StringComparison.Ordinal);
+        Assert.Equal(["", "NotRequired"], OptionValues(html, "Requirement.ClaimNumber"));
+        Assert.Equal(["", "Required"], OptionValues(html, "Requirement.InspectionDate"));
+        Assert.Equal(["", "Required", "NotRequired"], OptionValues(html, "Requirement.Images"));
+        Assert.True(
+            html.IndexOf(">Required before Review</h2>", StringComparison.Ordinal)
+                < html.IndexOf(">Sending rules</h2>", StringComparison.Ordinal),
+            "The requirements stand above the sending rules.");
+
+        using var saved = await client.PostAsync(
+            $"{path}?handler=SaveRequirements&tab=report-sending",
+            WorkflowForm(html,
+            [
+                new("Requirement.ClaimNumber", "NotRequired"),
+                new("Requirement.InspectionDate", "Required"),
+                new("Requirement.Images", "")
+            ]));
+
+        Assert.True(
+            saved.StatusCode == HttpStatusCode.Redirect,
+            $"Expected a redirect but got {saved.StatusCode}. Validation errors: {await DescribeValidationErrorsAsync(saved)}");
+        var stored = await StoredWorkflowAsync(factory, principalId);
+        Assert.Equal(PrincipalRequirementSetting.NotRequired, stored.SettingFor(PrincipalRequirement.ClaimNumber));
+        Assert.Equal(PrincipalRequirementSetting.Required, stored.SettingFor(PrincipalRequirement.InspectionDate));
+        Assert.Equal(2, stored.Requirements.Count);
+        var after = await EditContactAsync(client, path, "report-sending");
+        Assert.Equal("NotRequired", SelectedValue(after, "Requirement.ClaimNumber"));
+        Assert.Equal("Required", SelectedValue(after, "Requirement.InspectionDate"));
+    }
+
+    /// <summary>
+    /// A rule is added from its dialog, reads as one sentence, turns off and on,
+    /// and is removed; a refusal draws the dialog again with its sentence and
+    /// stores nothing.
+    /// </summary>
+    [Fact]
+    public async Task APrincipalsRuleIsAddedReadSwitchedOffAndRemoved()
+    {
+        using var factory = new IntakeWebApplicationFactory();
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var (principalId, path, _) = await SendingRulesPrincipalAsync(factory, "WFRULE");
+
+        var dialog = await EditContactAsync(client, path, "report-sending&whenRule=new");
+        Assert.Contains("data-dialog=\"workflow-rule-dialog\"", dialog, StringComparison.Ordinal);
+        Assert.Equal("When:ReviewReached", SelectedValue(dialog, "Begins"));
+        // Only what the release carries out is offered.
+        Assert.All(
+            OptionValues(dialog, "Action.0.Kind"),
+            value => Assert.True(PrincipalRulePolicy.IsBuilt(Enum.Parse<PrincipalRuleActionKind>(value)), value));
+
+        using var refused = await client.PostAsync(
+            $"{path}?handler=SaveWhenRule&tab=report-sending&whenRule=new",
+            WorkflowForm(dialog,
+            [
+                new("Begins", "When:ReviewReached"),
+                new("Action.0.Kind", "AddCaseTask"), new("Action.0.Text", "")
+            ]));
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+        Assert.Contains("Rule 1: the text is required.", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.True((await StoredWorkflowAsync(factory, principalId)).IsStandard);
+
+        dialog = await EditContactAsync(client, path, "report-sending&whenRule=new");
+        using var saved = await client.PostAsync(
+            $"{path}?handler=SaveWhenRule&tab=report-sending&whenRule=new",
+            WorkflowForm(dialog,
+            [
+                new("Begins", "When:ReviewReached"),
+                new("Action.0.Kind", "AddCaseTask"), new("Action.0.Text", "Send the figures to the garage."),
+                new("Cond.0.0.Fact", "CaseType"), new("Cond.0.0.Not", "false"), new("Cond.0.0.CaseType", "Audit")
+            ]));
+        Assert.True(
+            saved.StatusCode == HttpStatusCode.Redirect,
+            $"Expected a redirect but got {saved.StatusCode}. Validation errors: {await DescribeValidationErrorsAsync(saved)}");
+
+        var list = await EditContactAsync(client, path, "report-sending");
+        var card = Assert.Single(Pieces(list, "data-workflow-rules>", "<li class=\"rule-card workflow-rule", "</ol>"));
+        Assert.Contains(
+            "When Review is reached , add the Case task “Send the figures to the garage.”, only if Case type is",
+            Words("<x" + card),
+            StringComparison.Ordinal);
+
+        using var off = await client.PostAsync(
+            $"{path}?handler=ToggleWhenRule&tab=report-sending",
+            WorkflowForm(list, [new("WorkflowRuleNumber", "1")]));
+        Assert.Equal(HttpStatusCode.Redirect, off.StatusCode);
+        Assert.False(Assert.Single((await StoredWorkflowAsync(factory, principalId)).Rules).On);
+
+        var removal = await EditContactAsync(client, path, "report-sending&removeWhen=1");
+        using var removed = await client.PostAsync(
+            $"{path}?handler=RemoveWhenRule&tab=report-sending&removeWhen=1",
+            WorkflowForm(removal, []));
+        Assert.Equal(HttpStatusCode.Redirect, removed.StatusCode);
+        Assert.Empty((await StoredWorkflowAsync(factory, principalId)).Rules);
+    }
+
+    private static string[] OptionValues(string html, string name)
+    {
+        var select = Regex.Match(html, $"<select\\b[^>]*\\bname=\"{Regex.Escape(name)}\"[^>]*>(?<options>.*?)</select>", RegexOptions.Singleline | RegexOptions.CultureInvariant);
+        Assert.True(select.Success, $"The form must render select '{name}'.");
+        return [.. Regex.Matches(select.Groups["options"].Value, "<option value=\"(?<value>[^\"]*)\"", RegexOptions.CultureInvariant)
+            .Select(match => match.Groups["value"].Value)];
+    }
+
+    private static async Task<PrincipalWorkflow> StoredWorkflowAsync(IntakeWebApplicationFactory factory, Guid principalId) =>
+        PrincipalWorkflow.FromStoredText(await (await factory.DatabaseAsync).ScalarAsync<string>(
+            $"SELECT ISNULL(WorkflowJson, N'') FROM Principals WHERE Id = '{principalId:D}';"));
+
+    private static FormUrlEncodedContent WorkflowForm(
+        string html,
+        IEnumerable<KeyValuePair<string, string>> fields) =>
+        new(new List<KeyValuePair<string, string>>
+        {
+            new("__RequestVerificationToken", InputValue(html, "__RequestVerificationToken")),
+            new("WorkflowOperationKey", InputValue(html, "WorkflowOperationKey")),
+            new("PrincipalExpectedVersion", InputValue(html, "PrincipalExpectedVersion")),
+            new("ExpectedVersion", InputValue(html, "ExpectedVersion"))
+        }.Concat(fields));
 
     private static FormUrlEncodedContent SendingForm(
         string html,

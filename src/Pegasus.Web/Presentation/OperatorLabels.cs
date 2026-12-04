@@ -419,10 +419,23 @@ public static partial class OperatorLabels
     /// are actually required under the persisted configuration.
     /// </summary>
     public static IReadOnlyList<CaseRequirement> CaseRequirements(
-        IReadOnlyList<string> missingRequirements) =>
-        CaseRequirements(
+        IReadOnlyList<string> missingRequirements)
+    {
+        ArgumentNullException.ThrowIfNull(missingRequirements);
+        var items = CaseRequirements(
             missingRequirements.Contains("Instructions", StringComparer.Ordinal),
-            missingRequirements.Contains("Images", StringComparer.Ordinal));
+            missingRequirements.Contains("Images", StringComparer.Ordinal)).ToList();
+        // A Principal's own requirements may add these two (placeholder words, on the wording list).
+        if (missingRequirements.Contains(CaseWorkflowConfiguration.InspectionDateRequirement, StringComparer.Ordinal))
+        {
+            items.Add(new(CaseWorkflowConfiguration.InspectionDateRequirement, "Record the Inspection date"));
+        }
+        if (missingRequirements.Contains(CaseWorkflowConfiguration.InHireRequirement, StringComparer.Ordinal))
+        {
+            items.Add(new(CaseWorkflowConfiguration.InHireRequirement, "Record whether the vehicle is in hire"));
+        }
+        return items;
+    }
 
     public static string ProblemReportStatus(Pegasus.Core.Support.ProblemReportStatus status) => status switch
     {
@@ -1348,6 +1361,9 @@ public static partial class OperatorLabels
     public static SourceTagWord? SourceTag(CaseDataSource? source) => source?.Kind switch
     {
         null or CaseDataSourceKind.StaffCorrection => null,
+        // A Principal's rule writes under the Principal's setting, and reads as the rule's.
+        CaseDataSourceKind.PrincipalSetting when source.PolicyKey == Pegasus.Core.Workflow.PrincipalRulePolicy.RecorderId =>
+            SourceTagWord.Rule,
         CaseDataSourceKind.IntakeEvidence => SourceTagWord.Extracted,
         CaseDataSourceKind.MailRoute => SourceTagWord.Email,
         CaseDataSourceKind.VehicleLookup => SourceTagWord.Lookup,
@@ -1378,6 +1394,7 @@ public static partial class OperatorLabels
         ActorKind.Automation when field.RecordedBy == Pegasus.Core.Triage.TriageFindingFill.RecorderId => SourceTagWord.Triage,
         ActorKind.Automation when field.RecordedBy == ValuationCommentaryFillPolicy.RecorderId => SourceTagWord.Automatic,
         ActorKind.Automation when field.RecordedBy == AutomaticRequestPolicy.VehicleHistoryCheckActorId => SourceTagWord.Automatic,
+        ActorKind.Automation when field.RecordedBy == Pegasus.Core.Workflow.PrincipalRulePolicy.RecorderId => SourceTagWord.Rule,
         ActorKind.Automation => SourceTagWord.Ai,
         ActorKind.SystemWorker => SourceTagWord.Automatic,
         _ => null
@@ -1395,6 +1412,8 @@ public static partial class OperatorLabels
         public static readonly SourceTagWord PhotoLink = new("Photo link", string.Empty);
         public static readonly SourceTagWord Triage = new("Triage", string.Empty);
         public static readonly SourceTagWord Ai = new("AI", "ai");
+        // A value a Principal's rule set; placeholder word until the operator gives one.
+        public static readonly SourceTagWord Rule = new("Rule", string.Empty);
         public static readonly SourceTagWord Connector = new(OperatorLabels.Connector.Tag, string.Empty);
 
         public string CssClass => Tone.Length == 0 ? "src-tag" : "src-tag src-tag--" + Tone;
