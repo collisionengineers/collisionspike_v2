@@ -746,6 +746,10 @@ public static class CaseWorkspaceLabels
         /// <summary>4 December 2026: the mileage box when the last MOT reading is too old to estimate from.</summary>
         public static string LastMotReading(DateOnly readOn) =>
             "Last MOT reading " + readOn.ToString("MMM yyyy", CultureInfo.InvariantCulture);
+        /// <summary>4 December 2026: the mileage box's hover title, the last MOT reading and the day of its test.</summary>
+        public static string LastMotTitle(long miles, DateOnly testedOn) =>
+            "Last MOT: " + miles.ToString("N0", CultureInfo.InvariantCulture) + " mi on "
+            + testedOn.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
         public const string MileageSourceLabel = "Mileage source";
         /// <summary>12 October 2026: the source of a mileage staff typed; nothing is picked.</summary>
         public const string MileageSourceCustom = "Custom";

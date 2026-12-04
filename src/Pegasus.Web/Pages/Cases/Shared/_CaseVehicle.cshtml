@@ -59,6 +59,11 @@
     var lookupWords = noMotHistory ? VehicleLabels.NoMotHistory
         : outdatedReadingDate is { } readOn ? VehicleLabels.LastMotReading(readOn)
         : null;
+    // The box's hover title: the last MOT reading and the day of its test,
+    // whatever the box itself holds (operator, 4 December 2026).
+    var mileageTitle = Pegasus.Core.Vehicle.VehicleMileagePolicy.LastMotReading(observation, registration) is { } lastMot
+        ? VehicleLabels.LastMotTitle(lastMot.Miles, lastMot.ObservedOn)
+        : null;
     var mileageText = mileageValue is { } odometer
         ? unitWord is null ? odometer.Value.ToString("N0") : $"{odometer.Value:N0} {unitWord}"
         : lookupWords;
@@ -221,10 +226,10 @@
                    is read from. *@
                 <div class="fc @Ro(editFields)">
                     @{ Lbl(editFields, "edit-mileage", VehicleLabels.Mileage, lookupWords is null ? OperatorLabels.SourceTag(mileageValue?.Source) : OperatorLabels.SourceTagWord.Lookup); }
-                    <div class="@ValueClass(mileageText) @(lookupWords is null ? "mono" : null)" data-vehicle-mileage-read>@Value(mileageText)</div>
+                    <div class="@ValueClass(mileageText) @(lookupWords is null ? "mono" : null)" title="@mileageTitle" data-vehicle-mileage-read>@Value(mileageText)</div>
                     @if (editFields)
                     {
-                        <input id="edit-mileage" class="fi mono" name="vehicleMileage" type="number" min="0" step="1" inputmode="numeric" form="case-edit-form" value="@mileageValue?.Value" />
+                        <input id="edit-mileage" class="fi mono" name="vehicleMileage" type="number" min="0" step="1" inputmode="numeric" form="case-edit-form" value="@mileageValue?.Value" title="@mileageTitle" />
                     }
                 </div>
                 <div class="fc ro" data-mileage-source data-mileage-opened="@mileageValue?.Value"

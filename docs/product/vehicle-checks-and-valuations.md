@@ -150,6 +150,11 @@ example "Last MOT reading Mar 2021", and the Lookup tag until a mileage is
 entered. Readiness and the automatic valuation wait for a figure, as they do
 for any empty mileage.
 
+Whatever the Mileage box holds, it carries a hover title with the last MOT
+reading that lookup could use and the day of its test, for example "Last MOT:
+40,393 mi on 29 Mar 2021". There is none where the lookup has no usable
+reading.
+
 ### The MOT estimate
 
 The estimator keeps every raw test and:

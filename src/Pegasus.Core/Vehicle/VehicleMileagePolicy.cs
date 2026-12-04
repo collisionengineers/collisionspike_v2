@@ -86,18 +86,38 @@ public static class VehicleMileagePolicy
             return null;
         }
 
-        // The segment the estimator answered from, and its last reading. An
-        // interpolated estimate's last reading is after the day asked for, so
-        // it is never past the limit.
-        var segment = estimate.Evidence?.Segments?.LastOrDefault(item =>
-            item.Readings is [var first, ..] && first.ObservedOn <= estimate.AsOf);
-        if (segment is null)
+        // An interpolated estimate's last reading is after the day asked for,
+        // so it is never past the limit.
+        return LastReading(estimate) is { ObservedOn: var readOn }
+            && estimate.AsOf > readOn.AddMonths(EstimateReadingLimitMonths)
+            ? readOn
+            : null;
+    }
+
+    /// <summary>
+    /// The last MOT reading the lookup could use, with the day of its test, where
+    /// the lookup answered for the Case's current registration (operator, 4
+    /// December 2026: the Mileage box shows it on hover). It is the last reading
+    /// of the odometer the answer was taken from, so it is the reading
+    /// <see cref="OutdatedReadingDate(MotMileageEstimate)"/> measures from.
+    /// </summary>
+    public static MotMileagePoint? LastMotReading(VehicleLookupObservation? observation, string? registration) =>
+        observation is not null && IsForRegistration(observation, registration)
+            ? LastReading(observation.Estimate)
+            : null;
+
+    // The segment the estimator answered from, and its last reading.
+    private static MotMileagePoint? LastReading(MotMileageEstimate? estimate)
+    {
+        if (estimate?.Evidence?.Segments is not { } segments)
         {
             return null;
         }
 
-        var readOn = segment.Readings[^1].ObservedOn;
-        return estimate.AsOf > readOn.AddMonths(EstimateReadingLimitMonths) ? readOn : null;
+        var asOf = estimate.AsOf;
+        return segments
+            .LastOrDefault(item => item.Readings is [var first, ..] && first.ObservedOn <= asOf)
+            ?.Readings[^1];
     }
 
     /// <summary>

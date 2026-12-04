@@ -145,7 +145,9 @@ Read and edit share one geometry and one look.
   control where it can. A cell rendered without a control carries `ro`. No padlock marks a field;
   the greyed box is a value, never a disabled control.
 - Where a value came from is one `src-tag` word in the cell's label line, in both modes; a staff
-  value carries none. Do not reintroduce a provenance icon or tooltip.
+  value carries none. Do not reintroduce a provenance icon or tooltip. The Mileage box's hover
+  title (the last MOT reading and its test date, operator, 4 December 2026) is not provenance and
+  stays.
 - Entering edit must not teleport the operator or substantially reflow the page.
 - Edit from a section head enters the one Case-wide edit session; that section stays where it was
   on the screen.

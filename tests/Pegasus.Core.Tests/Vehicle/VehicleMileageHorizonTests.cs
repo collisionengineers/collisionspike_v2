@@ -195,10 +195,94 @@ public sealed class VehicleMileageHorizonTests
         Assert.Equal(108_680L, VehicleMileagePolicy.FillMiles(estimate));
     }
 
+    /// <summary>
+    /// The box's hover title names the reading the answer was taken from:
+    /// FG67OGN's single March 2021 reading, which the limit also measures from.
+    /// </summary>
+    [Fact]
+    public void TheLastMotReadingIsTheOutdatedReadingTheAnswerRestsOn()
+    {
+        var readOn = new DateOnly(2021, 3, 29);
+        MotTestObservation[] history =
+            [new(readOn, "PASSED", null, 40_393, VehicleMileageUnit.Miles)];
+        var observation = Observation(
+            Registration, history, MotMileageEstimationPolicy.Estimate(history, new DateOnly(2026, 12, 4)));
+
+        var reading = Assert.IsType<MotMileagePoint>(
+            VehicleMileagePolicy.LastMotReading(observation, Registration));
+
+        Assert.Equal(readOn, reading.ObservedOn);
+        Assert.Equal(40_393L, reading.Miles);
+    }
+
+    /// <summary>It answers inside the limit too: it is not a rule about outdated readings.</summary>
+    [Fact]
+    public void TheLastMotReadingIsTheNewestReadingInsideTheLimit()
+    {
+        MotTestObservation[] history =
+        [
+            new(new(2024, 9, 25), "PASSED", null, 109_500, VehicleMileageUnit.Miles),
+            new(new(2025, 9, 25), "PASSED", null, 121_823, VehicleMileageUnit.Miles)
+        ];
+        var observation = Observation(
+            Registration, history, MotMileageEstimationPolicy.Estimate(history, new DateOnly(2026, 8, 22)));
+
+        var reading = Assert.IsType<MotMileagePoint>(
+            VehicleMileagePolicy.LastMotReading(observation, Registration));
+
+        Assert.Equal(new DateOnly(2025, 9, 25), reading.ObservedOn);
+        Assert.Equal(121_823L, reading.Miles);
+    }
+
+    /// <summary>A failed test and its same-day pass are one reading: the pass's.</summary>
+    [Fact]
+    public void TheLastMotReadingIsTheSameDayPassOfARetestedDay()
+    {
+        MotTestObservation[] history =
+        [
+            new(new(2021, 12, 22), "PASSED", new(2022, 12, 21), 22_254, VehicleMileageUnit.Miles),
+            new(new(2022, 10, 18), "FAILED", null, 29_863, VehicleMileageUnit.Miles),
+            new(new(2022, 10, 18), "PASSED", new(2023, 10, 17), 29_863, VehicleMileageUnit.Miles)
+        ];
+        var observation = Observation(
+            Registration, history, MotMileageEstimationPolicy.Estimate(history, new DateOnly(2026, 12, 4)));
+
+        var reading = Assert.IsType<MotMileagePoint>(
+            VehicleMileagePolicy.LastMotReading(observation, Registration));
+
+        Assert.Equal(new DateOnly(2022, 10, 18), reading.ObservedOn);
+        Assert.Equal(29_863L, reading.Miles);
+    }
+
+    /// <summary>
+    /// Another registration, no observation, no estimate and an abstention all
+    /// name no reading, so the box carries no title.
+    /// </summary>
+    [Fact]
+    public void TheLastMotReadingAnswersOnlyForTheCasesRegistrationWithAnEstimate()
+    {
+        var readOn = new DateOnly(2021, 3, 29);
+        MotTestObservation[] history =
+            [new(readOn, "PASSED", null, 40_393, VehicleMileageUnit.Miles)];
+        var answered = Observation(
+            Registration, history, MotMileageEstimationPolicy.Estimate(history, new DateOnly(2026, 12, 4)));
+        MotTestObservation[] noTests = [];
+        var abstained = Observation(
+            Registration, noTests, MotMileageEstimationPolicy.Estimate(noTests, new DateOnly(2026, 12, 4)));
+        var noEstimate = Observation(Registration, history, null);
+
+        Assert.Equal(readOn, VehicleMileagePolicy.LastMotReading(answered, "ab12 cde")?.ObservedOn);
+        Assert.Null(VehicleMileagePolicy.LastMotReading(answered, "AB12CDF"));
+        Assert.Null(VehicleMileagePolicy.LastMotReading(answered, null));
+        Assert.Null(VehicleMileagePolicy.LastMotReading(null, Registration));
+        Assert.Null(VehicleMileagePolicy.LastMotReading(noEstimate, Registration));
+        Assert.Null(VehicleMileagePolicy.LastMotReading(abstained, Registration));
+    }
+
     private static VehicleLookupObservation Observation(
         string registration,
         IReadOnlyList<MotTestObservation> tests,
-        MotMileageEstimate estimate)
+        MotMileageEstimate? estimate)
     {
         var at = new DateTimeOffset(2026, 12, 4, 7, 17, 1, TimeSpan.Zero);
         return new(
