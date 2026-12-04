@@ -455,7 +455,8 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("dialog.pegasusOpen(invoker);", check, StringComparison.Ordinal);
         // A read that fails or outlasts its limit goes straight on, and only the first answer counts.
         Assert.Contains("if (answered) { return false; }", check, StringComparison.Ordinal);
-        Assert.Contains("window.setTimeout(function () { if (decides()) { goOn(); } }, ALERT_READ_LIMIT_MS);", check, StringComparison.Ordinal);
+        Assert.Contains("var limit = window.setTimeout(function () {", check, StringComparison.Ordinal);
+        Assert.Contains("dialog.pegasusAbandonLoad();\n            goOn();\n        }, ALERT_READ_LIMIT_MS);", check.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("if (!decides()) { return; }", check, StringComparison.Ordinal);
         Assert.Contains("if (decides()) { goOn(); }\n        });", check.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("var ALERT_READ_LIMIT_MS = 5000;", script, StringComparison.Ordinal);
@@ -471,6 +472,10 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("current.pegasusOpen(opener);", script, StringComparison.Ordinal);
 
         var site = File.ReadAllText(Path.Combine(root, "src", "Pegasus.Web", "wwwroot", "js", "site.js"));
+        // An abandoned read is cancelled, so it draws nothing and is not handed to a later press.
+        Assert.Contains("signal: abort.signal", site, StringComparison.Ordinal);
+        Assert.Contains("loadingAbort.abort();", site, StringComparison.Ordinal);
+        Assert.Contains("dialog.pegasusAbandonLoad = abandonLoad;", site, StringComparison.Ordinal);
         Assert.Contains(
             "dialog.dispatchEvent(new CustomEvent('pegasus:dialog-close', { bubbles: true }));",
             FunctionBody(site, "function close() {", "            "),

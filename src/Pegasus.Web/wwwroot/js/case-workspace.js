@@ -2307,7 +2307,8 @@
     // and refuses nothing. The alerts are read at the press, so one raised since
     // the page was drawn is shown. With none to show, or a read that fails or
     // outlasts its limit, the press goes straight on, because the check never
-    // blocks; an answer after the limit is ignored. Go back, and any other way
+    // blocks; a read that outlasts it is abandoned, so a later press reads
+    // afresh. Go back, and any other way
     // the check closes, a redraw included, is going back. opening runs just
     // before the check is shown, for a press that shows itself busy.
     var ALERT_READ_LIMIT_MS = 5000;
@@ -2327,7 +2328,11 @@
             checkingAlerts = false;
             return true;
         }
-        var limit = window.setTimeout(function () { if (decides()) { goOn(); } }, ALERT_READ_LIMIT_MS);
+        var limit = window.setTimeout(function () {
+            if (!decides()) { return; }
+            dialog.pegasusAbandonLoad();
+            goOn();
+        }, ALERT_READ_LIMIT_MS);
         dialog.pegasusLoad().then(function () {
             if (!decides()) { return; }
             // The dialogs were drawn afresh while the alerts were read: ask again.

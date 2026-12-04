@@ -390,7 +390,13 @@ function fixture() {
             headers: { get: function () { return 'text/html'; } }, text: function () { return Promise.resolve(text); },
             json: function () { return Promise.resolve(JSON.parse(text)); } };
         if (holding[key]) {
-            return new Promise(function (resolve) { (held[key] = held[key] || []).push(function () { resolve(response); }); });
+            return new Promise(function (resolve, reject) {
+                (held[key] = held[key] || []).push(function () { resolve(response); });
+                // As a real fetch does, an abandoned read of the alerts rejects.
+                if (key === 'alert-check' && options.signal) {
+                    options.signal.addEventListener('abort', function () { reject(new DOMException('Aborted', 'AbortError')); });
+                }
+            });
         }
         return Promise.resolve(response);
     };
@@ -1275,6 +1281,27 @@ try {
         assert.deepEqual([seen.late.check, seen.late.posts], [false, 1]);
         assert.deepEqual([seen.send.check, seen.send.composer], [false, true]);
         assert.deepEqual([seen.sendLate.check, seen.sendLate.composer], [false, true]);
+        return seen;
+    });
+
+    await scenario('A press after an unanswered read asks afresh, and the first answer arriving late changes nothing (v61)', async seen => {
+        const words = "Array.prototype.map.call(document.querySelectorAll('[data-dialog=\"case-alert-check-dialog\"] .alert-popup-text'), function (item) { return item.textContent; })";
+        await open('check=1&editing=1');
+        await evaluate("standing = ['First answer.']; holding['alert-check'] = true; activate('#send-head')");
+        await delay(5500);
+        await evaluate("press('[data-dialog=\"case-send-report-dialog\"] [data-dialog-close]')");
+        // The first read is still held; the second press is answered at once, with another alert.
+        await evaluate("standing = ['Second answer.']; holding['alert-check'] = false; activate('#send-head')");
+        await checkShown();
+        seen.second = await checkAt();
+        seen.secondWords = await evaluate(words);
+        await evaluate("release('alert-check')");
+        await delay(400);
+        seen.late = await checkAt();
+        seen.lateWords = await evaluate(words);
+
+        assert.deepEqual([seen.second.reads, seen.secondWords], [2, ['Second answer.']]);
+        assert.deepEqual([seen.late.check, seen.late.composer, seen.lateWords], [true, false, ['Second answer.']]);
         return seen;
     });
 
