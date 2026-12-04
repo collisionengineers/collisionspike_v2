@@ -44,6 +44,8 @@ public sealed record CaseSearchFilters(
 /// <summary>
 /// The sort a case list renders in. Newest received first is the default
 /// everywhere; the rest are the sortable columns, each in both directions.
+/// The orders after <see cref="PrincipalDesc"/> are the numbered search's
+/// alone: the cursor search refuses them.
 /// </summary>
 public enum CaseSearchOrder
 {
@@ -56,7 +58,23 @@ public enum CaseSearchOrder
     ClaimantAsc,
     ClaimantDesc,
     PrincipalAsc,
-    PrincipalDesc
+    PrincipalDesc,
+
+    /// <summary>By the Case's one due instant.</summary>
+    DueAsc,
+    DueDesc,
+
+    /// <summary>By the assigned Engineer's name.</summary>
+    EngineerAsc,
+    EngineerDesc,
+
+    /// <summary>By the stage words: a Held Case with a review date reads before Query.</summary>
+    StageAsc,
+    StageDesc,
+
+    /// <summary>By a Held Case's review date.</summary>
+    HoldReviewAsc,
+    HoldReviewDesc
 }
 
 public sealed record SearchCasesQuery(
@@ -1526,6 +1544,11 @@ public sealed class SearchCasesByCursor(ICaseQueryStore store, ICursorProtector 
         StaffAuthorization.Require(query.Actor, StaffAccessRight.PerformCasework);
         var limit = CursorPaging.NormalizeLimit(query.Limit);
         var filters = CaseSearchQueryValidation.ValidateAndNormalize(query.Filters, query.Order);
+        // A cursor holds one received instant or one text value, so only those orders continue.
+        if (query.Order > CaseSearchOrder.PrincipalDesc)
+        {
+            throw new ArgumentException("The sort order is invalid.", nameof(query));
+        }
 
         var scope = CursorPaging.CreateScope(
             "SearchCases",

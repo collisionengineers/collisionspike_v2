@@ -65,6 +65,9 @@ public static partial class OperatorLabels
     {
         public static string PageLine(int page, bool hasOtherPage) =>
             hasOtherPage ? string.Create(CultureInfo.InvariantCulture, $"Page {page} · newest first") : "Newest first";
+
+        /// <summary>The Cases list's footer (v59 M): its headings state the order.</summary>
+        public static string PageNumber(int page) => string.Create(CultureInfo.InvariantCulture, $"Page {page}");
     }
 
     /// <summary>

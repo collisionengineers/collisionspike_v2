@@ -5,20 +5,30 @@
 @{
     ViewData["Title"] = "Cases";
 
-    // Refreshing reruns the scope, its filters, the page and the selected
-    // row, not page one of everything.
+    // Refreshing reruns the scope, its filters, its sort, the page and the
+    // open row, not page one of everything.
     ViewData["RefreshFields"] = new Dictionary<string, string?>
     {
         ["tab"] = Model.Queue,
         ["principal"] = Model.PrincipalFilter,
+        ["find"] = Model.FindFilter,
+        ["engineer"] = Model.EngineerFilter,
+        ["sort"] = Model.SortColumn,
+        ["dir"] = Model.SortDirection,
         ["show"] = Model.ShowFilter,
         ["page"] = Model.CurrentPage > 1 ? Model.CurrentPage.ToString() : null,
         ["selected"] = Model.SelectedId?.ToString("D")
     };
 
-    var hasFilters = Model.PrincipalFilter is not null;
     var isCaseScope = IndexModel.ListsCases(Model.Queue);
-    var noun = isCaseScope || (Model.Queue == "unassigned" && !Model.ShowingUnidentified) ? "case" : "item";
+    var columns = Model.Columns;
+    // Rail, list: a filtered empty list says so; the others keep their own words.
+    var emptyText = Model.HasFilters ? OperatorLabels.WorkCentre.NoMatches
+        : Model.ShowingClosed ? "No closed items"
+        : isCaseScope ? "No cases in this queue"
+        : Model.Queue == "triage" ? "No open Triage"
+        : Model.ShowingUnidentified ? "Nothing Unidentified"
+        : "No images awaiting an instruction";
 }
 
 @section Styles {
@@ -48,16 +58,24 @@
 }
 else
 {
-<section class="pane-layout pane-layout--3 queue-layout cases-queue" data-cases-queue="@Model.Queue">
+<section class="pane-layout pane-layout--2 queue-layout cases-queue" data-cases-queue="@Model.Queue">
     <aside class="pane">
         @* The rail: one continuous list with no headings or dividers (issue
            1046), buttons carrying tab=X in one GET form, so a scope opens
-           with a plain native submit and keeps the Principal filter. Counts
-           are queried figures, never placeholders. *@
+           with a plain native submit and keeps the Principal filter and the
+           sort. Counts are queried figures, never placeholders. *@
         <form method="get" action="/Cases" class="scope-list" data-row-list>
             @if (Model.PrincipalFilter is not null)
             {
                 <input type="hidden" name="principal" value="@Model.PrincipalFilter" />
+            }
+            @if (Model.SortColumn is not null)
+            {
+                <input type="hidden" name="sort" value="@Model.SortColumn" />
+            }
+            @if (Model.SortDirection is not null)
+            {
+                <input type="hidden" name="dir" value="@Model.SortDirection" />
             }
             @foreach (var tab in IndexModel.Tabs)
             {
@@ -74,77 +92,127 @@ else
     </aside>
 
     <div class="pane cases-list">
-        @if (Model.Queue == "unassigned")
-        {
-            <form method="get" class="filter-bar cases-filters" data-auto-submit>
-                <input type="hidden" name="tab" value="unassigned" />
-                <div class="field">
-                    <label for="queue-show">Show</label>
+        <div class="cases-bar">
+            <h2>@Model.CurrentTab.Label</h2>
+            @if (isCaseScope)
+            {
+                @* The selects submit on change and Find after typing stops; the
+                   button is the no-script path. cases-index.js names the control
+                   in the address, so the keyboard returns to it. *@
+                <form method="get" action="/Cases" class="cases-filters" role="search" data-auto-submit data-cases-filters>
+                    <input type="hidden" name="tab" value="@Model.Queue" />
+                    @if (Model.SortColumn is not null)
+                    {
+                        <input type="hidden" name="sort" value="@Model.SortColumn" />
+                    }
+                    @if (Model.SortDirection is not null)
+                    {
+                        <input type="hidden" name="dir" value="@Model.SortDirection" />
+                    }
+                    <div class="cases-find">
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-search")" /></svg>
+                        <label class="sr-only" for="cases-find">@OperatorLabels.WorkCentre.FindPlaceholder</label>
+                        <input type="search" id="cases-find" name="find" value="@Model.FindFilter" maxlength="300"
+                               placeholder="@OperatorLabels.WorkCentre.FindPlaceholder" autocomplete="off"
+                               class="@(Model.FindFilter is null ? null : "is-on")" />
+                    </div>
+                    <label class="sr-only" for="queue-principal">Principal</label>
+                    <select id="queue-principal" name="principal" class="@(Model.PrincipalFilter is null ? null : "is-on")">
+                        <option value="">@OperatorLabels.Search.AllPrincipals</option>
+                        @foreach (var principal in Model.Principals)
+                        {
+                            <option value="@principal" selected="@(Model.PrincipalFilter == principal ? "selected" : null)">@principal</option>
+                        }
+                    </select>
+                    @if (Model.Queue == "with_engineer")
+                    {
+                        <label class="sr-only" for="queue-engineer">Engineer</label>
+                        <select id="queue-engineer" name="engineer" class="@(Model.EngineerFilter is null ? null : "is-on")">
+                            <option value="">@OperatorLabels.Search.AllEngineers</option>
+                            <option value="@IndexModel.UnassignedEngineer" selected="@(Model.EngineerFilter == IndexModel.UnassignedEngineer ? "selected" : null)">@OperatorLabels.CaseWorkspace.Unassigned</option>
+                            @foreach (var choice in Model.EngineerOptions)
+                            {
+                                <option value="@choice.StaffId.ToString("D")" selected="@(Model.EngineerFilter == choice.StaffId.ToString("D") ? "selected" : null)">@choice.DisplayName</option>
+                            }
+                        </select>
+                    }
+                    <noscript><button type="submit" class="btn">Apply</button></noscript>
+                    @if (Model.HasFilters)
+                    {
+                        <a class="btn" href="@Model.Href(page: 1, keepFilters: false)">Clear</a>
+                    }
+                </form>
+            }
+            else if (Model.Queue == "unassigned")
+            {
+                <form method="get" action="/Cases" class="cases-filters" data-auto-submit data-cases-filters>
+                    <input type="hidden" name="tab" value="unassigned" />
+                    <label class="sr-only" for="queue-show">Show</label>
                     <select id="queue-show" name="show" data-cases-show>
                         <option value="identified">Identified</option>
                         <option value="unidentified" selected="@(Model.ShowFilter == "unidentified" ? "selected" : null)">Unidentified</option>
                         <option value="closed" selected="@(Model.ShowingClosed ? "selected" : null)">Closed items</option>
                     </select>
-                </div>
-                <noscript><button type="submit" class="btn">Apply</button></noscript>
-            </form>
-        }
-        <div class="pane-head">
-            <h2>@Model.CurrentTab.Label</h2>
-            <span class="meta">@Model.Rows.Count @(noun)@(Model.Rows.Count == 1 ? string.Empty : "s")</span>
-            @if (isCaseScope)
-            {
-                @* The select submits on change; the button is the no-script
-                   path. The Principal select exists only where Principal rows
-                   are listed. *@
-                <form method="get" class="filter-bar cases-filters" data-auto-submit>
-                    <input type="hidden" name="tab" value="@Model.Queue" />
-                    <div class="field">
-                        <label class="sr-only" for="queue-principal">Principal</label>
-                        <select id="queue-principal" name="principal">
-                            <option value="">All principals</option>
-                            @foreach (var principal in Model.Principals)
-                            {
-                                <option value="@principal" selected="@(Model.PrincipalFilter == principal ? "selected" : null)">@principal</option>
-                            }
-                        </select>
-                    </div>
                     <noscript><button type="submit" class="btn">Apply</button></noscript>
-                    @if (hasFilters)
-                    {
-                        <a class="btn" href="@Model.Href(tab: Model.Queue, keepFilters: false)">Clear</a>
-                    }
                 </form>
             }
         </div>
         <div class="cases-table" data-row-list>
             @if (Model.Rows.Count == 0)
             {
-                <div class="cases-empty">@(Model.ShowingClosed ? "No closed items" : isCaseScope ? "No cases in this queue" : Model.Queue == "triage" ? "No open Triage" : Model.ShowingUnidentified ? "Nothing Unidentified" : "No images awaiting an instruction")</div>
+                <div class="cases-empty">@emptyText</div>
             }
             else
             {
                 <table class="table">
+                    <colgroup>
+                        @foreach (var column in columns)
+                        {
+                            <col class="@column.Width" />
+                        }
+                        <col class="c-open" />
+                    </colgroup>
                     <thead>
                         <tr>
-                            @foreach (var column in Model.Columns)
+                            @foreach (var column in columns)
                             {
-                                <th scope="col">@column</th>
+                                if (isCaseScope && column.Sort is not null)
+                                {
+                                    var sorted = Model.ActiveSort == column.Sort;
+                                    var arrow = (sorted ? Model.SortsDescending : column.Sort == "received") ? "icon-arrow-down" : "icon-arrow-up";
+                                    <th scope="col" aria-sort="@Model.AriaSort(column)">
+                                        <a id="cases-sort-@column.Sort" href="@Model.SortHref(column)">
+                                            <span>@column.Label</span>
+                                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(arrow)" /></svg>
+                                        </a>
+                                    </th>
+                                }
+                                else
+                                {
+                                    <th scope="col"><span>@column.Label</span></th>
+                                }
                             }
+                            <th scope="col"><span><span class="sr-only">Quick detail</span></span></th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var row in Model.Rows)
                         {
-                            <tr data-cases-row="@row.Id" data-select-url="@Model.Href(selected: row.Id)"
-                                aria-selected="@(Model.SelectedId == row.Id ? "true" : "false")">
+                            var open = Model.SelectedId == row.Id && Model.Selected is not null;
+                            var rowHref = Model.RowHref(row);
+                            <tr data-cases-row="@row.Id" data-select-url="@rowHref"
+                                aria-selected="@(open ? "true" : "false")" tabindex="-1">
                                 @foreach (var cell in row.Cells)
                                 {
                                     switch (cell.Kind)
                                     {
                                         case IndexModel.CellKind.Link:
-                                            <td class="mono nowrap">
+                                            <td class="cases-ref">
                                                 <a class="table-row-link" href="@row.DetailHref">@cell.Text</a>
+                                                @if (cell.Note is not null)
+                                                {
+                                                    <span class="cases-editing">@cell.Note</span>
+                                                }
                                             </td>
                                             break;
                                         case IndexModel.CellKind.Mono:
@@ -155,6 +223,15 @@ else
                                             break;
                                         case IndexModel.CellKind.Date:
                                             <td class="nowrap">@cell.Text</td>
+                                            break;
+                                        case IndexModel.CellKind.Received:
+                                            <td class="nowrap cases-received">@cell.Text</td>
+                                            break;
+                                        case IndexModel.CellKind.Lack:
+                                            <td><span class="cases-lack @(cell.Tone == "neutral" ? "is-neutral" : null)">@cell.Text</span></td>
+                                            break;
+                                        case IndexModel.CellKind.Quiet:
+                                            <td><span class="cases-quiet">@cell.Text</span></td>
                                             break;
                                         case IndexModel.CellKind.Chip:
                                             <td>
@@ -167,126 +244,124 @@ else
                                             break;
                                     }
                                 }
+                                <td class="cases-open">
+                                    <a class="icon-button" id="@IndexModel.RowButtonId(row)" href="@rowHref"
+                                       aria-expanded="@(open ? "true" : "false")"
+                                       aria-controls="@(open ? IndexModel.RowDetailId(row) : null)"
+                                       aria-label="Quick detail @row.Cells[0].Text">
+                                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(open ? "icon-chevron-down" : "icon-chevron-right")" /></svg>
+                                    </a>
+                                </td>
                             </tr>
+                            if (open && Model.Selected is { } detail)
+                            {
+                                <tr class="cases-detail-row" id="@IndexModel.RowDetailId(row)">
+                                    <td colspan="@(columns.Count + 1)">
+                                        <div class="cases-detail" data-cases-detail="@detail.Kind" role="group" aria-labelledby="cases-detail-heading">
+                                            <div class="cases-detail-id">
+                                                <p class="eyebrow">@detail.Eyebrow</p>
+                                                <h3 id="cases-detail-heading">@detail.Heading</h3>
+                                            </div>
+                                            @if (detail.Notice is { } notice)
+                                            {
+                                                <div class="notice notice--@(detail.NoticeTone ?? "info")" data-cases-notice>
+                                                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(detail.NoticeTone == "success" ? "icon-check-circle" : "icon-alert-triangle")" /></svg>
+                                                    <span>@notice</span>
+                                                </div>
+                                            }
+                                            <dl class="cases-facts">
+                                                @foreach (var fact in detail.Facts)
+                                                {
+                                                    <div><dt>@fact.Label</dt><dd class="@(fact.Label is "Case/PO" or "Registration" or "Reference" or "Image reference" ? "mono" : null)">@fact.Value</dd></div>
+                                                }
+                                                @if (detail.StateChip is { } stateChip)
+                                                {
+                                                    <div>
+                                                        <dt>State</dt>
+                                                        <dd><partial name="Shared/_StatusChip" model="@stateChip"
+                                                                     view-data='new ViewDataDictionary(ViewData) { ["StatusTone"] = detail.StateTone }' /></dd>
+                                                    </div>
+                                                }
+                                                @if (detail.Work is { Count: > 0 })
+                                                {
+                                                    foreach (var workFact in detail.Work)
+                                                    {
+                                                        <div><dt>@workFact.Label</dt><dd>@workFact.Value</dd></div>
+                                                    }
+                                                }
+                                            </dl>
+                                            <a class="btn btn--small btn--dark cases-detail-open" href="@detail.DetailHref">
+                                                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-arrow-right")" /></svg>
+                                                <span>@detail.OpenLabel</span>
+                                            </a>
+                                            @if (detail.Outstanding is { Count: > 0 })
+                                            {
+                                                <section class="cases-outstanding">
+                                                    <h4 class="section-label">Outstanding requirements</h4>
+                                                    <ul class="blocker-list">
+                                                        @foreach (var requirement in detail.Outstanding)
+                                                        {
+                                                            <li class="blocker">
+                                                                <strong>@requirement.Requirement</strong>
+                                                                <small>@requirement.Resolve</small>
+                                                            </li>
+                                                        }
+                                                    </ul>
+                                                </section>
+                                            }
+                                            @if (detail.Kind == IndexModel.RowKind.Image && detail.OriginReceiptId is { } receiptId)
+                                            {
+                                                @if (Model.SelectedImageSubmissionGroupId is { } groupId)
+                                                {
+                                                    <div class="button-row cases-attach">
+                                                        <a class="btn btn--small btn--dark" href="/Upload/Group/@groupId">
+                                                            Continue with this submission
+                                                        </a>
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    var confirmation = Model.UploadCaseConfirmation;
+                                                    var draft = Model.UploadCaseDraft;
+                                                    <form method="post" asp-page-handler="Attach" class="cases-attach">
+                                                        <input type="hidden" name="id" value="@Model.SelectedId" />
+                                                        <input type="hidden" name="receiptId" value="@receiptId" />
+                                                        <input type="hidden" name="operationId" value="@(confirmation?.Input.OperationId ?? draft?.OperationId ?? Guid.NewGuid())" />
+                                                        <input type="hidden" name="receiptVersion" value="@(draft?.ExpectedReceiptVersion ?? Model.SelectedImageReceiptVersion)" />
+                                                        <div class="field">
+                                                            <label for="attach-reference">Case reference</label>
+                                                            <input id="attach-reference" name="reference" required maxlength="60"
+                                                                   value="@draft?.Reference" />
+                                                        </div>
+                                                        <button type="submit" data-busy-label="@OperatorLabels.Busy.Adding" class="btn btn--small">Add to an existing case</button>
+                                                    </form>
+                                                }
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
                         }
                     </tbody>
                 </table>
             }
         </div>
-        <nav class="pagination" aria-label="Pages">
-            <span>@OperatorLabels.CaseQueueFooter.PageLine(Model.CurrentPage, Model.HasPreviousPage || Model.HasNextPage)</span>
-            <div class="button-row">
-                @if (Model.HasPreviousPage)
-                {
-                    <a class="btn btn--small" href="@Model.Href(page: Model.CurrentPage - 1)">Previous</a>
-                }
-                @if (Model.HasNextPage)
-                {
-                    <a class="btn btn--small" href="@Model.Href(page: Model.CurrentPage + 1)">Next</a>
-                }
-            </div>
-        </nav>
-    </div>
-
-    <div class="pane cases-detail">
-        <div class="pane-head">
-            <h2>Quick detail</h2>
-            @if (Model.Selected is { } head)
-            {
-                <a class="btn btn--small btn--dark" href="@head.DetailHref">
-                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-arrow-right")" /></svg>
-                    <span>@head.OpenLabel</span>
-                </a>
-            }
-        </div>
-        <div class="pane-body">
-            @if (Model.Selected is { } detail)
-            {
-                <div class="detail-canvas stack" data-cases-detail="@detail.Kind">
-                    <div>
-                        <p class="eyebrow">@detail.Eyebrow</p>
-                        <h2>@detail.Heading</h2>
-                    </div>
-                    @if (detail.Notice is { } notice)
+        @if (Model.HasPreviousPage || Model.HasNextPage)
+        {
+            <nav class="pagination" aria-label="Pages">
+                <span>@OperatorLabels.CaseQueueFooter.PageNumber(Model.CurrentPage)</span>
+                <div class="button-row">
+                    @if (Model.HasPreviousPage)
                     {
-                        <div class="notice notice--@(detail.NoticeTone ?? "info")" data-cases-notice>
-                            <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href(detail.NoticeTone == "success" ? "icon-check-circle" : "icon-alert-triangle")" /></svg>
-                            <span>@notice</span>
-                        </div>
+                        <a class="btn btn--small" href="@Model.Href(page: Model.CurrentPage - 1)">Previous</a>
                     }
-                    <dl class="fact-grid cases-facts">
-                        @foreach (var fact in detail.Facts)
-                        {
-                            <div class="fact"><dt>@fact.Label</dt><dd class="@(fact.Label is "Case/PO" or "Registration" or "Reference" or "Image reference" ? "mono" : null)">@fact.Value</dd></div>
-                        }
-                        @if (detail.StateChip is { } stateChip)
-                        {
-                            <div class="fact">
-                                <dt>State</dt>
-                                <dd><partial name="Shared/_StatusChip" model="@stateChip"
-                                             view-data='new ViewDataDictionary(ViewData) { ["StatusTone"] = detail.StateTone }' /></dd>
-                            </div>
-                        }
-                        @if (detail.Work is { Count: > 0 })
-                        {
-                            foreach (var workFact in detail.Work)
-                            {
-                                <div class="fact"><dt>@workFact.Label</dt><dd>@workFact.Value</dd></div>
-                            }
-                        }
-                    </dl>
-                    @if (detail.Outstanding is { Count: > 0 })
+                    @if (Model.HasNextPage)
                     {
-                        <section>
-                            <h3 class="section-label">Outstanding requirements</h3>
-                            <ul class="blocker-list">
-                                @foreach (var requirement in detail.Outstanding)
-                                {
-                                    <li class="blocker">
-                                        <strong>@requirement.Requirement</strong>
-                                        <small>@requirement.Resolve</small>
-                                    </li>
-                                }
-                            </ul>
-                        </section>
-                    }
-                    @if (detail.Kind == IndexModel.RowKind.Image && detail.OriginReceiptId is { } receiptId)
-                    {
-                        @if (Model.SelectedImageSubmissionGroupId is { } groupId)
-                        {
-                            <div class="button-row">
-                                <a class="btn btn--dark" href="/Upload/Group/@groupId">
-                                    Continue with this submission
-                                </a>
-                            </div>
-                        }
-                        else
-                        {
-                            var confirmation = Model.UploadCaseConfirmation;
-                            var draft = Model.UploadCaseDraft;
-                            <form method="post" asp-page-handler="Attach">
-                                <input type="hidden" name="id" value="@Model.SelectedId" />
-                                <input type="hidden" name="receiptId" value="@receiptId" />
-                                <input type="hidden" name="operationId" value="@(confirmation?.Input.OperationId ?? draft?.OperationId ?? Guid.NewGuid())" />
-                                <input type="hidden" name="receiptVersion" value="@(draft?.ExpectedReceiptVersion ?? Model.SelectedImageReceiptVersion)" />
-                                <div class="field">
-                                    <label for="attach-reference">Case reference</label>
-                                    <input id="attach-reference" name="reference" required maxlength="60"
-                                           value="@draft?.Reference" />
-                                </div>
-                                <div class="button-row section-gap">
-                                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Adding" class="btn btn--dark">Add to an existing case</button>
-                                </div>
-                            </form>
-                        }
+                        <a class="btn btn--small" href="@Model.Href(page: Model.CurrentPage + 1)">Next</a>
                     }
                 </div>
-            }
-            else
-            {
-                <div class="cases-empty">Select a row</div>
-            }
-        </div>
+            </nav>
+        }
     </div>
 </section>
 }

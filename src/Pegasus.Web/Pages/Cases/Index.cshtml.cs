@@ -21,9 +21,10 @@ using SearchIndexModel = Pegasus.Web.Pages.Search.IndexModel;
 namespace Pegasus.Web.Pages.Cases;
 
 /// <summary>
-/// Cases (v26): the rail of queues with queried counts, the open
-/// scope as a table (decision L) and a fixed-width quick detail of the selected
-/// row.
+/// Cases (v59): the rail of queues with queried counts and the open scope as a
+/// full-width table, a chosen row's quick detail opening beneath it. Case
+/// queues sort from their headings and filter by Find, Principal and, in With
+/// Engineer, Engineer.
 /// </summary>
 /// <remarks>
 /// The rail is one continuous list with no groups (issue 1046): Not ready,
@@ -56,6 +57,7 @@ public sealed class IndexModel(
     IGetIntake getIntake,
     IStaffAccountQueries staffAccounts,
     ICaseWorkflowConfiguration workflowConfiguration,
+    ICaseEngineerChoices engineerChoices,
     Pegasus.Core.Tasks.ICaseTaskQueries caseTasks,
     TimeProvider timeProvider) : UploadConfirmationPageModel(caseDecision)
 {
@@ -67,6 +69,31 @@ public sealed class IndexModel(
     /// Unidentified lists are paged at <see cref="PageSize"/>.
     /// </summary>
     private const int MergedPageSize = 100;
+
+    /// <summary>The Engineer filter's value for the Cases with no assigned Engineer.</summary>
+    public const string UnassignedEngineer = "unassigned";
+
+    private const string ReferenceSort = "reference";
+    private const string RegistrationSort = "registration";
+    private const string ClaimantSort = "claimant";
+    private const string PrincipalSort = "principal";
+    private const string ReceivedSort = "received";
+    private const string DueSort = "due";
+    private const string MissingSort = "missing";
+    private const string EngineerSort = "engineer";
+    private const string StateSort = "state";
+    private const string Ascending = "asc";
+    private const string Descending = "desc";
+
+    /// <summary>Every <c>sort</c> value some Case queue has a column for.</summary>
+    private static readonly string[] SortKeys =
+    [
+        ReferenceSort, RegistrationSort, ClaimantSort, PrincipalSort, ReceivedSort, DueSort,
+        MissingSort, EngineerSort, StateSort
+    ];
+
+    private readonly ICaseEngineerChoices _engineerChoices =
+        engineerChoices ?? throw new ArgumentNullException(nameof(engineerChoices));
 
     private readonly IListTriage _listTriage =
         listTriage ?? throw new ArgumentNullException(nameof(listTriage));
@@ -161,6 +188,21 @@ public sealed class IndexModel(
     [BindProperty(SupportsGet = true, Name = "principal")]
     public string? PrincipalFilter { get; set; }
 
+    /// <summary>Find: the shared free-text Case search, held to the open Case queue.</summary>
+    [BindProperty(SupportsGet = true, Name = "find")]
+    public string? FindFilter { get; set; }
+
+    /// <summary>With Engineer's filter: a member of staff's id, or <see cref="UnassignedEngineer"/>.</summary>
+    [BindProperty(SupportsGet = true, Name = "engineer")]
+    public string? EngineerFilter { get; set; }
+
+    /// <summary>The sorted column of a Case queue; unset is newest received first.</summary>
+    [BindProperty(SupportsGet = true, Name = "sort")]
+    public string? SortColumn { get; set; }
+
+    [BindProperty(SupportsGet = true, Name = "dir")]
+    public string? SortDirection { get; set; }
+
     /// <summary>
     /// The Unassigned Images Show filter: the identified image records (default),
     /// <c>unidentified</c> for the open Unidentified items or <c>closed</c> for the closed ones.
@@ -174,7 +216,7 @@ public sealed class IndexModel(
     [BindProperty(SupportsGet = true)]
     public int CurrentPage { get; set; } = 1;
 
-    /// <summary>The row the quick-detail pane is showing; the first row when unset.</summary>
+    /// <summary>The row whose quick detail is open beneath it; none when unset.</summary>
     [BindProperty(SupportsGet = true, Name = "selected")]
     public Guid? SelectedId { get; set; }
 
@@ -223,11 +265,17 @@ public sealed class IndexModel(
         Link,
         Chip,
         Late,
-        Date
+        Date,
+        Received,
+        Lack,
+        Quiet
     }
 
-    /// <summary>One table cell: its text, how it renders and, for a chip, its tone.</summary>
-    public sealed record Cell(string Text, CellKind Kind = CellKind.Text, string? Tone = null)
+    /// <summary>
+    /// One table cell: its text, how it renders, for a chip or a Missing dot its
+    /// tone, and a line beneath the reference naming who is editing.
+    /// </summary>
+    public sealed record Cell(string Text, CellKind Kind = CellKind.Text, string? Tone = null, string? Note = null)
     {
         public static Cell Empty => new("—");
 
@@ -237,7 +285,7 @@ public sealed class IndexModel(
     /// <summary>
     /// One row of the scope table: its cells (in <see cref="Columns"/> order,
     /// the first opening the record), the quick-detail heading and facts, when
-    /// it was received (the order, newest first) and the record's address.
+    /// it was received and the record's address.
     /// </summary>
     public sealed record QueueRow(
         RowKind Kind,
@@ -255,17 +303,71 @@ public sealed class IndexModel(
 
     public IReadOnlyList<QueueRow> Rows { get; private set; } = [];
 
-    /// <summary>The open scope's column headings.</summary>
-    public IReadOnlyList<string> Columns => Queue switch
+    /// <summary>One column: its heading, its width class and, where it sorts, its <c>sort</c> value.</summary>
+    public sealed record Column(string Label, string? Width = null, string? Sort = null);
+
+    private static readonly Column[] CaseColumns =
+    [
+        new("Case/PO", "c-ref", ReferenceSort),
+        new("Registration", "c-reg", RegistrationSort),
+        new("Claimant", "c-cl", ClaimantSort),
+        new("Principal", "c-prin", PrincipalSort),
+        new("Received", "c-date", ReceivedSort),
+        new("Due", "c-date", DueSort)
+    ];
+
+    /// <summary>The open scope's columns. Review has no State column: every row there is in Review.</summary>
+    public IReadOnlyList<Column> Columns => Queue switch
     {
-        "triage" => ["Reference", "Registration", "Principal", "Received", "Assignee", "State"],
-        "unassigned" when ShowingClosed => ["Reference", "Received", "Material", "Outcome", "Source"],
-        "unassigned" when ShowingUnidentified => ["Reference", "Received", "Material", "Reason", "Source"],
-        "unassigned" => ["Image reference", "Registration", "Received", "Images", "Source"],
-        "not_ready" => ["Case/PO", "Registration", "Claimant", "Principal", "Received", "Due", "Missing", CaseWorkspaceLabels.Frame.Editing],
-        "with_engineer" => ["Case/PO", "Registration", "Claimant", "Principal", "Received", "Due", "Engineer", CaseWorkspaceLabels.Frame.Editing],
-        _ => ["Case/PO", "Registration", "Claimant", "Principal", "Received", "Due", "State", CaseWorkspaceLabels.Frame.Editing]
+        "triage" => [new("Reference", "c-tref"), new("Registration", "c-reg"), new("Principal", "c-prin"), new("Received", "c-date"), new("Assignee"), new("State", "c-tri")],
+        "unassigned" when ShowingClosed => [new("Reference"), new("Received"), new("Material"), new("Outcome"), new("Source")],
+        "unassigned" when ShowingUnidentified => [new("Reference"), new("Received"), new("Material"), new("Reason"), new("Source")],
+        "unassigned" => [new("Image reference"), new("Registration"), new("Received"), new("Images"), new("Source")],
+        "not_ready" => [.. CaseColumns, new("Missing", "c-last", MissingSort)],
+        "with_engineer" => [.. CaseColumns, new("Engineer", "c-last", EngineerSort)],
+        "review" => CaseColumns,
+        "held" => [.. CaseColumns, new("State", "c-last-held", StateSort)],
+        _ => [.. CaseColumns, new("State", "c-last", StateSort)]
     };
+
+    /// <summary>The column the open queue is sorted by; null where the list has a fixed order.</summary>
+    public string? ActiveSort => ListsCases(Queue) ? SortColumn ?? ReceivedSort : null;
+
+    /// <summary>Newest received first is the default, so Received alone starts descending.</summary>
+    public bool SortsDescending => SortDirection is null ? ActiveSort == ReceivedSort : SortDirection == Descending;
+
+    /// <summary><c>aria-sort</c> of a heading: only the sorted column states it.</summary>
+    public string? AriaSort(Column column) =>
+        column.Sort is null || column.Sort != ActiveSort ? null : SortsDescending ? "descending" : "ascending";
+
+    /// <summary>
+    /// A heading's address: the sorted column turns round; another column takes
+    /// its first press, Received newest first and the rest ascending. The
+    /// fragment names the heading, so the keyboard returns to it.
+    /// </summary>
+    public string SortHref(Column column)
+    {
+        var descending = column.Sort == ActiveSort ? !SortsDescending : column.Sort == ReceivedSort;
+        var isDefault = column.Sort == ReceivedSort && descending;
+        return Address(
+            Queue,
+            selected: null,
+            page: 1,
+            keepFilters: true,
+            sort: isDefault ? null : column.Sort,
+            direction: isDefault ? null : descending ? Descending : Ascending) + $"#cases-sort-{column.Sort}";
+    }
+
+    /// <summary>
+    /// A row's own address: the open row's closes it, another row's opens it.
+    /// The fragment names the row's button, so the keyboard returns to it.
+    /// </summary>
+    public string RowHref(QueueRow row) =>
+        Href(selected: SelectedId == row.Id ? null : row.Id) + $"#{RowButtonId(row)}";
+
+    public static string RowButtonId(QueueRow row) => $"cases-row-{row.Id:N}";
+
+    public static string RowDetailId(QueueRow row) => $"cases-detail-{row.Id:N}";
 
     public bool HasPreviousPage { get; private set; }
 
@@ -274,8 +376,15 @@ public sealed class IndexModel(
     /// <summary>The Principal select's options, on the Case queues.</summary>
     public IReadOnlyList<string> Principals { get; private set; } = [];
 
+    /// <summary>The Engineer select's choices, as Search offers them; With Engineer only.</summary>
+    public IReadOnlyList<CaseEngineerChoice> EngineerOptions { get; private set; } = [];
+
+    /// <summary>Whether a filter is narrowing the open Case queue.</summary>
+    public bool HasFilters =>
+        ListsCases(Queue) && (PrincipalFilter is not null || FindFilter is not null || EngineerFilter is not null);
+
     /// <summary>
-    /// The quick-detail pane. A Case carries its outstanding requirements;
+    /// The open row's quick detail. A Case carries its outstanding requirements;
     /// every kind carries its facts, an optional notice and the link to its
     /// full record.
     /// </summary>
@@ -304,22 +413,40 @@ public sealed class IndexModel(
 
     /// <summary>
     /// This page's address with the given overrides. Filters ride along per
-    /// the target scope — the Principal select exists on Case queues, Show on
-    /// Unassigned Images only — so
-    /// switching scope never carries a filter the destination cannot use.
+    /// the target scope — Principal on Case queues, Show on Unassigned Images,
+    /// Find, Engineer and the sort on the open queue — so a link never carries
+    /// a filter its destination cannot use.
     /// </summary>
     public string Href(string? tab = null, Guid? selected = null, int? page = null, bool keepFilters = true)
     {
         var target = tab ?? Queue;
+        return Address(
+            target,
+            selected,
+            page,
+            keepFilters,
+            sort: target == Queue ? SortColumn : null,
+            direction: target == Queue ? SortDirection : null);
+    }
+
+    private string Address(string target, Guid? selected, int? page, bool keepFilters, string? sort, string? direction)
+    {
         var values = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["tab"] = target
+            ["tab"] = target,
+            ["sort"] = sort,
+            ["dir"] = direction
         };
         if (keepFilters)
         {
             if (ListsCases(target))
             {
                 values["principal"] = PrincipalFilter;
+                if (target == Queue)
+                {
+                    values["find"] = FindFilter;
+                    values["engineer"] = EngineerFilter;
+                }
             }
             if (target == "unassigned")
             {
@@ -350,9 +477,17 @@ public sealed class IndexModel(
             return Forbid();
         }
 
+        SortColumn = EmptyToNull(SortColumn);
+        SortDirection = EmptyToNull(SortDirection);
+        FindFilter = EmptyToNull(FindFilter);
+        EngineerFilter = EmptyToNull(EngineerFilter);
         if (Tabs.All(tab => tab.Key != Queue)
             || CurrentPage > 10_000
-            || ShowFilter is not (null or "" or "identified" or "unidentified" or "closed"))
+            || ShowFilter is not (null or "" or "identified" or "unidentified" or "closed")
+            || (SortColumn is not null && !SortKeys.Contains(SortColumn, StringComparer.Ordinal))
+            || SortDirection is not (null or Ascending or Descending)
+            || FindFilter is { Length: > 300 }
+            || (EngineerFilter is not (null or UnassignedEngineer) && !Guid.TryParse(EngineerFilter, out _)))
         {
             return NotFound();
         }
@@ -360,6 +495,22 @@ public sealed class IndexModel(
         CurrentPage = Math.Max(1, CurrentPage);
         PrincipalFilter = EmptyToNull(PrincipalFilter);
         ShowFilter = Queue == "unassigned" && ShowFilter is "unidentified" or "closed" ? ShowFilter : null;
+        // The rail carries the sort to the next queue; one without that column
+        // reads its own order. Find and Engineer belong to the queue they filter.
+        if (SortColumn is not null && Columns.All(column => column.Sort != SortColumn))
+        {
+            SortColumn = null;
+            SortDirection = null;
+        }
+        if (!ListsCases(Queue))
+        {
+            SortDirection = null;
+            FindFilter = null;
+        }
+        if (Queue != "with_engineer")
+        {
+            EngineerFilter = null;
+        }
 
         try
         {
@@ -403,6 +554,10 @@ public sealed class IndexModel(
         {
             Principals = PrincipalOptions(queuesTask.Result.Principals);
         }
+        if (Queue == "with_engineer")
+        {
+            EngineerOptions = await LoadEngineerOptionsAsync(actor, cancellationToken);
+        }
 
         var rows = Queue switch
         {
@@ -413,14 +568,18 @@ public sealed class IndexModel(
             "not_ready" => await LoadNotReadyAsync(actor, cancellationToken),
             _ => await LoadCasesAsync(actor, cancellationToken)
         };
-        Rows = rows
-            .OrderByDescending(row => row.ReceivedAtUtc)
-            .ThenBy(row => row.Title, StringComparer.Ordinal)
-            .ToArray();
+        // A Case queue shows its query's order. The other lists keep newest
+        // received first, which Closed items' newest-closed read does not give.
+        Rows = ListsCases(Queue)
+            ? rows
+            : rows
+                .OrderByDescending(row => row.ReceivedAtUtc)
+                .ThenBy(row => row.Title, StringComparer.Ordinal)
+                .ToArray();
 
         var selectedRow = SelectedId is { } selectedId
             ? Rows.FirstOrDefault(row => row.Id == selectedId)
-            : Rows.Count > 0 ? Rows[0] : null;
+            : null;
         if (SelectedId is not null && selectedRow is null)
         {
             var isPostAttachRedirect = Queue == "unassigned" && !ShowingUnidentified
@@ -435,7 +594,6 @@ public sealed class IndexModel(
             // (LoadAwaitingAsync excludes it), so its post-attach redirect no longer
             // resolves. Preserve the TempData notice and drop only that stale selection.
             SelectedId = null;
-            selectedRow = Rows.Count > 0 ? Rows[0] : null;
         }
 
         if (selectedRow is not null)
@@ -504,9 +662,10 @@ public sealed class IndexModel(
         var result = await _searchCases.ExecuteAsync(
             new(
                 actor,
-                new(States: stage.States, Principal: PrincipalFilter, HasOpenQuery: stage.HasOpenQuery),
+                Filters(stage.States, stage.HasOpenQuery),
                 CurrentPage,
-                PageSize),
+                PageSize,
+                Order),
             cancellationToken);
         HasPreviousPage = CurrentPage > 1;
         HasNextPage = result.HasNextPage;
@@ -523,9 +682,10 @@ public sealed class IndexModel(
         var result = await _searchCases.ExecuteAsync(
             new(
                 actor,
-                new(States: [CaseLifecycleState.NotReady], Principal: PrincipalFilter),
+                Filters([CaseLifecycleState.NotReady], hasOpenQuery: null),
                 Page: 1,
-                PageSize: MergedPageSize),
+                PageSize: MergedPageSize,
+                Order),
             cancellationToken);
 
         var items = result.Items.ToArray();
@@ -534,7 +694,66 @@ public sealed class IndexModel(
         _notReadyBlockers = await _notReadyCases.GetBlockersAsync(
             items.Select(item => item.CaseId).ToArray(),
             cancellationToken);
-        return items.Select(item => CaseRow(item, _engineerNames)).ToArray();
+        var rows = items.Select(item => CaseRow(item, _engineerNames)).ToArray();
+        if (ActiveSort != MissingSort)
+        {
+            return rows;
+        }
+
+        // Missing is worked out after the read, so it orders the Cases that read
+        // returned: the newest 100.
+        var missing = items.ToDictionary(item => item.CaseId, item => NotReadyCell(item).Text);
+        var ordered = SortsDescending
+            ? rows.OrderByDescending(row => missing[row.Id], StringComparer.Ordinal)
+            : rows.OrderBy(row => missing[row.Id], StringComparer.Ordinal);
+        return ordered.ThenBy(row => row.Title, StringComparer.Ordinal).ToArray();
+    }
+
+    private CaseSearchFilters Filters(IReadOnlyList<CaseLifecycleState> states, bool? hasOpenQuery) =>
+        new(
+            States: states,
+            Principal: PrincipalFilter,
+            HasOpenQuery: hasOpenQuery,
+            Query: FindFilter,
+            EngineerId: Guid.TryParse(EngineerFilter, out var engineerId) ? engineerId : null,
+            Unassigned: EngineerFilter == UnassignedEngineer);
+
+    /// <summary>The query order of the open queue's sort.</summary>
+    private CaseSearchOrder Order => (ActiveSort, SortsDescending) switch
+    {
+        (ReferenceSort, false) => CaseSearchOrder.ReferenceAsc,
+        (ReferenceSort, true) => CaseSearchOrder.ReferenceDesc,
+        (RegistrationSort, false) => CaseSearchOrder.RegistrationAsc,
+        (RegistrationSort, true) => CaseSearchOrder.RegistrationDesc,
+        (ClaimantSort, false) => CaseSearchOrder.ClaimantAsc,
+        (ClaimantSort, true) => CaseSearchOrder.ClaimantDesc,
+        (PrincipalSort, false) => CaseSearchOrder.PrincipalAsc,
+        (PrincipalSort, true) => CaseSearchOrder.PrincipalDesc,
+        (ReceivedSort, false) => CaseSearchOrder.ReceivedAsc,
+        (DueSort, false) => CaseSearchOrder.DueAsc,
+        (DueSort, true) => CaseSearchOrder.DueDesc,
+        (EngineerSort, false) => CaseSearchOrder.EngineerAsc,
+        (EngineerSort, true) => CaseSearchOrder.EngineerDesc,
+        (StateSort, false) => Queue == "held" ? CaseSearchOrder.HoldReviewAsc : CaseSearchOrder.StageAsc,
+        (StateSort, true) => Queue == "held" ? CaseSearchOrder.HoldReviewDesc : CaseSearchOrder.StageDesc,
+        // Received newest first, and Missing, which is ordered after the read.
+        _ => CaseSearchOrder.ReceivedDesc
+    };
+
+    private async Task<IReadOnlyList<CaseEngineerChoice>> LoadEngineerOptionsAsync(
+        ActionActor actor,
+        CancellationToken cancellationToken)
+    {
+        var choices = (await _engineerChoices.GetAsync(actor, cancellationToken)).ToList();
+        // The Engineer filtering stays listed when no longer enabled, so the
+        // control that made the filter never hides it.
+        if (Guid.TryParse(EngineerFilter, out var filtering) && choices.All(choice => choice.StaffId != filtering))
+        {
+            var names = await ActorDisplayNames.ResolveStaffNamesAsync(_staffAccounts, [filtering], cancellationToken);
+            choices.Add(new(filtering, ActorDisplayNames.Resolve(ActorKind.Staff, filtering.ToString("D"), names)));
+        }
+
+        return choices;
     }
 
     private async Task<IReadOnlyList<QueueRow>> LoadAwaitingAsync(CancellationToken cancellationToken)
@@ -862,35 +1081,42 @@ public sealed class IndexModel(
     {
         var now = _timeProvider.GetUtcNow();
         var chip = StateChipText(item);
-        var last = Queue switch
+        Cell? last = Queue switch
         {
             "not_ready" => NotReadyCell(item),
             // A With Engineer Case with no Engineer reads Unassigned (#1213, v41 W8).
-            "with_engineer" => Cell.Of(item.EngineerId is { } engineerId
-                ? ActorDisplayNames.Resolve(ActorKind.Staff, engineerId.ToString("D"), engineers)
-                : OperatorLabels.CaseWorkspace.Unassigned),
+            "with_engineer" => item.EngineerId is { } engineerId
+                ? Cell.Of(ActorDisplayNames.Resolve(ActorKind.Staff, engineerId.ToString("D"), engineers))
+                : new Cell(OperatorLabels.CaseWorkspace.Unassigned, CellKind.Quiet),
+            "review" => null,
             _ => new Cell(chip, CellKind.Chip)
         };
+        // Who holds the Case's edit lease right now, so nobody opens a Case only
+        // to find it taken (D2 of the 15 September walk).
+        var editing = item.EditingStaffId is { } editor
+            ? $"{CaseWorkspaceLabels.Frame.Editing} · {ActorDisplayNames.Resolve(ActorKind.Staff, editor.ToString("D"), engineers)}"
+            : null;
+        List<Cell> cells =
+        [
+            new Cell(item.Reference, CellKind.Link, Note: editing),
+            item.Registration is { } registration ? new Cell(registration, CellKind.Mono) : Cell.Empty,
+            Cell.Of(item.Claimant),
+            Cell.Of(item.Principal),
+            new Cell(OperatorLabels.OfficeDate(item.ReceivedAtUtc), CellKind.Received),
+            item.DueAtUtc is { } due
+                ? new Cell(OperatorLabels.DueDate(due), due <= now ? CellKind.Late : CellKind.Date)
+                : Cell.Empty
+        ];
+        if (last is not null)
+        {
+            cells.Add(last);
+        }
+
         return new QueueRow(
             RowKind.Case,
             item.CaseId,
             SearchIndexModel.Join(item.Reference, item.Registration),
-            [
-                new Cell(item.Reference, CellKind.Link),
-                item.Registration is { } registration ? new Cell(registration, CellKind.Mono) : Cell.Empty,
-                Cell.Of(item.Claimant),
-                Cell.Of(item.Principal),
-                new Cell(OperatorLabels.OfficeDate(item.ReceivedAtUtc), CellKind.Date),
-                item.DueAtUtc is { } due
-                    ? new Cell(OperatorLabels.DueDate(due), due <= now ? CellKind.Late : CellKind.Date)
-                    : Cell.Empty,
-                last,
-                // Who holds the Case's edit lease right now, so nobody opens a
-                // Case only to find it taken (D2 of the 15 September walk).
-                Cell.Of(item.EditingStaffId is { } editing
-                    ? ActorDisplayNames.Resolve(ActorKind.Staff, editing.ToString("D"), engineers)
-                    : null)
-            ],
+            cells,
             item.ReceivedAtUtc,
             $"/Cases/{item.CaseId:D}",
             [],
@@ -904,7 +1130,7 @@ public sealed class IndexModel(
             item,
             _notReadyConfiguration ?? throw new InvalidOperationException("The Not ready queue was not read."),
             _notReadyBlockers.GetValueOrDefault(item.CaseId));
-        return new Cell(missing, CellKind.Chip, missing == ReviewPending ? "neutral" : "amber");
+        return new Cell(missing, CellKind.Lack, missing == ReviewPending ? "neutral" : "amber");
     }
 
     private QueueRow ImageRow(ImageIntakeSummary item, int chaseIntervalDays)
@@ -930,7 +1156,7 @@ public sealed class IndexModel(
             [
                 new Cell(item.ImageIntakeReference, CellKind.Link),
                 new Cell(item.NormalizedVehicleRegistration, CellKind.Mono),
-                new Cell(OperatorLabels.OfficeDate(item.RegisteredAtUtc), CellKind.Date),
+                new Cell(OperatorLabels.OfficeDate(item.RegisteredAtUtc), CellKind.Received),
                 new Cell(item.ImageCount.ToString(CultureInfo.InvariantCulture)),
                 new Cell(OperatorLabels.SourceChannel(item.Source))
             ],
@@ -960,7 +1186,7 @@ public sealed class IndexModel(
                 new Cell(item.Reference, CellKind.Link),
                 new Cell(item.NormalizedVehicleRegistration, CellKind.Mono),
                 Cell.Of(item.PrincipalCode),
-                new Cell(OperatorLabels.OfficeDate(item.CreatedAtUtc), CellKind.Date),
+                new Cell(OperatorLabels.OfficeDate(item.CreatedAtUtc), CellKind.Received),
                 Cell.Of(assignee),
                 new Cell(OperatorLabels.TriageState(item.State), CellKind.Chip)
             ],
@@ -976,7 +1202,7 @@ public sealed class IndexModel(
         SearchIndexModel.Join(row.Reference, OperatorLabels.UnidentifiedMediaKind(row.MediaKind)),
         [
             new Cell(row.Reference, CellKind.Link),
-            new Cell(OperatorLabels.OfficeTime(row.ReceivedAtUtc), CellKind.Date),
+            new Cell(OperatorLabels.OfficeTime(row.ReceivedAtUtc), CellKind.Received),
             new Cell(OperatorLabels.UnidentifiedMediaKind(row.MediaKind)),
             new Cell(OperatorLabels.UnidentifiedReason(row.ReasonCode)),
             new Cell(Handle(row))
@@ -1001,7 +1227,7 @@ public sealed class IndexModel(
             SearchIndexModel.Join(row.Reference, OperatorLabels.UnidentifiedMediaKind(row.MediaKind)),
             [
                 new Cell(row.Reference, CellKind.Link),
-                new Cell(OperatorLabels.OfficeTime(row.ReceivedAtUtc), CellKind.Date),
+                new Cell(OperatorLabels.OfficeTime(row.ReceivedAtUtc), CellKind.Received),
                 new Cell(OperatorLabels.UnidentifiedMediaKind(row.MediaKind)),
                 new Cell(outcome),
                 new Cell(Handle(row))

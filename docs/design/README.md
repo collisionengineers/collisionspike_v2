@@ -621,7 +621,7 @@ is not vocabulary for new work.
 | `notice`, `notice--info`, `notice--success`, `notice--warning`, `notice--danger` | Inline notice with a left rule |
 | `status`, its tone modifiers and `status--plain` | State chip ([state chips](#state-chips)) |
 | `tabs`, `tab` | `tablist` and `tab` with `aria-selected`; where each tab is its own address (`?tab=`), a `nav` of links with `aria-current="page"` |
-| `pane-layout`, `pane-layout--2`, `pane-layout--3`, `pane`, `pane-head`, `pane-body`, `pane-scroll`, `queue-layout` | Multi-pane workspaces; `queue-layout` is the Cases three-pane form |
+| `pane-layout`, `pane-layout--2`, `pane-layout--3`, `pane`, `pane-head`, `pane-body`, `pane-scroll`, `queue-layout` | Multi-pane workspaces; `queue-layout` is the Cases form: the queue rail beside its list |
 | `scope-list`, `scope-button`, `row-button` | Left-pane scopes with icon well and count; selectable rows with arrow-key movement |
 | `fact-grid`, `fact`, `definition-list`, `definition` | Label and value cells |
 | `pagination`, `empty`, `table-wrap` | Bounded pagination; an empty result, shown only where an action exists; the table scroll container |
