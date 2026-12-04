@@ -848,11 +848,13 @@ internal sealed class EfVehicleLookupWorkStore(
     /// recorded, named by the report's version among <paramref name="fields"/>
     /// (<see cref="OriginalReportPrefillWriter"/>); and the mileage
     /// a filed estimate's reading named as filled. With them, the Inspection
-    /// date an original report first replaced since then.
+    /// date an original report first replaced since then. A Principal's rule
+    /// names the work it filled, and counts only for that work's save.
     /// </summary>
     internal static async Task<(IReadOnlySet<string> Names, DateOnly? ReplacedInspectionDate)> FilledCaseDataSinceAsync(
         PegasusDbContext context,
         Guid caseId,
+        Guid workId,
         long sinceVersion,
         IReadOnlyList<CaseDataFieldEntity> fields,
         CancellationToken cancellationToken)
@@ -877,6 +879,11 @@ internal sealed class EfVehicleLookupWorkStore(
         foreach (var json in outcomes)
         {
             var history = JsonSerializer.Deserialize<FilledCaseDataHistory>(json, JsonOptions);
+            if (history?.WorkId is { } filledWork && filledWork != workId)
+            {
+                continue;
+            }
+
             if (history?.ObservationId is { } observationId)
             {
                 var identity = observationId.ToString("D");
@@ -941,5 +948,6 @@ internal sealed class EfVehicleLookupWorkStore(
         Guid? ObservationId,
         IReadOnlyList<string>? Facts,
         Guid? DocumentOccurrenceId,
-        DateOnly? ReplacedInspectionDate);
+        DateOnly? ReplacedInspectionDate,
+        Guid? WorkId = null);
 }

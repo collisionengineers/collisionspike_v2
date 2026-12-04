@@ -815,7 +815,12 @@ internal static class PrincipalRuleRunner
                 MatchedOn = run.Facts,
                 Applied = plan.Applies,
                 plan.RefusedBecause,
-                Facts = changed.Keys.Where(key => key is CaseDataFieldNames.InspectionDate or CaseDataFieldNames.InHire).ToArray(),
+                // The Case data it filled, which a form read before the run
+                // and posted blank does not clear (CaseWorkspacePolicy.KeepSystemCaseDataFills).
+                Facts = changed.Keys.Where(key => key is CaseDataFieldNames.InspectionDate
+                    or CaseDataFieldNames.InHire
+                    or CaseDataFieldNames.ClaimSourceId
+                    or CaseDataFieldNames.RepairerId).ToArray(),
                 ReplacedInspectionDate = changed.TryGetValue(CaseDataFieldNames.InspectionDate, out var date)
                     && DateOnly.TryParseExact(date.Before, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var replaced)
                     ? replaced

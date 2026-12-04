@@ -1081,6 +1081,11 @@ public static class CaseWorkspacePolicy
                 ClaimSourceContactEmailAddress = kept.ClaimSourceContactEmailAddress ?? persisted.ClaimSourceContactEmailAddress
             };
         }
+        // A Principal's rule filled In hire.
+        if (Kept(CaseDataFieldNames.InHire, kept.InHire))
+        {
+            kept = kept with { InHire = persisted.InHire };
+        }
         if (Kept(CaseDataFieldNames.RepairerId, kept.RepairerId) && kept.RepairerName is null)
         {
             kept = kept with

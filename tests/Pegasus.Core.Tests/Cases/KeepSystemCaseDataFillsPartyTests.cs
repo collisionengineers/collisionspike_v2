@@ -55,4 +55,15 @@ public sealed class KeepSystemCaseDataFillsPartyTests
         Assert.Null(kept.RepairerId);
         Assert.Null(kept.RepairerName);
     }
+
+    [Fact]
+    public void InHireARuleFilledIsKeptFromAFormPostedBlankBeforeTheFill()
+    {
+        var persisted = new CaseEditableData(InHire: false);
+        var filled = new HashSet<string>(StringComparer.Ordinal) { CaseDataFieldNames.InHire };
+
+        Assert.False(CaseWorkspacePolicy.KeepSystemCaseDataFills(new CaseEditableData(), persisted, filled).InHire);
+        Assert.True(CaseWorkspacePolicy.KeepSystemCaseDataFills(new CaseEditableData(InHire: true), persisted, filled).InHire);
+        Assert.Null(CaseWorkspacePolicy.KeepSystemCaseDataFills(new CaseEditableData(), persisted, new HashSet<string>()).InHire);
+    }
 }
