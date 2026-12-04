@@ -866,10 +866,23 @@ public sealed partial class EfCaseWorkflowStore(
         var configuration = await CaseReviewGate.ReadAsync(context, workflow.Case.PrincipalId, cancellationToken);
         if (configuration.Principal is null)
         {
-            CaseLifecycleRules.RequireReviewReadiness(
-                workflow.CaseId,
-                !configuration.RequireInstructions || workflow.Case.InstructionComplete,
-                !configuration.RequireImages || workflow.Case.ImagesComplete);
+            var instructions = !configuration.RequireInstructions || workflow.Case.InstructionComplete;
+            var images = !configuration.RequireImages || workflow.Case.ImagesComplete;
+            // A Case admitted under its Principal's own requirements keeps
+            // that admission after the Principal returns to the standard.
+            if ((!instructions || !images)
+                && CaseReviewGate.KeepsAdmission(
+                    configuration,
+                    workflow.State,
+                    await context.CaseDataSnapshots.AsNoTracking()
+                        .Where(item => item.WorkId == workflow.CaseId)
+                        .Select(item => item.CompletenessPolicyKey)
+                        .SingleOrDefaultAsync(cancellationToken)))
+            {
+                return;
+            }
+
+            CaseLifecycleRules.RequireReviewReadiness(workflow.CaseId, instructions, images);
             return;
         }
 

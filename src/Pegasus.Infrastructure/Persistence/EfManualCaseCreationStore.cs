@@ -120,11 +120,16 @@ public sealed class EfManualCaseCreationStore(
             await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken), principal);
         if (configuration.Principal is not null)
         {
+            // Judged on the data the Case is created with: a blank Inspection
+            // date takes the Received date below, as a standalone Audit's does not.
+            var created = request.Data.InspectionDate is null && CaseDataPolicy.TakesReceivedInspectionDate(request.CaseType)
+                ? request.Data with { InspectionDate = CaseDataPolicy.ReceivedDate(null, now) }
+                : request.Data;
             completeness = completeness with
             {
                 Current = CaseRequirementFacts.From(imageBased
-                    ? request.Data with { InspectionAddress = Ext18InspectionAddressPolicy.ImageBasedAssessment }
-                    : request.Data, request.IsPrivateCustomer)
+                    ? created with { InspectionAddress = Ext18InspectionAddressPolicy.ImageBasedAssessment }
+                    : created, request.IsPrivateCustomer)
             };
         }
         // A new Case with no registration or no mileage is created Not ready.

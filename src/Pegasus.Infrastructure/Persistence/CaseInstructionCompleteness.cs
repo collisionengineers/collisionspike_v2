@@ -105,9 +105,7 @@ internal static class CaseInstructionCompleteness
             CaseReviewGate.Facts(snapshot, configuration),
             configuration,
             StoredVehicleGate(snapshot, workflow.State, garage));
-        snapshot.CompletenessPolicyKey = evaluation.PolicyKey;
-        snapshot.CompletenessPolicyVersion = evaluation.PolicyVersion;
-        snapshot.CompletenessPolicySatisfied = evaluation.SatisfiesPolicy;
+        var keepsAdmission = CaseReviewGate.Record(snapshot, evaluation, configuration, workflow.State);
         var mayRecalculateWorkflow = workflow.AssignedEngineerId is null
             && workflow.State is nameof(CaseLifecycleState.NotReady)
                 or nameof(CaseLifecycleState.Review);
@@ -121,7 +119,7 @@ internal static class CaseInstructionCompleteness
                 workflow.StateEnteredAtUtc = nowUtc;
             }
         }
-        else if (mayRecalculateWorkflow && !CaseReviewGate.KeepsAdmission(configuration, workflow.State))
+        else if (mayRecalculateWorkflow && !keepsAdmission)
         {
             if (workflow.State != nameof(CaseLifecycleState.NotReady))
             {

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Pegasus.Core.Cases;
+using Pegasus.Core.Intake;
 using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Workflow;
 
@@ -85,13 +86,107 @@ internal static class CaseReviewGate
             [.. customised.Keys],
             [.. customised.Where(pair => !pair.Value.RequireInstructions || pair.Value.Principal!.WaivedFields.Count > 0)
                 .Select(pair => pair.Key)],
-            [.. customised.Where(pair => !pair.Value.RequireImages).Select(pair => pair.Key)]);
+            [.. customised.Where(pair => !pair.Value.RequireImages).Select(pair => pair.Key)],
+            [.. customised.Where(pair => pair.Value.Principal!.RequireInspectionDate).Select(pair => pair.Key)],
+            [.. customised.Where(pair => pair.Value.Principal!.RequireInHireTold).Select(pair => pair.Key)]);
     }
 
     internal sealed record PrincipalSwitches(
         List<Guid> Customised,
         List<Guid> InstructionsLoose,
-        List<Guid> ImagesNotRequired);
+        List<Guid> ImagesNotRequired,
+        List<Guid> InspectionDateRequired,
+        List<Guid> InHireRequired);
+
+    /// <summary>
+    /// The Cases of the customised Principals that could meet their
+    /// requirements on the switches and the extras alone: what a set-based
+    /// reader asks of a candidate before judging it under the Case lock.
+    /// </summary>
+    internal static IQueryable<CaseWorkflowEntity> MayMeetOwnRequirements(
+        PegasusDbContext context, IQueryable<CaseWorkflowEntity> workflows, PrincipalSwitches switches)
+    {
+        ArgumentNullException.ThrowIfNull(switches);
+        var cleared = CaseDataFieldValues.ClearedValue;
+        return workflows.Where(workflow => switches.Customised.Contains(workflow.Case.PrincipalId)
+            && (workflow.Case.InstructionComplete || switches.InstructionsLoose.Contains(workflow.Case.PrincipalId))
+            && (workflow.Case.ImagesComplete || switches.ImagesNotRequired.Contains(workflow.Case.PrincipalId))
+            && (!switches.InspectionDateRequired.Contains(workflow.Case.PrincipalId)
+                || context.CaseDataFields.Any(field => field.WorkId == workflow.CaseId
+                    && field.FieldName == CaseDataFieldNames.InspectionDate
+                    && (field.ValueKind == CaseDataCodes.Confirmed || field.ValueKind == CaseDataCodes.Fact)
+                    && field.Value != cleared))
+            && (!switches.InHireRequired.Contains(workflow.Case.PrincipalId)
+                || context.CaseDataFields.Any(field => field.WorkId == workflow.CaseId
+                    && field.FieldName == CaseDataFieldNames.InHire
+                    && (field.ValueKind == CaseDataCodes.Confirmed || field.ValueKind == CaseDataCodes.Fact)
+                    && field.Value != cleared)));
+    }
+
+    /// <summary>
+    /// Reads candidates a page at a time, a bounded number of pages a run,
+    /// moving each it can. From no <paramref name="start"/> it reads from the
+    /// beginning, as the standard's readers always have. From a
+    /// <paramref name="start"/> (where the last run stopped) it reads on and
+    /// then round from the beginning as far as that start, so a candidate
+    /// that fails under the lock never keeps those after it waiting: every
+    /// candidate is reached within (candidates / (pages × limit)) + 1 runs.
+    /// Returns what it moved and where it stopped; null once it read them all.
+    /// </summary>
+    internal static async Task<(int Moved, Guid? StoppedAfter)> ReadOnAsync(
+        Func<Guid?, Guid?, CancellationToken, Task<IReadOnlyList<Guid>>> read,
+        Func<Guid, CancellationToken, Task<bool>> move,
+        Guid? start,
+        int pages,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(move);
+        var moved = 0;
+        var after = start;
+        Guid? until = null;
+        for (var page = 0; page < pages; page++)
+        {
+            var candidates = await read(after, until, cancellationToken);
+            foreach (var caseId in candidates)
+            {
+                if (await StoreConcurrencyRetry.ExecuteAsync(token => move(caseId, token), cancellationToken))
+                {
+                    moved++;
+                }
+            }
+
+            if (candidates.Count < limit)
+            {
+                if (start is null || until is not null)
+                {
+                    return (moved, null);
+                }
+
+                after = null;
+                until = start;
+                continue;
+            }
+
+            after = candidates[^1];
+        }
+
+        return (moved, after);
+    }
+
+    /// <summary>Where a run that reads on stopped, for the next run in this process.</summary>
+    internal sealed class Cursor
+    {
+        private readonly Lock _gate = new();
+        private Guid? _value;
+
+        internal Guid? Value
+        {
+            get { lock (_gate) { return _value; } }
+            set { lock (_gate) { _value = value; } }
+        }
+    }
 
     /// <summary>
     /// The stored facts, with the Case's current facts beside them when the
@@ -103,6 +198,40 @@ internal static class CaseReviewGate
         ArgumentNullException.ThrowIfNull(configuration);
         var stored = new CaseCompleteness(snapshot.Work.Case.InstructionComplete, snapshot.Work.Case.ImagesComplete);
         return configuration.Principal is null ? stored : stored with { Current = CurrentFacts(snapshot) };
+    }
+
+    /// <summary>
+    /// While the instruction is incomplete, the items the Case's data lacks
+    /// that its Principal still asks for, by their field labels: none where
+    /// the Principal does not require Instructions, and no item it waived.
+    /// </summary>
+    internal static IReadOnlyList<string> MissingInstructionItems(CaseDataSnapshotEntity snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var caseEntity = snapshot.Work.Case;
+        if (caseEntity.InstructionComplete)
+        {
+            return [];
+        }
+
+        var missing = CaseInstructionCompleteness.Missing(snapshot);
+        if (caseEntity.Principal.WorkflowJson is null)
+        {
+            return missing;
+        }
+
+        var workflow = PrincipalWorkflow.FromStoredText(caseEntity.Principal.WorkflowJson);
+        if (workflow.SettingFor(PrincipalRequirement.Instructions) == PrincipalRequirementSetting.NotRequired)
+        {
+            return [];
+        }
+
+        var waived = PrincipalReviewRequirements.From(workflow).WaivedFields;
+        return
+        [
+            .. missing.Where(label => !InstructionDraftFields.All.Any(field =>
+                string.Equals(field.Label, label, StringComparison.Ordinal) && waived.Contains(field.CaseDataFieldName)))
+        ];
     }
 
     /// <summary>The Case's current facts, as its accepted data holds them.</summary>
@@ -117,10 +246,37 @@ internal static class CaseReviewGate
     /// <summary>
     /// Whether a Case that does not meet its requirements stays where it is
     /// rather than going back to Not ready: one already in Review under a
-    /// Principal's own requirements keeps the admission it was given, so a
-    /// requirement tightened afterwards, or an unrelated save, never demotes
-    /// it. The standard keeps today's behaviour.
+    /// Principal's own requirements, or admitted under them before the
+    /// Principal returned to the standard (its recorded policy says so),
+    /// keeps the admission it was given, so a requirement tightened or reset
+    /// afterwards, or an unrelated save, never demotes it. A Case only ever
+    /// judged by the standard keeps today's behaviour.
     /// </summary>
-    internal static bool KeepsAdmission(CaseWorkflowConfiguration configuration, string state) =>
-        configuration.Principal is not null && state == nameof(CaseLifecycleState.Review);
+    internal static bool KeepsAdmission(
+        CaseWorkflowConfiguration configuration, string state, string? recordedPolicyKey) =>
+        state == nameof(CaseLifecycleState.Review)
+        && (configuration.Principal is not null || CaseWorkflowConfiguration.IsPrincipalPolicyKey(recordedPolicyKey));
+
+    /// <summary>
+    /// Records the judgement as the work's policy, and says whether a Case
+    /// that fails it keeps its admission. A kept admission keeps the policy
+    /// it was given, so the evidence of it outlives the next save.
+    /// </summary>
+    internal static bool Record(
+        CaseDataSnapshotEntity snapshot, CaseCompletenessEvaluation evaluation,
+        CaseWorkflowConfiguration configuration, string state)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(evaluation);
+        var keeps = !evaluation.SatisfiesPolicy
+            && KeepsAdmission(configuration, state, snapshot.CompletenessPolicyKey);
+        if (!keeps)
+        {
+            snapshot.CompletenessPolicyKey = evaluation.PolicyKey;
+            snapshot.CompletenessPolicyVersion = evaluation.PolicyVersion;
+            snapshot.CompletenessPolicySatisfied = evaluation.SatisfiesPolicy;
+        }
+
+        return keeps;
+    }
 }

@@ -41,6 +41,31 @@ internal static class PrincipalRuleRunner
         return PrincipalWorkflow.FromStoredText(stored);
     }
 
+    /// <summary>
+    /// One rule one event or fact set off, for one work, with the facts it
+    /// was matched on: every trigger of a save is found before any rule acts,
+    /// so no rule's act sets off, or stops, another.
+    /// </summary>
+    internal sealed record Trigger(PrincipalRuleMatch Match, Guid WorkId, string Key, PrincipalRuleFacts Facts, string Name);
+
+    /// <summary>The rules <paramref name="when"/> sets off for one work.</summary>
+    internal static IEnumerable<Trigger> WhenTriggers(
+        PrincipalWorkflow setting, PrincipalRuleEvent when, Guid workId, PrincipalRuleFacts facts) =>
+        PrincipalRulePolicy.MatchWhen(setting, when, facts)
+            .Select(match => new Trigger(match, workId, PrincipalRulePolicy.WhenKey(match.Rule.Id, workId), facts, when.ToString()));
+
+    /// <summary>
+    /// The rules a fact sets off that <paramref name="before"/> did not hold
+    /// and <paramref name="after"/> does, for one work; with no
+    /// <paramref name="before"/> (a Case being created) every rule whose fact holds.
+    /// </summary>
+    internal static IEnumerable<Trigger> IfTriggers(
+        PrincipalWorkflow setting, Guid caseId, Guid workId, PrincipalRuleFacts? before, PrincipalRuleFacts after) =>
+        (before is null
+            ? PrincipalRulePolicy.MatchIfAtCreation(setting, after)
+            : PrincipalRulePolicy.MatchIf(setting, before, after))
+        .Select(match => new Trigger(match, workId, PrincipalRulePolicy.IfKey(match.Rule.Id, caseId), after, "If"));
+
     /// <summary>Runs the rules that begin with <paramref name="when"/> for one work of the Case.</summary>
     internal static async Task RunWhenAsync(
         PegasusDbContext context,
@@ -50,80 +75,47 @@ internal static class PrincipalRuleRunner
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var workflowSetting = await ReadWorkflowAsync(context, workflow.Case.PrincipalId, cancellationToken);
-        if (!workflowSetting.Rules.Any(rule => rule.On && rule.When == when))
+        var setting = await ReadWorkflowAsync(context, workflow.Case.PrincipalId, cancellationToken);
+        if (!setting.Rules.Any(rule => rule.On && rule.When == when)
+            || await ReadFactsAsync(context, workflow, workId, cancellationToken) is not { } facts)
         {
             return;
         }
 
-        if (await ReadFactsAsync(context, workflow, workId, cancellationToken) is not { } facts)
-        {
-            return;
-        }
-
-        var matches = PrincipalRulePolicy.MatchWhen(workflowSetting, when, facts);
-        await RunAsync(
-            context, workflow, workId, matches, match => PrincipalRulePolicy.WhenKey(match.Rule.Id, workId),
-            facts, when.ToString(), now, cancellationToken);
+        await ApplyAsync(context, workflow, setting, [.. WhenTriggers(setting, when, workId, facts)], now, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the rules that begin with a fact which <paramref name="before"/>
-    /// did not hold and the Case holds now; with no <paramref name="before"/>
-    /// (a Case being created) every rule whose fact holds now.
+    /// Applies a Case's triggers in the order of its Principal's rules, each
+    /// run once: a key already taken (by the rule's earlier run, or by any
+    /// other line) is never written again, so the event that set the rule
+    /// off is never refused for it.
     /// </summary>
-    internal static async Task RunIfAsync(
+    internal static async Task ApplyAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
-        PrincipalRuleFacts? before,
+        PrincipalWorkflow setting,
+        IReadOnlyList<Trigger> triggers,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var workflowSetting = await ReadWorkflowAsync(context, workflow.Case.PrincipalId, cancellationToken);
-        if (!workflowSetting.Rules.Any(rule => rule.On && rule.BeginsWithIf))
+        if (triggers.Count == 0)
         {
             return;
         }
 
-        var workId = await CaseWorkScope.CurrentIdAsync(context, workflow.CaseId, cancellationToken);
-        if (await ReadFactsAsync(context, workflow, workId, cancellationToken) is not { } after)
-        {
-            return;
-        }
-
-        var matches = before is null
-            ? PrincipalRulePolicy.MatchIfAtCreation(workflowSetting, after)
-            : PrincipalRulePolicy.MatchIf(workflowSetting, before, after);
-        await RunAsync(
-            context, workflow, workId, matches, match => PrincipalRulePolicy.IfKey(match.Rule.Id, workflow.CaseId),
-            after, "If", now, cancellationToken);
-    }
-
-    /// <summary>Whether a Principal has any rule beginning with a fact; a cheap check before reading facts.</summary>
-    internal static async Task<bool> HasIfRulesAsync(
-        PegasusDbContext context, Guid principalId, CancellationToken cancellationToken) =>
-        (await ReadWorkflowAsync(context, principalId, cancellationToken)).Rules.Any(rule => rule.On && rule.BeginsWithIf);
-
-    private static async Task RunAsync(
-        PegasusDbContext context,
-        CaseWorkflowEntity workflow,
-        Guid workId,
-        IReadOnlyList<PrincipalRuleMatch> matches,
-        Func<PrincipalRuleMatch, string> keyOf,
-        PrincipalRuleFacts facts,
-        string trigger,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
-    {
-        if (matches.Count == 0)
-        {
-            return;
-        }
-
-        // The rules that have already run here, in one read, with any this
-        // command has already recorded but not saved.
-        var keys = matches.Select(keyOf).ToArray();
-        var ran = (await context.CaseWorkflowEvents.AsNoTracking()
+        var position = setting.Rules
+            .Select((rule, index) => (rule.Id, index))
+            .ToDictionary(item => item.Id, item => item.index);
+        var ordered = triggers
+            .Select((trigger, index) => (trigger, index))
+            .OrderBy(item => position.GetValueOrDefault(item.trigger.Match.Rule.Id, int.MaxValue))
+            .ThenBy(item => item.index)
+            .Select(item => item.trigger)
+            .DistinctBy(trigger => trigger.Key, StringComparer.Ordinal)
+            .ToList();
+        var keys = ordered.Select(trigger => trigger.Key).ToArray();
+        var taken = (await context.CaseWorkflowEvents.AsNoTracking()
                 .Where(item => item.CaseId == workflow.CaseId && keys.Contains(item.OperationKey))
                 .Select(item => item.OperationKey)
                 .ToListAsync(cancellationToken))
@@ -132,42 +124,49 @@ internal static class PrincipalRuleRunner
                 .Select(item => item.OperationKey))
             .ToHashSet(StringComparer.Ordinal);
 
-        foreach (var match in matches)
+        foreach (var trigger in ordered)
         {
-            var key = keyOf(match);
-            if (ran.Contains(key))
+            if (!taken.Add(trigger.Key))
             {
                 continue;
             }
 
-            var state = await ReadStateAsync(context, workflow, workId, cancellationToken);
-            var plan = PrincipalRulePolicy.Plan(match, facts, state);
+            var state = await ReadStateAsync(context, workflow, trigger.WorkId, cancellationToken);
+            var plan = PrincipalRulePolicy.Plan(trigger.Match, trigger.Facts, state);
             // What only the store can check (an account's, a contact's, the
             // Review gate's) is checked for every action before any applies.
-            if (plan.Applies && await PreCheckAsync(context, workflow, workId, plan, cancellationToken) is { } refusal)
+            if (plan.Applies && await PreCheckAsync(context, workflow, trigger.WorkId, plan, state, cancellationToken) is { } refusal)
             {
                 plan = plan with { Actions = [], RefusedBecause = refusal };
             }
+
             var changed = new Dictionary<string, (string? Before, string? After)>(StringComparer.Ordinal);
-            if (plan.Applies)
+            for (var index = 0; index < plan.Actions.Count; index++)
             {
-                foreach (var action in plan.Actions)
-                {
-                    await ApplyAsync(context, workflow, workId, match.Rule, action, key, changed, now, cancellationToken);
-                }
+                await ApplyActionAsync(
+                    context, workflow, trigger.WorkId, trigger.Match.Rule, plan.Actions[index],
+                    $"{trigger.Key}:{index.ToString(CultureInfo.InvariantCulture)}", changed, now, cancellationToken);
             }
 
-            Record(context, workflow, match.Rule, plan, key, trigger, changed, now);
-            ran.Add(key);
+            // A requirement a rule filled is judged at once, as any system
+            // write's is, rather than waiting for the next writer.
+            if ((changed.ContainsKey(CaseDataFieldNames.InspectionDate) || changed.ContainsKey(CaseDataFieldNames.InHire))
+                && workflow.State == nameof(CaseLifecycleState.NotReady)
+                && !CaseGarage.Applies(workflow.Case))
+            {
+                await EfCaseWorkflowStore.MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken);
+            }
+
+            Record(context, workflow, trigger.Match.Rule, plan, trigger.Key, trigger.Name, changed, now);
         }
     }
 
     /// <summary>
-    /// The Case's facts as stored before a save, for its current work: what
-    /// an If rule compares the save's result with. Null for a Case not stored yet.
+    /// The Case's facts as stored before a save, for one work: what an If
+    /// rule compares the save's result with. Null for a Case not stored yet.
     /// </summary>
     internal static async Task<PrincipalRuleFacts?> ReadStoredFactsAsync(
-        PegasusDbContext context, Guid caseId, CancellationToken cancellationToken)
+        PegasusDbContext context, Guid caseId, Guid workId, CancellationToken cancellationToken)
     {
         var workflow = await context.CaseWorkflows.AsNoTracking()
             .Include(item => item.Case)
@@ -177,7 +176,6 @@ internal static class PrincipalRuleRunner
             return null;
         }
 
-        var workId = await CaseWorkScope.CurrentIdAsync(context, caseId, cancellationToken);
         var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: false)
             .SingleOrDefaultAsync(item => item.WorkId == workId, cancellationToken);
         if (snapshot is null)
@@ -273,7 +271,8 @@ internal static class PrincipalRuleRunner
             await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.LegalStatus, cancellationToken),
             SetByPerson(snapshot, CaseDataFieldNames.ClaimSourceId),
             SetByPerson(snapshot, CaseDataFieldNames.RepairerId),
-            heldByRule);
+            heldByRule,
+            Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var preHold) ? preHold : null);
     }
 
     /// <summary>
@@ -311,10 +310,15 @@ internal static class PrincipalRuleRunner
         CaseWorkflowEntity workflow,
         Guid workId,
         PrincipalRulePlan plan,
+        PrincipalRuleCaseState state,
         CancellationToken cancellationToken)
     {
+        // Each action is checked at the stage the actions before it leave the Case.
+        var working = state;
         foreach (var action in plan.Actions)
         {
+            var stage = working.State;
+            working = PrincipalRulePolicy.After(action, working);
             try
             {
                 switch (action.Kind)
@@ -322,7 +326,7 @@ internal static class PrincipalRuleRunner
                     case PrincipalRuleActionKind.AssignEngineer:
                         CaseEngineerEligibilityPolicy.Require(
                             await EfCaseEngineerEligibility.ReadAsync(context, action.TargetId!.Value, cancellationToken));
-                        if (workflow.State == nameof(CaseLifecycleState.Review))
+                        if (stage == CaseLifecycleState.Review)
                         {
                             await EfCaseWorkflowStore.RequireReviewReadinessAsync(context, workflow, cancellationToken);
                         }
@@ -374,13 +378,13 @@ internal static class PrincipalRuleRunner
     private static bool IsRules(CaseDataFieldEntity field) =>
         field.SourceKind == CaseDataCodes.PrincipalSetting && field.PolicyKey == PrincipalRulePolicy.RecorderId;
 
-    private static async Task ApplyAsync(
+    private static async Task ApplyActionAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         Guid workId,
         PrincipalRule rule,
         PrincipalRuleAction action,
-        string runKey,
+        string actionKey,
         Dictionary<string, (string? Before, string? After)> changed,
         DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -430,9 +434,9 @@ internal static class PrincipalRuleRunner
                     workflow,
                     Actor(rule.Id),
                     viaConnector: false,
-                    TaskId(runKey),
+                    TaskId(actionKey),
                     action.Text!,
-                    $"{runKey}:task",
+                    actionKey,
                     RuleTaskReason,
                     now);
                 changed["case_task"] = (null, task.Id.ToString("D"));
@@ -444,7 +448,7 @@ internal static class PrincipalRuleRunner
                 var beforeJson = JsonSerializer.Serialize(new { workflow.State }, JsonOptions);
                 EfCaseWorkflowStore.PlaceHold(workflow, now, reviewOn: null, action.Text!);
                 workflow.StateEnteredAtUtc = now;
-                NativeEvent(context, workflow, rule, runKey, "case_held", action.Text!, beforeJson, now);
+                NativeEvent(context, workflow, rule, actionKey, "case_held", action.Text!, beforeJson, now);
                 changed["held"] = (null, action.Text);
                 break;
             }
@@ -453,7 +457,7 @@ internal static class PrincipalRuleRunner
                 await context.Entry(workflow).Reference(item => item.DueWork).LoadAsync(cancellationToken);
                 var beforeJson = JsonSerializer.Serialize(new { workflow.State }, JsonOptions);
                 var previous = EfCaseWorkflowStore.LiftHold(workflow, now);
-                NativeEvent(context, workflow, rule, runKey, "case_hold_released", RuleReleaseReason, beforeJson, now);
+                NativeEvent(context, workflow, rule, actionKey, "case_hold_released", RuleReleaseReason, beforeJson, now);
                 if (previous == CaseLifecycleState.NotReady && !CaseGarage.Applies(workflow.Case))
                 {
                     await EfCaseWorkflowStore.MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken);
@@ -555,7 +559,7 @@ internal static class PrincipalRuleRunner
                     .Select(item => item.UserName)
                     .SingleOrDefaultAsync(cancellationToken);
                 // The native line every reader of an assignment reads, First sent to Engineer included.
-                NativeEvent(context, workflow, rule, runKey, "state_ReportPreparation", $"Assigned to {name}", beforeJson, now);
+                NativeEvent(context, workflow, rule, actionKey, "state_ReportPreparation", $"Assigned to {name}", beforeJson, now);
                 changed["assigned_engineer"] = (null, action.TargetId!.Value.ToString("D"));
                 break;
             }
@@ -565,7 +569,7 @@ internal static class PrincipalRuleRunner
                 workflow.State = nameof(CaseLifecycleState.Review);
                 workflow.StateEnteredAtUtc = now;
                 CaseChaseState.Stop(workflow);
-                NativeEvent(context, workflow, rule, runKey, "case_returned_to_review", RuleReturnReason, beforeJson, now);
+                NativeEvent(context, workflow, rule, actionKey, "case_returned_to_review", RuleReturnReason, beforeJson, now);
                 changed["returned_to_review"] = (null, nameof(CaseLifecycleState.Review));
                 break;
             }
@@ -594,7 +598,7 @@ internal static class PrincipalRuleRunner
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         PrincipalRule rule,
-        string runKey,
+        string actionKey,
         string eventType,
         string reason,
         string beforeJson,
@@ -607,7 +611,7 @@ internal static class PrincipalRuleRunner
             context,
             workflow,
             Actor(rule.Id),
-            $"{runKey}:{eventType}",
+            actionKey,
             reason,
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(afterJson))),
             eventType,

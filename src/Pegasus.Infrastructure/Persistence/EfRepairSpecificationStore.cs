@@ -971,6 +971,9 @@ public sealed class EfRepairSpecificationStore(
     {
         if (previous.Length > 0)
         {
+            // A Principal's rule asks whether the work's Current specification
+            // was complete before this save: the flag cleared here is gone by then.
+            context.SpecificationsCurrentBeforeSave.UnionWith(previous);
             await context.CaseRepairSpecifications
                 .Where(item => previous.Contains(item.Id))
                 .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.IsCurrent, false), cancellationToken);

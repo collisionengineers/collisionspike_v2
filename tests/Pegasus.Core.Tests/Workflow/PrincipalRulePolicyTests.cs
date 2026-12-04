@@ -145,6 +145,39 @@ public sealed class PrincipalRulePolicyTests
         var held = Open with { State = CaseLifecycleState.Held };
 
         Assert.Equal(PrincipalRulePolicy.NotHeldByRuleReason, PrincipalRulePolicy.Plan(match, Inspection, held).RefusedBecause);
-        Assert.True(PrincipalRulePolicy.Plan(match, Inspection, held with { HeldByRule = true }).Applies);
+        Assert.True(PrincipalRulePolicy.Plan(
+            match, Inspection, held with { HeldByRule = true, PreHoldState = CaseLifecycleState.Review }).Applies);
+        Assert.Equal(
+            PrincipalRulePolicy.NotHeldByRuleReason,
+            PrincipalRulePolicy.Plan(match, Inspection, held with { HeldByRule = true }).RefusedBecause);
+    }
+
+    [Fact]
+    public void EachActionIsCheckedAgainstTheCaseAsTheActionsBeforeItLeaveIt()
+    {
+        var holdThenRelease = Assert.Single(PrincipalRulePolicy.MatchWhen(
+            Of(Rule(
+                PrincipalRuleEvent.ReviewReached,
+                then: [new(PrincipalRuleActionKind.PlaceOnHold, Text: "Wait"), new(PrincipalRuleActionKind.ReleaseHold)])),
+            PrincipalRuleEvent.ReviewReached,
+            Inspection));
+        var holdTwice = Assert.Single(PrincipalRulePolicy.MatchWhen(
+            Of(Rule(
+                PrincipalRuleEvent.ReviewReached,
+                then: [new(PrincipalRuleActionKind.PlaceOnHold, Text: "Wait"), new(PrincipalRuleActionKind.PlaceOnHold, Text: "Again")])),
+            PrincipalRuleEvent.ReviewReached,
+            Inspection));
+        var returnThenAssign = Assert.Single(PrincipalRulePolicy.MatchWhen(
+            Of(Rule(
+                PrincipalRuleEvent.ReportSentReached,
+                then: [new(PrincipalRuleActionKind.ReturnToReview), new(PrincipalRuleActionKind.AssignEngineer, TargetId: Guid.NewGuid())])),
+            PrincipalRuleEvent.ReportSentReached,
+            Inspection));
+        var review = Open with { State = CaseLifecycleState.Review };
+
+        Assert.True(PrincipalRulePolicy.Plan(holdThenRelease, Inspection, review).Applies);
+        Assert.Equal(PrincipalRulePolicy.CannotHoldReason, PrincipalRulePolicy.Plan(holdTwice, Inspection, review).RefusedBecause);
+        Assert.True(PrincipalRulePolicy.Plan(
+            returnThenAssign, Inspection, Open with { State = CaseLifecycleState.ReportSent }).Applies);
     }
 }

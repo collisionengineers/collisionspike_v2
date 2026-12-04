@@ -147,9 +147,7 @@ public sealed class EfCaseDataStore(
                 snapshot.CompletenessPolicyKey,
                 snapshot.CompletenessPolicyVersion))
         {
-            MissingInstructionItems = snapshot.Work.Case.InstructionComplete
-                ? []
-                : CaseInstructionCompleteness.Missing(snapshot)
+            MissingInstructionItems = CaseReviewGate.MissingInstructionItems(snapshot)
         },
         new(TextField(snapshot, CaseDataFieldNames.PrincipalCode)),
         new(

@@ -419,10 +419,23 @@ public static partial class OperatorLabels
     /// are actually required under the persisted configuration.
     /// </summary>
     public static IReadOnlyList<CaseRequirement> CaseRequirements(
-        IReadOnlyList<string> missingRequirements) =>
-        CaseRequirements(
+        IReadOnlyList<string> missingRequirements)
+    {
+        ArgumentNullException.ThrowIfNull(missingRequirements);
+        var items = CaseRequirements(
             missingRequirements.Contains("Instructions", StringComparer.Ordinal),
-            missingRequirements.Contains("Images", StringComparer.Ordinal));
+            missingRequirements.Contains("Images", StringComparer.Ordinal)).ToList();
+        // A Principal's own requirements may add these two (placeholder words, on the wording list).
+        if (missingRequirements.Contains(CaseWorkflowConfiguration.InspectionDateRequirement, StringComparer.Ordinal))
+        {
+            items.Add(new(CaseWorkflowConfiguration.InspectionDateRequirement, "Record the Inspection date"));
+        }
+        if (missingRequirements.Contains(CaseWorkflowConfiguration.InHireRequirement, StringComparer.Ordinal))
+        {
+            items.Add(new(CaseWorkflowConfiguration.InHireRequirement, "Record whether the vehicle is in hire"));
+        }
+        return items;
+    }
 
     public static string ProblemReportStatus(Pegasus.Core.Support.ProblemReportStatus status) => status switch
     {

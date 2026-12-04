@@ -6,31 +6,46 @@ namespace Pegasus.Infrastructure.Persistence;
 
 /// <summary>
 /// Where every writer's save meets a Principal's rules, so no writer needs to
-/// know about them: before the save it notes what the save does to a Case of
-/// a Principal with rules (a stage reached, a Case created, a Current repair
-/// specification completed, any fact a rule may begin with), and after the
-/// save, in the same transaction, runs the rules those set off. A save that
-/// touches no Case of a Principal with rules costs one read of the Principals'
-/// workflow column for the Cases it touches.
+/// know about them. Before the save, in its transaction and under the lock of
+/// each Case of a Principal with rules, it notes what the save does to that
+/// Case (a stage reached, the Case created, a Current repair specification
+/// completed, the facts an If rule begins with, each for the work it is
+/// about). After the save it finds every rule those set off, on the facts as
+/// the save leaves them, before any rule acts; then it runs them in the order
+/// of the Principal's rules. A save that touches no Case costs nothing; one
+/// that does costs one read of the Principals with a workflow.
 /// </summary>
 internal static class PrincipalRuleSaveHook
 {
-    /// <summary>What one save set off, noted before it.</summary>
-    internal sealed record Pending(
-        IReadOnlyList<(Guid CaseId, PrincipalRuleEvent Event)> Stages,
-        IReadOnlyList<Guid> Created,
+    /// <summary>What one save did to one Case of a Principal with rules, noted before it.</summary>
+    internal sealed record PendingCase(
+        Guid CaseId,
+        PrincipalWorkflow Setting,
+        bool Created,
+        IReadOnlyList<PrincipalRuleEvent> Stages,
         IReadOnlyDictionary<Guid, bool> SpecificationCompleteBefore,
         IReadOnlyDictionary<Guid, PrincipalRuleFacts> FactsBefore);
 
-    /// <summary>Notes what this save does to Cases of Principals with rules; null when there is nothing to run.</summary>
-    internal static async Task<Pending?> CollectAsync(PegasusDbContext context, CancellationToken cancellationToken)
+    /// <summary>What one save touched, from the tracker alone, and the workflows that may apply to it.</summary>
+    internal sealed record Touched(
+        HashSet<Guid> CaseIds,
+        HashSet<Guid> WorkIds,
+        List<Guid> Created,
+        List<(Guid CaseId, string State)> StageMoves,
+        IReadOnlyDictionary<Guid, PrincipalWorkflow> Workflows);
+
+    /// <summary>
+    /// What the save touches, when any Principal has a rule that is on; null
+    /// otherwise. Reads nothing when the save touches no Case, and one small
+    /// read of the Principals with a workflow when it does.
+    /// </summary>
+    internal static async Task<Touched?> TouchedAsync(PegasusDbContext context, CancellationToken cancellationToken)
     {
         context.ChangeTracker.DetectChanges();
         var workIds = new HashSet<Guid>();
         var caseIds = new HashSet<Guid>();
         var created = new List<Guid>();
         var stageMoves = new List<(Guid CaseId, string State)>();
-        var specificationIds = new HashSet<Guid>();
         foreach (var entry in context.ChangeTracker.Entries())
         {
             if (entry.State is EntityState.Unchanged or EntityState.Detached)
@@ -63,10 +78,10 @@ internal static class PrincipalRuleSaveHook
                     break;
                 case CaseWorkEntity work:
                     workIds.Add(work.Id);
+                    caseIds.Add(work.CaseId);
                     break;
                 case CaseRepairSpecificationEntity specification:
                     workIds.Add(specification.WorkId);
-                    specificationIds.Add(specification.Id);
                     break;
                 case CaseEstimateLineEntity line:
                     workIds.Add(line.WorkId);
@@ -74,146 +89,214 @@ internal static class PrincipalRuleSaveHook
             }
         }
 
-        if (workIds.Count == 0 && caseIds.Count == 0 && specificationIds.Count == 0)
+        if (workIds.Count == 0 && caseIds.Count == 0)
         {
             return null;
         }
 
-        // Most of the time no Principal has a workflow: one read settles it.
-        if (!await context.Principals.AsNoTracking().AnyAsync(item => item.WorkflowJson != null, cancellationToken))
-        {
-            return null;
-        }
-
-        // A specification's work, for lines whose specification this save did not touch.
-        var specificationWorks = specificationIds.Count == 0
-            ? []
-            : await context.CaseRepairSpecifications.AsNoTracking()
-                .Where(item => specificationIds.Contains(item.Id))
-                .Select(item => item.WorkId)
-                .ToListAsync(cancellationToken);
-        workIds.UnionWith(specificationWorks);
-        // Each work's Case: the primary work's id is the Case's; an Audit work's is read.
-        var worksByCase = await context.CaseWorks.AsNoTracking()
-            .Where(item => workIds.Contains(item.Id))
-            .Select(item => new { item.Id, item.CaseId })
+        // Few Principals carry a workflow: one read of those settles most saves.
+        var stored = await context.Principals.AsNoTracking()
+            .Where(item => item.WorkflowJson != null)
+            .Select(item => new { item.Id, item.WorkflowJson })
             .ToListAsync(cancellationToken);
-        foreach (var work in worksByCase)
+        var workflows = new Dictionary<Guid, PrincipalWorkflow>();
+        foreach (var row in stored)
         {
-            caseIds.Add(work.CaseId);
-        }
-        foreach (var work in context.ChangeTracker.Entries<CaseWorkEntity>())
-        {
-            caseIds.Add(work.Entity.CaseId);
-        }
-
-        var principals = await context.Cases.AsNoTracking()
-            .Where(item => caseIds.Contains(item.Id))
-            .Select(item => new { item.Id, item.PrincipalId, item.Principal.WorkflowJson })
-            .ToListAsync(cancellationToken);
-        // A Case created in this save is not in the database yet.
-        foreach (var caseEntry in context.ChangeTracker.Entries<CaseEntity>().Where(item => item.State == EntityState.Added))
-        {
-            var json = await context.Principals.AsNoTracking()
-                .Where(item => item.Id == caseEntry.Entity.PrincipalId)
-                .Select(item => item.WorkflowJson)
-                .SingleOrDefaultAsync(cancellationToken);
-            principals.Add(new { caseEntry.Entity.Id, caseEntry.Entity.PrincipalId, WorkflowJson = json });
-        }
-
-        var withRules = principals
-            .Where(item => item.WorkflowJson is not null
-                && PrincipalWorkflow.FromStoredText(item.WorkflowJson).Rules.Any(rule => rule.On))
-            .Select(item => item.Id)
-            .ToHashSet();
-        if (withRules.Count == 0)
-        {
-            return null;
-        }
-
-        var stages = stageMoves
-            .Where(move => withRules.Contains(move.CaseId))
-            .Select(move => (move.CaseId, Event: StageEvent(move.State)))
-            .Where(move => move.Event is not null)
-            .Select(move => (move.CaseId, move.Event!.Value))
-            .ToList();
-        var specificationBefore = new Dictionary<Guid, bool>();
-        foreach (var workId in workIds.Where(id => worksByCase.Any(work => work.Id == id && withRules.Contains(work.CaseId))))
-        {
-            specificationBefore[workId] = await SpecificationCompleteAsync(context, workId, cancellationToken);
-        }
-
-        var factsBefore = new Dictionary<Guid, PrincipalRuleFacts>();
-        foreach (var caseId in caseIds.Where(withRules.Contains).Except(created))
-        {
-            if (await PrincipalRuleRunner.ReadStoredFactsAsync(context, caseId, cancellationToken) is { } facts)
+            var workflow = PrincipalWorkflow.FromStoredText(row.WorkflowJson);
+            if (workflow.Rules.Any(rule => rule.On))
             {
-                factsBefore[caseId] = facts;
+                workflows[row.Id] = workflow;
             }
         }
 
-        return new(stages, [.. created.Where(withRules.Contains)], specificationBefore, factsBefore);
+        return workflows.Count == 0 ? null : new(caseIds, workIds, created, stageMoves, workflows);
     }
 
-    /// <summary>Runs, after the save, the rules the save set off.</summary>
-    internal static async Task RunAsync(PegasusDbContext context, Pending pending, CancellationToken cancellationToken)
+    /// <summary>
+    /// Locks each Case of a Principal with rules that the save touches, and
+    /// notes, as stored before the save, only what that Principal's rules
+    /// begin with. Runs inside the save's transaction.
+    /// </summary>
+    internal static async Task<IReadOnlyList<PendingCase>> CollectAsync(
+        PegasusDbContext context, Touched touched, CancellationToken cancellationToken)
+    {
+        var caseIds = new HashSet<Guid>(touched.CaseIds);
+        var workCases = new Dictionary<Guid, Guid>();
+        foreach (var work in context.ChangeTracker.Entries<CaseWorkEntity>())
+        {
+            workCases[work.Entity.Id] = work.Entity.CaseId;
+        }
+        var unknownWorks = touched.WorkIds.Where(id => !workCases.ContainsKey(id)).ToArray();
+        if (unknownWorks.Length > 0)
+        {
+            foreach (var work in await context.CaseWorks.AsNoTracking()
+                         .Where(item => unknownWorks.Contains(item.Id))
+                         .Select(item => new { item.Id, item.CaseId })
+                         .ToListAsync(cancellationToken))
+            {
+                workCases[work.Id] = work.CaseId;
+            }
+        }
+        caseIds.UnionWith(workCases.Values);
+
+        // Each Case's Principal: a Case this save creates is not stored yet.
+        var principals = context.ChangeTracker.Entries<CaseEntity>()
+            .Where(entry => caseIds.Contains(entry.Entity.Id))
+            .ToDictionary(entry => entry.Entity.Id, entry => entry.Entity.PrincipalId);
+        var unknownCases = caseIds.Where(id => !principals.ContainsKey(id)).ToArray();
+        if (unknownCases.Length > 0)
+        {
+            foreach (var row in await context.Cases.AsNoTracking()
+                         .Where(item => unknownCases.Contains(item.Id))
+                         .Select(item => new { item.Id, item.PrincipalId })
+                         .ToListAsync(cancellationToken))
+            {
+                principals[row.Id] = row.PrincipalId;
+            }
+        }
+
+        var pending = new List<PendingCase>();
+        var created = touched.Created.ToHashSet();
+        foreach (var caseId in caseIds.Where(id => principals.ContainsKey(id)).Order())
+        {
+            if (!touched.Workflows.TryGetValue(principals[caseId], out var setting))
+            {
+                continue;
+            }
+
+            var isNew = created.Contains(caseId);
+            if (!isNew)
+            {
+                // The Case's own lock, before anything is read of it: a
+                // competing writer waits, and reads what this one commits.
+                await EfCaseWorkflowStore.AcquireWorkflowMutationLockAsync(context, caseId, cancellationToken);
+            }
+
+            var on = setting.Rules.Where(rule => rule.On).ToArray();
+            var stages = on.Any(rule => rule.When is { } begins && IsStage(begins))
+                ? touched.StageMoves
+                    .Where(move => move.CaseId == caseId)
+                    .Select(move => StageEvent(move.State))
+                    .OfType<PrincipalRuleEvent>()
+                    .Where(stage => on.Any(rule => rule.When == stage))
+                    .ToList()
+                : [];
+            var works = workCases.Where(pair => pair.Value == caseId).Select(pair => pair.Key).ToHashSet();
+
+            var specificationBefore = new Dictionary<Guid, bool>();
+            if (!isNew && on.Any(rule => rule.When == PrincipalRuleEvent.RepairSpecificationComplete))
+            {
+                foreach (var workId in works)
+                {
+                    specificationBefore[workId] = await SpecificationCompleteBeforeAsync(context, workId, cancellationToken);
+                }
+            }
+
+            var factsBefore = new Dictionary<Guid, PrincipalRuleFacts>();
+            if (!isNew && on.Any(rule => rule.BeginsWithIf))
+            {
+                // Every work the save touched, and the Current one, whose facts
+                // a save of the Case alone (its images, its garage) changes.
+                works.Add(await CaseWorkScope.CurrentIdAsync(context, caseId, cancellationToken));
+                foreach (var workId in works)
+                {
+                    if (await PrincipalRuleRunner.ReadStoredFactsAsync(context, caseId, workId, cancellationToken) is { } facts)
+                    {
+                        factsBefore[workId] = facts;
+                    }
+                }
+            }
+
+            if (isNew || stages.Count > 0 || specificationBefore.Count > 0 || factsBefore.Count > 0)
+            {
+                pending.Add(new(caseId, setting, isNew, stages, specificationBefore, factsBefore));
+            }
+        }
+
+        return pending;
+    }
+
+    /// <summary>
+    /// After the save: every rule the save set off, found on the facts as the
+    /// save leaves them before any rule acts, then run Case by Case in the
+    /// order of the Principal's rules.
+    /// </summary>
+    internal static async Task RunAsync(
+        PegasusDbContext context, IReadOnlyList<PendingCase> pending, CancellationToken cancellationToken)
     {
         var now = TimeProvider.System.GetUtcNow();
-        foreach (var caseId in pending.Created)
+        var found = new List<(CaseWorkflowEntity Workflow, PrincipalWorkflow Setting, List<PrincipalRuleRunner.Trigger> Triggers)>();
+        foreach (var item in pending)
         {
-            if (await WorkflowAsync(context, caseId, cancellationToken) is not { } workflow
-                || workflow.OriginalCaseId is not null
-                || workflow.Case.Type == CaseTypeCodes.Triage)
+            var workflow = await context.CaseWorkflows
+                .Include(entity => entity.Case)
+                .SingleOrDefaultAsync(entity => entity.CaseId == item.CaseId, cancellationToken);
+            if (workflow is null
+                || (item.Created && (workflow.OriginalCaseId is not null || workflow.Case.Type == CaseTypeCodes.Triage)))
             {
                 // A Correct principal replacement copies its facts; a Triage has no workflow of rules.
                 continue;
             }
 
-            await PrincipalRuleRunner.RunWhenAsync(
-                context, workflow, caseId, PrincipalRuleEvent.CaseCreated, now, cancellationToken);
-            await PrincipalRuleRunner.RunIfAsync(context, workflow, before: null, now, cancellationToken);
-        }
-
-        foreach (var (caseId, stage) in pending.Stages)
-        {
-            if (await WorkflowAsync(context, caseId, cancellationToken) is { } workflow)
+            var triggers = new List<PrincipalRuleRunner.Trigger>();
+            if (item.Created)
             {
-                await PrincipalRuleRunner.RunWhenAsync(context, workflow, caseId, stage, now, cancellationToken);
+                var currentWork = await CaseWorkScope.CurrentIdAsync(context, item.CaseId, cancellationToken);
+                if (await PrincipalRuleRunner.ReadFactsAsync(context, workflow, item.CaseId, cancellationToken) is { } primary)
+                {
+                    triggers.AddRange(PrincipalRuleRunner.WhenTriggers(
+                        item.Setting, PrincipalRuleEvent.CaseCreated, item.CaseId, primary));
+                }
+                if (await PrincipalRuleRunner.ReadFactsAsync(context, workflow, currentWork, cancellationToken) is { } current)
+                {
+                    triggers.AddRange(PrincipalRuleRunner.IfTriggers(item.Setting, item.CaseId, currentWork, null, current));
+                }
+            }
+
+            if (item.Stages.Count > 0
+                && await PrincipalRuleRunner.ReadFactsAsync(context, workflow, item.CaseId, cancellationToken) is { } caseFacts)
+            {
+                foreach (var stage in item.Stages)
+                {
+                    triggers.AddRange(PrincipalRuleRunner.WhenTriggers(item.Setting, stage, item.CaseId, caseFacts));
+                }
+            }
+
+            foreach (var (workId, before) in item.SpecificationCompleteBefore)
+            {
+                if (!before
+                    && await SpecificationCompleteAsync(context, workId, cancellationToken)
+                    && await PrincipalRuleRunner.ReadFactsAsync(context, workflow, workId, cancellationToken) is { } workFacts)
+                {
+                    triggers.AddRange(PrincipalRuleRunner.WhenTriggers(
+                        item.Setting, PrincipalRuleEvent.RepairSpecificationComplete, workId, workFacts));
+                }
+            }
+
+            foreach (var (workId, before) in item.FactsBefore)
+            {
+                if (await PrincipalRuleRunner.ReadFactsAsync(context, workflow, workId, cancellationToken) is { } after)
+                {
+                    triggers.AddRange(PrincipalRuleRunner.IfTriggers(item.Setting, item.CaseId, workId, before, after));
+                }
+            }
+
+            if (triggers.Count > 0)
+            {
+                found.Add((workflow, item.Setting, triggers));
             }
         }
 
-        foreach (var (workId, before) in pending.SpecificationCompleteBefore)
+        foreach (var (workflow, setting, triggers) in found)
         {
-            if (before || !await SpecificationCompleteAsync(context, workId, cancellationToken))
-            {
-                continue;
-            }
-
-            var caseId = await context.CaseWorks.AsNoTracking()
-                .Where(item => item.Id == workId)
-                .Select(item => item.CaseId)
-                .SingleAsync(cancellationToken);
-            if (await WorkflowAsync(context, caseId, cancellationToken) is { } workflow)
-            {
-                await PrincipalRuleRunner.RunWhenAsync(
-                    context, workflow, workId, PrincipalRuleEvent.RepairSpecificationComplete, now, cancellationToken);
-            }
-        }
-
-        foreach (var (caseId, before) in pending.FactsBefore)
-        {
-            if (await WorkflowAsync(context, caseId, cancellationToken) is { } workflow)
-            {
-                await PrincipalRuleRunner.RunIfAsync(context, workflow, before, now, cancellationToken);
-            }
+            await PrincipalRuleRunner.ApplyAsync(context, workflow, setting, triggers, now, cancellationToken);
         }
     }
 
-    private static Task<CaseWorkflowEntity?> WorkflowAsync(
-        PegasusDbContext context, Guid caseId, CancellationToken cancellationToken) =>
-        context.CaseWorkflows
-            .Include(item => item.Case)
-            .SingleOrDefaultAsync(item => item.CaseId == caseId, cancellationToken);
+    private static bool IsStage(PrincipalRuleEvent when) => when is PrincipalRuleEvent.NotReadyReached
+        or PrincipalRuleEvent.ReviewReached
+        or PrincipalRuleEvent.WithEngineerReached
+        or PrincipalRuleEvent.ReportSentReached;
 
     /// <summary>The stage events a rule may begin with; Held and the closed states are none.</summary>
     private static PrincipalRuleEvent? StageEvent(string state) => state switch
@@ -239,4 +322,21 @@ internal static class PrincipalRuleSaveHook
                     && item.LabourRate > 0
                     && context.CaseEstimateLines.Any(line => line.RepairSpecificationId == item.Id),
                 cancellationToken);
+
+    /// <summary>
+    /// The same, before the save: the Current specification as stored, or
+    /// the one a writer has already un-made Current in SQL for this save.
+    /// </summary>
+    private static Task<bool> SpecificationCompleteBeforeAsync(
+        PegasusDbContext context, Guid workId, CancellationToken cancellationToken)
+    {
+        var replaced = context.SpecificationsCurrentBeforeSave.ToArray();
+        return context.CaseRepairSpecifications.AsNoTracking()
+            .AnyAsync(
+                item => item.WorkId == workId
+                    && (item.IsCurrent || replaced.Contains(item.Id))
+                    && item.LabourRate > 0
+                    && context.CaseEstimateLines.Any(line => line.RepairSpecificationId == item.Id),
+                cancellationToken);
+    }
 }

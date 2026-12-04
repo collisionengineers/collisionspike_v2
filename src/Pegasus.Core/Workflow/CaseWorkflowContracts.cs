@@ -93,6 +93,16 @@ public sealed record CaseWorkflowConfiguration(
     /// </summary>
     public PrincipalReviewRequirements? Principal { get; init; }
 
+    /// <summary>What a policy key carries when a Principal's own requirements made it.</summary>
+    public const string PrincipalKeyMarker = "+p:";
+
+    /// <summary>
+    /// Whether a recorded policy key is one a Principal's own requirements
+    /// made: the evidence that a Case was admitted under them.
+    /// </summary>
+    public static bool IsPrincipalPolicyKey(string? policyKey) =>
+        policyKey?.Contains(PrincipalKeyMarker, StringComparison.Ordinal) == true;
+
     /// <summary>
     /// The configuration a Case of a Principal with <paramref name="workflow"/>
     /// is judged by: the office's, with the Principal's requirements laid over
@@ -112,7 +122,7 @@ public sealed record CaseWorkflowConfiguration(
         var requirements = PrincipalReviewRequirements.From(workflow);
         return this with
         {
-            PolicyKey = $"{PolicyKey}+p:{requirements.Digest}",
+            PolicyKey = $"{PolicyKey}{PrincipalKeyMarker}{requirements.Digest}",
             RequireInstructions = workflow.SettingFor(PrincipalRequirement.Instructions) switch
             {
                 PrincipalRequirementSetting.Required => true,
@@ -280,6 +290,16 @@ public interface ICaseWorkflowConfiguration
     /// </summary>
     Task<IReadOnlySet<string>> GetPrincipalsWithOwnRequirementsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(StringComparer.Ordinal));
+
+    /// <summary>
+    /// The Cases among <paramref name="caseIds"/> admitted to Review under
+    /// their Principal's own requirements, as their recorded policy says:
+    /// they keep that admission after the Principal returns to the standard.
+    /// None where the reader knows of no Principal workflow.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> GetAdmittedUnderOwnRequirementsAsync(
+        IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<Guid>>(new HashSet<Guid>());
 }
 
 /// <summary>

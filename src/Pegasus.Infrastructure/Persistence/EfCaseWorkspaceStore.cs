@@ -426,9 +426,7 @@ public sealed class EfCaseWorkspaceStore(
             afterCompleteness,
             configuration,
             CaseInstructionCompleteness.VehicleGate(snapshot, state, garage));
-        snapshot.CompletenessPolicyKey = evaluation.PolicyKey;
-        snapshot.CompletenessPolicyVersion = evaluation.PolicyVersion;
-        snapshot.CompletenessPolicySatisfied = evaluation.SatisfiesPolicy;
+        var keepsAdmission = CaseReviewGate.Record(snapshot, evaluation, configuration, workflow.State);
         if (movesCase
             && workflow.AssignedEngineerId is null
             && state is CaseLifecycleState.NotReady or CaseLifecycleState.Review)
@@ -443,7 +441,7 @@ public sealed class EfCaseWorkspaceStore(
                     workflow.StateEnteredAtUtc = now;
                 }
             }
-            else if (!CaseReviewGate.KeepsAdmission(configuration, workflow.State))
+            else if (!keepsAdmission)
             {
                 if (state != CaseLifecycleState.NotReady)
                 {

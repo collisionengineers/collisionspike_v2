@@ -872,16 +872,20 @@ internal sealed class EfQueuedCustodyProcessor(
         // unchanged, which the readiness rule in cases.md does not describe:
         // the two are left as they are for the operator.
         var reviewGate = await CaseReviewGate.ReadAsync(context, caseEntity.PrincipalId, cancellationToken);
-        if (authority.Workflow is { } workflow
-            && workflow.State == CaseLifecycleState.NotReady.ToString()
-            && (reviewGate.Principal is null
-                ? completeness.IsReadyForReview(
-                    await CaseInstructionCompleteness.StoredVehicleGateAsync(
-                        context, caseEntity.Id, workflow.State, cancellationToken))
-                : workflow.AssignedEngineerId is null
-                    && await CustomisedReadyAsync(context, caseEntity.Id, workflow.State, reviewGate, cancellationToken)))
+        if (authority.Workflow is { } workflow && workflow.State == CaseLifecycleState.NotReady.ToString())
         {
-            workflow.State = CaseLifecycleState.Review.ToString();
+            if (reviewGate.Principal is not null)
+            {
+                // Through the readiness writer, which records the policy the
+                // Case was admitted under, its entry to Review and its chase stopped.
+                await EfCaseWorkflowStore.MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken);
+            }
+            else if (completeness.IsReadyForReview(
+                await CaseInstructionCompleteness.StoredVehicleGateAsync(
+                    context, caseEntity.Id, workflow.State, cancellationToken)))
+            {
+                workflow.State = CaseLifecycleState.Review.ToString();
+            }
         }
         var recorded = new List<FiledRetainedContent>(retainedFiles.Count);
         await MoveUnfiledDocumentsOffRetainedNumbersAsync(
@@ -2049,22 +2053,4 @@ internal sealed class EfQueuedCustodyProcessor(
         string SourceHash,
         string SourceChannel,
         string ExternalReceiptToken);
-
-    /// <summary>A customised Principal's Case, judged on its stored and current facts and its vehicle gate.</summary>
-    private static async Task<bool> CustomisedReadyAsync(
-        PegasusDbContext context,
-        Guid caseId,
-        string workflowState,
-        Pegasus.Core.Workflow.CaseWorkflowConfiguration configuration,
-        CancellationToken cancellationToken)
-    {
-        var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: false)
-            .SingleAsync(item => item.WorkId == caseId, cancellationToken);
-        var garage = await CaseGarage.ReadAsync(context, caseId, cancellationToken);
-        return CaseCompletenessPolicy.Evaluate(
-                CaseReviewGate.Facts(snapshot, configuration),
-                configuration,
-                CaseInstructionCompleteness.StoredVehicleGate(snapshot, workflowState, garage))
-            .SatisfiesPolicy;
-    }
 }

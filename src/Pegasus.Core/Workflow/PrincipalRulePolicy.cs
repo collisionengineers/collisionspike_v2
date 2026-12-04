@@ -49,7 +49,7 @@ public sealed record PrincipalRulePlan(
 /// <summary>
 /// What an action needs to know about the Case, as the store reads it under
 /// the Case's lock, to decide whether it may act. A refusal is a reason, never
-/// an exception.
+/// an exception. <see cref="PreHoldState"/> is the stage a hold returns to.
 /// </summary>
 public sealed record PrincipalRuleCaseState(
     CaseLifecycleState State,
@@ -62,7 +62,8 @@ public sealed record PrincipalRuleCaseState(
     bool RoadworthinessRecordedOrTouchedByPerson,
     bool ClaimSourceSetByPerson,
     bool RepairerSetByPerson,
-    bool HeldByRule);
+    bool HeldByRule,
+    CaseLifecycleState? PreHoldState = null);
 
 /// <summary>
 /// The one owner of how a Principal's rules run (operator, 4 December 2026):
@@ -196,15 +197,44 @@ public static class PrincipalRulePolicy
             return new(match.Rule, [], ClosedReason);
         }
 
+        // Each action is checked against the Case as the actions before it leave it.
+        var working = state;
         foreach (var action in match.Rule.Then)
         {
-            if (Refusal(action, match, facts, state) is { } reason)
+            if (Refusal(action, match, facts, working) is { } reason)
             {
                 return new(match.Rule, [], reason);
             }
+
+            working = After(action, working);
         }
 
         return new(match.Rule, match.Rule.Then, null);
+    }
+
+    /// <summary>
+    /// The Case's stage as one action leaves it: a hold, a release to the
+    /// stage the hold kept, an assignment, a return to Review. Every other
+    /// action leaves the stage as it is.
+    /// </summary>
+    public static PrincipalRuleCaseState After(PrincipalRuleAction action, PrincipalRuleCaseState state)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        ArgumentNullException.ThrowIfNull(state);
+        return action.Kind switch
+        {
+            PrincipalRuleActionKind.PlaceOnHold => state with
+            {
+                State = CaseLifecycleState.Held, HeldByRule = true, PreHoldState = state.State
+            },
+            PrincipalRuleActionKind.ReleaseHold => state with
+            {
+                State = state.PreHoldState ?? state.State, HeldByRule = false, PreHoldState = null
+            },
+            PrincipalRuleActionKind.AssignEngineer => state with { State = CaseLifecycleState.ReportPreparation },
+            PrincipalRuleActionKind.ReturnToReview => state with { State = CaseLifecycleState.Review },
+            _ => state
+        };
     }
 
     // The reasons a History line gives. Placeholder words until the operator gives them.
@@ -232,7 +262,14 @@ public static class PrincipalRulePolicy
             PrincipalRuleActionKind.SetClaimSource when state.ClaimSourceSetByPerson => SetByPersonReason,
             PrincipalRuleActionKind.SetRepairer when state.RepairerSetByPerson => SetByPersonReason,
             PrincipalRuleActionKind.PlaceOnHold when !CaseLifecycleRules.CanBeHeld(state.State) => CannotHoldReason,
-            PrincipalRuleActionKind.ReleaseHold when state.State != CaseLifecycleState.Held || !state.HeldByRule =>
+            PrincipalRuleActionKind.ReleaseHold
+                when state.State != CaseLifecycleState.Held
+                    || !state.HeldByRule
+                    || state.PreHoldState is not (
+                        CaseLifecycleState.NotReady
+                        or CaseLifecycleState.Review
+                        or CaseLifecycleState.ReportPreparation
+                        or CaseLifecycleState.ReportSent) =>
                 NotHeldByRuleReason,
             PrincipalRuleActionKind.AssignEngineer when !CaseLifecycleRules.CanBeAssigned(state.State) => CannotAssignReason,
             PrincipalRuleActionKind.ReturnToReview

@@ -37,6 +37,7 @@ public sealed partial class IndexModel(
     IImageIntakeQueries imageIntakeQueries,
     IStaffAccountQueries staffAccounts,
     ICaseEngineerChoices engineerChoices,
+    INotReadyCaseQueries notReadyCases,
     TimeProvider timeProvider,
     ILogger<IndexModel> logger) : StaffPageModel
 {
@@ -430,6 +431,15 @@ public sealed partial class IndexModel(
         CancellationToken cancellationToken)
     {
         var items = Results?.Items ?? [];
+        // A Not ready Case of a Principal with requirements of its own is
+        // judged as the Cases list judges it; the standard reads its two flags.
+        var notReadyIds = items
+            .Where(item => item.State == CaseLifecycleState.NotReady && item.CaseType != CaseType.Triage)
+            .Select(item => item.CaseId)
+            .ToArray();
+        var blockers = notReadyIds.Length == 0
+            ? new Dictionary<Guid, NotReadyCaseBlockers>()
+            : await notReadyCases.GetBlockersAsync(notReadyIds, cancellationToken);
         var engineerIds = items
             .SelectMany(item => new[] { item.EngineerId, item.EditingStaffId })
             .Where(id => id is not null)
@@ -455,7 +465,11 @@ public sealed partial class IndexModel(
             var outstanding =
                 item.CaseType != CaseType.Triage
                 && item is { State: CaseLifecycleState.NotReady, InstructionComplete: { } instructions, ImagesComplete: { } images }
-                    ? OperatorLabels.CaseRequirements(!instructions, !images)
+                    ? blockers.GetValueOrDefault(item.CaseId) is { Configuration: { } own } blocker
+                        ? OperatorLabels.CaseRequirements(own.MissingRequirements(
+                            new(instructions, images) { Current = blocker.Current },
+                            blocker.VehicleGate))
+                        : OperatorLabels.CaseRequirements(!instructions, !images)
                     : [];
             var isRead = item.CaseId == circumstancesCaseId;
             return new ResultRow(

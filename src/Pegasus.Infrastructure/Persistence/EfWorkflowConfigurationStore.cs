@@ -47,6 +47,26 @@ public sealed class EfWorkflowConfigurationStore(
             .ToHashSet(StringComparer.Ordinal);
     }
 
+    public async Task<IReadOnlySet<Guid>> GetAdmittedUnderOwnRequirementsAsync(
+        IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caseIds);
+        if (caseIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var ids = caseIds.ToArray();
+        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
+        // The primary work's id is the Case's.
+        var admitted = await context.CaseDataSnapshots.AsNoTracking()
+            .Where(item => ids.Contains(item.WorkId)
+                && item.CompletenessPolicyKey.Contains(CaseWorkflowConfiguration.PrincipalKeyMarker))
+            .Select(item => item.WorkId)
+            .ToListAsync(cancellationToken);
+        return admitted.ToHashSet();
+    }
+
     public Task<CaseWorkflowConfiguration> GetCurrentAsync(
         CancellationToken cancellationToken) =>
         EvictableCacheEntry.GetOrReadAsync(

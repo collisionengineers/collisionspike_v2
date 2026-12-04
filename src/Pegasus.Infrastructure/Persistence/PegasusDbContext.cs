@@ -158,45 +158,64 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
     // Set while a save runs the rules it set off, so their own writes set off none.
     private bool _runningPrincipalRules;
 
+    /// <summary>
+    /// The repair specifications that were Current before the save now being
+    /// prepared, noted where a writer clears the flag in SQL ahead of it.
+    /// </summary>
+    internal HashSet<Guid> SpecificationsCurrentBeforeSave { get; } = [];
+
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
         // A save that moves a Case into a stage opens the tasks that were waiting for it.
         await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
-        // What the save sets off among its Principals' rules, noted before it.
-        var rules = _runningPrincipalRules
+        // Whether the save touches a Case of a Principal with rules.
+        var touched = _runningPrincipalRules
             ? null
-            : await PrincipalRuleSaveHook.CollectAsync(this, cancellationToken);
-        PrepareChangesForSave();
-        if (rules is null)
+            : await PrincipalRuleSaveHook.TouchedAsync(this, cancellationToken);
+        if (touched is null)
         {
-            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            PrepareChangesForSave();
+            try
+            {
+                return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            }
+            finally
+            {
+                SpecificationsCurrentBeforeSave.Clear();
+            }
         }
 
-        // The rules run after the save and in its transaction: the event and
-        // what its rules did commit together or not at all.
+        // The Cases are locked and read, the save made and its rules run, in
+        // one transaction: the event and what its rules did commit together
+        // or not at all.
         var own = Database.CurrentTransaction is null
             ? await Database.BeginReadCommittedAsync(cancellationToken)
             : null;
         try
         {
+            var pending = await PrincipalRuleSaveHook.CollectAsync(this, touched, cancellationToken);
+            PrepareChangesForSave();
             var count = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-            _runningPrincipalRules = true;
-            try
+            if (pending.Count > 0)
             {
-                await PrincipalRuleSaveHook.RunAsync(this, rules, cancellationToken);
-                if (ChangeTracker.HasChanges())
+                _runningPrincipalRules = true;
+                try
                 {
-                    // A stage a rule moved the Case into opens its waiting tasks too.
-                    await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
-                    PrepareChangesForSave();
-                    count += await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+                    await PrincipalRuleSaveHook.RunAsync(this, pending, cancellationToken);
+                    if (ChangeTracker.HasChanges())
+                    {
+                        // A stage a rule moved the Case into opens its waiting tasks too.
+                        await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
+                        PrepareChangesForSave();
+                        count += await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+                    }
                 }
-            }
-            finally
-            {
-                _runningPrincipalRules = false;
+                finally
+                {
+                    _runningPrincipalRules = false;
+                }
             }
 
             if (own is not null)
@@ -208,6 +227,7 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         }
         finally
         {
+            SpecificationsCurrentBeforeSave.Clear();
             if (own is not null)
             {
                 await own.DisposeAsync();
