@@ -940,6 +940,8 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
 
         Assert.Equal(1, await database.ScalarAsync<int>(
             $"SELECT COUNT(*) FROM StaffNotifications WHERE StaffId = '{engineerId:D}' AND CaseId = '{caseId:D}' AND Cause = N'{nameof(Pegasus.Core.Notifications.StaffNotificationCause.PrincipalRule)}'"));
+    }
+
     private static async Task<string> ConnectionStringAsync(LocalDbTestDatabase database)
     {
         await using var probe = await database.CreateContextAsync();
