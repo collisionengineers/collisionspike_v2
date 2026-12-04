@@ -1,0 +1,153 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Pegasus.Core.Cases;
+using Pegasus.Core.Identity;
+using Pegasus.Core.Workflow;
+
+namespace Pegasus.IntegrationTests;
+
+/// <summary>
+/// A Principal's workflow on real creation: its requirements decide where a
+/// Case starts, its rules run in the creation's own transaction once each,
+/// and a Principal with no workflow is untouched (operator, 4 December 2026).
+/// </summary>
+[Trait("Category", "SqlServer")]
+public sealed class PrincipalWorkflowPersistenceTests
+{
+    private static readonly DateTimeOffset FixedUtcNow = new(2026, 12, 4, 9, 0, 0, TimeSpan.Zero);
+
+    private static PrincipalWorkflow Workflow(
+        IReadOnlyList<PrincipalRequirementChoice>? requirements = null,
+        params PrincipalRule[] rules) =>
+        new(PrincipalWorkflow.CurrentVersion, requirements ?? [], rules);
+
+    private static PrincipalRule TaskWhenCreated(string text) =>
+        new(Guid.NewGuid(), true, PrincipalRuleEvent.CaseCreated, null, [],
+            [new(PrincipalRuleActionKind.AddCaseTask, Text: text)]);
+
+    private static CaseEditableData CompleteInstruction(bool? inHire = null) => new(
+        ClaimantName: "Jane Doe",
+        ClaimNumber: "C-1",
+        VehicleRegistration: "AB12CDE",
+        VehicleMake: "Ford",
+        VehicleModel: "Focus",
+        VehicleMileage: 42000,
+        AccidentCircumstances: "Rear-ended at lights",
+        IncidentDate: new DateOnly(2026, 11, 30),
+        InspectionAddress: "1 High Street, Leeds",
+        InHire: inHire);
+
+    [Fact]
+    public async Task ARuleOnCreationAddsItsTaskOnceWithItsOwnHistoryLine()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, Workflow(rules: TaskWhenCreated("Check the instruction")));
+
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{caseId:D}' AND Description = N'Check the instruction' AND State = 'Open'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = '{PrincipalRulePolicy.RunEventType}'"));
+    }
+
+    [Fact]
+    public async Task APrincipalWithNoWorkflowGetsNothingAndStartsAsBefore()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, workflow: null);
+
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = '{PrincipalRulePolicy.RunEventType}'"));
+        // A Case made by hand starts with its images incomplete, so the standard holds it Not ready.
+        Assert.Equal(nameof(CaseLifecycleState.NotReady), await database.ScalarAsync<string>(
+            $"SELECT State FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"));
+    }
+
+    [Fact]
+    public async Task APrincipalThatWaivesImagesLetsACompleteCaseStartInReviewWithoutMarkingItsImages()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)]));
+
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+
+        Assert.Equal(nameof(CaseLifecycleState.Review), await database.ScalarAsync<string>(
+            $"SELECT State FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"));
+        Assert.False(await database.ScalarAsync<bool>(
+            $"SELECT ImagesComplete FROM Cases WHERE Id = '{caseId:D}'"));
+    }
+
+    [Fact]
+    public async Task ARequiredExtraHoldsACaseThatLacksIt()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, Workflow(
+            [
+                new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired),
+                new(PrincipalRequirement.InHireTold, PrincipalRequirementSetting.Required)
+            ]));
+
+        var untold = await CreateAsync(database, code, CompleteInstruction());
+        var told = await CreateAsync(database, code, CompleteInstruction(inHire: false));
+
+        Assert.Equal(nameof(CaseLifecycleState.NotReady), await database.ScalarAsync<string>(
+            $"SELECT State FROM CaseWorkflows WHERE CaseId = '{untold:D}'"));
+        Assert.Equal(nameof(CaseLifecycleState.Review), await database.ScalarAsync<string>(
+            $"SELECT State FROM CaseWorkflows WHERE CaseId = '{told:D}'"));
+    }
+
+    [Fact]
+    public async Task AnIfRuleRunsOnACaseCreatedWithItsFact()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var rule = new PrincipalRule(
+            Guid.NewGuid(), true, null, new(PrincipalRuleFact.InHire, [CaseInHire.Yes]), [],
+            [new(PrincipalRuleActionKind.AddCaseTask, Text: "Ask for the hire agreement")]);
+        var code = await SeedPrincipalAsync(database, Workflow(rules: rule));
+
+        var inHire = await CreateAsync(database, code, CompleteInstruction(inHire: true));
+        var notInHire = await CreateAsync(database, code, CompleteInstruction(inHire: false));
+
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{inHire:D}'"));
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{notInHire:D}'"));
+    }
+
+    private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string code, CaseEditableData data)
+    {
+        await using var scope = database.CreateAsyncScope();
+        var identity = await scope.ServiceProvider
+            .GetRequiredService<ICreateManualCase>()
+            .ExecuteAsync(
+                new(
+                    ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]),
+                    $"manual-create:{Guid.NewGuid():N}",
+                    code,
+                    CaseType.Inspection,
+                    data),
+                CancellationToken.None);
+        return identity.CaseId;
+    }
+
+    private static async Task<string> SeedPrincipalAsync(LocalDbTestDatabase database, PrincipalWorkflow? workflow)
+    {
+        var organizationId = Guid.NewGuid();
+        var lineageId = Guid.NewGuid();
+        var principalId = Guid.NewGuid();
+        var code = $"W{Math.Abs(principalId.GetHashCode() % 997):D3}";
+        var stored = workflow is null ? null : PrincipalWorkflow.ToStoredText(workflow);
+        await using var context = await database.CreateContextAsync();
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO Organizations (Role, Id, Name, Version) VALUES (N'principal', {organizationId}, {$"Workflow test {organizationId:N}"}, {0L})");
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO PrincipalSequenceLineages (Id, CreatedAtUtc) VALUES ({lineageId}, {FixedUtcNow})");
+        await context.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO Principals (Id, OrganizationId, Code, SequenceLineageId, IsActive, Version, WorkflowJson) VALUES ({principalId}, {organizationId}, {code}, {lineageId}, {true}, {0L}, {stored})");
+        return code;
+    }
+}

@@ -55,7 +55,11 @@ internal static class PrincipalRuleRunner
             return;
         }
 
-        var facts = await ReadFactsAsync(context, workflow, workId, cancellationToken);
+        if (await ReadFactsAsync(context, workflow, workId, cancellationToken) is not { } facts)
+        {
+            return;
+        }
+
         var matches = PrincipalRulePolicy.MatchWhen(workflowSetting, when, facts);
         await RunAsync(
             context, workflow, workId, matches, match => PrincipalRulePolicy.WhenKey(match.Rule.Id, workId),
@@ -81,7 +85,11 @@ internal static class PrincipalRuleRunner
         }
 
         var workId = await CaseWorkScope.CurrentIdAsync(context, workflow.CaseId, cancellationToken);
-        var after = await ReadFactsAsync(context, workflow, workId, cancellationToken);
+        if (await ReadFactsAsync(context, workflow, workId, cancellationToken) is not { } after)
+        {
+            return;
+        }
+
         var matches = before is null
             ? PrincipalRulePolicy.MatchIfAtCreation(workflowSetting, after)
             : PrincipalRulePolicy.MatchIf(workflowSetting, before, after);
@@ -177,12 +185,16 @@ internal static class PrincipalRuleRunner
         return Facts(workflow, workId, snapshot, outcome);
     }
 
-    /// <summary>The Case's facts as the save leaves them, for one work.</summary>
-    internal static async Task<PrincipalRuleFacts> ReadFactsAsync(
+    /// <summary>The Case's facts as the save leaves them, for one work; null for a work with no data yet.</summary>
+    internal static async Task<PrincipalRuleFacts?> ReadFactsAsync(
         PegasusDbContext context, CaseWorkflowEntity workflow, Guid workId, CancellationToken cancellationToken)
     {
         var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
-            .SingleAsync(item => item.WorkId == workId, cancellationToken);
+            .SingleOrDefaultAsync(item => item.WorkId == workId, cancellationToken);
+        if (snapshot is null)
+        {
+            return null;
+        }
         var outcome = await AssessmentValueAsync(context, workId, AssessmentVocabulary.Outcome, cancellationToken);
         return Facts(workflow, workId, snapshot, outcome);
     }

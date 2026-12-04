@@ -79,6 +79,12 @@ internal static class PrincipalRuleSaveHook
             return null;
         }
 
+        // Most of the time no Principal has a workflow: one read settles it.
+        if (!await context.Principals.AsNoTracking().AnyAsync(item => item.WorkflowJson != null, cancellationToken))
+        {
+            return null;
+        }
+
         // A specification's work, for lines whose specification this save did not touch.
         var specificationWorks = specificationIds.Count == 0
             ? []
