@@ -3856,11 +3856,15 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
         var second = harness.SecondCaseId;
         var third = harness.NotReadyCaseId;
 
-        // Claimant: the harness names the first Case alone; the second gets a name before it.
+        // Claimant: the harness names the first Case alone; the second's instruction draft names one before it.
         await using (var context = await harness.Factory.CreateDbContextAsync())
         {
+            var receiptId = await context.Cases
+                .Where(item => item.Id == second)
+                .Select(item => item.OriginIntakeReceiptId)
+                .SingleAsync();
             await context.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO CaseDataFields (WorkId, FieldName, ValueKind, ValueType, Value, SourceKind, SourceIdentity, SourceLabel, PolicyKey, PolicyVersion, ConfirmedByActor, ConfirmedAtUtc) VALUES ({second}, {"claimant_name"}, {"confirmed"}, {"text"}, {"Adam Workflow"}, {"intake_evidence"}, {"sort"}, {"sort fixture"}, {"workflow-fixture"}, {1}, {"workflow-staff"}, {harness.TimeProvider.GetUtcNow()})");
+                $"INSERT INTO InstructionDrafts (IntakeReceiptId, ClaimantName) VALUES ({receiptId}, {"Adam Workflow"})");
         }
         Assert.Equal([second, first, third], await ListAsync(CaseSearchOrder.ClaimantAsc));
         Assert.Equal([first, second, third], await ListAsync(CaseSearchOrder.ClaimantDesc));
@@ -3878,6 +3882,18 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
         }
         Assert.Equal([second, first, third], await ListAsync(CaseSearchOrder.EngineerAsc));
         Assert.Equal([first, second, third], await ListAsync(CaseSearchOrder.EngineerDesc));
+        // An id with no account reads Former staff and sorts between the two names, not as empty.
+        async Task AssignThirdAsync(Guid? engineerId)
+        {
+            await using var context = await harness.Factory.CreateDbContextAsync();
+            var workflow = await context.CaseWorkflows.SingleAsync(item => item.CaseId == third);
+            workflow.AssignedEngineerId = engineerId;
+            await context.SaveChangesAsync();
+        }
+        await AssignThirdAsync(Guid.NewGuid());
+        Assert.Equal([second, third, first], await ListAsync(CaseSearchOrder.EngineerAsc));
+        Assert.Equal([first, third, second], await ListAsync(CaseSearchOrder.EngineerDesc));
+        await AssignThirdAsync(null);
 
         // Due: a date alone on the first, a chase instant half an hour after
         // that day's UTC 23:00 on the third, nothing on the second.

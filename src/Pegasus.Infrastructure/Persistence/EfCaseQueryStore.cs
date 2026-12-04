@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Pegasus.Core;
+using Pegasus.Core.Actors;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Custody;
@@ -428,12 +429,15 @@ public sealed class EfCaseQueryStore(
             CaseSearchOrder.DueDesc => rows
                 .OrderBy(item => item.NextChaseAtUtc == null && item.DueBy == null)
                 .ThenByDescending(DueInstant),
+            // By the words the row shows: an id with no account reads Former staff.
             CaseSearchOrder.EngineerAsc => rows
                 .OrderBy(item => item.EngineerId == null)
-                .ThenBy(item => users.Where(user => user.Id == item.EngineerId).Select(user => user.UserName).FirstOrDefault()),
+                .ThenBy(item => users.Where(user => user.Id == item.EngineerId).Select(user => user.UserName).FirstOrDefault()
+                    ?? ActorDisplayNames.FormerStaff),
             CaseSearchOrder.EngineerDesc => rows
                 .OrderBy(item => item.EngineerId == null)
-                .ThenByDescending(item => users.Where(user => user.Id == item.EngineerId).Select(user => user.UserName).FirstOrDefault()),
+                .ThenByDescending(item => users.Where(user => user.Id == item.EngineerId).Select(user => user.UserName).FirstOrDefault()
+                    ?? ActorDisplayNames.FormerStaff),
             CaseSearchOrder.StageAsc => rows
                 .OrderBy(item => item.State == held && item.HoldReviewOn != null ? 0 : 1)
                 .ThenBy(item => item.HoldReviewOn),

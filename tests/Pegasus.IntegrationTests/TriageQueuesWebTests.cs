@@ -832,7 +832,7 @@ public sealed class TriageQueuesWebTests
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains($"selected={selected.Id:D}", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Matches($"data-cases-row=\"{selected.Id:D}\"[^>]*aria-selected=\"true\"", html);
         Assert.Matches(
             $"<h3 id=\"cases-detail-heading\">{selected.ImageIntakeReference}[^<]*{selected.NormalizedVehicleRegistration}</h3>",
             html);

@@ -713,7 +713,8 @@ public sealed class CasesIndexWebTests
 
         var plain = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=review");
         Assert.DoesNotContain("data-cases-detail", plain, StringComparison.Ordinal);
-        Assert.DoesNotContain("aria-expanded=\"true\"", plain, StringComparison.Ordinal);
+        // The shell's rail toggle is expanded; no row control names an open detail.
+        Assert.DoesNotContain("aria-controls=\"cases-detail-", plain, StringComparison.Ordinal);
         Assert.Equal(1, Regex.Count(plain, "aria-sort=\""));
         Assert.Contains("aria-sort=\"descending\"", plain, StringComparison.Ordinal);
 

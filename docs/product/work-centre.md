@@ -407,8 +407,9 @@ whose choices are Search's and Unassigned. A filter in use is highlighted, and
 **Order.** Every list starts newest received first. In the Case queues each
 heading sorts its column (`sort=`, `dir=`), both ways; only the sorted heading
 shows a direction. A first press sorts text A to Z and Due soonest first;
-Received starts newest first. A Case without a value for the sorted column
-comes last either way. Held sorts State by review date; Queries puts the Held
+Received starts newest first. Engineer sorts by the words the row shows, so an
+account that no longer resolves sorts as "Former staff". A Case without a value
+for the sorted column comes last either way. Held sorts State by review date; Queries puts the Held
 Cases with a review date before those reading Query, and the other way round.
 Missing orders the 100 Not ready Cases the queue read, which under that sort
 are the newest. Under any other sort Not ready reads the first 100 in that
