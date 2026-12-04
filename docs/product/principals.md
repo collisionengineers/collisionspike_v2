@@ -139,10 +139,11 @@ passes to a successor code.
 
 - What a Case of the Principal needs before it leaves Not ready, laid over
   Workflow configuration's two switches ([cases](cases.md#readiness-not-ready-to-review)).
-  Each of these follows the office's standard unless the Principal sets it
-  to required or not required: Instructions; each ordinary instruction
+  Instructions and Images each follow the office's standard unless the
+  Principal sets it to required or not required. Each ordinary instruction
   item (claimant name, claim number, vehicle make, vehicle model, accident
-  circumstances, date of incident, inspection address); Images.
+  circumstances, date of incident, inspection address) is required
+  whenever Instructions is, unless the Principal sets it to not required.
 - A Principal may also require an Inspection date and In hire (Yes or No)
   before Review.
 - The registration and the mileage, a garage Audit's External estimate, and
@@ -152,8 +153,10 @@ passes to a successor code.
   remembered per Case about which item passed: a Case is judged on its
   stored instruction and image facts and on its current data. Relaxing a
   requirement lets the Principal's waiting Not ready Cases move on in the
-  next run that moves Cases on a relaxed requirement; requiring more never
-  sends back a Case already in Review.
+  next run that moves Cases on a relaxed requirement; requiring more, or
+  returning the Principal to the standard, never sends back a Case already
+  in Review. The Case's missing items, on the Cases list, its quick detail,
+  Search and the Case page, are the ones its Principal still asks for.
 
 ### Rules
 
@@ -179,7 +182,11 @@ passes to a successor code.
   later fill may replace a finding a rule set, as it replaces any fill's.
 - No rule closes a Case, marks a report sent, sends an e-mail, a photo link
   or a chaser, or sets the agreed fee or the salvage value.
-- A rule runs in the same save as its event. A When rule runs once for each
+- A rule runs in the same save as its event. Every rule a save sets off is
+  found, on the Case as the save leaves it, before any acts; they then run
+  in the order the rules are listed. A rule that fills an Inspection date
+  or In hire the Principal requires moves a Not ready Case on at once. A
+  When rule runs once for each
   report (each work of an Inspection + Audit Case); an If rule once for each
   Case, whoever gave the Case the fact, a Case created with it included, and
   not again if the fact changes and comes back. A rule added later does not
