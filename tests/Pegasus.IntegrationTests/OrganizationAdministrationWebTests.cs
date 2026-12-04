@@ -993,10 +993,10 @@ public sealed partial class OrganizationAdministrationWebTests
         var dialog = await EditContactAsync(client, path, "report-sending&whenRule=new");
         Assert.Contains("data-dialog=\"workflow-rule-dialog\"", dialog, StringComparison.Ordinal);
         Assert.Equal("When:ReviewReached", SelectedValue(dialog, "Begins"));
-        // Only what the release carries out is offered.
-        Assert.All(
-            OptionValues(dialog, "Action.0.Kind"),
-            value => Assert.True(PrincipalRulePolicy.IsBuilt(Enum.Parse<PrincipalRuleActionKind>(value)), value));
+        // Every action a rule carries out is offered.
+        Assert.Equal(
+            Enum.GetNames<PrincipalRuleActionKind>().Order(StringComparer.Ordinal),
+            OptionValues(dialog, "Action.0.Kind").Order(StringComparer.Ordinal));
 
         using var refused = await client.PostAsync(
             $"{path}?handler=SaveWhenRule&tab=report-sending&whenRule=new",

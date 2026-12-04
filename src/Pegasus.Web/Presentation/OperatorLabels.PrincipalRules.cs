@@ -106,13 +106,14 @@ public static partial class OperatorLabels
             PrincipalRuleActionKind.ReleaseHold => "Release Hold",
             PrincipalRuleActionKind.AssignEngineer => "Assign Engineer",
             PrincipalRuleActionKind.ReturnToReview => "Return to Review",
+            PrincipalRuleActionKind.NotifyEngineer => "Notify the Engineer",
             _ => kind.ToString()
         };
 
         public static string ActionGroup(PrincipalRuleActionKind kind) => kind switch
         {
             PrincipalRuleActionKind.AddCaseTask or PrincipalRuleActionKind.AddCaseNote
-                or PrincipalRuleActionKind.RaiseAlert => "Add to the Case",
+                or PrincipalRuleActionKind.RaiseAlert or PrincipalRuleActionKind.NotifyEngineer => "Add to the Case",
             PrincipalRuleActionKind.PlaceOnHold or PrincipalRuleActionKind.ReleaseHold
                 or PrincipalRuleActionKind.AssignEngineer or PrincipalRuleActionKind.ReturnToReview => "Hold and move the Case",
             _ => "Set a field"
@@ -139,6 +140,7 @@ public static partial class OperatorLabels
             PrincipalRuleActionKind.ReleaseHold => "release the Hold",
             PrincipalRuleActionKind.AssignEngineer => $"assign {value}",
             PrincipalRuleActionKind.ReturnToReview => "return it to Review",
+            PrincipalRuleActionKind.NotifyEngineer => "notify the Engineer",
             _ => action.Kind.ToString()
         };
 
@@ -164,7 +166,6 @@ public static partial class OperatorLabels
                 PrincipalWorkflowRule.NoBeginning or PrincipalWorkflowRule.TwoBeginnings => $"{where}: choose one When or If.",
                 PrincipalWorkflowRule.IfMustBePositive => $"{where}: an If cannot be “is not”.",
                 PrincipalWorkflowRule.ActionNotForEvent => $"{where}: that action cannot follow that When.",
-                PrincipalWorkflowRule.ActionNotAvailable => $"{where}: that action is not available yet.",
                 PrincipalWorkflowRule.DueByNeedsOneOfDateOrDays => $"{where}: give a date or a number of days, not both.",
                 PrincipalWorkflowRule.DaysOutOfRange => string.Create(
                     CultureInfo.InvariantCulture, $"{where}: days must be 0 to {PrincipalWorkflow.MaximumDueByDays}."),

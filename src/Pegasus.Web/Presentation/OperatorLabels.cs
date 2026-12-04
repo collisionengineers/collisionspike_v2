@@ -472,6 +472,7 @@ public static partial class OperatorLabels
             Pegasus.Core.Notifications.StaffNotificationCause.CancellationReceived => "Cancellation received",
             Pegasus.Core.Notifications.StaffNotificationCause.QueryAssigned => "Query assigned",
             Pegasus.Core.Notifications.StaffNotificationCause.PhotosReceived => "Photos received",
+            Pegasus.Core.Notifications.StaffNotificationCause.PrincipalRule => "From a Principal's rule",
             _ => Humanise(notification.Cause.ToString())
         };
     }

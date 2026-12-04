@@ -924,7 +924,7 @@ public sealed class GetCasePageFrame(
             ? new Dictionary<Guid, string>()
             : await ActorDisplayNames.ResolveStaffNamesAsync(
                 staffAccounts,
-                frame.Alerts.Select(alert => alert.RaisedByStaffId)
+                frame.Alerts.Select(alert => alert.RaisedByStaffId).OfType<Guid>()
                     .Concat(frame.PinnedNotes
                         .Where(note => note.ActorKind == nameof(ActorKind.Staff) && Guid.TryParse(note.Actor, out _))
                         .Select(note => Guid.Parse(note.Actor))),

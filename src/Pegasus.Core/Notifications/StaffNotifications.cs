@@ -32,7 +32,10 @@ public enum StaffNotificationCause
     QueryAssigned,
 
     /// <summary>A photo link's photos are in on a Case the engineer is assigned to.</summary>
-    PhotosReceived
+    PhotosReceived,
+
+    /// <summary>A Principal's rule asked for the Case's engineer to be told (operator, 4 December 2026).</summary>
+    PrincipalRule
 }
 
 /// <summary>
@@ -124,7 +127,8 @@ public static class StaffNotificationPolicy
                 or StaffNotificationCause.EmailReceived
                 or StaffNotificationCause.QueryReceived
                 or StaffNotificationCause.CancellationReceived
-                or StaffNotificationCause.PhotosReceived => caseEngineerId,
+                or StaffNotificationCause.PhotosReceived
+                or StaffNotificationCause.PrincipalRule => caseEngineerId,
             // The assignee, and only when that is not the actor (a Take tells nobody).
             StaffNotificationCause.QueryAssigned => assigneeStaffId,
             _ => throw new ArgumentOutOfRangeException(nameof(cause), cause, null)

@@ -10,10 +10,11 @@ namespace Pegasus.Core.Cases;
 /// included, is shown until that person acknowledges them, or until anyone
 /// cancels the alert.
 /// </summary>
+/// <param name="RaisedByStaffId">The member of staff who raised it; null when a Principal's rule did.</param>
 public sealed record CaseAlert(
     Guid AlertId,
     string Text,
-    Guid RaisedByStaffId,
+    Guid? RaisedByStaffId,
     DateTimeOffset RaisedAtUtc,
     IReadOnlyList<Guid> AcknowledgedBy)
 {
@@ -175,7 +176,7 @@ public sealed class GetCaseAlertsSection(
 
         var names = await ActorDisplayNames.ResolveStaffNamesAsync(
             staffAccounts,
-            list.Alerts.Select(item => item.Alert.RaisedByStaffId)
+            list.Alerts.Select(item => item.Alert.RaisedByStaffId).OfType<Guid>()
                 .Concat(list.Alerts.Where(item => item.Cancellation is not null)
                     .Select(item => item.Cancellation!.CancelledByStaffId)),
             cancellationToken);
@@ -213,4 +214,10 @@ internal static class CaseAlertRequests
 
     public static string Name(Guid staffId, IReadOnlyDictionary<Guid, string> names) =>
         ActorDisplayNames.Resolve(ActorKind.Staff, staffId.ToString("D"), names);
+
+    /// <summary>An alert's raiser: a member of staff, or, with no staff id, a Principal's rule, named as its History line names it.</summary>
+    public static string Name(Guid? staffId, IReadOnlyDictionary<Guid, string> names) =>
+        staffId is { } id
+            ? Name(id, names)
+            : ActorDisplayNames.Resolve(ActorKind.SystemWorker, Pegasus.Core.Workflow.PrincipalRulePolicy.RecorderId, names);
 }

@@ -890,6 +890,58 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             $"SELECT DueBySetByStaff FROM CaseDueWork WHERE CaseId = '{caseId:D}'"));
     }
 
+    /// <summary>
+    /// A rule raises an alert and adds a pinned note, each recorded as the
+    /// rule's (no member of staff), each with its own History line; a rule
+    /// that notifies the Engineer tells the Case's Engineer in the bell, and
+    /// on a Case with none is refused whole with its reason.
+    /// </summary>
+    [Fact]
+    public async Task ARuleRaisesAnAlertPinsANoteAndNotifiesTheEngineerAsTheRules()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var created = new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.CaseCreated, null, [],
+            [
+                new(PrincipalRuleActionKind.RaiseAlert, Text: "Ask for the V5C"),
+                new(PrincipalRuleActionKind.AddCaseNote, Text: "Principal asks for a call first", Pin: true)
+            ]);
+        var notifyOnCreation = new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.CaseCreated, null, [],
+            [new(PrincipalRuleActionKind.NotifyEngineer)]);
+        var notifyWithEngineer = new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.WithEngineerReached, null, [],
+            [new(PrincipalRuleActionKind.NotifyEngineer)]);
+        var code = await SeedPrincipalAsync(database, Workflow(rules: [created, notifyOnCreation, notifyWithEngineer]));
+
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseAlerts WHERE CaseId = '{caseId:D}' AND RaisedByStaffId IS NULL AND RaisedByRuleId = '{created.Id:D}' AND Text = N'Ask for the V5C'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseNotePins WHERE CaseId = '{caseId:D}' AND PinnedByStaffId IS NULL AND PinnedByRuleId = '{created.Id:D}'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = N'{AddCaseNote.EventType}' AND Reason = N'Principal asks for a call first'"));
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = N'{RaiseCaseAlert.EventType}'"));
+        // No Engineer at creation: the notifying rule is refused, with its reason.
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = N'{PrincipalRulePolicy.RunEventType}' AND OperationKey LIKE N'rule-when:{notifyOnCreation.Id:N}:%' AND Reason LIKE N'%{PrincipalRulePolicy.NoEngineerReason}%'"));
+        Assert.Equal(0, await database.ScalarAsync<int>("SELECT COUNT(*) FROM StaffNotifications"));
+
+        var engineerId = Guid.NewGuid();
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows.SingleAsync(item => item.CaseId == caseId);
+            workflow.AssignedEngineerId = engineerId;
+            workflow.State = nameof(CaseLifecycleState.ReportPreparation);
+            await context.SaveChangesAsync();
+        }
+
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM StaffNotifications WHERE StaffId = '{engineerId:D}' AND CaseId = '{caseId:D}' AND Cause = N'{nameof(Pegasus.Core.Notifications.StaffNotificationCause.PrincipalRule)}'"));
+    }
+
     private static async Task<string> ConnectionStringAsync(LocalDbTestDatabase database)
     {
         await using var probe = await database.CreateContextAsync();

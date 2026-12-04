@@ -253,15 +253,17 @@ internal sealed class CaseTaskEntity : IApplicationManagedConcurrencyToken
 }
 
 /// <summary>
-/// A Case alert. The staff ids are not foreign keys: a removed staff account
-/// keeps the alerts it raised.
+/// A Case alert, raised by a member of staff or by a Principal's rule (exactly
+/// one of the two). The ids are not foreign keys: a removed staff account or
+/// rule keeps the alerts it raised.
 /// </summary>
 internal sealed class CaseAlertEntity
 {
     public Guid Id { get; set; }
     public Guid CaseId { get; set; }
     public required string Text { get; set; }
-    public Guid RaisedByStaffId { get; set; }
+    public Guid? RaisedByStaffId { get; set; }
+    public Guid? RaisedByRuleId { get; set; }
     public DateTimeOffset RaisedAtUtc { get; set; }
     public Guid? CancelledByStaffId { get; set; }
     public DateTimeOffset? CancelledAtUtc { get; set; }
@@ -283,6 +285,9 @@ internal sealed class CaseNotePinEntity
 {
     public Guid NoteId { get; set; }
     public Guid CaseId { get; set; }
-    public Guid PinnedByStaffId { get; set; }
+
+    /// <summary>The member of staff who pinned it, or null when a Principal's rule did (<see cref="PinnedByRuleId"/>).</summary>
+    public Guid? PinnedByStaffId { get; set; }
+    public Guid? PinnedByRuleId { get; set; }
     public DateTimeOffset PinnedAtUtc { get; set; }
 }
