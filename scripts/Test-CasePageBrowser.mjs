@@ -1530,6 +1530,41 @@ try {
         return seen;
     });
 
+    await scenario('A pin press waiting on a save never becomes its reverse when the row is drawn again (v60)', async seen => {
+        // The Notes rows are drawn again while the save is held, as another person's pin would leave them.
+        const press = async others => {
+            await open('pins=1&editing=1&section=notes');
+            await evaluate("holding.save = true; edit('CL-2')");
+            await waitFor('(held.save || []).length === 1');
+            await evaluate("mouse('[data-pin-note=\"n3\"]'); pinned = " + JSON.stringify(others)
+                + "; document.querySelector('#section-notes .notes-timeline').outerHTML = noteRows(); release('save')");
+            await waitFor("at().version === '2'");
+            await delay(600);
+            return evaluate("({ posts: pins().posts, busy: document.querySelectorAll('[data-pin-form] [data-busy]').length })");
+        };
+        seen.unchanged = await press(['n1', 'n2', 'n3']);
+        seen.unpinnedElsewhere = await press(['n1', 'n2']);
+
+        assert.deepEqual(seen.unchanged.posts.map(post => post.split(' ').slice(0, 2).join(' ')), ['n3 unpinned']);
+        assert.deepEqual(seen.unpinnedElsewhere, { posts: [], busy: 0 }, 'The redrawn row asks to pin, so the Unpin pressed posts nothing');
+        return seen;
+    });
+
+    // The Repair Spec shares the Undo toast. The 2110 scenario stops before its first Undo (issue 2407),
+    // so a removal and its Undo are shown here on their own.
+    await scenario('A removed Estimate line offers Undo, which puts it back (v28 P16)', async seen => {
+        await open('editing=1');
+        await evaluate("press('[data-estimate-grid-body] tr[data-estimate-line] button[name=\"removeLine\"]')");
+        seen.removed = await evaluate("({ lines: lines(), toast: (document.querySelector('.toast--undo strong') || {}).textContent,"
+            + " button: (document.querySelector('.toast--undo button') || {}).textContent })");
+        await evaluate("press('.toast--undo button')");
+        seen.undone = await evaluate("({ lines: lines(), toasts: document.querySelectorAll('.toast--undo').length })");
+
+        assert.deepEqual(seen.removed, { lines: ['Wing', 'Door'], toast: 'Line removed', button: 'Undo' });
+        assert.deepEqual(seen.undone, { lines: ['Bumper', 'Wing', 'Door'], toasts: 0 });
+        return seen;
+    });
+
     await scenario('No browser runtime exception', async () => { assert.deepEqual(errors, []); });
 } finally {
     await writeFile(join(output, 'evidence.json'), JSON.stringify({ failures, evidence, errors }, null, 2));

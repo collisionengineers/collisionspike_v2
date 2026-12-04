@@ -2595,8 +2595,18 @@
         // not yet sent, so it reads the Case as the operator has it.
         if (isCommit) { proceed(); } else { busy(form, submitter); afterCommit(proceed, abandon); }
     });
+    // A note's pin form drawn again may now ask the opposite: another person
+    // pinned or unpinned the note meanwhile, or the card's form is gone and the
+    // Notes row stands in. A press never becomes its reverse: it counts only on
+    // a form still asking what was pressed.
     function refind(form) {
         if (form.isConnected) { return form; }
+        var next = drawnAgain(form);
+        if (next && form.hasAttribute('data-pin-form')
+            && next.elements.namedItem('pinned').value !== form.elements.namedItem('pinned').value) { return null; }
+        return next;
+    }
+    function drawnAgain(form) {
         var id = form.getAttribute('id');
         if (id && document.getElementById(id)) { return document.getElementById(id); }
         var action = form.getAttribute('action');

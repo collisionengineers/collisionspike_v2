@@ -82,7 +82,7 @@
                                 <input type="hidden" name="view" value="@Model.ViewRoute" />
                                 <input type="hidden" name="section" value="notes" />
                                 <button type="submit" data-busy-label="@OperatorLabels.Busy.Working" class="pin-toggle @(isPinned ? "is-pinned" : null)"
-                                        aria-label="@pinWord" title="@pinWord" aria-describedby="note-text-@entry.EntryId" data-pin-note="@entry.EntryId">
+                                        aria-label="@pinWord" aria-describedby="note-text-@entry.EntryId" data-pin-note="@entry.EntryId">
                                     <span class="pin-word" aria-hidden="true">@pinWord</span>
                                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-pin")" /></svg>
                                 </button>
