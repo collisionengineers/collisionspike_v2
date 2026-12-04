@@ -1372,7 +1372,18 @@ internal sealed class EfDocumentCustodyStore(
             now);
         context.CaseWorkflowEvents.Local.Single(item =>
             item.CaseId == workflow.CaseId
-            && item.OperationKey == operationKey).ResultJson = JsonSerializer.Serialize(result);
+            && item.OperationKey == operationKey).ResultJson = JsonSerializer.Serialize(new
+            {
+                result.CaseId,
+                result.DocumentOccurrenceId,
+                result.FileName,
+                result.CaseVersion,
+                result.ReplacedInspectionDate,
+                // That it filled the Inspection date, an empty one included,
+                // which a save prepared before it did not change
+                // (EfVehicleLookupWorkStore.FilledCaseDataSinceAsync).
+                Facts = inspected is null ? null : new[] { CaseDataFieldNames.InspectionDate }
+            });
         return result;
     }
 
