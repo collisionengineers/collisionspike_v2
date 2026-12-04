@@ -89,6 +89,9 @@ internal sealed record CaseGetToolResult(
 
     [Description("When the garage was marked authorised on a Garage authorisation and invoice Audit (pegasus_case_action authorise_garage); null until then and after undo_garage_authorisation.")]
     public DateTimeOffset? GarageAuthorisedAtUtc { get; init; }
+
+    [Description("The third party's insurer as intake recognised it from the instruction; null when it recognised none. No tool writes it.")]
+    public string? ThirdPartyInsurer { get; init; }
 }
 
 /// <summary>
@@ -227,7 +230,7 @@ internal sealed class CaseMcpTools(
         Idempotent = true,
         OpenWorld = false,
         UseStructuredContent = true)]
-    [Description("Returns one case as a bounded projection: its summary and version, its Claim source and Repairer, what still holds it from being ready, and independently paged document inventory and history. Document content is retrieved with pegasus_document_download, or with pegasus_document_download_batch for 1 to 25 documents in one call.")]
+    [Description("Returns one case as a bounded projection: its summary and version, its Claim source and Repairer, the third party's insurer, what still holds it from being ready, and independently paged document inventory and history. Document content is retrieved with pegasus_document_download, or with pegasus_document_download_batch for 1 to 25 documents in one call.")]
     public async Task<CaseGetToolResult> GetAsync(
         [Description(AutomationToolText.CaseId)] Guid caseId,
         [Description("Opaque document cursor returned by the previous response.")] string? documentCursor = null,
@@ -318,7 +321,8 @@ internal sealed class CaseMcpTools(
                     context.TraceIdentifier)
                 {
                     AuditWorkflow = header.Workflow.AuditWorkflow.ToString(),
-                    GarageAuthorisedAtUtc = header.Workflow.GarageAuthorisedAtUtc
+                    GarageAuthorisedAtUtc = header.Workflow.GarageAuthorisedAtUtc,
+                    ThirdPartyInsurer = Accepted(data.Claim.ThirdPartyInsurer)
                 };
             },
             cancellationToken);

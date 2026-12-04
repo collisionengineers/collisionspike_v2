@@ -1,6 +1,8 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Pegasus.Core;
+using Pegasus.Core.Actors;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Custody;
@@ -186,7 +188,7 @@ public sealed class EfCaseQueryStore(
         var rows = ApplySearchFilters(SearchRows(context, query.Filters.IncludeTriage), query.Filters);
 
         var skip = checked((query.Page - 1) * query.PageSize);
-        var ordered = OrderRows(rows, query.Order);
+        var ordered = OrderPage(context, rows, query.Order);
         var page = await ordered
             .ThenBy(item => item.Reference)
             .ThenBy(item => item.CaseId)
@@ -410,6 +412,79 @@ public sealed class EfCaseQueryStore(
             CaseSearchOrder.PrincipalDesc => rows.OrderByDescending(item => item.Principal),
             _ => rows.OrderByDescending(item => item.ReceivedAtUtc)
         };
+
+    /// <summary>
+    /// The numbered search's order. A row without the sorted value comes last
+    /// in either direction. The keyset search keeps <see cref="OrderRows"/>,
+    /// whose empty-first order its continuation test assumes.
+    /// </summary>
+    private static IOrderedQueryable<SearchRow> OrderPage(
+        PegasusDbContext context,
+        IQueryable<SearchRow> rows,
+        CaseSearchOrder order)
+    {
+        var users = context.Users;
+        var held = nameof(CaseLifecycleState.Held);
+        return order switch
+        {
+            CaseSearchOrder.RegistrationAsc => rows
+                .OrderBy(item => item.Registration == null || item.Registration == "")
+                .ThenBy(item => item.Registration),
+            CaseSearchOrder.RegistrationDesc => rows
+                .OrderBy(item => item.Registration == null || item.Registration == "")
+                .ThenByDescending(item => item.Registration),
+            CaseSearchOrder.ClaimantAsc => rows
+                .OrderBy(item => item.Claimant == null || item.Claimant == "")
+                .ThenBy(item => item.Claimant),
+            CaseSearchOrder.ClaimantDesc => rows
+                .OrderBy(item => item.Claimant == null || item.Claimant == "")
+                .ThenByDescending(item => item.Claimant),
+            CaseSearchOrder.DueAsc => rows
+                .OrderBy(item => item.NextChaseAtUtc == null && item.DueBy == null)
+                .ThenBy(DueInstant),
+            CaseSearchOrder.DueDesc => rows
+                .OrderBy(item => item.NextChaseAtUtc == null && item.DueBy == null)
+                .ThenByDescending(DueInstant),
+            // By the words the row shows: an id with no account reads Former staff.
+            CaseSearchOrder.EngineerAsc => rows
+                .OrderBy(item => item.EngineerId == null)
+                .ThenBy(item => users.Where(user => user.Id == item.EngineerId).Select(user => user.UserName).FirstOrDefault()
+                    ?? ActorDisplayNames.FormerStaff),
+            CaseSearchOrder.EngineerDesc => rows
+                .OrderBy(item => item.EngineerId == null)
+                .ThenByDescending(item => users.Where(user => user.Id == item.EngineerId).Select(user => user.UserName).FirstOrDefault()
+                    ?? ActorDisplayNames.FormerStaff),
+            CaseSearchOrder.StageAsc => rows
+                .OrderBy(item => item.State == held && item.HoldReviewOn != null ? 0 : 1)
+                .ThenBy(item => item.HoldReviewOn),
+            CaseSearchOrder.StageDesc => rows
+                .OrderByDescending(item => item.State == held && item.HoldReviewOn != null ? 0 : 1)
+                .ThenByDescending(item => item.HoldReviewOn),
+            CaseSearchOrder.HoldReviewAsc => rows
+                .OrderBy(item => item.HoldReviewOn == null)
+                .ThenBy(item => item.HoldReviewOn),
+            CaseSearchOrder.HoldReviewDesc => rows
+                .OrderBy(item => item.HoldReviewOn == null)
+                .ThenByDescending(item => item.HoldReviewOn),
+            _ => OrderRows(rows, order)
+        };
+    }
+
+    /// <summary>
+    /// <see cref="CaseDuePolicy.DueAt"/> as SQL Server orders it: the next chase
+    /// instant, else the midnight London ends the Due by day at.
+    /// </summary>
+    private static readonly Expression<Func<SearchRow, DateTimeOffset?>> DueInstant = item =>
+        item.NextChaseAtUtc ?? (DateTimeOffset?)EF.Functions.AtTimeZone(
+            EF.Functions.DateTimeFromParts(
+                item.DueBy!.Value.AddDays(1).Year,
+                item.DueBy!.Value.AddDays(1).Month,
+                item.DueBy!.Value.AddDays(1).Day,
+                0,
+                0,
+                0,
+                0),
+            "GMT Standard Time");
 
     /// <summary>
     /// The case's summary, workflow and active-lease facts, with the

@@ -112,7 +112,7 @@ public sealed class VehicleDescriptionSnapshotTests
                 HasConflict: true)));
     }
 
-    private static CaseDataSnapshotEntity CreateSnapshot(InstructionReviewField field)
+    internal static CaseDataSnapshotEntity CreateSnapshot(InstructionReviewField field)
     {
         var receiptId = Guid.NewGuid();
         var receipt = new IntakeReceiptEntity
@@ -160,6 +160,41 @@ public sealed class VehicleDescriptionSnapshotTests
                 CaseInspectionMode.PhysicalAddress),
             DateTimeOffset.UtcNow);
     }
+}
+
+/// <summary>
+/// The third party insurer the reader found is stored on the Case as an extracted
+/// fact, and only as a recognised name (operator, 4 December 2026).
+/// </summary>
+public sealed class ThirdPartyInsurerSnapshotTests
+{
+    [Fact]
+    public void ARecognisedThirdPartyInsurerIsStoredAsAnExtractedFact()
+    {
+        var snapshot = VehicleDescriptionSnapshotTests.CreateSnapshot(Field(ThirdPartyInsurers.Hastings));
+
+        var fact = Assert.Single(snapshot.Fields, item => item.FieldName == CaseDataFieldNames.ThirdPartyInsurer);
+        Assert.Equal(ThirdPartyInsurers.Hastings, fact.Value);
+        Assert.Equal(CaseDataCodes.Fact, fact.ValueKind);
+        Assert.Equal(CaseDataCodes.Text, fact.ValueType);
+        Assert.Equal(CaseDataCodes.IntakeEvidence, fact.SourceKind);
+        Assert.Equal("PdfContent:attachment-1 page-2", fact.SourceLabel);
+    }
+
+    [Fact]
+    public void AnUnrecognisedThirdPartyInsurerIsNotStored()
+    {
+        var snapshot = VehicleDescriptionSnapshotTests.CreateSnapshot(Field("Example Insurance"));
+
+        Assert.DoesNotContain(snapshot.Fields, item => item.FieldName == CaseDataFieldNames.ThirdPartyInsurer);
+    }
+
+    private static InstructionReviewField Field(string value) => new(
+        "Third party insurer",
+        value,
+        [new(value, IntakeEvidenceSource.PdfContent, "attachment-1 page-2")],
+        IsDefaulted: false,
+        HasConflict: false);
 }
 
 internal static class IncidentVehicleSourceFixture

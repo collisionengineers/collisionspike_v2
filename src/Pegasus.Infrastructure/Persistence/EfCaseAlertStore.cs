@@ -164,7 +164,7 @@ internal sealed class EfCaseAlertStore(IDbContextFactory<PegasusDbContext> conte
                     .Where(pin => pin.CaseId == item.CaseId)
                     .OrderByDescending(pin => pin.PinnedAtUtc)
                     .ThenByDescending(pin => pin.NoteId)
-                    .Select(pin => new { pin.NoteId, pin.PinnedAtUtc })
+                    .Select(pin => new { pin.NoteId })
                     .ToList()
             })
             .SingleAsync(cancellationToken);
@@ -184,7 +184,7 @@ internal sealed class EfCaseAlertStore(IDbContextFactory<PegasusDbContext> conte
         var notes = await context.CaseWorkflowEvents
             .AsNoTracking()
             .Where(item => noteIds.Contains(item.Id))
-            .Select(item => new { item.Id, item.Reason, item.ActorSubjectId, item.ActorKind })
+            .Select(item => new { item.Id, item.Reason, item.ActorSubjectId, item.ActorKind, item.OccurredAtUtc })
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         return (
             alerts,
@@ -195,7 +195,7 @@ internal sealed class EfCaseAlertStore(IDbContextFactory<PegasusDbContext> conte
                     notes[pin.NoteId].Reason ?? string.Empty,
                     notes[pin.NoteId].ActorSubjectId,
                     notes[pin.NoteId].ActorKind,
-                    pin.PinnedAtUtc))]);
+                    notes[pin.NoteId].OccurredAtUtc))]);
     }
 
     private static CaseAlert Map(CaseAlertEntity item, IReadOnlyList<Guid> acknowledgedBy) =>

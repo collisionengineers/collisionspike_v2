@@ -81,8 +81,29 @@ public sealed class CaseWorkspaceScriptContractTests
         Assert.Contains("event.target.matches('[data-task-when]')", script, StringComparison.Ordinal);
         // A Complete/Cancel/Assign press that waited on a commit must never fall through
         // by action to a different task's form after the aside or dialog redraws.
+        var drawnAgain = FunctionBody(script, "function drawnAgain(form) {", "    ");
+        Assert.Contains("names(candidate, 'taskId')", drawnAgain, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Pinned notes (v60): every note's pin forms share one action, so a press that waited
+    /// on a commit is found again by its note, and counts only on a form still asking what
+    /// was pressed: an Unpin never becomes a Pin because the note changed meanwhile.
+    /// </summary>
+    [Fact]
+    public void AWaitingPinPressIsFoundByItsNoteAndNeverBecomesItsReverse()
+    {
+        var script = File.ReadAllText(Path.Combine(
+            RepositoryRoot.Find(), "src", "Pegasus.Web", "wwwroot", "js", "case-workspace.js"));
+
+        var drawnAgain = FunctionBody(script, "function drawnAgain(form) {", "    ");
+        Assert.Contains("names(candidate, 'noteId')", drawnAgain, StringComparison.Ordinal);
         var refind = FunctionBody(script, "function refind(form) {", "    ");
-        Assert.Contains("names(candidate, 'taskId')", refind, StringComparison.Ordinal);
+        Assert.Contains("var next = drawnAgain(form);", refind, StringComparison.Ordinal);
+        Assert.Contains(
+            "next.elements.namedItem('pinned').value !== form.elements.namedItem('pinned').value) { return null; }",
+            refind,
+            StringComparison.Ordinal);
     }
 
     /// <summary>

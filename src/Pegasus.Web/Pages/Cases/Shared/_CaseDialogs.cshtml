@@ -629,3 +629,42 @@
         }
     </div>
 }
+
+@* Record chase, opened from the Actions menu beside Send chaser (v60,
+   operator, 4 December 2026: "1. gone from notes"). A recorded chase is an
+   attributable manual assertion; it does not send correspondence. *@
+@if (Model.OffersRecordChase)
+{
+    <div id="case-chase-dialog" class="dialog-backdrop" data-dialog="case-chase-dialog" hidden>
+        <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="case-chase-dialog-title">
+            <div class="dialog-head">
+                <h2 id="case-chase-dialog-title" tabindex="-1">@CaseWorkspaceLabels.Chase.RecordChase</h2>
+                <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+                    <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+                </button>
+            </div>
+            <form method="post" asp-page="/Cases/Tasks" asp-route-id="@workflow.CaseId" asp-page-handler="RecordManualChase">
+                <input type="hidden" name="id" value="@workflow.CaseId" />
+                <input type="hidden" name="expectedVersion" value="@workflow.Version" />
+                <input type="hidden" name="operationKey" value="@Pegasus.Web.Pages.Cases.CaseMutationPageModel.NewOperationKey()" />
+                <input type="hidden" name="editLeaseToken" value="@Model.RenderLeaseToken" />
+                <input type="hidden" name="view" value="@Model.ViewRoute" />
+                <div class="dialog-body stack">
+                    <div class="form-grid form-grid--2">
+                        <div class="field"><label class="req" for="chase-recipient">@CaseWorkspaceLabels.Chase.Recipient</label><input id="chase-recipient" name="recipient" required maxlength="500" data-dialog-initial-focus /></div>
+                        <div class="field"><label class="req" for="chase-channel">Channel</label><input id="chase-channel" name="channel" required maxlength="100" /></div>
+                        <div class="field"><label for="chase-content">@CaseWorkspaceLabels.Chase.Content</label><input id="chase-content" name="content" maxlength="1000" /></div>
+                        <div class="field"><label class="req" for="chase-outcome">Outcome</label><input id="chase-outcome" name="outcome" required maxlength="500" /></div>
+                    </div>
+                </div>
+                <div class="dialog-foot">
+                    <button type="button" class="btn" data-dialog-close>Cancel</button>
+                    <button type="submit" data-busy-label="@OperatorLabels.Busy.Recording" class="btn btn--primary">
+                        <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
+                        <span>@CaseWorkspaceLabels.Chase.RecordChase</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+}

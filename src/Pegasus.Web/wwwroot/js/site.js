@@ -2493,6 +2493,43 @@
     }
 })();
 
+// --- Undo toast ---------------------------------------------------------------
+// The one Undo a removal offers for eight seconds: a Repair Spec line (v28 P16)
+// and an unpinned note (v60). restore is told whether Undo was pressed from the
+// keyboard. A toast asked to wait is not taken away while it holds the focus or
+// the pointer. Returns the Undo button, or null with no toast region.
+(function () {
+    'use strict';
+    window.pegasusUndoToast = function (text, label, restore, options) {
+        var region = document.querySelector('[data-toast-region]');
+        if (!region) {
+            return null;
+        }
+        var note = document.createElement('div');
+        note.className = 'toast toast--undo';
+        note.setAttribute('role', 'status');
+        var strong = document.createElement('strong');
+        strong.textContent = text;
+        var undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'btn btn--small';
+        undo.textContent = label;
+        undo.addEventListener('click', function (event) { restore(event.detail === 0); note.remove(); });
+        note.appendChild(strong);
+        note.appendChild(undo);
+        region.appendChild(note);
+        function expire() {
+            if (options && options.waitsWhileHeld && (note.contains(document.activeElement) || note.matches(':hover'))) {
+                window.setTimeout(expire, 1000);
+                return;
+            }
+            note.remove();
+        }
+        window.setTimeout(expire, 8000);
+        return undo;
+    };
+})();
+
 // --- Delete case correspondence ----------------------------------------------
 // The tick returns to the way the server drew it each time its form opens, a
 // refused send's redisplay included: ticked on Send report, unticked on the

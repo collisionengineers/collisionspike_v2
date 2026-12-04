@@ -479,7 +479,7 @@ Each checksum is the SHA-256 of the glyph's UTF-8
 | text | 34D0476D663BE4F0ED14BDF8542B0F64D0F11B37D5C77B989521FA05F4E215E1 | Message dialog: plain-text switch |
 | mail-search | 196F212500D2766A00FDD03AFBC1A79B6EB8E3726B2EB62BCFC034366CD90CED | Administration: Mail classifier |
 | message-square | 1CE1CA6906613F829DAC6E9D953C3BE0A32CB2FC650C9EAB8ADA2F02043BE8DB | Administration › Integrations WhatsApp panel; Case Files WhatsApp tab |
-| pin | 6DC8B72653B81F20DAB547181866995AEDA7834F91C0B0C77C9977158BDCE0D0 | Case Notes: Pin / Unpin note |
+| pin | 6DC8B72653B81F20DAB547181866995AEDA7834F91C0B0C77C9977158BDCE0D0 | Pinned notes: the card's head, and the pin button on each pinned note and Case note row |
 
 ### Imagery and evidence
 
@@ -621,7 +621,7 @@ is not vocabulary for new work.
 | `notice`, `notice--info`, `notice--success`, `notice--warning`, `notice--danger` | Inline notice with a left rule |
 | `status`, its tone modifiers and `status--plain` | State chip ([state chips](#state-chips)) |
 | `tabs`, `tab` | `tablist` and `tab` with `aria-selected`; where each tab is its own address (`?tab=`), a `nav` of links with `aria-current="page"` |
-| `pane-layout`, `pane-layout--2`, `pane-layout--3`, `pane`, `pane-head`, `pane-body`, `pane-scroll`, `queue-layout` | Multi-pane workspaces; `queue-layout` is the Cases three-pane form |
+| `pane-layout`, `pane-layout--2`, `pane-layout--3`, `pane`, `pane-head`, `pane-body`, `pane-scroll`, `queue-layout` | Multi-pane workspaces; `queue-layout` is the Cases form: the queue rail beside its list |
 | `scope-list`, `scope-button`, `row-button` | Left-pane scopes with icon well and count; selectable rows with arrow-key movement |
 | `fact-grid`, `fact`, `definition-list`, `definition` | Label and value cells |
 | `pagination`, `empty`, `table-wrap` | Bounded pagination; an empty result, shown only where an action exists; the table scroll container |

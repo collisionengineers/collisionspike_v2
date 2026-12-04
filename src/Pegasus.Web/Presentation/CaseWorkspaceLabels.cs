@@ -157,6 +157,7 @@ public static class CaseWorkspaceLabels
         public const string InHireYes = "Yes";
         public const string InHireNo = "No";
         public const string InHireNotTold = "Not told";
+        public const string ThirdPartyInsurer = "Third party insurer";
 
         /// <summary>What the In hire fact reads as, and its choice in a sending rule: unset is Not told.</summary>
         public static string InHireValue(string value) => value switch
@@ -1116,6 +1117,9 @@ public static class CaseWorkspaceLabels
         public const string Pin = "Pin";
         public const string Unpin = "Unpin";
         public const string Pinned = "Pinned";
+        /// <summary>The control under a pinned note the card cuts short (v60 E).</summary>
+        public const string ShowMore = "Show more";
+        public const string ShowLess = "Show less";
         public const string PinnedNotice = "Note pinned to sidebar.";
         public const string UnpinnedNotice = "Note unpinned.";
         public const string AddedNotice = "Case note added.";

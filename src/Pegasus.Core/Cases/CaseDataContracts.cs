@@ -98,7 +98,14 @@ public sealed record CaseClaimantData(
     CaseField<string> ContactNumber,
     CaseField<string> Address);
 
-public sealed record CaseClaimData(CaseField<string> Number);
+public sealed record CaseClaimData(CaseField<string> Number)
+{
+    /// <summary>
+    /// The third party's insurer as intake recognised it
+    /// (<see cref="ThirdPartyInsurers"/>). No save writes it.
+    /// </summary>
+    public CaseField<string> ThirdPartyInsurer { get; init; } = new(null, null, null);
+}
 
 public sealed record CaseVehicleData(
     CaseField<string> Registration,
