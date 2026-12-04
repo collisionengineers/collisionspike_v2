@@ -1486,14 +1486,15 @@ public sealed class QdosInstructionExtractionPolicyTests
     }
 
     /// <summary>
-    /// The representative field also takes two other labels and an e-mail's
-    /// text; neither fills the insurer.
+    /// The representative field also takes two other labels, an e-mail's text
+    /// and other documents; none of them fills the insurer.
     /// </summary>
     [Theory]
     [InlineData(IntakeEvidenceSource.PdfContent, "TP Representative: Hastings Direct")]
     [InlineData(IntakeEvidenceSource.PdfContent, "Third Party Representative Name: Hastings Direct")]
     [InlineData(IntakeEvidenceSource.EmailBody, "TP Representative: Hastings Direct")]
     [InlineData(IntakeEvidenceSource.EmailBody, "TP Representative Name: Hastings Direct")]
+    [InlineData(IntakeEvidenceSource.DocumentContent, "TP Representative Name: Hastings Direct")]
     public void OnlyTheLettersOwnRepresentativeNameRowFillsTheInsurer(IntakeEvidenceSource source, string text)
     {
         var result = new QdosInstructionExtractionPolicy().Extract(

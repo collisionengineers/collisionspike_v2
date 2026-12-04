@@ -1047,7 +1047,7 @@ public sealed partial class QdosInstructionExtractionPolicy
     /// already read decides whom the submission names, so only a known
     /// insurer's whole name counts and two different representatives name none.
     /// That field also takes other labels and any content, so the insurer is
-    /// kept only where the letter document itself carries this row.
+    /// kept only where the letter's PDF itself carries this row.
     /// </summary>
     private static IEnumerable<InstructionFieldCandidate> RepresentativeRowInsurer(
         IReadOnlyList<InstructionReviewField> fields,
@@ -1060,8 +1060,7 @@ public sealed partial class QdosInstructionExtractionPolicy
             yield break;
         }
 
-        foreach (var fragment in content.Where(item =>
-            item.Source is IntakeEvidenceSource.PdfContent or IntakeEvidenceSource.DocumentContent))
+        foreach (var fragment in content.Where(item => item.Source == IntakeEvidenceSource.PdfContent))
         {
             foreach (var row in SplitLines(fragment.Text)
                 .Select(line => RepresentativeNameRowRegex().Match(line))
