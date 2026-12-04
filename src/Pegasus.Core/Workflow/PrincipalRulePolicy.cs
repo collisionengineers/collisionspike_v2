@@ -66,7 +66,8 @@ public sealed record PrincipalRuleCaseState(
     bool ClaimSourceSetByPerson,
     bool RepairerSetByPerson,
     bool HeldByRule,
-    CaseLifecycleState? PreHoldState = null);
+    CaseLifecycleState? PreHoldState = null,
+    bool HasEngineer = false);
 
 /// <summary>
 /// The one owner of how a Principal's rules run (operator, 4 December 2026):
@@ -238,7 +239,7 @@ public static class PrincipalRulePolicy
             {
                 State = state.PreHoldState ?? state.State, HeldByRule = false, PreHoldState = null
             },
-            PrincipalRuleActionKind.AssignEngineer => state with { State = CaseLifecycleState.ReportPreparation },
+            PrincipalRuleActionKind.AssignEngineer => state with { State = CaseLifecycleState.ReportPreparation, HasEngineer = true },
             PrincipalRuleActionKind.ReturnToReview => state with { State = CaseLifecycleState.Review },
             _ => state
         };
@@ -253,7 +254,7 @@ public static class PrincipalRulePolicy
     public const string CannotHoldReason = "A case can be held only from Not ready, Review or With Engineer.";
     public const string CannotAssignReason = "An Engineer can be assigned only in Review or With Engineer.";
     public const string CannotReturnReason = "A Case returns to Review only from With Engineer or Report sent.";
-    public const string NotYetReason = "This action is not available yet.";
+    public const string NoEngineerReason = "The Case has no Engineer to notify.";
 
     private static string? Refusal(
         PrincipalRuleAction action, PrincipalRuleMatch match, PrincipalRuleFacts facts, PrincipalRuleCaseState state) =>
@@ -283,7 +284,7 @@ public static class PrincipalRulePolicy
             PrincipalRuleActionKind.ReturnToReview
                 when state.State is not (CaseLifecycleState.ReportPreparation or CaseLifecycleState.ReportSent) =>
                 CannotReturnReason,
-            _ when !IsBuilt(action.Kind) => NotYetReason,
+            PrincipalRuleActionKind.NotifyEngineer when !state.HasEngineer => NoEngineerReason,
             _ => null
         };
 
@@ -300,13 +301,6 @@ public static class PrincipalRulePolicy
                 && !condition.Not
                 && condition.Values.Contains(nameof(CaseType.Audit), StringComparer.Ordinal));
     }
-
-    /// <summary>
-    /// The actions this release carries out. The rest are refused at save
-    /// until the release that carries them out.
-    /// </summary>
-    public static bool IsBuilt(PrincipalRuleActionKind kind) => kind is not (
-        PrincipalRuleActionKind.RaiseAlert or PrincipalRuleActionKind.AddCaseNote);
 
     /// <summary>
     /// The History line of one run: the rule's sentence is the Web's; this is

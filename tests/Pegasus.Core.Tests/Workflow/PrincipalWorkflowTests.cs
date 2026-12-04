@@ -211,13 +211,19 @@ public sealed class PrincipalWorkflowTests
     }
 
     [Fact]
-    public void AnAlertAndANoteAreNotAvailableUntilTheyCanBeRecordedAsTheRules()
+    public void AnAlertANoteAndAnEngineerNotificationAreKeptAsWritten()
     {
-        PrincipalWorkflowRule For(PrincipalRuleAction action) =>
-            Refusal(With(When(PrincipalRuleEvent.CaseCreated, action)));
+        var actions = PrincipalWorkflow.Normalize(With(new PrincipalRule(
+            RuleId, true, PrincipalRuleEvent.CaseCreated, null, [],
+            [
+                new(PrincipalRuleActionKind.RaiseAlert, Text: " Look "),
+                new(PrincipalRuleActionKind.AddCaseNote, Text: "Call them", Pin: true),
+                new(PrincipalRuleActionKind.NotifyEngineer, Text: "ignored")
+            ]))).Rules[0].Then;
 
-        Assert.Equal(PrincipalWorkflowRule.ActionNotAvailable, For(new(PrincipalRuleActionKind.RaiseAlert, Text: "Look")));
-        Assert.Equal(PrincipalWorkflowRule.ActionNotAvailable, For(new(PrincipalRuleActionKind.AddCaseNote, Text: "Look")));
+        Assert.Equal(PrincipalRuleActionKind.RaiseAlert, actions[0].Kind);
+        Assert.True(actions[1].Pin);
+        Assert.Equal(new PrincipalRuleAction(PrincipalRuleActionKind.NotifyEngineer), actions[2]);
     }
 
     [Fact]

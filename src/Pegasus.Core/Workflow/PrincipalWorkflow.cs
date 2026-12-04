@@ -102,7 +102,8 @@ public enum PrincipalRuleActionKind
     PlaceOnHold,
     ReleaseHold,
     AssignEngineer,
-    ReturnToReview
+    ReturnToReview,
+    NotifyEngineer
 }
 
 /// <summary>
@@ -175,7 +176,6 @@ public enum PrincipalWorkflowRule
     DueByNeedsOneOfDateOrDays,
     DaysOutOfRange,
     UnknownKind,
-    ActionNotAvailable,
     ItemAlreadyRequired,
     RepeatedSet
 }
@@ -453,7 +453,8 @@ public sealed record PrincipalWorkflow(
             PrincipalRuleActionKind.SetInspectionDateToday
                 or PrincipalRuleActionKind.SetReceivedDateToday
                 or PrincipalRuleActionKind.ReleaseHold
-                or PrincipalRuleActionKind.ReturnToReview => new(action.Kind),
+                or PrincipalRuleActionKind.ReturnToReview
+                or PrincipalRuleActionKind.NotifyEngineer => new(action.Kind),
             // A rule sets In hire to Yes or No; clearing it to Not told is no rule's.
             PrincipalRuleActionKind.SetInHire => new(action.Kind, Value: Value(action, SettableInHire, field, index)),
             PrincipalRuleActionKind.SetRoadworthiness => new(action.Kind, Value: Value(action, RoadworthinessCodes, field, index)),
@@ -471,10 +472,7 @@ public sealed record PrincipalWorkflow(
             PrincipalRuleActionKind.SetDueBy => DueBy(action, field, index),
             _ => throw new PrincipalWorkflowException(PrincipalWorkflowRule.UnknownKind, field, index)
         };
-        // A well-formed action this release does not carry out yet is refused.
-        return PrincipalRulePolicy.IsBuilt(action.Kind)
-            ? normalized
-            : throw new PrincipalWorkflowException(PrincipalWorkflowRule.ActionNotAvailable, field, index);
+        return normalized;
     }
 
     private static PrincipalRuleAction DueBy(PrincipalRuleAction action, string field, int index)

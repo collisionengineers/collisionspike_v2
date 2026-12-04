@@ -70,9 +70,9 @@ public sealed partial class EditModel
         PrincipalRequirement.InHireTold
     ];
 
-    /// <summary>The actions this release carries out; a list never offers one the save would refuse.</summary>
+    /// <summary>Every action a rule carries out.</summary>
     public static IReadOnlyList<PrincipalRuleActionKind> OfferedActions { get; } =
-        [.. Enum.GetValues<PrincipalRuleActionKind>().Where(PrincipalRulePolicy.IsBuilt)];
+        Enum.GetValues<PrincipalRuleActionKind>();
 
     /// <summary>An instruction item: one of the ordinary items Instructions covers.</summary>
     public static bool IsInstructionItem(PrincipalRequirement requirement) =>

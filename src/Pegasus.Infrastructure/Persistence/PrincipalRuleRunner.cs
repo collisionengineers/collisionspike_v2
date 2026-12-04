@@ -8,6 +8,7 @@ using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Lifecycle;
+using Pegasus.Core.Notifications;
 using Pegasus.Core.Reports;
 using Pegasus.Core.Tasks;
 using Pegasus.Core.Workflow;
@@ -297,7 +298,8 @@ internal static class PrincipalRuleRunner
             SetByPerson(primary, CaseDataFieldNames.ClaimSourceId),
             SetByPerson(primary, CaseDataFieldNames.RepairerId),
             heldByRule,
-            Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var preHold) ? preHold : null);
+            Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var preHold) ? preHold : null,
+            workflow.AssignedEngineerId is not null);
     }
 
     /// <summary>
@@ -547,6 +549,65 @@ internal static class PrincipalRuleRunner
                 changed[$"case_task:{task.Id:D}"] = (null, task.Id.ToString("D"));
                 break;
             }
+            case PrincipalRuleActionKind.RaiseAlert:
+            {
+                // An alert the rule raised, with the alert's own History line.
+                var alertId = TaskId(actionKey);
+                context.CaseAlerts.Add(new()
+                {
+                    Id = alertId,
+                    CaseId = workflow.CaseId,
+                    Text = action.Text!,
+                    RaisedByRuleId = rule.Id,
+                    RaisedAtUtc = now
+                });
+                context.CaseWorkflowEvents.Add(CaseRecordEvents.Entry(
+                    workflow, Actor(rule.Id), RaiseCaseAlert.EventType, actionKey, LineHash(actionKey, action.Text!), action.Text!, now));
+                changed[$"case_alert:{alertId:D}"] = (null, alertId.ToString("D"));
+                break;
+            }
+            case PrincipalRuleActionKind.AddCaseNote:
+            {
+                // A note is its History line; a pin is its own row and line.
+                var note = CaseRecordEvents.Entry(
+                    workflow, Actor(rule.Id), AddCaseNote.EventType, actionKey, LineHash(actionKey, action.Text!), action.Text!, now);
+                context.CaseWorkflowEvents.Add(note);
+                if (action.Pin)
+                {
+                    context.CaseNotePins.Add(new()
+                    {
+                        NoteId = note.Id,
+                        CaseId = workflow.CaseId,
+                        PinnedByRuleId = rule.Id,
+                        PinnedAtUtc = now
+                    });
+                    var pinKey = $"{actionKey}:pin";
+                    context.CaseWorkflowEvents.Add(CaseRecordEvents.Entry(
+                        workflow, Actor(rule.Id), SetCaseNotePin.PinnedEventType, pinKey, LineHash(pinKey, action.Text!), action.Text!, now));
+                }
+                changed[$"case_note:{note.Id:D}"] = (null, action.Pin ? "pinned" : note.Id.ToString("D"));
+                break;
+            }
+            case PrincipalRuleActionKind.NotifyEngineer:
+            {
+                // The Case's Engineer, as an assignment earlier in the rule may have made it.
+                var engineerId = workflow.AssignedEngineerId
+                    ?? throw new InvalidOperationException("The rule's plan let a Case with no Engineer be notified.");
+                context.Set<StaffNotificationEntity>().Add(new()
+                {
+                    Id = TaskId(actionKey),
+                    StaffId = engineerId,
+                    CaseId = workflow.CaseId,
+                    Reference = workflow.Case.Reference,
+                    Registration = null,
+                    Cause = nameof(StaffNotificationCause.PrincipalRule),
+                    Route = StaffNotificationPolicy.CaseRoute(workflow.CaseId),
+                    ActorSubjectId = null,
+                    RaisedAtUtc = now
+                });
+                changed["notified_engineer"] = (null, engineerId.ToString("D"));
+                break;
+            }
             case PrincipalRuleActionKind.PlaceOnHold:
             {
                 await context.Entry(workflow).Reference(item => item.DueWork).LoadAsync(cancellationToken);
@@ -783,6 +844,9 @@ internal static class PrincipalRuleRunner
 
         return before;
     }
+
+    private static string LineHash(string key, string words) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{key}\n{words}")));
 
     private static Guid TaskId(string runKey)
     {

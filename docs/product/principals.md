@@ -173,12 +173,16 @@ passes to a successor code.
   Claim Source or the Repairer to an active contact of that kind; set
   Roadworthiness or the Outcome where nothing is recorded and no member of
   staff or the Automation Actor ever recorded it (so no salvage value or
-  contract sum is set or cleared); add a Case task; place the Case on Hold
+  contract sum is set or cleared); add a Case task; raise a Case alert; add
+  a Case note, pinned or not; notify the Case's Engineer in the bell (a
+  rule whose Case has no Engineer by then is not applied); place the Case on Hold
   with a reason; release a hold a rule placed; assign an Engineer (in
   Review or With Engineer); return the Case to Review (from With Engineer
   or Report sent, when its requirements are met). On "the report is
   generated" the only action is setting the Inspection date, which the
-  report is then made with. A rule's values show the source tag Rule; a
+  report is then made with. An alert a rule raised, and a note it added or
+  pinned, are recorded as the rule's, not a member of staff's, and are
+  named as its History line is. A rule's values show the source tag Rule; a
   later fill may replace a finding a rule set, as it replaces any fill's.
 - No rule closes a Case, marks a report sent, sends an e-mail, a photo link
   or a chaser, or sets the agreed fee or the salvage value.

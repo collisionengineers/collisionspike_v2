@@ -116,9 +116,13 @@ internal static class CaseWorkflowModelConfiguration
 
         builder.Entity<CaseAlertEntity>(entity =>
         {
-            entity.ToTable("CaseAlerts", table => table.HasCheckConstraint(
-                "CK_CaseAlerts_Cancellation",
-                "([CancelledByStaffId] IS NULL AND [CancelledAtUtc] IS NULL) OR ([CancelledByStaffId] IS NOT NULL AND [CancelledAtUtc] IS NOT NULL)"));
+            entity.ToTable("CaseAlerts", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_CaseAlerts_Cancellation",
+                    "([CancelledByStaffId] IS NULL AND [CancelledAtUtc] IS NULL) OR ([CancelledByStaffId] IS NOT NULL AND [CancelledAtUtc] IS NOT NULL)");
+                table.HasCheckConstraint("CK_CaseAlerts_RaisedBy", RaisedOrPinnedByOne("RaisedBy"));
+            });
             entity.HasKey(item => item.Id);
             entity.Property(item => item.Text).HasMaxLength(RaiseCaseAlert.MaximumLength).IsRequired();
             entity.HasIndex(item => new { item.CaseId, item.RaisedAtUtc });
@@ -134,7 +138,8 @@ internal static class CaseWorkflowModelConfiguration
 
         builder.Entity<CaseNotePinEntity>(entity =>
         {
-            entity.ToTable("CaseNotePins");
+            entity.ToTable("CaseNotePins", table =>
+                table.HasCheckConstraint("CK_CaseNotePins_PinnedBy", RaisedOrPinnedByOne("PinnedBy")));
             entity.HasKey(item => item.NoteId);
             entity.HasIndex(item => new { item.CaseId, item.PinnedAtUtc });
             entity.HasOne<CaseWorkflowEventEntity>().WithOne().HasForeignKey<CaseNotePinEntity>(item => item.NoteId).OnDelete(DeleteBehavior.Restrict);
@@ -321,4 +326,8 @@ internal static class CaseWorkflowModelConfiguration
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }
+
+    /// <summary>Exactly one of a member of staff and a Principal's rule did it.</summary>
+    internal static string RaisedOrPinnedByOne(string prefix) =>
+        $"([{prefix}StaffId] IS NOT NULL AND [{prefix}RuleId] IS NULL) OR ([{prefix}StaffId] IS NULL AND [{prefix}RuleId] IS NOT NULL)";
 }

@@ -97,7 +97,9 @@ A notification is raised for exactly these causes:
   ("Photos received"; see [photo-capture](photo-capture.md)): to that
   Engineer;
 - a query is assigned to a staff member other than the actor: to that
-  assignee, opening the Case's Queries section.
+  assignee, opening the Case's Queries section;
+- a Principal's rule notifies the Engineer ("From a Principal's rule"; see
+  [principals](principals.md)): to the Case's Engineer, opening the Case.
 
 Nobody is notified of their own act, and nothing is sent outside the
 application. The list is newest first with the Case reference,

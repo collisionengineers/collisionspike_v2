@@ -1201,7 +1201,10 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("RaisedAtUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<Guid>("RaisedByStaffId")
+                    b.Property<Guid?>("RaisedByRuleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("RaisedByStaffId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Text")
@@ -1216,6 +1219,8 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.ToTable("CaseAlerts", null, t =>
                         {
                             t.HasCheckConstraint("CK_CaseAlerts_Cancellation", "([CancelledByStaffId] IS NULL AND [CancelledAtUtc] IS NULL) OR ([CancelledByStaffId] IS NOT NULL AND [CancelledAtUtc] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_CaseAlerts_RaisedBy", "([RaisedByStaffId] IS NOT NULL AND [RaisedByRuleId] IS NULL) OR ([RaisedByStaffId] IS NULL AND [RaisedByRuleId] IS NOT NULL)");
                         });
                 });
 
@@ -2206,14 +2211,20 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("PinnedAtUtc")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<Guid>("PinnedByStaffId")
+                    b.Property<Guid?>("PinnedByRuleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PinnedByStaffId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("NoteId");
 
                     b.HasIndex("CaseId", "PinnedAtUtc");
 
-                    b.ToTable("CaseNotePins", (string)null);
+                    b.ToTable("CaseNotePins", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CaseNotePins_PinnedBy", "([PinnedByStaffId] IS NOT NULL AND [PinnedByRuleId] IS NULL) OR ([PinnedByStaffId] IS NULL AND [PinnedByRuleId] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Pegasus.Infrastructure.Persistence.CaseQueryEntity", b =>
@@ -7950,7 +7961,7 @@ namespace Pegasus.Infrastructure.Persistence.Migrations
 
                     b.ToTable("StaffNotifications", null, t =>
                         {
-                            t.HasCheckConstraint("CK_StaffNotifications_Cause", "[Cause] IN ('AiDraftReady', 'CaseAssigned', 'EditedByOther', 'EmailReceived', 'QueryReceived', 'CancellationReceived', 'QueryAssigned', 'PhotosReceived')");
+                            t.HasCheckConstraint("CK_StaffNotifications_Cause", "[Cause] IN ('AiDraftReady', 'CaseAssigned', 'EditedByOther', 'EmailReceived', 'QueryReceived', 'CancellationReceived', 'QueryAssigned', 'PhotosReceived', 'PrincipalRule')");
                         });
                 });
 
