@@ -186,9 +186,12 @@ public sealed class CaseNotePersistenceTests
         await services.GetRequiredService<RaiseCaseAlert>().ExecuteAsync(raise, CancellationToken.None);
         var alert = Assert.Single(await AlertsAsync());
         Assert.Equal("Hold the figures.", alert.Text);
-        Assert.Equal(Guid.Parse(raiser.SubjectId), Assert.Single(alert.AcknowledgedBy));
+        // Raising acknowledges nothing: the raiser is owed it as anyone is.
+        Assert.Empty(alert.AcknowledgedBy);
 
         var acknowledge = services.GetRequiredService<AcknowledgeCaseAlert>();
+        await acknowledge.ExecuteAsync(new(caseId, alert.AlertId, raiser, "ack-raiser"), CancellationToken.None);
+        Assert.Equal(Guid.Parse(raiser.SubjectId), Assert.Single(Assert.Single(await AlertsAsync()).AcknowledgedBy));
         await acknowledge.ExecuteAsync(new(caseId, alert.AlertId, reader, "ack-one"), CancellationToken.None);
         await acknowledge.ExecuteAsync(new(caseId, alert.AlertId, reader, "ack-two"), CancellationToken.None);
         Assert.Contains(readerId, Assert.Single(await AlertsAsync()).AcknowledgedBy);
@@ -205,7 +208,8 @@ public sealed class CaseNotePersistenceTests
             .Where(item => item.CaseId == caseId)
             .ToArrayAsync();
         Assert.Single(events, item => item.EventType == RaiseCaseAlert.EventType);
-        Assert.Single(events, item => item.EventType == AcknowledgeCaseAlert.EventType);
+        // One History row each for the raiser's and the reader's; a second press records none.
+        Assert.Equal(2, events.Count(item => item.EventType == AcknowledgeCaseAlert.EventType));
         Assert.Single(events, item => item.EventType == CancelCaseAlert.EventType);
         Assert.Equal(1, await context.CaseWorkflows.AsNoTracking()
             .Where(item => item.CaseId == caseId)

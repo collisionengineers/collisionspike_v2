@@ -249,6 +249,9 @@ public sealed partial class DetailsModel(
     /// <summary>The Case alerts dialog's body, which the fragment route also serves.</summary>
     private const string AlertsView = "/Pages/Cases/Shared/_CaseAlerts.cshtml";
 
+    /// <summary>The check before Generate report and Send report, which only the fragment route serves.</summary>
+    private const string AlertCheckView = "/Pages/Cases/Shared/_CaseAlertCheck.cshtml";
+
     /// <summary>The Repair Spec section and the dialogs drawn after it, which the fragment route also serves.</summary>
     private const string EstimateView = "/Pages/Cases/Shared/_CaseEstimate.cshtml";
 
@@ -1004,12 +1007,14 @@ public sealed partial class DetailsModel(
         }
 
         // The Tasks and Case alerts dialogs' bodies are fetched here as each
-        // opens; neither is a section, so the section vocabulary names neither.
-        var key = section is "tasks" or "alerts" ? section : NormalizeSection(section);
+        // opens, and the alert check at each press; none is a section, so the
+        // section vocabulary names none of them.
+        var key = section is "tasks" or "alerts" or "alert-check" ? section : NormalizeSection(section);
         var view = key switch
         {
             "tasks" => TasksView,
             "alerts" => AlertsView,
+            "alert-check" => AlertCheckView,
             "estimate" => EstimateView,
             _ => LazySectionViews.GetValueOrDefault(key)
         };
@@ -1068,6 +1073,7 @@ public sealed partial class DetailsModel(
                     }
                     break;
                 case "alerts":
+                case "alert-check":
                     await LoadAlertsAsync(id, actor, frame: null, cancellationToken);
                     if (AlertsSection is null)
                     {

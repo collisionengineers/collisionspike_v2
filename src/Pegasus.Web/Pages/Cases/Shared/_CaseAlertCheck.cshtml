@@ -1,0 +1,40 @@
+@*
+    The check before Generate report and Send report (v61 option 1; operator,
+    4 December 2026): every active alert, acknowledged or not, shown to whoever
+    pressed the button, oldest first, who goes back or goes on. It is read at
+    each press. Drawn empty when the Case has no alert to show, which the script
+    takes as going straight on. Nothing here posts and nothing is recorded; the
+    script gives the go-on button the pressed button's words.
+*@
+@model Pegasus.Web.Pages.Cases.DetailsModel
+@using Pegasus.Web.Presentation
+@using AlertLabels = Pegasus.Web.Presentation.CaseWorkspaceLabels.Alerts
+@{
+    var section = Model.AlertsSection!;
+}
+@if (Model.MayAcknowledgeAlerts && section.Active.Count > 0)
+{
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="case-alert-check-dialog-title">
+        <div class="dialog-head">
+            <h2 id="case-alert-check-dialog-title" tabindex="-1" data-dialog-initial-focus>@AlertLabels.CheckTitle</h2>
+            <button type="button" class="dialog-close" data-dialog-close aria-label="Close dialog">
+                <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-x")" /></svg>
+            </button>
+        </div>
+        <div class="dialog-body stack">
+            <ul class="alert-check-list">
+                @foreach (var item in section.Active.Reverse())
+                {
+                    <li class="notice notice--warning" data-check-alert="@item.Alert.AlertId">
+                        <p class="alert-popup-text">@item.Alert.Text</p>
+                        <p class="alert-check-by">@AlertLabels.RaisedBy(item.Alert.RaisedByName, OperatorLabels.OfficeTime(item.Alert.RaisedAtUtc))</p>
+                    </li>
+                }
+            </ul>
+        </div>
+        <div class="dialog-foot">
+            <button type="button" class="btn" data-dialog-close>@AlertLabels.GoBack</button>
+            <button type="button" class="btn btn--primary" data-alert-check-go></button>
+        </div>
+    </section>
+}
