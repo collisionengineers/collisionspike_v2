@@ -403,9 +403,9 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
 
         var garage = await CaseGarage.ReadAsync(
             context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
-        var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
+        var configuration = await CaseReviewGate.ReadAsync(context, workflow.Case.PrincipalId, cancellationToken);
         var ready = CaseCompletenessPolicy.Evaluate(
-            new CaseCompleteness(workflow.Case.InstructionComplete, workflow.Case.ImagesComplete),
+            CaseReviewGate.Facts(snapshot, configuration),
             configuration,
             CaseInstructionCompleteness.VehicleGate(snapshot, CaseLifecycleState.NotReady, garage));
         if (!ready.SatisfiesPolicy)

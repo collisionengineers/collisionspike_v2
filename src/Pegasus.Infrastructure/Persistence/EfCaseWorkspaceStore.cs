@@ -66,7 +66,7 @@ public sealed class EfCaseWorkspaceStore(
         {
             // A replay has read neither the configuration nor the work yet.
             var replayWorkId = await CaseWorkScope.ResolveIdAsync(context, request.CaseId, request.Work, cancellationToken);
-            var replayConfiguration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
+            var replayConfiguration = await CaseReviewGate.ReadForCaseAsync(context, request.CaseId, cancellationToken);
             var replayed = await ProjectAsync(
                 context,
                 request.CaseId,
@@ -98,9 +98,9 @@ public sealed class EfCaseWorkspaceStore(
         // Read the persisted configuration under the same transaction as the
         // guarded Case so the readiness written below is never based on a
         // configuration snapshot from before this edit began.
-        var configuration = await EfWorkflowConfigurationStore.ReadAsync(
-            context,
-            cancellationToken);
+        var configuration = CaseReviewGate.For(
+            await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken),
+            workflow.Case.Principal);
         if (!Enum.TryParse<CaseLifecycleState>(workflow.State, out var state)
             || !AssessmentPolicy.IsWritableState(state))
         {
@@ -419,7 +419,7 @@ public sealed class EfCaseWorkspaceStore(
         // Readiness is evaluated from the row that was just written,
         // never from anything the caller claimed, and never forced to false as
         // a side effect of editing an unrelated fact.
-        var afterCompleteness = Completeness(snapshot);
+        var afterCompleteness = CaseReviewGate.Facts(snapshot, configuration);
         var garage = await CaseGarage.ReadAsync(
             context, workflow.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
         var evaluation = CaseCompletenessPolicy.Evaluate(
@@ -443,7 +443,7 @@ public sealed class EfCaseWorkspaceStore(
                     workflow.StateEnteredAtUtc = now;
                 }
             }
-            else
+            else if (!CaseReviewGate.KeepsAdmission(configuration, workflow.State))
             {
                 if (state != CaseLifecycleState.NotReady)
                 {
@@ -723,7 +723,11 @@ public sealed class EfCaseWorkspaceStore(
             ? []
             : estimate.Lines.OrderBy(line => line.Position).ToArray();
         return new(
-            EfCaseDataStore.ApplyConfiguration(EfCaseDataStore.Map(snapshot, workflow), configuration, garage),
+            EfCaseDataStore.ApplyConfiguration(
+                EfCaseDataStore.Map(snapshot, workflow),
+                configuration,
+                garage,
+                configuration.Principal is null ? null : CaseReviewGate.CurrentFacts(snapshot)),
             EfCaseAssessmentStore.Map(
                 workflow,
                 orderedFields,

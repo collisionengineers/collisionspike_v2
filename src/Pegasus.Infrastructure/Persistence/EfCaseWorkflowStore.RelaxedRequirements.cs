@@ -73,6 +73,10 @@ public sealed partial class EfCaseWorkflowStore : IRelaxedRequirementStore
     {
         var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
         var (instructions, images) = (configuration.RequireInstructions, configuration.RequireImages);
+        // A Principal with requirements of its own is filtered by its own
+        // switches; the move itself is judged under the Case lock by the same
+        // configuration every other reader uses.
+        var switches = CaseReviewGate.Switches(await CaseReviewGate.ReadCustomisedAsync(context, configuration, cancellationToken));
         var afterId = after ?? Guid.Empty;
         var notReady = nameof(CaseLifecycleState.NotReady);
         var audit = CaseTypeCodes.ToCode(CaseType.Audit);
@@ -83,8 +87,12 @@ public sealed partial class EfCaseWorkflowStore : IRelaxedRequirementStore
                 && workflow.AssignedEngineerId == null
                 && (after == null || workflow.CaseId.CompareTo(afterId) > 0)
                 && (workflow.EditLeaseExpiresAtUtc == null || workflow.EditLeaseExpiresAtUtc <= nowUtc)
-                && (workflow.Case.InstructionComplete || !instructions)
-                && (workflow.Case.ImagesComplete || !images)
+                && (workflow.Case.InstructionComplete
+                    || (!instructions && !switches.Customised.Contains(workflow.Case.PrincipalId))
+                    || switches.InstructionsLoose.Contains(workflow.Case.PrincipalId))
+                && (workflow.Case.ImagesComplete
+                    || (!images && !switches.Customised.Contains(workflow.Case.PrincipalId))
+                    || switches.ImagesNotRequired.Contains(workflow.Case.PrincipalId))
                 && (workflow.Case.Type != audit
                     || workflow.Case.AuditWorkflow != PrincipalAuditWorkflowPolicy.GarageAuthorisationAndInvoiceCode
                     || (!(workflow.Case.InstructionComplete && workflow.Case.ImagesComplete)

@@ -421,6 +421,7 @@ public sealed class GetOperationsSnapshot(
         var configurationRead = preloadedConfiguration is { } handed
             ? Task.FromResult(handed)
             : workflowConfiguration.GetCurrentAsync(cancellationToken);
+        var ownRequirementsRead = workflowConfiguration.GetPrincipalsWithOwnRequirementsAsync(cancellationToken);
         var unidentifiedRead = unidentifiedStore.ListQueueAsync(null, cancellationToken);
         var openJobsRead = openAiJobs is not null
             ? Task.FromResult(openAiJobs)
@@ -431,7 +432,8 @@ public sealed class GetOperationsSnapshot(
         var openTasksRead = dashboardQueries.ListOpenCaseTasksAsync(cancellationToken);
         var openQueriesRead = dashboardQueries.ListOpenQueriesForAttentionAsync(cancellationToken);
         await Task.WhenAll(triageRead, dueRead, heldAndReviewRead, withEngineerRead,
-            configurationRead, unidentifiedRead, openJobsRead, pairedRead, openTasksRead, openQueriesRead);
+            configurationRead, ownRequirementsRead, unidentifiedRead, openJobsRead, pairedRead, openTasksRead, openQueriesRead);
+        var ownRequirements = await ownRequirementsRead;
         var triage = await triageRead;
         var openTriage = triage.Where(item => item.State == TriageState.Open).ToArray();
         var awaitingTriage = triage.Where(item => item.State == TriageState.AwaitingInformation).ToArray();
@@ -454,11 +456,12 @@ public sealed class GetOperationsSnapshot(
             {
                 Item = item,
                 IsReadyForEngineerAssignment = item.EngineerId is null
-                    // A Case in Review has passed the vehicle gate.
-                    && CaseCompletenessPolicy.Evaluate(
+                    // A Case in Review has passed the vehicle gate; one under
+                    // its Principal's own requirements keeps its admission.
+                    && (ownRequirements.Contains(item.Principal) || CaseCompletenessPolicy.Evaluate(
                         new(item.InstructionComplete ?? false, item.ImagesComplete ?? false),
                         configuration,
-                        CaseVehicleGate.Open).SatisfiesPolicy
+                        CaseVehicleGate.Open).SatisfiesPolicy)
             })
             .ToArray();
 

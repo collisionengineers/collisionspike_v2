@@ -867,11 +867,19 @@ internal sealed class EfQueuedCustodyProcessor(
         var completeness = new CaseCompleteness(
             caseEntity.InstructionComplete,
             caseEntity.ImagesComplete);
+        // A Principal with requirements of its own is judged as every other
+        // reader judges it. Any other keeps this path's own raw rule
+        // unchanged, which the readiness rule in cases.md does not describe:
+        // the two are left as they are for the operator.
+        var reviewGate = await CaseReviewGate.ReadAsync(context, caseEntity.PrincipalId, cancellationToken);
         if (authority.Workflow is { } workflow
             && workflow.State == CaseLifecycleState.NotReady.ToString()
-            && completeness.IsReadyForReview(
-                await CaseInstructionCompleteness.StoredVehicleGateAsync(
-                    context, caseEntity.Id, workflow.State, cancellationToken)))
+            && (reviewGate.Principal is null
+                ? completeness.IsReadyForReview(
+                    await CaseInstructionCompleteness.StoredVehicleGateAsync(
+                        context, caseEntity.Id, workflow.State, cancellationToken))
+                : workflow.AssignedEngineerId is null
+                    && await CustomisedReadyAsync(context, caseEntity.Id, workflow.State, reviewGate, cancellationToken)))
         {
             workflow.State = CaseLifecycleState.Review.ToString();
         }
@@ -2042,4 +2050,21 @@ internal sealed class EfQueuedCustodyProcessor(
         string SourceChannel,
         string ExternalReceiptToken);
 
+    /// <summary>A customised Principal's Case, judged on its stored and current facts and its vehicle gate.</summary>
+    private static async Task<bool> CustomisedReadyAsync(
+        PegasusDbContext context,
+        Guid caseId,
+        string workflowState,
+        Pegasus.Core.Workflow.CaseWorkflowConfiguration configuration,
+        CancellationToken cancellationToken)
+    {
+        var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: false)
+            .SingleAsync(item => item.WorkId == caseId, cancellationToken);
+        var garage = await CaseGarage.ReadAsync(context, caseId, cancellationToken);
+        return CaseCompletenessPolicy.Evaluate(
+                CaseReviewGate.Facts(snapshot, configuration),
+                configuration,
+                CaseInstructionCompleteness.StoredVehicleGate(snapshot, workflowState, garage))
+            .SatisfiesPolicy;
+    }
 }

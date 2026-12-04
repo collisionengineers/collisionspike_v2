@@ -152,6 +152,8 @@ internal static class CaseGarage
         var audit = CaseTypeCodes.ToCode(CaseType.Audit);
         var estimates = Confirmed(db, DocumentSemanticRole.ExternalEstimate);
         var invoices = Confirmed(db, DocumentSemanticRole.RepairInvoice);
+        var switches = CaseReviewGate.Switches(await CaseReviewGate.ReadCustomisedAsync(
+            db, await EfWorkflowConfigurationStore.ReadAsync(db, cancellationToken), cancellationToken));
         return await db.CaseWorkflows.AsNoTracking()
             .Where(workflow => workflow.ArchivedAtUtc == null
                 && (after == null || workflow.CaseId.CompareTo(afterId) > 0)
@@ -163,8 +165,9 @@ internal static class CaseGarage
                         && invoices.Any(invoice => invoice.CaseId == workflow.CaseId))
                     || (workflow.State == notReady
                         && workflow.AssignedEngineerId == null
-                        && workflow.Case.InstructionComplete
-                        && workflow.Case.ImagesComplete
+                        && ((workflow.Case.InstructionComplete && workflow.Case.ImagesComplete)
+                            || switches.InstructionsLoose.Contains(workflow.Case.PrincipalId)
+                            || switches.ImagesNotRequired.Contains(workflow.Case.PrincipalId))
                         && estimates.Any(estimate => estimate.CaseId == workflow.CaseId))))
             .OrderBy(workflow => workflow.CaseId)
             .Select(workflow => workflow.CaseId)

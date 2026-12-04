@@ -116,7 +116,17 @@ public sealed class EfManualCaseCreationStore(
                 ? request.Data with { InspectionAddress = Ext18InspectionAddressPolicy.ImageBasedAssessment }
                 : request.Data, request.IsPrivateCustomer),
             ImagesComplete: false);
-        var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
+        var configuration = CaseReviewGate.For(
+            await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken), principal);
+        if (configuration.Principal is not null)
+        {
+            completeness = completeness with
+            {
+                Current = CaseRequirementFacts.From(imageBased
+                    ? request.Data with { InspectionAddress = Ext18InspectionAddressPolicy.ImageBasedAssessment }
+                    : request.Data, request.IsPrivateCustomer)
+            };
+        }
         // A new Case with no registration or no mileage is created Not ready.
         var evaluation = CaseCompletenessPolicy.Evaluate(
             completeness,

@@ -223,7 +223,9 @@ public sealed class EfCaseAcceptanceStore(
 
         var caseId = Guid.NewGuid();
         var custodyWorkId = Guid.NewGuid();
-        var workflowConfiguration = request.WorkflowConfiguration;
+        // The command's office configuration with this Principal's own
+        // requirements laid over it, read with the Principal in this transaction.
+        var workflowConfiguration = CaseReviewGate.For(request.WorkflowConfiguration, principal);
 
         var caseEntity = new CaseEntity
         {
@@ -321,6 +323,19 @@ public sealed class EfCaseAcceptanceStore(
             ? request.Completeness with { InstructionComplete = false }
             : request.Completeness;
         caseEntity.InstructionComplete = completeness.InstructionComplete;
+        if (workflowConfiguration.Principal is not null)
+        {
+            // A Principal's own requirements read the accepted data; the
+            // automatic route keeps its credit for every item but the claim facts.
+            var privateCustomer = principal.ReferenceScheme == PrincipalReferenceSchemes.Registration;
+            var current = CaseRequirementFacts.From(CaseDataFieldWriter.ReadEditable(dataSnapshot), privateCustomer);
+            completeness = completeness with
+            {
+                Current = request.Completeness.InstructionComplete
+                    ? current.WithAutomaticCredit(CaseInstructionCompleteness.MissingClaimFacts(dataSnapshot, principal))
+                    : current
+            };
+        }
         var completenessEvaluation = CaseCompletenessPolicy.Evaluate(
             completeness,
             workflowConfiguration,

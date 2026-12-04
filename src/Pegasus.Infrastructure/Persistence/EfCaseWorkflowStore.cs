@@ -863,11 +863,32 @@ public sealed partial class EfCaseWorkflowStore(
     private static async Task RequireReviewReadinessAsync(
         PegasusDbContext context, CaseWorkflowEntity workflow, CancellationToken cancellationToken)
     {
-        var configuration = await EfWorkflowConfigurationStore.ReadAsync(context, cancellationToken);
+        var configuration = await CaseReviewGate.ReadAsync(context, workflow.Case.PrincipalId, cancellationToken);
+        if (configuration.Principal is null)
+        {
+            CaseLifecycleRules.RequireReviewReadiness(
+                workflow.CaseId,
+                !configuration.RequireInstructions || workflow.Case.InstructionComplete,
+                !configuration.RequireImages || workflow.Case.ImagesComplete);
+            return;
+        }
+
+        // A Principal's own requirements: a Case already admitted to Review
+        // keeps its admission; any other entry is judged on the Case's facts,
+        // the vehicle gate having been passed on the way in.
+        if (workflow.State == nameof(CaseLifecycleState.Review))
+        {
+            return;
+        }
+
+        var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: false)
+            .SingleAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
+        var missing = configuration.MissingRequirements(
+            CaseReviewGate.Facts(snapshot, configuration), CaseVehicleGate.Open);
         CaseLifecycleRules.RequireReviewReadiness(
             workflow.CaseId,
-            !configuration.RequireInstructions || workflow.Case.InstructionComplete,
-            !configuration.RequireImages || workflow.Case.ImagesComplete);
+            !missing.Any(item => item != "Images"),
+            !missing.Contains("Images"));
     }
 
     private static async Task MarkReportStaleIfEffectiveSignatoryChangedAsync(

@@ -271,6 +271,15 @@ public sealed record CaseWorkflowConfiguration(
 public interface ICaseWorkflowConfiguration
 {
     Task<CaseWorkflowConfiguration> GetCurrentAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The codes of the Principals with requirements of their own. A Case of
+    /// one of them already in Review keeps the admission it was given, so it
+    /// is ready for an Engineer whatever the office's switches say. None
+    /// where the reader knows of no Principal workflow.
+    /// </summary>
+    Task<IReadOnlySet<string>> GetPrincipalsWithOwnRequirementsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(StringComparer.Ordinal));
 }
 
 /// <summary>

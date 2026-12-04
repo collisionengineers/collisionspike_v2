@@ -98,13 +98,11 @@ internal static class CaseInstructionCompleteness
     {
         // The chase to stop or reschedule is the Case's stored one.
         await db.Entry(workflow).Reference(item => item.DueWork).LoadAsync(cancellationToken);
-        var configuration = await EfWorkflowConfigurationStore.ReadAsync(db, cancellationToken);
+        var configuration = await CaseReviewGate.ReadAsync(db, snapshot.Work.Case.PrincipalId, cancellationToken);
         var garage = await CaseGarage.ReadAsync(
             db, snapshot.Work.Case, workflow.GarageAuthorisedAtUtc, cancellationToken);
         var evaluation = CaseCompletenessPolicy.Evaluate(
-            new CaseCompleteness(
-                snapshot.Work.Case.InstructionComplete,
-                snapshot.Work.Case.ImagesComplete),
+            CaseReviewGate.Facts(snapshot, configuration),
             configuration,
             StoredVehicleGate(snapshot, workflow.State, garage));
         snapshot.CompletenessPolicyKey = evaluation.PolicyKey;
@@ -123,7 +121,7 @@ internal static class CaseInstructionCompleteness
                 workflow.StateEnteredAtUtc = nowUtc;
             }
         }
-        else if (mayRecalculateWorkflow)
+        else if (mayRecalculateWorkflow && !CaseReviewGate.KeepsAdmission(configuration, workflow.State))
         {
             if (workflow.State != nameof(CaseLifecycleState.NotReady))
             {
