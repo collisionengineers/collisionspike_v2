@@ -48,7 +48,9 @@ breakpoints, but there is no mobile-specific staff product.
   and edit: Extracted, E-mail, Lookup, Principal, Principal API, Automatic,
   Photo link, Triage or AI. Lookup reads blue, AI navy, every other word
   neutral. A value staff typed or corrected carries no tag. There is no
-  provenance icon or hover tooltip.
+  provenance icon or hover tooltip. The Mileage box's hover title is not
+  provenance: it is the last MOT reading and its test date
+  ([vehicle checks](../product/vehicle-checks-and-valuations.md#mileage)).
 - **Read and edit look the same.** A Case field renders in the same place
   in both modes as a box: greyed where it cannot be edited (every field
   while reading; derived, identity or locked fields while editing) and a

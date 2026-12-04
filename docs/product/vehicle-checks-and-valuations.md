@@ -15,8 +15,8 @@ outcome, the settlement) is in
   instruction omits them, the DVLA/DVSA lookup supplies them. A lookup fills
   only empty fields and never overwrites what the instruction or a person
   recorded.
-- Any usable MOT reading gives the Case a mileage figure; only readings that
-  disagree with each other give none.
+- A usable MOT reading gives the Case a mileage figure unless the readings
+  disagree with each other or the latest is more than 18 months old.
 - Run Experian check writes approved wording into the Vehicle history text,
   which the report prints verbatim.
 - Get valuation asks a paid guide source once per Case, guide month,
@@ -133,15 +133,27 @@ type the lookup itself recorded; a type anyone else recorded stays.
 - Otherwise an empty Case mileage takes the lookup's MOT answer for the day
   the lookup was retrieved: the exact reading when an MOT on that day read
   the odometer, else the estimate below. A qualified range or an abstention
-  fills nothing. The figure is always in miles; a kilometre reading is
-  converted and rounded to the whole mile. The estimate stands for the
-  lookup's retrieval date, so it can be derived again from the kept
+  fills nothing. Nor does an estimate projected from a reading more than 18
+  months before the lookup. The figure is always in miles; a kilometre
+  reading is converted and rounded to the whole mile. The estimate stands for
+  the lookup's retrieval date, so it can be derived again from the kept
   observation.
 - A mileage already on the Case is never re-derived by a later lookup.
 
 When the latest lookup for the current registration finds no MOT test at
 all (a vehicle before its first MOT), the Mileage box reads "No MOT history"
 with the Lookup tag until a mileage is entered.
+
+When that lookup's estimate rests on a reading more than 18 months old, the
+Mileage box reads "Last MOT reading" with that reading's month and year, for
+example "Last MOT reading Mar 2021", and the Lookup tag until a mileage is
+entered. Readiness and the automatic valuation wait for a figure, as they do
+for any empty mileage.
+
+Whatever the Mileage box holds, it carries a hover title with the last MOT
+reading that lookup could use and the day of its test, for example "Last MOT:
+40,393 mi on 29 Mar 2021". There is none where the lookup has no usable
+reading.
 
 ### The MOT estimate
 
@@ -175,6 +187,12 @@ day, a later reading below the odometer that no test confirms, a date
 between two odometers or before the first reading. It abstains when DVSA
 holds no test or no usable reading. Pegasus shows no mileage range and no
 mileage discrepancy.
+
+**The 18-month limit.** The estimator still answers when the reading it
+projects from is more than 18 calendar months before the lookup, and the
+observation keeps that answer, but it fills nothing. A reading exactly 18
+months old still fills. An exact reading, and an estimate between two
+readings, are never past the limit.
 
 **Setting an estimate aside.** A save that replaces or clears a mileage the
 estimate filled records the set-aside estimate, the figure entered (none

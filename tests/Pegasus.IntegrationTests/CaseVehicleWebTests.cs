@@ -269,6 +269,106 @@ public sealed class CaseVehicleWebTests
     }
 
     /// <summary>
+    /// 4 December 2026 (#2429): a lookup whose estimate rests on a reading more
+    /// than 18 months old names that reading's month in the empty Mileage box,
+    /// with the Lookup tag, instead of filling a figure. A mileage entered
+    /// replaces it.
+    /// </summary>
+    [Fact]
+    public async Task AnOutdatedEstimateNamesTheLastReadingInsteadOfAFigure()
+    {
+        var readOn = new DateOnly(2021, 3, 29);
+        var store = new RecordingCaseDetailsStore { VehicleLookupEvidence = OutdatedEstimateEvidence() };
+        var data = await store.GetAsync(store.CaseId, CaseWorkSelector.Current, CancellationToken.None)
+            ?? throw new InvalidOperationException("The vehicle fixture did not return case data.");
+        store.DataOverride = data with
+        {
+            Vehicle = data.Vehicle with { Mileage = new(null, null, null), MileageUnit = new(null, null, null) }
+        };
+
+        var empty = await ReadOnlyVehicleSectionAsync(store);
+        var entered = await ReadOnlyVehicleSectionAsync(
+            new RecordingCaseDetailsStore { VehicleLookupEvidence = OutdatedEstimateEvidence() });
+
+        Assert.Contains(
+            CaseWorkspaceLabels.Vehicle.LastMotReading(readOn),
+            MileageCell(empty),
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "<span class=\"lbl\">Mileage<span class=\"src-tag src-tag--lookup\" data-provenance-word=\"Lookup\">Lookup</span></span>",
+            empty,
+            StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            CaseWorkspaceLabels.Vehicle.LastMotReading(readOn),
+            entered,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 4 December 2026: the Mileage box's hover title names the last MOT reading
+    /// and the day of its test, whatever the box holds; the edit box carries it
+    /// too, and a lookup with no reading to name carries none.
+    /// </summary>
+    [Fact]
+    public async Task TheMileageBoxNamesTheLastMotReadingOnHover()
+    {
+        const string title = "title=\"Last MOT: 40,393 mi on 29 Mar 2021\" data-vehicle-mileage-read>";
+        var store = new RecordingCaseDetailsStore { VehicleLookupEvidence = OutdatedEstimateEvidence() };
+        var data = await store.GetAsync(store.CaseId, CaseWorkSelector.Current, CancellationToken.None)
+            ?? throw new InvalidOperationException("The vehicle fixture did not return case data.");
+        store.DataOverride = data with
+        {
+            Vehicle = data.Vehicle with { Mileage = new(null, null, null), MileageUnit = new(null, null, null) }
+        };
+
+        var empty = await ReadOnlyVehicleSectionAsync(store);
+        var entered = await ReadOnlyVehicleSectionAsync(
+            new RecordingCaseDetailsStore { VehicleLookupEvidence = OutdatedEstimateEvidence() });
+
+        Assert.Contains(title, empty, StringComparison.Ordinal);
+        Assert.Contains(title, entered, StringComparison.Ordinal);
+
+        using var workspace = await EnterEditModeAsync(store, _ => { });
+        var editing = await GetHtmlAsync(workspace.Client, $"/Cases/{store.CaseId:D}?section=vehicle");
+
+        Assert.Matches(
+            "id=\"edit-mileage\"[^>]*title=\"Last MOT: 40,393 mi on 29 Mar 2021\"",
+            editing);
+    }
+
+    /// <summary>
+    /// With no MOT reading to name, the Mileage box carries no hover title.
+    /// </summary>
+    [Fact]
+    public async Task AMileageBoxWithNoMotReadingCarriesNoTitle()
+    {
+        var store = new RecordingCaseDetailsStore { VehicleLookupEvidence = NoMotHistoryEvidence() };
+        var data = await store.GetAsync(store.CaseId, CaseWorkSelector.Current, CancellationToken.None)
+            ?? throw new InvalidOperationException("The vehicle fixture did not return case data.");
+        store.DataOverride = data with
+        {
+            Vehicle = data.Vehicle with { Mileage = new(null, null, null), MileageUnit = new(null, null, null) }
+        };
+
+        var empty = await ReadOnlyVehicleSectionAsync(store);
+        var entered = await ReadOnlyVehicleSectionAsync(
+            new RecordingCaseDetailsStore { VehicleLookupEvidence = NoMotHistoryEvidence() });
+
+        Assert.DoesNotContain("title=\"Last MOT", empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("title=\"Last MOT", entered, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 4 December 2026: the hover title reads one whole mile count and the day
+    /// of the test in short form.
+    /// </summary>
+    [Fact]
+    public void TheLastMotTitleNamesTheReadingAndItsTestDay() =>
+        Assert.Equal(
+            "Last MOT: 40,393 mi on 29 Mar 2021",
+            CaseWorkspaceLabels.Vehicle.LastMotTitle(40_393, new DateOnly(2021, 3, 29)));
+
+    /// <summary>
     /// A lookup fills the fields the case left empty, so the values themselves
     /// are the lookup's answer and each says so.
     /// </summary>
@@ -823,6 +923,39 @@ public sealed class CaseVehicleWebTests
             [],
             null,
             null,
+            null,
+            recordedAtUtc);
+        return new(caseId, null, answered, [answered]);
+    }
+
+    /// <summary>
+    /// DVSA's history for AB12CDE whose last reading is March 2021, looked up on
+    /// 4 December 2026: an estimate carried more than 18 months past the reading
+    /// it projects from (#2429).
+    /// </summary>
+    private static CaseVehicleEvidence OutdatedEstimateEvidence()
+    {
+        var caseId = Guid.NewGuid();
+        var recordedAtUtc = new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero);
+        MotTestObservation[] history =
+        [
+            new(new DateOnly(2018, 3, 29), "PASSED", null, 22_000, VehicleMileageUnit.Miles),
+            new(new DateOnly(2019, 3, 29), "PASSED", null, 28_000, VehicleMileageUnit.Miles),
+            new(new DateOnly(2020, 3, 29), "PASSED", null, 34_000, VehicleMileageUnit.Miles),
+            new(new DateOnly(2021, 3, 29), "PASSED", null, 40_393, VehicleMileageUnit.Miles)
+        ];
+        VehicleLookupObservation answered = new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            caseId,
+            1,
+            VehicleLookupOutcome.Current,
+            "AB12CDE",
+            new("dvla-ves+dvsa-mot-history", "1", "response-1", recordedAtUtc, null, null),
+            new("Ford", "Transit", 2017, null, "Diesel"),
+            history,
+            null,
+            MotMileageEstimationPolicy.Estimate(history, new DateOnly(2026, 12, 4)),
             null,
             recordedAtUtc);
         return new(caseId, null, answered, [answered]);
