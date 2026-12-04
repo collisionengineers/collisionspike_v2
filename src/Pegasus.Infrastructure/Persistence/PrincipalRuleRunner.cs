@@ -64,12 +64,11 @@ internal static class PrincipalRuleRunner
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        // The caller's workflow may come without its Case: the Principal's
-        // workflow is read through it in the one read it always cost.
-        var setting = PrincipalWorkflow.FromStoredText(await context.Cases.AsNoTracking()
-            .Where(item => item.Id == workflow.CaseId)
-            .Select(item => item.Principal.WorkflowJson)
-            .SingleOrDefaultAsync(cancellationToken));
+        // The revision this command's other reads of the Principal use, held
+        // to commit; through the Case in one read when the caller's workflow
+        // comes without it.
+        var setting = PrincipalWorkflow.FromStoredText(
+            await CaseReviewGate.HeldWorkflowJsonForCaseAsync(context, workflow, cancellationToken));
         if (!setting.Rules.Any(rule => rule.On && rule.When == when))
         {
             return;

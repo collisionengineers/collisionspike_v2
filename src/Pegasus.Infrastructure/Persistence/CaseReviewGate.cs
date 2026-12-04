@@ -50,6 +50,40 @@ internal static class CaseReviewGate
         return stored;
     }
 
+    /// <summary>
+    /// <see cref="HeldWorkflowJsonAsync"/> for the Case of <paramref name="workflow"/>,
+    /// in one read when its Case is not loaded.
+    /// </summary>
+    internal static async Task<string?> HeldWorkflowJsonForCaseAsync(
+        PegasusDbContext context, CaseWorkflowEntity workflow, CancellationToken cancellationToken)
+    {
+        if (workflow.Case is { } loaded)
+        {
+            return await HeldWorkflowJsonAsync(context, loaded.PrincipalId, cancellationToken);
+        }
+
+        var caseId = workflow.CaseId;
+        var row = await (context.Database.IsSqlServer()
+                ? context.Principals.FromSqlInterpolated(
+                    $"SELECT * FROM [Principals] WITH (HOLDLOCK) WHERE [Id] = (SELECT [PrincipalId] FROM [Cases] WHERE [Id] = {caseId})")
+                : context.Principals.Where(item => context.Cases.Any(owner => owner.Id == caseId && owner.PrincipalId == item.Id)))
+            .AsNoTracking()
+            .Select(item => new { item.Id, item.WorkflowJson })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (row is null)
+        {
+            return null;
+        }
+
+        if (context.HeldWorkflowJson.TryGetValue(row.Id, out var held))
+        {
+            return held;
+        }
+
+        context.HeldWorkflowJson[row.Id] = row.WorkflowJson;
+        return row.WorkflowJson;
+    }
+
     /// <summary>The configuration for a Case, by its id, read in the caller's transaction.</summary>
     internal static async Task<CaseWorkflowConfiguration> ReadForCaseAsync(
         PegasusDbContext context, Guid caseId, CancellationToken cancellationToken)
