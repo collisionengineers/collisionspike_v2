@@ -328,8 +328,9 @@ and it is read-only wherever Case facts are. Sending rules read it
 **Third party insurer** is filled by intake alone, with a recognised
 insurer's name (Hastings is the one recognised) and the source tag of the
 instruction it came from. An insurer not recognised, or none, leaves it empty.
-Staff neither type nor change it, in or out of an edit session, and nothing
-else reads it: no report prints it and no workflow depends on it.
+Staff neither type nor change it, in or out of an edit session, and no tool
+writes it; `pegasus_case_get` reads it ([automation](automation.md)). Nothing
+else uses it: no report prints it and no workflow depends on it.
 
 ### Original report
 
