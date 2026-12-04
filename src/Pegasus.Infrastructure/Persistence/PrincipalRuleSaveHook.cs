@@ -69,7 +69,7 @@ internal static class PrincipalRuleSaveHook
                     specificationIds.Add(specification.Id);
                     break;
                 case CaseEstimateLineEntity line:
-                    specificationIds.Add(line.RepairSpecificationId);
+                    workIds.Add(line.WorkId);
                     break;
             }
         }
