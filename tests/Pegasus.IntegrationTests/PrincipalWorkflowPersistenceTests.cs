@@ -541,6 +541,90 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         return counter.Count;
     }
 
+    /// <summary>
+    /// A writer's Review gate reads a customised Principal's workflow under a
+    /// shared lock its transaction keeps, so an Administrator's save of that
+    /// Principal waits until the Case's save is done, and the save's rules
+    /// read the revision the gate judged by. Read-committed snapshot is on,
+    /// as in production. The Administrator's save is sent with no lock wait.
+    /// </summary>
+    [Fact]
+    public async Task AnAdministratorsSaveWaitsForACaseSaveThatJudgedByItsPrincipal()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+            TaskWhenCreated("Check the instruction")));
+
+        await using (var caseSave = await database.CreateContextAsync())
+        {
+            var principal = await caseSave.Principals.SingleAsync(item => item.Code == code);
+            await using var transaction = await caseSave.Database.BeginTransactionAsync();
+            var configuration = await CaseReviewGate.ForSaveAsync(
+                caseSave,
+                await EfWorkflowConfigurationStore.ReadAsync(caseSave, CancellationToken.None),
+                principal,
+                CancellationToken.None);
+            Assert.NotNull(configuration.Principal);
+
+            await using var admin = await database.CreateContextAsync();
+            await admin.Database.OpenConnectionAsync();
+            await admin.Database.ExecuteSqlRawAsync("SET LOCK_TIMEOUT 0");
+            var refused = await Assert.ThrowsAnyAsync<Exception>(() => admin.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = NULL WHERE Code = {code}"));
+            Assert.Equal(1222, SqlErrorNumber(refused));
+        }
+
+        await using (var admin = await database.CreateContextAsync())
+        {
+            Assert.Equal(1, await admin.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = NULL WHERE Code = {code}"));
+        }
+    }
+
+    /// <summary>
+    /// While an Administrator's save of a Principal is uncommitted, a plain
+    /// read sees the last committed workflow without waiting, but the held
+    /// read a Case's save judges and runs rules by waits for it: the save
+    /// never judges by one revision and commits beside another.
+    /// </summary>
+    [Fact]
+    public async Task ACaseSavesHeldReadWaitsForAnAdministratorsUncommittedSave()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)]));
+        var changed = PrincipalWorkflow.ToStoredText(Workflow(rules: TaskWhenCreated("Check the instruction")));
+
+        await using var admin = await database.CreateContextAsync();
+        await using var transaction = await admin.Database.BeginTransactionAsync();
+        Assert.Equal(1, await admin.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE Principals SET WorkflowJson = {changed} WHERE Code = {code}"));
+
+        await using var caseSave = await database.CreateContextAsync();
+        await caseSave.Database.OpenConnectionAsync();
+        await caseSave.Database.ExecuteSqlRawAsync("SET LOCK_TIMEOUT 0");
+        var principal = await caseSave.Principals.AsNoTracking().SingleAsync(item => item.Code == code);
+        Assert.NotEqual(changed, principal.WorkflowJson);
+
+        var refused = await Assert.ThrowsAnyAsync<Exception>(() =>
+            CaseReviewGate.HeldWorkflowJsonAsync(caseSave, principal.Id, CancellationToken.None));
+        Assert.Equal(1222, SqlErrorNumber(refused));
+    }
+
+    private static int? SqlErrorNumber(Exception? error)
+    {
+        for (; error is not null; error = error.InnerException)
+        {
+            if (error is Microsoft.Data.SqlClient.SqlException sql)
+            {
+                return sql.Number;
+            }
+        }
+
+        return null;
+    }
+
     private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string? code, CaseEditableData data)
     {
         await using var scope = database.CreateAsyncScope();
