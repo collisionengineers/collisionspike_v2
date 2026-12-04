@@ -306,6 +306,51 @@ public sealed class PrincipalWorkflowPersistenceTests
             $"SELECT Value FROM CaseAssessmentFields WHERE WorkId = '{caseId:D}' AND FieldPath = N'{Pegasus.Core.Assessment.AssessmentVocabulary.Outcome}' AND RecordedBy = N'{PrincipalRulePolicy.RecorderId}'"));
     }
 
+    [Fact]
+    public async Task AnAdmissionSurvivesAHoldAndASystemWriteWhileHeld()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)]));
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        await using (var setup = await database.CreateContextAsync())
+        {
+            await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = NULL WHERE Code = {code}");
+            await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE CaseWorkflows SET State = N'Held', PreHoldState = N'Review' WHERE CaseId = {caseId}");
+        }
+
+        // A system write (a lookup filling a field, say) re-judges the held Case.
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == caseId);
+            var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                .SingleAsync(item => item.WorkId == caseId);
+            await CaseInstructionCompleteness.ApplyReadinessAsync(context, workflow, snapshot, FixedUtcNow, CancellationToken.None);
+            await context.SaveChangesAsync();
+        }
+
+        Assert.Contains(
+            CaseWorkflowConfiguration.PrincipalKeyMarker,
+            await database.ScalarAsync<string>($"SELECT CompletenessPolicyKey FROM CaseDataSnapshots WHERE WorkId = '{caseId:D}'"),
+            StringComparison.Ordinal);
+        await using (var release = await database.CreateContextAsync())
+        {
+            await release.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE CaseWorkflows SET State = N'Review', PreHoldState = NULL WHERE CaseId = {caseId}");
+        }
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case)
+                .SingleAsync(item => item.CaseId == caseId);
+            await EfCaseWorkflowStore.RequireReviewReadinessAsync(context, workflow, CancellationToken.None);
+        }
+    }
+
     private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string code, CaseEditableData data)
     {
         await using var scope = database.CreateAsyncScope();

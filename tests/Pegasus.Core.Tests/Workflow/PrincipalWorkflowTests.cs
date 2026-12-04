@@ -1,3 +1,4 @@
+using Pegasus.Core.Cases;
 using Pegasus.Core.Workflow;
 
 namespace Pegasus.Core.Tests.Workflow;
@@ -298,5 +299,23 @@ public sealed class PrincipalWorkflowTests
         Assert.Throws<System.Text.Json.JsonException>(() => PrincipalWorkflow.FromStoredText(
             "{\"version\":1,\"requirements\":[],\"rules\":[{\"id\":\"" + RuleId
             + "\",\"on\":true,\"when\":\"CaseCreated\",\"onlyIf\":[],\"then\":[{\"kind\":\"CloseCase\"}]}]}"));
+    }
+
+    [Fact]
+    public void ARuleSetsEachValueOnceAndInHireOnlyToYesOrNo()
+    {
+        var twice = new PrincipalRule(
+            RuleId, true, PrincipalRuleEvent.ReviewReached, null, [],
+            [new(PrincipalRuleActionKind.SetOutcome, Value: "repairable"), new(PrincipalRuleActionKind.SetOutcome, Value: "total_loss")]);
+        var twoTasks = new PrincipalRule(
+            RuleId, true, PrincipalRuleEvent.ReviewReached, null, [],
+            [new(PrincipalRuleActionKind.AddCaseTask, Text: "One"), new(PrincipalRuleActionKind.AddCaseTask, Text: "Two")]);
+        var notTold = new PrincipalRule(
+            RuleId, true, PrincipalRuleEvent.ReviewReached, null, [],
+            [new(PrincipalRuleActionKind.SetInHire, Value: CaseInHire.NotTold)]);
+
+        Assert.Equal(PrincipalWorkflowRule.RepeatedSet, Refusal(With(twice)));
+        Assert.Equal(2, PrincipalWorkflow.Normalize(With(twoTasks)).Rules[0].Then.Count);
+        Assert.Equal(PrincipalWorkflowRule.UnknownValue, Refusal(With(notTold)));
     }
 }

@@ -96,7 +96,7 @@
                 }
             </select>
             <div class="rule-value">
-                <div data-rule-value="SetInHire"><select class="select" name="@(name).InHire" aria-label="@CaseWorkspaceLabels.Frame.InHire">@foreach (var inHire in CaseInHire.Values) { <option value="@inHire" selected="@(Value("InHire") == inHire)">@CaseWorkspaceLabels.Frame.InHireValue(inHire)</option> }</select></div>
+                <div data-rule-value="SetInHire"><select class="select" name="@(name).InHire" aria-label="@CaseWorkspaceLabels.Frame.InHire">@foreach (var inHire in PrincipalWorkflow.SettableInHire) { <option value="@inHire" selected="@(Value("InHire") == inHire)">@CaseWorkspaceLabels.Frame.InHireValue(inHire)</option> }</select></div>
                 <div data-rule-value="SetRoadworthiness"><select class="select" name="@(name).Roadworthiness" aria-label="Roadworthiness">@foreach (var code in roadworthinessCodes) { <option value="@code" selected="@(Value("Roadworthiness") == code)">@OperatorLabels.Humanise(code)</option> }</select></div>
                 <div data-rule-value="SetOutcome"><select class="select" name="@(name).Outcome" aria-label="@Words.Fact(PrincipalRuleFact.Outcome)">@foreach (var code in outcomeCodes) { <option value="@code" selected="@(Value("Outcome") == code)">@OperatorLabels.Humanise(code)</option> }</select></div>
                 <div data-rule-value="SetClaimSource">@{ await ContactSelect($"{name}.ClaimSource", Words.Fact(PrincipalRuleFact.ClaimSource), Model.ClaimSourceChoices, [Value("ClaimSource")], several: false); }</div>

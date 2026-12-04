@@ -169,6 +169,7 @@ public static partial class OperatorLabels
                 PrincipalWorkflowRule.DaysOutOfRange => string.Create(
                     CultureInfo.InvariantCulture, $"{where}: days must be 0 to {PrincipalWorkflow.MaximumDueByDays}."),
                 PrincipalWorkflowRule.TextTooLong => $"{where}: the text is too long.",
+                PrincipalWorkflowRule.RepeatedSet => $"{where}: set each value once.",
                 _ => PrincipalAdministration.SettingsNotAccepted
             };
         }

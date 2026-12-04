@@ -176,7 +176,8 @@ public enum PrincipalWorkflowRule
     DaysOutOfRange,
     UnknownKind,
     ActionNotAvailable,
-    ItemAlreadyRequired
+    ItemAlreadyRequired,
+    RepeatedSet
 }
 
 /// <summary>
@@ -241,6 +242,19 @@ public sealed record PrincipalWorkflow(
         PrincipalRuleFact.ImagesComplete,
         PrincipalRuleFact.GarageAuthorised
     };
+
+    /// <summary>The In hire values a rule may set.</summary>
+    public static IReadOnlyList<string> SettableInHire { get; } = [CaseInHire.Yes, CaseInHire.No];
+
+    /// <summary>Whether an action sets one value of the Case, which a rule may set only once.</summary>
+    public static bool IsSet(PrincipalRuleActionKind kind) => kind is PrincipalRuleActionKind.SetInspectionDateToday
+        or PrincipalRuleActionKind.SetReceivedDateToday
+        or PrincipalRuleActionKind.SetInHire
+        or PrincipalRuleActionKind.SetDueBy
+        or PrincipalRuleActionKind.SetClaimSource
+        or PrincipalRuleActionKind.SetRepairer
+        or PrincipalRuleActionKind.SetRoadworthiness
+        or PrincipalRuleActionKind.SetOutcome;
 
     /// <summary>
     /// The actions a rule on <paramref name="when"/> may take. A generated
@@ -369,6 +383,13 @@ public sealed record PrincipalWorkflow(
             throw new PrincipalWorkflowException(PrincipalWorkflowRule.NoActions, nameof(PrincipalRule.Then), index);
         }
 
+        // One value is set once in a rule: a second Set of the same thing
+        // would contradict the first, or write it twice.
+        if (actions.Where(action => IsSet(action.Kind)).GroupBy(action => action.Kind).FirstOrDefault(group => group.Count() > 1) is { } repeated)
+        {
+            throw new PrincipalWorkflowException(PrincipalWorkflowRule.RepeatedSet, repeated.Key.ToString(), index);
+        }
+
         return new(rule.Id, rule.On, rule.When, beginning, onlyIf, actions);
     }
 
@@ -433,7 +454,8 @@ public sealed record PrincipalWorkflow(
                 or PrincipalRuleActionKind.SetReceivedDateToday
                 or PrincipalRuleActionKind.ReleaseHold
                 or PrincipalRuleActionKind.ReturnToReview => new(action.Kind),
-            PrincipalRuleActionKind.SetInHire => new(action.Kind, Value: Value(action, CaseInHire.Values, field, index)),
+            // A rule sets In hire to Yes or No; clearing it to Not told is no rule's.
+            PrincipalRuleActionKind.SetInHire => new(action.Kind, Value: Value(action, SettableInHire, field, index)),
             PrincipalRuleActionKind.SetRoadworthiness => new(action.Kind, Value: Value(action, RoadworthinessCodes, field, index)),
             PrincipalRuleActionKind.SetOutcome => new(action.Kind, Value: Value(action, OutcomeCodes, field, index)),
             PrincipalRuleActionKind.SetClaimSource

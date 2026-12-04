@@ -149,7 +149,9 @@ public sealed record CaseCompleteness(
     /// The Case's current facts, which only a Principal's own requirements
     /// read (<see cref="Pegasus.Core.Workflow.CaseWorkflowConfiguration.Principal"/>);
     /// null where the reader holds none, when only the stored facts count.
+    /// A History line of the standard's Case records it not at all.
     /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Pegasus.Core.Workflow.CaseRequirementFacts? Current { get; init; }
 
     /// <param name="vehicleGate">The Case's vehicle gate (<see cref="CaseCompletenessPolicy.VehicleGate"/>).</param>

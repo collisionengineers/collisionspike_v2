@@ -260,7 +260,8 @@ internal static class CaseReviewGate
     /// <summary>
     /// Records the judgement as the work's policy, and says whether a Case
     /// that fails it keeps its admission. A kept admission keeps the policy
-    /// it was given, so the evidence of it outlives the next save.
+    /// it was given, so the evidence of it outlives the next save, a hold
+    /// and its release included.
     /// </summary>
     internal static bool Record(
         CaseDataSnapshotEntity snapshot, CaseCompletenessEvaluation evaluation,
@@ -268,8 +269,12 @@ internal static class CaseReviewGate
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(evaluation);
+        // Past Not ready (on hold from Review, say) the evidence of an
+        // admission is kept too, so releasing the hold finds it.
         var keeps = !evaluation.SatisfiesPolicy
-            && KeepsAdmission(configuration, state, snapshot.CompletenessPolicyKey);
+            && state != nameof(CaseLifecycleState.NotReady)
+            && (configuration.Principal is not null
+                || CaseWorkflowConfiguration.IsPrincipalPolicyKey(snapshot.CompletenessPolicyKey));
         if (!keeps)
         {
             snapshot.CompletenessPolicyKey = evaluation.PolicyKey;
