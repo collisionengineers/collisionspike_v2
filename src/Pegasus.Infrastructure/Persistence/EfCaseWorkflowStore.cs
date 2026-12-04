@@ -860,7 +860,7 @@ public sealed partial class EfCaseWorkflowStore(
     /// facts inside this transaction. A caller cannot present its own answer,
     /// so a forged or merely stale posted boolean can no longer open Review.
     /// </summary>
-    private static async Task RequireReviewReadinessAsync(
+    internal static async Task RequireReviewReadinessAsync(
         PegasusDbContext context, CaseWorkflowEntity workflow, CancellationToken cancellationToken)
     {
         var configuration = await CaseReviewGate.ReadAsync(context, workflow.Case.PrincipalId, cancellationToken);
@@ -2494,7 +2494,7 @@ public sealed partial class EfCaseWorkflowStore(
         }
     }
 
-    private static void AddEvent(
+    internal static void AddEvent(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         ActionActor actor,

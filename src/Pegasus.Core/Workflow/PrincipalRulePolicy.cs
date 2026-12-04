@@ -260,13 +260,8 @@ public static class PrincipalRulePolicy
     /// The actions this release carries out. The rest are refused at save
     /// until the release that carries them out.
     /// </summary>
-    public static bool IsBuilt(PrincipalRuleActionKind kind) => kind is
-        PrincipalRuleActionKind.SetInspectionDateToday
-        or PrincipalRuleActionKind.SetInHire
-        or PrincipalRuleActionKind.SetDueBy
-        or PrincipalRuleActionKind.AddCaseTask
-        or PrincipalRuleActionKind.PlaceOnHold
-        or PrincipalRuleActionKind.ReleaseHold;
+    public static bool IsBuilt(PrincipalRuleActionKind kind) => kind is not (
+        PrincipalRuleActionKind.RaiseAlert or PrincipalRuleActionKind.AddCaseNote);
 
     /// <summary>
     /// The History line of one run: the rule's sentence is the Web's; this is

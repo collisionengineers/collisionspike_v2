@@ -7,6 +7,7 @@ using Pegasus.Core;
 using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
+using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Reports;
 using Pegasus.Core.Workflow;
 
@@ -141,6 +142,12 @@ internal static class PrincipalRuleRunner
 
             var state = await ReadStateAsync(context, workflow, workId, cancellationToken);
             var plan = PrincipalRulePolicy.Plan(match, facts, state);
+            // What only the store can check (an account's, a contact's, the
+            // Review gate's) is checked for every action before any applies.
+            if (plan.Applies && await PreCheckAsync(context, workflow, workId, plan, cancellationToken) is { } refusal)
+            {
+                plan = plan with { Actions = [], RefusedBecause = refusal };
+            }
             var changed = new Dictionary<string, (string? Before, string? After)>(StringComparer.Ordinal);
             if (plan.Applies)
             {
@@ -262,12 +269,97 @@ internal static class PrincipalRuleRunner
             workflow.Case.CorrectedReceivedAtUtc is not null,
             SetByPerson(snapshot, CaseDataFieldNames.InHire),
             workflow.DueWork?.DueBySetByStaff == true,
-            OutcomeRecordedOrTouchedByPerson: true,
-            RoadworthinessRecordedOrTouchedByPerson: true,
+            await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.Outcome, cancellationToken),
+            await RecordedOrTouchedAsync(context, workflow.CaseId, workId, AssessmentVocabulary.LegalStatus, cancellationToken),
             SetByPerson(snapshot, CaseDataFieldNames.ClaimSourceId),
             SetByPerson(snapshot, CaseDataFieldNames.RepairerId),
             heldByRule);
     }
+
+    /// <summary>
+    /// Whether a finding holds any value, whoever recorded it, or a person's
+    /// save on the Case ever wrote it: a cleared finding leaves no row, so a
+    /// clear cannot be told from a value never set except by the History.
+    /// </summary>
+    private static async Task<bool> RecordedOrTouchedAsync(
+        PegasusDbContext context, Guid caseId, Guid workId, string path, CancellationToken cancellationToken)
+    {
+        if (await AssessmentValueAsync(context, workId, path, cancellationToken) is not null)
+        {
+            return true;
+        }
+
+        var aggregate = caseId.ToString("D");
+        var quoted = $"\"{path}\"";
+        return await context.ActionHistory.AsNoTracking().AnyAsync(
+            item => item.AggregateType == "case"
+                && item.AggregateId == aggregate
+                && (item.EventKind == "case_assessment_saved" || item.EventKind == EfCaseWorkspaceStore.EventType)
+                && (item.ActorKind == "Staff" || item.ActorKind == "Automation")
+                && ((item.BeforeJson != null && item.BeforeJson.Contains(quoted))
+                    || (item.AfterJson != null && item.AfterJson.Contains(quoted))),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// The store's own checks of a planned rule, for every action before any
+    /// applies: an Engineer's account, a Case's admission to Review, a
+    /// contact's role and activity. The reason for the first that fails.
+    /// </summary>
+    private static async Task<string?> PreCheckAsync(
+        PegasusDbContext context,
+        CaseWorkflowEntity workflow,
+        Guid workId,
+        PrincipalRulePlan plan,
+        CancellationToken cancellationToken)
+    {
+        foreach (var action in plan.Actions)
+        {
+            try
+            {
+                switch (action.Kind)
+                {
+                    case PrincipalRuleActionKind.AssignEngineer:
+                        CaseEngineerEligibilityPolicy.Require(
+                            await EfCaseEngineerEligibility.ReadAsync(context, action.TargetId!.Value, cancellationToken));
+                        if (workflow.State == nameof(CaseLifecycleState.Review))
+                        {
+                            await EfCaseWorkflowStore.RequireReviewReadinessAsync(context, workflow, cancellationToken);
+                        }
+                        break;
+                    case PrincipalRuleActionKind.ReturnToReview:
+                        await EfCaseWorkflowStore.RequireReviewReadinessAsync(context, workflow, cancellationToken);
+                        break;
+                    case PrincipalRuleActionKind.SetClaimSource or PrincipalRuleActionKind.SetRepairer:
+                        var role = action.Kind == PrincipalRuleActionKind.SetClaimSource ? "claim_source" : "repairer";
+                        if (!await context.Organizations.AsNoTracking().AnyAsync(
+                                item => item.Id == action.TargetId && item.Active && item.Role == role,
+                                cancellationToken))
+                        {
+                            return ContactNotActiveReason;
+                        }
+                        break;
+                    case PrincipalRuleActionKind.SetRoadworthiness or PrincipalRuleActionKind.SetOutcome
+                        when workId != workflow.CaseId && !await IsCurrentWorkAsync(context, workflow.CaseId, workId, cancellationToken):
+                        return PrincipalRulePolicy.ClosedReason;
+                }
+            }
+            catch (InvalidOperationException exception)
+            {
+                // The transition's own refusal words, as staff would read them.
+                return exception.Message;
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task<bool> IsCurrentWorkAsync(
+        PegasusDbContext context, Guid caseId, Guid workId, CancellationToken cancellationToken) =>
+        await CaseWorkScope.CurrentIdAsync(context, caseId, cancellationToken) == workId;
+
+    /// <summary>The reason a rule gives when its contact is gone or inactive; placeholder words.</summary>
+    internal const string ContactNotActiveReason = "The contact is not an active one of that kind.";
 
     /// <summary>
     /// Whether a person set or cleared a Case datum: a confirmed row (a staff
@@ -349,20 +441,132 @@ internal static class PrincipalRuleRunner
             case PrincipalRuleActionKind.PlaceOnHold:
             {
                 await context.Entry(workflow).Reference(item => item.DueWork).LoadAsync(cancellationToken);
+                var beforeJson = JsonSerializer.Serialize(new { workflow.State }, JsonOptions);
                 EfCaseWorkflowStore.PlaceHold(workflow, now, reviewOn: null, action.Text!);
                 workflow.StateEnteredAtUtc = now;
+                NativeEvent(context, workflow, rule, runKey, "case_held", action.Text!, beforeJson, now);
                 changed["held"] = (null, action.Text);
                 break;
             }
             case PrincipalRuleActionKind.ReleaseHold:
             {
                 await context.Entry(workflow).Reference(item => item.DueWork).LoadAsync(cancellationToken);
+                var beforeJson = JsonSerializer.Serialize(new { workflow.State }, JsonOptions);
                 var previous = EfCaseWorkflowStore.LiftHold(workflow, now);
+                NativeEvent(context, workflow, rule, runKey, "case_hold_released", RuleReleaseReason, beforeJson, now);
                 if (previous == CaseLifecycleState.NotReady && !CaseGarage.Applies(workflow.Case))
                 {
                     await EfCaseWorkflowStore.MoveOnFromNotReadyAsync(context, workflow, now, cancellationToken);
                 }
                 changed["released"] = (null, previous.ToString());
+                break;
+            }
+            case PrincipalRuleActionKind.SetReceivedDateToday:
+            {
+                var caseEntity = workflow.Case;
+                var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                    .SingleAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
+                var today = LondonCalendar.DateAt(now);
+                var before = CaseDataPolicy.ReceivedDate(
+                    caseEntity.CorrectedReceivedAtUtc ?? snapshot.OriginReceivedAtUtc, caseEntity.CreatedAtUtc);
+                if (before != today)
+                {
+                    caseEntity.CorrectedReceivedAtUtc = CaseDataPolicy.CorrectedReceivedAt(
+                        today, snapshot.OriginReceivedAtUtc, caseEntity.CreatedAtUtc);
+                    changed["received_date"] = (
+                        before.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                    // Every report prints it, the Inspection's and the Audit's.
+                    await EfCaseReportGenerationStore.MarkStaleAsync(
+                        context, workflow.CaseId, CaseReportStaleReasons.AssessmentFactsChanged, now, cancellationToken);
+                }
+                break;
+            }
+            case PrincipalRuleActionKind.SetClaimSource:
+            case PrincipalRuleActionKind.SetRepairer:
+            {
+                var claimSource = action.Kind == PrincipalRuleActionKind.SetClaimSource;
+                var organization = await context.Organizations.AsNoTracking()
+                    .SingleAsync(item => item.Id == action.TargetId, cancellationToken);
+                var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                    .SingleAsync(item => item.WorkId == workflow.CaseId, cancellationToken);
+                var version = organization.Version.ToString(CultureInfo.InvariantCulture);
+                var idField = claimSource ? CaseDataFieldNames.ClaimSourceId : CaseDataFieldNames.RepairerId;
+                if (WriteFact(snapshot, rule, idField, CaseDataCodes.Text, organization.Id.ToString("D")) is { } before)
+                {
+                    changed[idField] = (before, organization.Id.ToString("D"));
+                    WriteFact(snapshot, rule, claimSource ? CaseDataFieldNames.ClaimSourceVersion : CaseDataFieldNames.RepairerVersion,
+                        CaseDataCodes.Integer, version);
+                    WriteFact(snapshot, rule, claimSource ? CaseDataFieldNames.ClaimSourceName : CaseDataFieldNames.RepairerName,
+                        CaseDataCodes.Text, organization.Name);
+                    if (claimSource)
+                    {
+                        if (!string.IsNullOrWhiteSpace(organization.Telephone))
+                        {
+                            WriteFact(snapshot, rule, CaseDataFieldNames.ClaimSourceContactTelephone, CaseDataCodes.Text, organization.Telephone);
+                        }
+                        if (!string.IsNullOrWhiteSpace(organization.Email))
+                        {
+                            WriteFact(snapshot, rule, CaseDataFieldNames.ClaimSourceContactEmailAddress, CaseDataCodes.Text, organization.Email);
+                        }
+                    }
+                }
+                break;
+            }
+            case PrincipalRuleActionKind.SetRoadworthiness:
+            case PrincipalRuleActionKind.SetOutcome:
+            {
+                var path = action.Kind == PrincipalRuleActionKind.SetOutcome
+                    ? AssessmentVocabulary.Outcome
+                    : AssessmentVocabulary.LegalStatus;
+                // Only where nothing is recorded and no person ever wrote it:
+                // a fill, never the coupled write, so no salvage value or
+                // contract sum is set or cleared.
+                AssessmentFieldWriter.Write(
+                    context, workId, null, path, action.Value!,
+                    ActorKind.Automation, PrincipalRulePolicy.RecorderId, now);
+                changed[path] = (null, action.Value);
+                await EfCaseReportGenerationStore.MarkWorkStaleAsync(
+                    context, workflow.CaseId, workId, CaseReportStaleReasons.AssessmentFactsChanged, now, cancellationToken);
+                break;
+            }
+            case PrincipalRuleActionKind.AssignEngineer:
+            {
+                var fromReview = workflow.State == nameof(CaseLifecycleState.Review);
+                var beforeJson = JsonSerializer.Serialize(new { workflow.State, workflow.AssignedEngineerId }, JsonOptions);
+                var profiles = await EfStaffAccountQueries.ListSignOffEngineersAsync(context, cancellationToken);
+                var beforeSignOff = CaseSignOffEngineerResolver.Resolve(
+                    workflow.SignOffEngineerId, workflow.AssignedEngineerId, profiles)?.StaffId;
+                workflow.AssignedEngineerId = action.TargetId;
+                workflow.SignOffEngineerId = CaseSignOffEngineerResolver.Resolve(
+                    workflow.SignOffEngineerId, action.TargetId, profiles)?.StaffId;
+                workflow.State = nameof(CaseLifecycleState.ReportPreparation);
+                if (fromReview)
+                {
+                    workflow.StateEnteredAtUtc = now;
+                }
+                if (CaseReportFreshness.ClassifySignatory(beforeSignOff, workflow.SignOffEngineerId) is { IsStale: true } freshness)
+                {
+                    await EfCaseReportGenerationStore.MarkStaleAsync(
+                        context, workflow.CaseId, freshness.ReasonCode!, now, cancellationToken);
+                }
+                var name = await context.Users.AsNoTracking()
+                    .Where(item => item.Id == action.TargetId)
+                    .Select(item => item.UserName)
+                    .SingleOrDefaultAsync(cancellationToken);
+                // The native line every reader of an assignment reads, First sent to Engineer included.
+                NativeEvent(context, workflow, rule, runKey, "state_ReportPreparation", $"Assigned to {name}", beforeJson, now);
+                changed["assigned_engineer"] = (null, action.TargetId!.Value.ToString("D"));
+                break;
+            }
+            case PrincipalRuleActionKind.ReturnToReview:
+            {
+                var beforeJson = JsonSerializer.Serialize(new { workflow.State }, JsonOptions);
+                workflow.State = nameof(CaseLifecycleState.Review);
+                workflow.StateEnteredAtUtc = now;
+                CaseChaseState.Stop(workflow);
+                NativeEvent(context, workflow, rule, runKey, "case_returned_to_review", RuleReturnReason, beforeJson, now);
+                changed["returned_to_review"] = (null, nameof(CaseLifecycleState.Review));
                 break;
             }
             default:
@@ -373,6 +577,46 @@ internal static class PrincipalRuleRunner
 
     /// <summary>The reason a rule's task records; placeholder words until the operator gives them.</summary>
     internal const string RuleTaskReason = "Added by a rule of the Principal's";
+
+    /// <summary>The reason a rule's return to Review records; placeholder words.</summary>
+    internal const string RuleReturnReason = "Returned to Review by a rule of the Principal's";
+
+    /// <summary>The reason a rule's release records; placeholder words.</summary>
+    internal const string RuleReleaseReason = "Released by a rule of the Principal's";
+
+    /// <summary>
+    /// The native line of a transition a rule makes, as the command's own
+    /// would be, in the rule's name and with its own Case version, so every
+    /// reader of that transition (activity counts, report evidence checks)
+    /// reads it.
+    /// </summary>
+    private static void NativeEvent(
+        PegasusDbContext context,
+        CaseWorkflowEntity workflow,
+        PrincipalRule rule,
+        string runKey,
+        string eventType,
+        string reason,
+        string beforeJson,
+        DateTimeOffset now)
+    {
+        var beforeVersion = workflow.Version;
+        CaseMutationGuard.Advance(workflow);
+        var afterJson = JsonSerializer.Serialize(new { workflow.State, workflow.AssignedEngineerId }, JsonOptions);
+        EfCaseWorkflowStore.AddEvent(
+            context,
+            workflow,
+            Actor(rule.Id),
+            $"{runKey}:{eventType}",
+            reason,
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(afterJson))),
+            eventType,
+            beforeVersion,
+            workflow.Version,
+            now,
+            beforeJson,
+            afterJson);
+    }
 
     /// <summary>
     /// Writes a rule's value as the work's fact for <paramref name="fieldName"/>,

@@ -205,9 +205,6 @@ public sealed class PrincipalWorkflowTests
             Refusal(With(When(PrincipalRuleEvent.CaseCreated, action)));
 
         Assert.Equal(PrincipalWorkflowRule.ActionNotAvailable, For(new(PrincipalRuleActionKind.RaiseAlert, Text: "Look")));
-        Assert.Equal(
-            PrincipalWorkflowRule.ActionNotAvailable,
-            For(new(PrincipalRuleActionKind.AssignEngineer, TargetId: Guid.NewGuid())));
         Assert.Equal(PrincipalWorkflowRule.ActionNotAvailable, For(new(PrincipalRuleActionKind.AddCaseNote, Text: "Look")));
     }
 
