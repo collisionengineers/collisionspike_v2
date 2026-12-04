@@ -383,7 +383,7 @@ public sealed partial class EfCaseWorkflowStore : IGarageAuthorisationStore, IGa
     /// its mileage, say, keeps its chase as it stands.
     /// </summary>
     /// <returns>Whether the Case entered Review.</returns>
-    private static async Task<bool> MoveOnFromNotReadyAsync(
+    internal static async Task<bool> MoveOnFromNotReadyAsync(
         PegasusDbContext context,
         CaseWorkflowEntity workflow,
         DateTimeOffset now,

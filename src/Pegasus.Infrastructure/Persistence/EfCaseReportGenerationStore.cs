@@ -245,6 +245,62 @@ public sealed class EfCaseReportGenerationStore(
         }
         var snapshotHash = HashOf(MaterialOf(snapshot));
 
+        // A Principal's rule on "the report is generated" runs for a genuinely
+        // new generation only, decided here before it runs: never on a reuse,
+        // and never letting its own move of the Case version make a reuse
+        // look new. Its one action, the Inspection date, is written in this
+        // transaction, and the report is frozen with it at the final version.
+        if (!await context.Set<CaseReportGenerationEntity>().AsNoTracking()
+                .AnyAsync(
+                    item => item.WorkId == workId
+                        && item.SnapshotHash == snapshotHash
+                        && item.SupersededById == null
+                        && item.State != nameof(CaseReportGenerationState.Stale),
+                    cancellationToken)
+                .ConfigureAwait(false))
+        {
+            var versionBeforeRules = workflow.Version;
+            await PrincipalRuleRunner.RunWhenAsync(
+                    context, workflow, workId, PrincipalRuleEvent.ReportGenerated, now, cancellationToken)
+                .ConfigureAwait(false);
+            if (workflow.Version != versionBeforeRules)
+            {
+                var ruleSnapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                    .SingleAsync(item => item.WorkId == workId, cancellationToken)
+                    .ConfigureAwait(false);
+                var assessment = reportInputs.Projection.Assessment;
+                reportInputs = reportInputs with
+                {
+                    CaseVersion = workflow.Version,
+                    Projection = reportInputs.Projection with
+                    {
+                        Assessment = assessment with
+                        {
+                            CaseVersion = workflow.Version,
+                            CaseOwned = assessment.CaseOwned with
+                            {
+                                InspectionDate = CaseDataFieldWriter.ReadEditable(ruleSnapshot).InspectionDate
+                            }
+                        }
+                    }
+                };
+                projected = AssessmentReportProjection.Project(
+                    reportInputs.Projection with { ReportDate = reportDate });
+                if (projected.Snapshot is null)
+                {
+                    // Nothing is saved: the rule's write goes with the refusal.
+                    return new(CaseReportFreezeOutcome.NotReady, null, null, projected.Reasons);
+                }
+
+                snapshot = BuildSnapshot(request, reportInputs, readiness, projected.Snapshot, reportDate, now, operationKey) with
+                {
+                    ReportFileName = snapshot.ReportFileName,
+                    EngineerValueGuide = snapshot.EngineerValueGuide,
+                };
+                snapshotHash = HashOf(MaterialOf(snapshot));
+            }
+        }
+
         // Reuse only the work's current, un-staled generation: a stale or
         // superseded generation with the same material hash is history, not
         // a deliverable snapshot — reusing it would wedge the report journey

@@ -865,7 +865,8 @@ internal sealed class EfVehicleLookupWorkStore(
                     || item.EventType == EfPhotoCaptureCaseWriter.FilledEventType
                     || item.EventType == EfWhatsAppPartyFillStore.EventType
                     || item.EventType == EfDocumentCustodyStore.OriginalReportRecordedEventKind
-                    || item.EventType == EfDocumentCustodyStore.EstimateReadEventKind)
+                    || item.EventType == EfDocumentCustodyStore.EstimateReadEventKind
+                    || item.EventType == Pegasus.Core.Workflow.PrincipalRulePolicy.RunEventType)
                 && item.ResultJson != null)
             .OrderBy(item => item.AfterVersion)
             .Select(item => item.ResultJson!)

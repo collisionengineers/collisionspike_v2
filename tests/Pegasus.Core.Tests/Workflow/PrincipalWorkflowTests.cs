@@ -55,7 +55,7 @@ public sealed class PrincipalWorkflowTests
                     [
                         new(PrincipalRuleActionKind.AddCaseTask, Text: "Hackney job"),
                         new(PrincipalRuleActionKind.SetDueBy, Days: 3),
-                        new(PrincipalRuleActionKind.SetOutcome, Value: "repairable")
+                        new(PrincipalRuleActionKind.SetInHire, Value: "Yes")
                     ])
             ]);
 
@@ -205,6 +205,9 @@ public sealed class PrincipalWorkflowTests
             Refusal(With(When(PrincipalRuleEvent.CaseCreated, action)));
 
         Assert.Equal(PrincipalWorkflowRule.ActionNotAvailable, For(new(PrincipalRuleActionKind.RaiseAlert, Text: "Look")));
+        Assert.Equal(
+            PrincipalWorkflowRule.ActionNotAvailable,
+            For(new(PrincipalRuleActionKind.AssignEngineer, TargetId: Guid.NewGuid())));
         Assert.Equal(PrincipalWorkflowRule.ActionNotAvailable, For(new(PrincipalRuleActionKind.AddCaseNote, Text: "Look")));
     }
 
@@ -236,6 +239,7 @@ public sealed class PrincipalWorkflowTests
             Refusal(With(When(PrincipalRuleEvent.CaseCreated, action)));
 
         Assert.Equal(PrincipalWorkflowRule.ValueRequired, For(new(PrincipalRuleActionKind.SetInHire)));
+        Assert.Equal(PrincipalWorkflowRule.UnknownValue, For(new(PrincipalRuleActionKind.SetInHire, Value: "Maybe")));
         Assert.Equal(PrincipalWorkflowRule.UnknownValue, For(new(PrincipalRuleActionKind.SetRoadworthiness, Value: "fine")));
         Assert.Equal(PrincipalWorkflowRule.TargetRequired, For(new(PrincipalRuleActionKind.AssignEngineer)));
         Assert.Equal(PrincipalWorkflowRule.TextRequired, For(new(PrincipalRuleActionKind.PlaceOnHold, Text: " ")));

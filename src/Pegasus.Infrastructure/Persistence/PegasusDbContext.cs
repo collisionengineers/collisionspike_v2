@@ -155,14 +155,64 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
+    // Set while a save runs the rules it set off, so their own writes set off none.
+    private bool _runningPrincipalRules;
+
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
         // A save that moves a Case into a stage opens the tasks that were waiting for it.
         await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
+        // What the save sets off among its Principals' rules, noted before it.
+        var rules = _runningPrincipalRules
+            ? null
+            : await PrincipalRuleSaveHook.CollectAsync(this, cancellationToken);
         PrepareChangesForSave();
-        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (rules is null)
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        // The rules run after the save and in its transaction: the event and
+        // what its rules did commit together or not at all.
+        var own = Database.CurrentTransaction is null
+            ? await Database.BeginReadCommittedAsync(cancellationToken)
+            : null;
+        try
+        {
+            var count = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            _runningPrincipalRules = true;
+            try
+            {
+                await PrincipalRuleSaveHook.RunAsync(this, rules, cancellationToken);
+                if (ChangeTracker.HasChanges())
+                {
+                    // A stage a rule moved the Case into opens its waiting tasks too.
+                    await ScheduledCaseTaskOpener.ApplyAsync(this, cancellationToken);
+                    PrepareChangesForSave();
+                    count += await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+                }
+            }
+            finally
+            {
+                _runningPrincipalRules = false;
+            }
+
+            if (own is not null)
+            {
+                await own.CommitAsync(cancellationToken);
+            }
+
+            return count;
+        }
+        finally
+        {
+            if (own is not null)
+            {
+                await own.DisposeAsync();
+            }
+        }
     }
 
     // Every Case has its primary work, whose id is the Case id. The context

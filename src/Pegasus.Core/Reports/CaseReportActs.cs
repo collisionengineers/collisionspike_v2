@@ -84,6 +84,7 @@ public sealed class CaseReportActs(
         ArgumentNullException.ThrowIfNull(result);
         return CompanionAfter(
             report,
+            result,
             CaseReportArtifactKind.FeeNote,
             GenerateCaseReport.FeeNoteTargetOf(report.Kind, result.Generation),
             feeNoteOperationKey);
@@ -106,6 +107,7 @@ public sealed class CaseReportActs(
         ArgumentNullException.ThrowIfNull(result);
         return CompanionAfter(
             report,
+            result,
             CaseReportArtifactKind.PrincipalInvoice,
             GenerateCaseReport.PrincipalInvoiceTargetOf(report.Kind, result.Generation),
             principalInvoiceOperationKey);
@@ -157,7 +159,7 @@ public sealed class CaseReportActs(
         return
         [
             .. RequiredCompanionKinds(plan.MissingCompanions, generation.Snapshot.Images.Count)
-                .Select(kind => CompanionAfter(report, kind, generation.Id, operationKeyFor(kind))!)
+                .Select(kind => CompanionAfter(report, result, kind, generation.Id, operationKeyFor(kind))!)
         ];
     }
 
@@ -184,9 +186,15 @@ public sealed class CaseReportActs(
         return kinds;
     }
 
-    /// <summary>A companion's request under the report's own lease, version and work, when it has a target.</summary>
+    /// <summary>
+    /// A companion's request under the report's own lease and work, when it
+    /// has a target. Its version is the report's, or the generation's when the
+    /// report's generation moved the Case on (a Principal's rule on "the
+    /// report is generated" records the Inspection date in the freeze).
+    /// </summary>
     private static GenerateCaseReportRequest? CompanionAfter(
         GenerateCaseReportRequest report,
+        CaseReportGenerationResult result,
         CaseReportArtifactKind kind,
         Guid? target,
         string operationKey) =>
@@ -194,7 +202,7 @@ public sealed class CaseReportActs(
             ? RequestFor(
                 report.Actor,
                 report.CaseId,
-                report.ExpectedCaseVersion,
+                Math.Max(report.ExpectedCaseVersion, result.Generation?.CaseVersion ?? 0),
                 report.LeaseToken,
                 operationKey,
                 kind,

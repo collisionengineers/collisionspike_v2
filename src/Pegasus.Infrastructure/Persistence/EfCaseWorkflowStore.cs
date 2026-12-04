@@ -743,7 +743,7 @@ public sealed partial class EfCaseWorkflowStore(
     /// Place on Hold and the automatic hold for the repair invoice share. The
     /// caller has asked whether the Case may be held and records the event.
     /// </summary>
-    private static void PlaceHold(CaseWorkflowEntity workflow, DateTimeOffset now, DateOnly? reviewOn, string reason)
+    internal static void PlaceHold(CaseWorkflowEntity workflow, DateTimeOffset now, DateOnly? reviewOn, string reason)
     {
         workflow.PreHoldState = workflow.State;
         workflow.HeldAtUtc = now;
@@ -799,7 +799,7 @@ public sealed partial class EfCaseWorkflowStore(
     /// cleared: the one body Release Hold and a confirmed Repair invoice's
     /// release of the automatic hold share. Returns the state it returned to.
     /// </summary>
-    private static CaseLifecycleState LiftHold(CaseWorkflowEntity workflow, DateTimeOffset now)
+    internal static CaseLifecycleState LiftHold(CaseWorkflowEntity workflow, DateTimeOffset now)
     {
         if (!Enum.TryParse<CaseLifecycleState>(workflow.PreHoldState, out var previousState)
             || previousState is not (

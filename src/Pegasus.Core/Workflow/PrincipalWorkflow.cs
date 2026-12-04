@@ -419,12 +419,7 @@ public sealed record PrincipalWorkflow(
         {
             throw new PrincipalWorkflowException(PrincipalWorkflowRule.ActionNotForEvent, field, index);
         }
-        if (!PrincipalRulePolicy.IsBuilt(action.Kind))
-        {
-            throw new PrincipalWorkflowException(PrincipalWorkflowRule.ActionNotAvailable, field, index);
-        }
-
-        return action.Kind switch
+        var normalized = action.Kind switch
         {
             PrincipalRuleActionKind.SetInspectionDateToday
                 or PrincipalRuleActionKind.SetReceivedDateToday
@@ -446,6 +441,10 @@ public sealed record PrincipalWorkflow(
             PrincipalRuleActionKind.SetDueBy => DueBy(action, field, index),
             _ => throw new PrincipalWorkflowException(PrincipalWorkflowRule.UnknownKind, field, index)
         };
+        // A well-formed action this release does not carry out yet is refused.
+        return PrincipalRulePolicy.IsBuilt(action.Kind)
+            ? normalized
+            : throw new PrincipalWorkflowException(PrincipalWorkflowRule.ActionNotAvailable, field, index);
     }
 
     private static PrincipalRuleAction DueBy(PrincipalRuleAction action, string field, int index)
