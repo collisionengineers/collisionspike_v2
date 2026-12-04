@@ -1485,6 +1485,41 @@ public sealed class QdosInstructionExtractionPolicyTests
         Assert.DoesNotContain("Third party insurer", result.MissingFields);
     }
 
+    /// <summary>
+    /// The representative field also takes two other labels and an e-mail's
+    /// text; neither fills the insurer.
+    /// </summary>
+    [Theory]
+    [InlineData(IntakeEvidenceSource.PdfContent, "TP Representative: Hastings Direct")]
+    [InlineData(IntakeEvidenceSource.PdfContent, "Third Party Representative Name: Hastings Direct")]
+    [InlineData(IntakeEvidenceSource.EmailBody, "TP Representative: Hastings Direct")]
+    [InlineData(IntakeEvidenceSource.EmailBody, "TP Representative Name: Hastings Direct")]
+    public void OnlyTheLettersOwnRepresentativeNameRowFillsTheInsurer(IntakeEvidenceSource source, string text)
+    {
+        var result = new QdosInstructionExtractionPolicy().Extract(
+            Readable(new IntakeContentFragment(source, "source 1", text)),
+            ProcessedAtUtc,
+            QdosContext);
+
+        Assert.DoesNotContain(result.Fields, field => field.Name == "Third party insurer");
+    }
+
+    [Fact]
+    public void TheInsurersSourceIsTheLetterWhereTheEmailSaysItToo()
+    {
+        var result = new QdosInstructionExtractionPolicy().Extract(
+            Readable(
+                new IntakeContentFragment(IntakeEvidenceSource.EmailBody, "email body", "TP Representative Name: Hastings Direct"),
+                new IntakeContentFragment(IntakeEvidenceSource.PdfContent, "attachment 1: instruction letter, page 2", "TP Representative Name: Hastings Direct")),
+            ProcessedAtUtc,
+            QdosContext);
+
+        var candidate = Assert.Single(Field(result, "Third party insurer").Candidates);
+        Assert.Equal(IntakeEvidenceSource.PdfContent, candidate.Source);
+        Assert.Equal("attachment 1: instruction letter, page 2", candidate.SourceLabel);
+        Assert.Equal("Hastings Direct", candidate.SourceValue);
+    }
+
     private static InstructionReviewField Field(
         InstructionExtractionResult result,
         string name) =>

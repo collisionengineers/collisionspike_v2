@@ -350,7 +350,7 @@ public sealed partial class QdosInstructionExtractionPolicy
         fields = [.. fields.Where(field => field.Name != LetterDateBoundary)];
         fields = DeriveVehicleRegistration(fields, out var derivedNames);
         missingFields = missingFields.Where(name => !derivedNames.Contains(name)).ToArray();
-        fields = DeriveThirdPartyInsurer(fields);
+        fields = DeriveThirdPartyInsurer(fields, readResult.Content);
         evidence.AddRange(fieldEvidence);
         var draft = CreateInstructionDraft(fields, principalContext.PrincipalCode);
         if (readResult.RequiresOcr)
@@ -1020,10 +1020,11 @@ public sealed partial class QdosInstructionExtractionPolicy
     /// is recognised, so the field is never reported missing.
     /// </summary>
     private static IReadOnlyList<InstructionReviewField> DeriveThirdPartyInsurer(
-        IReadOnlyList<InstructionReviewField> fields)
+        IReadOnlyList<InstructionReviewField> fields,
+        IReadOnlyList<IntakeContentFragment> content)
     {
         // Every place that names the insurer; another one is added here.
-        InstructionFieldCandidate[] readings = [.. RepresentativeRowInsurer(fields)];
+        InstructionFieldCandidate[] readings = [.. RepresentativeRowInsurer(fields, content).Take(1)];
         if (readings is not [var first, ..])
         {
             return fields;
@@ -1042,21 +1043,41 @@ public sealed partial class QdosInstructionExtractionPolicy
     }
 
     /// <summary>
-    /// The "TP Representative Name:" row, as the field definition already read
-    /// it. The row names a representative, so only a known insurer's whole
-    /// name counts.
+    /// The letter's "TP Representative Name:" row. The representative field as
+    /// already read decides whom the submission names, so only a known
+    /// insurer's whole name counts and two different representatives name none.
+    /// That field also takes other labels and any content, so the insurer is
+    /// kept only where the letter document itself carries this row.
     /// </summary>
     private static IEnumerable<InstructionFieldCandidate> RepresentativeRowInsurer(
-        IReadOnlyList<InstructionReviewField> fields)
+        IReadOnlyList<InstructionReviewField> fields,
+        IReadOnlyList<IntakeContentFragment> content)
     {
         var representative = fields.FirstOrDefault(field =>
             field.Name == ThirdPartyRepresentativeField && !field.HasConflict);
-        if (representative is { Candidates: [var origin, ..] }
-            && Cases.ThirdPartyInsurers.Recognise(representative.SuggestedValue) is { } insurer)
+        if (Cases.ThirdPartyInsurers.Recognise(representative?.SuggestedValue) is not { } insurer)
         {
-            yield return origin with { Value = insurer, RawValue = origin.SourceValue };
+            yield break;
+        }
+
+        foreach (var fragment in content.Where(item =>
+            item.Source is IntakeEvidenceSource.PdfContent or IntakeEvidenceSource.DocumentContent))
+        {
+            foreach (var row in SplitLines(fragment.Text)
+                .Select(line => RepresentativeNameRowRegex().Match(line))
+                .Where(match => match.Success))
+            {
+                var printed = row.Groups["value"].Value.Trim();
+                if (Cases.ThirdPartyInsurers.Recognise(printed) == insurer)
+                {
+                    yield return new(insurer, fragment.Source, fragment.SourceLabel, fragment.Locator, printed);
+                }
+            }
         }
     }
+
+    [GeneratedRegex(@"(?i)^TP Representative Name\s*:(?<value>.*)$", RegexOptions.CultureInvariant, 100)]
+    private static partial Regex RepresentativeNameRowRegex();
 
     private static InstructionDraft CreateInstructionDraft(
         IReadOnlyList<InstructionReviewField> fields,
