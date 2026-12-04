@@ -3833,6 +3833,130 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
+    /// The list's column orders over real SQL: both directions, a Case without
+    /// the sorted value last in each, and a Due by date ordered at the midnight
+    /// London ends that day at, in summer and in winter.
+    /// </summary>
+    [Fact]
+    public async Task ListOrdersRunBothWaysAndLeaveEmptyValuesLast()
+    {
+        await using var harness = await WorkflowHarness.CreateAsync(database);
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        var principal = Assert.Single((await harness.QueryStore.SearchAsync(
+            new(actor, new CaseSearchFilters(CaseReference: await harness.ReadCaseReferenceAsync(harness.CaseId))),
+            default)).Items).Principal;
+        // The class shares one database, so every read is held to this harness's Principal.
+        async Task<IReadOnlyList<CaseSearchItem>> ReadAsync(CaseSearchOrder order) =>
+            (await harness.QueryStore.SearchAsync(
+                new(actor, new CaseSearchFilters(Principal: principal), Order: order), default)).Items;
+        async Task<Guid[]> ListAsync(CaseSearchOrder order) =>
+            [.. (await ReadAsync(order)).Select(item => item.CaseId)];
+
+        var first = harness.CaseId;
+        var second = harness.SecondCaseId;
+        var third = harness.NotReadyCaseId;
+
+        // Claimant: the harness names the first Case alone; the second's instruction draft names one before it.
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var receiptId = await context.Cases
+                .Where(item => item.Id == second)
+                .Select(item => item.OriginIntakeReceiptId)
+                .SingleAsync();
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO InstructionDrafts (IntakeReceiptId, ClaimantName) VALUES ({receiptId}, {"Adam Workflow"})");
+        }
+        Assert.Equal([second, first, third], await ListAsync(CaseSearchOrder.ClaimantAsc));
+        Assert.Equal([first, second, third], await ListAsync(CaseSearchOrder.ClaimantDesc));
+
+        // Engineer: by name, the second Case's reading before the harness's; the third has none.
+        var earlier = Guid.NewGuid();
+        await harness.SeedStaffAccountAsync(earlier, isEnabled: true, StaffRole.Engineer);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var account = await context.Users.SingleAsync(item => item.Id == earlier);
+            account.UserName = $"aaa-{earlier:N}";
+            var workflow = await context.CaseWorkflows.SingleAsync(item => item.CaseId == second);
+            workflow.AssignedEngineerId = earlier;
+            await context.SaveChangesAsync();
+        }
+        Assert.Equal([second, first, third], await ListAsync(CaseSearchOrder.EngineerAsc));
+        Assert.Equal([first, second, third], await ListAsync(CaseSearchOrder.EngineerDesc));
+        // An id with no account reads Former staff and sorts between the two names, not as empty.
+        async Task AssignThirdAsync(Guid? engineerId)
+        {
+            await using var context = await harness.Factory.CreateDbContextAsync();
+            var workflow = await context.CaseWorkflows.SingleAsync(item => item.CaseId == third);
+            workflow.AssignedEngineerId = engineerId;
+            await context.SaveChangesAsync();
+        }
+        await AssignThirdAsync(Guid.NewGuid());
+        Assert.Equal([second, third, first], await ListAsync(CaseSearchOrder.EngineerAsc));
+        Assert.Equal([first, third, second], await ListAsync(CaseSearchOrder.EngineerDesc));
+        await AssignThirdAsync(null);
+
+        // Due: a date alone on the first, a chase instant half an hour after
+        // that day's UTC 23:00 on the third, nothing on the second.
+        async Task SetDueAsync(DateOnly dueBy, DateTimeOffset chaseAt)
+        {
+            await using var context = await harness.Factory.CreateDbContextAsync();
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.DueWork)
+                .SingleAsync(item => item.CaseId == first);
+            if (workflow.DueWork is not { } due)
+            {
+                due = new()
+                {
+                    CaseId = first,
+                    Workflow = workflow,
+                    MissingMaterialReason = "Sort fixture",
+                    State = nameof(CaseDueWorkState.Stopped),
+                    Version = 0
+                };
+                context.CaseDueWork.Add(due);
+            }
+            due.DueBy = dueBy;
+            var other = await context.CaseDueWork.SingleAsync(item => item.CaseId == third);
+            other.NextChaseAtUtc = chaseAt;
+            await context.SaveChangesAsync();
+        }
+
+        // 28 March 2027 ends at 23:00 UTC, the clocks having gone forward.
+        await SetDueAsync(new DateOnly(2027, 3, 28), new DateTimeOffset(2027, 3, 28, 23, 30, 0, TimeSpan.Zero));
+        Assert.Equal([first, third, second], await ListAsync(CaseSearchOrder.DueAsc));
+        Assert.Equal([third, first, second], await ListAsync(CaseSearchOrder.DueDesc));
+        // 10 January 2027 ends at 00:00 UTC, so the same half hour now falls before it.
+        await SetDueAsync(new DateOnly(2027, 1, 10), new DateTimeOffset(2027, 1, 10, 23, 30, 0, TimeSpan.Zero));
+        Assert.Equal([third, first, second], await ListAsync(CaseSearchOrder.DueAsc));
+        var ordered = await ReadAsync(CaseSearchOrder.DueAsc);
+        Assert.Equal(
+            ordered.Select(item => item.DueAtUtc).OrderBy(due => due is null).ThenBy(due => due),
+            ordered.Select(item => item.DueAtUtc));
+
+        // Held: the first and third carry review dates, the second none.
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var workflows = await context.CaseWorkflows
+                .Where(item => item.CaseId == first || item.CaseId == second || item.CaseId == third)
+                .ToListAsync();
+            foreach (var workflow in workflows)
+            {
+                workflow.PreHoldState = workflow.State;
+                workflow.State = nameof(CaseLifecycleState.Held);
+                workflow.HeldAtUtc = harness.TimeProvider.GetUtcNow();
+                workflow.HoldReviewOn = workflow.CaseId == first ? new DateOnly(2027, 2, 1)
+                    : workflow.CaseId == third ? new DateOnly(2027, 1, 1)
+                    : null;
+            }
+            await context.SaveChangesAsync();
+        }
+        Assert.Equal([third, first, second], await ListAsync(CaseSearchOrder.HoldReviewAsc));
+        Assert.Equal([first, third, second], await ListAsync(CaseSearchOrder.HoldReviewDesc));
+        Assert.Equal([third, first, second], await ListAsync(CaseSearchOrder.StageAsc));
+        Assert.Equal([second, first, third], await ListAsync(CaseSearchOrder.StageDesc));
+    }
+
+    /// <summary>
     /// The Work Centre reads With Engineer's Unassigned Cases, and on Mine the
     /// viewer's with them in one read, without reading every With Engineer
     /// Case (#1213): the Engineer filters select over real SQL.

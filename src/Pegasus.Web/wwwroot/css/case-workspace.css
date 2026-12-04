@@ -896,7 +896,64 @@ body.case-images-window{margin:0;background:var(--surface-2)}
 .alert-check-list .notice{display:block}
 .alert-check-list p{margin:0}
 .alert-check-list .alert-check-by{margin-top:4px;font-size:12px;color:var(--muted)}
-.pinned-note-item{padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);display:flex;flex-direction:column;gap:6px}
-.pinned-note-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
-.pinned-note-text{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.4}
-.note-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* v60 · Pinned notes: design 2, the pin is the button, standing out at strength b
+   (operator, 4 December 2026). The card is the sidebar's first and the only one with a
+   navy edge and a pale navy heading; no amber and no warning triangle, which are the
+   alerts'. */
+.pins{border-color:var(--line-strong);border-left:3px solid var(--navy)}
+.pins>.panel-head{background:var(--navy-bg)}
+.pins>.panel-head h2{display:flex;align-items:center;gap:6px}
+.pins>.panel-head h2 .icon{width:15px;height:15px;flex:none;color:var(--navy);fill:currentColor}
+.workspace-aside .pins>.panel-body{padding:0}
+/* A long list scrolls inside its card, so Figures and Next action stay in reach. */
+.pins-scroll{max-height:min(380px,42vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) var(--surface-2)}
+.pin-list{list-style:none;margin:0;padding:0}
+.pin{padding:10px 12px}
+.pin+.pin{border-top:1px solid var(--line)}
+/* Who and when head the note, with the pin beside them: its word opens into empty space. */
+.pin-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.pin-who{display:grid;min-width:0;font-size:11.5px;line-height:1.35;color:var(--muted)}
+.pin-who b{font-weight:650}
+.pin-sep{display:none}
+/* A long unbroken word (an address, a reference) wraps inside the card. */
+.pin-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.45}
+.pin-text.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.pin-more{display:inline-block;min-height:24px;padding:2px 0;border:0;background:none;color:var(--blue);font-size:12px;font-weight:600}
+.pin-more:hover{text-decoration:underline}
+.pin-form,.note-pin-form{flex:none;margin:0}
+.pin-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:28px;height:28px;padding:0 6px;border:1px solid transparent;border-radius:var(--radius);background:transparent;color:var(--ink);transition:background-color .13s ease,border-color .13s ease}
+.pin-toggle .icon{width:15px;height:15px}
+.pin-toggle.is-pinned .icon:not(.busy-spin):not(.busy-done){fill:currentColor}
+.pin-toggle:not(.is-pinned){color:var(--quiet)}
+.pin-toggle .pin-word{display:none;font-size:11.5px;font-weight:600;color:var(--ink)}
+.pin-toggle:hover,.pin-toggle:focus-visible{border-color:var(--line-strong);background:#fff;color:var(--ink)}
+.pin-toggle:hover .pin-word,.pin-toggle:focus-visible .pin-word{display:inline}
+/* Notes: a pinned row carries the card's bar and the word; the pin stands in one column
+   at the row's end, low enough to keep rows compact. */
+#section-notes [data-case-history="notes"] .note{padding-inline:8px}
+#section-notes .note.is-pinned{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--navy)}
+#section-notes [data-case-history="notes"] .note-text{margin-top:6px}
+.note-row-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:18px}
+.note-pinned{font-size:11px;font-weight:600;color:var(--muted)}
+.note-pin-form{margin:-3px 0 0 auto}
+.note-pin-form .pin-toggle{height:24px}
+#section-notes .note-form .button-row .check{margin-left:4px}
+/* Folded above the sections, pinned notes take the full width. */
+@media (max-width:1440px){
+  .case-record .workspace-aside>.pins{grid-column:1/-1}
+  .pins .pins-scroll{max-height:264px}
+  .pins .pin-text{max-width:100ch}
+  .pins .pin-text.is-clamped{-webkit-line-clamp:3}
+  .pins .pin-who{display:block}
+  .pins .pin-sep{display:inline}
+  .pins .pin-head{justify-content:flex-start}
+  .pins .pin-head .pin-form{margin-left:auto}
+}
+@media (forced-colors:active){
+  .pin-toggle{border-color:ButtonText}
+  #section-notes .note.is-pinned{box-shadow:none;border-left:3px solid CanvasText}
+}
+@media (prefers-reduced-motion:reduce){
+  .pin-toggle{transition:none}
+}

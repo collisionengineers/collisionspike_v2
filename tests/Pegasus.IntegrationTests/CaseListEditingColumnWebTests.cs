@@ -3,13 +3,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Workflow;
 using Pegasus.Web.Authentication;
+using Pegasus.Web.Presentation;
 
 namespace Pegasus.IntegrationTests;
 
 /// <summary>
 /// The Case list and Search say who is editing a Case (15 September 2026
-/// walk): a live edit lease names its staff holder in the Editing column,
-/// and a released one names nobody, so an operator does not open a Case only
+/// walk): a live edit lease names its staff holder, under the Case/PO on the
+/// list and in Search's Editing column, and a released one names nobody, so an operator does not open a Case only
 /// to find it taken.
 /// </summary>
 [Trait("Category", "SqlServer")]
@@ -38,7 +39,9 @@ public sealed class CaseListEditingColumnWebTests
         var search = await GetAsync(client, "/Search?registration=AB12CDE");
         Assert.Contains(editingCell, search, StringComparison.Ordinal);
         var list = await GetAsync(client, "/Cases?queue=review");
-        Assert.Contains(editingCell, list, StringComparison.Ordinal);
+        // The list names the holder under the Case/PO; Razor writes the middle dot as a reference.
+        var editingNote = $"<span class=\"cases-editing\">{CaseWorkspaceLabels.Frame.Editing} &#xB7; {DevelopmentOfflineIdentity.UserName}</span>";
+        Assert.Contains(editingNote, list, StringComparison.Ordinal);
 
         await workflows.ReleaseAsync(
             new(caseId, holder, "editing-column-release", lease.Token),
@@ -47,6 +50,7 @@ public sealed class CaseListEditingColumnWebTests
         var released = await GetAsync(client, "/Search?registration=AB12CDE");
         Assert.Contains($"href=\"/Cases/{caseId:D}\"", released, StringComparison.Ordinal);
         Assert.DoesNotContain(editingCell, released, StringComparison.Ordinal);
+        Assert.DoesNotContain(editingNote, await GetAsync(client, "/Cases?queue=review"), StringComparison.Ordinal);
     }
 
     private static async Task<string> GetAsync(HttpClient client, string path)

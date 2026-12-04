@@ -1237,7 +1237,13 @@
     function unsentControl(control) {
         if (control.type === 'checkbox' || control.type === 'radio') { return control.checked !== control.defaultChecked; }
         if (control.tagName === 'SELECT') {
-            return Array.prototype.some.call(control.options, function (option) { return option.selected !== option.defaultSelected; });
+            // A single choice drawn with no option marked shows its first:
+            // the Repair Spec's blank line is one, and held its section
+            // against every catch up while it counted as unsent.
+            var first = !control.multiple && !Array.prototype.some.call(control.options, function (option) { return option.defaultSelected; });
+            return Array.prototype.some.call(control.options, function (option, index) {
+                return option.selected !== (first ? index === 0 : option.defaultSelected);
+            });
         }
         if (control.type === 'hidden' || control.type === 'file' || typeof control.defaultValue !== 'string') { return false; }
         return control.value !== control.defaultValue;
@@ -1396,7 +1402,7 @@
     // scrolled. Each is found again in the drawing that replaces it and put
     // back as it was. An action's own redraw keeps none of it, so the menu
     // whose action ran closes.
-    var SCROLLED = ['[data-case-aside]', '[data-case-aside] [data-report-not-ready] > .panel-body'];
+    var SCROLLED = ['[data-case-aside]', '[data-case-aside] [data-report-not-ready] > .panel-body', '[data-case-aside] [data-pins-scroll]'];
     // A disclosure is found again by its id, by a control with an id inside
     // it (a tag picker's New tag box), or by its own data attributes and
     // its place among the disclosures like it under the nearest element
@@ -1584,6 +1590,15 @@
         var incoming = parsed.querySelector('[data-case-record]');
         if (!incoming) {
             return false;
+        }
+        // A pin's own confirmation is said by its toast alone (v60), so it is
+        // taken out before it is drawn and the page does not move for it.
+        if (options && options.takeConfirmation) {
+            var said = parsed.querySelector('[data-case-notices] [data-confirmation]');
+            if (said) {
+                options.takeConfirmation(said.querySelector('span').textContent.trim());
+                said.remove();
+            }
         }
         var incomingVersion = incoming.getAttribute('data-case-version');
         var commit = null;
@@ -1933,6 +1948,7 @@
         var done = false;
         var action = (submitter && submitter.getAttribute('formaction')) || form.getAttribute('action') || window.location.href;
         var method = ((submitter && submitter.getAttribute('formmethod')) || form.getAttribute('method') || 'get').toUpperCase();
+        var pin = pinAct(form, body);
         var request = { method: method, credentials: 'same-origin', redirect: 'follow', headers: { 'X-Requested-With': 'fetch', 'Accept': 'text/html' } };
         if (method === 'GET') {
             var url = new URL(action, window.location.href);
@@ -1982,10 +1998,14 @@
             if (html === null) {
                 return;
             }
-            if (!swap(html, command, preferred)) {
+            var drawn = pin
+                ? swap(html, command, preferred, { takeConfirmation: function (words) { pin.words = words; } })
+                : swap(html, command, preferred);
+            if (!drawn) {
                 throw new Error('The server did not return the Case.');
             }
             done = true;
+            if (pin) { pinLanded(pin); }
             if (editKey && editFocus) { focusControl(editKey, editFocus); }
             if (form.hasAttribute('data-glass-close-form')) { return refreshGlassControls(); }
         }).catch(function (error) {
@@ -2006,7 +2026,9 @@
         }).finally(function () {
             form.removeAttribute('aria-busy');
             holder(form, submitter).removeAttribute('data-inplace-submitting');
-            idle(holder(form, submitter), done);
+            // Every pin form shares one action, so a done tick would be drawn on
+            // another note's pin: its toast says it instead.
+            idle(holder(form, submitter), done && !pin);
             resetRefresh(form);
             if (importSection && importSection.isConnected) {
                 importSection.removeAttribute('data-estimate-importing');
@@ -2376,6 +2398,118 @@
         }, function () { });
     }, true);
 
+    // ---- pinned notes (v60): the pin is the button ----------------------
+    // A pin or unpin is said once, by a toast; the notice the server draws
+    // stays only for a page without script. Unpinning offers Undo, which pins
+    // the note again. A redraw replaces the control pressed, so a keyboard
+    // press is given somewhere known to land.
+    var PIN_GUARD_MS = 1000;
+    var pinByKeyboard = false;
+    var cardGuardUntil = 0;
+    var openPins = {};
+    // The card's list closes up after an unpin, bringing the next note's pin
+    // under the pointer: for a moment a further mouse press does nothing, so a
+    // double click cannot unpin two notes.
+    document.addEventListener('click', function (event) {
+        var button = event.target instanceof Element ? event.target.closest('[data-pin-form] button') : null;
+        if (!button) { return; }
+        if (button.form.getAttribute('data-pin-form') === 'card' && event.detail !== 0 && Date.now() < cardGuardUntil) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+        }
+        pinByKeyboard = event.detail === 0;
+    }, true);
+    function pinAct(form, body) {
+        var from = form.getAttribute('data-pin-form');
+        if (!from) { return null; }
+        var scroller = document.querySelector('[data-case-aside] [data-pins-scroll]');
+        var fields = {};
+        ['noteId', 'view', 'section', '__RequestVerificationToken'].forEach(function (name) {
+            if (body.has(name)) { fields[name] = body.get(name); }
+        });
+        return {
+            from: from,
+            fields: fields,
+            pinned: body.get('pinned') === 'true',
+            keyboard: pinByKeyboard,
+            action: form.getAttribute('action'),
+            undoKey: form.getAttribute('data-undo-key'),
+            undoLabel: form.getAttribute('data-undo-label'),
+            scroll: scroller ? scroller.scrollTop : 0,
+            words: null
+        };
+    }
+    function pinControl(from, noteId) {
+        return document.querySelector((from === 'card' ? '[data-unpin-aside-note="' : '[data-pin-note="') + noteId + '"]');
+    }
+    function pinLanded(act) {
+        var scroller = document.querySelector('[data-case-aside] [data-pins-scroll]');
+        if (scroller) { scroller.scrollTop = act.scroll; }
+        // A refused pin carries no confirmation; its refusal is already said.
+        if (!act.words) { return; }
+        var control = pinControl(act.from, act.fields.noteId);
+        if (act.pinned) {
+            if (typeof window.pegasusToast === 'function') { window.pegasusToast(act.words); }
+            if (act.keyboard && control) { control.focus({ preventScroll: act.from === 'row' }); }
+            return;
+        }
+        if (act.from === 'card') { cardGuardUntil = Date.now() + PIN_GUARD_MS; }
+        var undo = window.pegasusUndoToast(act.words, act.undoLabel,
+            function (byKeyboard) { pinAgain(act, byKeyboard); }, { waitsWhileHeld: true });
+        // On a Notes row the same button now reverses the act; from the card the
+        // note has gone, so the focus goes to Undo.
+        var next = act.from === 'row' ? control : undo;
+        if (act.keyboard && next) { next.focus({ preventScroll: true }); }
+    }
+    // Undo pins the note again, as any pin does, so it goes to the top of the
+    // list. The form it came from has been drawn away: this one posts the same
+    // way, with the key the server gave it for the purpose.
+    function pinAgain(act, byKeyboard) {
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.setAttribute('action', act.action);
+        form.setAttribute('data-pin-form', act.from);
+        form.hidden = true;
+        var fields = { pinned: 'true', operationKey: act.undoKey };
+        Object.keys(act.fields).forEach(function (name) { fields[name] = act.fields[name]; });
+        Object.keys(fields).forEach(function (name) {
+            var input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = fields[name];
+            form.appendChild(input);
+        });
+        record.appendChild(form);
+        document.addEventListener('pegasus:case-swapped', function () { form.remove(); }, { once: true });
+        pinByKeyboard = byKeyboard;
+        form.requestSubmit();
+    }
+    // A long pinned note is cut and offers Show more, only where the cut hides
+    // something. Without script the whole note reads.
+    function clampPins(root) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-pin-text]'), function (text) {
+            var more = text.parentElement.querySelector('[data-pin-more]');
+            var open = openPins[more.getAttribute('data-pin-more')] === true;
+            text.classList.toggle('is-clamped', !open);
+            more.textContent = more.getAttribute(open ? 'data-less' : 'data-more');
+            more.setAttribute('aria-expanded', open ? 'true' : 'false');
+            more.hidden = !open && text.scrollHeight <= text.clientHeight + 1;
+        });
+    }
+    document.addEventListener('click', function (event) {
+        var more = event.target instanceof Element ? event.target.closest('[data-pin-more]') : null;
+        if (!more) { return; }
+        var key = more.getAttribute('data-pin-more');
+        openPins[key] = openPins[key] !== true;
+        clampPins(more.closest('li').parentElement);
+    });
+    (window.pegasusMountBinders = window.pegasusMountBinders || []).push(clampPins);
+    clampPins(record);
+    window.addEventListener('resize', function () { clampPins(record); });
+    // The self-hosted face arrives after the first layout; the cut is measured again.
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { clampPins(record); }); }
+
     function inPlace(form) {
         if (form.hasAttribute('target') || form.hasAttribute('data-no-inplace') || form.hasAttribute('data-case-heartbeat')) {
             return false;
@@ -2467,15 +2601,25 @@
         // not yet sent, so it reads the Case as the operator has it.
         if (isCommit) { proceed(); } else { busy(form, submitter); afterCommit(proceed, abandon); }
     });
+    // A note's pin form drawn again may now ask the opposite: another person
+    // pinned or unpinned the note meanwhile, or the card's form is gone and the
+    // Notes row stands in. A press never becomes its reverse: it counts only on
+    // a form still asking what was pressed.
     function refind(form) {
         if (form.isConnected) { return form; }
+        var next = drawnAgain(form);
+        if (next && form.hasAttribute('data-pin-form')
+            && next.elements.namedItem('pinned').value !== form.elements.namedItem('pinned').value) { return null; }
+        return next;
+    }
+    function drawnAgain(form) {
         var id = form.getAttribute('id');
         if (id && document.getElementById(id)) { return document.getElementById(id); }
         var action = form.getAttribute('action');
-        // Every image tile's In report and tag forms, and every task's Complete,
-        // Cancel and Assign forms, share their actions, so the form found again
-        // names the same image or task: the first match by action alone would act
-        // on another image or task. The tag is the pressed button's value, which
+        // Every image tile's In report and tag forms, every task's Complete,
+        // Cancel and Assign forms and every note's pin forms share their actions,
+        // so the form found again names the same image, task or note: the first
+        // match by action alone would act on another. The tag is the pressed button's value, which
         // proceed() finds again in the form.
         function names(candidate, field) {
             var own = form.elements.namedItem(field);
@@ -2488,7 +2632,8 @@
         return candidates.find(function (candidate) {
             return candidate.getAttribute('action') === action
                 && names(candidate, 'occurrenceId')
-                && names(candidate, 'taskId');
+                && names(candidate, 'taskId')
+                && names(candidate, 'noteId');
         }) || null;
     }
 
@@ -4358,24 +4503,7 @@
             ? form.querySelector('[data-estimate-delete-all]').getAttribute('data-undo-label') || 'Undo'
             : 'Undo';
         function undoToast(text, restore) {
-            var region = document.querySelector('[data-toast-region]');
-            if (!region) {
-                return;
-            }
-            var note = document.createElement('div');
-            note.className = 'toast toast--undo';
-            note.setAttribute('role', 'status');
-            var strong = document.createElement('strong');
-            strong.textContent = text;
-            var undo = document.createElement('button');
-            undo.type = 'button';
-            undo.className = 'btn btn--small';
-            undo.textContent = undoLabel;
-            undo.addEventListener('click', function () { restore(); note.remove(); });
-            note.appendChild(strong);
-            note.appendChild(undo);
-            region.appendChild(note);
-            window.setTimeout(function () { note.remove(); }, 8000);
+            window.pegasusUndoToast(text, undoLabel, restore);
         }
 
         body.addEventListener('click', function (event) {

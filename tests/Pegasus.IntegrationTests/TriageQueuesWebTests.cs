@@ -361,7 +361,7 @@ public sealed class TriageQueuesWebTests
         Assert.True(start >= 0, $"{reference} is not listed With Engineer.");
         var row = html[start..html.IndexOf("</tr>", start, StringComparison.Ordinal)];
         Assert.Contains(
-            $"<td>{Pegasus.Web.Presentation.OperatorLabels.CaseWorkspace.Unassigned}</td>",
+            $"<td><span class=\"cases-quiet\">{Pegasus.Web.Presentation.OperatorLabels.CaseWorkspace.Unassigned}</span></td>",
             row,
             StringComparison.Ordinal);
     }
@@ -505,7 +505,7 @@ public sealed class TriageQueuesWebTests
 
         var imageIntake = await RegisterImageIntakeAsync(factory, client, services, "CD34EFG");
 
-        using var response = await client.GetAsync("/Cases?tab=unassigned");
+        using var response = await client.GetAsync($"/Cases?tab=unassigned&selected={imageIntake.Id:D}");
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -832,9 +832,9 @@ public sealed class TriageQueuesWebTests
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains($"selected={selected.Id:D}", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Matches($"data-cases-row=\"{selected.Id:D}\"[^>]*aria-selected=\"true\"", html);
         Assert.Matches(
-            $"<h2>{selected.ImageIntakeReference}[^<]*{selected.NormalizedVehicleRegistration}</h2>",
+            $"<h3 id=\"cases-detail-heading\">{selected.ImageIntakeReference}[^<]*{selected.NormalizedVehicleRegistration}</h3>",
             html);
     }
 
