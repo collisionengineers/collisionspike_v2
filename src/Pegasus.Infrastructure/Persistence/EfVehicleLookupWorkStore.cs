@@ -477,11 +477,12 @@ internal sealed class EfVehicleLookupWorkStore(
             VehicleLookupFillPolicy.PolicyVersion);
         // The mileage is the estimate for the day of the lookup (operator, 16
         // October 2026). Only an Exact or an Estimate carries a figure; a
-        // qualified range or an abstention fills nothing. It carries the
-        // figure's own key and version, not this rule's, because that is what
-        // classifies an exact reading apart from an estimate wherever it is
-        // later shown.
-        if (estimate is { Miles: { } miles })
+        // qualified range or an abstention fills nothing, and nor does an
+        // estimate from a reading past the limit (operator, 4 December 2026).
+        // It carries the figure's own key and version, not this rule's, because
+        // that is what classifies an exact reading apart from an estimate
+        // wherever it is later shown.
+        if (estimate is not null && VehicleMileagePolicy.FillMiles(estimate) is { } miles)
         {
             Fill(
                 CaseDataFieldNames.VehicleMileage,

@@ -155,6 +155,8 @@ public sealed record MotMileageEstimate(
 /// cohort prior is read. Any usable reading gives a figure (operator, 5
 /// November 2026); only a day whose readings disagree, an odometer drop, or a
 /// history with no usable reading gives a qualified range or an abstention.
+/// What fills the Case from the answer is
+/// <see cref="VehicleMileagePolicy.FillMiles"/>.
 /// A first odometer with no clean interval is carried forward at the
 /// vehicle's lifetime rate, the latest reading over the days since first
 /// registration.

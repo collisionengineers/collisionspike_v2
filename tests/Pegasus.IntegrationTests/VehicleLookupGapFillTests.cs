@@ -196,6 +196,65 @@ public sealed class VehicleLookupGapFillTests
     }
 
     /// <summary>
+    /// A history whose last reading is more than 18 months before the lookup
+    /// fills no Case mileage (operator, 4 December 2026); the observation still
+    /// keeps the estimator's answer with its figure.
+    /// </summary>
+    [Fact]
+    public async Task AReadingPastTheHorizonFillsNoMileageAndTheObservationKeepsItsEstimate()
+    {
+        await using var database = await CreateDatabaseAsync();
+        var caseId = await SeedCaseAsync(database);
+        // Invented: two yearly tests ending 25 September 2023, looked up on
+        // 22 August 2026 — 1,062 days later, nearly three years.
+        MotTestObservation[] history =
+        [
+            new(new(2022, 9, 25), "PASSED", null, 85_000, VehicleMileageUnit.Miles),
+            new(new(2023, 9, 25), "PASSED", null, 97_000, VehicleMileageUnit.Miles)
+        ];
+
+        await RecordLookupAsync(database, caseId, motHistory: history);
+
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseDataFields WHERE WorkId = '{caseId:D}' AND FieldName IN ('vehicle_mileage', 'vehicle_mileage_unit')"));
+        var observation = await LatestObservationAsync(database, caseId);
+        var estimate = Assert.IsType<MotMileageEstimate>(observation.Estimate);
+        Assert.Equal(MotMileageEstimateKind.Estimate, estimate.Kind);
+        Assert.Equal(FixtureRetrievedOn, estimate.AsOf);
+        Assert.NotNull(estimate.Miles);
+        Assert.Equal(new DateOnly(2023, 9, 25), VehicleMileagePolicy.OutdatedReadingDate(estimate));
+        Assert.Null(VehicleMileagePolicy.FillMiles(estimate));
+    }
+
+    /// <summary>
+    /// The same history with its last reading inside the horizon still fills the
+    /// Case mileage, so the limit refuses only what is past it (4 December 2026).
+    /// </summary>
+    [Fact]
+    public async Task AReadingInsideTheHorizonStillFillsTheMileage()
+    {
+        await using var database = await CreateDatabaseAsync();
+        var caseId = await SeedCaseAsync(database);
+        // Invented: two yearly tests ending 25 September 2025, 331 days before
+        // the lookup on 22 August 2026.
+        MotTestObservation[] history =
+        [
+            new(new(2024, 9, 25), "PASSED", null, 109_500, VehicleMileageUnit.Miles),
+            new(new(2025, 9, 25), "PASSED", null, 121_823, VehicleMileageUnit.Miles)
+        ];
+        var fills = Assert.IsType<long>(
+            VehicleMileagePolicy.FillMiles(MotMileageEstimationPolicy.Estimate(history, FixtureRetrievedOn)));
+
+        await RecordLookupAsync(database, caseId, motHistory: history);
+
+        var filled = await database.ScalarAsync<string>(
+            $"SELECT Value FROM CaseDataFields WHERE WorkId = '{caseId:D}' AND FieldName = 'vehicle_mileage' AND ValueKind = 'fact'");
+        Assert.Equal(fills, long.Parse(filled, CultureInfo.InvariantCulture));
+        Assert.Equal("Miles", await database.ScalarAsync<string>(
+            $"SELECT Value FROM CaseDataFields WHERE WorkId = '{caseId:D}' AND FieldName = 'vehicle_mileage_unit' AND ValueKind = 'fact'"));
+    }
+
+    /// <summary>
     /// An observation recorded before the lifetime interval existed holds an
     /// estimate without that member, and still reads.
     /// </summary>

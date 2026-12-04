@@ -64,7 +64,63 @@ public static class VehicleMileagePolicy
             Mileage: null
         }
         && (observation.Failure is null || observation.Failure.Code == VehicleLookupFailure.DvsaNotFound)
-        && registration is not null
+        && IsForRegistration(observation, registration);
+
+    /// <summary>
+    /// An estimate carried forward from a reading more than this many calendar
+    /// months before the lookup fills no mileage (operator, 4 December 2026).
+    /// </summary>
+    public const int EstimateReadingLimitMonths = 18;
+
+    /// <summary>
+    /// The date of the reading <paramref name="estimate"/> was carried forward
+    /// from, when the lookup is more than
+    /// <see cref="EstimateReadingLimitMonths"/> months after it (operator, 4
+    /// December 2026). Null for a reading inside the limit, an exact reading,
+    /// an estimate between two readings, a qualified range and an abstention.
+    /// </summary>
+    public static DateOnly? OutdatedReadingDate(MotMileageEstimate? estimate)
+    {
+        if (estimate is not { Kind: MotMileageEstimateKind.Estimate })
+        {
+            return null;
+        }
+
+        // The segment the estimator answered from, and its last reading. An
+        // interpolated estimate's last reading is after the day asked for, so
+        // it is never past the limit.
+        var segment = estimate.Evidence?.Segments?.LastOrDefault(item =>
+            item.Readings is [var first, ..] && first.ObservedOn <= estimate.AsOf);
+        if (segment is null)
+        {
+            return null;
+        }
+
+        var readOn = segment.Readings[^1].ObservedOn;
+        return estimate.AsOf > readOn.AddMonths(EstimateReadingLimitMonths) ? readOn : null;
+    }
+
+    /// <summary>
+    /// The miles a lookup may fill the Case mileage with: the estimate's figure,
+    /// unless it rests on a reading past the limit
+    /// (<see cref="OutdatedReadingDate(MotMileageEstimate)"/>; operator, 4
+    /// December 2026).
+    /// </summary>
+    public static long? FillMiles(MotMileageEstimate? estimate) =>
+        OutdatedReadingDate(estimate) is null ? estimate?.Miles : null;
+
+    /// <summary>
+    /// The outdated reading's date where the lookup answered for the Case's
+    /// current registration, so the Case can say why the mileage is empty
+    /// (operator, 4 December 2026).
+    /// </summary>
+    public static DateOnly? OutdatedReadingDate(VehicleLookupObservation? observation, string? registration) =>
+        observation is not null && IsForRegistration(observation, registration)
+            ? OutdatedReadingDate(observation.Estimate)
+            : null;
+
+    private static bool IsForRegistration(VehicleLookupObservation observation, string? registration) =>
+        registration is not null
         && string.Equals(
             observation.Registration,
             new string(registration.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit).ToArray()),
