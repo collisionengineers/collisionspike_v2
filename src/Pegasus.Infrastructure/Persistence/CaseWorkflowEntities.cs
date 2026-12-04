@@ -267,7 +267,7 @@ internal sealed class CaseAlertEntity
     public DateTimeOffset? CancelledAtUtc { get; set; }
 }
 
-/// <summary>One member of staff's acknowledgement of one alert; the raiser's is written with it.</summary>
+/// <summary>One member of staff's acknowledgement of one alert.</summary>
 internal sealed class CaseAlertAcknowledgementEntity
 {
     public Guid AlertId { get; set; }

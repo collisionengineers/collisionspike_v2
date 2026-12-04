@@ -603,6 +603,13 @@
     </div>
 }
 
+@* The check before Generate report and Send report (v61): empty until one of
+   them is pressed, when the script fetches the standing alerts into it. *@
+@if (Model.MayAcknowledgeAlerts)
+{
+    <div id="case-alert-check-dialog" class="dialog-backdrop" data-dialog="case-alert-check-dialog" hidden></div>
+}
+
 @* Case alerts management dialog (v57 C1): lazy-fetched from ?handler=Section&section=alerts
    on first open, or rendered inline when ?dialog=alerts is open on load. Razor renders a
    data- attribute even when its value is null, so data-dialog-fragment is emitted as raw

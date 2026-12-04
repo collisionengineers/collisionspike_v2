@@ -83,6 +83,10 @@ public sealed partial class AssessmentReportDraftWebTests
         var generateForm = FormHtml(html, "GenerateReport");
 
         Assert.Contains("data-generate-report", generateForm, StringComparison.Ordinal);
+        Assert.Contains(
+            $"data-alert-check=\"{Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.GenerateReport}\"",
+            WebUtility.HtmlDecode(generateForm),
+            StringComparison.Ordinal);
         Assert.DoesNotContain("includeFeeNote", generateForm, StringComparison.Ordinal);
         Assert.DoesNotContain("form=\"case-generate-report-form\"", html, StringComparison.Ordinal);
 
@@ -1323,6 +1327,9 @@ public sealed partial class AssessmentReportDraftWebTests
 
         var section = ReportSection(html);
         Assert.Contains("data-dialog-open=\"case-send-report-dialog\" data-report-send-open", section, StringComparison.Ordinal);
+        // Send report is asked about the Case's alerts first.
+        var sendWords = Pegasus.Web.Presentation.CaseWorkspaceLabels.ReportDelivery.SendReport;
+        Assert.Contains($"data-alert-check=\"{sendWords}\" data-dialog-open=\"case-send-report-dialog\" data-report-send-open", section, StringComparison.Ordinal);
         Assert.DoesNotContain("data-send-report", section, StringComparison.Ordinal);
         var dialogsAt = html.IndexOf("<div data-case-dialogs>", StringComparison.Ordinal);
         Assert.True(html.IndexOf("id=\"case-send-report-dialog\"", StringComparison.Ordinal) > dialogsAt, "The dialog is a Case dialog.");
@@ -1740,6 +1747,11 @@ public sealed partial class AssessmentReportDraftWebTests
         Assert.Matches(
             new Regex($"data-report-send-open>.*?<span>{labels}</span>", RegexOptions.Singleline),
             section);
+        // The alert check's go-on button reads as the pressed button does.
+        Assert.Contains(
+            $"data-alert-check=\"{labels}\" data-dialog-open=\"case-send-report-dialog\" data-report-send-open",
+            section,
+            StringComparison.Ordinal);
         // It has no fee note, so nothing is left for Generate to make.
         Assert.DoesNotContain("id=\"case-generate-report-form\"", section, StringComparison.Ordinal);
         var dialog = SendDialog(html);

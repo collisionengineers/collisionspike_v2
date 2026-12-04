@@ -485,14 +485,29 @@ else reads it: no report prints it and no workflow depends on it.
 ### Case alerts
 
 - Any member of staff raises, acknowledges or cancels an alert (up to 500
-  characters); none takes a lease. An active alert is owed to each person
-  until that person acknowledges it; the raiser counts as having done so.
-  Cancel removes it for everyone.
+  characters); none takes a lease. An active alert is owed to each person,
+  the raiser included, until that person acknowledges it. Cancel removes it
+  for everyone, on one press.
 - Opening a Case with an active alert the signed-in person has not
   acknowledged opens the **Case alert** pop-up on page load (oldest first,
   initial focus on the heading, amber banner, **Cancel alert** and
-  **Acknowledge**). Closing the pop-up dismisses it for this visit only;
-  in-place redraws, commits and catch-up polls do not reopen it.
+  **Acknowledge**). Closing the pop-up dismisses it until the page is next
+  loaded; in-place redraws, commits and catch-up polls do not reopen it. The
+  raiser is shown their own on their next load, not as they raise it.
+- **Generate report** and **Send report** first show **Check the Case
+  alerts**: every active alert, acknowledged or not, oldest first, read at the
+  press, with **Go back** and a button reading as the one pressed does. It
+  warns and never blocks; going on records nothing and acknowledges nothing.
+  - Send report is checked before the e-mail is composed, from the Report
+    head and from either Send report in Next action; a composer reopened
+    after a refused send is not asked about again.
+  - Generate report is checked each time it is pressed, once any change not
+    yet sent has been saved; **Go back** generates nothing.
+  - With no active alert, or when the alerts cannot be read or are not
+    answered within five seconds, the press goes straight on.
+  - Not checked: Generate Repair Spec, Generate images, Preview draft, Mark
+    report sent, Send chaser and replies. Automation sees no check. The check
+    is the page's own: without script, Generate report posts unasked.
 - **Actions → Case alerts** (carrying the active count `Case alerts (n)` when
   non-zero) opens the lazy-loaded **Case alerts** dialog with the compose row,
   the active alerts table (`Alert`, `Raised`, `Acknowledged` as "{n} of {m}

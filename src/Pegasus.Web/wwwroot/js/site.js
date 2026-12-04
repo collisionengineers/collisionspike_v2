@@ -965,16 +965,19 @@
             // their markup. A failed fetch opens nothing and the next open
             // asks again.
             var loading = null;
+            var loadingAbort = null;
 
             function load() {
                 if (!dialog.hasAttribute('data-dialog-fragment')) {
                     return Promise.resolve();
                 }
                 if (!loading) {
+                    var abort = loadingAbort = new AbortController();
                     loading = fetch(dialog.getAttribute('data-dialog-fragment'), {
                         credentials: 'same-origin',
                         cache: 'no-store',
-                        headers: { 'Accept': 'text/html' }
+                        headers: { 'Accept': 'text/html' },
+                        signal: abort.signal
                     })
                         .then(function (response) {
                             if (!response.ok || response.redirected || !(response.headers.get('Content-Type') || '').includes('text/html')) {
@@ -996,11 +999,24 @@
                             (window.pegasusMountBinders || []).forEach(function (bind) { bind(dialog); });
                         })
                         .catch(function (error) {
-                            loading = null;
+                            // An abandoned read leaves the one that replaced it alone.
+                            if (loadingAbort === abort) {
+                                loading = null;
+                            }
                             throw error;
                         });
                 }
                 return loading;
+            }
+
+            // Gives up a read still on its way: nothing it answers is drawn, and
+            // the next load asks again.
+            function abandonLoad() {
+                if (loadingAbort) {
+                    loadingAbort.abort();
+                    loadingAbort = null;
+                }
+                loading = null;
             }
 
             function open(source) {
@@ -1059,6 +1075,7 @@
                 if (invoker) {
                     invoker.focus();
                 }
+                dialog.dispatchEvent(new CustomEvent('pegasus:dialog-close', { bubbles: true }));
             }
 
             function cancel() {
@@ -1078,6 +1095,7 @@
             dialog.pegasusClose = close;
             dialog.pegasusOpen = open;
             dialog.pegasusLoad = load;
+            dialog.pegasusAbandonLoad = abandonLoad;
 
             function onKeydown(event) {
                 // Every open dialog keeps its own document-level listener
@@ -1117,7 +1135,17 @@
                 }
                 var first = items[0];
                 var last = items[items.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
+                var active = document.activeElement;
+                if (active && items.indexOf(active) === -1) {
+                    // Focus on something outside the Tab order, such as the heading
+                    // that took the initial focus: held where no control lies the
+                    // way the browser would go, which is out of the dialog.
+                    var side = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+                    if (!items.some(function (item) { return active.compareDocumentPosition(item) & side; })) {
+                        event.preventDefault();
+                        (event.shiftKey ? last : first).focus();
+                    }
+                } else if (event.shiftKey && document.activeElement === first) {
                     event.preventDefault();
                     last.focus();
                 } else if (!event.shiftKey && document.activeElement === last) {

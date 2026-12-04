@@ -10,6 +10,7 @@ using Pegasus.Core.Lifecycle;
 using Pegasus.Core.Workflow;
 using Pegasus.Infrastructure.Persistence;
 using Pegasus.Web.Authentication;
+using Pegasus.Web.Presentation;
 
 namespace Pegasus.IntegrationTests;
 
@@ -76,9 +77,11 @@ public sealed partial class CaseAlertsWebTests
             Assert.Equal(HttpStatusCode.Redirect, raiseRes.StatusCode);
         }
 
-        // Raiser counts as acknowledged: no pop-up, Actions shows Case alerts (1).
+        // The raiser is owed their own alert: it pops up on their next load, and
+        // Actions shows Case alerts (1).
         var raiserAfterRaise = await GetHtmlAsync(raiserClient, $"/Cases/{openCaseId:D}");
-        Assert.DoesNotContain("id=\"case-alert-dialog\"", raiserAfterRaise, StringComparison.Ordinal);
+        Assert.Contains("data-dialog=\"case-alert-dialog\" data-dialog-open-on-load=\"true\"", raiserAfterRaise, StringComparison.Ordinal);
+        Assert.Contains("data-dialog=\"case-alert-check-dialog\" hidden", raiserAfterRaise, StringComparison.Ordinal);
         Assert.Contains("data-case-alerts-menu-item", raiserAfterRaise, StringComparison.Ordinal);
         Assert.Contains("Case alerts (1)", raiserAfterRaise, StringComparison.Ordinal);
 
@@ -142,6 +145,32 @@ public sealed partial class CaseAlertsWebTests
         var readerAfterAck = await GetHtmlAsync(readerClient, $"/Cases/{openCaseId:D}");
         Assert.DoesNotContain("id=\"case-alert-dialog\"", readerAfterAck, StringComparison.Ordinal);
 
+        // The check before Generate report and Send report still shows an alert
+        // this person has acknowledged, with nothing in it that posts.
+        var checkPath = $"/Cases/{openCaseId:D}/Section?section=alert-check";
+        var check = await GetHtmlAsync(readerClient, checkPath);
+        Assert.Contains($"data-check-alert=\"{alertIdMatch.Groups[1].Value}\"", check, StringComparison.Ordinal);
+        Assert.Contains("Do not release report before call", check, StringComparison.Ordinal);
+        Assert.Contains($">{CaseWorkspaceLabels.Alerts.CheckTitle}</h2>", check, StringComparison.Ordinal);
+        Assert.Contains($"data-dialog-close>{CaseWorkspaceLabels.Alerts.GoBack}</button>", check, StringComparison.Ordinal);
+        Assert.Contains("data-alert-check-go></button>", check, StringComparison.Ordinal);
+        Assert.DoesNotContain("<form", check, StringComparison.Ordinal);
+
+        // A cancelled alert leaves the check; with none standing it is empty.
+        var raiserWithAlert = await GetHtmlAsync(raiserClient, $"/Cases/{openCaseId:D}");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var raiserActor = ActionActor.Staff(raiserId, [StaffRole.Engineer]);
+            await scope.ServiceProvider.GetRequiredService<CancelCaseAlert>().ExecuteAsync(
+                new(openCaseId, Guid.Parse(alertIdMatch.Groups[1].Value), raiserActor, "c1-cancel-open"),
+                CancellationToken.None);
+        }
+
+        Assert.Contains("data-popup-ack-alert=", raiserWithAlert, StringComparison.Ordinal);
+        var emptyCheck = await GetHtmlAsync(readerClient, checkPath);
+        Assert.DoesNotContain("data-check-alert=", emptyCheck, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-alert-check-go", emptyCheck, StringComparison.Ordinal);
+
         // Pin a note as it is added: #aside-pinned-notes appears FIRST inside <aside data-case-aside>.
         var raiserNotes = await GetHtmlAsync(raiserClient, $"/Cases/{openCaseId:D}?section=notes");
         Assert.Contains("data-pin-to-sidebar-checkbox", raiserNotes, StringComparison.Ordinal);
@@ -191,6 +220,9 @@ public sealed partial class CaseAlertsWebTests
         var closedHtml = await GetHtmlAsync(readerClient, $"/Cases/{closedCaseId:D}?section=notes");
         Assert.DoesNotContain("id=\"case-alert-dialog\"", closedHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("data-case-alerts-menu-item", closedHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("case-alert-check-dialog", closedHtml, StringComparison.Ordinal);
+        var closedCheck = await GetHtmlAsync(readerClient, $"/Cases/{closedCaseId:D}/Section?section=alert-check");
+        Assert.DoesNotContain("data-check-alert=", closedCheck, StringComparison.Ordinal);
         Assert.DoesNotContain("data-unpin-aside-note=", closedHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("data-pin-note=", closedHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("data-pin-to-sidebar-checkbox", closedHtml, StringComparison.Ordinal);

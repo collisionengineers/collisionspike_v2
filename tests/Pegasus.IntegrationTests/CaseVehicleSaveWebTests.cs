@@ -423,8 +423,8 @@ public sealed class CaseVehicleSaveWebTests(ITestOutputHelper output)
         var dialog = await GetHtmlAsync(client, $"/Cases/{caseId:D}/Section?section=alerts");
         Assert.Contains("Alert fixture 1", dialog, StringComparison.Ordinal);
         Assert.Contains("handler=CancelCaseAlert", dialog, StringComparison.Ordinal);
-        // The raiser has acknowledged their own.
-        Assert.DoesNotContain("handler=AcknowledgeCaseAlert", dialog, StringComparison.Ordinal);
+        // The raiser has not acknowledged their own by raising it.
+        Assert.Contains("handler=AcknowledgeCaseAlert", dialog, StringComparison.Ordinal);
 
         var alertId = Regex.Match(dialog, "data-cancel-alert=\"([^\"]+)\"").Groups[1].Value;
         await PostAsync(

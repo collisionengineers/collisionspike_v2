@@ -1092,6 +1092,11 @@ public static class CaseWorkspaceLabels
         public const string AcknowledgedNotice = "Case alert acknowledged.";
         public const string CancelledNotice = "Case alert cancelled for all staff.";
 
+        // v61 (operator, 4 December 2026): the check before Generate report and
+        // Send report, whose go-on button reads as the pressed button does.
+        public const string CheckTitle = "Check the Case alerts";
+        public const string GoBack = "Go back";
+
         public static string MenuItem(int active) =>
             active > 0 ? string.Create(CultureInfo.InvariantCulture, $"{Title} ({active})") : Title;
 
