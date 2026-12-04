@@ -3793,6 +3793,46 @@ public sealed class CaseWorkflowPersistenceTests(WorkflowDatabase database)
     }
 
     /// <summary>
+    /// Free text names a Case, never its state or where it came from (operator,
+    /// 4 December 2026). The first Case is in Review from a manual upload and the
+    /// second is Held from mail, so each word is one the Case does hold.
+    /// </summary>
+    [Theory]
+    [InlineData("review")]
+    [InlineData("held")]
+    [InlineData("manual")]
+    [InlineData("mail")]
+    public async Task FreeTextSearchMatchesNeitherStateNorOrigin(string word)
+    {
+        await using var harness = await WorkflowHarness.CreateAsync(database);
+        await using (var context = await harness.Factory.CreateDbContextAsync())
+        {
+            var held = await context.CaseWorkflows.SingleAsync(item => item.CaseId == harness.SecondCaseId);
+            held.State = nameof(CaseLifecycleState.Held);
+            held.PreHoldState = nameof(CaseLifecycleState.Review);
+            held.HeldAtUtc = harness.TimeProvider.GetUtcNow();
+            await context.SaveChangesAsync();
+            await context.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE IntakeReceipts SET SourceChannel = {"mailbox"} WHERE Id = (SELECT OriginIntakeReceiptId FROM Cases WHERE Id = {harness.SecondCaseId})");
+        }
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+        // The class shares one database, so the search is held to this harness's Principal.
+        var seeded = Assert.Single((await harness.QueryStore.SearchAsync(
+            new(actor, new CaseSearchFilters(CaseReference: await harness.ReadCaseReferenceAsync(harness.CaseId))),
+            default)).Items);
+
+        var byWord = await harness.QueryStore.SearchAsync(
+            new(actor, new CaseSearchFilters(Principal: seeded.Principal, Query: word)),
+            default);
+        var byReference = await harness.QueryStore.SearchAsync(
+            new(actor, new CaseSearchFilters(Principal: seeded.Principal, Query: seeded.Reference)),
+            default);
+
+        Assert.Empty(byWord.Items);
+        Assert.Equal(harness.CaseId, Assert.Single(byReference.Items).CaseId);
+    }
+
+    /// <summary>
     /// The Work Centre reads With Engineer's Unassigned Cases, and on Mine the
     /// viewer's with them in one read, without reading every With Engineer
     /// Case (#1213): the Engineer filters select over real SQL.
