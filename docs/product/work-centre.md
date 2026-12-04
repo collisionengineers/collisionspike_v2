@@ -390,9 +390,34 @@ that begins after the dismissal shows again:
 groups or dividers, each queue with its own count, in this order: Not
 ready, Unassigned Images, Review, With Engineer, Queries, Triage, Held.
 `?tab=` selects the queue; an unknown tab or Show value answers Not found.
-The only filter is Principal, with Clear. Queues are paged at 25, except
-Not ready and Closed items, which show their newest 100. States and their
-meaning are owned by [cases](cases.md).
+The list takes the page's width beside the rail. No count stands beside the
+list or its filters; the rail's counts ignore the filters. Queues are paged at
+25, except Not ready and Closed items, which show one read of 100 and no
+pager. A paged queue shows "Page n" and Previous or Next only when another
+page exists. A filtered queue with nothing to show says "No work matches these
+filters." States and their meaning are owned by [cases](cases.md).
+
+**Filters.** The five Case queues (Not ready, Review, With Engineer, Queries,
+Held) filter by **Find** (`find=`), which takes the
+[Case or reference](#search) match and applies after typing stops;
+**Principal** (`principal=`); and in With Engineer **Engineer** (`engineer=`),
+whose choices are Search's and Unassigned. A filter in use is highlighted, and
+**Clear** removes all of them.
+
+**Order.** Every list starts newest received first. In the Case queues each
+heading sorts its column (`sort=`, `dir=`), both ways; only the sorted heading
+shows a direction. A first press sorts text A to Z and Due soonest first;
+Received starts newest first. A Case without a value for the sorted column
+comes last either way. Held sorts State by review date; Queries puts the Held
+Cases with a review date before those reading Query, and the other way round.
+Missing orders the 100 Not ready Cases the queue read, which under that sort
+are the newest. Under any other sort Not ready reads the first 100 in that
+order. Triage and Unassigned Images keep their order and have plain headings.
+An unknown `sort`, `dir` or `engineer` value answers Not found.
+
+The rail keeps Principal and, where the next queue has that column, the sort.
+Find and Engineer stay with their queue. Sorting, filtering and paging close
+the open row.
 
 - **Not ready** holds formal instructed Cases only. Its **Missing** column
   names what holds each Case in the Case page's words, first match wins:
@@ -425,7 +450,8 @@ meaning are owned by [cases](cases.md).
 
 - a Case row: Case/PO, registration, claimant, Principal, received, due,
   then Missing (Not ready), the Engineer (With Engineer, "Unassigned" when
-  none) or the state, and who is editing it while a staff edit lease is
+  none) or the state (Queries and Held; Review has no State column).
+  "Editing · name" stands under the Case/PO while a staff edit lease is
   live. An Inspection + Audit Case is one row showing its Inspection's
   claimant, Principal and registration. Registration, claimant, claim
   reference and vehicle show the Case's accepted value: staff's, then the
@@ -439,9 +465,12 @@ meaning are owned by [cases](cases.md).
 - an Unidentified row: U-reference, received, material kind, the canonical
   reason (or outcome when closed) and source.
 
-**Quick detail.** Selecting a row shows its quick detail beside the list.
-For a Case: origin, workflow position, outstanding requirements, **Current
-work**, the Engineer, the due and **Open full Case**.
+**Quick detail.** No row is open until one is chosen. Choosing a row, or the
+button at its end, opens its quick detail beneath it (`selected=`), headed by
+the record's reference; choosing it again closes it. The reference is a link
+to the record and never opens the row. For a Case: origin, workflow position,
+outstanding requirements, **Current work**, the Engineer, the due and **Open
+full Case**.
 
 - Current work is the Case's Next action, the step the Case page's aside
   names, never the chase schedule's state; the row is omitted when no step

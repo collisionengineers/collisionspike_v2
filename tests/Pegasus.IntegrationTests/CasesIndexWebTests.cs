@@ -648,13 +648,13 @@ public sealed class CasesIndexWebTests
     }
 
     /// <summary>
-    /// v41 U3, U7 and U8: the Principal filter sits in the list head and lists
-    /// every Principal on the Case queues, not only those on the page's rows;
-    /// the footer names the page only when another page exists; and a Case's
-    /// quick detail is one fact grid ending with what the row does not show.
+    /// The filters sit in the list bar with no count beside them, and the
+    /// Principal filter lists every Principal on the Case queues, not only those
+    /// on the page's rows; the footer shows only when another page exists; and
+    /// a chosen Case's quick detail ends with what the row does not show.
     /// </summary>
     [Fact]
-    public async Task TheListHeadHoldsThePrincipalFilterAndTheQuickDetailIsOneFactGrid()
+    public async Task TheListBarHoldsTheFiltersWithNoCountAndTheQuickDetailListsItsFactsInOrder()
     {
         using var factory = new IntakeWebApplicationFactory(
             "Development", true, recognitionEngine: new FakeVrmRecognitionEngine());
@@ -686,16 +686,114 @@ public sealed class CasesIndexWebTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Matches(
-            new Regex(@"<div class=""pane-head"">\s*<h2>Review</h2>\s*<span class=""meta"">1 case</span>\s*<form method=""get"" class=""filter-bar cases-filters"""),
+            new Regex(@"<div class=""cases-bar"">\s*<h2>Review</h2>\s*<form method=""get"" action=""/Cases"" class=""cases-filters"""),
             html);
+        Assert.DoesNotContain("class=\"meta\"", html, StringComparison.Ordinal);
         Assert.Contains("<option value=\"ZZPANE\">ZZPANE</option>", html, StringComparison.Ordinal);
-        Assert.Contains(
-            $"<span>{Pegasus.Web.Presentation.OperatorLabels.CaseQueueFooter.PageLine(1, false)}</span>",
-            html,
-            StringComparison.Ordinal);
+        Assert.DoesNotContain("class=\"pagination\"", html, StringComparison.Ordinal);
         Assert.Matches(
             new Regex(@"<dt>Vehicle</dt>.*<dt>Type</dt>.*<dt>State</dt>.*<dt>Current work</dt>.*<dt>Engineer</dt>", RegexOptions.Singleline),
             html);
+    }
+
+    /// <summary>
+    /// Nothing is open until a row is chosen, so a plain load reads no quick
+    /// detail; headings sort from the address, Find narrows the open queue,
+    /// Engineer offers Unassigned, and a value the page does not know is Not
+    /// found.
+    /// </summary>
+    [Fact]
+    public async Task TheListSortsFiltersAndOpensOnlyTheChosenRow()
+    {
+        using var factory = new IntakeWebApplicationFactory(
+            "Development", true, recognitionEngine: new FakeVrmRecognitionEngine());
+        using var client = IntakeWebDriver.CreateClient(factory);
+        var first = await ImageIntakeTestData.SeedInstructionCaseAsync(factory, client, "AA11 AAA", "V59-LIST-01");
+        var second = await ImageIntakeTestData.SeedInstructionCaseAsync(factory, client, "ZZ99 ZZZ", "V59-LIST-02");
+
+        var plain = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=review");
+        Assert.DoesNotContain("data-cases-detail", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("aria-expanded=\"true\"", plain, StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Count(plain, "aria-sort=\""));
+        Assert.Contains("aria-sort=\"descending\"", plain, StringComparison.Ordinal);
+
+        var opened = await IntakeWebDriver.GetHtmlAsync(client, $"/Cases?tab=review&selected={first:D}");
+        Assert.Equal(1, Regex.Count(opened, "data-cases-detail=\""));
+        Assert.Contains($"aria-controls=\"cases-detail-{first:N}\"", opened, StringComparison.Ordinal);
+
+        var ascending = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=review&sort=registration&dir=asc");
+        Assert.Contains("aria-sort=\"ascending\"", ascending, StringComparison.Ordinal);
+        Assert.True(RowAt(ascending, first) < RowAt(ascending, second));
+        var descending = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=review&sort=registration&dir=desc");
+        Assert.True(RowAt(descending, second) < RowAt(descending, first));
+
+        var found = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=review&find=ZZ99ZZZ");
+        Assert.Equal(-1, RowAt(found, first));
+        Assert.True(RowAt(found, second) >= 0);
+        var none = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=review&find=nothing-here");
+        Assert.Contains(Pegasus.Web.Presentation.OperatorLabels.WorkCentre.NoMatches, none, StringComparison.Ordinal);
+
+        await using (var context = await (await factory.DatabaseAsync).CreateContextAsync())
+        {
+            var assigned = await context.CaseWorkflows.SingleAsync(item => item.CaseId == first);
+            assigned.State = nameof(CaseLifecycleState.ReportPreparation);
+            assigned.AssignedEngineerId = DevelopmentOfflineIdentity.AdministratorId;
+            var unassigned = await context.CaseWorkflows.SingleAsync(item => item.CaseId == second);
+            unassigned.State = nameof(CaseLifecycleState.ReportPreparation);
+            unassigned.AssignedEngineerId = null;
+            await context.SaveChangesAsync();
+        }
+        var withoutEngineer = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=with_engineer&engineer=unassigned");
+        Assert.Equal(-1, RowAt(withoutEngineer, first));
+        Assert.True(RowAt(withoutEngineer, second) >= 0);
+
+        foreach (var address in new[]
+        {
+            "/Cases?tab=review&sort=vehicle",
+            "/Cases?tab=review&sort=reference&dir=sideways",
+            "/Cases?tab=with_engineer&engineer=nobody"
+        })
+        {
+            using var refused = await client.GetAsync(address);
+            Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        }
+
+        static int RowAt(string html, Guid caseId) =>
+            html.IndexOf($"data-cases-row=\"{caseId:D}\"", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The list load costs the same statements for four rows as for two.
+    /// </summary>
+    [Fact]
+    public async Task TheListLoadReadsNoMoreStatementsForMoreRows()
+    {
+        var counter = new SqlStatementCounter();
+        using var factory = new IntakeWebApplicationFactory(
+            "Development", true, recognitionEngine: new FakeVrmRecognitionEngine(), commandInterceptor: counter);
+        using var client = IntakeWebDriver.CreateClient(factory);
+
+        async Task SeedAsync(string registration) =>
+            await ImageIntakeTestData.SeedInstructionCaseAsync(
+                factory, client, registration, $"V59-COUNT-{registration[..2]}");
+
+        async Task<int> MeasureAsync()
+        {
+            // The first load fills what the process keeps.
+            _ = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=review&sort=due&dir=asc");
+            counter.Reset();
+            _ = await IntakeWebDriver.GetHtmlAsync(client, "/Cases?tab=review&sort=due&dir=asc");
+            return counter.ReaderCount;
+        }
+
+        await SeedAsync("BB22 BBB");
+        await SeedAsync("CC33 CCC");
+        var few = await MeasureAsync();
+        await SeedAsync("DD44 DDD");
+        await SeedAsync("EE55 EEE");
+        var more = await MeasureAsync();
+
+        Assert.True(more <= few, $"Four rows read {more} statements and two read {few}.");
     }
 
     /// <summary>

@@ -79,6 +79,16 @@ public sealed class CaseCursorUseCaseTests
     }
 
     [Fact]
+    public async Task AnOrderOnlyTheNumberedSearchHasIsRefused()
+    {
+        var search = new SearchCasesByCursor(new FakeCaseQueryStore(), new FakeCursorProtector());
+        var actor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.User]);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => search.ExecuteAsync(
+            new(actor, new CaseSearchFilters(), CaseSearchOrder.DueAsc), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ACursorMintedForOneCaseIsRefusedForAnother()
     {
         var list = new ListCaseDocumentsByCursor(new FakeCaseQueryStore(), new FakeCursorProtector());
