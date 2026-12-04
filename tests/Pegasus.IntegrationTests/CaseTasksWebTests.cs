@@ -229,7 +229,7 @@ public sealed class CaseTasksWebTests
             "<details class=\"menu\" data-menu data-case-actions>.*?</details>",
             RegexOptions.Singleline | RegexOptions.CultureInvariant);
         Assert.True(actions.Success, "The Actions menu is not rendered.");
-        Assert.Contains("data-dialog-open=\"case-chase-dialog\" data-case-record-chase", actions.Value, StringComparison.Ordinal);
+        Assert.Contains("data-dialog-open=\"case-chase-dialog\" data-record-chase", actions.Value, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(html, "data-dialog-open=\"case-chase-dialog\""));
     }
 

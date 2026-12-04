@@ -286,7 +286,7 @@ function fixture() {
                 + '<button type="submit" form="case-finish-editing-form" data-case-done>Done</button>' : '')
             + '<details class="menu" data-menu data-case-actions><summary>Actions</summary><div class="menu-body">'
             + '<form method="post" action="/case?handler=Hold"><button type="submit" data-hold>Place on Hold</button></form>'
-            + (chasing ? '<button type="button" data-dialog-open="case-chase-dialog" data-case-record-chase>Record chase</button>' : '')
+            + (chasing ? '<button type="button" data-dialog-open="case-chase-dialog" data-record-chase>Record chase</button>' : '')
             + '</div></details></div>';
     }
     function aside() {
@@ -1519,7 +1519,7 @@ try {
 
     await scenario('Record chase opens from the Actions menu and posts in place (v60)', async seen => {
         await open('chase=1&editing=1');
-        await evaluate("document.querySelector('[data-case-actions]').open = true; activate('[data-case-record-chase]')");
+        await evaluate("document.querySelector('[data-case-actions]').open = true; activate('[data-record-chase]')");
         await waitFor("shown('case-chase-dialog')");
         await evaluate("mark('[data-case-ribbon-actions]'); press('#record')");
         await waitFor("drawn('[data-case-ribbon-actions]')");
