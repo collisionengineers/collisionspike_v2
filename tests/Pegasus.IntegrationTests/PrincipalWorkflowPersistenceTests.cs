@@ -940,6 +940,233 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
 
         Assert.Equal(1, await database.ScalarAsync<int>(
             $"SELECT COUNT(*) FROM StaffNotifications WHERE StaffId = '{engineerId:D}' AND CaseId = '{caseId:D}' AND Cause = N'{nameof(Pegasus.Core.Notifications.StaffNotificationCause.PrincipalRule)}'"));
+    private static async Task<string> ConnectionStringAsync(LocalDbTestDatabase database)
+    {
+        await using var probe = await database.CreateContextAsync();
+        return probe.Database.GetConnectionString()
+            ?? throw new InvalidOperationException("The SQL fixture has no connection string.");
+    }
+
+    /// <summary>
+    /// A pooled context remembers a Principal's revision for one command only.
+    /// A command that read revision A and ended without saving, as a replay
+    /// does, leaves nothing for the next command on the same pooled context:
+    /// once the Principal is returned to the standard, a stage move runs no rule.
+    /// </summary>
+    [Fact]
+    public async Task APooledContextForgetsAPrincipalsRevisionWhenItsCommandEnds()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, Workflow(rules: new PrincipalRule(
+            Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+            [new(PrincipalRuleActionKind.AddCaseTask, Text: "Book the inspection")])));
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        var factory = new Microsoft.EntityFrameworkCore.Infrastructure.PooledDbContextFactory<PegasusDbContext>(
+            new DbContextOptionsBuilder<PegasusDbContext>().UseSqlServer(await ConnectionStringAsync(database)).Options,
+            poolSize: 1);
+
+        DbContextId first;
+        await using (var replay = await factory.CreateDbContextAsync())
+        {
+            var principalId = await replay.Principals.Where(item => item.Code == code).Select(item => item.Id).SingleAsync();
+            await using var transaction = await replay.Database.BeginTransactionAsync();
+            Assert.NotNull(await CaseReviewGate.HeldWorkflowJsonAsync(replay, principalId, CancellationToken.None));
+            first = replay.ContextId;
+        }
+        await database.ExecuteAsync($"UPDATE Principals SET WorkflowJson = NULL WHERE Code = N'{code}'");
+
+        await using (var next = await factory.CreateDbContextAsync())
+        {
+            Assert.Equal(first.InstanceId, next.ContextId.InstanceId);
+            var workflow = await next.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == caseId);
+            workflow.State = nameof(CaseLifecycleState.Review);
+            await next.SaveChangesAsync();
+        }
+
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{caseId:D}'"));
+        Assert.Equal(0, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseWorkflowEvents WHERE CaseId = '{caseId:D}' AND EventType = N'{PrincipalRulePolicy.RunEventType}'"));
+    }
+
+    /// <summary>
+    /// A writer's gate judges by a revision its command already holds, even
+    /// when the Principal it loaded earlier had no workflow.
+    /// </summary>
+    [Fact]
+    public async Task AWritersGateJudgesByTheRevisionItsCommandAlreadyHolds()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, null);
+        await using var context = await database.CreateContextAsync();
+        var principal = await context.Principals.SingleAsync(item => item.Code == code);
+        var changed = PrincipalWorkflow.ToStoredText(Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)]));
+        await database.ExecuteAsync(
+            $"UPDATE Principals SET WorkflowJson = N'{changed!.Replace("'", "''", StringComparison.Ordinal)}' WHERE Code = N'{code}'");
+
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        Assert.Equal(changed, await CaseReviewGate.HeldWorkflowJsonAsync(context, principal.Id, CancellationToken.None));
+        var configuration = await CaseReviewGate.ForSaveAsync(
+            context,
+            await EfWorkflowConfigurationStore.ReadAsync(context, CancellationToken.None),
+            principal,
+            CancellationToken.None);
+
+        Assert.Null(principal.WorkflowJson);
+        Assert.NotNull(configuration.Principal);
+    }
+
+    /// <summary>
+    /// A rule replaced an automatic In hire and Claim Source that the page
+    /// showed. The page, saved with an unrelated edit, still posts the old
+    /// values: the rule's stand, the chosen contact whole. A page read after
+    /// the run may choose the old values again.
+    /// </summary>
+    [Fact]
+    public async Task AFormReadBeforeARuleReplacedShownValuesKeepsTheRulesAndAFreshFormMayChooseAgain()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var alpha = Guid.NewGuid();
+        var beta = Guid.NewGuid();
+        await database.ExecuteAsync(
+            $"INSERT INTO Organizations (Role, Id, Name, Version) VALUES (N'claim_source', '{alpha:D}', N'Alpha Claims', 0), (N'claim_source', '{beta:D}', N'Beta Claims', 0)");
+        var code = await SeedPrincipalAsync(database, null);
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        await using (var seed = await database.CreateContextAsync())
+        {
+            CaseDataFieldEntity Fact(string name, string type, string value) => new()
+            {
+                WorkId = caseId,
+                FieldName = name,
+                ValueKind = CaseDataCodes.Fact,
+                ValueType = type,
+                Value = value,
+                SourceKind = CaseDataCodes.IntakeEvidence,
+                SourceIdentity = "instruction-fixture",
+                SourceLabel = "instruction.pdf",
+                PolicyKey = "fixture",
+                PolicyVersion = 1
+            };
+            seed.CaseDataFields.AddRange(
+                Fact(CaseDataFieldNames.InHire, CaseDataCodes.Text, "true"),
+                Fact(CaseDataFieldNames.ClaimSourceId, CaseDataCodes.Text, alpha.ToString("D")),
+                Fact(CaseDataFieldNames.ClaimSourceVersion, CaseDataCodes.Integer, "0"),
+                Fact(CaseDataFieldNames.ClaimSourceName, CaseDataCodes.Text, "Alpha Claims"));
+            await seed.SaveChangesAsync();
+        }
+        var editor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
+        await using var scope = database.CreateAsyncScope();
+        var leases = scope.ServiceProvider.GetRequiredService<ILeaseCaseForEdit>();
+        var store = scope.ServiceProvider.GetRequiredService<ICaseWorkspaceStore>();
+
+        async Task<CaseEditLease> ClaimAsync(string key) => await leases.ClaimAsync(
+            new(caseId, await database.ScalarAsync<long>($"SELECT Version FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"), editor, key),
+            CancellationToken.None);
+
+        Task SaveShownAsync(CaseEditLease lease, string key)
+        {
+            var data = CompleteInstruction();
+            return store.SaveAsync(
+                new SaveCaseWorkspaceRequest(caseId, lease.Version, editor, key, null, lease.Token)
+                {
+                    Overview = new(
+                        data.ClaimantName, "01234 567890", null, data.ClaimNumber, data.IncidentDate,
+                        data.AccidentCircumstances, null, null,
+                        new CaseWorkspaceClaimSource(alpha, 0, "Alpha Claims", null, null, null),
+                        InHire: true)
+                },
+                CancellationToken.None);
+        }
+
+        async Task<CaseEditableData> DataAsync()
+        {
+            await using var context = await database.CreateContextAsync();
+            return CaseDataFieldWriter.ReadEditable(await EfCaseDataStore.SnapshotQuery(context, tracking: false)
+                .SingleAsync(item => item.WorkId == caseId));
+        }
+
+        var stale = await ClaimAsync("claim-before-rule");
+        var changed = PrincipalWorkflow.ToStoredText(Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+            new PrincipalRule(
+                Guid.NewGuid(), true, PrincipalRuleEvent.ReviewReached, null, [],
+                [
+                    new(PrincipalRuleActionKind.SetInHire, Value: CaseInHire.No),
+                    new(PrincipalRuleActionKind.SetClaimSource, TargetId: beta)
+                ])));
+        await using (var setup = await database.CreateContextAsync())
+        {
+            await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {changed} WHERE Code = {code}");
+        }
+        await using (var context = await database.CreateContextAsync())
+        {
+            var workflow = await context.CaseWorkflows
+                .Include(item => item.Case).ThenInclude(item => item.Principal)
+                .SingleAsync(item => item.CaseId == caseId);
+            var snapshot = await EfCaseDataStore.SnapshotQuery(context, tracking: true)
+                .SingleAsync(item => item.WorkId == caseId);
+            await CaseInstructionCompleteness.ApplyReadinessAsync(context, workflow, snapshot, FixedUtcNow, CancellationToken.None);
+            await context.SaveChangesAsync();
+        }
+        var ruled = await DataAsync();
+        Assert.False(ruled.InHire);
+        Assert.Equal(beta, ruled.ClaimSourceId);
+
+        await SaveShownAsync(stale, "save-shown-values");
+        var kept = await DataAsync();
+        Assert.False(kept.InHire);
+        Assert.Equal(beta, kept.ClaimSourceId);
+        Assert.Equal("Beta Claims", kept.ClaimSourceName);
+        Assert.Equal("01234 567890", kept.ClaimantContactNumber);
+
+        await SaveShownAsync(await ClaimAsync("claim-after-rule"), "save-chosen-again");
+        var chosen = await DataAsync();
+        Assert.True(chosen.InHire);
+        Assert.Equal(alpha, chosen.ClaimSourceId);
+    }
+
+    /// <summary>
+    /// Two rules fill an empty Inspection date in turn while a page that
+    /// showed it empty is open: the page still posting the empty box did
+    /// not change it, and the later rule's date stands.
+    /// </summary>
+    [Fact]
+    public async Task TwoFillsOfAnEmptyInspectionDateLeaveAPagePostingTheEmptyBoxToTheLatest()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, null);
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        await using var context = await database.CreateContextAsync();
+        var version = await context.CaseWorkflows.Where(item => item.CaseId == caseId).Select(item => item.Version).SingleAsync();
+        CaseWorkflowEventEntity Run(long after, string replaced) => new()
+        {
+            Id = Guid.NewGuid(),
+            CaseId = caseId,
+            EventType = PrincipalRulePolicy.RunEventType,
+            OperationKey = $"rule-when:{Guid.NewGuid():N}:{caseId:N}",
+            RequestHash = new string('0', 64),
+            ActorKind = nameof(ActorKind.SystemWorker),
+            ActorSubjectId = "principal-rule",
+            ActorRolesJson = "[]",
+            OccurredAtUtc = FixedUtcNow,
+            BeforeVersion = after - 1,
+            AfterVersion = after,
+            ResultJson = $$"""{"workId":"{{caseId:D}}","facts":["{{CaseDataFieldNames.InspectionDate}}"],"replacedInspectionDate":{{replaced}}}"""
+        };
+        context.CaseWorkflowEvents.AddRange(Run(version + 1, "null"), Run(version + 2, "\"2026-12-03\""));
+        await context.SaveChangesAsync();
+
+        var filled = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
+            context, caseId, caseId, version, [], CancellationToken.None);
+
+        Assert.Contains(CaseDataFieldNames.InspectionDate, filled.Names);
+        Assert.Null(filled.ReplacedInspectionDate);
+        Assert.Equal(new DateOnly(2026, 12, 4), CaseWorkspacePolicy.KeepFilledInspectionDate(
+            caseId, version, version + 2, null, new DateOnly(2026, 12, 4), filled.ReplacedInspectionDate));
     }
 
     private static int? SqlErrorNumber(Exception? error)

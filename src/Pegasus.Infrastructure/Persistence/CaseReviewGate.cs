@@ -34,7 +34,7 @@ internal static class CaseReviewGate
     internal static async Task<string?> HeldWorkflowJsonAsync(
         PegasusDbContext context, Guid principalId, CancellationToken cancellationToken)
     {
-        if (context.HeldWorkflowJson.TryGetValue(principalId, out var held))
+        if (context.HeldWorkflowJson.TryGet(context, principalId, out var held))
         {
             return held;
         }
@@ -46,7 +46,7 @@ internal static class CaseReviewGate
             .AsNoTracking()
             .Select(item => item.WorkflowJson)
             .SingleOrDefaultAsync(cancellationToken);
-        context.HeldWorkflowJson[principalId] = stored;
+        context.HeldWorkflowJson.Remember(context, principalId, stored);
         return stored;
     }
 
@@ -75,12 +75,12 @@ internal static class CaseReviewGate
             return null;
         }
 
-        if (context.HeldWorkflowJson.TryGetValue(row.Id, out var held))
+        if (context.HeldWorkflowJson.TryGet(context, row.Id, out var held))
         {
             return held;
         }
 
-        context.HeldWorkflowJson[row.Id] = row.WorkflowJson;
+        context.HeldWorkflowJson.Remember(context, row.Id, row.WorkflowJson);
         return row.WorkflowJson;
     }
 
@@ -117,9 +117,15 @@ internal static class CaseReviewGate
     {
         ArgumentNullException.ThrowIfNull(office);
         ArgumentNullException.ThrowIfNull(principal);
+        // A revision this command already holds comes first.
+        if (context.HeldWorkflowJson.TryGet(context, principal.Id, out var held))
+        {
+            return office.ForPrincipal(PrincipalWorkflow.FromStoredText(held));
+        }
+
         if (principal.WorkflowJson is null)
         {
-            context.HeldWorkflowJson.TryAdd(principal.Id, null);
+            context.HeldWorkflowJson.RememberIfFirst(context, principal.Id, null);
             return For(office, principal);
         }
 

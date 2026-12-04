@@ -155,8 +155,9 @@ public sealed class EfCaseWorkspaceStore(
         {
             // System work filled the work since the page read it: a box the
             // page showed empty before the fill is not one staff emptied.
-            var (filledNames, replacedInspectionDate, ruleReceivedDate, ruleDueBy) = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
+            var (filledNames, replacedInspectionDate, ruleReceivedDate, ruleDueBy, ruleReplaced) = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
                 context, request.CaseId, workId, request.ExpectedVersion, snapshot.Fields, cancellationToken);
+            data = CaseWorkspacePolicy.KeepRuleChanges(data, beforeData, ruleReplaced);
             // A rule changed the Case's Received date or Due by: the date the
             // page showed is not a change, the current one is none either, and
             // any other is refused so the page catches up first.

@@ -886,6 +886,11 @@ internal sealed class EfVehicleLookupWorkStore(
         // The Case's own dates belong to no one work.
         FilledDate? receivedDate = null;
         FilledDate? dueBy = null;
+        // The first fill of the Inspection date since the page's version says
+        // what the page showed, even an empty box.
+        var inspectionDateFilled = false;
+        // What a rule replaced, as the page showed it, by field.
+        var ruleReplaced = new Dictionary<string, string>(StringComparer.Ordinal);
         var reportOccurrenceIds = new List<Guid>();
         foreach (var json in outcomes)
         {
@@ -912,7 +917,21 @@ internal sealed class EfVehicleLookupWorkStore(
                 reportOccurrenceIds.Add(occurrenceId);
             }
 
-            replacedInspectionDate ??= history?.ReplacedInspectionDate;
+            if (!inspectionDateFilled
+                && (history?.ReplacedInspectionDate is not null
+                    || history?.Facts?.Contains(CaseDataFieldNames.InspectionDate, StringComparer.Ordinal) == true))
+            {
+                inspectionDateFilled = true;
+                replacedInspectionDate = history?.ReplacedInspectionDate;
+            }
+
+            foreach (var (field, change) in history?.Changed ?? new Dictionary<string, FilledChange>())
+            {
+                if (field is CaseDataFieldNames.InHire or CaseDataFieldNames.ClaimSourceId or CaseDataFieldNames.RepairerId)
+                {
+                    ruleReplaced.TryAdd(field, change.Before ?? string.Empty);
+                }
+            }
 
             filled.UnionWith(history?.Facts ?? []);
         }
@@ -933,7 +952,7 @@ internal sealed class EfVehicleLookupWorkStore(
                 .Select(field => field.FieldName));
         }
 
-        return new(filled, replacedInspectionDate, receivedDate, dueBy);
+        return new(filled, replacedInspectionDate, receivedDate, dueBy, ruleReplaced);
     }
 
     /// <summary>
@@ -964,7 +983,11 @@ internal sealed class EfVehicleLookupWorkStore(
         DateOnly? ReplacedInspectionDate,
         Guid? WorkId = null,
         FilledDate? ReceivedDate = null,
-        FilledDate? DueBy = null);
+        FilledDate? DueBy = null,
+        IReadOnlyDictionary<string, FilledChange>? Changed = null);
+
+    /// <summary>One value a Principal's rule changed, as its History line records it.</summary>
+    internal sealed record FilledChange(string? Before, string? After);
 
     /// <summary>A Case date a Principal's rule changed, with the date shown before it.</summary>
     internal sealed record FilledDate(DateOnly? Before);
@@ -978,5 +1001,6 @@ internal sealed class EfVehicleLookupWorkStore(
         IReadOnlySet<string> Names,
         DateOnly? ReplacedInspectionDate,
         FilledDate? ReceivedDate,
-        FilledDate? DueBy);
+        FilledDate? DueBy,
+        IReadOnlyDictionary<string, string> RuleReplaced);
 }
