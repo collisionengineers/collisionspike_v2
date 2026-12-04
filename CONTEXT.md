@@ -167,9 +167,9 @@ category), Query (as a mail category)
 **Held**:
 A Case state that pauses progression and recurring chasers until staff
 decide. A hold records a reason and may carry a Review on date, when it is
-next due for a decision. One hold is placed by Pegasus: sending an Initial
-report holds the Case, in the sender's name, until a confirmed Repair
-invoice releases it.
+next due for a decision. Pegasus places two: sending an Initial report
+holds the Case, in the sender's name, until a confirmed Repair invoice
+releases it; and a Principal's rule may hold a Case with a reason.
 _Avoid_: Cancelled, closed
 
 **Created in error**:

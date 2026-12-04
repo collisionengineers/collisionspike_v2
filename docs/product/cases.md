@@ -172,6 +172,8 @@ The date the report says the damage was assessed, held per work.
   report.
 - A different date a person types while creating the Case stands instead.
 - Staff may change or clear it afterwards; nothing writes over what they set.
+- A Principal's rule may set it to the day of an event, over a date Pegasus
+  filled, never over one staff set or cleared ([principals](principals.md#rules)).
 - A Correct principal replacement copies the original's, and Create audit
   copies the Inspection's. A Triage has none.
 - Due by is a different date and stays the instruction's
@@ -230,7 +232,9 @@ received item; creation from a received item is [intake](intake.md)'s.
 **What is required.**
 
 - Workflow configuration has two switches, both on by default: require
-  instructions, require images ([administration](administration.md)).
+  instructions, require images ([administration](administration.md)). A
+  Principal's own requirements change them and the items for its Cases
+  ([principals](principals.md#requirements)).
 - Required instruction items, in asking order: Claimant name, Claim number
   (not for a one-off), Vehicle registration, Vehicle make, Vehicle model,
   Vehicle mileage, Accident circumstances, Date of incident, Inspection
@@ -356,9 +360,11 @@ issuing Engineer is not automatically the signatory
   (after-state Review, no new sentence). A garage Audit whose External
   estimate was filed while it was held enters Review in a line of its own
   after it, in the sweep's words.
-- One hold is placed by Pegasus, not staff: the
+- Two holds are placed by Pegasus, not staff: the
   [repair invoice hold](#garage-authorisation--invoice-audits) of a garage
-  Audit whose initial report was sent. Only it is released by a file.
+  Audit whose initial report was sent, which only a file releases, and a
+  hold a Principal's rule places ([principals](principals.md#rules)), which
+  only staff or another of its rules release.
 
 ## Report sent
 

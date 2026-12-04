@@ -272,7 +272,9 @@ and other Case work.
 - Tools take staff and Sign-off Engineers by id; `pegasus_vocabulary_get`
   lists the enabled staff (id, username) and eligible Sign-off Engineers
   (id, printed name, qualifications, default). There is no staff-list tool.
-- No AI proposal or background service changes Case state directly.
+- No AI proposal or background service changes Case state directly; a
+  Principal's rule may hold or release a Case in the save of the event that
+  set it off ([principals](principals.md#rules)).
 
 ## Calling conventions
 
