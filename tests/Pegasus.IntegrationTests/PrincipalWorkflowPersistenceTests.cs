@@ -205,6 +205,36 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             $"SELECT COUNT(*) FROM CaseDataFields WHERE WorkId = '{caseId:D}' AND FieldName = N'{CaseDataFieldNames.InspectionDate}'"));
     }
 
+    /// <summary>
+    /// A one-off for a private customer belongs to the standing Private
+    /// customer record, and is judged and run by that record's workflow as
+    /// any Principal's Case is.
+    /// </summary>
+    [Fact]
+    public async Task APrivateCustomersCaseFollowsThePrivateCustomerRecordsWorkflow()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var stored = PrincipalWorkflow.ToStoredText(Workflow(
+            [new(PrincipalRequirement.Images, PrincipalRequirementSetting.NotRequired)],
+            TaskWhenCreated("Call the customer")));
+        await using (var setup = await database.CreateContextAsync())
+        {
+            Assert.Equal(1, await setup.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE Principals SET WorkflowJson = {stored} WHERE ReferenceScheme = N'registration' AND IsActive = 1"));
+        }
+
+        var caseId = await CreateAsync(database, null, CompleteInstruction() with { ClaimNumber = null });
+
+        Assert.Equal(nameof(CaseLifecycleState.Review), await database.ScalarAsync<string>(
+            $"SELECT State FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"));
+        Assert.Contains(
+            CaseWorkflowConfiguration.PrincipalKeyMarker,
+            await database.ScalarAsync<string>($"SELECT CompletenessPolicyKey FROM CaseDataSnapshots WHERE WorkId = '{caseId:D}'"),
+            StringComparison.Ordinal);
+        Assert.Equal(1, await database.ScalarAsync<int>(
+            $"SELECT COUNT(*) FROM CaseTasks WHERE CaseId = '{caseId:D}' AND Description = N'Call the customer'"));
+    }
+
     [Fact]
     public async Task ACaseAdmittedUnderItsPrincipalsRequirementsKeepsItAfterThePrincipalReturnsToTheStandard()
     {
@@ -511,7 +541,7 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         return counter.Count;
     }
 
-    private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string code, CaseEditableData data)
+    private static async Task<Guid> CreateAsync(LocalDbTestDatabase database, string? code, CaseEditableData data)
     {
         await using var scope = database.CreateAsyncScope();
         var identity = await scope.ServiceProvider
