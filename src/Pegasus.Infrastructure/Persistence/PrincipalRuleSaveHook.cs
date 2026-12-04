@@ -121,7 +121,7 @@ internal static class PrincipalRuleSaveHook
                 .ToDictionary(row => row.Id, row => row.WorkflowJson);
         // A revision this command's Review gate judged by is the one its rules
         // run by, whatever the context loaded earlier or reads now.
-        foreach (var (id, json) in context.HeldWorkflowJson)
+        foreach (var (id, json) in context.HeldWorkflowJson.Current(context))
         {
             stored[id] = json;
         }

@@ -167,9 +167,10 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
     /// <summary>
     /// The Principals' workflows this command's Review gate judged by, read
     /// under a held shared lock or, for one loaded with none, as loaded: the
-    /// rules of the save that follows read the same revision.
+    /// rules of the save that follows read the same revision. Bound to one
+    /// lease of this context and one transaction.
     /// </summary>
-    internal Dictionary<Guid, string?> HeldWorkflowJson { get; } = [];
+    internal HeldWorkflowRevisions HeldWorkflowJson { get; } = new();
 
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
@@ -201,6 +202,12 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
         var own = Database.CurrentTransaction is null
             ? await Database.BeginReadCommittedAsync(cancellationToken)
             : null;
+        if (own is not null)
+        {
+            // What the command's gate read before this save began its own
+            // transaction is the revision the save's rules run by.
+            HeldWorkflowJson.Adopt(this);
+        }
         try
         {
             var pending = await PrincipalRuleSaveHook.CollectAsync(this, touched, cancellationToken);
@@ -1934,4 +1941,68 @@ internal sealed class IntakeEvaluationEntity
     public Guid ProcessedReceiptId { get; set; }
     public int Revision { get; set; }
     public DateTimeOffset EvaluatedAtUtc { get; set; }
+}
+
+/// <summary>
+/// The Principals' workflow revisions one command read (see
+/// <see cref="PegasusDbContext.HeldWorkflowJson"/>). A pooled context is
+/// leased to one command at a time, so what it remembers belongs to that
+/// lease and that transaction alone: a new lease or another transaction
+/// starts empty.
+/// </summary>
+internal sealed class HeldWorkflowRevisions
+{
+    private readonly Dictionary<Guid, string?> revisions = [];
+    private (DbContextId Context, Guid? Transaction)? owner;
+
+    public bool TryGet(DbContext context, Guid principalId, out string? json)
+    {
+        Sync(context);
+        return revisions.TryGetValue(principalId, out json);
+    }
+
+    public void Remember(DbContext context, Guid principalId, string? json)
+    {
+        Sync(context);
+        revisions[principalId] = json;
+    }
+
+    public void RememberIfFirst(DbContext context, Guid principalId, string? json)
+    {
+        Sync(context);
+        revisions.TryAdd(principalId, json);
+    }
+
+    public IReadOnlyDictionary<Guid, string?> Current(DbContext context)
+    {
+        Sync(context);
+        return revisions;
+    }
+
+    /// <summary>What was read before a save began its own transaction is that transaction's.</summary>
+    public void Adopt(DbContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (owner is { } held && held.Context == context.ContextId && held.Transaction is null)
+        {
+            owner = (context.ContextId, context.Database.CurrentTransaction?.TransactionId);
+        }
+    }
+
+    public void Clear()
+    {
+        revisions.Clear();
+        owner = null;
+    }
+
+    private void Sync(DbContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var current = (context.ContextId, context.Database.CurrentTransaction?.TransactionId);
+        if (owner != current)
+        {
+            revisions.Clear();
+            owner = current;
+        }
+    }
 }
