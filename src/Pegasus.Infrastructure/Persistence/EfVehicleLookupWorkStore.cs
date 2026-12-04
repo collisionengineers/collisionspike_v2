@@ -807,11 +807,13 @@ internal sealed class EfVehicleLookupWorkStore(
     /// (<see cref="EfVehicleCaptureFill"/>) and linked Triage findings
     /// (<see cref="TriageFindingFillWriter"/>) filled on the Case since
     /// <paramref name="sinceVersion"/>, each with its value before the first of
-    /// them: what a Save prepared at that version shows for those fields.
+    /// them: what a Save prepared at that version shows for those fields. A
+    /// Principal's rule's fills count too, only for the work it filled.
     /// </summary>
     internal static async Task<IReadOnlyDictionary<string, string?>> FilledSinceAsync(
         PegasusDbContext context,
         Guid caseId,
+        Guid workId,
         long sinceVersion,
         CancellationToken cancellationToken)
     {
@@ -821,7 +823,8 @@ internal sealed class EfVehicleLookupWorkStore(
                 && (item.EventType.StartsWith("vehicle_lookup_")
                     || item.EventType == GlassVinFillWriter.EventType
                     || item.EventType == EfVehicleCaptureFill.EventType
-                    || item.EventType == TriageFindingFillWriter.EventType)
+                    || item.EventType == TriageFindingFillWriter.EventType
+                    || item.EventType == Pegasus.Core.Workflow.PrincipalRulePolicy.RunEventType)
                 && item.ResultJson != null)
             .OrderBy(item => item.AfterVersion)
             .Select(item => item.ResultJson!)
@@ -830,6 +833,11 @@ internal sealed class EfVehicleLookupWorkStore(
         foreach (var json in outcomes)
         {
             var history = JsonSerializer.Deserialize<FilledHistory>(json, JsonOptions);
+            if (history?.WorkId is { } filledWork && filledWork != workId)
+            {
+                continue;
+            }
+
             foreach (var (path, before) in history?.Filled ?? new Dictionary<string, string?>())
             {
                 filledFrom.TryAdd(path, before);
@@ -936,7 +944,7 @@ internal sealed class EfVehicleLookupWorkStore(
         IReadOnlyDictionary<string, string?>? Filled = null);
 
     /// <summary>What <see cref="FilledSinceAsync"/> reads of a filling event's history.</summary>
-    private sealed record FilledHistory(IReadOnlyDictionary<string, string?>? Filled);
+    private sealed record FilledHistory(IReadOnlyDictionary<string, string?>? Filled, Guid? WorkId = null);
 
     /// <summary>
     /// What <see cref="FilledCaseDataSinceAsync"/> reads of a filling event's

@@ -236,7 +236,7 @@ public sealed class EfCaseWorkspaceStore(
                 workflow.Version,
                 requestedFields,
                 await EfVehicleLookupWorkStore.FilledSinceAsync(
-                    context, request.CaseId, request.ExpectedVersion, cancellationToken),
+                    context, request.CaseId, workId, request.ExpectedVersion, cancellationToken),
                 assessmentFields.ToDictionary(
                     item => item.FieldPath, item => (string?)item.Value, StringComparer.Ordinal));
         }

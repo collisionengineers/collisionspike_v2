@@ -821,6 +821,12 @@ internal static class PrincipalRuleRunner
                     or CaseDataFieldNames.InHire
                     or CaseDataFieldNames.ClaimSourceId
                     or CaseDataFieldNames.RepairerId).ToArray(),
+                // The assessment values it filled, each with its value before,
+                // which a form read before the run keeps
+                // (CaseWorkspacePolicy.KeepSystemFills).
+                Filled = changed
+                    .Where(item => item.Key is AssessmentVocabulary.Outcome or AssessmentVocabulary.LegalStatus)
+                    .ToDictionary(item => item.Key, item => item.Value.Before),
                 ReplacedInspectionDate = changed.TryGetValue(CaseDataFieldNames.InspectionDate, out var date)
                     && DateOnly.TryParseExact(date.Before, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var replaced)
                     ? replaced

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Pegasus.Core.Assessment;
 using Pegasus.Core.Cases;
 using Pegasus.Core.Identity;
 using Pegasus.Core.Workflow;
@@ -732,8 +733,8 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
 
     /// <summary>
     /// A rule's fill counts against a form only for the work it filled: an
-    /// Inspection date a rule filled on one work leaves another work's save
-    /// to staff, and still guards the work it filled.
+    /// Inspection date or an Outcome a rule filled on one work leaves another
+    /// work's save to staff, and still guards the work it filled.
     /// </summary>
     [Fact]
     public async Task ARulesFillIsReadOnlyForTheWorkItFilled()
@@ -757,7 +758,7 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             OccurredAtUtc = FixedUtcNow,
             BeforeVersion = version,
             AfterVersion = version + 1,
-            ResultJson = $$"""{"workId":"{{otherWork:D}}","facts":["{{CaseDataFieldNames.InspectionDate}}"],"replacedInspectionDate":"2026-12-01"}"""
+            ResultJson = $$"""{"workId":"{{otherWork:D}}","facts":["{{CaseDataFieldNames.InspectionDate}}"],"filled":{"{{AssessmentVocabulary.Outcome}}":null},"replacedInspectionDate":"2026-12-01"}"""
         });
         await context.SaveChangesAsync();
 
@@ -770,6 +771,10 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         Assert.Null(forThisWork.ReplacedInspectionDate);
         Assert.Contains(CaseDataFieldNames.InspectionDate, forItsWork.Names);
         Assert.Equal(new DateOnly(2026, 12, 1), forItsWork.ReplacedInspectionDate);
+        // The Outcome it filled, likewise, for the assessment's reconciliation.
+        Assert.Empty(await EfVehicleLookupWorkStore.FilledSinceAsync(context, caseId, caseId, version, CancellationToken.None));
+        Assert.True((await EfVehicleLookupWorkStore.FilledSinceAsync(context, caseId, otherWork, version, CancellationToken.None))
+            .ContainsKey(AssessmentVocabulary.Outcome));
     }
 
     private static int? SqlErrorNumber(Exception? error)
