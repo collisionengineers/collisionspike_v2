@@ -612,6 +612,11 @@ disagree on a field.
 - A one-token QDOS vehicle description is read as the registration in any UK
   plate shape; the unlabelled sole-registration fallback reads the current
   format only.
+- A QDOS letter's "TP Representative Name:" row fills the Case's
+  [Third party insurer](case-workspace.md#claim) with Hastings where the whole
+  value is "Hastings Direct". Any other value, a blank row, or Hastings written
+  elsewhere in the letter or e-mail fills nothing, and nothing is reported
+  missing.
 - AX and ALS wrapped Name and Telephone values join contiguous lines only;
   the Report Due date is not read across lines.
 - KBS and YML "Our Client's Vehicle" labels accept straight, left and right

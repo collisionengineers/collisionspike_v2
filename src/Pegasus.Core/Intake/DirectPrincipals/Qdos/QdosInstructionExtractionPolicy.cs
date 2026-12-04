@@ -1014,18 +1014,17 @@ public sealed partial class QdosInstructionExtractionPolicy
     }
 
     /// <summary>
-    /// The third party's insurer, where the representative the letter names is
-    /// one Pegasus recognises (<see cref="Cases.ThirdPartyInsurers"/>). An
-    /// insurer written anywhere else in a letter is not read. No row is added
-    /// when none is recognised, so the field is never reported missing.
+    /// The third party's insurer, from the places a QDOS letter names it, as a
+    /// recognised name (<see cref="Cases.ThirdPartyInsurers"/>). An insurer
+    /// written anywhere else in a letter is not read. No row is added when none
+    /// is recognised, so the field is never reported missing.
     /// </summary>
     private static IReadOnlyList<InstructionReviewField> DeriveThirdPartyInsurer(
         IReadOnlyList<InstructionReviewField> fields)
     {
-        var representative = fields.FirstOrDefault(field =>
-            field.Name == ThirdPartyRepresentativeField && !field.HasConflict);
-        if (representative is not { Candidates: [var origin, ..] }
-            || Cases.ThirdPartyInsurers.Recognise(representative.SuggestedValue) is not { } insurer)
+        // Every place that names the insurer; another one is added here.
+        InstructionFieldCandidate[] readings = [.. RepresentativeRowInsurer(fields)];
+        if (readings is not [var first, ..])
         {
             return fields;
         }
@@ -1035,11 +1034,28 @@ public sealed partial class QdosInstructionExtractionPolicy
             .. fields,
             new InstructionReviewField(
                 ThirdPartyInsurerField,
-                insurer,
-                [origin with { Value = insurer, RawValue = origin.SourceValue }],
+                first.Value,
+                readings,
                 IsDefaulted: false,
                 HasConflict: false)
         ];
+    }
+
+    /// <summary>
+    /// The "TP Representative Name:" row, as the field definition already read
+    /// it. The row names a representative, so only a known insurer's whole
+    /// name counts.
+    /// </summary>
+    private static IEnumerable<InstructionFieldCandidate> RepresentativeRowInsurer(
+        IReadOnlyList<InstructionReviewField> fields)
+    {
+        var representative = fields.FirstOrDefault(field =>
+            field.Name == ThirdPartyRepresentativeField && !field.HasConflict);
+        if (representative is { Candidates: [var origin, ..] }
+            && Cases.ThirdPartyInsurers.Recognise(representative.SuggestedValue) is { } insurer)
+        {
+            yield return origin with { Value = insurer, RawValue = origin.SourceValue };
+        }
     }
 
     private static InstructionDraft CreateInstructionDraft(

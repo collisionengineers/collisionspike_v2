@@ -17,7 +17,7 @@ public static class ThirdPartyInsurers
     private static readonly Dictionary<string, string> ByPrintedName =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["Hastings"] = Hastings,
+            // As QDOS instructions print it.
             ["Hastings Direct"] = Hastings
         };
 
