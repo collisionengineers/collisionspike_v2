@@ -13,7 +13,8 @@ namespace Pegasus.Infrastructure.Persistence;
 /// about). After the save it finds every rule those set off, on the facts as
 /// the save leaves them, before any rule acts; then it runs them in the order
 /// of the Principal's rules. A save that touches no Case costs nothing; one
-/// that does costs one read of the Principals with a workflow.
+/// whose Cases and Principals the context already tracks costs nothing more;
+/// any other costs one read of the Principals with a workflow.
 /// </summary>
 internal static class PrincipalRuleSaveHook
 {
@@ -94,18 +95,37 @@ internal static class PrincipalRuleSaveHook
             return null;
         }
 
-        // Few Principals carry a workflow: one read of those settles most saves.
-        var stored = await context.Principals.AsNoTracking()
-            .Where(item => item.WorkflowJson != null)
-            .Select(item => new { item.Id, item.WorkflowJson })
-            .ToListAsync(cancellationToken);
+        // What the save already holds usually settles it with no read: each
+        // touched work's Case, each Case's Principal and that Principal's
+        // workflow, as this context tracks them.
+        var trackedWorks = context.ChangeTracker.Entries<CaseWorkEntity>()
+            .ToDictionary(entry => entry.Entity.Id, entry => entry.Entity.CaseId);
+        var trackedCases = context.ChangeTracker.Entries<CaseEntity>()
+            .ToDictionary(entry => entry.Entity.Id, entry => entry.Entity.PrincipalId);
+        var trackedPrincipals = context.ChangeTracker.Entries<PrincipalEntity>()
+            .ToDictionary(entry => entry.Entity.Id, entry => entry.Entity.WorkflowJson);
+        var resolved = workIds.All(trackedWorks.ContainsKey)
+            && caseIds.Concat(workIds.Select(id => trackedWorks[id])).All(trackedCases.ContainsKey)
+            && caseIds.Concat(workIds.Select(id => trackedWorks[id]))
+                .Select(id => trackedCases[id])
+                .All(trackedPrincipals.ContainsKey);
+        IEnumerable<(Guid Id, string? WorkflowJson)> stored = resolved
+            ? trackedPrincipals
+                .Where(pair => pair.Value is not null)
+                .Select(pair => (pair.Key, pair.Value))
+            // Otherwise one read of the few Principals that carry a workflow.
+            : (await context.Principals.AsNoTracking()
+                    .Where(item => item.WorkflowJson != null)
+                    .Select(item => new { item.Id, item.WorkflowJson })
+                    .ToListAsync(cancellationToken))
+                .Select(row => (row.Id, row.WorkflowJson));
         var workflows = new Dictionary<Guid, PrincipalWorkflow>();
-        foreach (var row in stored)
+        foreach (var (id, json) in stored)
         {
-            var workflow = PrincipalWorkflow.FromStoredText(row.WorkflowJson);
+            var workflow = PrincipalWorkflow.FromStoredText(json);
             if (workflow.Rules.Any(rule => rule.On))
             {
-                workflows[row.Id] = workflow;
+                workflows[id] = workflow;
             }
         }
 

@@ -34,19 +34,6 @@ public sealed class EfWorkflowConfigurationStore(
         return Map(entity);
     }
 
-    public async Task<IReadOnlySet<string>> GetPrincipalsWithOwnRequirementsAsync(CancellationToken cancellationToken)
-    {
-        await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var rows = await context.Principals.AsNoTracking()
-            .Where(item => item.WorkflowJson != null)
-            .Select(item => new { item.Code, item.WorkflowJson })
-            .ToListAsync(cancellationToken);
-        return rows
-            .Where(row => PrincipalWorkflow.FromStoredText(row.WorkflowJson).Requirements.Count > 0)
-            .Select(row => row.Code)
-            .ToHashSet(StringComparer.Ordinal);
-    }
-
     public async Task<IReadOnlySet<Guid>> GetAdmittedUnderOwnRequirementsAsync(
         IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken)
     {

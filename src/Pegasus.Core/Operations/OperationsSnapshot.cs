@@ -421,7 +421,6 @@ public sealed class GetOperationsSnapshot(
         var configurationRead = preloadedConfiguration is { } handed
             ? Task.FromResult(handed)
             : workflowConfiguration.GetCurrentAsync(cancellationToken);
-        var ownRequirementsRead = workflowConfiguration.GetPrincipalsWithOwnRequirementsAsync(cancellationToken);
         var unidentifiedRead = unidentifiedStore.ListQueueAsync(null, cancellationToken);
         var openJobsRead = openAiJobs is not null
             ? Task.FromResult(openAiJobs)
@@ -432,8 +431,7 @@ public sealed class GetOperationsSnapshot(
         var openTasksRead = dashboardQueries.ListOpenCaseTasksAsync(cancellationToken);
         var openQueriesRead = dashboardQueries.ListOpenQueriesForAttentionAsync(cancellationToken);
         await Task.WhenAll(triageRead, dueRead, heldAndReviewRead, withEngineerRead,
-            configurationRead, ownRequirementsRead, unidentifiedRead, openJobsRead, pairedRead, openTasksRead, openQueriesRead);
-        var ownRequirements = await ownRequirementsRead;
+            configurationRead, unidentifiedRead, openJobsRead, pairedRead, openTasksRead, openQueriesRead);
         var triage = await triageRead;
         var openTriage = triage.Where(item => item.State == TriageState.Open).ToArray();
         var awaitingTriage = triage.Where(item => item.State == TriageState.AwaitingInformation).ToArray();
@@ -451,12 +449,12 @@ public sealed class GetOperationsSnapshot(
         var openTasks = await openTasksRead;
         var openQueries = await openQueriesRead;
 
-        // A Case in Review has passed the vehicle gate; one under its
-        // Principal's own requirements, or admitted under them before the
-        // Principal returned to the standard, keeps its admission.
+        // A Case in Review has passed the vehicle gate; one admitted under
+        // its Principal's own requirements (its recorded policy says so)
+        // keeps its admission, whatever the Principal's settings now. Only a
+        // Case the standard would not admit costs a read.
         bool MeetsStandard(CaseSearchItem item) =>
-            ownRequirements.Contains(item.Principal)
-            || CaseCompletenessPolicy.Evaluate(
+            CaseCompletenessPolicy.Evaluate(
                 new(item.InstructionComplete ?? false, item.ImagesComplete ?? false),
                 configuration,
                 CaseVehicleGate.Open).SatisfiesPolicy;

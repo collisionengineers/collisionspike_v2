@@ -30,17 +30,6 @@ internal static class PrincipalRuleRunner
     internal static ActionActor Actor(Guid ruleId) =>
         ActionActor.SystemWorker($"{PrincipalRulePolicy.RecorderId}:{ruleId:D}");
 
-    /// <summary>The Principal's workflow, read in the caller's transaction; the standard for none.</summary>
-    internal static async Task<PrincipalWorkflow> ReadWorkflowAsync(
-        PegasusDbContext context, Guid principalId, CancellationToken cancellationToken)
-    {
-        var stored = await context.Principals.AsNoTracking()
-            .Where(item => item.Id == principalId)
-            .Select(item => item.WorkflowJson)
-            .SingleOrDefaultAsync(cancellationToken);
-        return PrincipalWorkflow.FromStoredText(stored);
-    }
-
     /// <summary>
     /// One rule one event or fact set off, for one work, with the facts it
     /// was matched on: every trigger of a save is found before any rule acts,
@@ -75,9 +64,24 @@ internal static class PrincipalRuleRunner
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var setting = await ReadWorkflowAsync(context, workflow.Case.PrincipalId, cancellationToken);
-        if (!setting.Rules.Any(rule => rule.On && rule.When == when)
-            || await ReadFactsAsync(context, workflow, workId, cancellationToken) is not { } facts)
+        // The caller's workflow may come without its Case: the Principal's
+        // workflow is read through it in the one read it always cost.
+        var setting = PrincipalWorkflow.FromStoredText(await context.Cases.AsNoTracking()
+            .Where(item => item.Id == workflow.CaseId)
+            .Select(item => item.Principal.WorkflowJson)
+            .SingleOrDefaultAsync(cancellationToken));
+        if (!setting.Rules.Any(rule => rule.On && rule.When == when))
+        {
+            return;
+        }
+
+        var caseReference = context.Entry(workflow).Reference(item => item.Case);
+        if (!caseReference.IsLoaded)
+        {
+            await caseReference.LoadAsync(cancellationToken);
+        }
+
+        if (await ReadFactsAsync(context, workflow, workId, cancellationToken) is not { } facts)
         {
             return;
         }

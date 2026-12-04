@@ -36,7 +36,8 @@ public sealed class PrincipalWorkflowPersistenceTests
         AccidentCircumstances: "Rear-ended at lights",
         IncidentDate: new DateOnly(2026, 11, 30),
         InspectionAddress: "1 High Street, Leeds",
-        InHire: inHire);
+        InHire: inHire,
+        VehicleMileageUnit: "miles");
 
     [Fact]
     public async Task ARuleOnCreationAddsItsTaskOnceWithItsOwnHistoryLine()
