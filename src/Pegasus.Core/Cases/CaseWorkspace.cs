@@ -1106,7 +1106,8 @@ public static class CaseWorkspacePolicy
     /// value the page showed before the first such change on this work (empty
     /// for an empty box). A Save still posting that value did not change it,
     /// so the rule's value stands, the chosen contact's version, name and
-    /// contact details with it; a value staff chose is theirs, as on any save.
+    /// contact details with it, and the Case's Repairer address as it was;
+    /// a value staff chose is theirs, as on any save.
     /// </summary>
     public static CaseEditableData KeepRuleChanges(
         CaseEditableData requested,
@@ -1146,7 +1147,10 @@ public static class CaseWorkspacePolicy
             {
                 RepairerId = persisted.RepairerId,
                 RepairerVersion = persisted.RepairerVersion,
-                RepairerName = persisted.RepairerName
+                RepairerName = persisted.RepairerName,
+                // The page resolves the address from the link it posts; the
+                // Case's address stands with the rule's link.
+                RepairerAddress = persisted.RepairerAddress
             };
         }
 

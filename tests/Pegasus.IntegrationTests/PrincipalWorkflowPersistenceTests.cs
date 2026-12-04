@@ -1073,7 +1073,8 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
                 Fact(CaseDataFieldNames.ClaimSourceName, CaseDataCodes.Text, "Alpha Claims"),
                 Fact(CaseDataFieldNames.RepairerId, CaseDataCodes.Text, oakwood.ToString("D")),
                 Fact(CaseDataFieldNames.RepairerVersion, CaseDataCodes.Integer, "0"),
-                Fact(CaseDataFieldNames.RepairerName, CaseDataCodes.Text, "Oakwood Repairs"));
+                Fact(CaseDataFieldNames.RepairerName, CaseDataCodes.Text, "Oakwood Repairs"),
+                Fact(CaseDataFieldNames.RepairerAddress, CaseDataCodes.Text, "12 Instruction Road"));
             await seed.SaveChangesAsync();
         }
         var editor = ActionActor.Staff(Guid.NewGuid(), [StaffRole.Administrator]);
@@ -1085,7 +1086,9 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
             new(caseId, await database.ScalarAsync<long>($"SELECT Version FROM CaseWorkflows WHERE CaseId = '{caseId:D}'"), editor, key),
             CancellationToken.None);
 
-        Task SaveShownAsync(CaseEditLease lease, string key)
+        // The page resolves the address from the Repairer link it posts:
+        // Oakwood's directory address.
+        Task SaveShownAsync(CaseEditLease lease, string key, string? repairerAddress = "1 Oak Lane")
         {
             var data = CompleteInstruction();
             return store.SaveAsync(
@@ -1093,7 +1096,7 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
                 {
                     Overview = new(
                         data.ClaimantName, "01234 567890", null, data.ClaimNumber, data.IncidentDate,
-                        data.AccidentCircumstances, null, null,
+                        data.AccidentCircumstances, null, repairerAddress,
                         new CaseWorkspaceClaimSource(alpha, 0, "Alpha Claims", null, null, null),
                         new CaseWorkspaceRepairer(oakwood, 0, "Oakwood Repairs"),
                         InHire: true)
@@ -1146,6 +1149,7 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         Assert.Equal(elm, kept.RepairerId);
         Assert.Equal(3, kept.RepairerVersion);
         Assert.Equal("Elm Garage", kept.RepairerName);
+        Assert.Equal("12 Instruction Road", kept.RepairerAddress);
         Assert.Equal("01234 567890", kept.ClaimantContactNumber);
 
         await SaveShownAsync(await ClaimAsync("claim-after-rule"), "save-chosen-again");
@@ -1154,6 +1158,50 @@ public sealed class PrincipalWorkflowPersistenceTests(Xunit.Abstractions.ITestOu
         Assert.Equal(alpha, chosen.ClaimSourceId);
         Assert.Equal(oakwood, chosen.RepairerId);
         Assert.Equal("Oakwood Repairs", chosen.RepairerName);
+    }
+
+    /// <summary>
+    /// An original report fills an empty Inspection date, then a rule on the
+    /// same work replaces it, while a page that showed it empty is open: the
+    /// page still posting the empty box did not change it.
+    /// </summary>
+    [Fact]
+    public async Task AReportsFillThenARulesLeaveAPagePostingTheEmptyInspectionDateToTheRule()
+    {
+        await using var database = await LocalDbTestDatabase.CreateAsync();
+        var code = await SeedPrincipalAsync(database, null);
+        var caseId = await CreateAsync(database, code, CompleteInstruction());
+        await using var context = await database.CreateContextAsync();
+        var version = await context.CaseWorkflows.Where(item => item.CaseId == caseId).Select(item => item.Version).SingleAsync();
+        CaseWorkflowEventEntity Line(string type, long after, string resultJson) => new()
+        {
+            Id = Guid.NewGuid(),
+            CaseId = caseId,
+            EventType = type,
+            OperationKey = $"{type}:{Guid.NewGuid():N}",
+            RequestHash = new string('0', 64),
+            ActorKind = nameof(ActorKind.SystemWorker),
+            ActorSubjectId = "fixture",
+            ActorRolesJson = "[]",
+            OccurredAtUtc = FixedUtcNow,
+            BeforeVersion = after - 1,
+            AfterVersion = after,
+            ResultJson = resultJson
+        };
+        // As the original report's writer records a fill of an empty date.
+        context.CaseWorkflowEvents.AddRange(
+            Line(EfDocumentCustodyStore.OriginalReportRecordedEventKind, version + 1,
+                $$"""{"CaseId":"{{caseId:D}}","DocumentOccurrenceId":"{{Guid.NewGuid():D}}","FileName":"report.pdf","CaseVersion":{{version + 1}},"ReplacedInspectionDate":null,"Facts":["{{CaseDataFieldNames.InspectionDate}}"]}"""),
+            Line(PrincipalRulePolicy.RunEventType, version + 2,
+                $$"""{"workId":"{{caseId:D}}","facts":["{{CaseDataFieldNames.InspectionDate}}"],"replacedInspectionDate":"2026-12-01"}"""));
+        await context.SaveChangesAsync();
+
+        var filled = await EfVehicleLookupWorkStore.FilledCaseDataSinceAsync(
+            context, caseId, caseId, version, [], CancellationToken.None);
+
+        Assert.Null(filled.ReplacedInspectionDate);
+        Assert.Equal(new DateOnly(2026, 12, 4), CaseWorkspacePolicy.KeepFilledInspectionDate(
+            caseId, version, version + 2, null, new DateOnly(2026, 12, 4), filled.ReplacedInspectionDate));
     }
 
     /// <summary>
