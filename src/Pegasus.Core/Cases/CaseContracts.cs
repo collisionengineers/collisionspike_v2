@@ -42,8 +42,14 @@ public sealed record Principal(
     string? SendFromMailbox = null,
     // Whether its reports carry vehicle images; false generates them without.
     // (operator, 6 October 2026). Its own setting since 25 November 2026.
-    bool ReportImages = true)
+    bool ReportImages = true,
+    // Its requirements and rules apart from the standard (operator, 4 December 2026).
+    Pegasus.Core.Workflow.PrincipalWorkflow? Workflow = null)
 {
+    /// <summary>The Principal's workflow; the standard when none was named.</summary>
+    public Pegasus.Core.Workflow.PrincipalWorkflow Workflow { get; init; } =
+        Workflow ?? Pegasus.Core.Workflow.PrincipalWorkflow.Standard;
+
     /// <summary>
     /// The Principal's report sending rules (Report Sending SOP v8). Every
     /// Principal has them; one built without naming them has the defaults.
@@ -367,6 +373,22 @@ public sealed record UpdatePrincipalReportSendingRequest(
     string OperationKey,
     PrincipalReportSendingRules Rules,
     long ExpectedContactVersion);
+
+/// <summary>Replace a Principal's workflow (its requirements and rules) in place.</summary>
+public sealed record UpdatePrincipalWorkflowRequest(
+    Guid PrincipalId,
+    long ExpectedVersion,
+    ActionActor Actor,
+    string OperationKey,
+    Pegasus.Core.Workflow.PrincipalWorkflow Workflow,
+    long ExpectedContactVersion);
+
+public interface IUpdatePrincipalWorkflow
+{
+    Task<Principal> ExecuteAsync(
+        UpdatePrincipalWorkflowRequest request,
+        CancellationToken cancellationToken);
+}
 
 public interface IUpdatePrincipalReportSending
 {

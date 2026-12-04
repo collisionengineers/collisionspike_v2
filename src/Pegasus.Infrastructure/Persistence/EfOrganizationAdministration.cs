@@ -18,6 +18,7 @@ public sealed class EfOrganizationAdministration(
 {
     private const string UpdatePrincipalReportSettingsKind = "update_principal_report_settings";
     private const string UpdatePrincipalReportSendingKind = "update_principal_report_sending";
+    private const string UpdatePrincipalWorkflowKind = "update_principal_workflow";
     private const string ReplacePrincipalKind = "replace_principal";
     private const string PolicyVersion = "organization-principal-administration/v1";
     internal static readonly JsonSerializerOptions SerializerOptions =
@@ -66,6 +67,13 @@ public sealed class EfOrganizationAdministration(
         CancellationToken cancellationToken) =>
         ExecuteWithConcurrencyRetryAsync(
             token => UpdatePrincipalReportSendingOnceAsync(request, token),
+            cancellationToken);
+
+    public Task<Principal> UpdatePrincipalWorkflowAsync(
+        UpdatePrincipalWorkflowRequest request,
+        CancellationToken cancellationToken) =>
+        ExecuteWithConcurrencyRetryAsync(
+            token => UpdatePrincipalWorkflowOnceAsync(request, token),
             cancellationToken);
 
     /// <summary>
@@ -240,6 +248,69 @@ public sealed class EfOrganizationAdministration(
         return result;
     }
 
+    /// <summary>
+    /// Replaces a principal's workflow in place, with the same receipt,
+    /// attributed history and contact version its sending rules carry. The
+    /// sending rules are not touched.
+    /// </summary>
+    private async Task<Principal> UpdatePrincipalWorkflowOnceAsync(
+        UpdatePrincipalWorkflowRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var requestHash = HashRequest(new
+        {
+            command = UpdatePrincipalWorkflowKind,
+            actor = ActorMaterial(request.Actor),
+            request.PrincipalId,
+            request.ExpectedVersion,
+            request.ExpectedContactVersion,
+            workflow = request.Workflow.Canonical()
+        });
+
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginReadCommittedAsync(cancellationToken);
+        var receipt = await FindReceiptAsync(context, request.OperationKey, cancellationToken);
+        if (receipt is not null)
+        {
+            var replay = ReadReplay<Principal>(receipt, UpdatePrincipalWorkflowKind, requestHash);
+            await transaction.CommitAsync(cancellationToken);
+            return replay;
+        }
+
+        var entity = await context.Principals
+            .Include(item => item.Organization)
+            .SingleOrDefaultAsync(item => item.Id == request.PrincipalId, cancellationToken)
+            ?? throw Error(OrganizationAdministrationError.PrincipalNotFound);
+        var contact = RequireContactVersion(entity.Organization, request.ExpectedContactVersion);
+        var before = ToPrincipal(entity);
+        var result = OrganizationAdministrationPolicy.PlanPrincipalWorkflowUpdate(
+            before,
+            request.ExpectedVersion,
+            request.Workflow);
+
+        entity.WorkflowJson = PrincipalWorkflow.ToStoredText(result.Workflow);
+        entity.Version = result.Version;
+
+        var now = _timeProvider.GetUtcNow();
+        AddReceipt(context, request.OperationKey, UpdatePrincipalWorkflowKind, requestHash, result, now);
+        AddHistory(
+            context,
+            "principal",
+            entity.Id,
+            "principal_workflow_updated",
+            request.Actor,
+            request.OperationKey,
+            now,
+            null,
+            before,
+            result);
+        AdvancePrincipalContactVersion(contact);
+        await SaveChangesAsync(context, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     private async Task<Principal> ReplacePrincipalOnceAsync(
         ReplacePrincipalRequest request,
         CancellationToken cancellationToken)
@@ -301,6 +372,7 @@ public sealed class EfOrganizationAdministration(
             SendFromMailbox = result.SendFromMailbox,
             ReportImages = result.ReportImages,
             ReportSendingRulesJson = ToReportSendingJson(result.ReportSending),
+            WorkflowJson = PrincipalWorkflow.ToStoredText(result.Workflow),
             InspectionReportNameFirst = result.ReportNames.InspectionFirst,
             InspectionReportNameResend = result.ReportNames.InspectionResend,
             AuditReportNameFirst = result.ReportNames.AuditFirst,
@@ -421,7 +493,8 @@ public sealed class EfOrganizationAdministration(
             entity.InvoiceVatNumber,
             entity.InvoicePaymentTerms,
             entity.SendFromMailbox,
-            entity.ReportImages);
+            entity.ReportImages,
+            PrincipalWorkflow.FromStoredText(entity.WorkflowJson));
 
     internal static Principal ToPrincipal(PrincipalEntity entity) =>
         new(
@@ -444,7 +517,8 @@ public sealed class EfOrganizationAdministration(
             entity.InvoiceVatNumber,
             entity.InvoicePaymentTerms,
             entity.SendFromMailbox,
-            entity.ReportImages);
+            entity.ReportImages,
+            PrincipalWorkflow.FromStoredText(entity.WorkflowJson));
 
     /// <summary>A Principal's report names as its five columns hold them.</summary>
     internal static PrincipalReportNames ReadReportNames(PrincipalEntity entity) =>

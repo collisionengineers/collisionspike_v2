@@ -561,6 +561,8 @@ public sealed class PegasusDbContext(DbContextOptions<PegasusDbContext> options)
                 .IsRequired()
                 .HasDefaultValue(EfOrganizationAdministration.DefaultReportSendingJson);
             entity.Property(item => item.SendFromMailbox).HasMaxLength(Pegasus.Core.Cases.ContactDirectoryPolicy.MaximumEmailLength);
+            // Null is the standard workflow: a Principal that changes nothing stores nothing.
+            entity.Property(item => item.WorkflowJson);
             // Every row is written with its value, so a Principal without
             // images keeps false; the default fills the rows that predate it.
             entity.Property(item => item.ReportImages)
@@ -1274,6 +1276,8 @@ internal sealed class PrincipalEntity
     public long? DefaultInspectionSourceVersion { get; set; }
     public decimal DefaultFee { get; set; } = Pegasus.Core.Cases.PrincipalDefaultFeePolicy.Standard;
     public string ReportSendingRulesJson { get; set; } = EfOrganizationAdministration.DefaultReportSendingJson;
+    // Its workflow (requirements and rules) apart from the standard; null is the standard.
+    public string? WorkflowJson { get; set; }
     // The Outgoing mailbox a report send starts on, and whether its
     // reports carry vehicle images; their own settings.
     public string? SendFromMailbox { get; set; }

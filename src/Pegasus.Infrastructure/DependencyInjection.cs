@@ -424,6 +424,7 @@ public static class DependencyInjection
         services.AddScoped<IReplacePrincipal, ReplacePrincipal>();
         services.AddScoped<IUpdatePrincipalReportSettings, UpdatePrincipalReportSettings>();
         services.AddScoped<IUpdatePrincipalReportSending, UpdatePrincipalReportSending>();
+        services.AddScoped<IUpdatePrincipalWorkflow, UpdatePrincipalWorkflow>();
         services.AddScoped<EfStandaloneAuditEvidenceStore>();
         services.AddScoped<IRecordAutomaticStandaloneAuditEvidence>(
             provider => provider.GetRequiredService<EfStandaloneAuditEvidenceStore>());
