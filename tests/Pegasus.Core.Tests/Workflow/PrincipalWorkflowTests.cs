@@ -106,6 +106,17 @@ public sealed class PrincipalWorkflowTests
     }
 
     [Fact]
+    public void AnInstructionItemCanBeRelaxedButNotRequiredAgain()
+    {
+        var required = new PrincipalWorkflow(
+            PrincipalWorkflow.CurrentVersion,
+            [new(PrincipalRequirement.AccidentCircumstances, PrincipalRequirementSetting.Required)],
+            []);
+
+        Assert.Equal(PrincipalWorkflowRule.ItemAlreadyRequired, Refusal(required));
+    }
+
+    [Fact]
     public void ARequirementIsChosenOnce()
     {
         var twice = new PrincipalWorkflow(

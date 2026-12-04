@@ -175,7 +175,8 @@ public enum PrincipalWorkflowRule
     DueByNeedsOneOfDateOrDays,
     DaysOutOfRange,
     UnknownKind,
-    ActionNotAvailable
+    ActionNotAvailable,
+    ItemAlreadyRequired
 }
 
 /// <summary>
@@ -303,6 +304,13 @@ public sealed record PrincipalWorkflow(
             if (Extras.Contains(choice.Requirement) && choice.Setting == PrincipalRequirementSetting.NotRequired)
             {
                 throw new PrincipalWorkflowException(PrincipalWorkflowRule.RequirementCannotBeRelaxed, field);
+            }
+            // An instruction item is required by the standard whenever
+            // Instructions are: "required" would be stored and change nothing.
+            if (PrincipalReviewRequirements.ItemFields.ContainsKey(choice.Requirement)
+                && choice.Setting == PrincipalRequirementSetting.Required)
+            {
+                throw new PrincipalWorkflowException(PrincipalWorkflowRule.ItemAlreadyRequired, field);
             }
             result.Add(choice);
         }
