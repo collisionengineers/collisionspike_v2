@@ -165,11 +165,18 @@ passes to a successor code.
   loss found, images complete, garage authorised), may be limited by
   **Only if** conditions, and does one or more actions, in order. A rule
   can be turned off without removing it.
-- Actions: set the Inspection date to today; set In hire; set Due by to a
-  date or a number of days from the event; add a Case task; place the Case
-  on Hold with a reason; release a hold a rule placed. On "the report is
+- Actions: set the Inspection date or the Received date to today; set In
+  hire; set Due by to a date or a number of days from the event; set the
+  Claim Source or the Repairer to an active contact of that kind; set
+  Roadworthiness or the Outcome where nothing is recorded and no member of
+  staff or the Automation Actor ever recorded it (so no salvage value or
+  contract sum is set or cleared); add a Case task; place the Case on Hold
+  with a reason; release a hold a rule placed; assign an Engineer (in
+  Review or With Engineer); return the Case to Review (from With Engineer
+  or Report sent, when its requirements are met). On "the report is
   generated" the only action is setting the Inspection date, which the
-  report is then made with.
+  report is then made with. A rule's values show the source tag Rule; a
+  later fill may replace a finding a rule set, as it replaces any fill's.
 - No rule closes a Case, marks a report sent, sends an e-mail, a photo link
   or a chaser, or sets the agreed fee or the salvage value.
 - A rule runs in the same save as its event. A When rule runs once for each

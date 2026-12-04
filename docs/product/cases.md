@@ -322,7 +322,8 @@ clears another requirement, assigns an Engineer or skips Review.
   a Review Case to With Engineer. From Review it is refused unless the
   instruction and images are complete, as the switches require.
 - It is the only route out of Review; the Automation start-work command can
-  also hand a Review Case to its already-assigned enabled Engineer.
+  also hand a Review Case to its already-assigned enabled Engineer, and a
+  Principal's rule may assign a named Engineer ([principals](principals.md#rules)).
 - The first entry into With Engineer records First sent to Engineer. The
   Case export never moves a Case.
 - An Unassigned With Engineer Case needs an Engineer before report work:
