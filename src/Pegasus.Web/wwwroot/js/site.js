@@ -1059,6 +1059,7 @@
                 if (invoker) {
                     invoker.focus();
                 }
+                dialog.dispatchEvent(new CustomEvent('pegasus:dialog-close', { bubbles: true }));
             }
 
             function cancel() {
@@ -1117,7 +1118,17 @@
                 }
                 var first = items[0];
                 var last = items[items.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
+                var active = document.activeElement;
+                if (active && items.indexOf(active) === -1) {
+                    // Focus on something outside the Tab order, such as the heading
+                    // that took the initial focus: held where no control lies the
+                    // way the browser would go, which is out of the dialog.
+                    var side = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+                    if (!items.some(function (item) { return active.compareDocumentPosition(item) & side; })) {
+                        event.preventDefault();
+                        (event.shiftKey ? last : first).focus();
+                    }
+                } else if (event.shiftKey && document.activeElement === first) {
                     event.preventDefault();
                     last.focus();
                 } else if (!event.shiftKey && document.activeElement === last) {

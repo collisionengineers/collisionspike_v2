@@ -431,7 +431,7 @@
                                 }
                                 @if (Model.CanSendReport)
                                 {
-                                    <button type="button" class="btn btn--small" data-dialog-open="case-send-report-dialog" data-next-send-report>@CaseWorkspaceLabels.ReportDelivery.SendReport</button>
+                                    <button type="button" class="btn btn--small" data-alert-check="@CaseWorkspaceLabels.ReportDelivery.Send(Model.CurrentReportGeneration is { IsInitial: true })" data-dialog-open="case-send-report-dialog" data-next-send-report>@CaseWorkspaceLabels.ReportDelivery.SendReport</button>
                                 }
                                 else
                                 {
@@ -483,7 +483,7 @@
                             {
                                 @* The Send report step opens the dialog while
                                    editing (v48 item A); reading keeps the jump. *@
-                                <button type="button" class="@StepButton" data-dialog-open="case-send-report-dialog" data-next-send-report>@SectionLabel(nextRow.SectionKey)</button>
+                                <button type="button" class="@StepButton" data-alert-check="@CaseWorkspaceLabels.ReportDelivery.Send(Model.CurrentReportGeneration is { IsInitial: true })" data-dialog-open="case-send-report-dialog" data-next-send-report>@SectionLabel(nextRow.SectionKey)</button>
                             }
                             else
                             {

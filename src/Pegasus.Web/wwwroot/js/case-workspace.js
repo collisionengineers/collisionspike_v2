@@ -2302,6 +2302,64 @@
     }
     (window.pegasusMountBinders = window.pegasusMountBinders || []).push(bindEstimateImport);
 
+    // Case alerts are shown again before the report is generated or sent
+    // (operator, 4 December 2026). The browser asks; the server records nothing
+    // and refuses nothing. The alerts are read at the press, so one raised since
+    // the page was drawn is shown. With none to show, or a read that fails, the
+    // press goes straight on, because the check never blocks. Go back, and any
+    // other way the check closes, a redraw included, is going back. opening runs
+    // just before the check is shown, for a press that shows itself busy.
+    var checkingAlerts = false;
+    function checkAlerts(words, invoker, goOn, goBack, opening) {
+        var dialog = document.querySelector('[data-dialog="case-alert-check-dialog"]');
+        if (!dialog || typeof dialog.pegasusLoad !== 'function') { goOn(); return; }
+        if (checkingAlerts) { goBack(); return; }
+        checkingAlerts = true;
+        dialog.setAttribute('data-dialog-fragment', fragmentPath + '?section=alert-check');
+        dialog.pegasusLoad().then(function () {
+            checkingAlerts = false;
+            // The dialogs were drawn afresh while the alerts were read: ask again.
+            if (!dialog.isConnected) { checkAlerts(words, invoker, goOn, goBack, opening); return; }
+            var go = dialog.querySelector('[data-alert-check-go]');
+            if (!go) { goOn(); return; }
+            go.textContent = words;
+            var going = false;
+            function closed() {
+                dialog.removeEventListener('pegasus:dialog-close', closed);
+                if (going) { goOn(); } else { goBack(); }
+            }
+            dialog.addEventListener('pegasus:dialog-close', closed);
+            go.addEventListener('click', function () {
+                going = true;
+                dialog.pegasusClose();
+            }, { once: true });
+            if (opening) { opening(); }
+            dialog.pegasusOpen(invoker);
+        }, function () {
+            checkingAlerts = false;
+            goOn();
+        });
+    }
+    // Send report is checked before the e-mail is composed. The press is taken
+    // before the composer's own opener hears it; going on opens the composer
+    // from the button first pressed, so focus returns there. A refused send
+    // reopens the composer with no press, and is not asked about again.
+    document.addEventListener('click', function (event) {
+        var opener = event.target instanceof Element
+            ? event.target.closest('[data-alert-check][data-dialog-open="case-send-report-dialog"]') : null;
+        if (!opener) { return; }
+        var composer = document.querySelector('[data-dialog="case-send-report-dialog"]');
+        if (!composer || typeof composer.pegasusOpen !== 'function') { return; }
+        event.preventDefault();
+        event.stopPropagation();
+        if (checkingAlerts) { return; }
+        checkAlerts(opener.getAttribute('data-alert-check'), opener, function () {
+            // A redraw while the check stood may have drawn the composer again.
+            var current = document.querySelector('[data-dialog="case-send-report-dialog"]');
+            if (current && typeof current.pegasusOpen === 'function') { current.pegasusOpen(opener); }
+        }, function () { });
+    }, true);
+
     function inPlace(form) {
         if (form.hasAttribute('target') || form.hasAttribute('data-no-inplace') || form.hasAttribute('data-case-heartbeat')) {
             return false;
@@ -2332,6 +2390,7 @@
         var formaction = submitter ? submitter.getAttribute('formaction') : null;
         // A refused commit drops what waited on it; the press is idle again.
         function abandon() { idle(holder(form, submitter)); resetRefresh(form); }
+        var alertsChecked = false;
         function proceed() {
             // A form that waited on a commit is found again: the ribbon's and
             // the dialogs' forms are drawn afresh with the Case's new authority.
@@ -2349,6 +2408,17 @@
             // Waiters run together once the queue empties; the first to post
             // holds it, and the next follows that post.
             if (submitting) { commitWaiters.push({ run: proceed, abandon: abandon }); return; }
+            // Generate report asks about the Case's alerts once any change not
+            // yet sent has landed and before anything of its own is posted, so
+            // going back leaves nothing generated.
+            if (!alertsChecked && next.hasAttribute('data-alert-check')) {
+                checkAlerts(next.getAttribute('data-alert-check'), button,
+                    // Behind any change made while the alerts were read.
+                    function () { alertsChecked = true; afterCommit(proceed, abandon); },
+                    abandon,
+                    function () { idle(holder(form, submitter)); idle(held); });
+                return;
+            }
             submitting = true;
             held.dataset.inplaceSubmitting = 'true';
             // The press shows at once, even while it waits behind a commit;

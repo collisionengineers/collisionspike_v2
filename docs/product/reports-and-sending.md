@@ -354,7 +354,9 @@ attachment.
 ## Sending a report
 
 **Send report** opens only in the viewer's edit session with the report
-stored, and stays offered after a send. The dialogue holds From, To, Cc,
+stored, and stays offered after a send. A Case with active alerts shows them
+before Generate report and before this dialogue opens
+([Case alerts](case-workspace.md#case-alerts)). The dialogue holds From, To, Cc,
 Subject, the covering message, Files and the Delete case correspondence tick.
 `pegasus_report_send` runs the same command.
 

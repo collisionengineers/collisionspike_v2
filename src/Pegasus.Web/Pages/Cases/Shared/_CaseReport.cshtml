@@ -159,7 +159,7 @@
             {
                 @* Send report opens the composer dialog (v48 item A; operator,
                    4 November 2026), while editing with the report stored. *@
-                <button type="button" class="btn btn--small btn--primary" data-dialog-open="case-send-report-dialog" data-report-send-open>
+                <button type="button" class="btn btn--small btn--primary" data-alert-check="@ReportLabels.Send(generation is { IsInitial: true })" data-dialog-open="case-send-report-dialog" data-report-send-open>
                     <svg class="icon" aria-hidden="true"><use href="@IconSprite.Href("icon-send")" /></svg>
                     <span>@ReportLabels.Send(generation is { IsInitial: true })</span>
                 </button>
@@ -169,7 +169,8 @@
                 @* In edit mode the script lets a change not yet sent land
                    first, then posts this form with the Case's new version. *@
                 <form method="post" asp-page="/Cases/Details" asp-page-handler="GenerateReport"
-                      asp-route-id="@caseId" asp-route-section="report" id="case-generate-report-form" data-generate-report>
+                      asp-route-id="@caseId" asp-route-section="report" id="case-generate-report-form" data-generate-report
+                      data-alert-check="@ReportLabels.Generate(Model.NextReportIsInitial)">
                     <input type="hidden" name="operationKey" value="@reportOperationKey" />
                     <input type="hidden" name="feeNoteOperationKey" value="@feeNoteOperationKey" />
                     <input type="hidden" name="principalInvoiceOperationKey" value="@principalInvoiceOperationKey" />

@@ -6,9 +6,9 @@ using Pegasus.Core.Workflow;
 namespace Pegasus.Core.Cases;
 
 /// <summary>
-/// A Case alert: words raised on a Case that each member of staff is shown
-/// until that person acknowledges them, or until anyone cancels the alert. The
-/// raiser counts as having acknowledged it.
+/// A Case alert: words raised on a Case that each member of staff, the raiser
+/// included, is shown until that person acknowledges them, or until anyone
+/// cancels the alert.
 /// </summary>
 public sealed record CaseAlert(
     Guid AlertId,

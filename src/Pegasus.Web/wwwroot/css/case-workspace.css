@@ -891,6 +891,11 @@ body.case-images-window{margin:0;background:var(--surface-2)}
 }
 /* v57 C1 · Case alerts and pinned notes */
 .alert-popup-text{margin:0;white-space:pre-wrap;line-height:1.45}
+/* v61 · every active alert again before Generate report and Send report. */
+.alert-check-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.alert-check-list .notice{display:block}
+.alert-check-list p{margin:0}
+.alert-check-list .alert-check-by{margin-top:4px;font-size:12px;color:var(--muted)}
 .pinned-note-item{padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);display:flex;flex-direction:column;gap:6px}
 .pinned-note-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
 .pinned-note-text{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.4}
