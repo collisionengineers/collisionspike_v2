@@ -1237,7 +1237,13 @@
     function unsentControl(control) {
         if (control.type === 'checkbox' || control.type === 'radio') { return control.checked !== control.defaultChecked; }
         if (control.tagName === 'SELECT') {
-            return Array.prototype.some.call(control.options, function (option) { return option.selected !== option.defaultSelected; });
+            // A single choice drawn with no option marked shows its first:
+            // the Repair Spec's blank line is one, and held its section
+            // against every catch up while it counted as unsent.
+            var first = !control.multiple && !Array.prototype.some.call(control.options, function (option) { return option.defaultSelected; });
+            return Array.prototype.some.call(control.options, function (option, index) {
+                return option.selected !== (first ? index === 0 : option.defaultSelected);
+            });
         }
         if (control.type === 'hidden' || control.type === 'file' || typeof control.defaultValue !== 'string') { return false; }
         return control.value !== control.defaultValue;
